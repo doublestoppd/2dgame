@@ -47,6 +47,7 @@
 import type { GameMap } from '../../src/core/mapFormat';
 import type { Props } from '../lib/builder';
 import { buildFloor, type Legend } from '../lib/dungeon';
+import { dressDungeon } from '../lib/decor';
 
 const en = (kind: string): [string, Props] => ['enemy', { kind }];
 const sign = (text: string): [string, Props] => ['sign', { text }];
@@ -204,7 +205,7 @@ function floor1(): GameMap {
     ],
   });
   b.ent('mechanism', ...at(2, 1, 1, 1), { kind: 'jet', damage: 2 }, 'f1_forge_jets', 4, 1);
-  return b.done();
+  return dressDungeon(b.done(), 'd07');
 }
 
 function floor2(): GameMap {
@@ -370,7 +371,7 @@ function floor2(): GameMap {
   b.ent('enemy', ...at(1, 0, 9, 0), { kind: 'd07_cinder_bat' }, 'f2_span_bat_a');
   b.ent('enemy', ...at(1, 0, 12, 6), { kind: 'd07_cinder_bat' }, 'f2_span_bat_b');
   b.ent('mechanism', ...at(3, 0, 0, 2), { kind: 'jet', damage: 2 }, 'f2_landing_jets', 8, 1);
-  return b.done();
+  return dressDungeon(b.done(), 'd07');
 }
 
 function floor3(): GameMap {
@@ -517,7 +518,7 @@ function floor3(): GameMap {
   b.ent('mechanism', ...at(0, 2, 1, 0), { kind: 'blade', damage: 2 }, 'f3_blade', 1, 2);
   b.ent('mechanism', ...at(0, 2, 5, 2), { kind: 'jet', damage: 2 }, 'f3_blade_jets', 2, 1);
   b.ent('mechanism', ...at(0, 1, 0, 2), { kind: 'crusher', damage: 2 }, 'f3_vault_crusher', 8, 1);
-  return b.done();
+  return dressDungeon(b.done(), 'd07');
 }
 
 export default (): GameMap[] => [floor1(), floor2(), floor3()];

@@ -40,6 +40,7 @@
 
 import type { GameMap } from '../../src/core/mapFormat';
 import { buildFloor } from '../lib/dungeon';
+import { dressDungeon } from '../lib/decor';
 import type { MapBuilder } from '../lib/builder';
 
 const CW = 10;
@@ -239,7 +240,7 @@ function floor1(): GameMap {
   doorText(b, 'r1_1_door_e', 'The lamp gate. It opens while every lamp in the gallery burns.');
   doorText(b, 'r0_0_door_s0', 'The rock shakes. Something below will not let it open.');
   signPosts(b);
-  return b.done();
+  return dressDungeon(b.done(), 'd03');
 }
 
 function floor2(): GameMap {
@@ -429,7 +430,7 @@ function floor2(): GameMap {
   b.ent('patch', ...at(0, 2, 4, 1), { cond: 't.stope,t.torch_r0_2', terrain: 0, tile: 'bridge_v' }, 'stope_bridge');
   doorText(b, 'r1_2_door_w', 'A miners gate, barred from the other side.');
   signPosts(b);
-  return b.done();
+  return dressDungeon(b.done(), 'd03');
 }
 
 export default (): GameMap[] => [floor1(), floor2()];

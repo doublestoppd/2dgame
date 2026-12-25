@@ -44,6 +44,7 @@
 
 import type { GameMap } from '../../src/core/mapFormat';
 import { buildFloor, CELL_H, CELL_W } from '../lib/dungeon';
+import { dressDungeon } from '../lib/decor';
 
 const ROOTS = { kind: 'roots', weak: 'flame' };
 
@@ -392,5 +393,5 @@ export default function d01(): GameMap {
   // A sign entity is an invisible body: give each one its post.
   for (const e of b.map.entities) if (e.type === 'sign') b.set('objects', e.x, e.y, 'sign_post');
 
-  return b.done();
+  return dressDungeon(b.done(), 'd01');
 }

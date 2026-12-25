@@ -38,6 +38,7 @@
 import type { GameMap } from '../../src/core/mapFormat';
 import type { MapBuilder, Props } from '../lib/builder';
 import { buildFloor, CELL_H, CELL_W, type FloorSpec, type Legend, type RoomSpec } from '../lib/dungeon';
+import { dressDungeon } from '../lib/decor';
 
 /** A cell whose terrain changes while a condition holds. */
 interface PatchCell {
@@ -89,7 +90,7 @@ function floor(spec: Omit<FloorSpec, 'rooms' | 'dungeon' | 'theme' | 'music'> & 
   });
   const b = buildFloor({ ...spec, dungeon: 'd08', theme: 'd08', music: 'd08', rooms });
   for (const job of jobs) job(b);
-  return b.done();
+  return dressDungeon(b.done(), 'd08');
 }
 
 const enemy = (kind: string, extra: Props = {}): [string, Props] => ['enemy', { kind, ...extra }];

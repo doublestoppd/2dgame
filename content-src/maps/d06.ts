@@ -29,6 +29,7 @@
 
 import type { GameMap } from '../../src/core/mapFormat';
 import { buildFloor, CELL_H, CELL_W, type Legend } from '../lib/dungeon';
+import { dressDungeon } from '../lib/decor';
 
 const en = (kind: string): [string, { kind: string }] => ['enemy', { kind }];
 const COMMON: Legend = {
@@ -249,7 +250,7 @@ function floor1(): GameMap {
   b.ent('mechanism', ...at(2, 1, 3, 5), { kind: 'blade', damage: 2 }, 'mill_blade2', 1, 2);
   // Seeing Shrine: the first hidden walkway (straight, two cells, between the floor marks).
   b.ent('patch', ...at(3, 0, 4, 4), { cond: 'is:revealed', terrain: 0, tile: 'bridge_v' }, 'shrine_bridge', 1, 2);
-  return b.done();
+  return dressDungeon(b.done(), 'd06');
 }
 
 function floor2(): GameMap {
@@ -409,7 +410,7 @@ function floor2(): GameMap {
   // Soul Laboratory: reading the hidden inscription is remembered for the story outside.
   // The zone rings the hidden sign, so it counts from whichever side the words are read.
   b.ent('trigger', ...at(0, 0, 0, 3), { script: 'd06_lore_merge', cond: 'is:revealed', once: 'd06.lore_merge' }, 'lore_merge', 3, 3);
-  return b.done();
+  return dressDungeon(b.done(), 'd06');
 }
 
 export default (): GameMap[] => [floor1(), floor2()];

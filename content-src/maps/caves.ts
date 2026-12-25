@@ -21,7 +21,23 @@ interface Cave {
   rooms?: { dark?: number[] };
   rows: string[];
   legend: Record<string, Ent | Ent[]>;
+  /** Dressing laid over `rows` (see DRESSING and decorate() in towns/ascii.ts); it never changes where one can walk. */
+  deco?: string[];
 }
+
+/** Characters of a cave's `deco` grid. */
+const DRESSING: Record<string, string> = {
+  // flat on the floor
+  x: 'floor_crack', y: 'floor_crack2', ':': 'floor_rubble', '%': 'floor_moss', u: 'puddle', '/': 'root_floor', v: 'vine_floor', n: 'bone_pile_small', V: 'magma_vent', '*': 'mushroom_glow',
+  f: 'floor_frost', z: 'floor_scorch', d: 'floor_sand_drift', l: 'floor_leaves', e: 'pebbles', t: 'toadstools', F: 'fern', a: 'ash_pile', E: 'cracked_earth', '+': 'candle_cluster',
+  // standing things: only ever in place of a wall cell or another prop
+  A: 'stalagmite', I: 'ice_pillar', S: 'ice_shard', O: 'ore_pile', K: 'crystal', B: 'broken_pillar', M: 'moss_rock', N: 'bones_big', R: 'rock', U: 'urn',
+  // dressed wall faces, in place of the plain wall
+  c: 'wall_crack', r: 'wall_roots', m: 'wall_moss', k: 'wall_crystal', o: 'wall_ore_vein', i: 'wall_icicles', g: 'wall_magma_crack', w: 'wall_waterfall', s: 'wall_skull_shelf', h: 'wall_niche',
+  b: 'wall_banner', p: 'wall_plaque',
+  // hanging in front of a wall face (foreground layer)
+  '<': 'cobweb_corner', '>': 'cobweb_corner_r',
+};
 
 const CAVES: Record<string, Cave> = {
   // 01 - combat den. Main: crowns. Quest: the Heartseed. Flame secret: fragment.
@@ -37,6 +53,17 @@ const CAVES: Record<string, Cave> = {
       '#.....#.f#',
       '#c....####',
       '####D#####',
+    ],
+    deco: [
+      '.mr..c.r..',
+      '..%..*....',
+      '.*..M.....',
+      '........%.',
+      '.v......F.',
+      '..........',
+      '..l..*....',
+      '..........',
+      '..........',
     ],
     legend: {
       s: en('moss_slime'),
@@ -61,6 +88,17 @@ const CAVES: Record<string, Cave> = {
       '#........##........#',
       '####D###############',
     ],
+    deco: [
+      '.r.rr..r....r...r.r.',
+      '.l.....n.A./......l.',
+      '....../.............',
+      './..................',
+      '....................',
+      '.......l............',
+      '...../..............',
+      '.n......%..n....../.',
+      '....................',
+    ],
     legend: { b: en('tunnel_beetle'), d: shutter, X: boss('cave_02', 'opt_rootmaw', 'fragment') },
   },
   // 03 - two blocks, two plates (each plate sits against a wall, so a block
@@ -78,6 +116,17 @@ const CAVES: Record<string, Cave> = {
       '#q.......##.s.=..s.#',
       '#..p.....##...=....#',
       '####D###############',
+    ],
+    deco: [
+      '..w...m.....m.w..m..',
+      '.u......%A.%......u.',
+      '....................',
+      '.%...u..............',
+      '................u...',
+      '....................',
+      '....................',
+      '.......%u.A.u.....%.',
+      '....................',
     ],
     legend: {
       B: ['block', {}],
@@ -104,6 +153,17 @@ const CAVES: Record<string, Cave> = {
       '#........##........#',
       '####D###############',
     ],
+    deco: [
+      '.<..c..s>....c..s...',
+      '.......n.N.n......:.',
+      '........x...........',
+      '.....:..............',
+      '....................',
+      '.n..................',
+      '........y...........',
+      '.:......n..x......n.',
+      '....................',
+    ],
     legend: { a: en('roost_bat'), d: shutter, X: boss('cave_04', 'opt_gloomwing', 'ring:magnet') },
   },
   // 05 - pit walkways. Main: Feather Ring. Quest: starmetal.
@@ -120,6 +180,17 @@ const CAVES: Record<string, Cave> = {
       '#a....oo.##oQ..oo.M#',
       '#........##oooooooo#',
       '####D###############',
+    ],
+    deco: [
+      '.o......k....o...k..',
+      '.x......:O..........',
+      '....e........x......',
+      '..y.................',
+      '.................:..',
+      '....................',
+      '.....:..............',
+      '........xK..........',
+      '....................',
     ],
     legend: {
       a: en('roost_bat'),
@@ -142,6 +213,17 @@ const CAVES: Record<string, Cave> = {
       '#...b....##........#',
       '#........##........#',
       '####D###############',
+    ],
+    deco: [
+      '......o.c...c....o..',
+      '.....:...A.:......x.',
+      '....................',
+      '....o...:...........',
+      '....................',
+      '......y.............',
+      '....................',
+      '.:......eR.e......:.',
+      '....................',
     ],
     legend: {
       b: en('rock_crab'),
@@ -166,6 +248,17 @@ const CAVES: Record<string, Cave> = {
       '#.w..II..##.Q....M.#',
       '#........##...w....#',
       '####D###############',
+    ],
+    deco: [
+      '..i..k.i...i..k..ii.',
+      '.......f*I.f........',
+      '....................',
+      '....f...............',
+      '.................i..',
+      '..................*.',
+      '....................',
+      '.f.....f*.Sf......f.',
+      '....................',
     ],
     legend: {
       w: en('rime_bat'),
@@ -192,6 +285,17 @@ const CAVES: Record<string, Cave> = {
       '#........##........#',
       '####D###############',
     ],
+    deco: [
+      '..ii...k....k...ii..',
+      '.f......fI.f......n.',
+      '....f...............',
+      '....................',
+      '.....ff.............',
+      '.n..................',
+      '....................',
+      '.f......n.If......f.',
+      '....................',
+    ],
     legend: { e: en('ice_mite'), r: en('rime_bat'), d: shutter, X: boss('cave_08', 'opt_rimefang', 'fragment') },
   },
   // 09 - optional boss: Glass Scarab. Drop: Glasswing Ring. Lightning secret.
@@ -208,6 +312,17 @@ const CAVES: Record<string, Cave> = {
       '#..s.....##.....s..##........#',
       '#........##........##........#',
       '####D#########################',
+    ],
+    deco: [
+      '.k...k.c....k....k....k....k..',
+      '.d......d...........K.......E.',
+      '........E.....................',
+      '................k.c...........',
+      '......d.......................',
+      '...........d.....E............',
+      '........d.....................',
+      '.d.....E.K........dK.d......d.',
+      '..............................',
     ],
     legend: {
       s: en('glass_shard'),
@@ -234,6 +349,17 @@ const CAVES: Record<string, Cave> = {
       '#........##.h......#',
       '####D###############',
     ],
+    deco: [
+      '.<s.h..s>..<h..s.h>.',
+      '.n......+U.+......n.',
+      '....................',
+      '....................',
+      '....................',
+      '....................',
+      '.x..................',
+      '.+.....xn.........x.',
+      '....................',
+    ],
     legend: {
       v: en('gloom_shade'),
       J: sign('SCRATCHED IN THE STONE: What you cannot see in the dark room is still there.'),
@@ -256,6 +382,17 @@ const CAVES: Record<string, Cave> = {
       '#......l.##...oo...#',
       '#........##...oo...#',
       '####D###############',
+    ],
+    deco: [
+      '.c..bb..c...c....p..',
+      '.........B.:......y.',
+      '.:..................',
+      '....................',
+      '....................',
+      '....................',
+      '.x..................',
+      '.:.....yzB.x......:.',
+      '....................',
     ],
     legend: {
       t: ['torch', { flag: 't.c11_torch' }],
@@ -280,6 +417,17 @@ const CAVES: Record<string, Cave> = {
       '#........##........##........#',
       '####D#########################',
     ],
+    deco: [
+      '.g....g.c...g....g....g....g..',
+      '.....z..V.........aA.V......z.',
+      '..z..z........................',
+      '...za.........................',
+      '..............................',
+      '....z..z......................',
+      '.......a......................',
+      '.V....z.aA.z......V..a......V.',
+      '..............................',
+    ],
     legend: {
       e: en('ember_crawler'),
       c: en('cinder_imp'),
@@ -298,7 +446,7 @@ export default function caves(): GameMap[] {
   return Object.entries(CAVES).map(([id, c]) =>
     paint({
       id, name: c.name, floor: c.ice ? 'icecave_floor' : 'cave_floor', floor2: c.ice ? 'icecave_floor2' : 'cave_floor2', wall: c.ice ? 'icecave_wall' : 'cave_wall',
-      music: 'cave', exitTile: 'stairs', rows: c.rows, legend: c.legend, rooms: c.rooms ?? null,
+      music: 'cave', exitTile: 'stairs', rows: c.rows, legend: c.legend, rooms: c.rooms ?? null, deco: c.deco, decoLegend: DRESSING,
     }),
   );
 }

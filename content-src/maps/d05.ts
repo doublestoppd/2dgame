@@ -35,6 +35,7 @@
 
 import type { GameMap } from '../../src/core/mapFormat';
 import { buildFloor, type Legend } from '../lib/dungeon';
+import { dressDungeon } from '../lib/decor';
 
 const P: Legend[string] = ['tile', 'pillar'];
 const M: Legend[string] = ['tile', 'machine'];
@@ -298,7 +299,7 @@ function floor1(): GameMap {
     if (e.id === 'r2_0_door_e') e.props.text = 'Sealed. The relay beside it is dark.';
     if (e.id === 'r1_2_door_w') e.props.text = 'The gate needs a weight on the plate.';
   }
-  return b.done();
+  return dressDungeon(b.done(), 'd05');
 }
 
 function floor2(): GameMap {
@@ -532,7 +533,7 @@ function floor2(): GameMap {
   for (const e of b.map.entities) {
     if (e.id === 'r1_1_door_n') e.props.text = 'The engine gate. Both feeders must be live: west and south.';
   }
-  return b.done();
+  return dressDungeon(b.done(), 'd05');
 }
 
 export default (): GameMap[] => [floor1(), floor2()];

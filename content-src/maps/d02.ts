@@ -32,6 +32,7 @@
 // can simply cast again from either side.
 
 import { buildFloor, CELL_H, CELL_W, type Legend } from '../lib/dungeon';
+import { dressDungeon } from '../lib/decor';
 
 const enemy = (kind: string): [string, { kind: string }] => ['enemy', { kind }];
 
@@ -350,5 +351,5 @@ export default () => {
   // The Abyssal Maw waits under the middle of its pool.
   b.ent('boss', ...at(0, 0, 8, 3), { boss: 'd02_abyssal_maw', dungeon: 'd02', flag: 'd02.boss' }, 'maw');
 
-  return b.done();
+  return dressDungeon(b.done(), 'd02');
 };

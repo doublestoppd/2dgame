@@ -15,12 +15,15 @@
 //   5. roads     - A* between sites; a road that must cross a zone wall
 //                  carves a one-tile pass closed by a spell gate.
 //   6. secrets, landmarks, scatter, trails, wildlife, minimap.
+//   7. set dressing (content-src/overworld/dress.ts): decoration only, it
+//      never changes where anyone can walk.
 // The gating is verified at the end with the same flood fill the test uses.
 
 import type { GameMap } from '../../src/core/mapFormat';
 import { tileTerrain } from '../../src/core/tileset';
 import { hash, MapBuilder, type Props } from '../lib/builder';
 import { CAVE_IDS, cell, DUNGEON_SITES, REGION_GRID, SETTLEMENTS, WAYSTONES } from '../lib/places';
+import { dress, type DressFeature } from '../overworld/dress';
 import { reach, type ReachEntity } from '../overworld/reach';
 import { CAVE_NAMES } from './caves';
 import { TOWNS, type TownPlan } from '../overworld/towns';
@@ -235,6 +238,9 @@ export default function overworld(): GameMap {
   const FG: (string | null)[] = new Array<string | null>(N).fill(null);
   const TR = new Int8Array(N).fill(-1);
   const flag = new Uint8Array(N);
+  /** For the set dresser: where the scatter pass put an object, and which landmarks were built. */
+  const scat = new Uint8Array(N);
+  const feats: DressFeature[] = [];
   const ents: ReachEntity[] = [];
   const counters = new Map<string, number>();
   const nodes = new Map<string, readonly [number, number]>();
@@ -1142,7 +1148,11 @@ export default function overworld(): GameMap {
         const i = ix(x, y);
         ok = !(flag[i]! & (RESV | LOCK | WALL | WET | ROAD)) && reg[i] === r;
       }
-      if (ok) feature(list[Math.floor(hash(cc, cr, 64) * list.length)]!, px, py, r, cc * 31 + cr);
+      if (ok) {
+        const kind = list[Math.floor(hash(cc, cr, 64) * list.length)]!;
+        feature(kind, px, py, r, cc * 31 + cr);
+        feats.push({ kind, x: px, y: py, r, seed: cc * 31 + cr });
+      }
     }
   }
 
@@ -1239,6 +1249,7 @@ export default function overworld(): GameMap {
       }
       if (o !== null) {
         O[i] = o;
+        scat[i] = 1;
         const canopy = CANOPY[o];
         if (canopy && !(flag[i - W]! & RESV)) FG[i - W] = canopy;
       }
@@ -1368,7 +1379,18 @@ export default function overworld(): GameMap {
     }
   }
 
-  // -------------------------------------------------------------- 13. emit
+  // -------------------------------------------------------- 13. set dressing
+  // After everything that decides gameplay (and after the minimap): looks only.
+  dress({
+    W, H, G, O, FG, reg, flag, scat, ents, terr,
+    F: { RESV, LOCK, ROAD, WALL, GATE, WET, TOWN },
+    towns: TOWNS,
+    dungeons: DUNGEON_SPECS,
+    plazas: Object.entries(LONE_WAYSTONES).map(([id, [x, y]]) => [x, y, id === 'ancient_crossroads' ? 4 : 2] as const),
+    features: feats,
+  });
+
+  // -------------------------------------------------------------- 14. emit
   const b = new MapBuilder('overworld', 'Aldermere', W, H, 'overworld');
   b.prop('world', true).prop('music', 'field').prop('minimap', mini).prop('minimapColors', MINI_COLORS.join(','));
   for (let y = 0; y < H; y++) {

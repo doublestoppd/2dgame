@@ -8,7 +8,7 @@
   "tileSize": 16,
   "tileset": "aldermere-v1",
   "properties": {"music":"cave"},
-  "palette": ["cave_floor","cave_wall","mushroom","stairs"],
+  "palette": ["cave_floor","cave_wall","mushroom","stairs","wall_moss","wall_roots","wall_crack","floor_moss","mushroom_glow","moss_rock","vine_floor","fern","floor_leaves"],
   "layers": {
     "ground": [
       1,1,1,1,1,1,1,1,1,1,
@@ -22,13 +22,13 @@
       1,1,1,1,1,1,1,1,1,1
     ],
     "objects": [
-      2,2,2,2,2,2,2,2,2,2,
-      2,3,0,0,2,0,0,0,0,2,
-      2,0,0,0,2,0,0,0,0,2,
-      2,0,0,0,0,0,0,0,0,2,
-      2,0,0,0,0,0,0,0,0,2,
+      2,5,6,2,2,7,2,6,2,2,
+      2,3,8,0,2,9,0,0,0,2,
+      2,9,0,0,10,0,0,0,0,2,
+      2,0,0,0,0,0,0,0,8,2,
+      2,11,0,0,0,0,0,0,12,2,
       2,0,0,0,0,0,2,0,2,2,
-      2,0,0,0,0,0,2,0,0,2,
+      2,0,13,0,0,9,2,0,0,2,
       2,0,0,0,0,0,2,2,2,2,
       2,2,2,2,4,2,2,2,2,2
     ],

@@ -26,6 +26,7 @@
 // as safe ground, so a fall returns the player to the bank they came from.
 
 import { buildFloor, CELL_H, CELL_W, type Legend } from '../lib/dungeon';
+import { dressDungeon } from '../lib/decor';
 import type { MapBuilder } from '../lib/builder';
 import type { GameMap } from '../../src/core/mapFormat';
 
@@ -177,7 +178,7 @@ function floor1(): GameMap {
   b.ent('chest', cx, cy, { item: 'fragment' }, 'd04_fragment');
   patch(b, F1.dock, 2, 6, 4, 1, 'd04.dock_bridge', 'bridge', 'd04_dock_bridge');
   signPosts(b);
-  return b.done();
+  return dressDungeon(b.done(), 'd04');
 }
 
 // ------------------------------------------------------------------ floor 2
@@ -326,7 +327,7 @@ function floor2(): GameMap {
   patch(b, F2.engine, 2, 3, 2, 1, 't.engine_fan|d04.windlock', 'bridge', 'd04_engine_bridge');
   patch(b, F2.echo, 2, 3, 1, 8, 'd04.echo_bridge', 'bridge_v', 'd04_echo_bridge');
   signPosts(b);
-  return b.done();
+  return dressDungeon(b.done(), 'd04');
 }
 
 // ------------------------------------------------------------------ floor 3
@@ -479,7 +480,7 @@ function floor3(): GameMap {
   const [cx, cy] = at(F3.nook, 0, 0);
   b.ent('chest', cx, cy, { item: 'ring:haste' }, 'd04_ring');
   signPosts(b);
-  return b.done();
+  return dressDungeon(b.done(), 'd04');
 }
 
 export default (): GameMap[] => [floor1(), floor2(), floor3()];

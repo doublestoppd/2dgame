@@ -14,10 +14,12 @@
 import { TILE_BY_ID } from '../core/tileset';
 import { ENEMIES, LOOKS } from '../game/data';
 import { ASCII_SPRITES } from '../game/sprites';
-import { HERO_LOOK, paintDog, paintEnemy, paintHumanoid } from './art/creatures';
+import { HERO_LOOK, paintDog, paintEnemy, paintHeroPose, paintHumanoid } from './art/creatures';
 import { Pix, type SpriteDef } from './art/draw';
 import { OBJECTS } from './art/objects';
 import { TILE_PAINTERS } from './art/tiles';
+import { dungeonFrames } from './art/tiles_dungeon';
+import { BUILDING_FRAMES } from './art/tiles_buildings';
 
 export interface SpriteOpts {
   flip?: boolean;
@@ -44,7 +46,7 @@ function resolve(id: string): SpriteDef | null {
     return { w, h, frames: ascii.frames.length, paint: (p, f) => p.stamp(ascii.frames[f]!, ascii.palette) };
   }
   const tile = TILE_PAINTERS[id];
-  if (tile) return { w: 16, h: 16, frames: TILE_BY_ID.get(id)?.frames ?? 1, paint: tile };
+  if (tile) return { w: 16, h: 16, frames: TILE_BY_ID.get(id)?.frames ?? dungeonFrames(id) ?? BUILDING_FRAMES[id] ?? 1, paint: tile };
   const obj = OBJECTS[id];
   if (obj) return obj;
   if (id === 'dog') return { w: 16, h: 16, frames: 9, paint: paintDog };
@@ -52,6 +54,12 @@ function resolve(id: string): SpriteDef | null {
     const key = id.slice(4);
     const look = LOOKS[key] ?? (key === 'hero' ? HERO_LOOK : {});
     return { w: 16, h: 16, frames: 8, paint: (p, f) => paintHumanoid(p, look, f) };
+  }
+  // hero:swim / hero:roll / hero:cast - extra poses of the player's look, 8 frames like hum:*
+  if (id.startsWith('hero:')) {
+    const look = LOOKS.hero ?? HERO_LOOK;
+    const pose = id.slice(5);
+    return { w: 16, h: 16, frames: 8, paint: (p, f) => paintHeroPose(p, look, pose, f) };
   }
   if (id.startsWith('en:')) {
     const e = ENEMIES[id.slice(3)];

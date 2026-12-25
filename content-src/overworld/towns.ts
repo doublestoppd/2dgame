@@ -32,6 +32,15 @@ export interface TownPlan {
   /** [name, look, x, y, text, wander]. */
   npcs: readonly (readonly [string, string, number, number, string, boolean])[];
   rest?: readonly [number, number];
+  /**
+   * Set dressing, applied last by content-src/overworld/dress.ts: [how, tile, x, y].
+   * 'floor' lays walkable decor on a bare walkable cell, 'over' hangs a foreground
+   * overlay on a solid cell, 'swap' trades one solid object for another. None of
+   * them can change where anyone walks; the build fails if an entry does not fit.
+   */
+  extras?: readonly (readonly ['floor' | 'over' | 'swap', string, number, number])[];
+  /** Open fields outside the fences: free grass in these rectangles becomes farmland (and grows crops). */
+  fields?: readonly Rect[];
 }
 
 export const TOWNS: readonly TownPlan[] = [
@@ -49,11 +58,17 @@ export const TOWNS: readonly TownPlan[] = [
       ['house1', 14, 13, 5, 4], ['boatshop', 20, 13, 6, 4, 'roof_blue'],
     ],
     deco: [
-      ['well', 14, 11], ['fence', 0, 12], ['fence', 1, 12], ['fence', 2, 12], ['fence', 3, 12], ['fence', 4, 12], ['fence', 6, 12], ['fence', 7, 12], ['fence', 8, 12], ['fence', 9, 12],
-      ['fence', 0, 13], ['fence', 0, 14], ['fence', 0, 15], ['fence', 0, 16], ['fence', 0, 17], ['fence', 1, 17], ['fence', 2, 17], ['fence', 3, 17], ['fence', 4, 17], ['fence', 5, 17], ['fence', 6, 17], ['fence', 7, 17], ['fence', 8, 17], ['fence', 9, 17],
-      ['barrel', 26, 8], ['crate', 27, 8], ['barrel', 19, 17], ['crate', 26, 17], ['flower', 14, 8], ['flower', 20, 8], ['bush', 6, 3], ['bush', 20, 3], ['tree', 26, 2], ['tree', 3, 1], ['flower', 16, 12], ['stall', 10, 11],
+      ['well', 14, 11], ['sunflower', 0, 12], ['fence', 1, 12], ['fence', 2, 12], ['fence', 3, 12], ['lantern_post', 4, 12], ['lantern_post', 6, 12], ['fence', 7, 12], ['fence', 8, 12], ['fence', 9, 12],
+      ['fence', 0, 13], ['fence', 0, 14], ['scarecrow', 0, 15], ['fence', 0, 16], ['hay_bale', 0, 17], ['fence', 1, 17], ['fence', 2, 17], ['fence', 3, 17], ['fence', 4, 17], ['fence', 5, 17], ['fence', 6, 17], ['fence', 7, 17], ['pumpkin', 8, 17], ['pumpkin', 9, 17],
+      ['boat_l', 26, 8], ['boat_r', 27, 8], ['cart', 19, 17], ['market_crate_fish', 26, 17], ['flower_bed', 14, 8], ['flower', 20, 8], ['bush', 6, 3], ['bush', 20, 3], ['tree', 26, 2], ['tree', 3, 1], ['flower', 16, 12], ['stall', 10, 11],
     ],
     waystone: [10, 1], sign: [1, 8],
+    extras: [
+      ['floor', 'flower_bed', 11, 8], ['floor', 'fishing_net', 29, 7], ['floor', 'fishing_net', 28, 13],
+      // the old mill by the river, south of the village, takes the place of a clump of trees
+      ['swap', 'windmill_tl', 22, 31], ['swap', 'windmill_tr', 23, 31], ['swap', 'windmill_ml', 22, 32], ['swap', 'windmill_mr', 23, 32], ['swap', 'windmill_bl', 22, 33], ['swap', 'windmill_br', 23, 33],
+    ],
+    fields: [[-6, 13, 5, 3], [4, 20, 6, 2], [16, 31, 5, 3]],
     exits: { w: [0, 9], n: [12, 0], s: [12, 19], e: [29, 12] },
     npcs: [
       ['Old Bram', 'fisher', 28, 11, 'The river runs high this year. Good for trout, bad for boots.', false],
@@ -65,15 +80,17 @@ export const TOWNS: readonly TownPlan[] = [
   },
   {
     // F10. The Sylvan village under the old trees.
-    id: 'leafhollow', ox: 40, oy: 79, w: 24, h: 16, wall: 'wall_leaf', roof: 'roof_leaf', window: null, chimney: false, street: 'dirt_path',
+    id: 'leafhollow', ox: 40, oy: 79, w: 24, h: 16, wall: 'wall_leaf', roof: 'roof_leaf', window: 'window_wood', chimney: false, street: 'dirt_path',
     fills: [['grass_flowers', 5, 11, 5, 3], ['grass_flowers', 14, 5, 2, 3]],
     streets: [[0, 9, 24, 2], [11, 5, 2, 11], [15, 11, 3, 4]],
     buildings: [['elder', 9, 1, 5, 4], ['shop', 2, 4, 5, 4], ['house1', 17, 4, 5, 4]],
     deco: [
-      ['tree', 0, 1], ['tree', 7, 1], ['tree', 15, 1], ['tree', 23, 1], ['tree', 0, 14], ['tree', 23, 13], ['stump', 8, 12], ['mushroom', 6, 12], ['mushroom', 9, 13], ['flower', 5, 13],
-      ['well', 7, 7], ['mushroom', 20, 12], ['bush', 21, 14], ['bush', 2, 13], ['flower', 14, 8], ['stump', 20, 9 - 1], ['tree', 1, 8 - 1],
+      ['tree', 0, 1], ['tree', 7, 1], ['tree', 15, 1], ['tree', 23, 1], ['tree', 0, 14], ['tree', 23, 13], ['bench', 8, 12], ['mushroom_glow', 6, 12], ['mushroom', 9, 13], ['flower', 5, 13],
+      ['well', 7, 7], ['mushroom_glow', 20, 12], ['berry_bush', 21, 14], ['beehive', 2, 13], ['flower', 14, 8], ['fallen_log', 20, 9 - 1], ['tree', 1, 8 - 1],
     ],
     waystone: [16, 12], sign: [13, 8],
+    // lantern fruit glows in the old trees
+    extras: [['over', 'lantern_hang', 7, 1], ['over', 'lantern_hang', 15, 1], ['over', 'lantern_hang', 1, 7], ['over', 'lantern_hang', 23, 13], ['over', 'lantern_hang', 0, 14], ['floor', 'stepping_stone', 8, 11], ['floor', 'stepping_stone', 7, 12], ['floor', 'stepping_stone', 7, 13]],
     exits: { w: [0, 9], e: [23, 9], s: [11, 15] },
     npcs: [
       ['Fennel', 'sylvan', 9, 8, 'Walk softly. The old trees are listening today.', true],
@@ -89,9 +106,10 @@ export const TOWNS: readonly TownPlan[] = [
     streets: [[0, 5, 20, 2], [9, 0, 2, 14], [3, 12, 17, 2], [3, 7, 3, 5]],
     buildings: [['inn', 2, 1, 6, 4], ['shop', 12, 1, 5, 4], ['house1', 12, 8, 5, 4]],
     deco: [
-      ['barrel', 1, 4], ['crate', 0, 4], ['stall', 7, 8], ['stall', 7, 10], ['barrel', 18, 4], ['well', 18, 9], ['flower', 11, 8], ['flower', 17, 11], ['palm', 1, 9], ['bush', 0, 11], ['crate', 6, 8],
+      ['boat_r', 1, 4], ['boat_l', 0, 4], ['stall', 7, 8], ['stall', 7, 10], ['market_crate_fish', 18, 4], ['well', 18, 9], ['flower', 11, 8], ['flower', 17, 11], ['palm', 1, 9], ['berry_bush', 0, 11], ['market_crate_fruit', 6, 8],
     ],
     waystone: [4, 9], sign: [11, 4],
+    extras: [['floor', 'fishing_net', -7, 8], ['floor', 'fishing_net', -6, 3]],
     exits: { n: [9, 0], e: [19, 5], s: [9, 13], w: [3, 13] },
     npcs: [
       ['Harbourmaster Jo', 'fisher', -2, 5, 'The palace out on the water lit up one night. Nobody rows there now.', false],
@@ -106,8 +124,8 @@ export const TOWNS: readonly TownPlan[] = [
     streets: [[0, 5, 22, 2], [11, 5, 2, 9], [4, 7, 3, 5]],
     buildings: [['forge', 2, 1, 6, 4], ['hall', 9, 0, 7, 5], ['shop', 17, 1, 4, 4]],
     deco: [
-      ['anvil', 8, 4], ['barrel', 1, 4], ['statue', 15, 9], ['well', 17, 10], ['stone_wall', 14, 8], ['stone_wall', 15, 8], ['stone_wall', 16, 8], ['stone_wall', 17, 8], ['stone_wall', 18, 8], ['stone_wall', 19, 8],
-      ['stone_wall', 0, 8], ['stone_wall', 1, 8], ['stone_wall', 2, 8], ['boulder', 20, 11], ['boulder', 1, 11], ['crate', 16, 4], ['rock', 9, 11], ['pillar', 10, 12], ['pillar', 13, 12],
+      ['anvil', 8, 4], ['ore_pile', 1, 4], ['statue', 15, 9], ['well', 17, 10], ['stone_wall', 14, 8], ['stone_wall', 15, 8], ['stone_wall', 16, 8], ['stone_wall', 17, 8], ['stone_wall', 18, 8], ['stone_wall', 19, 8],
+      ['stone_wall', 0, 8], ['stone_wall', 1, 8], ['stone_wall', 2, 8], ['boulder', 20, 11], ['boulder', 1, 11], ['crate_mine', 16, 4], ['bench', 9, 11], ['lantern_post', 10, 12], ['lantern_post', 13, 12],
     ],
     waystone: [5, 10], sign: [13, 7],
     exits: { w: [0, 5], e: [21, 5], s: [11, 13] },
@@ -124,8 +142,8 @@ export const TOWNS: readonly TownPlan[] = [
     streets: [[0, 5, 22, 2], [10, 5, 2, 9], [15, 7, 3, 5], [4, 7, 5, 4]],
     buildings: [['inn', 8, 0, 6, 5], ['shop', 1, 1, 5, 4], ['house1', 15, 1, 5, 4]],
     deco: [
-      ['snow_pine', 0, 1], ['snow_pine', 21, 1], ['snow_pine', 0, 12], ['snow_pine', 21, 12], ['snow_bush', 7, 4], ['barrel', 14, 4], ['crate', 6, 4], ['fence', 3, 11], ['fence', 4, 11], ['fence', 5, 11], ['fence', 7, 11], ['fence', 8, 11],
-      ['stump', 5, 8], ['stump', 7, 8], ['snow_rock', 13, 11], ['snow_bush', 19, 9],
+      ['snow_pine', 0, 1], ['snow_pine', 21, 1], ['snow_pine', 0, 12], ['snow_pine', 21, 12], ['lantern_post', 7, 4], ['woodpile', 14, 4], ['woodpile', 6, 4], ['fence', 3, 11], ['fence', 4, 11], ['fence', 5, 11], ['fence', 7, 11], ['woodpile', 8, 11],
+      ['bench', 5, 8], ['stump', 7, 8], ['snow_rock', 13, 11], ['snowman', 19, 9],
     ],
     waystone: [16, 10], sign: [12, 7],
     exits: { w: [0, 5], e: [21, 5], s: [10, 13] },
@@ -144,9 +162,10 @@ export const TOWNS: readonly TownPlan[] = [
     streets: [[0, 6, 22, 2], [4, 11, 13, 2], [6, 6, 2, 7], [14, 6, 2, 7], [10, 11, 2, 4], [16, 8, 4, 4]],
     buildings: [['market', 8, 0, 7, 4], ['sage', 1, 2, 5, 4], ['house1', 16, 2, 5, 4]],
     deco: [
-      ['palm', 8, 8], ['palm', 13, 10], ['stall', 3, 9], ['stall', 4, 9], ['stall', 12, 5], ['pot', 7, 4], ['pot', 15, 4 + 1], ['pot', 0, 8], ['cactus', 20, 13], ['cactus', 1, 13], ['palm', 21, 9], ['crate', 5, 9], ['well', 2, 11],
+      ['palm', 8, 8], ['palm', 13, 10], ['stall', 3, 9], ['stall', 4, 9], ['stall', 12, 5], ['plant_pot', 7, 4], ['pot', 15, 4 + 1], ['cart', 0, 8], ['cactus', 20, 13], ['cactus', 1, 13], ['palm', 21, 9], ['market_crate_fruit', 5, 9], ['well', 2, 11],
     ],
     waystone: [18, 9], sign: [9, 5],
+    extras: [['floor', 'rug_round', 6, 10], ['floor', 'rug_round', 13, 5]],
     exits: { w: [0, 6], e: [21, 6], s: [10, 14] },
     npcs: [
       ['Azim', 'shopkeeper', 4, 10, 'Dates, figs, lamp oil! Shade costs extra.', false],
@@ -162,10 +181,11 @@ export const TOWNS: readonly TownPlan[] = [
     streets: [[0, 6, 22, 2], [10, 4, 2, 11], [12, 10, 2, 2], [3, 8, 2, 4]],
     buildings: [['elder', 8, 0, 6, 4], ['shop', 1, 2, 5, 4], ['house1', 16, 2, 5, 4]],
     deco: [
-      ['reeds', 1, 9], ['reeds', 2, 10], ['reeds', 7, 9], ['reeds', 8, 12], ['lilypad', 6, 10], ['lilypad', 7, 13], ['lilypad', 19, 13], ['reeds', 20, 9], ['reeds', 13, 13], ['swamp_tree', 0, 13], ['swamp_tree', 21, 12], ['swamp_tree', 7, 1],
-      ['barrel', 6, 5], ['crate', 15, 5], ['barrel', 18, 12], ['reeds', 15, 1], ['lilypad', 14, 3], ['reeds', 0, 1],
+      ['reeds', 1, 9], ['reeds', 2, 10], ['reeds', 7, 9], ['reeds', 8, 12], ['lilypad', 6, 10], ['lilypad', 7, 13], ['lilypad', 19, 13], ['reeds', 20, 9], ['reeds', 13, 13], ['dock_post', 0, 13], ['dock_post', 21, 12], ['swamp_tree', 7, 1],
+      ['market_crate_fish', 6, 5], ['sack', 15, 5], ['barrel', 18, 12], ['reeds', 15, 1], ['lilypad', 14, 3], ['reeds', 0, 1],
     ],
     waystone: [16, 10], sign: [12, 5],
+    extras: [['floor', 'fishing_net', 3, 9], ['floor', 'fishing_net', 18, 9]],
     exits: { w: [0, 6], e: [21, 6], s: [10, 14] },
     npcs: [
       ['Wick', 'fisher', 4, 11, 'Mind the green pools. That water bites.', false],
@@ -181,9 +201,10 @@ export const TOWNS: readonly TownPlan[] = [
     streets: [[0, 5, 22, 2], [10, 5, 2, 9], [15, 7, 3, 5]],
     buildings: [['forge', 8, 0, 7, 5], ['shop', 1, 1, 5, 4], ['house1', 16, 1, 5, 4]],
     deco: [
-      ['anvil', 7, 4], ['anvil', 13, 7], ['machine', 14, 7 + 1], ['barrel', 6, 4], ['lava_rock', 0, 12], ['lava_rock', 21, 12], ['lava_rock', 20, 9], ['crate', 15, 4], ['pillar', 9, 12], ['pillar', 12, 12], ['lava_rock', 0, 1],
+      ['anvil', 7, 4], ['anvil', 13, 7], ['machine', 14, 7 + 1], ['forge_fire', 6, 4], ['lava_rock', 0, 12], ['lava_rock', 21, 12], ['lava_vent', 20, 9], ['weapon_rack', 15, 4], ['lantern_post', 9, 12], ['lantern_post', 12, 12], ['lava_rock', 0, 1],
     ],
     waystone: [16, 10], sign: [12, 7],
+    extras: [['floor', 'ember_bloom', 1, 8], ['floor', 'ember_bloom', 6, 8], ['floor', 'ember_bloom', 8, 11], ['floor', 'ember_bloom', 1, 11], ['floor', 'floor_scorch', 8, 5]],
     exits: { w: [0, 5], e: [21, 5], s: [10, 13] },
     npcs: [
       ['Forgemaster Ulla', 'cairn_smith', 9, 7, 'We do not light our forges. We borrow the mountain.', false],

@@ -122,10 +122,17 @@ function drawPlayer(g: Game, d: Draw): void {
   }
   const frame = DIR[p.facing] * 2 + (p.moving ? Math.floor(p.anim / PLAYER.animFrameTime) % 2 : 0);
   if (p.swim) {
-    d.sprite('fishing', Math.floor(g.time * 3) % 2, x, y + 4);
-    d.sprite('hum:hero', frame, x, y + 5, { alpha: 0.95 });
-    d.rect(x + 1, y + 13, 14, 8, '#4a8db5', 0.75);
-  } else d.sprite('hum:hero', frame, x, y, p.dodgeT > 0 ? { alpha: 0.6 } : undefined);
+    // Head and shoulders above the water: the pose carries its own ripples and paddling arms.
+    d.sprite('fishing', Math.floor(g.time * 3) % 2, x, y + 6, { alpha: 0.7 });
+    d.sprite('hero:swim', DIR[p.facing] * 2 + (Math.floor(g.time * (p.moving ? 6 : 3)) % 2), x, y + 3);
+  } else if (p.dodgeT > 0) {
+    // Tucked roll: a faint after-image one step behind, then the ball itself.
+    const f = FACE[p.facing];
+    const rf = DIR[p.facing] * 2 + (Math.floor(p.dodgeT * 16) % 2);
+    d.sprite('hero:roll', rf ^ 1, x - f.x * 5, y - f.y * 5, { alpha: 0.3 });
+    d.sprite('hero:roll', rf, x, y);
+  } else if (p.castT > 0 || p.attackT > 0) d.sprite('hero:cast', DIR[p.facing] * 2 + (Math.floor(g.time * 14) % 2), x, y);
+  else d.sprite('hum:hero', frame, x, y);
   if (p.attackT > 0) {
     const f = FACE[p.facing];
     d.sprite(`slash:${p.facing}`, p.attackT > 0.09 ? 0 : 1, x + f.x * 12, y + 2 + f.y * 12);
@@ -371,8 +378,16 @@ export function renderGame(ctx: CanvasRenderingContext2D, g: Game, wallTime: num
       const ty = Math.round(f.y - cy);
       if (tx > -w - 16 && tx < VIEW_W + 16 && ty > -16 && ty < VIEW_H + 16) drawTextOutlined(ctx, text, Math.max(2, Math.min(VIEW_W - w - 2, tx)), Math.max(12, Math.min(VIEW_H - 18, ty)), f.color);
     }
-    else if (f.kind === 'ring') d.rect(f.x + f.vx * f.t * 2, f.y + f.vy * f.t * 2, 2, 2, f.color, k);
-    else d.rect(f.x - 1, f.y - 1, f.kind === 'puff' || f.kind === 'gust' ? 3 : 2, f.kind === 'puff' || f.kind === 'gust' ? 3 : 2, f.color, k);
+    else if (f.kind === 'ring') d.rect(f.x + f.vx * f.t * 2, f.y + f.vy * f.t * 2, k > 0.5 ? 2 : 1, k > 0.5 ? 2 : 1, f.color, k);
+    else if (f.kind === 'puff' || f.kind === 'gust') {
+      // a soft round puff that thins to a speck
+      if (k > 0.4) { d.rect(f.x - 1, f.y, 3, 1, f.color, k); d.rect(f.x, f.y - 1, 1, 3, f.color, k); }
+      else d.rect(f.x, f.y, 1, 1, f.color, Math.min(1, k + 0.3));
+    } else if (k > 0.55) {
+      // a spark: bright core with a dimmer cross, shrinking to a point
+      d.rect(f.x - 1, f.y - 1, 2, 2, f.color, k);
+      d.rect(f.x - 1, f.y - 1, 1, 1, '#ffffff', k * 0.7);
+    } else d.rect(f.x, f.y, 1, 1, f.color, Math.min(1, k + 0.25));
   }
   if (g.room?.dark && g.revealT <= 0) drawDarkness(ctx, g, cx, cy);
   if (g.phase === 'b') {

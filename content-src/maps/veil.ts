@@ -3,9 +3,10 @@
 // in the throne room). Neither is one of the eight dungeons: no keys, no
 // map or compass, and the dog comes along.
 
-import type { GameMap } from '../../src/core/mapFormat';
+import { getTileId, setTile, type GameMap } from '../../src/core/mapFormat';
 import { hash, MapBuilder } from '../lib/builder';
 import { buildFloor } from '../lib/dungeon';
+import { dressCells, dressDungeon, dressFaces } from '../lib/decor';
 import { VEIL } from '../lib/places';
 
 const PEACE = '!veil.stabilised';
@@ -132,7 +133,42 @@ function veil(): GameMap {
   b.ent('trigger', 19, 3, { script: 'veil_gate_hint', once: 'veil.gate_seen', cond: '!veil.vaelkor' }, 'gate_hint', 3, 1);
   put('statue', [[18, 3], [22, 3]]);
 
-  return b.done();
+  return dressVeil(b.done());
+}
+
+/** Decoration for the open islands: blooms by crystals and trees, rubble by the ruins, a ring of sigils at the Nexus. */
+function dressVeil(m: GameMap): GameMap {
+  const cells: [string, number, number][] = [];
+  const obj = (x: number, y: number): string | null => getTileId(m, 'objects', x, y);
+  // the Nexus: four sigils around the knot of light
+  cells.push(['floor_rune', 20, 6], ['floor_rune', 20, 10], ['floor_rune', 19, 8], ['floor_rune', 21, 8]);
+  // the Crossing: a sigil either side of the seam home
+  cells.push(['floor_rune', 18, 32], ['floor_rune', 22, 32]);
+  // the settlement: candles by the fire, a swept floor that is cracking
+  cells.push(['candle_cluster', 5, 20], ['candle_cluster', 9, 20], ['floor_crack', 5, 22], ['floor_crack2', 9, 17], ['floor_rubble', 10, 23], ['floor_rubble', 4, 17]);
+  for (let y = 1; y < m.height - 1; y++) {
+    for (let x = 1; x < m.width - 1; x++) {
+      const o = obj(x, y);
+      if (o === 'crystal' || o === 'veil_tree') {
+        // one or two blooms in the glow of each crystal and under each tree
+        const side = hash(x, y, 901) < 0.5 ? -1 : 1;
+        cells.push(['veil_bloom', x + side, y + (o === 'veil_tree' ? 1 : 0)]);
+        if (hash(x, y, 902) < 0.5) cells.push(['veil_bloom', x - side, y + 1]);
+      } else if (o === 'ruin_wall') {
+        if (hash(x, y, 903) < 0.45) cells.push([hash(x, y, 904) < 0.5 ? 'floor_rubble' : 'pebbles', x, y + 1]);
+      } else if (o === 'rift_crack' || o === 'corruption') {
+        if (hash(x, y, 905) < 0.6) cells.push(['cracked_earth', x + (hash(x, y, 906) < 0.5 ? -1 : 1), y]);
+      } else if (o === null && x >= 28 && hash(x, y, 907) < 0.035) {
+        // the Fields of Ruin: what the war left lying
+        cells.push([['bone_pile_small', 'floor_scorch', 'floor_rubble', 'cracked_earth'][Math.floor(hash(x, y, 908) * 4)]!, x, y]);
+      }
+    }
+  }
+  // the crystals of the Fields of Ruin have split into rift shards (solid before, solid after)
+  for (let y = 0; y < m.height; y++) for (let x = 28; x < m.width; x++) if (obj(x, y) === 'crystal') setTile(m, 'objects', x, y, 'rift_shard');
+  dressCells(m, cells, ['veil_ground', 'veil_grass', 'ruin_floor']);
+  // the citadel facade: lights at the door, banners at the ends
+  return dressFaces(m, 'veil_wall', [['wall_torch_bracket', 19, 2], ['wall_torch_bracket', 21, 2], ['wall_banner', 16, 2], ['wall_banner', 24, 2], ['wall_rift_seam', 17, 2], ['wall_rift_seam', 23, 2]]);
 }
 
 function citadel(): GameMap {
@@ -259,7 +295,7 @@ function citadel(): GameMap {
   // Words before the fight, and the finale if it was ever interrupted.
   b.ent('trigger', 11, 13, { script: 'veil_throne', once: 'veil.throne_seen', cond: '!veil.vaelkor' }, 'throne_words', 18, 4);
   b.ent('trigger', 11, 1, { script: 'veil_finale', cond: 'veil.vaelkor,!ending_seen' }, 'throne_finale', 18, 16);
-  return b.done();
+  return dressDungeon(b.done(), 'veil');
 }
 
 export default (): GameMap[] => [veil(), citadel()];

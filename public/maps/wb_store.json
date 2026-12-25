@@ -8,7 +8,7 @@
   "tileSize": 16,
   "tileset": "aldermere-v1",
   "properties": {"music":"town"},
-  "palette": ["wood_floor","house_wall","shelf","bookshelf","barrel","crate","counter","table","pot","rug","door_tile"],
+  "palette": ["wood_floor","house_wall","shelf","bookshelf","barrel","crate","counter","table","pot","rug","door_tile","bar_shelf","hanging_herbs","clock","market_crate_fruit","cupboard","sack"],
   "layers": {
     "ground": [
       1,1,1,1,1,1,1,1,1,1,1,1,
@@ -23,17 +23,17 @@
     ],
     "objects": [
       2,2,2,2,2,2,2,2,2,2,2,2,
-      2,3,3,3,0,4,4,0,5,5,6,2,
+      2,3,3,3,0,15,16,0,5,5,17,2,
       2,0,0,0,0,0,0,0,0,0,0,2,
       2,7,7,7,0,0,0,0,0,0,0,2,
       2,0,0,0,0,0,0,0,0,8,0,2,
-      2,0,0,0,0,0,0,0,0,8,0,2,
-      2,9,0,0,0,0,0,0,0,0,6,2,
+      2,0,0,0,0,0,0,0,0,15,0,2,
+      2,17,0,0,0,0,0,0,0,0,6,2,
       2,9,0,0,0,10,10,0,0,0,0,2,
       2,2,2,2,2,11,2,2,2,2,2,2
     ],
     "foreground": [
-      0,0,0,0,0,0,0,0,0,0,0,0,
+      0,12,12,12,0,13,13,0,0,14,0,0,
       0,0,0,0,0,0,0,0,0,0,0,0,
       0,0,0,0,0,0,0,0,0,0,0,0,
       0,0,0,0,0,0,0,0,0,0,0,0,

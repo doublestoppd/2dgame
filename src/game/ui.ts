@@ -691,7 +691,6 @@ export class UI {
         d.rect(0, 84, VIEW_W, 60, '#203e35');
         d.rect(0, 82, VIEW_W, 2, '#37694a');
         d.sprite('title_logo', 0, 16, 14);
-        center('ECHOES OF ALDERMERE', 52, C.hi);
         d.sprite('hum:hero', 0, 56, 66);
         d.sprite('dog', 0, 82, 68);
         break;

@@ -5,6 +5,7 @@
 
 import { MapBuilder, type Props } from '../lib/builder';
 import type { GameMap } from '../../src/core/mapFormat';
+import { TILE_BY_ID, tileTerrain } from '../../src/core/tileset';
 
 /** `tile` is an object tile drawn under the entity (signs are invisible bodies: they default to a signpost). */
 export type Ent = [type: string, props?: Props, id?: string, tile?: string];
@@ -24,6 +25,13 @@ export interface AsciiSpec {
   /** Split the map into 10 x 9 camera rooms (maps larger than one screen). */
   rooms?: { dark?: number[]; names?: string[] } | null;
   window?: string;
+  /**
+   * Decoration: a second grid the size of `rows` ('.' or ' ' = nothing), read
+   * through `decoLegend` (character -> tile id). It never changes how a map
+   * plays: see decorate() for the rules it is checked against.
+   */
+  deco?: string[];
+  decoLegend?: Record<string, string>;
 }
 
 const FURNITURE: Record<string, string> = {
@@ -81,5 +89,58 @@ export function paint(spec: AsciiSpec): GameMap {
     });
   });
   if (exits !== 1) throw new Error(`[${spec.id}] needs exactly one exit 'D', found ${exits}`);
+  decorate(b, spec);
   return b.done();
+}
+
+/** Things the player walks up to: flat dressing keeps one step away from them. */
+const INTERACTIVE = new Set(['npc', 'chest', 'sign', 'plate', 'torch', 'turbine', 'conduit', 'block', 'obstacle', 'door', 'boss', 'rest', 'transition', 'spawn']);
+
+/**
+ * Lay the decoration grid over a finished room. Every placement is checked so
+ * that dressing can never change how the room plays (a mistake stops the build):
+ *  - nothing goes on a cell that holds an entity;
+ *  - a walkable tile (rug, moss, puddle ...) needs an empty plain-floor cell that
+ *    is not next to anything the player interacts with;
+ *  - a solid tile (furniture, a stalagmite, a dressed wall) may only take the
+ *    place of a tile that is already solid, so the terrain stays the same;
+ *  - a foreground tile only hangs on a wall face, never over a walkable cell.
+ */
+function decorate(b: MapBuilder, spec: AsciiSpec): void {
+  if (!spec.deco) return;
+  const m = b.map;
+  const problems: string[] = [];
+  const placed: ['objects' | 'foreground', number, number, string][] = [];
+  const fail = (x: number, y: number, why: string): void => { problems.push(`${x},${y}: ${why}`); };
+  if (spec.deco.length !== m.height) throw new Error(`[${spec.id}] deco has ${spec.deco.length} rows, expected ${m.height}`);
+  const SOLID = tileTerrain(spec.wall);
+  const FLOOR = tileTerrain(spec.floor);
+  const at = (x: number, y: number): boolean => m.entities.some((e) => e.type !== 'room' && e.x === x && e.y === y);
+  const near = (x: number, y: number): boolean => m.entities.some((e) => INTERACTIVE.has(e.type) && Math.abs(e.x - x) + Math.abs(e.y - y) <= 1);
+  spec.deco.forEach((line, y) => {
+    if (line.length !== m.width) throw new Error(`[${spec.id}] deco row ${y} is ${line.length} wide, expected ${m.width}`);
+    [...line].forEach((ch, x) => {
+      if (ch === '.' || ch === ' ') return;
+      const tile = spec.decoLegend?.[ch];
+      const def = tile ? TILE_BY_ID.get(tile) : undefined;
+      if (!tile || !def) return fail(x, y, `unknown decoration "${ch}"`);
+      const obj = b.get('objects', x, y);
+      const here = tileTerrain(obj ?? b.get('ground', x, y));
+      const layer = def.category === 'foreground' ? 'foreground' : 'objects';
+      if (at(x, y)) fail(x, y, 'there is an entity here');
+      else if (layer === 'foreground') {
+        if (obj !== spec.wall || b.get('objects', x, y + 1) === spec.wall) fail(x, y, `${tile} must hang on a wall face`);
+      } else if (def.terrain === FLOOR) {
+        if (obj !== null || here !== FLOOR) fail(x, y, `${tile} needs an empty floor cell`);
+        else if (near(x, y)) fail(x, y, `${tile} is too close to something the player uses`);
+      } else if (def.terrain === SOLID) {
+        if (obj === null || here !== SOLID) fail(x, y, `${tile} is solid and may only replace a solid tile`);
+        else if (def.group === 'dungeon walls' && (obj !== spec.wall || b.get('objects', x, y + 1) === spec.wall)) fail(x, y, `${tile} must replace a wall face`);
+      } else fail(x, y, `${tile} would change the terrain`);
+      placed.push([layer, x, y, tile]);
+    });
+  });
+  if (problems.length > 0) throw new Error(`[${spec.id}] decoration: ${problems.join('; ')}`);
+  // checked against the undecorated room first, placed afterwards
+  for (const [layer, x, y, tile] of placed) b.set(layer, x, y, tile);
 }

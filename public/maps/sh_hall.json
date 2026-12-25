@@ -8,7 +8,7 @@
   "tileSize": 16,
   "tileset": "aldermere-v1",
   "properties": {"music":"town"},
-  "palette": ["stone_floor","house_wall","pillar","bookshelf","carpet","table","rug","door_tile"],
+  "palette": ["stone_floor","house_wall","pillar","bookshelf","carpet","table","rug","door_tile","banner_town","wall_painting","clock"],
   "layers": {
     "ground": [
       1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,
@@ -35,7 +35,7 @@
       2,2,2,2,2,2,2,8,2,2,2,2,2,2,2,2
     ],
     "foreground": [
-      0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+      0,0,9,0,0,10,0,11,0,0,10,0,0,9,0,0,
       0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
       0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
       0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
