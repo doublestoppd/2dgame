@@ -1,0 +1,105 @@
+import { describe, expect, it } from 'vitest';
+import { isDungeonComplete, isFinaleUnlocked } from '../src/core/progression';
+import { DUNGEONS } from '../src/game/data';
+import { bossSpots, completeDungeon, gotoBoss, gotoDungeon, places, gotoPlace } from '../src/game/debug';
+import { shippedMaps, sim } from './helpers';
+
+const maps = shippedMaps();
+const fresh = () => sim(maps, 'overworld', 'start');
+
+describe('debug tools', () => {
+  it('lists every boss: 8 dungeon bosses, 8 minibosses, the final boss and the optional ones', () => {
+    const spots = bossSpots(fresh().g);
+    expect(spots.filter((s) => s.kind === 'boss').map((s) => s.dungeon)).toEqual(DUNGEONS.map((d) => d.id));
+    expect(spots.filter((s) => s.kind === 'miniboss').length).toBe(8);
+    expect(spots.filter((s) => s.kind === 'final').length).toBe(1);
+    expect(spots.filter((s) => s.kind === 'optional').length).toBeGreaterThanOrEqual(6);
+  });
+
+  it('teleports to each dungeon with exactly the earlier tiers finished', () => {
+    for (const d of DUNGEONS) {
+      const w = fresh();
+      expect(gotoDungeon(w.g, d.id)).toBe(true);
+      expect(w.g.map.id).toBe(`${d.id}_f1`);
+      expect(w.g.flag('has_wand')).toBe(true);
+      const want = DUNGEONS.filter((x) => x.tier < d.tier).map((x) => x.spell).sort();
+      expect([...w.g.save.progress.spells].sort()).toEqual(want);
+      for (const x of DUNGEONS) expect(isDungeonComplete(w.g.save.progress, x.id)).toBe(x.tier < d.tier);
+      w.step(30);
+    }
+  });
+
+  it('teleports to every boss, alive, in its room, on open ground, with the right spells', () => {
+    for (const spot of bossSpots(fresh().g)) {
+      const w = fresh();
+      const g = w.g;
+      // Even a boss that was already beaten comes back for a rematch.
+      if (spot.flag) g.setFlag(spot.flag);
+      expect(gotoBoss(g, spot), spot.boss).toBe(true);
+      expect(g.map.id).toBe(spot.map);
+      const boss = g.actor(spot.entity);
+      expect(boss, spot.boss).toBeDefined();
+      expect(boss!.dead).toBe(false);
+      expect(g.blocked(g.p.x, g.p.y, 10, 8, 'player'), `${spot.boss} landing`).toBe(false);
+      if (g.rooms.length > 0) expect(g.room?.id, spot.boss).toBe(boss!.room);
+      const def = DUNGEONS.find((d) => d.id === spot.dungeon);
+      if (spot.kind === 'boss') expect(g.save.progress.spells).toContain(def!.spell);
+      if (spot.kind === 'miniboss') expect(g.save.progress.spells).not.toContain(def!.spell);
+      if (spot.kind === 'final') expect(g.save.progress.spells.length).toBe(8);
+      if (def) for (const x of DUNGEONS.filter((x) => x.tier < def.tier)) expect(g.save.progress.spells).toContain(x.spell);
+      w.step(120);
+      w.skipText();
+      expect(g.boss ?? boss, spot.boss).toBeTruthy();
+    }
+  });
+
+  it('cheats: invincible, one-hit kills, walking through walls, no cooldowns', () => {
+    const w = fresh();
+    const g = w.g;
+    const hp = g.save.hp;
+    g.cheats.invincible = true;
+    g.hurt(4, 0, 0);
+    expect(g.save.hp).toBe(hp);
+    g.cheats.invincible = false;
+    g.hurt(1, 0, 0);
+    expect(g.save.hp).toBe(hp - 1);
+
+    const spot = bossSpots(g).find((s) => s.boss === 'opt_rootmaw')!;
+    gotoBoss(g, spot);
+    const boss = g.actor(spot.entity)!;
+    g.cheats.oneHit = true;
+    g.damage(boss, 1);
+    expect(boss.dead).toBe(true);
+
+    g.cheats.noclip = true;
+    expect(g.blocked(g.p.x, g.p.y - 400, 10, 8, 'player')).toBe(true); // outside the map
+    expect(g.blocked(0, 0, 10, 8, 'player')).toBe(false); // inside a wall
+    expect(g.blocked(0, 0, 10, 8, 'ground')).toBe(true); // enemies still collide
+  });
+
+  it('finishing all dungeons unlocks the finale; places are reachable', () => {
+    const w = fresh();
+    for (const d of DUNGEONS) completeDungeon(w.g, d.id);
+    expect(isFinaleUnlocked(DUNGEONS, w.g.save.progress)).toBe(true);
+    for (const p of places(w.g)) {
+      expect(gotoPlace(w.g, p.map, p.spawn), p.name).toBe(true);
+      expect(w.g.blocked(w.g.p.x, w.g.p.y, 10, 8, 'player'), p.name).toBe(false);
+    }
+  });
+
+  it('the Debug screen opens from the pause menu and its rows work', () => {
+    const w = fresh();
+    const g = w.g;
+    w.press('pause');
+    w.step(2);
+    const at = g.ui.rows.findIndex((r) => r.label === 'DEBUG');
+    expect(at).toBeGreaterThanOrEqual(0);
+    for (let i = 0; i < at; i++) w.step(1, { x: 0, y: 1 }), w.step(1);
+    w.press('interact');
+    expect(g.ui.screen).toBe('debug');
+    const inv = g.ui.rows.findIndex((r) => r.label === 'INVINCIBLE');
+    for (let i = 0; i < inv; i++) w.step(1, { x: 0, y: 1 }), w.step(1);
+    w.press('interact');
+    expect(g.cheats.invincible).toBe(true);
+  });
+});

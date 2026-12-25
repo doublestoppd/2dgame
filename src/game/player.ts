@@ -86,6 +86,11 @@ export function updatePlayer(g: Game, dt: number): void {
   for (const k of Object.keys(p.cd)) p.cd[k] = Math.max(0, p.cd[k]! - dt);
   p.inv = Math.max(0, p.inv - dt);
   p.dodgeCd = Math.max(0, p.dodgeCd - dt);
+  if (g.cheats.noCooldown) {
+    // Debug: spells and the dodge are always ready (strikes keep their rhythm).
+    for (const k of Object.keys(p.cd)) if (k !== 'melee' && k !== 'ranged') p.cd[k] = 0;
+    p.dodgeCd = 0;
+  }
   p.attackT = Math.max(0, p.attackT - dt);
   p.castT = Math.max(0, p.castT - dt);
 

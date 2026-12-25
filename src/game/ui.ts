@@ -6,6 +6,8 @@ import { TILE, VIEW_H, VIEW_W } from '../core/config';
 import { isDungeonComplete, isRelicAvailable } from '../core/progression';
 import { textWidth, wrapText } from '../platform/pixelFont';
 import { dungeonName, FISH, ITEMS, QUESTS, RINGS, SHOPS, SPELL_ORDER, SPELLS, TEXT } from './data';
+import { bossSpots, completeDungeon, giveAllRings, giveAllSpells, gotoBoss, gotoDungeon, gotoPlace, places, wakeAllWaystones } from './debug';
+import { DUNGEONS } from './data';
 import type { Game } from './game';
 import { FOG_H, FOG_W, maxHp } from './save';
 import type { Draw } from './types';
@@ -32,7 +34,7 @@ interface Item {
   side?: (by: number) => void;
 }
 
-type ScreenId = 'title' | 'name' | 'confirm' | 'help' | 'pause' | 'items' | 'quests' | 'map' | 'wheel' | 'settings' | 'shop' | 'waystone' | 'fishing' | 'gameover' | 'credits' | 'none';
+type ScreenId = 'title' | 'name' | 'confirm' | 'help' | 'pause' | 'items' | 'quests' | 'map' | 'wheel' | 'settings' | 'shop' | 'waystone' | 'fishing' | 'gameover' | 'credits' | 'debug' | 'none';
 
 /** Longest hero / dog name, in letters. */
 export const NAME_MAX = 8;
@@ -216,6 +218,7 @@ export class UI {
         items.push({ label: g.dungeonId ? 'DUNGEON MAP' : 'WORLD MAP', act: go('map', 'pause') });
         items.push({ label: 'SETTINGS', act: go('settings') });
         items.push({ label: 'CONTROLS', act: go('help') });
+        items.push({ label: 'DEBUG', info: 'TESTING TOOLS: TELEPORT, BOSSES, CHEATS', act: go('debug') });
         items.push({
           label: 'SAVE AND QUIT TO TITLE',
           act: () => {
@@ -349,6 +352,68 @@ export class UI {
         }
         items.push({ label: 'STAY', act: () => this.close(g) });
         break;
+      case 'debug': {
+        const c = g.cheats;
+        const done = (text: string): void => {
+          g.requestSave();
+          this.build(g);
+          this.say(text);
+        };
+        // Teleports leave the menu; the screen is cleared without re-entering play twice.
+        const jump = (ok: boolean): void => {
+          if (!ok) return this.say('THAT PLACE IS MISSING.');
+          this.screen = 'none';
+          this.items = [];
+          g.requestSave();
+        };
+        const toggle = (key: keyof typeof c, label: string, info: string): void => {
+          const flip = (): void => {
+            c[key] = !c[key];
+            this.build(g);
+          };
+          items.push({ label, right: c[key] ? 'ON' : 'OFF', info, act: flip, side: flip });
+        };
+        if (this.arg === 'dungeons') {
+          this.title = 'DEBUG: DUNGEONS';
+          for (const d of DUNGEONS) {
+            items.push({ label: d.name, right: `T${d.tier}`, info: 'GO TO THE ENTRANCE WITH ALL EARLIER TIERS FINISHED', act: () => jump(gotoDungeon(g, d.id)) });
+          }
+          items.push({ label: 'BACK', act: go('debug') });
+        } else if (this.arg === 'bosses') {
+          this.title = 'DEBUG: BOSSES';
+          const tag = { boss: 'BOSS', miniboss: 'MINI', final: 'FINAL', optional: 'OPT' } as const;
+          for (const b of bossSpots(g)) {
+            const info = b.kind === 'boss' ? 'EARLIER TIERS FINISHED, THIS DUNGEON\'S SPELL GRANTED' : b.kind === 'miniboss' ? 'EARLIER TIERS FINISHED (NOT THIS DUNGEON\'S SPELL)' : b.kind === 'final' ? 'ALL EIGHT DUNGEONS FINISHED' : 'OPTIONAL BOSS: NOTHING ELSE IS GRANTED';
+            items.push({ label: b.name, right: tag[b.kind], info, act: () => jump(gotoBoss(g, b)) });
+          }
+          items.push({ label: 'BACK', act: go('debug') });
+        } else if (this.arg === 'places') {
+          this.title = 'DEBUG: PLACES';
+          for (const p of places(g)) items.push({ label: p.name, act: () => jump(gotoPlace(g, p.map, p.spawn)) });
+          items.push({ label: 'BACK', act: go('debug') });
+        } else {
+          this.title = 'DEBUG';
+          items.push({ label: 'GO TO DUNGEON', act: go('debug', 'dungeons') });
+          items.push({ label: 'GO TO BOSS', act: go('debug', 'bosses') });
+          items.push({ label: 'GO TO PLACE', act: go('debug', 'places') });
+          toggle('invincible', 'INVINCIBLE', 'NOTHING CAN HURT YOU');
+          toggle('oneHit', 'ONE-HIT KILLS', 'ANY DAMAGE YOU DEAL IS FATAL');
+          toggle('noCooldown', 'NO COOLDOWNS', 'SPELLS, WAND AND DODGE ARE ALWAYS READY');
+          toggle('noclip', 'WALK THROUGH WALLS', 'PITS AND WATER STILL APPLY');
+          items.push({ label: 'FULL HEAL', act: () => { s.hp = maxHp(s); done('HEALED.'); } });
+          items.push({ label: 'ALL SPELLS', act: () => { giveAllSpells(g); done('ALL EIGHT SPELLS LEARNED.'); } });
+          items.push({ label: '+1 HEART', act: () => { s.fragments += 4; s.hp = maxHp(s); done('ONE MORE HEART.'); } });
+          items.push({ label: '+500 CROWNS', act: () => { s.crowns += 500; done('500 CROWNS ADDED.'); } });
+          items.push({ label: 'ALL RINGS', act: () => { giveAllRings(g); done('EVERY RING ADDED.'); } });
+          if (g.dungeonId) {
+            items.push({ label: 'KEYS FOR THIS DUNGEON', info: '5 SMALL KEYS, GATEWAY KEY, MAP, COMPASS', act: () => { const d = g.dungeonId; s.keys[d] = (s.keys[d] ?? 0) + 5; g.setFlag(`bosskey.${d}`); g.setFlag(`dmap.${d}`); g.setFlag(`compass.${d}`); done('KEYS ADDED.'); } });
+          }
+          items.push({ label: 'WAKE ALL WAYSTONES', info: 'ALSO REVEALS THE WHOLE WORLD MAP', act: () => { wakeAllWaystones(g); done('WAYSTONES AWAKE. MAP REVEALED.'); } });
+          items.push({ label: 'FINISH ALL DUNGEONS', info: 'UNLOCKS THE BREACH AND THE FINALE', act: () => { g.setFlag('has_wand'); for (const d of DUNGEONS) completeDungeon(g, d.id); done('ALL EIGHT RIFTS CLOSED.'); } });
+          items.push({ label: 'BACK', act: go('pause') });
+        }
+        break;
+      }
       case 'gameover':
         this.title = 'YOU FELL';
         items.push({ label: 'CONTINUE', info: 'NOTHING YOU FOUND IS LOST.', act: () => { this.screen = 'none'; g.respawn(); } });
@@ -412,6 +477,7 @@ export class UI {
   private back(g: Game): void {
     if (this.screen === 'title' || this.screen === 'gameover') return;
     if (this.screen === 'pause' || this.screen === 'shop' || this.screen === 'waystone') this.close(g);
+    else if (this.screen === 'debug' && this.arg !== '') this.enter(g, 'debug', '');
     else if (this.screen === 'confirm' || (this.screen === 'settings' && this.arg === 'title')) this.enter(g, 'title', '');
     // Items opened straight from play (its own button) closes straight back to play.
     else if (this.screen === 'items' && this.arg !== 'pause') this.close(g);

@@ -83,6 +83,8 @@ export class Game {
   sfx: string[] = [];
   music = '';
   saveDirty = false;
+  /** Debug switches (Pause -> Debug). Never saved. */
+  cheats = { invincible: false, oneHit: false, noclip: false, noCooldown: false };
   /** Ask the platform to save immediately, even during a cutscene. */
   saveNow = false;
   private uid = 0;
@@ -444,6 +446,8 @@ export class Game {
 
   /** Would this rectangle be blocked for the given kind of mover? */
   blocked(x: number, y: number, w: number, h: number, mover: Mover, self: Actor | null = null): boolean {
+    // Debug: the hero walks through everything except the edge of the map.
+    if (this.cheats.noclip && (mover === 'player' || mover === 'dodge')) return x < 0 || y < 0 || x + w > this.map.width * TILE || y + h > this.map.height * TILE;
     const x0 = Math.floor(x / TILE);
     const y0 = Math.floor(y / TILE);
     const x1 = Math.floor((x + w - 0.001) / TILE);
@@ -519,6 +523,7 @@ export class Game {
   /** Raw damage to an enemy actor (after its own hit hook agreed). */
   damage(a: Actor, dmg: number, kx = 0, ky = 0): void {
     if (dmg <= 0 || a.dead) return;
+    if (this.cheats.oneHit) dmg = 9999;
     a.hp -= dmg * (a.frozen > 0 ? 1.5 : 1);
     a.inv = 0.25;
     a.flash = 0.15;
@@ -588,7 +593,7 @@ export class Game {
   /** Damage the player (half-hearts), with knockback away from a point. */
   hurt(dmg: number, fromX: number, fromY: number): void {
     const p = this.p;
-    if (p.inv > 0 || p.dead || p.fallT > 0 || this.script.active || this.mode !== 'play' || this.fade) return;
+    if (p.inv > 0 || p.dead || p.fallT > 0 || this.script.active || this.mode !== 'play' || this.fade || this.cheats.invincible) return;
     if (dmg >= 2 && this.ring('protection') > 0) dmg -= 1;
     this.save.hp = Math.max(0, this.save.hp - dmg);
     p.inv = 1 + this.ring('vigor');

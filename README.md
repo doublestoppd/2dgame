@@ -320,3 +320,7 @@ block loading the map files from a `file://` address; it needs a web server
   the names used in it are working names that have not been checked for commercial use.
 - The design names *The Legend of Zelda: Link's Awakening DX* as a reference for scale and
   feel only; no assets, maps or text were taken from it.
+
+## Debug menu
+
+Pause the game and choose **Debug** for testing tools: jump to any dungeon entrance (earlier tiers are marked finished so you arrive with the right spells), jump straight to any boss or miniboss (a main boss also grants that dungeon's spell; the final boss grants all eight; a beaten boss is revived for a rematch), jump to any waystone or the Veil, and switch on invincibility, one-hit kills, no cooldowns or walking through walls. It can also heal, add hearts, crowns, rings, all spells, dungeon keys, wake every waystone and finish all dungeons. The switches reset when the page reloads, but everything else changes your current save like normal play does, so export your save first (Pause, Settings, Export save file) if you want to keep it clean.
