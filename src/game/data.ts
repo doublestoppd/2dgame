@@ -1,0 +1,34 @@
+// Loads all creative data from src/content/**. Every JSON file in a folder is
+// merged into one table, so content can be split across files freely.
+
+import dungeonData from '../content/dungeons.json';
+import type { DungeonDef } from '../core/progression';
+import type { EnemyDef, FishDef, ItemDef, LookDef, QuestDef, RingDef, ScriptStep, ShopDef, SpellDef } from './types';
+
+const files = import.meta.glob('../content/**/*.json', { eager: true, import: 'default' }) as Record<string, Record<string, unknown>>;
+
+function table<T>(folder: string): Record<string, T> {
+  const out: Record<string, T> = {};
+  for (const [path, mod] of Object.entries(files)) {
+    if (!path.includes(`/content/${folder}/`)) continue;
+    for (const [k, v] of Object.entries(mod)) if (!k.startsWith('_')) out[k] = v as T;
+  }
+  return out;
+}
+
+export const DUNGEONS: DungeonDef[] = dungeonData.dungeons;
+export const ENEMIES = table<EnemyDef>('enemies');
+export const SCRIPTS = table<ScriptStep[]>('scripts');
+export const QUESTS = table<QuestDef>('quests');
+export const SHOPS = table<ShopDef>('shops');
+export const LOOKS = table<LookDef>('looks');
+export const RINGS = table<RingDef>('rings');
+export const ITEMS = table<ItemDef>('items');
+export const SPELLS = table<SpellDef>('spells');
+export const FISH = table<FishDef[]>('fish');
+export const TEXT = table<string>('text');
+
+export const SPELL_ORDER = ['flame', 'frost', 'telekinesis', 'gale', 'lightning', 'revelation', 'blink', 'rift'] as const;
+export function dungeonName(id: string): string {
+  return DUNGEONS.find((d) => d.id === id)?.name ?? id;
+}

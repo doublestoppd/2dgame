@@ -1,0 +1,9 @@
+{
+  "_comment": "Creatures of the Whispering Tower (D04, tier 2). Gale: squall bats and hailers are weak to it, storm husks are armoured until a gust strips them, echo eyes only matter for their shots (thrown back with Gale).",
+  "d04_gust_mite": { "name": "Gust Mite", "body": "mite", "colors": ["#8fb8c4", "#3d5a6b", "#e0eef0"], "hp": 3, "dmg": 1, "speed": 42, "ai": "erratic", "crowns": 2 },
+  "d04_rime_crawler": { "name": "Rime Crawler", "body": "crawler", "colors": ["#a6c8db", "#394f70", "#ffffff"], "hp": 5, "dmg": 1, "speed": 26, "ai": "lunge", "sight": 72, "weak": ["flame"], "crowns": 3 },
+  "d04_squall_bat": { "name": "Squall Bat", "body": "bat", "colors": ["#6d7fa8", "#2c3350", "#cfe8f0"], "hp": 3, "dmg": 1, "speed": 46, "ai": "erratic", "flying": true, "weak": ["gale"], "crowns": 3 },
+  "d04_hailer": { "name": "Hailer", "body": "wisp", "colors": ["#cfe8f0", "#5a8fa8", "#ffffff"], "hp": 4, "dmg": 1, "speed": 20, "ai": "shoot", "flying": true, "sight": 96, "weak": ["gale"], "shot": { "speed": 66, "dmg": 1, "kind": "ice" }, "crowns": 4 },
+  "d04_storm_husk": { "name": "Storm Husk", "body": "knight", "colors": ["#5a6f86", "#27303f", "#a8dadc"], "hp": 6, "dmg": 2, "speed": 24, "ai": "lunge", "sight": 80, "armor": "gale", "crowns": 6 },
+  "d04_echo_eye": { "name": "Echo Eye", "body": "turret", "colors": ["#7a8fa0", "#2f3a48", "#ffe066"], "hp": 7, "dmg": 1, "speed": 0, "ai": "turret", "sight": 240, "kbResist": true, "shot": { "speed": 85, "dmg": 1, "kind": "orb", "reflect": false }, "crowns": 4 }
+}

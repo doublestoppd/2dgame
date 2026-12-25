@@ -49,6 +49,8 @@ export class InputTracker {
 
   update(sample: InputSample): void {
     this.pressed = new Set([...sample.held].filter((a) => !this.held.has(a)));
+    for (const a of this.injected) this.pressed.add(a);
+    this.injected.clear();
     this.released = new Set([...this.held].filter((a) => !sample.held.has(a)));
     this.held = new Set(sample.held);
     this.move = sample.move;
@@ -57,6 +59,12 @@ export class InputTracker {
     this.menuStep = { x: dir.x !== this.menuDir.x ? dir.x : 0, y: dir.y !== this.menuDir.y ? dir.y : 0 };
     this.menuDir = dir;
   }
+
+  /** Inject a one-frame press (used for taps on the game screen). */
+  tapAction(a: Action): void {
+    this.injected.add(a);
+  }
+  private injected = new Set<Action>();
 
   isHeld(a: Action): boolean {
     return this.held.has(a);

@@ -60,7 +60,7 @@ describe('map schema parsing', () => {
     ['bad kind', { kind: 'spaceship' }, 'bad_kind'],
     ['bad palette', { palette: [1, 2] }, 'bad_palette'],
     ['wrong layer length', { collision: [0, 1] }, 'bad_layer_size'],
-    ['bad collision value', { collision: new Array(12).fill(7) }, 'bad_collision'],
+    ['bad collision value', { collision: new Array(12).fill(99) }, 'bad_collision'],
     ['entities not a list', { entities: {} }, 'bad_entities'],
   ])('rejects %s', (_name, patch, code) => {
     const raw = { ...JSON.parse(serializeMap(sample())), ...patch };

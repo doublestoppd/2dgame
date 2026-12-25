@@ -1,0 +1,121 @@
+// Save data: versioned, plain JSON, platform-neutral. Storage adapters live
+// in src/platform/saves.ts.
+
+import { createProgress, type ProgressState } from '../core/progression';
+
+export const SAVE_VERSION = 1;
+export const FOG_W = 48;
+export const FOG_H = 48;
+
+export interface Settings {
+  music: number; // 0..10
+  sfx: number; // 0..10
+  reduceFlash: boolean;
+}
+
+export interface SaveData {
+  v: number;
+  hero: string;
+  dog: string;
+  /** Where the player (re)appears: last door, waystone or rest point. */
+  map: string;
+  spawn: string;
+  hp: number; // half-hearts
+  fragments: number;
+  crowns: number;
+  rings: string[];
+  equipped: string[];
+  spell: string | null;
+  progress: ProgressState;
+  /** Permanent flags: opened chests, doors, story events, waystones ... */
+  flags: string[];
+  /** Small keys held, per dungeon id. */
+  keys: Record<string, number>;
+  /** Consumables and countable items. */
+  items: Record<string, number>;
+  /** Quest id -> stage id ("done" when finished). */
+  quests: Record<string, string>;
+  /** Explored overworld sub-cells, FOG_W * FOG_H characters of 0/1. */
+  fog: string;
+  /** Player map pins as fog cell indices. */
+  pins: number[];
+  playtime: number;
+  settings: Settings;
+}
+
+export const BASE_HP = 6;
+export const FRAGMENTS_PER_HEART = 4;
+
+export function newSave(hero: string, dog: string, map: string, spawn: string): SaveData {
+  return {
+    v: SAVE_VERSION, hero, dog, map, spawn, hp: BASE_HP, fragments: 0, crowns: 0, rings: [], equipped: [], spell: null,
+    progress: createProgress(), flags: [], keys: {}, items: {}, quests: {}, fog: '0'.repeat(FOG_W * FOG_H), pins: [], playtime: 0,
+    settings: { music: 6, sfx: 8, reduceFlash: false },
+  };
+}
+
+export function maxHp(s: SaveData): number {
+  return BASE_HP + 2 * Math.floor(s.fragments / FRAGMENTS_PER_HEART);
+}
+
+const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
+const strArr = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);
+const num = (v: unknown, d: number): number => (typeof v === 'number' && Number.isFinite(v) ? v : d);
+function numRec(v: unknown): Record<string, number> {
+  const out: Record<string, number> = {};
+  if (isObj(v)) for (const [k, x] of Object.entries(v)) if (typeof x === 'number' && Number.isFinite(x)) out[k] = x;
+  return out;
+}
+
+/**
+ * Validate and normalise untrusted save data (from storage or an imported
+ * file). Unknown or damaged fields fall back to safe defaults instead of
+ * discarding the save. Returns null only when it is not a save at all or
+ * comes from a newer version of the game.
+ */
+export function loadSave(input: unknown): SaveData | null {
+  let raw = input;
+  if (typeof raw === 'string') {
+    try {
+      raw = JSON.parse(raw);
+    } catch {
+      return null;
+    }
+  }
+  if (!isObj(raw) || typeof raw.v !== 'number' || raw.v > SAVE_VERSION || raw.v < 1) return null;
+  if (typeof raw.hero !== 'string' || typeof raw.map !== 'string') return null;
+  // (future migrations: if (raw.v === 1) { ...; raw.v = 2 })
+  const base = newSave(raw.hero, typeof raw.dog === 'string' ? raw.dog : 'Dog', raw.map, typeof raw.spawn === 'string' ? raw.spawn : '');
+  const progress = createProgress();
+  if (isObj(raw.progress)) {
+    progress.spells = strArr(raw.progress.spells).sort();
+    if (isObj(raw.progress.dungeons)) {
+      for (const [id, d] of Object.entries(raw.progress.dungeons)) {
+        if (isObj(d)) progress.dungeons[id] = { bossDefeated: d.bossDefeated === true, riftClosed: d.riftClosed === true, relicCollected: d.relicCollected === true };
+      }
+    }
+  }
+  const quests: Record<string, string> = {};
+  if (isObj(raw.quests)) for (const [k, x] of Object.entries(raw.quests)) if (typeof x === 'string') quests[k] = x;
+  const settings = isObj(raw.settings) ? raw.settings : {};
+  const rings = [...new Set(strArr(raw.rings))];
+  const s: SaveData = {
+    ...base,
+    fragments: Math.max(0, Math.floor(num(raw.fragments, 0))),
+    crowns: Math.max(0, Math.floor(num(raw.crowns, 0))),
+    rings,
+    equipped: strArr(raw.equipped).filter((r) => rings.includes(r)).slice(0, 2),
+    spell: typeof raw.spell === 'string' && progress.spells.includes(raw.spell) ? raw.spell : (progress.spells[0] ?? null),
+    progress,
+    flags: [...new Set(strArr(raw.flags))].sort(),
+    keys: numRec(raw.keys),
+    items: numRec(raw.items),
+    quests,
+    fog: typeof raw.fog === 'string' && raw.fog.length === FOG_W * FOG_H ? raw.fog : base.fog,
+    pins: Array.isArray(raw.pins) ? raw.pins.filter((p): p is number => Number.isInteger(p)) : [],
+    playtime: num(raw.playtime, 0),
+    settings: { music: Math.max(0, Math.min(10, num(settings.music, 6))), sfx: Math.max(0, Math.min(10, num(settings.sfx, 8))), reduceFlash: settings.reduceFlash === true },
+  };
+  s.hp = Math.max(1, Math.min(maxHp(s), Math.floor(num(raw.hp, maxHp(s)))));
+  return s;
+}

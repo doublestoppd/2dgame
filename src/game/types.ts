@@ -1,0 +1,208 @@
+// Shared types for the game simulation. Nothing here touches the browser.
+
+import type { MapEntity, PropValue } from '../core/mapFormat';
+import type { Facing } from '../core/movement';
+import type { Game } from './game';
+
+// ------------------------------------------------------------ content data
+export interface EnemyDef {
+  name: string;
+  /** Sprite body generator + three colours (see src/platform/art/creatures.ts). */
+  body: string;
+  colors: [string, string, string];
+  hp: number;
+  dmg: number;
+  speed: number;
+  ai: 'wander' | 'chase' | 'lunge' | 'shoot' | 'burst' | 'ambush' | 'erratic' | 'heavy' | 'turret' | 'charger';
+  sight?: number;
+  shot?: { speed: number; dmg: number; kind?: string; reflect?: boolean };
+  flying?: boolean;
+  swims?: boolean;
+  freezable?: boolean;
+  tk?: boolean;
+  /** Invisible and untouchable unless Revelation is active. */
+  ghost?: boolean;
+  /** Cannot be hurt in rift phase A. */
+  riftShield?: boolean;
+  /** Takes no damage until struck by this spell (armour drops for a while). */
+  armor?: string;
+  weak?: string[];
+  immune?: string[];
+  size?: [number, number];
+  kbResist?: boolean;
+  crowns?: number;
+}
+
+export interface LookDef {
+  species?: 'human' | 'sylvan' | 'cairn' | 'veil' | 'wizard' | 'vaelkor';
+  skin?: string;
+  hair?: string;
+  coat?: string;
+  legs?: string;
+  hat?: 'none' | 'straw' | 'hood' | 'cap' | 'point' | 'crown';
+  hatColor?: string;
+}
+
+export interface SpellDef {
+  name: string;
+  cooldown: number;
+  damage: number;
+  range: number;
+  duration?: number;
+  desc: string;
+}
+
+export interface ItemDef {
+  name: string;
+  desc: string;
+  heal?: number;
+  price?: number;
+}
+
+export interface RingDef {
+  name: string;
+  desc: string;
+  /** Effect key read by game code via Game.ring(key). */
+  effect: string;
+  value: number;
+}
+
+export interface QuestDef {
+  name: string;
+  giver?: string;
+  /** stage id -> journal text. The special stage "done" completes it. */
+  stages: Record<string, string>;
+}
+
+export interface ShopDef {
+  name: string;
+  stock: { item: string; price: number; once?: boolean }[];
+}
+
+export interface FishDef {
+  name: string;
+  weight: number;
+  crowns: number;
+}
+
+/** One cutscene / dialogue instruction: [op, ...args]. See script.ts. */
+export type ScriptStep = (string | number | boolean | (string | number)[][])[];
+
+// ------------------------------------------------------------------ actors
+export interface Actor {
+  id: string;
+  type: string;
+  /** Hitbox top-left in pixels. */
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  /** Blocks movement of the player and other actors. */
+  solid: boolean;
+  props: Record<string, PropValue>;
+  ent: MapEntity | null;
+  hp: number;
+  maxHp: number;
+  team: 'enemy' | 'neutral';
+  dead: boolean;
+  /** Not present right now (condition false, wrong phase, hidden). */
+  off: boolean;
+  remove: boolean;
+  facing: Facing;
+  state: string;
+  /** Seconds spent in the current state. */
+  t: number;
+  inv: number;
+  frozen: number;
+  stun: number;
+  burn: number;
+  kx: number;
+  ky: number;
+  /** Sprite id understood by the art registry, plus frame. */
+  sprite: string;
+  frame: number;
+  /** 'floor' draws under everything, 'main' is y-sorted, 'over' on top. */
+  layer: 'floor' | 'main' | 'over';
+  flash: number;
+  room: string | null;
+  homeX: number;
+  homeY: number;
+  def: EnemyDef | null;
+  /** Behaviour-private scratch data. */
+  d: Record<string, number | string | boolean>;
+}
+
+export interface Hit {
+  dmg: number;
+  kx: number;
+  ky: number;
+  spell: string | null;
+  kind: 'melee' | 'ranged' | 'spell';
+}
+
+export interface Behavior {
+  init?(a: Actor, g: Game): void;
+  update?(a: Actor, g: Game, dt: number): void;
+  /** Player pressed interact while facing the actor. Return true if handled. */
+  interact?(a: Actor, g: Game): boolean;
+  /** Return true to cancel the default damage handling. */
+  hit?(a: Actor, g: Game, hit: Hit): boolean | void;
+  /** A spell effect touched the actor (in addition to any damage). */
+  spell?(a: Actor, g: Game, spell: string): void;
+  draw?(a: Actor, g: Game, d: Draw): void;
+}
+
+export interface BossDef extends Behavior {
+  name: string;
+  w: number;
+  h: number;
+  hp: number;
+  /** Music track id while fighting. */
+  music?: string;
+}
+
+export interface Shot {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  r: number;
+  dmg: number;
+  team: 'player' | 'enemy';
+  kind: string;
+  life: number;
+  spell: string | null;
+  reflect: boolean;
+  dead: boolean;
+}
+
+export interface Fx {
+  kind: string;
+  x: number;
+  y: number;
+  t: number;
+  life: number;
+  vx: number;
+  vy: number;
+  color: string;
+  text?: string;
+}
+
+export interface Room {
+  id: string;
+  name: string;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  dark: boolean;
+}
+
+/** Drawing interface implemented by the platform renderer. */
+export interface Draw {
+  sprite(id: string, frame: number, x: number, y: number, opts?: { flip?: boolean; alpha?: number; flash?: boolean }): void;
+  rect(x: number, y: number, w: number, h: number, color: string, alpha?: number): void;
+  text(text: string, x: number, y: number, color: string): void;
+  /** Camera offset already applied to world-space calls when true. */
+  time: number;
+}

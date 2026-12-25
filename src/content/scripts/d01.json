@@ -1,0 +1,17 @@
+{
+  "_comment": "Overgrown Sanctuary (d01) story beats. Run automatically by the engine.",
+  "d01_cellar_open": [
+    ["sfx", "unlock"]
+  ],
+  "boss_down_d01": [
+    ["fx", "shake"],
+    ["say", "", "The Hollow Bloom shrivels. The thing that rode inside it lets go and is drawn back into the rift."],
+    ["fx", "flash"],
+    ["say", "", "The gateway folds shut like a closing eye. Green light returns to the old stones."],
+    ["say", "", "Something bright is left where the rift hung."]
+  ],
+  "relic_d01": [
+    ["say", "", "You hold an Aetherstone, the seal of the First Gate. The wand drinks its light and grows stronger."],
+    ["say", "", "Far above, the forest breathes out. The roots that choked this place lie still."]
+  ]
+}

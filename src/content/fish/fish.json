@@ -1,0 +1,33 @@
+{
+  "_comment": "Fishing tables: FishDef[] per table id. weight = relative chance, crowns = sale price. Fish worth 20+ count as rare (Angler's Ring favours them). Catching one sets flag fish.<name in lower_snake_case> and adds 1 to the item counter fish_caught.",
+  "common": [
+    { "name": "River Minnow", "weight": 45, "crowns": 3 },
+    { "name": "Brook Perch", "weight": 30, "crowns": 6 },
+    { "name": "Silver Trout", "weight": 18, "crowns": 12 },
+    { "name": "Golden Chub", "weight": 7, "crowns": 30 }
+  ],
+  "lake": [
+    { "name": "Lake Bream", "weight": 40, "crowns": 5 },
+    { "name": "Blue Roach", "weight": 28, "crowns": 9 },
+    { "name": "Whiskered Catfish", "weight": 17, "crowns": 16 },
+    { "name": "Mirror Carp", "weight": 15, "crowns": 40 }
+  ],
+  "marsh": [
+    { "name": "Mud Loach", "weight": 42, "crowns": 4 },
+    { "name": "Reed Eel", "weight": 30, "crowns": 10 },
+    { "name": "Bog Pike", "weight": 18, "crowns": 18 },
+    { "name": "Lantern Gar", "weight": 10, "crowns": 45 }
+  ],
+  "north": [
+    { "name": "Snow Smelt", "weight": 42, "crowns": 6 },
+    { "name": "Ice Char", "weight": 30, "crowns": 12 },
+    { "name": "Frost Pike", "weight": 16, "crowns": 35 },
+    { "name": "Glacier Sturgeon", "weight": 12, "crowns": 55 }
+  ],
+  "lava": [
+    { "name": "Ash Guppy", "weight": 42, "crowns": 8 },
+    { "name": "Magma Snapper", "weight": 30, "crowns": 15 },
+    { "name": "Cinder Eel", "weight": 18, "crowns": 50 },
+    { "name": "Obsidian Koi", "weight": 10, "crowns": 80 }
+  ]
+}

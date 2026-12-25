@@ -2,75 +2,117 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
     <title>Echoes of Aldermere - Map Editor</title>
     <link rel="stylesheet" href="./src/editor/editor.css" />
   </head>
   <body>
     <header id="bar">
       <strong>Map Editor</strong>
-      <label>Map <select id="map-select"></select></label>
-      <button id="btn-new" title="Create a new empty map">New</button>
-      <button id="btn-resize" title="Change the map size">Resize</button>
-      <button id="btn-delete-map" title="Remove this map from the editor">Delete</button>
+      <span id="map-title" title="The map you are editing. Pick another one in the Maps tab on the left."></span>
       <span class="sep"></span>
-      <button id="btn-undo" title="Undo (Ctrl+Z)">Undo</button>
+      <button id="btn-new" title="Create a new empty map">New map</button>
+      <button id="btn-resize" title="Make this map bigger or smaller">Resize</button>
+      <button id="btn-delete-map" title="Remove this map from the editor (only for maps you added yourself)">Delete</button>
+      <span class="sep"></span>
+      <button id="btn-undo" title="Undo the last change (Ctrl+Z)">Undo</button>
       <button id="btn-redo" title="Redo (Ctrl+Y)">Redo</button>
       <span class="sep"></span>
-      <button id="btn-import" title="Load a map .json file">Import</button>
-      <button id="btn-export" title="Download this map as .json">Export</button>
-      <button id="btn-export-all" title="Download every map plus index.json">Export all</button>
-      <button id="btn-revert" title="Discard browser edits and reload the published version of this map">Revert</button>
+      <button id="btn-import" title="Open one or more map files (.json) from your computer">Import</button>
+      <button id="btn-export" title="Download the map you are editing as a file">Export this map</button>
+      <button id="btn-export-all" title="Download every map you changed">Export changed maps</button>
+      <button id="btn-revert" title="Throw away your edits to this map and go back to the published version">Revert</button>
       <span class="sep"></span>
-      <button id="btn-playtest" class="primary" title="Play the maps exactly as they would be exported">Playtest</button>
+      <button id="btn-playtest" class="primary" title="Play this map right now, exactly as it would be exported (F5 in the game tab restarts it)">Playtest</button>
+      <button id="btn-inventory" title="Choose which spells, hearts, keys and story progress the hero has during a playtest">Test inventory</button>
+      <span class="sep"></span>
+      <button id="btn-help" title="How to use the editor and all keyboard shortcuts (F1)">Help</button>
       <a href="index.html">Open game</a>
-      <input id="file-input" type="file" accept=".json,application/json" hidden />
+      <input id="file-input" type="file" accept=".json,application/json" multiple hidden />
     </header>
+    <div id="banner" hidden></div>
     <main>
       <aside id="left">
         <section>
           <h2>Tool</h2>
           <div id="tools" class="grid2"></div>
+          <h2 class="sub">Paint with</h2>
+          <div id="inks" class="grid3"></div>
+          <label class="row" title="How many tiles wide the brush is">
+            <span>Brush size</span>
+            <select id="brush-size">
+              <option value="1">1 tile</option>
+              <option value="2">2 x 2</option>
+              <option value="3">3 x 3</option>
+              <option value="5">5 x 5</option>
+            </select>
+          </label>
         </section>
         <section>
-          <h2>Layer</h2>
+          <h2>Layer <small>(tick = visible)</small></h2>
           <div id="layers"></div>
-          <label class="check"><input type="checkbox" id="chk-auto" checked /> Auto collision when painting</label>
-          <label class="check"><input type="checkbox" id="chk-collision" checked /> Show collision</label>
-          <label class="check"><input type="checkbox" id="chk-entities" checked /> Show entities</label>
-          <label class="check"><input type="checkbox" id="chk-grid" checked /> Show grid</label>
+          <label class="check" title="When you paint a tile, also set what the ground does there (wall, water, pit...) from the tile. Turn off to keep hand-painted terrain."><input type="checkbox" id="chk-auto" checked /> Set terrain automatically when painting</label>
+          <label class="check" title="Tint each tile by what it does to the player (see the Terrain tab for the colours)"><input type="checkbox" id="chk-collision" checked /> Show terrain colours</label>
+          <label class="check"><input type="checkbox" id="chk-entities" checked /> Show things (characters, chests, doors...)</label>
+          <label class="check" title="Thin lines for tiles, bright lines for one game screen (10 x 9 tiles)"><input type="checkbox" id="chk-grid" checked /> Show grid</label>
         </section>
-        <section>
-          <h2>Tiles <small id="tile-name"></small></h2>
+        <nav id="tabs" class="tabs">
+          <button data-tab="tiles" title="Tiles to paint the map with">Tiles</button>
+          <button data-tab="terrain" title="What the ground does: wall, water, pit, lava...">Terrain</button>
+          <button data-tab="things" title="Characters, chests, doors, enemies and other things to place">Things</button>
+          <button data-tab="maps" title="All maps of the game">Maps</button>
+        </nav>
+        <section id="tab-tiles" class="tab">
+          <input id="tile-search" type="search" placeholder="Search tiles (e.g. tree, wall, d03)" />
+          <p class="hint">Selected: <b id="tile-name"></b></p>
           <div id="palette"></div>
         </section>
-        <section>
-          <h2>Place entity</h2>
-          <select id="entity-type"></select>
-          <p class="hint">Choose the Place tool, then click the map.</p>
+        <section id="tab-terrain" class="tab" hidden>
+          <p class="hint">Terrain decides what happens when the hero stands on a tile. Pick a kind, then paint it on the map. The colours are also the legend for "Show terrain colours".</p>
+          <div id="terrain-kinds"></div>
+          <button id="btn-auto-terrain" title="Work out the terrain of the whole map again from its tiles. Hand-painted terrain is replaced.">Recalculate all terrain from tiles</button>
+        </section>
+        <section id="tab-things" class="tab" hidden>
+          <input id="entity-search" type="search" placeholder="Search things (e.g. chest, door)" />
+          <p class="hint">Pick a thing, then click the map to place it.</p>
+          <div id="entity-palette"></div>
+        </section>
+        <section id="tab-maps" class="tab" hidden>
+          <input id="map-search" type="search" placeholder="Search maps by name or id" />
+          <p class="hint">A dot (&#9679;) marks maps you have changed.</p>
+          <div id="map-list"></div>
         </section>
       </aside>
-      <div id="canvas-wrap"><canvas id="view"></canvas></div>
+      <div id="canvas-wrap">
+        <canvas id="view"></canvas>
+        <div id="zoom-box">
+          <button id="btn-zoom-out" title="Zoom out (-)">&minus;</button>
+          <span id="zoom-label">2x</span>
+          <button id="btn-zoom-in" title="Zoom in (+)">+</button>
+          <button id="btn-zoom-fit" title="Show the whole map (0)">Fit</button>
+        </div>
+      </div>
       <aside id="right">
         <section>
-          <h2>Map</h2>
+          <h2>Overview <small>(click to jump)</small></h2>
+          <canvas id="minimap" width="240" height="120"></canvas>
+        </section>
+        <details open>
+          <summary>Map</summary>
           <div id="map-props"></div>
-        </section>
-        <section>
-          <h2>Selected entity</h2>
-          <div id="entity-props"><p class="hint">Nothing selected.</p></div>
-        </section>
-        <section>
-          <h2>Validation</h2>
+        </details>
+        <details open>
+          <summary>Selected thing</summary>
+          <div id="entity-props"></div>
+        </details>
+        <details open>
+          <summary>Problems <small id="issue-count"></small></summary>
           <ul id="issues"></ul>
-        </section>
-        <section>
-          <h2>Help</h2>
-          <p class="hint">
-            Left drag: use tool. Right or middle drag (or Space + drag): pan. Wheel: zoom. Alt + click: pick tile.<br />
-            Keys: B paint, E erase, G fill, C collision, V select, P place, Del remove entity, Ctrl+Z / Ctrl+Y.
-          </p>
-        </section>
+          <details id="world-issues-box">
+            <summary>Other maps <small id="world-issue-count"></small></summary>
+            <ul id="world-issues" class="issues"></ul>
+          </details>
+        </details>
       </aside>
     </main>
     <footer id="status">Loading...</footer>

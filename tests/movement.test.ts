@@ -1,9 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { PLAYER, SIM_DT, TILE } from '../src/core/config';
+import { PLAYER, TILE } from '../src/core/config';
 import { combineSamples, digitalAxis, InputTracker, type Action } from '../src/core/input';
-import { createEmptyMap } from '../src/core/mapFormat';
 import { applyDeadzone, chooseFacing, normalizeMove } from '../src/core/movement';
-import { createWorld, stepWorld } from '../src/core/world';
+import { openMap, sim } from './helpers';
 
 describe('movement normalization', () => {
   it('keeps cardinal input at full speed', () => {
@@ -27,13 +26,11 @@ describe('movement normalization', () => {
   });
 
   it('covers the same distance per second diagonally as cardinally', () => {
-    const map = createEmptyMap('open', 'open', 40, 40, 't');
-    map.entities.push({ id: 's', type: 'spawn', x: 20, y: 20, w: 1, h: 1, props: {} });
     const run = (x: number, y: number): number => {
-      const w = createWorld(map, 's');
-      const start = { x: w.player.x, y: w.player.y };
-      for (let i = 0; i < 60; i++) stepWorld(w, normalizeMove(x, y), SIM_DT);
-      return Math.hypot(w.player.x - start.x, w.player.y - start.y);
+      const w = sim(openMap(40, 40, 20, 20));
+      const start = { x: w.g.p.x, y: w.g.p.y };
+      w.step(60, normalizeMove(x, y));
+      return Math.hypot(w.g.p.x - start.x, w.g.p.y - start.y);
     };
     const cardinal = run(1, 0);
     expect(cardinal).toBeCloseTo(PLAYER.speed, 6);

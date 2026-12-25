@@ -1,0 +1,14 @@
+{
+  "_comment": "Native creatures of Aldermere used on the overworld and in caves. Dungeon creatures live in d0N.json.",
+  "meadow_slime": { "name": "Meadow Slime", "body": "blob", "colors": ["#6fae5a", "#3f7a3a", "#d7f0a0"], "hp": 2, "dmg": 1, "speed": 16, "ai": "wander", "crowns": 1 },
+  "bog_slime": { "name": "Bog Slime", "body": "blob", "colors": ["#637f85", "#293e39", "#b6d6c0"], "hp": 3, "dmg": 1, "speed": 20, "ai": "chase", "sight": 56, "crowns": 2 },
+  "field_beetle": { "name": "Field Beetle", "body": "beetle", "colors": ["#8a5a3c", "#4a2f22", "#e6d5a1"], "hp": 3, "dmg": 1, "speed": 26, "ai": "charger", "sight": 72, "crowns": 2 },
+  "dusk_bat": { "name": "Dusk Bat", "body": "bat", "colors": ["#5b4a6e", "#2c2438", "#e0c2ff"], "hp": 2, "dmg": 1, "speed": 44, "ai": "erratic", "flying": true, "crowns": 2 },
+  "snapper": { "name": "Lake Snapper", "body": "fish", "colors": ["#75b8cd", "#284b73", "#f1f7f7"], "hp": 3, "dmg": 1, "speed": 30, "ai": "chase", "swims": true, "sight": 60, "crowns": 3 },
+  "sand_skitter": { "name": "Sand Skitter", "body": "spider", "colors": ["#dbad68", "#80533e", "#fff2c9"], "hp": 4, "dmg": 2, "speed": 30, "ai": "lunge", "sight": 70, "crowns": 4 },
+  "frost_wisp": { "name": "Frost Wisp", "body": "wisp", "colors": ["#a6c8db", "#394f70", "#ffffff"], "hp": 4, "dmg": 2, "speed": 22, "ai": "shoot", "flying": true, "freezable": false, "weak": ["flame"], "shot": { "speed": 60, "dmg": 2, "kind": "ice" }, "crowns": 5 },
+  "ember_crawler": { "name": "Ember Crawler", "body": "crawler", "colors": ["#c4693e", "#302c35", "#f1a64e"], "hp": 6, "dmg": 2, "speed": 28, "ai": "lunge", "weak": ["frost"], "immune": ["flame"], "crowns": 6 },
+  "stone_golem": { "name": "Highland Golem", "body": "golem", "colors": ["#99958b", "#41434a", "#c9bca1"], "hp": 10, "dmg": 2, "speed": 14, "ai": "heavy", "kbResist": true, "size": [14, 14], "crowns": 8 },
+  "rift_mite": { "name": "Rift Mite", "body": "mite", "colors": ["#74538e", "#443052", "#65b7bc"], "hp": 2, "dmg": 1, "speed": 40, "ai": "erratic", "crowns": 2 },
+  "veil_shade": { "name": "Veil Shade", "body": "shade", "colors": ["#443052", "#1f1a24", "#65b7bc"], "hp": 6, "dmg": 2, "speed": 26, "ai": "chase", "sight": 90, "crowns": 6 }
+}

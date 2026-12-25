@@ -1,0 +1,200 @@
+// The eight spells. Each works on enemies AND on the puzzle actors that
+// declare a reaction (see Behavior.spell in behaviors.ts), so a spell is
+// never tied to the dungeon it came from. No mana: only cooldowns.
+
+import { PLAYER, TILE } from '../core/config';
+import { TERRAIN } from '../core/mapFormat';
+import { SPELLS } from './data';
+import { FACE, type Game } from './game';
+import { slideBlock } from './player';
+import type { Actor, Hit } from './types';
+
+const center = (g: Game): { x: number; y: number } => ({ x: g.p.x + PLAYER.hitboxW / 2, y: g.p.y + PLAYER.hitboxH / 2 });
+
+function power(g: Game, id: string): number {
+  return (SPELLS[id]?.damage ?? 1) * (1 + g.relics * 0.1);
+}
+
+/** First actor (matching a filter) along the facing line, within range. */
+function lineTarget(g: Game, range: number, want: (a: Actor) => boolean): { actor: Actor | null; x: number; y: number } {
+  const c = center(g);
+  const f = FACE[g.p.facing];
+  let x = c.x;
+  let y = c.y;
+  for (let d = 8; d <= range; d += 4) {
+    x = c.x + f.x * d;
+    y = c.y + f.y * d;
+    if (g.terrainAtPx(x, y) === TERRAIN.solid) return { actor: null, x, y };
+    for (const a of g.actors) {
+      if (a.off || a.dead || a.remove || x < a.x - 2 || x >= a.x + a.w + 2 || y < a.y - 2 || y >= a.y + a.h + 2) continue;
+      if (want(a)) return { actor: a, x, y };
+      if (a.solid) return { actor: null, x, y };
+    }
+  }
+  return { actor: null, x, y };
+}
+
+export function castSpell(g: Game, id: string): void {
+  const def = SPELLS[id];
+  const p = g.p;
+  if (!def) return;
+  const c = center(g);
+  const f = FACE[p.facing];
+  const hit = (dmg: number, k = 60): Hit => ({ dmg, kx: f.x * k, ky: f.y * k, spell: id, kind: 'spell' });
+  let ok = true;
+
+  switch (id) {
+    case 'flame': {
+      // A short cone of fire in front of the caster.
+      for (let i = 1; i <= 3; i++) {
+        const x = c.x + f.x * i * 13;
+        const y = c.y + f.y * i * 13;
+        if (g.terrainAtPx(x, y) === TERRAIN.solid) break;
+        g.strike(x - 9, y - 9, 18, 18, hit(power(g, id)));
+        for (let n = 0; n < 4; n++) g.pop(x, y, 'flame', n % 2 ? '#f1a64e' : '#e4572e');
+        // Fire melts temporary ice underfoot too.
+        const tx = Math.floor(x / TILE);
+        const ty = Math.floor(y / TILE);
+        g.ice.delete(ty * g.map.width + tx);
+      }
+      break;
+    }
+    case 'frost':
+      g.shoot({ x: c.x + f.x * 8, y: c.y + f.y * 8, vx: f.x * 120, vy: f.y * 120, team: 'player', dmg: power(g, id), kind: 'frost', life: def.range / 120, spell: 'frost', r: 4 });
+      break;
+    case 'telekinesis': {
+      const t = lineTarget(g, def.range, (a) => a.type === 'block' || a.team === 'enemy' || a.type === 'pickup' || a.type === 'drop' || (a.type === 'obstacle' && a.props.weak === 'telekinesis'));
+      const a = t.actor;
+      if (!a) {
+        ok = false;
+        break;
+      }
+      const dist = Math.abs(a.x + a.w / 2 - c.x) + Math.abs(a.y + a.h / 2 - c.y);
+      if (a.type === 'obstacle') {
+        // Heavy debris on the overworld: lifted aside for good.
+        g.hitActor(a, hit(0, 0));
+      } else if (a.type === 'block') {
+        // Adjacent: shove away. Distant: pull closer. Floats over gaps.
+        if (dist < 22) slideBlock(g, a, f.x, f.y, 6, true);
+        else slideBlock(g, a, -f.x, -f.y, Math.max(1, Math.floor((dist - 14) / TILE)), true);
+      } else if (a.team === 'enemy') {
+        g.hitActor(a, { ...hit(power(g, id), dist < 30 ? 220 : -180) });
+        if (a.def?.tk !== false) a.stun = Math.max(a.stun, 1.5);
+      } else {
+        a.x = p.x;
+        a.y = p.y;
+      }
+      for (let d = 10; d < dist; d += 8) g.pop(c.x + f.x * d, c.y + f.y * d, 'spark', '#c77dff');
+      break;
+    }
+    case 'gale': {
+      for (let i = 1; i <= 4; i++) {
+        const x = c.x + f.x * i * 13;
+        const y = c.y + f.y * i * 13;
+        if (g.terrainAtPx(x, y) === TERRAIN.solid) break;
+        g.strike(x - 11, y - 11, 22, 22, hit(power(g, id), 260));
+        g.pop(x, y, 'gust', '#e0eef0');
+        for (const s of g.shots) {
+          if (s.team === 'enemy' && Math.abs(s.x - x) < 12 && Math.abs(s.y - y) < 12) {
+            s.team = 'player';
+            s.vx = f.x * 160;
+            s.vy = f.y * 160;
+            s.dmg = Math.max(s.dmg, 2);
+            s.life = 1;
+          }
+        }
+      }
+      // Riding a raft: the wind carries it (and the caster) forward.
+      const raft = g.actors.find((a) => a.type === 'raft' && !a.off && c.x >= a.x && c.x < a.x + a.w && c.y >= a.y && c.y < a.y + a.h);
+      if (raft) {
+        raft.d.vx = f.x;
+        raft.d.vy = f.y;
+      }
+      break;
+    }
+    case 'lightning': {
+      const t = lineTarget(g, def.range, (a) => a.team === 'enemy' || a.type === 'conduit' || a.type === 'boss' || (a.type === 'obstacle' && a.props.weak === 'lightning'));
+      for (let d = 6; d < Math.hypot(t.x - c.x, t.y - c.y); d += 5) g.pop(c.x + f.x * d + (g.rand() - 0.5) * 4, c.y + f.y * d + (g.rand() - 0.5) * 4, 'bolt', '#fff59d');
+      if (t.actor) {
+        g.hitActor(t.actor, hit(power(g, id), 40));
+        // Arc to up to two more foes nearby.
+        let n = 0;
+        for (const o of g.actors) {
+          if (n >= 2) break;
+          if (o === t.actor || o.team !== 'enemy' || o.off || o.dead || Math.hypot(o.x - t.actor.x, o.y - t.actor.y) > 44) continue;
+          g.hitActor(o, hit(power(g, id) * 0.5, 0));
+          g.pop(o.x + o.w / 2, o.y + o.h / 2, 'bolt', '#fff59d');
+          n++;
+        }
+      }
+      if (!g.save.settings.reduceFlash) g.flashT = 0.08;
+      break;
+    }
+    case 'revelation':
+      g.revealT = def.duration ?? 6;
+      g.flagVer++;
+      for (let i = 0; i < 16; i++) g.pop(c.x, c.y, 'ring', '#b5e48c');
+      for (const a of g.actors) if (!a.dead && Math.hypot(a.x - c.x, a.y - c.y) < 120) g.hitActor(a, { dmg: 0, kx: 0, ky: 0, spell: id, kind: 'spell' });
+      break;
+    case 'blink': {
+      // Farthest free floor cell within range, never through walls or doors.
+      let bestX = p.x;
+      let bestY = p.y;
+      let found = false;
+      for (let d = 4; d <= def.range; d += 4) {
+        const nx = p.x + f.x * d;
+        const ny = p.y + f.y * d;
+        if (g.terrainAtPx(nx + PLAYER.hitboxW / 2, ny + PLAYER.hitboxH / 2) === TERRAIN.solid) break;
+        if (g.actors.some((a) => a.solid && !a.off && !a.dead && (a.type === 'door' || a.type === 'obstacle') && nx < a.x + a.w && nx + PLAYER.hitboxW > a.x && ny < a.y + a.h && ny + PLAYER.hitboxH > a.y)) break;
+        const k = g.terrainAtPx(nx + PLAYER.hitboxW / 2, ny + PLAYER.hitboxH / 2);
+        const standable = k === TERRAIN.floor || k === TERRAIN.shallow || k === TERRAIN.ice || k === TERRAIN.deep;
+        if (standable && !g.blocked(nx, ny, PLAYER.hitboxW, PLAYER.hitboxH, 'dodge')) {
+          bestX = nx;
+          bestY = ny;
+          found = true;
+        }
+      }
+      if (!found) {
+        ok = false;
+        break;
+      }
+      for (let i = 0; i < 6; i++) g.pop(c.x, c.y, 'spark', '#65b7bc');
+      p.x = bestX;
+      p.y = bestY;
+      p.inv = Math.max(p.inv, 0.35);
+      for (let i = 0; i < 6; i++) g.pop(p.x + 5, p.y + 4, 'spark', '#65b7bc');
+      g.strike(p.x - 8, p.y - 8, 26, 24, { dmg: 0, kx: 0, ky: 0, spell: id, kind: 'spell' });
+      break;
+    }
+    case 'rift': {
+      // Flip the area between the two worlds - unless that would leave the
+      // caster inside something solid, in which case the spell fizzles.
+      const old = g.phase;
+      g.phase = old === 'a' ? 'b' : 'a';
+      g.flagVer++;
+      g.update0();
+      const k = g.terrainAtPx(c.x, c.y);
+      if (g.blocked(p.x, p.y, PLAYER.hitboxW, PLAYER.hitboxH, 'player') || k === TERRAIN.pit || k === TERRAIN.lava) {
+        g.phase = old;
+        g.flagVer++;
+        g.update0();
+        ok = false;
+        break;
+      }
+      g.strike(c.x - def.range, c.y - def.range, def.range * 2, def.range * 2, hit(power(g, id), 0));
+      for (let i = 0; i < 14; i++) g.pop(c.x, c.y, 'ring', '#c77dff');
+      if (!g.save.settings.reduceFlash) g.flashT = 0.1;
+      break;
+    }
+    default:
+      ok = false;
+  }
+  if (!ok) {
+    g.sfx.push('deny');
+    p.cd[id] = 0.3;
+    return;
+  }
+  p.cd[id] = def.cooldown * (1 - Math.min(0.5, g.ring('focus')));
+  p.castT = 0.2;
+  g.sfx.push(`spell_${id}`);
+}

@@ -1,0 +1,426 @@
+// D03 - Forgotten Mines (tier 2, spell: Telekinesis). Two floors, 17 rooms.
+//
+// FLOOR 1 "Upper Workings" (d03_f1, grid 3 x 4)      FLOOR 2 "Deep Lode" (d03_f2, grid 3 x 4)
+//
+//   [ Burrow  (miniboss) ]                              .       [ Gateway Lode   ]
+//   [Hoist ] [Lamp   ] [Ore   ]                         [Vault] [ (boss, 2 x 2)  ]
+//   [Shed  ] [Sorting] [Powder]                         [Stope] [Rest ] [Landing]
+//      .     [Adit   ] [Cut   ]                         [Twin ] [Drift] [Span   ]
+//
+// KEY GRAPH (strictly linear: at any moment exactly one locked door is
+// reachable, and the key for it is always found before it, so no door order
+// can softlock):
+//   K1 Cart Shed (free: push a block onto a plate)
+//     -> D1 Sorting Floor north -> Lamp Gallery (dark; light 3 torches with
+//        Flame to open the way east)
+//   K2 Ore Chute (behind the torch door; a shutter fight)
+//     -> D2 Lamp Gallery north -> The Burrow: miniboss, drops Telekinesis
+//        -> Hoist Room (safe teaching room, stairs down to floor 2)
+//   K3 Span Works (floor 2; pull a heavy block across a pit onto a plate)
+//     -> D3 Span Works west -> Crystal Drift (fight) -> Twin Bridges
+//   K4 Twin Bridges (one heavy block on an unreachable shelf, two plates,
+//        two bridges: one to the key, one to the way on)
+//     -> D4 Dark Stope north -> Assay Vault: the gateway key (big chest)
+//   Boss door: Miners' Rest north -> Gateway Lode (Crystal Colossus, relic).
+// The fourth key can be fetched before or after first visiting the Stope:
+// both orders work because D4 is the only door left by then.
+//
+// SHORTCUTS (permanent flags): `d03.hoist` (bridge in the Hoist Room),
+// `d03.gate` (Stope <-> Rest door, switch in the Stope), `d03.shortcut`
+// (Adit <-> Flooded Cut door, switch beside the stairs up from the Rest; the
+// Cut itself is a strong current that must be frozen with Frost each time).
+// Everything else is `t.` state that resets on entry. Both floor-2 arrival
+// points (Landing, Rest) and both floor-1 arrival points can reach the exit
+// with nothing but the spells the player is guaranteed to hold.
+//
+// Optional: heart fragment (Landing, yank it over a pit with Telekinesis),
+// Ring of Stability (Powder Store on floor 1, needs Telekinesis: come back).
+
+import type { GameMap } from '../../src/core/mapFormat';
+import { buildFloor } from '../lib/dungeon';
+import type { MapBuilder } from '../lib/builder';
+
+const CW = 10;
+const CH = 9;
+/** Interior (col,row) of the room at grid cell (cx,cy) -> map tile. */
+const at = (cx: number, cy: number, c: number, r: number): [number, number] => [cx * CW + 1 + c, cy * CH + 1 + r];
+
+function doorText(b: MapBuilder, id: string, text: string): void {
+  const e = b.map.entities.find((o) => o.id === id);
+  if (!e) throw new Error(`d03: no door ${id}`);
+  e.props.text = text;
+}
+
+function floor1(): GameMap {
+  const b = buildFloor({
+    id: 'd03_f1',
+    name: 'Forgotten Mines',
+    dungeon: 'd03',
+    theme: 'd03',
+    grid: [3, 4],
+    music: 'd03',
+    rooms: [
+      {
+        at: [1, 3],
+        name: 'The Adit',
+        entry: { side: 's', map: 'overworld', spawn: 'from_d03' },
+        doors: { n: 'open', e: 'cond:d03.shortcut' },
+        rows: [
+          '........',
+          '.S......',
+          '..,,,,..',
+          '..,..,..',
+          '..,,,,..',
+          '........',
+          '........',
+        ],
+        legend: {
+          S: ['sign', { id: 'lore_adit', text: 'Deepening Works Three. Here the Aetherians dug singing ore to feed the gateway below. Each gate they opened showed them a new world to walk in.' }],
+        },
+      },
+      {
+        at: [1, 2],
+        name: 'Sorting Floor',
+        doors: { w: 'open', e: 'open', n: 'key' },
+        rows: [
+          '#......#',
+          '..oo....',
+          '.moo..s.',
+          '........',
+          '..##....',
+          '.N...m..',
+          '#......#',
+        ],
+        legend: {
+          m: ['enemy', { kind: 'd03_tunnel_mite' }],
+          s: ['enemy', { kind: 'd03_shardling' }],
+          N: ['sign', { id: 'note_miner', text: "Scratched by a miner's pick: The crystals grew overnight. Durn and Hessa went down to look. Do not follow the humming." }],
+        },
+      },
+      {
+        at: [0, 2],
+        name: 'Cart Shed',
+        rows: [
+          '..o.....',
+          '..o..P..',
+          '..o.....',
+          'K.o..B..',
+          '..o.#...',
+          '..o.....',
+          '..o.....',
+        ],
+        legend: {
+          P: ['plate', { id: 'shed_plate', flag: 't.shed' }],
+          K: ['chest', { id: 'key1', item: 'key' }],
+        },
+      },
+      {
+        at: [1, 1],
+        name: 'Lamp Gallery',
+        dark: true,
+        doors: { n: 'key', e: 'cond:t.torch_r1_1' },
+        rows: [
+          'T......T',
+          '..##....',
+          '......b.',
+          '.M......',
+          '..b.##..',
+          '........',
+          'T.......',
+        ],
+        legend: {
+          b: ['enemy', { kind: 'd03_gloom_bat' }],
+          M: ['chest', { id: 'map_chest', item: 'map' }],
+        },
+      },
+      {
+        at: [2, 1],
+        name: 'Ore Chute',
+        doors: { w: 'shutter' },
+        rows: [
+          '...s....',
+          '.oo..oo.',
+          '.oo..oo.',
+          '....s..K',
+          '.oo..oo.',
+          '.oo..oo.',
+          '....e...',
+        ],
+        legend: {
+          s: ['enemy', { kind: 'd03_shardling' }],
+          e: ['enemy', { kind: 'd03_ore_beetle' }],
+          K: ['chest', { id: 'key2', item: 'key' }],
+        },
+      },
+      {
+        at: [0, 0],
+        span: [2, 1],
+        name: 'The Burrow',
+        doors: { s0: 'cond:d03.burrower' },
+        rows: [
+          '..................',
+          '..#............#..',
+          '..................',
+          '........X.........',
+          '..................',
+          '..#............#..',
+          '..................',
+        ],
+        legend: {
+          X: ['boss', { id: 'burrower', boss: 'd03_burrower', flag: 'd03.burrower', drop: 'spell:telekinesis' }],
+        },
+      },
+      {
+        at: [0, 1],
+        name: 'Hoist Room',
+        rows: [
+          '..S.....',
+          '........',
+          '........',
+          '######H#',
+          '.Hoo.P.#',
+          '..oo....',
+          'v.oo....',
+        ],
+        legend: {
+          S: ['sign', { id: 'teach_sign', text: 'Survey note: the heavy cars answer no hand. Reach with the will of the wand. From afar they come to you. Up close they are cast away.' }],
+          P: ['plate', { id: 'hoist_plate', flag: 'd03.hoist', latch: true }],
+          v: ['link', { id: 'down_a', map: 'd03_f2', spawn: 'up_a', tile: 'stairs_down', out: 'e' }],
+        },
+      },
+      {
+        at: [2, 2],
+        name: 'Powder Store',
+        rows: [
+          '...#....',
+          '...#..R.',
+          '...#....',
+          '...H....',
+          '...#....',
+          '.s.#....',
+          '...#....',
+        ],
+        legend: {
+          s: ['enemy', { kind: 'd03_shardling' }],
+          R: ['chest', { id: 'ring_chest', item: 'ring:stability' }],
+        },
+      },
+      {
+        at: [2, 3],
+        name: 'Flooded Cut',
+        rows: [
+          '...==...',
+          '...==..v',
+          '...==...',
+          '...==...',
+          '...==...',
+          '...==.X.',
+          '...==...',
+        ],
+        legend: {
+          X: ['switch', { id: 'cut_switch', flag: 'd03.shortcut', once: true }],
+          v: ['link', { id: 'down_b', map: 'd03_f2', spawn: 'up_b', tile: 'stairs_down', out: 'w' }],
+        },
+      },
+    ],
+  });
+  // Cart Shed: the plate lowers a plank over the pit to the key.
+  b.ent('patch', ...at(0, 2, 2, 3), { cond: 't.shed', terrain: 0, tile: 'bridge' }, 'shed_bridge');
+  // Hoist Room: once the weight is set, the lift bridge stays for good.
+  b.ent('patch', ...at(0, 1, 2, 5), { cond: 'd03.hoist', terrain: 0, tile: 'bridge' }, 'hoist_bridge', 2, 1);
+  doorText(b, 'r1_3_door_e', 'Barred from the far side. Cold water roars behind it.');
+  doorText(b, 'r1_1_door_e', 'The lamp gate. It opens while every lamp in the gallery burns.');
+  doorText(b, 'r0_0_door_s0', 'The rock shakes. Something below will not let it open.');
+  return b.done();
+}
+
+function floor2(): GameMap {
+  const b = buildFloor({
+    id: 'd03_f2',
+    name: 'Forgotten Mines - Deep Lode',
+    dungeon: 'd03',
+    theme: 'd03',
+    grid: [3, 4],
+    music: 'd03',
+    rooms: [
+      {
+        at: [2, 2],
+        name: 'Crystal Landing',
+        doors: { w: 'open', s: 'open' },
+        rows: [
+          '.S...ooo',
+          '.....oFo',
+          '.....ooo',
+          '........',
+          '..,,....',
+          '^.,,..C.',
+          '........',
+        ],
+        legend: {
+          S: ['sign', { id: 'lore_landing', text: 'Assay log. The gateway drinks more ore each season. Beyond it the sky of the other world has begun to crack. We were told to dig faster.' }],
+          F: ['pickup', { id: 'fragment', item: 'fragment' }],
+          C: ['chest', { id: 'compass_chest', item: 'compass' }],
+          '^': ['link', { id: 'up_a', map: 'd03_f1', spawn: 'down_a', tile: 'stairs', out: 'e' }],
+        },
+      },
+      {
+        at: [1, 2],
+        name: "Miners' Rest",
+        doors: { n: 'boss', w: 'cond:d03.gate' },
+        rows: [
+          '........',
+          '.S....^.',
+          '........',
+          '...R....',
+          '........',
+          '.,,,,,,.',
+          '........',
+        ],
+        legend: {
+          S: ['sign', { id: 'lore_rest', text: 'Last entry. The far land is breaking apart. Its rivers fall upward and its people starve. We did this. The order has come: seal the gate and speak of it to no one.' }],
+          R: ['rest', { id: 'rest' }],
+          '^': ['link', { id: 'up_b', map: 'd03_f1', spawn: 'down_b', tile: 'stairs', out: 's' }],
+        },
+      },
+      {
+        at: [2, 3],
+        name: 'Span Works',
+        doors: { w: 'key' },
+        rows: [
+          '........',
+          '......P.',
+          '........',
+          '.#oooooo',
+          '##oooooo',
+          'K.....H.',
+          '........',
+        ],
+        legend: {
+          P: ['plate', { id: 'span_plate', flag: 't.span', latch: true }],
+          K: ['chest', { id: 'key3', item: 'key' }],
+          H: ['block', { id: 'span_block', heavy: true }],
+        },
+      },
+      {
+        at: [1, 3],
+        name: 'Crystal Drift',
+        doors: { w: 'shutter' },
+        rows: [
+          '........',
+          '.c....d.',
+          '...oo...',
+          '...oo.s.',
+          '...oo...',
+          '.c......',
+          '........',
+        ],
+        legend: {
+          c: ['enemy', { kind: 'd03_plateback' }],
+          d: ['enemy', { kind: 'd03_drift_eye' }],
+          s: ['enemy', { kind: 'd03_shardling' }],
+        },
+      },
+      {
+        at: [0, 3],
+        name: 'Twin Bridges',
+        doors: { n: 'open' },
+        rows: [
+          '.Ko.....',
+          'oooooooo',
+          '.oooooo.',
+          '.oPH.Qo.',
+          '.oooooo.',
+          '........',
+          '...d....',
+        ],
+        legend: {
+          K: ['chest', { id: 'key4', item: 'key' }],
+          P: ['plate', { id: 'twin_plate_a', flag: 't.twin_a' }],
+          Q: ['plate', { id: 'twin_plate_b', flag: 't.twin_b' }],
+          H: ['block', { id: 'twin_block', heavy: true }],
+          d: ['enemy', { kind: 'd03_drift_eye' }],
+        },
+      },
+      {
+        at: [0, 2],
+        name: 'Dark Stope',
+        dark: true,
+        doors: { n: 'key' },
+        rows: [
+          '........',
+          'oooooooo',
+          'T......T',
+          '..b.....',
+          'H.r..P.#',
+          '.....b..',
+          '..S...X.',
+        ],
+        legend: {
+          b: ['enemy', { kind: 'd03_gloom_bat' }],
+          H: ['block', { id: 'stope_block', heavy: true }],
+          r: ['obstacle', { id: 'stope_roots', kind: 'roots', weak: 'flame' }],
+          P: ['plate', { id: 'stope_plate', flag: 't.stope', latch: true }],
+          S: ['sign', { id: 'stope_sign', text: 'Light both lamps and set the weight. The span will answer.' }],
+          X: ['switch', { id: 'gate_switch', flag: 'd03.gate', once: true }],
+        },
+      },
+      {
+        at: [0, 1],
+        name: 'Assay Vault',
+        rows: [
+          'c......c',
+          '...G....',
+          '........',
+          '.p....p.',
+          '..c..c..',
+          '........',
+          '........',
+        ],
+        legend: {
+          c: ['tile', 'crystal'],
+          p: ['enemy', { kind: 'd03_plateback' }],
+          G: ['chest', { id: 'bosskey_chest', item: 'bosskey', big: true }],
+        },
+      },
+      {
+        at: [1, 0],
+        span: [2, 2],
+        name: 'Gateway Lode',
+        rows: [
+          'c................c',
+          '..................',
+          '...............R..',
+          '..................',
+          '....c........c....',
+          '..................',
+          '.........X........',
+          '..................',
+          '..................',
+          '..................',
+          '....c........c....',
+          '..................',
+          '..................',
+          '..................',
+          '..................',
+          'c................c',
+        ],
+        legend: {
+          c: ['tile', 'crystal'],
+          X: ['boss', { id: 'colossus', boss: 'd03_crystal_colossus', dungeon: 'd03', flag: 'd03.boss' }],
+          R: ['relic', { id: 'relic', dungeon: 'd03' }],
+        },
+      },
+    ],
+  });
+  // Span Works: the weight raises a plank bridge to the far ledge.
+  b.ent('patch', ...at(2, 3, 3, 3), { cond: 't.span', terrain: 0, tile: 'bridge_v' }, 'span_bridge', 1, 2);
+  // Twin Bridges: one weight, two plates, two bridges.
+  b.ent('patch', ...at(0, 3, 0, 1), { cond: 't.twin_a', terrain: 0, tile: 'bridge_v' }, 'twin_bridge_a');
+  b.ent('patch', ...at(0, 3, 7, 1), { cond: 't.twin_b', terrain: 0, tile: 'bridge_v' }, 'twin_bridge_b');
+  // Dark Stope: the span needs both lamps lit AND the weight set.
+  b.ent('patch', ...at(0, 2, 4, 1), { cond: 't.stope,t.torch_r0_2', terrain: 0, tile: 'bridge_v' }, 'stope_bridge');
+  doorText(b, 'r1_2_door_w', 'A miners gate, barred from the other side.');
+  return b.done();
+}
+
+export default (): GameMap[] => [floor1(), floor2()];

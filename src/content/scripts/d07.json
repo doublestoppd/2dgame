@@ -1,0 +1,15 @@
+{
+  "_comment": "Shattered Fortress (D07) story beats.",
+  "boss_down_d07": [
+    ["fx", "shake"],
+    ["say", "", "The Severed Titan folds in on itself, plate by plate, until nothing is left but a thin bright seam."],
+    ["fx", "flash"],
+    ["say", "", "The seam closes. The floor stops trembling. Far below, the fire of the mountain settles."],
+    ["say", "", "Where the rift hung, an Aetherstone waits."]
+  ],
+  "relic_d07": [
+    ["say", "", "You hold the Aetherstone of the Shattered Fortress. The wand drinks its light."],
+    ["say", "", "The wardens wrote it plainly: close all eight gates, then carry the wand to the nexus of the Veil."],
+    ["save"]
+  ]
+}

@@ -1,0 +1,903 @@
+// The game simulation: one object that owns the save, the loaded map, every
+// actor and all rules. It never touches the browser; the platform layer
+// feeds it input and draws it (src/platform/render.ts).
+
+import { cameraFor } from '../core/camera';
+import { PLAYER, TILE, VIEW_H, VIEW_W } from '../core/config';
+import type { InputTracker } from '../core/input';
+import { cellIndex, entityContains, inBounds, TERRAIN, type GameMap, type MapEntity, type PropValue } from '../core/mapFormat';
+import type { Facing } from '../core/movement';
+import { acquireSpell, collectRelic, completedTiers, defeatBoss, hasSpell, isDungeonComplete, isFinaleUnlocked, isTierUnlocked, relicCount } from '../core/progression';
+import { BEHAVIORS } from './behaviors';
+import { evalCond, type CondContext } from './cond';
+import { DUNGEONS, dungeonName, ITEMS, RINGS, SCRIPTS, SPELLS } from './data';
+import { newDog, placeDog, updateDog, type DogState } from './dog';
+import { newPlayer, updatePlayer, type PlayerState } from './player';
+import { FOG_H, FOG_W, loadSave, maxHp, newSave, type SaveData } from './save';
+import { ScriptRunner } from './script';
+import type { Actor, Fx, Hit, Room, ScriptStep, Shot } from './types';
+import { UI } from './ui';
+
+export type Mode = 'title' | 'play' | 'menu' | 'gameover' | 'ending';
+export type Mover = 'player' | 'dodge' | 'ground' | 'fly' | 'swim' | 'block';
+
+export const FACE: Record<Facing, { x: number; y: number }> = { up: { x: 0, y: -1 }, down: { x: 0, y: 1 }, left: { x: -1, y: 0 }, right: { x: 1, y: 0 } };
+
+export interface GameOptions {
+  startMap: string;
+  startSpawn: string;
+  /** Playtest from the editor: nothing is written to the real save. */
+  playtest?: boolean;
+}
+
+const overlap = (ax: number, ay: number, aw: number, ah: number, bx: number, by: number, bw: number, bh: number): boolean =>
+  ax < bx + bw && ax + aw > bx && ay < by + bh && ay + ah > by;
+
+export class Game {
+  save: SaveData;
+  flags = new Set<string>();
+  /** Map-scoped flags (names start with "t."); cleared on every map load. */
+  temp = new Set<string>();
+  flagVer = 0;
+
+  map!: GameMap;
+  actors: Actor[] = [];
+  shots: Shot[] = [];
+  fx: Fx[] = [];
+  rooms: Room[] = [];
+  room: Room | null = null;
+  roomT = 0;
+  transitions: MapEntity[] = [];
+  triggers: MapEntity[] = [];
+  p: PlayerState = newPlayer();
+  dog: DogState | null = null;
+  boss: Actor | null = null;
+  /** Last rest point used on the current map (respawn spot after death). */
+  restAt: { map: string; x: number; y: number } | null = null;
+
+  phase: 'a' | 'b' = 'a';
+  revealT = 0;
+  /** Temporary ice: cell index -> expiry time. */
+  ice = new Map<number, number>();
+  /** Terrain overrides from active "patch" entities. */
+  patch = new Map<number, { terrain: number; tile: string }>();
+  /** Cells whose footing can vanish (ice, patches): falling there is free. */
+  soft = new Set<number>();
+  private patchVer = -1;
+
+  time = 0;
+  mode: Mode = 'title';
+  input!: InputTracker;
+  ui = new UI();
+  script = new ScriptRunner();
+  cam = { x: 0, y: 0 };
+  slide: { fx: number; fy: number; t: number } | null = null;
+  fade: { t: number; out: boolean; then: (() => void) | null } | null = null;
+  shake = 0;
+  flashT = 0;
+  banner = '';
+  bannerT = 0;
+  transitionArmed = false;
+
+  /** Output for the platform layer; drained every frame. */
+  sfx: string[] = [];
+  music = '';
+  saveDirty = false;
+  private uid = 0;
+  private fogCell = -1;
+
+  constructor(
+    public maps: Map<string, GameMap>,
+    public opts: GameOptions,
+  ) {
+    this.save = newSave('Finn', 'Biscuit', opts.startMap, opts.startSpawn);
+  }
+
+  // ------------------------------------------------------------ save data
+  newGame(hero: string, dog: string): void {
+    this.save = newSave(hero, dog, this.opts.startMap, this.opts.startSpawn);
+    this.flags = new Set();
+    this.mode = 'play';
+    this.enterMap(this.save.map, this.save.spawn);
+    if (SCRIPTS.intro && !this.opts.playtest) this.run('intro');
+  }
+
+  loadGame(data: unknown): boolean {
+    const s = loadSave(data);
+    if (!s) return false;
+    this.save = s;
+    this.flags = new Set(s.flags);
+    this.mode = 'play';
+    this.enterMap(this.maps.has(s.map) ? s.map : this.opts.startMap, s.spawn);
+    return true;
+  }
+
+  /** Snapshot for storage (flags are kept in a Set while playing). */
+  snapshot(): SaveData {
+    this.save.flags = [...this.flags].sort();
+    return JSON.parse(JSON.stringify(this.save)) as SaveData;
+  }
+
+  requestSave(): void {
+    this.saveDirty = true;
+  }
+
+  // ---------------------------------------------------------------- flags
+  flag(name: string): boolean {
+    return name.startsWith('t.') ? this.temp.has(name) : this.flags.has(name);
+  }
+
+  setFlag(name: string, on = true): void {
+    if (name === '') return;
+    const set = name.startsWith('t.') ? this.temp : this.flags;
+    if (set.has(name) === on) return;
+    if (on) set.add(name);
+    else set.delete(name);
+    this.flagVer++;
+    if (set === this.flags) this.requestSave();
+  }
+
+  private condCtx: CondContext = {
+    flag: (n) => this.flag(n),
+    value: (n) => {
+      switch (n) {
+        case 'relics': return relicCount(DUNGEONS, this.save.progress);
+        case 'tiers': return completedTiers(DUNGEONS, this.save.progress);
+        case 'crowns': return this.save.crowns;
+        case 'fragments': return this.save.fragments;
+        case 'hearts': return maxHp(this.save) / 2;
+        default: return this.save.items[n] ?? 0;
+      }
+    },
+    has: (kind, id) => {
+      const pr = this.save.progress;
+      switch (kind) {
+        case 'spell': return hasSpell(pr, id);
+        case 'dungeon': return isDungeonComplete(pr, id);
+        case 'boss': return pr.dungeons[id]?.bossDefeated === true;
+        case 'ring': return this.save.rings.includes(id);
+        case 'item': return (this.save.items[id] ?? 0) > 0;
+        case 'phase': return this.phase === id;
+        case 'tier': return isTierUnlocked(DUNGEONS, pr, Number(id));
+        case 'is': return id === 'revealed' ? this.revealT > 0 : id === 'finale' ? isFinaleUnlocked(DUNGEONS, pr) : id === 'wand' ? this.flags.has('has_wand') : false;
+        default: return false;
+      }
+    },
+    quest: (id) => this.save.quests[id] ?? '',
+  };
+
+  cond(expr: unknown): boolean {
+    return evalCond(expr, this.condCtx);
+  }
+
+  /** Total value of an equipped ring effect (0 when not worn). */
+  ring(effect: string): number {
+    let v = 0;
+    for (const id of this.save.equipped) if (RINGS[id]?.effect === effect) v += RINGS[id]!.value;
+    return v;
+  }
+
+  get dungeonId(): string {
+    return String(this.map.properties.dungeon ?? '');
+  }
+  get relics(): number {
+    return relicCount(DUNGEONS, this.save.progress);
+  }
+
+  // ---------------------------------------------------------------- items
+  /**
+   * Give the player something. With a flag the grant is idempotent: the same
+   * chest or reward can never pay out twice, whatever happens around saves.
+   * Returns the announcement text, or null when it was already granted.
+   */
+  grant(spec: string, flag = ''): string | null {
+    if (flag !== '' && this.flags.has(flag)) return null;
+    const [kind, id = '', n = ''] = spec.split(':');
+    const s = this.save;
+    const d = this.dungeonId;
+    let text = '';
+    switch (kind) {
+      case 'key':
+        s.keys[d] = (s.keys[d] ?? 0) + 1;
+        text = 'You found a small key! It opens one locked door in this place.';
+        break;
+      case 'bosskey':
+        this.flags.add(`bosskey.${d}`);
+        text = 'You found the gateway key! The sealed great door will open for it.';
+        break;
+      case 'map':
+        this.flags.add(`dmap.${d}`);
+        text = `You found the map of the ${dungeonName(d)}! Open the menu to see every room.`;
+        break;
+      case 'compass':
+        this.flags.add(`compass.${d}`);
+        text = 'You found the compass! Treasure and the gateway guardian now show on the map.';
+        break;
+      case 'crowns':
+        s.crowns += Number(id) || 0;
+        text = `You found ${id} crowns.`;
+        break;
+      case 'fragment':
+        s.fragments += 1;
+        if (s.fragments % 4 === 0) {
+          s.hp = maxHp(s);
+          text = 'A heart fragment! Four fragments join together. Your life grows by one heart!';
+        } else text = `A heart fragment! ${4 - (s.fragments % 4)} more will form a new heart.`;
+        break;
+      case 'ring':
+        if (!s.rings.includes(id)) s.rings.push(id);
+        text = `You found the ${RINGS[id]?.name ?? id}! ${RINGS[id]?.desc ?? ''} Equip rings in the menu.`;
+        break;
+      case 'spell':
+        s.progress = acquireSpell(s.progress, id);
+        if (!s.spell) s.spell = id;
+        text = `The wand learns ${SPELLS[id]?.name ?? id}! ${SPELLS[id]?.desc ?? ''}`;
+        break;
+      case 'item':
+        s.items[id] = (s.items[id] ?? 0) + (Number(n) || 1);
+        text = `You got ${ITEMS[id]?.name ?? id}. ${ITEMS[id]?.desc ?? ''}`;
+        break;
+      case 'heal':
+        s.hp = Math.min(maxHp(s), s.hp + (Number(id) || 2));
+        break;
+      default:
+        text = '';
+    }
+    if (flag !== '') this.flags.add(flag);
+    this.flagVer++;
+    this.sfx.push(kind === 'crowns' || kind === 'heal' ? 'coin' : 'item');
+    this.requestSave();
+    return text;
+  }
+
+  // ----------------------------------------------------------------- maps
+  /** Fade out, change map, fade in. */
+  travel(mapId: string, spawnId: string): void {
+    if (this.fade) return;
+    this.sfx.push('door');
+    this.fade = { t: 0, out: true, then: () => this.enterMap(mapId, spawnId) };
+  }
+
+  enterMap(mapId: string, spawnId: string): void {
+    const map = this.maps.get(mapId);
+    if (!map) {
+      this.say('', `The way to "${mapId}" is not there.`);
+      return;
+    }
+    const wasDungeon = this.map ? this.dungeonId : '';
+    if (this.restAt && this.restAt.map !== mapId) this.restAt = null;
+    this.map = map;
+    this.temp.clear();
+    this.ice.clear();
+    this.soft.clear();
+    this.patch.clear();
+    this.patchVer = -1;
+    this.shots = [];
+    this.fx = [];
+    this.phase = 'a';
+    this.revealT = 0;
+    this.boss = null;
+    this.flagVer++;
+    this.rooms = [];
+    this.transitions = [];
+    this.triggers = [];
+    this.actors = [];
+    for (const e of map.entities) {
+      if (e.type === 'room') this.rooms.push({ id: e.id, name: String(e.props.name ?? ''), x: e.x * TILE, y: e.y * TILE, w: e.w * TILE, h: e.h * TILE, dark: e.props.dark === true });
+      else if (e.type === 'transition') this.transitions.push(e);
+      else if (e.type === 'trigger') this.triggers.push(e);
+      else if (e.type === 'patch') {
+        for (let y = e.y; y < e.y + e.h; y++) for (let x = e.x; x < e.x + e.w; x++) this.soft.add(cellIndex(map, x, y));
+        this.actors.push(this.makeActor(e));
+      } else if (BEHAVIORS[e.type]) this.actors.push(this.makeActor(e));
+    }
+    for (const a of this.actors) BEHAVIORS[a.type]?.init?.(a, this);
+    // Place the player.
+    const spawns = map.entities.filter((e) => e.type === 'spawn');
+    const sp = spawns.find((e) => e.id === spawnId) ?? spawns[0];
+    const p = this.p;
+    const keepHp = this.save.hp;
+    this.p = newPlayer();
+    this.p.cd = p.cd;
+    if (sp) {
+      this.p.x = sp.x * TILE + (TILE - PLAYER.hitboxW) / 2;
+      this.p.y = sp.y * TILE + TILE - PLAYER.hitboxH;
+      const f = sp.props.facing;
+      this.p.facing = f === 'up' || f === 'left' || f === 'right' ? f : 'down';
+    }
+    this.p.safeX = this.p.x;
+    this.p.safeY = this.p.y;
+    this.save.hp = keepHp;
+    this.save.map = map.id;
+    this.save.spawn = sp?.id ?? '';
+    this.dog = this.dungeonId === '' && map.properties.noDog !== true && !this.flags.has('dog_away') ? newDog() : null;
+    if (this.dog) placeDog(this, this.dog);
+    this.refreshPresence();
+    this.room = this.roomAt(this.p.x + 5, this.p.y + 4);
+    this.roomT = 0;
+    this.slide = null;
+    if (this.room) this.setFlag(`vis.${map.id}.${this.room.id}`);
+    this.transitionArmed = !this.transitionUnder();
+    this.snapCamera();
+    this.music = String(map.properties.music ?? (this.dungeonId ? 'dungeon' : 'field'));
+    if (map.name && map.properties.quiet !== true) {
+      this.banner = map.name;
+      this.bannerT = 2.5;
+    }
+    this.fogCell = -1;
+    this.requestSave();
+    // Story beats that wait for the player to step back outside.
+    if (wasDungeon !== '' && this.dungeonId === '') this.afterDungeon();
+  }
+
+  private afterDungeon(): void {
+    const tiers = completedTiers(DUNGEONS, this.save.progress);
+    for (let t = 1; t <= tiers; t++) {
+      const id = `story_tier_${t}`;
+      if (!this.flags.has(`seen.${id}`) && SCRIPTS[id]) {
+        this.setFlag(`seen.${id}`);
+        this.run(id);
+        return;
+      }
+    }
+  }
+
+  makeActor(e: MapEntity): Actor {
+    return this.newActor(e.type, e.id, e.x * TILE, e.y * TILE, e.w * TILE, e.h * TILE, e.props, e);
+  }
+
+  newActor(type: string, id: string, x: number, y: number, w: number, h: number, props: Record<string, PropValue> = {}, ent: MapEntity | null = null): Actor {
+    return {
+      id: id || `${type}#${this.uid++}`, type, x, y, w, h, solid: false, props, ent, hp: 1, maxHp: 1, team: 'neutral', dead: false, off: false, remove: false,
+      facing: 'down', state: 'idle', t: 0, inv: 0, frozen: 0, stun: 0, burn: 0, kx: 0, ky: 0, sprite: '', frame: 0, layer: 'main', flash: 0,
+      room: this.roomAt(x + w / 2, y + h / 2)?.id ?? null, homeX: x, homeY: y, def: null, d: {},
+    };
+  }
+
+  /** Add an actor at runtime (cutscenes, bosses summoning minions ...). */
+  spawn(type: string, x: number, y: number, props: Record<string, PropValue> = {}, id = ''): Actor {
+    const a = this.newActor(type, id, x, y, TILE, TILE, props);
+    this.actors.push(a);
+    BEHAVIORS[type]?.init?.(a, this);
+    return a;
+  }
+
+  actor(id: string): Actor | undefined {
+    return this.actors.find((a) => a.id === id);
+  }
+
+  roomAt(x: number, y: number): Room | null {
+    return this.rooms.find((r) => x >= r.x && y >= r.y && x < r.x + r.w && y < r.y + r.h) ?? null;
+  }
+
+  /** Living enemies in a room (used by shutter doors). */
+  hostiles(roomId: string | null): number {
+    let n = 0;
+    for (const a of this.actors) if (a.team === 'enemy' && !a.dead && !a.off && a.room === roomId) n++;
+    return n;
+  }
+
+  /** Re-evaluate which actors and terrain patches are present right now. */
+  update0(): void {
+    this.refreshPresence();
+  }
+
+  private refreshPresence(): void {
+    const revealed = this.revealT > 0;
+    for (const a of this.actors) {
+      const pr = a.props;
+      let off = !this.cond(pr.cond) && a.type !== 'door' && a.type !== 'patch' && a.type !== 'transition';
+      if (pr.phase === 'a' || pr.phase === 'b') off ||= pr.phase !== this.phase;
+      if (pr.hidden === true) off ||= !revealed;
+      if (typeof pr.dimensional === 'string' && pr.dimensional !== '') off ||= this.flags.has(`restored.${pr.dimensional}`);
+      a.off = off;
+    }
+    this.patch.clear();
+    for (const a of this.actors) {
+      if (a.type !== 'patch' || !a.ent) continue;
+      const on = this.cond(a.props.cond) && !(a.props.phase && a.props.phase !== this.phase);
+      a.d.on = on;
+      if (!on) continue;
+      const e = a.ent;
+      for (let y = e.y; y < e.y + e.h; y++) {
+        for (let x = e.x; x < e.x + e.w; x++) this.patch.set(cellIndex(this.map, x, y), { terrain: Number(pr0(a, 'terrain', 0)), tile: String(a.props.tile ?? '') });
+      }
+    }
+    this.patchVer = this.flagVer;
+  }
+
+  // -------------------------------------------------------------- terrain
+  terrain(tx: number, ty: number): number {
+    if (!inBounds(this.map, tx, ty)) return TERRAIN.solid;
+    const i = cellIndex(this.map, tx, ty);
+    if (this.ice.has(i)) return TERRAIN.ice;
+    const p = this.patch.get(i);
+    return p ? p.terrain : this.map.collision[i]!;
+  }
+
+  terrainAtPx(x: number, y: number): number {
+    return this.terrain(Math.floor(x / TILE), Math.floor(y / TILE));
+  }
+
+  /** True when the base map (ignoring ice and patches) is plain safe ground. */
+  isSafeGround(x: number, y: number): boolean {
+    const tx = Math.floor(x / TILE);
+    const ty = Math.floor(y / TILE);
+    if (!inBounds(this.map, tx, ty)) return false;
+    const i = cellIndex(this.map, tx, ty);
+    const k = this.map.collision[i];
+    return (k === TERRAIN.floor || k === TERRAIN.shallow) && !this.soft.has(i);
+  }
+
+  private terrainBlocks(kind: number, mover: Mover): boolean {
+    switch (mover) {
+      case 'player': return kind === TERRAIN.solid || kind === TERRAIN.current;
+      case 'dodge': return kind === TERRAIN.solid || kind === TERRAIN.current || kind === TERRAIN.pit || kind === TERRAIN.lava;
+      case 'fly': return kind === TERRAIN.solid;
+      case 'swim': return kind !== TERRAIN.deep && kind !== TERRAIN.shallow;
+      case 'block': return kind !== TERRAIN.floor && kind !== TERRAIN.ice;
+      default: return kind !== TERRAIN.floor && kind !== TERRAIN.shallow && kind !== TERRAIN.ice;
+    }
+  }
+
+  /** Would this rectangle be blocked for the given kind of mover? */
+  blocked(x: number, y: number, w: number, h: number, mover: Mover, self: Actor | null = null): boolean {
+    const x0 = Math.floor(x / TILE);
+    const y0 = Math.floor(y / TILE);
+    const x1 = Math.floor((x + w - 0.001) / TILE);
+    const y1 = Math.floor((y + h - 0.001) / TILE);
+    for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) if (this.terrainBlocks(this.terrain(tx, ty), mover)) return true;
+    for (const a of this.actors) {
+      if (a.solid && !a.off && !a.dead && a !== self && overlap(x, y, w, h, a.x, a.y, a.w, a.h)) return true;
+    }
+    return false;
+  }
+
+  /** Move a box with sliding collision. Returns which axes were blocked. */
+  move(o: { x: number; y: number; w: number; h: number }, dx: number, dy: number, mover: Mover, self: Actor | null = null): { hitX: boolean; hitY: boolean } {
+    let hitX = false;
+    let hitY = false;
+    const stuck = this.blocked(o.x, o.y, o.w, o.h, mover, self);
+    for (let rem = dx; rem !== 0 && !hitX; ) {
+      const step = Math.max(-2, Math.min(2, rem));
+      rem -= step;
+      if (stuck || !this.blocked(o.x + step, o.y, o.w, o.h, mover, self)) o.x += step;
+      else {
+        const s = Math.sign(step);
+        const edge = s > 0 ? Math.ceil(o.x + o.w) - o.w : Math.floor(o.x);
+        if (edge !== o.x && Math.abs(edge - o.x) < Math.abs(step) && !this.blocked(edge, o.y, o.w, o.h, mover, self)) o.x = edge;
+        hitX = true;
+      }
+    }
+    for (let rem = dy; rem !== 0 && !hitY; ) {
+      const step = Math.max(-2, Math.min(2, rem));
+      rem -= step;
+      if (stuck || !this.blocked(o.x, o.y + step, o.w, o.h, mover, self)) o.y += step;
+      else {
+        const s = Math.sign(step);
+        const edge = s > 0 ? Math.ceil(o.y + o.h) - o.h : Math.floor(o.y);
+        if (edge !== o.y && Math.abs(edge - o.y) < Math.abs(step) && !this.blocked(o.x, edge, o.w, o.h, mover, self)) o.y = edge;
+        hitY = true;
+      }
+    }
+    return { hitX, hitY };
+  }
+
+  /** Freeze water cells (deep or current) into temporary ice. */
+  freeze(tx: number, ty: number, seconds: number): boolean {
+    if (!inBounds(this.map, tx, ty)) return false;
+    const i = cellIndex(this.map, tx, ty);
+    const k = this.patch.get(i)?.terrain ?? this.map.collision[i];
+    if (k !== TERRAIN.deep && k !== TERRAIN.current && k !== TERRAIN.poison) return false;
+    this.ice.set(i, this.time + seconds);
+    this.soft.add(i);
+    return true;
+  }
+
+  // --------------------------------------------------------------- combat
+  /** Apply a player attack to everything inside a rectangle. */
+  strike(x: number, y: number, w: number, h: number, hit: Hit): number {
+    let n = 0;
+    for (const a of this.actors) {
+      if (a.off || a.dead || a.remove || !overlap(x, y, w, h, a.x, a.y, a.w, a.h)) continue;
+      if (this.hitActor(a, hit)) n++;
+    }
+    return n;
+  }
+
+  hitActor(a: Actor, hit: Hit): boolean {
+    const b = BEHAVIORS[a.type];
+    if (hit.spell) b?.spell?.(a, this, hit.spell);
+    if (b?.hit?.(a, this, hit) === true) return true;
+    if (a.team !== 'enemy' || a.inv > 0) return false;
+    this.damage(a, hit.dmg, hit.kx, hit.ky);
+    return true;
+  }
+
+  /** Raw damage to an enemy actor (after its own hit hook agreed). */
+  damage(a: Actor, dmg: number, kx = 0, ky = 0): void {
+    if (dmg <= 0 || a.dead) return;
+    a.hp -= dmg * (a.frozen > 0 ? 1.5 : 1);
+    a.inv = 0.25;
+    a.flash = 0.15;
+    if (!a.def?.kbResist && a.type !== 'boss') {
+      a.kx = kx;
+      a.ky = ky;
+    }
+    this.sfx.push('hit');
+    this.pop(a.x + a.w / 2, a.y, 'spark', '#ffffff');
+    if (a.hp <= 0) this.kill(a);
+  }
+
+  kill(a: Actor): void {
+    if (a.dead) return;
+    a.dead = true;
+    a.solid = false;
+    this.sfx.push('die');
+    for (let i = 0; i < 6; i++) this.pop(a.x + a.w / 2, a.y + a.h / 2, 'puff', '#e8e4d8');
+    if (a.type === 'boss') {
+      this.bossDefeated(a);
+      return;
+    }
+    if (typeof a.props.flag === 'string' && a.props.flag !== '') this.setFlag(a.props.flag);
+    // Drops: crowns and the occasional heart.
+    const r = this.rand();
+    const cx = a.x + a.w / 2 - 4;
+    const cy = a.y + a.h / 2 - 4;
+    if (r < 0.25 && this.save.hp < maxHp(this.save)) this.spawn('drop', cx, cy, { item: 'heal:2' });
+    else if (r < 0.75) this.spawn('drop', cx, cy, { item: `crowns:${(a.def?.crowns ?? 1) * (this.ring('fortune') > 0 ? 2 : 1)}` });
+  }
+
+  private bossDefeated(a: Actor): void {
+    const d = String(a.props.dungeon ?? '');
+    this.setFlag(String(a.props.flag ?? ''));
+    this.boss = null;
+    this.shake = 0.8;
+    this.music = String(this.map.properties.music ?? (this.dungeonId ? 'dungeon' : 'field'));
+    for (const o of this.actors) if (o.team === 'enemy' && o !== a && o.room === a.room) o.dead = true;
+    this.shots = [];
+    if (d !== '') {
+      // Defeating the guardian severs it from the rift: the gateway closes
+      // at once and the region begins to heal. The relic then appears.
+      this.save.progress = defeatBoss(this.save.progress, d);
+      this.setFlag(`restored.${d}`);
+      this.requestSave();
+      this.run(SCRIPTS[`boss_down_${d}`] ? `boss_down_${d}` : [['say', '', 'The guardian falls. Behind it, the rift folds shut like a closing eye. Something bright remains where it hung.']]);
+    } else if (typeof a.props.drop === 'string' && a.props.drop !== '') {
+      const text = this.grant(a.props.drop, `got.${this.map.id}.${a.id}`);
+      if (text) this.say('', text);
+    }
+  }
+
+  /** Player picks up a dungeon's relic. Safe to call repeatedly. */
+  takeRelic(d: string): void {
+    const before = relicCount(DUNGEONS, this.save.progress);
+    this.save.progress = collectRelic(this.save.progress, d);
+    if (relicCount(DUNGEONS, this.save.progress) === before) return;
+    this.save.hp = maxHp(this.save);
+    this.sfx.push('relic');
+    this.flagVer++;
+    this.requestSave();
+    this.run(SCRIPTS[`relic_${d}`] ? `relic_${d}` : [['say', '', `You hold an Aetherstone. The wand drinks its light and grows stronger. (${this.relics} of 8)`]]);
+  }
+
+  /** Damage the player (half-hearts), with knockback away from a point. */
+  hurt(dmg: number, fromX: number, fromY: number): void {
+    const p = this.p;
+    if (p.inv > 0 || p.dead || p.fallT > 0 || this.script.active || this.mode !== 'play' || this.fade) return;
+    if (dmg >= 2 && this.ring('protection') > 0) dmg -= 1;
+    this.save.hp = Math.max(0, this.save.hp - dmg);
+    p.inv = 1 + this.ring('vigor');
+    if (this.ring('stability') === 0) {
+      const dx = p.x + 5 - fromX;
+      const dy = p.y + 4 - fromY;
+      const len = Math.hypot(dx, dy) || 1;
+      p.kx = (dx / len) * 110;
+      p.ky = (dy / len) * 110;
+    }
+    this.shake = Math.max(this.shake, 0.2);
+    this.sfx.push('hurt');
+    if (this.save.hp <= 0) this.die();
+  }
+
+  private die(): void {
+    this.p.dead = true;
+    this.sfx.push('death');
+    this.music = '';
+    // Nothing is lost on death: the save keeps every item and flag.
+    this.save.hp = maxHp(this.save);
+    this.requestSave();
+    this.mode = 'gameover';
+    this.ui.open('gameover');
+  }
+
+  /** Continue after death: back to the last rest point used on this map, or the last door, with full health. */
+  respawn(): void {
+    this.save.hp = maxHp(this.save);
+    this.mode = 'play';
+    const rest = this.restAt;
+    this.enterMap(this.save.map, this.save.spawn);
+    if (rest && rest.map === this.map.id) {
+      this.restAt = rest;
+      this.p.x = this.p.safeX = rest.x;
+      this.p.y = this.p.safeY = rest.y;
+      this.room = this.roomAt(rest.x + 5, rest.y + 4);
+      this.transitionArmed = true;
+      this.snapCamera();
+    }
+  }
+
+  shoot(s: Partial<Shot> & { x: number; y: number; vx: number; vy: number }): Shot {
+    const shot: Shot = { r: 3, dmg: 1, team: 'enemy', kind: 'orb', life: 2, spell: null, reflect: false, dead: false, ...s };
+    this.shots.push(shot);
+    return shot;
+  }
+
+  pop(x: number, y: number, kind: string, color: string, text?: string): void {
+    const a = this.rand() * Math.PI * 2;
+    const sp = kind === 'text' ? 0 : 10 + this.rand() * 30;
+    const fx: Fx = { kind, x, y, t: 0, life: kind === 'text' ? 0.9 : 0.35 + this.rand() * 0.2, vx: Math.cos(a) * sp, vy: kind === 'text' ? -18 : Math.sin(a) * sp, color };
+    if (text !== undefined) fx.text = text;
+    this.fx.push(fx);
+  }
+
+  private seed = 12345;
+  /** Deterministic RNG (so tests and replays behave the same). */
+  rand(): number {
+    this.seed = (Math.imul(this.seed, 1664525) + 1013904223) | 0;
+    return (this.seed >>> 0) / 4294967296;
+  }
+
+  // -------------------------------------------------------------- scripts
+  run(script: string | ScriptStep[]): void {
+    const steps = typeof script === 'string' ? SCRIPTS[script] : script;
+    if (!steps) {
+      if (typeof script === 'string') this.say('', `(Missing script: ${script})`);
+      return;
+    }
+    this.script.start(this, steps);
+  }
+
+  say(speaker: string, text: string): void {
+    this.run([['say', speaker, text]]);
+  }
+
+  // ---------------------------------------------------------------- update
+  update(dt: number, input: InputTracker): void {
+    this.input = input;
+    if (this.fade) {
+      this.fade.t += dt / 0.2;
+      if (this.fade.t >= 1) {
+        if (this.fade.out) {
+          const then = this.fade.then;
+          this.fade = { t: 0, out: false, then: null };
+          then?.();
+        } else this.fade = null;
+      }
+      return;
+    }
+    // A screen opened during play (pause, shop, credits...) takes over on the next frame.
+    if (this.mode !== 'play' || this.ui.hasPending) {
+      this.ui.update(this, dt);
+      return;
+    }
+    this.save.playtime += dt;
+    this.time += dt;
+    this.bannerT = Math.max(0, this.bannerT - dt);
+    this.shake = Math.max(0, this.shake - dt);
+    this.flashT = Math.max(0, this.flashT - dt);
+    if (this.script.active) {
+      this.script.update(this, dt);
+      this.updateFx(dt);
+      this.updateCamera();
+      return;
+    }
+    if (this.slide) {
+      this.slide.t += dt / 0.35;
+      if (this.slide.t >= 1) this.slide = null;
+      this.updateCamera();
+      return;
+    }
+    if (input.wasPressed('pause')) return this.ui.open('pause');
+    if (input.wasPressed('inventory')) return this.ui.open('items');
+    if (input.wasPressed('map')) return this.ui.open('map');
+    if (input.wasPressed('wheel') && this.save.progress.spells.length > 0) return this.ui.open('wheel');
+
+    // Timed world state.
+    if (this.revealT > 0) {
+      this.revealT -= dt;
+      if (this.revealT <= 0) this.flagVer++;
+    }
+    for (const [i, until] of this.ice) if (until <= this.time) this.ice.delete(i);
+    if (this.patchVer !== this.flagVer) this.refreshPresence();
+
+    updatePlayer(this, dt);
+    if (this.dog) updateDog(this, this.dog, dt);
+    const near = (a: Actor): boolean => (this.rooms.length > 0 ? a.room === (this.room?.id ?? null) : Math.abs(a.x - this.p.x) < 150 && Math.abs(a.y - this.p.y) < 130);
+    for (const a of this.actors) {
+      if (a.off || a.remove) continue;
+      a.flash = Math.max(0, a.flash - dt);
+      if (a.dead) continue;
+      if (a.team === 'enemy' && !near(a)) continue;
+      a.t += dt;
+      a.inv = Math.max(0, a.inv - dt);
+      BEHAVIORS[a.type]?.update?.(a, this, dt);
+    }
+    this.updateShots(dt);
+    this.updateFx(dt);
+    if (this.actors.some((a) => a.remove || (a.dead && a.team === 'enemy' && a.type !== 'boss' && a.ent === null))) {
+      this.actors = this.actors.filter((a) => !a.remove && !(a.dead && a.ent === null && a.type !== 'boss'));
+    }
+    this.updateRoom(dt);
+    this.updateZones();
+    this.updateFog();
+    this.updateCamera();
+  }
+
+  private updateShots(dt: number): void {
+    const p = this.p;
+    for (const s of this.shots) {
+      s.x += s.vx * dt;
+      s.y += s.vy * dt;
+      s.life -= dt;
+      const tx = Math.floor(s.x / TILE);
+      const ty = Math.floor(s.y / TILE);
+      if (s.spell === 'frost') {
+        if (this.freeze(tx, ty, SPELLS.frost?.duration ?? 8)) this.pop(s.x, s.y, 'spark', '#abdcd8');
+      }
+      if (s.life <= 0 || this.terrain(tx, ty) === TERRAIN.solid) {
+        s.dead = true;
+        continue;
+      }
+      if (s.team === 'player') {
+        const hit: Hit = { dmg: s.dmg, kx: s.vx * 0.5, ky: s.vy * 0.5, spell: s.spell, kind: s.spell ? 'spell' : 'ranged' };
+        for (const a of this.actors) {
+          if (a.off || a.dead || a.remove || !overlap(s.x - s.r, s.y - s.r, s.r * 2, s.r * 2, a.x, a.y, a.w, a.h)) continue;
+          if (this.hitActor(a, hit) || a.solid) {
+            s.dead = true;
+            break;
+          }
+        }
+      } else {
+        if (overlap(s.x - s.r, s.y - s.r, s.r * 2, s.r * 2, p.x, p.y, PLAYER.hitboxW, PLAYER.hitboxH)) {
+          this.hurt(s.dmg, s.x - s.vx, s.y - s.vy);
+          s.dead = true;
+          continue;
+        }
+        for (const a of this.actors) {
+          if (a.solid && !a.off && !a.dead && a.team !== 'enemy' && overlap(s.x - s.r, s.y - s.r, s.r * 2, s.r * 2, a.x, a.y, a.w, a.h)) s.dead = true;
+        }
+      }
+    }
+    if (this.shots.some((s) => s.dead)) this.shots = this.shots.filter((s) => !s.dead);
+  }
+
+  private updateFx(dt: number): void {
+    for (const f of this.fx) {
+      f.t += dt;
+      f.x += f.vx * dt;
+      f.y += f.vy * dt;
+    }
+    if (this.fx.length > 0 && this.fx[0]!.t >= 0) this.fx = this.fx.filter((f) => f.t < f.life);
+  }
+
+  private updateRoom(dt: number): void {
+    if (this.rooms.length === 0) return;
+    const p = this.p;
+    const r = this.roomAt(p.x + PLAYER.hitboxW / 2, p.y + PLAYER.hitboxH / 2);
+    this.roomT += dt;
+    if (!r || r === this.room) return;
+    // Enemies of the room being entered start fresh; defeated bosses stay gone.
+    for (const a of this.actors) {
+      if (a.room !== r.id || a.type !== 'enemy' || !a.ent) continue;
+      if (typeof a.props.flag === 'string' && a.props.flag !== '' && this.flags.has(a.props.flag)) continue;
+      a.dead = false;
+      a.x = a.homeX;
+      a.y = a.homeY;
+      BEHAVIORS.enemy?.init?.(a, this);
+    }
+    this.shots = [];
+    this.slide = { fx: this.cam.x, fy: this.cam.y, t: 0 };
+    this.room = r;
+    this.roomT = 0;
+    this.setFlag(`vis.${this.map.id}.${r.id}`);
+  }
+
+  private transitionUnder(): MapEntity | null {
+    const tx = Math.floor((this.p.x + PLAYER.hitboxW / 2) / TILE);
+    const ty = Math.floor((this.p.y + PLAYER.hitboxH / 2) / TILE);
+    return this.transitions.find((e) => entityContains(e, tx, ty)) ?? null;
+  }
+
+  private updateZones(): void {
+    const zone = this.transitionUnder();
+    if (!zone) this.transitionArmed = true;
+    else if (this.transitionArmed && this.p.fallT <= 0) {
+      this.transitionArmed = false;
+      const { targetMap, targetSpawn } = zone.props;
+      if (!this.cond(zone.props.cond)) this.say('', String(zone.props.lockedText || 'The way is sealed.'));
+      else if (typeof targetMap === 'string' && typeof targetSpawn === 'string' && targetMap !== '') this.travel(targetMap, targetSpawn);
+      return;
+    }
+    const tx = Math.floor((this.p.x + PLAYER.hitboxW / 2) / TILE);
+    const ty = Math.floor((this.p.y + PLAYER.hitboxH / 2) / TILE);
+    for (const t of this.triggers) {
+      if (!entityContains(t, tx, ty)) continue;
+      const once = String(t.props.once ?? '');
+      if ((once !== '' && this.flags.has(once)) || this.temp.has(`t.trig.${t.id}`) || !this.cond(t.props.cond)) continue;
+      if (once !== '') this.setFlag(once);
+      else this.temp.add(`t.trig.${t.id}`);
+      this.run(String(t.props.script));
+      return;
+    }
+  }
+
+  private updateFog(): void {
+    if (this.map.properties.world !== true) return;
+    const cx = Math.floor(((this.p.x + 5) / (this.map.width * TILE)) * FOG_W);
+    const cy = Math.floor(((this.p.y + 4) / (this.map.height * TILE)) * FOG_H);
+    const cell = cy * FOG_W + cx;
+    if (cell === this.fogCell) return;
+    this.fogCell = cell;
+    const fog = this.save.fog.split('');
+    let changed = false;
+    for (let y = cy - 1; y <= cy + 1; y++) {
+      for (let x = cx - 1; x <= cx + 1; x++) {
+        if (x < 0 || y < 0 || x >= FOG_W || y >= FOG_H || fog[y * FOG_W + x] === '1') continue;
+        fog[y * FOG_W + x] = '1';
+        changed = true;
+      }
+    }
+    if (changed) this.save.fog = fog.join('');
+  }
+
+  private camTarget(): { x: number; y: number } {
+    const px = Math.round(this.p.x) + PLAYER.hitboxW / 2;
+    const py = Math.round(this.p.y) + PLAYER.hitboxH / 2 - 4;
+    const r = this.room;
+    if (r) {
+      const c = cameraFor(px - r.x, py - r.y, VIEW_W, VIEW_H, r.w, r.h);
+      return { x: c.x + r.x, y: c.y + r.y };
+    }
+    return cameraFor(px, py, VIEW_W, VIEW_H, this.map.width * TILE, this.map.height * TILE);
+  }
+
+  private updateCamera(): void {
+    const t = this.script.camTarget ?? this.camTarget();
+    if (this.slide) {
+      const k = Math.min(1, this.slide.t);
+      const e = k * k * (3 - 2 * k);
+      this.cam.x = Math.round(this.slide.fx + (t.x - this.slide.fx) * e);
+      this.cam.y = Math.round(this.slide.fy + (t.y - this.slide.fy) * e);
+    } else {
+      this.cam.x = t.x;
+      this.cam.y = t.y;
+    }
+  }
+
+  snapCamera(): void {
+    const t = this.camTarget();
+    this.cam.x = t.x;
+    this.cam.y = t.y;
+  }
+
+  /** The actor the player is facing, for the interact button. */
+  facingActor(): Actor | null {
+    const p = this.p;
+    const d = FACE[p.facing];
+    const cx = p.x + PLAYER.hitboxW / 2 + d.x * 10;
+    const cy = p.y + PLAYER.hitboxH / 2 + d.y * 10;
+    let best: Actor | null = null;
+    for (const a of this.actors) {
+      if (a.off || a.remove || (a.dead && a.type !== 'boss') || !BEHAVIORS[a.type]?.interact) continue;
+      if (overlap(cx - 5, cy - 5, 10, 10, a.x, a.y, a.w, a.h)) best = a;
+    }
+    return best;
+  }
+}
+
+function pr0(a: Actor, key: string, d: number): PropValue {
+  return a.props[key] ?? d;
+}
+
+export { overlap };

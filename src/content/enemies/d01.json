@@ -1,0 +1,9 @@
+{
+  "_comment": "Creatures of the Overgrown Sanctuary (d01, tier 1). Plants burn: most are weak to Flame. The Husk needs Flame to crack its bark.",
+  "d01_mossling": { "name": "Mossling", "body": "blob", "colors": ["#6f9a4a", "#37694a", "#c2d98a"], "hp": 2, "dmg": 1, "speed": 14, "ai": "wander", "weak": ["flame"], "crowns": 1 },
+  "d01_thorncrawler": { "name": "Thorncrawler", "body": "crawler", "colors": ["#7a6a3a", "#3b3020", "#c7d36a"], "hp": 3, "dmg": 1, "speed": 22, "ai": "lunge", "sight": 64, "weak": ["flame"], "crowns": 2 },
+  "d01_sporeling": { "name": "Sporeling", "body": "plant", "colors": ["#8a5fa8", "#3f2c54", "#d9c2f0"], "hp": 3, "dmg": 1, "speed": 16, "ai": "burst", "sight": 60, "weak": ["flame"], "shot": { "speed": 50, "dmg": 1, "kind": "spore" }, "crowns": 2 },
+  "d01_vine_stalker": { "name": "Vine Stalker", "body": "plant", "colors": ["#4f8a3c", "#24452a", "#e6d5a1"], "hp": 4, "dmg": 1, "speed": 26, "ai": "ambush", "sight": 70, "weak": ["flame"], "crowns": 3 },
+  "d01_rift_mite": { "name": "Rift Mite", "body": "mite", "colors": ["#74538e", "#443052", "#65b7bc"], "hp": 2, "dmg": 1, "speed": 36, "ai": "erratic", "crowns": 2 },
+  "d01_husk": { "name": "Husk Sentinel", "body": "golem", "colors": ["#7d6b4f", "#3a2f26", "#9b6fc0"], "hp": 5, "dmg": 1, "speed": 13, "ai": "heavy", "sight": 90, "armor": "flame", "kbResist": true, "size": [14, 14], "crowns": 5 }
+}

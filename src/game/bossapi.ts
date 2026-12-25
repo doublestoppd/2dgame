@@ -1,0 +1,46 @@
+// Registry + helpers for bosses and minibosses. Each boss lives in its own
+// file under src/game/bosses/ and calls registerBoss(). A boss is an Actor
+// of type "boss"; the engine handles its health bar, room lock, defeat,
+// rift closure and relic. The boss file only describes how it fights.
+
+import { PLAYER } from '../core/config';
+import type { Game } from './game';
+import type { Actor, BossDef } from './types';
+
+export const BOSSES: Record<string, BossDef> = {};
+
+export function registerBoss(id: string, def: BossDef): void {
+  BOSSES[id] = def;
+}
+
+/** Unit vector from the actor's centre to the player's centre, plus distance. */
+export function aim(a: Actor, g: Game): { x: number; y: number; dist: number } {
+  const dx = g.p.x + PLAYER.hitboxW / 2 - (a.x + a.w / 2);
+  const dy = g.p.y + PLAYER.hitboxH / 2 - (a.y + a.h / 2);
+  const dist = Math.hypot(dx, dy) || 1;
+  return { x: dx / dist, y: dy / dist, dist };
+}
+
+/** Fire `n` shots in a ring from a point. */
+export function ringShots(g: Game, x: number, y: number, n: number, speed: number, opts: { dmg?: number; kind?: string; life?: number; offset?: number; reflect?: boolean } = {}): void {
+  for (let i = 0; i < n; i++) {
+    const ang = (i / n) * Math.PI * 2 + (opts.offset ?? 0);
+    g.shoot({ x, y, vx: Math.cos(ang) * speed, vy: Math.sin(ang) * speed, dmg: opts.dmg ?? 1, kind: opts.kind ?? 'orb', life: opts.life ?? 2, reflect: opts.reflect ?? false });
+  }
+}
+
+/** Change state and restart its timer. */
+export function go(a: Actor, state: string): void {
+  a.state = state;
+  a.t = 0;
+}
+
+/** Hurt the player if they overlap a rectangle. */
+export function touch(g: Game, x: number, y: number, w: number, h: number, dmg: number): boolean {
+  const p = g.p;
+  if (p.x < x + w && p.x + PLAYER.hitboxW > x && p.y < y + h && p.y + PLAYER.hitboxH > y) {
+    g.hurt(dmg, x + w / 2, y + h / 2);
+    return true;
+  }
+  return false;
+}

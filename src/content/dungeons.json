@@ -1,13 +1,53 @@
 {
   "_comment": "Confirmed by the design spec: the eight dungeons, their tier pairing and their spell. Names are working names.",
   "dungeons": [
-    { "id": "d01_overgrown_sanctuary", "name": "Overgrown Sanctuary", "tier": 1, "spell": "flame" },
-    { "id": "d02_sunken_palace", "name": "Sunken Palace", "tier": 1, "spell": "frost" },
-    { "id": "d03_forgotten_mines", "name": "Forgotten Mines", "tier": 2, "spell": "telekinesis" },
-    { "id": "d04_whispering_tower", "name": "Whispering Tower", "tier": 2, "spell": "gale" },
-    { "id": "d05_buried_citadel", "name": "Buried Citadel", "tier": 3, "spell": "lightning" },
-    { "id": "d06_hollow_crypt", "name": "Hollow Crypt", "tier": 3, "spell": "revelation" },
-    { "id": "d07_shattered_fortress", "name": "Shattered Fortress", "tier": 4, "spell": "blink" },
-    { "id": "d08_fractured_temple", "name": "Fractured Temple", "tier": 4, "spell": "rift" }
+    {
+      "id": "d01",
+      "name": "Overgrown Sanctuary",
+      "tier": 1,
+      "spell": "flame"
+    },
+    {
+      "id": "d02",
+      "name": "Sunken Palace",
+      "tier": 1,
+      "spell": "frost"
+    },
+    {
+      "id": "d03",
+      "name": "Forgotten Mines",
+      "tier": 2,
+      "spell": "telekinesis"
+    },
+    {
+      "id": "d04",
+      "name": "Whispering Tower",
+      "tier": 2,
+      "spell": "gale"
+    },
+    {
+      "id": "d05",
+      "name": "Buried Citadel",
+      "tier": 3,
+      "spell": "lightning"
+    },
+    {
+      "id": "d06",
+      "name": "Hollow Crypt",
+      "tier": 3,
+      "spell": "revelation"
+    },
+    {
+      "id": "d07",
+      "name": "Shattered Fortress",
+      "tier": 4,
+      "spell": "blink"
+    },
+    {
+      "id": "d08",
+      "name": "Fractured Temple",
+      "tier": 4,
+      "spell": "rift"
+    }
   ]
 }

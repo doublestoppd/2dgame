@@ -5,13 +5,15 @@
 //   palette   : list of stable tile ids used by this map
 //   layers    : ground / objects / foreground, row-major arrays of
 //               palette references (0 = empty, n = palette[n - 1])
-//   collision : row-major array, 0 = walkable, 1 = solid
+//   collision : row-major array of terrain kinds (0 floor, 1 solid, 2 deep
+//               water ... see TERRAIN)
 //   entities  : placed things (spawns, transitions, signs ...) in TILE coords
 
 import { ENTITY_TYPE_BY_ID } from './entityTypes';
+import { TERRAIN, TERRAIN_MAX } from './terrain';
 import { TILE_IDS } from './tileset';
 
-export const MAP_SCHEMA_VERSION = 1;
+export const MAP_SCHEMA_VERSION = 2;
 export const SUPPORTED_TILE_SIZE = 16;
 export const MAX_MAP_DIMENSION = 1024;
 
@@ -21,6 +23,7 @@ export type LayerName = (typeof LAYER_NAMES)[number];
 export const MAP_KINDS = ['overworld', 'interior', 'dungeon', 'test'] as const;
 export type MapKind = (typeof MAP_KINDS)[number];
 
+export { TERRAIN, TERRAIN_MAX, TERRAIN_NAMES } from './terrain';
 export const COLLISION_NONE = 0;
 export const COLLISION_SOLID = 1;
 
@@ -133,10 +136,15 @@ export function setTile(map: GameMap, layer: LayerName, x: number, y: number, ti
   map.layers[layer][cellIndex(map, x, y)] = tileId === null ? 0 : paletteRef(map, tileId);
 }
 
-/** Collision lookup; everything outside the map is solid. */
+/** Terrain kind at a cell; everything outside the map is solid. */
+export function terrainAt(map: GameMap, x: number, y: number): number {
+  if (!inBounds(map, x, y)) return COLLISION_SOLID;
+  return map.collision[cellIndex(map, x, y)]!;
+}
+
+/** True for wall-like cells (terrain kind "solid" or outside the map). */
 export function isSolidAt(map: GameMap, x: number, y: number): boolean {
-  if (!inBounds(map, x, y)) return true;
-  return map.collision[cellIndex(map, x, y)] !== COLLISION_NONE;
+  return terrainAt(map, x, y) === COLLISION_SOLID;
 }
 
 export function setSolid(map: GameMap, x: number, y: number, solid: boolean): void {
@@ -149,10 +157,9 @@ export function setSolid(map: GameMap, x: number, y: number, solid: boolean): vo
  * there is one (so a bridge over water is walkable and a tree on grass is
  * solid); otherwise the ground tile decides. Foreground never collides.
  */
-export function autoCollisionAt(map: GameMap, x: number, y: number, tileIsSolid: (id: string | null) => boolean): number {
+export function autoCollisionAt(map: GameMap, x: number, y: number, tileTerrain: (id: string | null) => number): number {
   const obj = getTileId(map, 'objects', x, y);
-  const decider = obj ?? getTileId(map, 'ground', x, y);
-  return tileIsSolid(decider) ? COLLISION_SOLID : COLLISION_NONE;
+  return tileTerrain(obj ?? getTileId(map, 'ground', x, y));
 }
 
 export function cloneMap(map: GameMap): GameMap {
@@ -251,7 +258,9 @@ function migrate(raw: Record<string, unknown>, issues: MapIssue[]): Record<strin
     issues.push(err('bad_version', `Unknown schemaVersion ${v}.`));
     return null;
   }
-  return raw;
+  // v1 -> v2: the collision layer became a terrain-kind layer. 0 and 1 keep
+  // their meaning, so only the version number changes.
+  return v === 1 ? { ...raw, schemaVersion: 2 } : raw;
 }
 
 /**
@@ -303,8 +312,8 @@ export function parseMap(input: unknown): ParseResult {
   }
   const collision = readIntArray(raw.collision, size, 'collision', issues);
   if (collision) {
-    const bad = collision.findIndex((v) => v !== COLLISION_NONE && v !== COLLISION_SOLID);
-    if (bad >= 0) issues.push(err('bad_collision', `collision[${bad}] must be 0 or 1.`));
+    const bad = collision.findIndex((v) => v > TERRAIN_MAX);
+    if (bad >= 0) issues.push(err('bad_collision', `collision[${bad}] must be a terrain kind from 0 to ${TERRAIN_MAX}.`));
   }
 
   const entities: MapEntity[] = [];
@@ -404,7 +413,9 @@ export function validateMap(map: GameMap, options: ValidateOptions = {}): MapIss
       }
     }
     if (e.type === 'spawn') {
-      if (isSolidAt(map, e.x, e.y)) issues.push(err('spawn_in_solid', `Spawn "${e.id}" is on a solid cell.`, e.id));
+      if (terrainAt(map, e.x, e.y) !== TERRAIN.floor && terrainAt(map, e.x, e.y) !== TERRAIN.shallow && terrainAt(map, e.x, e.y) !== TERRAIN.ice) {
+        issues.push(err('spawn_in_solid', `Spawn "${e.id}" is not on walkable ground.`, e.id));
+      }
       if (transitions.some((t) => entityContains(t, e.x, e.y))) {
         issues.push(warn('spawn_in_transition', `Spawn "${e.id}" sits inside a transition; the player must step out and back in to use it.`, e.id));
       }

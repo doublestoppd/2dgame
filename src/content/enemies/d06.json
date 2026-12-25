@@ -1,0 +1,9 @@
+{
+  "_comment": "Hollow Crypt (D06, tier 3). Wraiths are ghosts (Revelation), mist veils are armoured until revealed. The false image is spawned only by the boss.",
+  "d06_grave_mite": { "name": "Grave Mite", "body": "mite", "colors": ["#8d8a7a", "#3a3630", "#d9d2b0"], "hp": 4, "dmg": 2, "speed": 34, "ai": "erratic", "crowns": 3 },
+  "d06_bone_warden": { "name": "Bone Warden", "body": "knight", "colors": ["#d8d2bc", "#4a4658", "#8fd0c2"], "hp": 8, "dmg": 2, "speed": 22, "ai": "lunge", "sight": 72, "crowns": 7 },
+  "d06_crypt_eye": { "name": "Crypt Eye", "body": "eye", "colors": ["#b9b3d6", "#3b3350", "#f2e7a0"], "hp": 5, "dmg": 2, "speed": 0, "ai": "turret", "sight": 110, "tk": false, "shot": { "speed": 62, "dmg": 2, "kind": "orb", "reflect": true }, "crowns": 6 },
+  "d06_wraith": { "name": "Wraith", "body": "shade", "colors": ["#a9e2d4", "#31485a", "#f3fff9"], "hp": 6, "dmg": 2, "speed": 24, "ai": "lunge", "sight": 80, "ghost": true, "flying": true, "freezable": false, "crowns": 8 },
+  "d06_mist_veil": { "name": "Mist Veil", "body": "wisp", "colors": ["#c9d6dc", "#56667a", "#ffffff"], "hp": 7, "dmg": 2, "speed": 20, "ai": "shoot", "sight": 90, "flying": true, "armor": "revelation", "weak": ["flame"], "shot": { "speed": 58, "dmg": 2, "kind": "orb", "reflect": true }, "crowns": 8 },
+  "d06_false_copy": { "name": "False Image", "body": "shade", "colors": ["#7d6aa8", "#2a2140", "#d9c8ff"], "hp": 1, "dmg": 1, "speed": 20, "ai": "chase", "sight": 400, "flying": true, "freezable": false, "crowns": 1 }
+}

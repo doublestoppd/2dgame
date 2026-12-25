@@ -1,0 +1,10 @@
+{
+  "_comment": "Creatures of the Shattered Veil, used in the final region (maps veil and veil_citadel).",
+  "veil_mote": { "name": "Drift Mote", "body": "mite", "colors": ["#74538e", "#2c2438", "#65b7bc"], "hp": 4, "dmg": 1, "speed": 40, "ai": "erratic", "flying": true, "crowns": 4 },
+  "veil_stalker": { "name": "Veil Stalker", "body": "shade", "colors": ["#443052", "#1f1a24", "#c77dff"], "hp": 8, "dmg": 2, "speed": 34, "ai": "lunge", "sight": 80, "crowns": 8 },
+  "veil_wisp": { "name": "Nexus Wisp", "body": "wisp", "colors": ["#65b7bc", "#443052", "#e0f7fa"], "hp": 6, "dmg": 1, "speed": 22, "ai": "shoot", "flying": true, "sight": 88, "shot": { "speed": 64, "dmg": 1, "kind": "orb", "reflect": true }, "crowns": 8 },
+  "veil_shardling": { "name": "Shardling", "body": "crystal", "colors": ["#9a86c0", "#443052", "#e0c2ff"], "hp": 6, "dmg": 1, "speed": 0, "ai": "turret", "sight": 96, "freezable": false, "tk": false, "kbResist": true, "shot": { "speed": 58, "dmg": 1, "kind": "orb", "reflect": true }, "crowns": 8 },
+  "veil_lurker": { "name": "Unmoored One", "body": "shade", "colors": ["#65b7bc", "#2c2438", "#ffffff"], "hp": 8, "dmg": 2, "speed": 26, "ai": "chase", "sight": 72, "flying": true, "ghost": true, "crowns": 10 },
+  "veil_warden": { "name": "Rift Warden", "body": "knight", "colors": ["#74538e", "#2c2438", "#65b7bc"], "hp": 12, "dmg": 2, "speed": 24, "ai": "heavy", "sight": 88, "riftShield": true, "kbResist": true, "crowns": 12 },
+  "veil_husk": { "name": "Ruin Husk", "body": "golem", "colors": ["#5b4a6e", "#2c2438", "#fff59d"], "hp": 12, "dmg": 2, "speed": 20, "ai": "heavy", "sight": 80, "armor": "lightning", "kbResist": true, "crowns": 12 }
+}

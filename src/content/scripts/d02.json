@@ -1,0 +1,12 @@
+{
+  "_comment": "Sunken Palace (D02) story beats.",
+  "boss_down_d02": [
+    ["fx", "shake"],
+    ["say", "", "The Abyssal Maw sinks for the last time. Under the pool the rift folds shut like a closing eye."],
+    ["say", "", "The water clears. Something bright rests on the far bank."]
+  ],
+  "relic_d02": [
+    ["say", "", "You hold the Aetherstone of the Sunken Palace. The wand drinks its light and grows stronger."],
+    ["say", "", "Far above, the lake begins to run clean again."]
+  ]
+}

@@ -1,0 +1,145 @@
+// Turns sprite / tile ids into pixels. All art is ORIGINAL and generated in
+// code on first use (no binary assets); results are cached per id. Importing
+// this module never touches `document`, so it is safe in Node tests.
+//
+// Id families:
+//   <tile id>            every id in src/core/tileset.ts (16x16, `frames` wide)
+//   hum:<lookId>         8 frames: down0 down1 up0 up1 left0 left1 right0 right1
+//   dog                  as humanoids + frame 8 = sitting
+//   en:<enemyId>         2 frames, 16x16 or 24x24 (see art/creatures.ts bodies)
+//   chest, door:key ...  objects, icon:*, heart/crown/keyicon, shot:*, slash:*,
+//                        title_logo (see art/objects.ts)
+//   anything registered in src/game/sprites.ts (ASCII sprites) wins over all.
+
+import { TILE_BY_ID } from '../core/tileset';
+import { ENEMIES, LOOKS } from '../game/data';
+import { ASCII_SPRITES } from '../game/sprites';
+import { HERO_LOOK, paintDog, paintEnemy, paintHumanoid } from './art/creatures';
+import { Pix, type SpriteDef } from './art/draw';
+import { OBJECTS } from './art/objects';
+import { TILE_PAINTERS } from './art/tiles';
+
+export interface SpriteOpts {
+  flip?: boolean;
+  alpha?: number;
+  flash?: boolean;
+}
+
+interface Built {
+  def: SpriteDef;
+  image: HTMLCanvasElement | null;
+  white: HTMLCanvasElement | null;
+}
+
+const cache = new Map<string, Built>();
+
+function resolve(id: string): SpriteDef | null {
+  const ascii = ASCII_SPRITES[id];
+  if (ascii && ascii.frames.length > 0) {
+    const h = Math.max(1, ...ascii.frames.map((f) => f.length));
+    const w = Math.max(1, ...ascii.frames.flatMap((f) => f.map((row) => row.length)));
+    return { w, h, frames: ascii.frames.length, paint: (p, f) => p.stamp(ascii.frames[f]!, ascii.palette) };
+  }
+  const tile = TILE_PAINTERS[id];
+  if (tile) return { w: 16, h: 16, frames: TILE_BY_ID.get(id)?.frames ?? 1, paint: tile };
+  const obj = OBJECTS[id];
+  if (obj) return obj;
+  if (id === 'dog') return { w: 16, h: 16, frames: 9, paint: paintDog };
+  if (id.startsWith('hum:')) {
+    const key = id.slice(4);
+    const look = LOOKS[key] ?? (key === 'hero' ? HERO_LOOK : {});
+    return { w: 16, h: 16, frames: 8, paint: (p, f) => paintHumanoid(p, look, f) };
+  }
+  if (id.startsWith('en:')) {
+    const e = ENEMIES[id.slice(3)];
+    const big = !!e?.size && (e.size[0] > 16 || e.size[1] > 16);
+    const size = big ? 24 : 16;
+    const colors = e?.colors ?? (['#7fb86a', '#37694a', '#c2d98a'] as const);
+    return { w: size, h: size, frames: 2, paint: (p, f) => paintEnemy(p, e?.body ?? 'blob', colors, f) };
+  }
+  return null;
+}
+
+function lookup(id: string): Built | null {
+  let b = cache.get(id);
+  if (!b) {
+    const def = resolve(id);
+    if (!def) return null; // not cached: ASCII sprites may be registered later
+    b = { def, image: null, white: null };
+    cache.set(id, b);
+  }
+  return b;
+}
+
+function image(b: Built): HTMLCanvasElement {
+  if (b.image) return b.image;
+  const { w, h, frames } = b.def;
+  const canvas = document.createElement('canvas');
+  canvas.width = w * frames;
+  canvas.height = h;
+  const c = canvas.getContext('2d')!;
+  for (let f = 0; f < frames; f++) {
+    const p = new Pix(w, h);
+    b.def.paint(p, f);
+    for (let y = 0; y < h; y++)
+      for (let x = 0; x < w; x++) {
+        const col = p.d[y * w + x];
+        if (col == null) continue;
+        c.fillStyle = col;
+        c.fillRect(f * w + x, y, 1, 1);
+      }
+  }
+  b.image = canvas;
+  return canvas;
+}
+
+function whiteImage(b: Built): HTMLCanvasElement {
+  if (b.white) return b.white;
+  const src = image(b);
+  const canvas = document.createElement('canvas');
+  canvas.width = src.width;
+  canvas.height = src.height;
+  const c = canvas.getContext('2d')!;
+  c.drawImage(src, 0, 0);
+  c.globalCompositeOperation = 'source-in';
+  c.fillStyle = '#ffffff';
+  c.fillRect(0, 0, canvas.width, canvas.height);
+  b.white = canvas;
+  return canvas;
+}
+
+/** Draw frame `frame` of sprite `id` with its top-left at (x,y). Unknown id -> small magenta box. */
+export function drawSprite(ctx: CanvasRenderingContext2D, id: string, frame: number, x: number, y: number, opts?: SpriteOpts): void {
+  const b = lookup(id);
+  if (!b) {
+    ctx.fillStyle = '#ff00ff';
+    ctx.fillRect(x + 4, y + 4, 8, 8);
+    return;
+  }
+  const { w, h, frames } = b.def;
+  const f = ((Math.floor(frame) % frames) + frames) % frames;
+  const img = opts?.flash ? whiteImage(b) : image(b);
+  const alpha = opts?.alpha ?? 1;
+  const prev = ctx.globalAlpha;
+  if (alpha !== 1) ctx.globalAlpha = prev * alpha;
+  if (opts?.flip) {
+    ctx.save();
+    ctx.translate(x + w, y);
+    ctx.scale(-1, 1);
+    ctx.drawImage(img, f * w, 0, w, h, 0, 0, w, h);
+    ctx.restore();
+  } else ctx.drawImage(img, f * w, 0, w, h, x, y, w, h);
+  if (alpha !== 1) ctx.globalAlpha = prev;
+}
+
+export function spriteSize(id: string): { w: number; h: number; frames: number } {
+  const b = lookup(id);
+  return b ? { w: b.def.w, h: b.def.h, frames: b.def.frames } : { w: 16, h: 16, frames: 1 };
+}
+
+/** For map tile ids: a canvas holding the tile's frames side by side (16px each), or null if unknown. */
+export function tileImage(id: string): { image: HTMLCanvasElement; frames: number } | null {
+  if (!TILE_PAINTERS[id] && !ASCII_SPRITES[id]) return null;
+  const b = lookup(id);
+  return b ? { image: image(b), frames: b.def.frames } : null;
+}

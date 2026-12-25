@@ -1,0 +1,14 @@
+{
+  "_comment": "Creatures of the twelve optional caves, roughly in order of how deep into the journey they appear.",
+  "moss_slime": { "name": "Moss Slime", "body": "blob", "colors": ["#5f9a4a", "#2f5a2a", "#c8e890"], "hp": 2, "dmg": 1, "speed": 16, "ai": "wander", "crowns": 2 },
+  "tunnel_beetle": { "name": "Tunnel Beetle", "body": "beetle", "colors": ["#6a5a7a", "#33293f", "#d9c9a1"], "hp": 3, "dmg": 1, "speed": 26, "ai": "charger", "sight": 72, "crowns": 3 },
+  "roost_bat": { "name": "Roost Bat", "body": "bat", "colors": ["#4a4458", "#221d2c", "#f0b0c0"], "hp": 2, "dmg": 1, "speed": 42, "ai": "erratic", "flying": true, "crowns": 2 },
+  "spore_puff": { "name": "Spore Puff", "body": "plant", "colors": ["#b08a5a", "#5a4030", "#f0e0a0"], "hp": 3, "dmg": 1, "speed": 12, "ai": "burst", "sight": 60, "shot": { "speed": 55, "dmg": 1, "kind": "spore" }, "weak": ["flame"], "crowns": 3 },
+  "rock_crab": { "name": "Rock Crab", "body": "crawler", "colors": ["#8a8478", "#45413a", "#d8cdb0"], "hp": 5, "dmg": 1, "speed": 24, "ai": "lunge", "sight": 64, "crowns": 4 },
+  "rime_bat": { "name": "Rime Bat", "body": "bat", "colors": ["#9fc4d8", "#3f5a78", "#ffffff"], "hp": 3, "dmg": 2, "speed": 44, "ai": "erratic", "flying": true, "weak": ["flame"], "crowns": 4 },
+  "ice_mite": { "name": "Ice Mite", "body": "mite", "colors": ["#bfe0ea", "#52789a", "#ffffff"], "hp": 3, "dmg": 1, "speed": 40, "ai": "erratic", "weak": ["flame"], "crowns": 3 },
+  "glass_shard": { "name": "Singing Shard", "body": "crystal", "colors": ["#9fe0d8", "#3a7a8a", "#ffffff"], "hp": 5, "dmg": 2, "speed": 0, "ai": "turret", "sight": 96, "shot": { "speed": 70, "dmg": 2, "kind": "orb", "reflect": true }, "kbResist": true, "weak": ["lightning"], "crowns": 6 },
+  "sand_lurker": { "name": "Sand Lurker", "body": "spider", "colors": ["#c9a05a", "#6a4a30", "#fff0c0"], "hp": 6, "dmg": 2, "speed": 30, "ai": "ambush", "sight": 70, "crowns": 6 },
+  "gloom_shade": { "name": "Gloom Shade", "body": "shade", "colors": ["#3a3550", "#17141f", "#b5e48c"], "hp": 7, "dmg": 2, "speed": 26, "ai": "chase", "sight": 90, "crowns": 7 },
+  "cinder_imp": { "name": "Cinder Imp", "body": "wisp", "colors": ["#e4572e", "#5a1f1a", "#ffd08a"], "hp": 5, "dmg": 2, "speed": 24, "ai": "shoot", "flying": true, "weak": ["frost"], "immune": ["flame"], "shot": { "speed": 65, "dmg": 2, "kind": "fire" }, "crowns": 7 }
+}

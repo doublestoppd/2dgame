@@ -1,0 +1,195 @@
+// Hand-laid plans for the eight settlements. Coordinates are local to the
+// town's origin (top-left tile on the overworld). The generator in
+// content-src/maps/overworld.ts stamps them.
+
+export type Rect = readonly [x: number, y: number, w: number, h: number];
+
+export interface TownPlan {
+  id: string;
+  /** Overworld tile of local (0, 0). */
+  ox: number;
+  oy: number;
+  w: number;
+  h: number;
+  wall: string;
+  roof: string;
+  window: string | null;
+  chimney: boolean;
+  street: string;
+  /** Ground laid under the whole plan before anything else (optional). */
+  base?: string;
+  /** Ground rectangles: [tile, x, y, w, h]. Painted before streets. */
+  fills?: readonly (readonly [string, number, number, number, number])[];
+  streets: readonly Rect[];
+  /** [place, x, y, w, h, roof override]. The door is in the bottom row, centred. */
+  buildings: readonly (readonly [string, number, number, number, number, string?])[];
+  /** Object tiles: [tile, x, y]. */
+  deco: readonly (readonly [string, number, number])[];
+  waystone: readonly [number, number];
+  sign: readonly [number, number];
+  /** Road attachment points (on a street), by compass name. */
+  exits: Readonly<Record<string, readonly [number, number]>>;
+  /** [name, look, x, y, text, wander]. */
+  npcs: readonly (readonly [string, string, number, number, string, boolean])[];
+  rest?: readonly [number, number];
+}
+
+export const TOWNS: readonly TownPlan[] = [
+  {
+    // K20. Fishing village on the Willow river: the hero's home.
+    id: 'willowbrook', ox: 92, oy: 165, w: 28, h: 20, wall: 'wall_wood', roof: 'roof_red', window: 'window_wood', chimney: true, street: 'dirt_path',
+    fills: [
+      ['cobble', 10, 8, 6, 4],
+      ['farm', 1, 13, 9, 4],
+      ['dock_floor', 24, 9, 6, 2], ['dock_floor', 28, 6, 2, 8],
+    ],
+    streets: [[0, 9, 26, 2], [12, 0, 2, 20], [2, 18, 25, 2], [9, 0, 3, 4]],
+    buildings: [
+      ['elder', 1, 4, 5, 4], ['store', 7, 4, 5, 4], ['home', 15, 4, 5, 4], ['tackle', 21, 4, 5, 4, 'roof_blue'],
+      ['house1', 14, 13, 5, 4], ['boatshop', 20, 13, 6, 4, 'roof_blue'],
+    ],
+    deco: [
+      ['well', 14, 11], ['fence', 0, 12], ['fence', 1, 12], ['fence', 2, 12], ['fence', 3, 12], ['fence', 4, 12], ['fence', 6, 12], ['fence', 7, 12], ['fence', 8, 12], ['fence', 9, 12],
+      ['fence', 0, 13], ['fence', 0, 14], ['fence', 0, 15], ['fence', 0, 16], ['fence', 0, 17], ['fence', 1, 17], ['fence', 2, 17], ['fence', 3, 17], ['fence', 4, 17], ['fence', 5, 17], ['fence', 6, 17], ['fence', 7, 17], ['fence', 8, 17], ['fence', 9, 17],
+      ['barrel', 26, 8], ['crate', 27, 8], ['barrel', 19, 17], ['crate', 26, 17], ['flower', 14, 8], ['flower', 20, 8], ['bush', 6, 3], ['bush', 20, 3], ['tree', 26, 2], ['tree', 3, 1], ['flower', 16, 12], ['stall', 10, 11],
+    ],
+    waystone: [10, 1], sign: [1, 8],
+    exits: { w: [0, 9], n: [12, 0], s: [12, 19], e: [26, 18] },
+    npcs: [
+      ['Old Bram', 'fisher', 28, 11, 'The river runs high this year. Good for trout, bad for boots.', false],
+      ['Tilly', 'child', 12, 12, 'Is that the dog? Can I pet the dog?', true],
+      ['Farmer Wenna', 'villager2', 5, 11, 'Turnips do not care about omens. Neither do I.', true],
+      ['Corin', 'villager', 22, 11, 'The boat shop smells of tar and good ideas.', false],
+      ['Marta', 'villager3', 11, 16, 'The lake trail east is quiet. Too quiet, lately.', true],
+    ],
+  },
+  {
+    // F10. The Sylvan village under the old trees.
+    id: 'leafhollow', ox: 40, oy: 79, w: 24, h: 16, wall: 'wall_leaf', roof: 'roof_leaf', window: null, chimney: false, street: 'dirt_path',
+    fills: [['grass_flowers', 5, 11, 5, 3], ['grass_flowers', 14, 5, 2, 3]],
+    streets: [[0, 9, 24, 2], [11, 5, 2, 11], [15, 11, 3, 4]],
+    buildings: [['elder', 9, 1, 5, 4], ['shop', 2, 4, 5, 4], ['house1', 17, 4, 5, 4]],
+    deco: [
+      ['tree', 0, 1], ['tree', 7, 1], ['tree', 15, 1], ['tree', 23, 1], ['tree', 0, 14], ['tree', 23, 13], ['stump', 8, 12], ['mushroom', 6, 12], ['mushroom', 9, 13], ['flower', 5, 13],
+      ['well', 7, 7], ['mushroom', 20, 12], ['bush', 21, 14], ['bush', 2, 13], ['flower', 14, 8], ['stump', 20, 9 - 1], ['tree', 1, 8 - 1],
+    ],
+    waystone: [16, 12], sign: [13, 8],
+    exits: { w: [0, 9], e: [23, 9], s: [11, 15] },
+    npcs: [
+      ['Fennel', 'sylvan', 9, 8, 'Walk softly. The old trees are listening today.', true],
+      ['Sorrel', 'sylvan', 19, 8 + 3, 'The sanctuary north-east woke up angry. Roots everywhere.', false],
+      ['Moss', 'sylvan', 6, 11, 'Rain is the best news there is.', true],
+      ['Elder Yarrow', 'sylvan_elder', 14, 6, 'We remember when the ruins were not ruins.', false],
+    ],
+  },
+  {
+    // Q14. Lakeside trade town on the east shore of the Great Lake.
+    id: 'stillwater', ox: 153, oy: 114, w: 20, h: 14, wall: 'wall_stone', roof: 'roof_blue', window: 'window_stone', chimney: true, street: 'cobble',
+    fills: [['dock_floor', -7, 5, 7, 2], ['dock_floor', -7, 3, 2, 7]],
+    streets: [[0, 5, 20, 2], [9, 0, 2, 14], [3, 12, 17, 2], [3, 7, 3, 5]],
+    buildings: [['inn', 2, 1, 6, 4], ['shop', 12, 1, 5, 4], ['house1', 12, 8, 5, 4]],
+    deco: [
+      ['barrel', 1, 4], ['crate', 0, 4], ['stall', 7, 8], ['stall', 7, 10], ['barrel', 18, 4], ['well', 18, 9], ['flower', 11, 8], ['flower', 17, 11], ['palm', 1, 9], ['bush', 0, 11], ['crate', 6, 8],
+    ],
+    waystone: [4, 9], sign: [11, 4],
+    exits: { n: [9, 0], e: [19, 5], s: [9, 13], w: [3, 13] },
+    npcs: [
+      ['Harbourmaster Jo', 'fisher', -2, 5, 'The palace out on the water lit up one night. Nobody rows there now.', false],
+      ['Pell', 'shopkeeper', 8, 9, 'Lake pearls, desert glass, mountain iron. Stillwater sells it all.', false],
+      ['Nan', 'villager3', 14, 7, 'East is the dune road. The fog on it never lifts.', true],
+      ['Rook', 'child', 6, 12, 'I saw a fish as big as a boat. Honest!', true],
+    ],
+  },
+  {
+    // P7. Cairnfolk terraces cut into the highland rock.
+    id: 'stonehaven', ox: 144, oy: 50, w: 22, h: 14, wall: 'wall_stone', roof: 'roof_stone', window: 'window_stone', chimney: true, street: 'cobble',
+    streets: [[0, 5, 22, 2], [11, 5, 2, 9], [4, 7, 3, 5]],
+    buildings: [['forge', 2, 1, 6, 4], ['hall', 9, 0, 7, 5], ['shop', 17, 1, 4, 4]],
+    deco: [
+      ['anvil', 8, 4], ['barrel', 1, 4], ['statue', 15, 9], ['well', 17, 10], ['stone_wall', 14, 8], ['stone_wall', 15, 8], ['stone_wall', 16, 8], ['stone_wall', 17, 8], ['stone_wall', 18, 8], ['stone_wall', 19, 8],
+      ['stone_wall', 0, 8], ['stone_wall', 1, 8], ['stone_wall', 2, 8], ['boulder', 20, 11], ['boulder', 1, 11], ['crate', 16, 4], ['rock', 9, 11], ['pillar', 10, 12], ['pillar', 13, 12],
+    ],
+    waystone: [5, 10], sign: [13, 7],
+    exits: { w: [0, 5], e: [21, 5], s: [11, 13] },
+    npcs: [
+      ['Granit', 'cairn', 9, 7, 'Stone does not hurry. Sit. Wait. You will learn.', false],
+      ['Slate', 'cairn_smith', 7, 5 + 2, 'The deep mines went quiet. Then they went loud. We sealed the lower gate.', false],
+      ['Pebble', 'cairn', 15, 11, 'I am sixty. That is young. I am allowed to run.', true],
+      ['Tessa', 'villager2', 19, 7, 'Humans trade here for iron. The Cairnfolk trade for stories.', true],
+    ],
+  },
+  {
+    // J6. Snowbound cabins around a fire that never goes out.
+    id: 'frostwick', ox: 84, oy: 42, w: 22, h: 14, wall: 'wall_log', roof: 'roof_snow', window: 'window_wood', chimney: true, street: 'snow_path',
+    streets: [[0, 5, 22, 2], [10, 5, 2, 9], [15, 7, 3, 5], [4, 7, 5, 4]],
+    buildings: [['inn', 8, 0, 6, 5], ['shop', 1, 1, 5, 4], ['house1', 15, 1, 5, 4]],
+    deco: [
+      ['snow_pine', 0, 1], ['snow_pine', 21, 1], ['snow_pine', 0, 12], ['snow_pine', 21, 12], ['snow_bush', 7, 4], ['barrel', 14, 4], ['crate', 6, 4], ['fence', 3, 11], ['fence', 4, 11], ['fence', 5, 11], ['fence', 7, 11], ['fence', 8, 11],
+      ['stump', 5, 8], ['stump', 7, 8], ['snow_rock', 13, 11], ['snow_bush', 19, 9],
+    ],
+    waystone: [16, 10], sign: [12, 7],
+    exits: { w: [0, 5], e: [21, 5], s: [10, 13] },
+    rest: [6, 9],
+    npcs: [
+      ['Inga', 'villager3', 12, 8 + 1, 'Come in from the wind. The inn fire has burned for forty winters.', false],
+      ['Bjarn', 'villager', 3, 7, 'The tower up north sings at night. I have stopped listening.', true],
+      ['Little Odda', 'child', 18, 8, 'I made a snow dog. It looks like yours!', true],
+      ['Halvar', 'fisher', 8, 9, 'Ice fishing wants patience and thick socks.', false],
+    ],
+  },
+  {
+    // T13. Sandstone market around the only sweet water for days.
+    id: 'sunwell', ox: 180, oy: 105, w: 22, h: 15, wall: 'wall_sand', roof: 'roof_sand', window: 'window_stone', chimney: false, street: 'cobble',
+    fills: [['shallows', 8, 8, 6, 3], ['water', 9, 8, 4, 3]],
+    streets: [[0, 6, 22, 2], [4, 11, 13, 2], [6, 6, 2, 7], [14, 6, 2, 7], [10, 11, 2, 4], [16, 8, 4, 4]],
+    buildings: [['market', 8, 0, 7, 4], ['sage', 1, 2, 5, 4], ['house1', 16, 2, 5, 4]],
+    deco: [
+      ['palm', 8, 8], ['palm', 13, 10], ['stall', 3, 9], ['stall', 4, 9], ['stall', 12, 5], ['pot', 7, 4], ['pot', 15, 4 + 1], ['pot', 0, 8], ['cactus', 20, 13], ['cactus', 1, 13], ['palm', 21, 9], ['crate', 5, 9], ['well', 2, 11],
+    ],
+    waystone: [18, 9], sign: [9, 5],
+    exits: { w: [0, 6], e: [21, 6], s: [10, 14] },
+    npcs: [
+      ['Azim', 'shopkeeper', 4, 10, 'Dates, figs, lamp oil! Shade costs extra.', false],
+      ['Sage Nerith', 'elder', 3, 8, 'The citadel is not buried. It is hiding.', false],
+      ['Dalia', 'villager3', 12, 13, 'The well has never run dry. We do not ask why.', true],
+      ['Kesh', 'villager2', 17, 13, 'South, the sand turns to ash. Do not go without water.', true],
+    ],
+  },
+  {
+    // D17. Stilt houses and boardwalks over the marsh.
+    id: 'reedbank', ox: 22, oy: 139, w: 22, h: 15, wall: 'wall_reed', roof: 'roof_thatch', window: 'window_wood', chimney: false, street: 'dock_floor', base: 'shallows',
+    fills: [['dock_floor', 8, 0, 6, 4], ['dock_floor', 1, 2, 5, 4], ['dock_floor', 16, 2, 5, 4], ['dock_floor', 14, 9, 5, 4], ['dock_floor', 12, 5, 1, 1]],
+    streets: [[0, 6, 22, 2], [10, 4, 2, 11], [12, 10, 2, 2], [3, 8, 2, 4]],
+    buildings: [['elder', 8, 0, 6, 4], ['shop', 1, 2, 5, 4], ['house1', 16, 2, 5, 4]],
+    deco: [
+      ['reeds', 1, 9], ['reeds', 2, 10], ['reeds', 7, 9], ['reeds', 8, 12], ['lilypad', 6, 10], ['lilypad', 7, 13], ['lilypad', 19, 13], ['reeds', 20, 9], ['reeds', 13, 13], ['swamp_tree', 0, 13], ['swamp_tree', 21, 12], ['swamp_tree', 7, 1],
+      ['barrel', 6, 5], ['crate', 15, 5], ['barrel', 18, 12], ['reeds', 15, 1], ['lilypad', 14, 3], ['reeds', 0, 1],
+    ],
+    waystone: [16, 10], sign: [12, 5],
+    exits: { w: [0, 6], e: [21, 6], s: [10, 14] },
+    npcs: [
+      ['Wick', 'fisher', 4, 11, 'Mind the green pools. That water bites.', false],
+      ['Elder Sedge', 'elder', 15, 12, 'The crypt on the mound was sealed for a reason. Now the seal hums.', false],
+      ['Tam', 'child', 8, 7 - 1, 'Frogs can count to four. I checked.', true],
+      ['Orla', 'villager2', 17, 7, 'Boardwalks rot. People forget. We mend both.', true],
+    ],
+  },
+  {
+    // R20. Smiths who work the mountain's own fire.
+    id: 'emberstead', ox: 164, oy: 167, w: 22, h: 14, wall: 'wall_ember', roof: 'roof_ember', window: 'window_stone', chimney: true, street: 'cobble',
+    fills: [['obsidian', 1, 8, 8, 4], ['lava', 2, 9, 6, 2]],
+    streets: [[0, 5, 22, 2], [10, 5, 2, 9], [15, 7, 3, 5]],
+    buildings: [['forge', 8, 0, 7, 5], ['shop', 1, 1, 5, 4], ['house1', 16, 1, 5, 4]],
+    deco: [
+      ['anvil', 7, 4], ['anvil', 13, 7], ['machine', 14, 7 + 1], ['barrel', 6, 4], ['lava_rock', 0, 12], ['lava_rock', 21, 12], ['lava_rock', 20, 9], ['crate', 15, 4], ['pillar', 9, 12], ['pillar', 12, 12], ['lava_rock', 0, 1],
+    ],
+    waystone: [16, 10], sign: [12, 7],
+    exits: { w: [0, 5], e: [21, 5], s: [10, 13] },
+    npcs: [
+      ['Forgemaster Ulla', 'cairn_smith', 9, 7, 'We do not light our forges. We borrow the mountain.', false],
+      ['Cinder', 'villager', 4, 7, 'The fortress east fell in a night. It is still falling.', true],
+      ['Ashby', 'villager2', 19, 8 - 1, 'Breathe slow out here. The air has teeth.', true],
+      ['Bryn', 'child', 13, 10, 'I am going to forge a sword as big as me!', true],
+    ],
+  },
+];

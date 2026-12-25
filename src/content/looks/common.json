@@ -1,0 +1,18 @@
+{
+  "_comment": "Character looks: species + colours. Add more freely; the art is generated from these.",
+  "hero": { "species": "human", "skin": "#e8b88a", "hair": "#6b4226", "coat": "#3d7a8c", "legs": "#4a3b2a", "hat": "straw", "hatColor": "#e6d5a1" },
+  "villager": { "species": "human", "skin": "#e8b88a", "hair": "#3b2a20", "coat": "#8c5a3d", "legs": "#3d3a4a" },
+  "villager2": { "species": "human", "skin": "#c99670", "hair": "#1f1a24", "coat": "#5a7a4a", "legs": "#4a3b2a" },
+  "villager3": { "species": "human", "skin": "#f0c8a0", "hair": "#c9a24e", "coat": "#a04a5a", "legs": "#3d3a4a" },
+  "elder": { "species": "human", "skin": "#e0b090", "hair": "#d8d8d8", "coat": "#6a4a7a", "legs": "#3d3a4a" },
+  "shopkeeper": { "species": "human", "skin": "#c99670", "hair": "#6b4226", "coat": "#c4963e", "legs": "#4a3b2a", "hat": "cap", "hatColor": "#7a3d3d" },
+  "fisher": { "species": "human", "skin": "#e8b88a", "hair": "#8a8a8a", "coat": "#3d5a8c", "legs": "#4a3b2a", "hat": "straw", "hatColor": "#d8c690" },
+  "child": { "species": "human", "skin": "#f0c8a0", "hair": "#a0522d", "coat": "#d08a4a", "legs": "#3d5a8c" },
+  "sylvan": { "species": "sylvan", "skin": "#8fbf6a", "hair": "#37694a", "coat": "#a7bd72", "legs": "#5a4a2a" },
+  "sylvan_elder": { "species": "sylvan", "skin": "#7aa85a", "hair": "#e6d5a1", "coat": "#6a8a4a", "legs": "#5a4a2a" },
+  "cairn": { "species": "cairn", "skin": "#99958b", "hair": "#41434a", "coat": "#7a5a3d", "legs": "#41434a" },
+  "cairn_smith": { "species": "cairn", "skin": "#8a867c", "hair": "#302c35", "coat": "#c4693e", "legs": "#41434a" },
+  "veilfolk": { "species": "veil", "skin": "#9a86c0", "hair": "#65b7bc", "coat": "#443052", "legs": "#2c2438" },
+  "oswin": { "species": "wizard", "skin": "#e0b090", "hair": "#e8e8e8", "coat": "#3d4a8c", "legs": "#2c2438", "hat": "point", "hatColor": "#3d4a8c" },
+  "vaelkor": { "species": "vaelkor", "skin": "#9a86c0", "hair": "#1f1a24", "coat": "#74538e", "legs": "#1f1a24", "hat": "crown", "hatColor": "#65b7bc" }
+}

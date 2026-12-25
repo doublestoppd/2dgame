@@ -1,0 +1,14 @@
+{
+  "_comment": "Buried Citadel (d05) story beats.",
+  "boss_down_d05": [
+    ["fx", "shake"],
+    ["say", "", "The Living Engine shudders. The thing inside it lets go of the wires and is gone."],
+    ["fx", "flash"],
+    ["say", "", "Behind the dead machine the rift folds shut. The hum in the sand falls silent."],
+    ["say", "", "Something bright is left where the gateway hung."]
+  ],
+  "relic_d05": [
+    ["say", "", "You hold the Aetherstone of the Buried Citadel. The wand drinks its light and grows stronger."],
+    ["say", "", "Far above, the desert storms lose their crackle. The dunes are only dunes again."]
+  ]
+}

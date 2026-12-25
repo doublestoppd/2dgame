@@ -1,51 +1,87 @@
 // Entity type registry shared by the validator, the runtime and the editor's
-// property panel. Add new placeable things here (NPCs, chests, enemies ...).
+// property panel. Everything placeable on a map is described here.
+//
+// Conditions ("cond" fields) use the small language in src/game/cond.ts:
+//   "flag:x"  "!flag:x"  "relics>=2"  "tiers>=1"  "spell:flame"
+//   "dungeon:d01" (complete)  "boss:d01"  "quest:id=stage"  "phase:b"
+//   "revealed"  joined with "," for AND, "|" for OR.
+// Item specs ("item" fields):  key | bosskey | map | compass | crowns:50 |
+//   fragment | ring:<id> | spell:<id> | item:<id> | relic
 
-export type PropKind = 'string' | 'text' | 'facing' | 'mapRef' | 'spawnRef';
+export type PropKind = 'string' | 'text' | 'facing' | 'mapRef' | 'spawnRef' | 'number' | 'bool' | 'cond' | 'item' | 'enum';
 
 export interface PropField {
   key: string;
   label: string;
   kind: PropKind;
-  default: string;
+  default: string | number | boolean;
   required?: boolean;
+  options?: readonly string[];
+  help?: string;
 }
 
 export interface EntityTypeDef {
   type: string;
   label: string;
-  /** Whether the entity has an editable width/height in tiles. */
   sized: boolean;
-  /** Editor overlay colour. */
   color: string;
+  group: string;
   fields: readonly PropField[];
 }
 
+const f = (key: string, label: string, kind: PropKind, def: string | number | boolean = '', extra: Partial<PropField> = {}): PropField => ({ key, label, kind, default: def, ...extra });
+const cond = f('cond', 'Exists when', 'cond', '', { help: 'Leave empty for always.' });
+const hidden = f('hidden', 'Needs Revelation', 'bool', false);
+const phase = f('phase', 'Rift phase', 'enum', '', { options: ['', 'a', 'b'] });
+
 export const ENTITY_TYPES: readonly EntityTypeDef[] = [
+  { type: 'spawn', label: 'Player spawn', sized: false, color: '#4fd1ff', group: 'core', fields: [f('facing', 'Facing', 'facing', 'down')] },
   {
-    type: 'spawn',
-    label: 'Player spawn',
-    sized: false,
-    color: '#4fd1ff',
-    fields: [{ key: 'facing', label: 'Facing', kind: 'facing', default: 'down' }],
+    type: 'transition', label: 'Map transition', sized: true, color: '#ffb347', group: 'core',
+    fields: [f('targetMap', 'Target map', 'mapRef', '', { required: true }), f('targetSpawn', 'Target spawn', 'spawnRef', '', { required: true }), f('cond', 'Usable when', 'cond'), f('lockedText', 'Text when locked', 'text')],
   },
+  { type: 'room', label: 'Room (camera + dungeon map)', sized: true, color: '#8888aa', group: 'core', fields: [f('name', 'Name', 'string'), f('dark', 'Dark', 'bool', false)] },
+  { type: 'sign', label: 'Sign / inscription', sized: false, color: '#f5e663', group: 'story', fields: [f('text', 'Text', 'text', 'Placeholder text.'), cond, hidden] },
   {
-    type: 'transition',
-    label: 'Map transition',
-    sized: true,
-    color: '#ffb347',
-    fields: [
-      { key: 'targetMap', label: 'Target map', kind: 'mapRef', default: '', required: true },
-      { key: 'targetSpawn', label: 'Target spawn', kind: 'spawnRef', default: '', required: true },
-    ],
+    type: 'npc', label: 'Character', sized: false, color: '#7bd389', group: 'story',
+    fields: [f('name', 'Name', 'string'), f('look', 'Look id', 'string', 'villager'), f('script', 'Script id', 'string'), f('text', 'Simple text', 'text'), f('facing', 'Facing', 'facing', 'down'), f('wander', 'Wanders', 'bool', false), cond],
   },
+  { type: 'trigger', label: 'Script trigger zone', sized: true, color: '#c77dff', group: 'story', fields: [f('script', 'Script id', 'string', '', { required: true }), cond, f('once', 'Once (flag)', 'string')] },
   {
-    type: 'sign',
-    label: 'Sign (readable text)',
-    sized: false,
-    color: '#f5e663',
-    fields: [{ key: 'text', label: 'Text', kind: 'text', default: 'Placeholder text.' }],
+    type: 'chest', label: 'Chest', sized: false, color: '#ffd166', group: 'items',
+    fields: [f('item', 'Contents', 'item', 'crowns:10', { required: true }), cond, hidden, phase, f('big', 'Big chest', 'bool', false)],
   },
+  { type: 'pickup', label: 'Loose item', sized: false, color: '#ffd166', group: 'items', fields: [f('item', 'Item', 'item', 'fragment', { required: true }), cond, hidden, phase] },
+  { type: 'relic', label: 'Relic pedestal', sized: false, color: '#ff66cc', group: 'items', fields: [f('dungeon', 'Dungeon id', 'string', '', { required: true })] },
+  {
+    type: 'door', label: 'Door', sized: false, color: '#b08968', group: 'puzzle',
+    fields: [f('lock', 'Lock', 'enum', 'key', { options: ['key', 'boss', 'shutter', 'cond'] }), f('cond', 'Open when (cond lock)', 'cond'), f('text', 'Text when locked', 'text')],
+  },
+  { type: 'switch', label: 'Crystal switch (hit to toggle)', sized: false, color: '#5ad1e6', group: 'puzzle', fields: [f('flag', 'Flag', 'string', 't.switch', { required: true }), f('once', 'Stays on', 'bool', false), cond, hidden, phase] },
+  { type: 'plate', label: 'Pressure plate', sized: false, color: '#5ad1e6', group: 'puzzle', fields: [f('flag', 'Flag', 'string', 't.plate', { required: true }), f('latch', 'Stays down', 'bool', false), cond, hidden] },
+  { type: 'block', label: 'Pushable block', sized: false, color: '#9c9c9c', group: 'puzzle', fields: [f('heavy', 'Telekinesis only', 'bool', false), cond, phase] },
+  { type: 'torch', label: 'Torch (Flame)', sized: false, color: '#ff8c42', group: 'puzzle', fields: [f('flag', 'Group flag when all lit', 'string', 't.torches'), f('lit', 'Starts lit', 'bool', false), f('timer', 'Burn seconds (0 = forever)', 'number', 0)] },
+  {
+    type: 'obstacle', label: 'Spell obstacle', sized: false, color: '#6a994e', group: 'puzzle',
+    fields: [f('kind', 'Kind', 'enum', 'roots', { options: ['roots', 'ice', 'fog', 'rubble', 'web', 'barrier'] }), f('weak', 'Removed by spell', 'enum', 'flame', { options: ['flame', 'frost', 'telekinesis', 'gale', 'lightning', 'revelation', 'blink', 'rift'] }), f('respawn', 'Returns on re-entry', 'bool', false), cond, phase],
+  },
+  { type: 'turbine', label: 'Turbine (Gale)', sized: false, color: '#a8dadc', group: 'puzzle', fields: [f('flag', 'Flag', 'string', 't.turbine', { required: true }), f('timer', 'Seconds (0 = forever)', 'number', 0)] },
+  { type: 'conduit', label: 'Conduit (Lightning)', sized: false, color: '#ffe066', group: 'puzzle', fields: [f('flag', 'Flag', 'string', 't.power', { required: true }), f('timer', 'Seconds (0 = forever)', 'number', 0)] },
+  { type: 'mechanism', label: 'Mechanism (Frost stops it)', sized: true, color: '#90e0ef', group: 'puzzle', fields: [f('kind', 'Kind', 'enum', 'jet', { options: ['jet', 'blade', 'crusher'] }), f('flag', 'Flag while frozen', 'string'), f('damage', 'Damage', 'number', 2)] },
+  {
+    type: 'patch', label: 'Conditional terrain (bridge, drained water...)', sized: true, color: '#52b788', group: 'puzzle',
+    fields: [f('cond', 'Active when', 'cond', '', { required: true }), f('terrain', 'Terrain when active', 'number', 0), f('tile', 'Tile when active', 'string', 'bridge'), f('offTile', 'Tile when inactive', 'string')],
+  },
+  { type: 'raft', label: 'Wind raft (Gale)', sized: false, color: '#a8dadc', group: 'puzzle', fields: [cond] },
+  {
+    type: 'enemy', label: 'Enemy', sized: false, color: '#ff6b6b', group: 'combat',
+    fields: [f('kind', 'Enemy id', 'string', 'thorncrawler', { required: true }), cond, phase, f('flag', 'Flag when defeated (permanent)', 'string'), f('dimensional', 'Leaves after restoration of', 'string')],
+  },
+  { type: 'boss', label: 'Boss / miniboss', sized: false, color: '#ff0054', group: 'combat', fields: [f('boss', 'Boss id', 'string', '', { required: true }), f('dungeon', 'Dungeon id (main boss only)', 'string'), f('flag', 'Flag when defeated', 'string', '', { required: true }), f('drop', 'Reward', 'item')] },
+  { type: 'waystone', label: 'Waystone', sized: false, color: '#b5e48c', group: 'world', fields: [f('name', 'Name', 'string', 'Waystone', { required: true })] },
+  { type: 'poi', label: 'Map marker', sized: false, color: '#ffffff', group: 'world', fields: [f('name', 'Name', 'string', ''), f('icon', 'Icon', 'enum', 'town', { options: ['town', 'dungeon', 'cave', 'landmark'] }), f('dungeon', 'Dungeon id', 'string')] },
+  { type: 'fishing', label: 'Fishing spot', sized: false, color: '#48cae4', group: 'world', fields: [f('table', 'Fish table id', 'string', 'common')] },
+  { type: 'rest', label: 'Rest point (heal + checkpoint)', sized: false, color: '#f4a261', group: 'world', fields: [] },
 ];
 
 export const ENTITY_TYPE_BY_ID: ReadonlyMap<string, EntityTypeDef> = new Map(ENTITY_TYPES.map((t) => [t.type, t]));

@@ -9,6 +9,8 @@ export interface PlaytestBundle {
   startSpawn: string;
   /** Exactly the text the editor's Export button would write, per map id. */
   maps: Record<string, string>;
+  /** Optional test save (inventory, spells, flags) chosen in the editor. */
+  testSave?: unknown;
 }
 
 export interface LoadedWorld {
@@ -17,6 +19,7 @@ export interface LoadedWorld {
   /** Raw text per map, as shipped (used by the editor's "revert"). */
   sources: Map<string, string>;
   problems: string[];
+  testSave?: unknown;
 }
 
 /** Fetch the maps published with the build (public/maps). */
@@ -48,13 +51,23 @@ export async function loadShippedWorld(): Promise<LoadedWorld> {
   return { manifest, maps, sources, problems };
 }
 
-/** Maps handed over by the editor's Playtest button. */
-export function loadPlaytestWorld(): LoadedWorld | null {
+/**
+ * Maps handed over by the editor's Playtest button. The bundle only needs to
+ * carry maps that differ from the published ones (keeping it far below the
+ * browser's storage limit); everything else is fetched as usual.
+ */
+export async function loadPlaytestWorld(): Promise<LoadedWorld | null> {
   const bundle = loadJson<PlaytestBundle>(KEY_PLAYTEST);
   if (!bundle || typeof bundle.maps !== 'object' || bundle.maps === null) return null;
+  let base: LoadedWorld | null = null;
+  try {
+    base = await loadShippedWorld();
+  } catch {
+    base = null; // No published maps reachable: play with the bundle alone.
+  }
   const problems: string[] = [];
-  const maps = new Map<string, GameMap>();
-  const sources = new Map<string, string>();
+  const maps = new Map<string, GameMap>(base?.maps ?? []);
+  const sources = new Map<string, string>(base?.sources ?? []);
   for (const [id, text] of Object.entries(bundle.maps)) {
     const parsed = parseMap(text);
     if (parsed.map) {
@@ -68,5 +81,6 @@ export function loadPlaytestWorld(): LoadedWorld | null {
     maps,
     sources,
     problems,
+    testSave: bundle.testSave,
   };
 }

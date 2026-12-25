@@ -1,0 +1,69 @@
+{
+  "schemaVersion": 2,
+  "id": "wb_home",
+  "name": "Your House",
+  "kind": "interior",
+  "width": 12,
+  "height": 9,
+  "tileSize": 16,
+  "tileset": "aldermere-v1",
+  "properties": {"music":"town"},
+  "palette": ["wood_floor","house_wall","window_wood","bed","bookshelf","pot","fireplace","carpet","table","shelf","crate","rug","barrel","door_tile"],
+  "layers": {
+    "ground": [
+      1,1,1,1,1,1,1,1,1,1,1,1,
+      1,1,1,1,1,1,1,1,1,1,1,1,
+      1,1,1,1,1,1,1,1,1,8,1,1,
+      1,1,1,1,1,1,1,1,1,8,1,1,
+      1,1,1,1,1,1,1,1,1,1,1,1,
+      1,1,1,1,1,1,1,1,1,1,1,1,
+      1,1,1,1,1,1,1,1,1,1,1,1,
+      1,1,1,1,1,1,1,1,1,1,1,1,
+      1,1,1,1,1,1,1,1,1,1,1,1
+    ],
+    "objects": [
+      2,2,2,3,2,2,2,2,3,2,2,2,
+      2,4,0,0,0,5,0,0,0,6,7,2,
+      2,0,0,0,0,0,0,0,0,0,0,2,
+      2,0,0,0,9,9,0,0,0,0,0,2,
+      2,0,0,0,9,9,0,0,0,0,0,2,
+      2,0,0,0,0,0,0,0,0,0,0,2,
+      2,10,0,0,0,0,0,0,0,0,11,2,
+      2,10,0,0,0,12,12,0,0,0,13,2,
+      2,2,2,2,2,14,2,2,2,2,2,2
+    ],
+    "foreground": [
+      0,0,0,0,0,0,0,0,0,0,0,0,
+      0,0,0,0,0,0,0,0,0,0,0,0,
+      0,0,0,0,0,0,0,0,0,0,0,0,
+      0,0,0,0,0,0,0,0,0,0,0,0,
+      0,0,0,0,0,0,0,0,0,0,0,0,
+      0,0,0,0,0,0,0,0,0,0,0,0,
+      0,0,0,0,0,0,0,0,0,0,0,0,
+      0,0,0,0,0,0,0,0,0,0,0,0,
+      0,0,0,0,0,0,0,0,0,0,0,0
+    ]
+  },
+  "collision": [
+    1,1,1,1,1,1,1,1,1,1,1,1,
+    1,1,0,0,0,1,0,0,0,1,1,1,
+    1,0,0,0,0,0,0,0,0,0,0,1,
+    1,0,0,0,1,1,0,0,0,0,0,1,
+    1,0,0,0,1,1,0,0,0,0,0,1,
+    1,0,0,0,0,0,0,0,0,0,0,1,
+    1,1,0,0,0,0,0,0,0,0,1,1,
+    1,1,0,0,0,0,0,0,0,0,1,1,
+    1,1,1,1,1,0,1,1,1,1,1,1
+  ],
+  "entities": [
+    {"id":"rest","type":"rest","x":2,"y":1,"w":1,"h":1,"props":{}},
+    {"id":"journal_0","type":"sign","x":7,"y":1,"w":1,"h":1,"props":{"cond":"!is:wand","text":"YOUR JOURNAL. Tides, catches, and what the weather did. The last page: took the dog to the quiet spot east of the village. Fish were biting."}},
+    {"id":"journal_1","type":"sign","x":7,"y":1,"w":1,"h":1,"props":{"cond":"is:wand,!tiers>=1","text":"YOUR JOURNAL. New page, shaky hand: a wizard died at the fishing spot. He is in the dog now. I have his wand. Two lights burn, west woods and east lake."}},
+    {"id":"journal_2","type":"sign","x":7,"y":1,"w":1,"h":1,"props":{"cond":"tiers>=1,!tiers>=3","text":"YOUR JOURNAL. The gateways were built by the old Aetherians. Each one closed makes the wand stronger. The dog chased his tail today. Oswin was not pleased."}},
+    {"id":"journal_3","type":"sign","x":7,"y":1,"w":1,"h":1,"props":{"cond":"tiers>=3,!is:finale","text":"YOUR JOURNAL. The old builders broke another world and locked the door. Vaelkor came from behind it. Oswin forgets things now. The dog remembers them for him."}},
+    {"id":"journal_4","type":"sign","x":7,"y":1,"w":1,"h":1,"props":{"cond":"is:finale","text":"YOUR JOURNAL. All eight gateways are shut. One breach left, at the fishing spot where it began. Whatever happens, feed the dog first."}},
+    {"id":"nell","type":"npc","x":1,"y":5,"w":1,"h":1,"props":{"facing":"down","look":"wb_home_nell","name":"Nell","script":"town_wb_home_nell","wander":false}},
+    {"id":"exit","type":"transition","x":5,"y":8,"w":1,"h":1,"props":{"targetMap":"overworld","targetSpawn":"out_wb_home"}},
+    {"id":"door","type":"spawn","x":5,"y":7,"w":1,"h":1,"props":{"facing":"up"}}
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "_comment": "Creatures of the Forgotten Mines (D03). Platebacks need Telekinesis and only appear after the spell is won.",
+  "d03_tunnel_mite": { "name": "Tunnel Mite", "body": "mite", "colors": ["#8a6f9e", "#3b2f4a", "#7fd6d0"], "hp": 3, "dmg": 1, "speed": 38, "ai": "erratic", "tk": true, "crowns": 2 },
+  "d03_gloom_bat": { "name": "Gloom Bat", "body": "bat", "colors": ["#4f5d7a", "#232a3d", "#c9a6ff"], "hp": 3, "dmg": 1, "speed": 42, "ai": "erratic", "flying": true, "tk": true, "crowns": 2 },
+  "d03_shardling": { "name": "Shardling", "body": "crystal", "colors": ["#b78be0", "#4a3470", "#f2e3ff"], "hp": 4, "dmg": 1, "speed": 24, "ai": "lunge", "sight": 64, "tk": true, "crowns": 3 },
+  "d03_ore_beetle": { "name": "Ore Beetle", "body": "beetle", "colors": ["#a07a4c", "#4a3a2a", "#e8c070"], "hp": 5, "dmg": 1, "speed": 26, "ai": "charger", "sight": 72, "tk": true, "crowns": 4 },
+  "d03_plateback": { "name": "Plateback", "body": "crawler", "colors": ["#7d8fa3", "#39424f", "#c77dff"], "hp": 6, "dmg": 2, "speed": 22, "ai": "chase", "sight": 70, "armor": "telekinesis", "kbResist": true, "crowns": 6 },
+  "d03_drift_eye": { "name": "Drift Eye", "body": "eye", "colors": ["#c77dff", "#3c2a5c", "#fff3b0"], "hp": 4, "dmg": 1, "speed": 18, "ai": "shoot", "sight": 88, "flying": true, "tk": true, "shot": { "speed": 60, "dmg": 1, "kind": "d03_shard" }, "crowns": 5 }
+}

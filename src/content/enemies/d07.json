@@ -1,0 +1,9 @@
+{
+  "_comment": "Shattered Fortress (D07, tier 4). Bastion Guards are armoured until Blink strikes them.",
+  "d07_slag_crawler": { "name": "Slag Crawler", "body": "crawler", "colors": ["#b5532f", "#3a2420", "#f6b04a"], "hp": 7, "dmg": 2, "speed": 30, "ai": "lunge", "sight": 80, "weak": ["frost"], "immune": ["flame"], "crowns": 7 },
+  "d07_cinder_bat": { "name": "Cinder Bat", "body": "bat", "colors": ["#7a3b33", "#2a1a1c", "#ffb35c"], "hp": 5, "dmg": 2, "speed": 46, "ai": "erratic", "flying": true, "weak": ["gale"], "crowns": 6 },
+  "d07_rift_turret": { "name": "Rift Eye", "body": "eye", "colors": ["#74538e", "#2b2036", "#65b7bc"], "hp": 6, "dmg": 2, "speed": 0, "ai": "turret", "sight": 110, "kbResist": true, "shot": { "speed": 72, "dmg": 2, "kind": "orb", "reflect": true }, "crowns": 8 },
+  "d07_bastion_guard": { "name": "Bastion Guard", "body": "knight", "colors": ["#6d6a75", "#2c2a33", "#65b7bc"], "hp": 9, "dmg": 2, "speed": 24, "ai": "chase", "sight": 90, "armor": "blink", "crowns": 10 },
+  "d07_magma_golem": { "name": "Magma Golem", "body": "golem", "colors": ["#5a4a48", "#2a2224", "#f1783a"], "hp": 12, "dmg": 2, "speed": 14, "ai": "heavy", "sight": 80, "kbResist": true, "size": [14, 14], "weak": ["frost"], "immune": ["flame"], "crowns": 12 },
+  "d07_seam_mite": { "name": "Seam Mite", "body": "mite", "colors": ["#65b7bc", "#2b4a55", "#e6f7f4"], "hp": 5, "dmg": 2, "speed": 42, "ai": "erratic", "crowns": 4 }
+}

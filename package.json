@@ -11,7 +11,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "generate:maps": "tsx scripts/generate-test-maps.ts"
+    "build:maps": "tsx content-src/build.ts"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",

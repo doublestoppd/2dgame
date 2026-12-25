@@ -1,0 +1,12 @@
+{
+  "_comment": "Whispering Tower (D04) story beats.",
+  "boss_down_d04": [
+    ["fx", "shake"],
+    ["say", "", "The Tempest Wyrm folds its wings and falls. Above the tower the rift draws shut, and the stolen storm goes with it."],
+    ["say", "", "For the first time in an age, the sky over the north is quiet. Something bright is left on the stones."]
+  ],
+  "relic_d04": [
+    ["say", "", "You hold the Aetherstone of the Whispering Tower. The wand drinks its light and grows stronger."],
+    ["say", "", "The tower's logs stay with you: a far sky bled thin, and a gate sealed on those who paid for it."]
+  ]
+}

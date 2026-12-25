@@ -1,0 +1,21 @@
+{
+  "_comment": "Hollow Crypt (D06). d06.lore_merge is set when the hidden inscription about merging souls has been read; the overworld can use it when the hero tells Oswin.",
+  "d06_lore_merge": [
+    ["say", "", "Words shine on the bare wall: two souls in one body do not take turns. They flow together like two rivers."],
+    ["say", "", "In time there is one soul, and it is neither."],
+    ["say", "{hero}", "Two souls in one body... {dog} is waiting outside. He has to hear this."]
+  ],
+  "boss_down_d06": [
+    ["fx", "shake"],
+    ["say", "", "Seen at last, the Unseen comes apart like smoke in wind. Behind it the rift folds shut."],
+    ["say", "", "The whispers in the crypt fall silent. Something bright remains where the gate hung."]
+  ],
+  "relic_d06": [
+    ["say", "", "You hold the Aetherstone of the Hollow Crypt. The wand drinks its light and grows stronger."],
+    ["if", "d06.lore_merge", "read"],
+    ["say", "{hero}", "There was more written down here than I could see. Maybe I should look again."],
+    ["end"],
+    ["label", "read"],
+    ["say", "{hero}", "One soul, and it is neither... I must tell {dog} what these walls say."]
+  ]
+}

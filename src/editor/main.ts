@@ -1,11 +1,14 @@
-// Map editor UI. Desktop mouse + keyboard workflow. All map knowledge comes
-// from src/core/mapFormat.ts - the same loader, validator and serializer
-// the game uses - so what you edit here is exactly what the game plays.
+// Map editor UI (mouse, keyboard and touch). All map knowledge comes from
+// src/core/mapFormat.ts - the same loader, validator and serializer the game
+// uses - so what you edit here is exactly what the game plays. Pure editing
+// logic lives in ops.ts / history.ts / checks.ts / testSave.ts (unit tested);
+// this file only wires it to the page.
 
 import { TILE } from '../core/config';
 import { ENTITY_TYPE_BY_ID, ENTITY_TYPES, type EntityTypeDef, type PropField } from '../core/entityTypes';
 import {
   cellIndex,
+  cloneEntity,
   createEmptyMap,
   getTileId,
   inBounds,
@@ -13,73 +16,184 @@ import {
   LAYER_NAMES,
   MAP_KINDS,
   MAX_MAP_DIMENSION,
+  parseManifest,
   parseMap,
   serializeMap,
-  validateMap,
+  TERRAIN_NAMES,
   type GameMap,
   type LayerName,
   type MapEntity,
-  type MapIssue,
   type MapKind,
+  type PropValue,
+  type WorldManifest,
 } from '../core/mapFormat';
 import { TILE_BY_ID, TILES, TILESET_ID } from '../core/tileset';
+import { DUNGEONS, ENEMIES, LOOKS, RINGS, SCRIPTS, SPELL_ORDER, SPELLS } from '../game/data';
 import { loadShippedWorld, type PlaytestBundle } from '../platform/mapSource';
-import { buildPlaceholderAtlas } from '../platform/placeholderArt';
-import { drawCollisionOverlay, drawLayer, type View } from '../platform/renderer';
+import { drawCollisionOverlay, drawLayer, drawTile, type View } from '../platform/renderer';
 import { KEY_EDITOR_MAPS, KEY_PLAYTEST, loadJson, saveJson } from '../platform/storage';
-import { History, metaCommand, replaceCommand, StrokeRecorder, takeMeta } from './history';
-import { entityAt, floodFill, paintCell, resizeMap, uniqueEntityId } from './ops';
+import { checkMap, checkWorld, sortIssues, type ContentTables, type EditorIssue } from './checks';
+import { $, button, check, checkbox, comboInput, download, h, hint, numberInput, openDialog, row, selectInput, textArea, textInput, withSuggestions } from './dom';
+import { History, metaCommand, replaceCommand, StrokeRecorder, takeMeta, type MetaSnapshot } from './history';
+import {
+  autoTerrainRect,
+  changedMapTexts,
+  clipRect,
+  coerceLoose,
+  coerceProp,
+  defaultProps,
+  duplicateEntity,
+  entityAt,
+  entityIdProblem,
+  entitySpriteId,
+  extraPropKeys,
+  fieldValue,
+  fillRect,
+  floodFill,
+  floodTerrain,
+  looseTypeOf,
+  mapDungeon,
+  moveEntity,
+  paintBrush,
+  pickTile,
+  playtestMapTexts,
+  propKeyProblem,
+  resizeEntity,
+  resizeMap,
+  terrainBrush,
+  terrainRect,
+  uniqueEntityId,
+  withTempSpawn,
+  type LooseType,
+} from './ops';
+import { buildTestSave, KEY_TEST_INVENTORY, MAX_HEARTS, MIN_HEARTS, normalizeTestInventory, type TestInventory } from './testSave';
 
-type Tool = 'paint' | 'erase' | 'fill' | 'collision' | 'select' | 'place';
+// ------------------------------------------------------------- vocabulary
+type Mode = 'brush' | 'rect' | 'fill' | 'pick' | 'select' | 'place' | 'pan' | 'playhere';
+type Ink = 'tile' | 'erase' | 'terrain';
+type TabName = 'tiles' | 'terrain' | 'things' | 'maps';
+
+interface Cell {
+  x: number;
+  y: number;
+}
 
 interface Doc {
   map: GameMap;
   history: History;
+  /** Cached export text; null after any change. */
+  text: string | null;
+  /** Where the user was looking when they left this map. */
+  view: { originX: number; originY: number; zoom: number } | null;
 }
 
 interface WorkingCopy {
   startMap: string;
   startSpawn: string;
+  /** Only maps that differ from the published version. */
   maps: Record<string, string>;
 }
 
-const TOOLS: { id: Tool; label: string; key: string }[] = [
-  { id: 'paint', label: 'Paint (B)', key: 'b' },
-  { id: 'erase', label: 'Erase (E)', key: 'e' },
-  { id: 'fill', label: 'Fill (G)', key: 'g' },
-  { id: 'collision', label: 'Collision (C)', key: 'c' },
-  { id: 'select', label: 'Select (V)', key: 'v' },
-  { id: 'place', label: 'Place (P)', key: 'p' },
+const TOOLS: { id: Mode; label: string; key: string; title: string }[] = [
+  { id: 'brush', label: 'Brush (B)', key: 'b', title: 'Drag to paint tile by tile' },
+  { id: 'rect', label: 'Box (R)', key: 'r', title: 'Drag a box; it is filled when you let go' },
+  { id: 'fill', label: 'Fill (G)', key: 'g', title: 'Click an area to fill everything connected to it' },
+  { id: 'pick', label: 'Pick (I)', key: 'i', title: 'Click a tile on the map to paint with it (also: Alt + click with any tool)' },
+  { id: 'select', label: 'Select (V)', key: 'v', title: 'Click a thing to edit it, drag to move it, drag its corner to resize it' },
+  { id: 'place', label: 'Place (P)', key: 'p', title: 'Click the map to place the thing chosen in the Things tab' },
+  { id: 'pan', label: 'Move view (H)', key: 'h', title: 'Drag to move around the map' },
+  { id: 'playhere', label: 'Play here (T)', key: 't', title: 'Click any tile to start a playtest with the hero standing there' },
 ];
-const ZOOMS = [0.5, 1, 2, 3, 4, 6, 8];
+const INKS: { id: Ink; label: string; title: string }[] = [
+  { id: 'tile', label: 'Tile', title: 'Paint the tile selected in the Tiles tab' },
+  { id: 'erase', label: 'Eraser (E)', title: 'Remove tiles from the active layer' },
+  { id: 'terrain', label: 'Terrain (C)', title: 'Paint what the ground does (wall, water, pit...) without changing how it looks' },
+];
+const DRAW_MODES: readonly Mode[] = ['brush', 'rect', 'fill'];
+const ZOOMS = [0.25, 0.5, 1, 2, 3, 4, 6, 8];
 
-const $ = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
+const LAYER_LABELS: Record<LayerName, string> = { ground: 'Ground', objects: 'Objects (on the ground)', foreground: 'Foreground (over the hero)' };
+const CATEGORY_LABELS: Record<LayerName, string> = { ground: 'Ground tiles', objects: 'Object tiles', foreground: 'Foreground tiles (drawn over the hero)' };
+const KIND_LABELS: Record<MapKind, string> = { overworld: 'Overworld', interior: 'Interiors (houses, caves)', dungeon: 'Dungeons', test: 'Test maps' };
+const ENTITY_GROUP_LABELS: Record<string, string> = { core: 'Basics', story: 'Story and characters', items: 'Items and treasure', puzzle: 'Puzzles and doors', combat: 'Enemies', world: 'World' };
+
+// Same colours as the terrain overlay in src/platform/renderer.ts.
+const TERRAIN_COLORS = ['rgba(255,255,255,0.06)', 'rgba(255,40,60,0.6)', 'rgba(40,90,255,0.6)', 'rgba(90,200,255,0.5)', 'rgba(0,0,0,0.8)', 'rgba(255,140,0,0.7)', 'rgba(150,60,200,0.65)', 'rgba(0,220,220,0.65)', 'rgba(255,255,255,0.6)'];
+const TERRAIN_HELP = [
+  'Normal ground. The hero walks freely.',
+  'A wall. Nothing can walk through.',
+  'The hero swims here.',
+  'The hero walks through with splashes.',
+  'The hero falls in, is hurt and returns to safe ground.',
+  'Burns the hero.',
+  'The hero can wade but is hurt every few moments.',
+  'Too strong to cross until it is frozen.',
+  'Slippery ground.',
+];
+
+// Copied from the notes at the top of src/core/entityTypes.ts.
+const COND_CHEATSHEET = [
+  'flag:NAME - a story flag is set   (!flag:NAME - is NOT set)',
+  'relics>=2 - the hero holds at least 2 relics',
+  'tiers>=1 - at least 1 dungeon pair is finished',
+  'spell:flame - the hero knows that spell',
+  'dungeon:d01 - that dungeon is complete',
+  'boss:d01 - that dungeon\'s boss is defeated',
+  'quest:ID=STAGE - a quest is at that stage',
+  'phase:b - the rift is in phase b',
+  'revealed - Revelation is active',
+  'Join with , for AND and | for OR. Put ! in front for NOT.',
+  'Example: flag:gate_open,spell:frost',
+];
+const ITEM_CHEATSHEET = [
+  'key - a small key for this dungeon',
+  'bosskey - the gateway (boss) key',
+  'map - the dungeon map      compass - the compass',
+  'crowns:50 - money (any amount)',
+  'fragment - a heart fragment',
+  'ring:ID - a ring      spell:ID - a spell',
+  'item:ID - another item      relic - a relic',
+];
+
 const canvas = $<HTMLCanvasElement>('view');
 const ctx = canvas.getContext('2d')!;
+const mini = $<HTMLCanvasElement>('minimap');
+const miniCtx = mini.getContext('2d')!;
 const statusEl = $('status');
-const atlas = buildPlaceholderAtlas();
 
 // ------------------------------------------------------------------ state
 const docs = new Map<string, Doc>();
-let shippedSources = new Map<string, string>();
+/** Published maps as the editor would export them (id -> text). */
+const baseline = new Map<string, string>();
+let shippedManifest: WorldManifest | null = null;
 let startMap = '';
 let startSpawn = '';
 let currentId = '';
-let tool: Tool = 'paint';
+let mode: Mode = 'brush';
+let ink: Ink = 'tile';
 let layer: LayerName = 'ground';
 let tileId = 'grass';
+let terrainKind = 1;
+let placeType = 'spawn';
+let brushSize = 1;
 let selectedId: string | null = null;
+let clipboard: MapEntity | null = null;
+let tab: TabName = 'tiles';
 const visible: Record<LayerName, boolean> = { ground: true, objects: true, foreground: true };
 const view = { originX: 0, originY: 0, zoom: 2 };
-let hover: { x: number; y: number } | null = null;
+let hover: Cell | null = null;
 let spaceDown = false;
 let dirty = true;
+let inventory: TestInventory = normalizeTestInventory(loadJson<unknown>(KEY_TEST_INVENTORY));
 
 function doc(): Doc {
   return docs.get(currentId)!;
 }
 function map(): GameMap {
   return doc().map;
+}
+function newDoc(m: GameMap): Doc {
+  return { map: m, history: new History(), text: null, view: null };
 }
 function allMaps(): Map<string, GameMap> {
   return new Map([...docs].map(([id, d]) => [id, d.map]));
@@ -90,274 +204,716 @@ function selected(): MapEntity | null {
 function setStatus(text: string): void {
   statusEl.textContent = text;
 }
+function docText(d: Doc): string {
+  return (d.text ??= serializeMap(d.map));
+}
+function isChanged(id: string): boolean {
+  const d = docs.get(id);
+  return d !== undefined && baseline.get(id) !== docText(d);
+}
+function changedIds(): string[] {
+  return [...docs.keys()].filter(isChanged).sort();
+}
+function tables(): ContentTables {
+  return { enemies: Object.keys(ENEMIES), looks: Object.keys(LOOKS), scripts: Object.keys(SCRIPTS), dungeons: DUNGEONS.map((d) => d.id) };
+}
+function manifest(): WorldManifest {
+  return { schemaVersion: 1, startMap, startSpawn, maps: [...docs.keys()].sort() };
+}
+
+// ---------------------------------------------------------- optional art
+// The sprite module is loaded only if it exists, so the editor keeps
+// working (with plain coloured boxes) while the art is still being made.
+interface ArtApi {
+  drawSprite(ctx: CanvasRenderingContext2D, id: string, frame: number, x: number, y: number, opts?: unknown): void;
+  spriteSize(id: string): { w: number; h: number };
+}
+let art: ArtApi | null = null;
+const badSprites = new Set<string>();
+async function loadArt(): Promise<void> {
+  const mods = import.meta.glob(['../platform/art.ts', '../platform/art/index.ts']);
+  for (const load of Object.values(mods)) {
+    try {
+      const m = (await load()) as Partial<ArtApi>;
+      if (typeof m.drawSprite === 'function' && typeof m.spriteSize === 'function') {
+        art = m as ArtApi;
+        dirty = true;
+        return;
+      }
+    } catch (e) {
+      console.warn('Sprite art could not be loaded; things are shown as coloured boxes.', e);
+    }
+  }
+}
 
 // ------------------------------------------------------------ persistence
 let saveTimer = 0;
-function persist(): void {
-  window.clearTimeout(saveTimer);
-  saveTimer = window.setTimeout(() => {
-    const copy: WorkingCopy = { startMap, startSpawn, maps: {} };
-    for (const [id, d] of docs) copy.maps[id] = serializeMap(d.map);
-    if (!saveJson(KEY_EDITOR_MAPS, copy)) setStatus('Warning: could not save to browser storage. Export your maps to keep them.');
-  }, 250);
+function showBanner(text: string): void {
+  const el = $('banner');
+  el.hidden = text === '';
+  el.textContent = text;
 }
 
-/** Call after any change to map content. */
-function changed(): void {
+/** Keep the changed maps in this browser. Never throws; warns when full. */
+function persistNow(): void {
+  window.clearTimeout(saveTimer);
+  saveTimer = 0;
+  if (docs.size === 0) return;
+  const texts = new Map<string, string>();
+  for (const [id, d] of docs) texts.set(id, docText(d));
+  const copy: WorkingCopy = { startMap, startSpawn, maps: changedMapTexts(texts, baseline) };
+  let ok = false;
+  try {
+    ok = saveJson(KEY_EDITOR_MAPS, copy);
+  } catch {
+    ok = false;
+  }
+  showBanner(
+    ok
+      ? ''
+      : 'Warning: this browser\'s storage is full or switched off, so your latest edits are NOT being kept if you close this page. Click "Export changed maps" now to save your work as files.',
+  );
+  refreshMapList();
+}
+function persist(): void {
+  window.clearTimeout(saveTimer);
+  saveTimer = window.setTimeout(persistNow, 400);
+}
+
+/**
+ * Call after any change to the current map's content. Pass true when no
+ * tile or terrain changed (or the changed cells were already reported with
+ * touchCells), so the zoomed-out picture does not need a full rebuild.
+ */
+function changed(tilesKnown = false): void {
+  if (!tilesKnown) lowCache.clear();
+  doc().text = null;
   persist();
-  refreshIssues();
+  scheduleIssues();
+  scheduleMinimap();
   refreshButtons();
   dirty = true;
 }
 
 // ---------------------------------------------------------------- toolbar
 function refreshButtons(): void {
-  const h = doc().history;
-  $<HTMLButtonElement>('btn-undo').disabled = !h.canUndo();
-  $<HTMLButtonElement>('btn-redo').disabled = !h.canRedo();
-  $<HTMLButtonElement>('btn-revert').disabled = !shippedSources.has(currentId);
-  $<HTMLButtonElement>('btn-delete-map').disabled = shippedSources.has(currentId) || docs.size <= 1;
-  for (const b of document.querySelectorAll<HTMLButtonElement>('#tools button')) b.classList.toggle('active', b.dataset.tool === tool);
+  const hist = doc().history;
+  $<HTMLButtonElement>('btn-undo').disabled = !hist.canUndo();
+  $<HTMLButtonElement>('btn-redo').disabled = !hist.canRedo();
+  $<HTMLButtonElement>('btn-revert').disabled = !baseline.has(currentId);
+  $<HTMLButtonElement>('btn-delete-map').disabled = baseline.has(currentId) || docs.size <= 1;
+  for (const b of document.querySelectorAll<HTMLButtonElement>('#tools button')) b.classList.toggle('active', b.dataset.tool === mode);
+  for (const b of document.querySelectorAll<HTMLButtonElement>('#inks button')) b.classList.toggle('active', b.dataset.ink === ink);
   for (const b of document.querySelectorAll<HTMLButtonElement>('#layers button')) b.classList.toggle('active', b.dataset.layer === layer);
   for (const c of document.querySelectorAll<HTMLCanvasElement>('#palette canvas')) c.classList.toggle('selected', c.dataset.tile === tileId);
+  for (const b of document.querySelectorAll<HTMLButtonElement>('#terrain-kinds button')) b.classList.toggle('active', Number(b.dataset.kind) === terrainKind);
+  for (const b of document.querySelectorAll<HTMLButtonElement>('#entity-palette button')) b.classList.toggle('active', b.dataset.type === placeType);
+  for (const b of document.querySelectorAll<HTMLButtonElement>('#tabs button')) b.classList.toggle('active', b.dataset.tab === tab);
+  for (const name of ['tiles', 'terrain', 'things', 'maps']) $(`tab-${name}`).hidden = name !== tab;
   $('tile-name').textContent = TILE_BY_ID.get(tileId)?.name ?? tileId;
+  $('zoom-label').textContent = `${view.zoom}x`;
+  $<HTMLSelectElement>('brush-size').value = String(brushSize);
+  canvas.style.cursor = mode === 'pan' || spaceDown ? 'grab' : mode === 'select' ? 'default' : 'crosshair';
 }
 
-function setTool(t: Tool): void {
-  tool = t;
+function setMode(m: Mode): void {
+  mode = m;
+  if (m === 'place') tab = 'things';
   refreshButtons();
+  dirty = true;
+}
+function setInk(i: Ink): void {
+  ink = i;
+  if (!DRAW_MODES.includes(mode)) mode = 'brush';
+  if (i === 'terrain') tab = 'terrain';
+  if (i === 'tile') tab = 'tiles';
+  refreshButtons();
+}
+function setTab(t: TabName): void {
+  tab = t;
+  refreshButtons();
+  if (t === 'maps') refreshMapList();
 }
 
 function buildStaticUi(): void {
   const tools = $('tools');
   for (const t of TOOLS) {
-    const b = document.createElement('button');
-    b.textContent = t.label;
+    const b = button(t.label, t.title, () => setMode(t.id));
     b.dataset.tool = t.id;
-    b.onclick = () => setTool(t.id);
     tools.append(b);
   }
+  const inks = $('inks');
+  for (const i of INKS) {
+    const b = button(i.label, i.title, () => setInk(i.id));
+    b.dataset.ink = i.id;
+    inks.append(b);
+  }
+  $<HTMLSelectElement>('brush-size').onchange = (e) => {
+    brushSize = Number((e.target as HTMLSelectElement).value) || 1;
+    dirty = true;
+  };
+
   const layers = $('layers');
-  for (const name of [...LAYER_NAMES].reverse()) {
-    const row = document.createElement('div');
-    row.className = 'layer-row';
-    const eye = document.createElement('input');
-    eye.type = 'checkbox';
-    eye.checked = true;
-    eye.title = `Show ${name} layer`;
-    eye.onchange = () => {
-      visible[name] = eye.checked;
+  [...LAYER_NAMES].reverse().forEach((name) => {
+    const eye = checkbox(true, (v) => {
+      visible[name] = v;
       dirty = true;
-    };
-    const b = document.createElement('button');
-    b.textContent = name;
-    b.dataset.layer = name;
-    b.onclick = () => {
+      scheduleMinimap();
+    });
+    eye.title = `Show or hide the ${name} layer`;
+    const b = button(`${LAYER_LABELS[name]} (${LAYER_NAMES.indexOf(name) + 1})`, `Paint on the ${name} layer`, () => {
       layer = name;
       refreshButtons();
-    };
-    row.append(eye, b);
-    layers.append(row);
-  }
-  const palette = $('palette');
-  for (const category of LAYER_NAMES) {
-    const label = document.createElement('div');
-    label.className = 'group';
-    label.textContent = category;
-    palette.append(label);
-    for (const t of TILES.filter((d) => d.category === category)) {
-      const c = document.createElement('canvas');
-      c.width = TILE;
-      c.height = TILE;
-      c.dataset.tile = t.id;
-      c.title = `${t.name}${t.solid ? ' (solid)' : ''}`;
-      const src = atlas.tile(t.id, 0);
-      if (src) c.getContext('2d')!.drawImage(atlas.image, src.sx, src.sy, TILE, TILE, 0, 0, TILE, TILE);
-      c.onclick = () => {
-        tileId = t.id;
-        layer = t.category;
-        if (tool !== 'fill') tool = 'paint';
-        refreshButtons();
-      };
-      palette.append(c);
-    }
-  }
-  const typeSelect = $<HTMLSelectElement>('entity-type');
-  for (const t of ENTITY_TYPES) typeSelect.add(new Option(t.label, t.type));
-  typeSelect.onchange = () => setTool('place');
+    });
+    b.dataset.layer = name;
+    layers.append(h('div', { class: 'layer-row' }, eye, b));
+  });
 
+  buildTilePalette();
+  buildTerrainKinds();
+  buildEntityPalette();
+
+  for (const b of document.querySelectorAll<HTMLButtonElement>('#tabs button')) b.onclick = () => setTab(b.dataset.tab as TabName);
+  $<HTMLInputElement>('tile-search').oninput = filterTiles;
+  $<HTMLInputElement>('entity-search').oninput = filterEntities;
+  $<HTMLInputElement>('map-search').oninput = refreshMapList;
   for (const id of ['chk-collision', 'chk-entities', 'chk-grid']) $(id).onchange = () => (dirty = true);
+
   $('btn-undo').onclick = undo;
   $('btn-redo').onclick = redo;
-  $('btn-new').onclick = newMap;
-  $('btn-resize').onclick = resizeCurrent;
+  $('btn-new').onclick = newMapDialog;
+  $('btn-resize').onclick = resizeDialog;
   $('btn-delete-map').onclick = deleteCurrent;
-  $('btn-export').onclick = () => download(`${currentId}.json`, serializeMap(map()));
-  $('btn-export-all').onclick = exportAll;
+  $('btn-export').onclick = () => {
+    download(`${currentId}.json`, docText(doc()));
+    setStatus(`Downloaded ${currentId}.json. To publish it, put the file in the game's public/maps/ folder (replace the old one).`);
+  };
+  $('btn-export-all').onclick = exportDialog;
   $('btn-import').onclick = () => $<HTMLInputElement>('file-input').click();
-  $<HTMLInputElement>('file-input').onchange = importFile;
+  $<HTMLInputElement>('file-input').onchange = (e) => void importFiles(e);
   $('btn-revert').onclick = revertCurrent;
-  $('btn-playtest').onclick = playtest;
-  $<HTMLSelectElement>('map-select').onchange = (e) => switchMap((e.target as HTMLSelectElement).value);
+  $('btn-playtest').onclick = () => startPlaytest();
+  $('btn-inventory').onclick = inventoryDialog;
+  $('btn-help').onclick = helpDialog;
+  $('btn-zoom-in').onclick = () => zoomStep(1);
+  $('btn-zoom-out').onclick = () => zoomStep(-1);
+  $('btn-zoom-fit').onclick = fitView;
+  $('btn-auto-terrain').onclick = recalcTerrain;
+  $<HTMLDetailsElement>('world-issues-box').ontoggle = () => {
+    if ($<HTMLDetailsElement>('world-issues-box').open) refreshWorldIssues();
+  };
 }
 
-function refreshMapSelect(): void {
-  const sel = $<HTMLSelectElement>('map-select');
-  sel.replaceChildren();
-  for (const [id, d] of [...docs].sort(([a], [b]) => a.localeCompare(b))) sel.add(new Option(`${d.map.name} (${id})`, id));
-  sel.value = currentId;
+// ----------------------------------------------------------- tile palette
+function buildTilePalette(): void {
+  const palette = $('palette');
+  for (const category of LAYER_NAMES) {
+    const inCat = TILES.filter((d) => d.category === category);
+    if (inCat.length === 0) continue;
+    palette.append(h('div', { class: 'cat' }, CATEGORY_LABELS[category]));
+    for (const group of [...new Set(inCat.map((t) => t.group))]) {
+      const tiles = inCat.filter((t) => t.group === group);
+      const grid = h('div', { class: 'swatches' });
+      for (const t of tiles) {
+        const c = h('canvas', { width: TILE, height: TILE, title: `${t.name} - ${TERRAIN_NAMES[t.terrain] ?? 'floor'}` });
+        c.dataset.tile = t.id;
+        c.dataset.search = `${t.id} ${t.name} ${t.group} ${t.category}`.toLowerCase();
+        try {
+          drawTile(c.getContext('2d')!, t.id, 0, 0, 0, TILE);
+        } catch {
+          // No picture yet: the swatch stays blank but still works.
+        }
+        c.onclick = () => {
+          tileId = t.id;
+          layer = t.category;
+          setInk('tile');
+        };
+        grid.append(c);
+      }
+      palette.append(h('details', { class: 'group', open: true }, h('summary', {}, `${group} (${tiles.length})`), grid));
+    }
+  }
 }
 
-function switchMap(id: string): void {
+function filterTiles(): void {
+  const q = $<HTMLInputElement>('tile-search').value.trim().toLowerCase();
+  for (const g of document.querySelectorAll<HTMLDetailsElement>('#palette details')) {
+    let any = false;
+    for (const c of g.querySelectorAll<HTMLCanvasElement>('canvas')) {
+      const show = q === '' || (c.dataset.search ?? '').includes(q);
+      c.hidden = !show;
+      any ||= show;
+    }
+    g.hidden = !any;
+    if (q !== '' && any) g.open = true;
+  }
+}
+
+function chip(color: string): HTMLElement {
+  const el = h('i', { class: 'chip' });
+  el.style.background = color;
+  return el;
+}
+
+function buildTerrainKinds(): void {
+  const box = $('terrain-kinds');
+  TERRAIN_NAMES.forEach((name, kind) => {
+    const b = button('', TERRAIN_HELP[kind] ?? '', () => {
+      terrainKind = kind;
+      setInk('terrain');
+    }, 'kind');
+    b.dataset.kind = String(kind);
+    b.append(chip(TERRAIN_COLORS[kind] ?? '#f0f'), h('span', {}, h('b', {}, name), h('small', {}, TERRAIN_HELP[kind] ?? '')));
+    box.append(b);
+  });
+}
+
+function buildEntityPalette(): void {
+  const box = $('entity-palette');
+  for (const group of [...new Set(ENTITY_TYPES.map((t) => t.group))]) {
+    box.append(h('div', { class: 'cat' }, ENTITY_GROUP_LABELS[group] ?? group));
+    for (const t of ENTITY_TYPES.filter((d) => d.group === group)) {
+      const b = button('', `Place: ${t.label}${t.sized ? ' (can cover several tiles)' : ''}`, () => {
+        placeType = t.type;
+        setMode('place');
+        setStatus(`Click the map to place: ${t.label}.`);
+      }, 'kind');
+      b.dataset.type = t.type;
+      b.dataset.search = `${t.type} ${t.label} ${group}`.toLowerCase();
+      b.append(chip(t.color), h('span', {}, t.label));
+      box.append(b);
+    }
+  }
+}
+
+function filterEntities(): void {
+  const q = $<HTMLInputElement>('entity-search').value.trim().toLowerCase();
+  for (const b of document.querySelectorAll<HTMLButtonElement>('#entity-palette button')) b.hidden = q !== '' && !(b.dataset.search ?? '').includes(q);
+}
+
+// --------------------------------------------------------------- map list
+function refreshMapList(): void {
+  const title = $('map-title');
+  const d = docs.get(currentId);
+  if (d) title.textContent = `${d.map.name} (${currentId})${isChanged(currentId) ? ' \u25CF' : ''}`;
+  if (tab !== 'maps') return;
+  const q = $<HTMLInputElement>('map-search').value.trim().toLowerCase();
+  const box = $('map-list');
+  box.replaceChildren();
+  let shown = 0;
+  for (const kind of MAP_KINDS) {
+    const list = [...docs.values()]
+      .filter((x) => x.map.kind === kind && (q === '' || `${x.map.id} ${x.map.name}`.toLowerCase().includes(q)))
+      .sort((a, b) => a.map.id.localeCompare(b.map.id));
+    if (list.length === 0) continue;
+    box.append(h('div', { class: 'cat' }, `${KIND_LABELS[kind]} (${list.length})`));
+    for (const x of list) {
+      const m = x.map;
+      const marks = `${isChanged(m.id) ? ' \u25CF' : ''}${m.id === startMap ? ' \u2605' : ''}`;
+      const b = button('', `${m.width} x ${m.height} tiles${m.id === startMap ? ' - the game starts here' : ''}${isChanged(m.id) ? ' - changed' : ''}`, () => switchMap(m.id), m.id === currentId ? 'kind active' : 'kind');
+      b.append(h('span', {}, h('b', {}, m.name + marks), h('small', {}, m.id)));
+      box.append(b);
+      shown++;
+    }
+  }
+  if (shown === 0) box.append(hint('No map matches your search.'));
+}
+
+function switchMap(id: string, focus?: Cell): void {
   if (!docs.has(id)) return;
+  if (docs.has(currentId)) doc().view = { ...view };
   currentId = id;
   selectedId = null;
-  fitView();
-  refreshMapSelect();
+  cancelDrag();
+  const saved = doc().view;
+  if (saved) Object.assign(view, saved);
+  else fitView();
+  if (focus) centerOn(focus.x + 0.5, focus.y + 0.5, Math.max(view.zoom, 2));
+  refreshMapList();
   refreshMapProps();
   refreshEntityProps();
-  changed();
-  setStatus(`Editing "${id}".`);
+  refreshButtons();
+  scheduleIssues();
+  rebuildMinimap();
+  dirty = true;
+  setStatus(`Editing "${doc().map.name}" (${id}).`);
 }
 
-// ------------------------------------------------------------- map dialogs
-function askSize(defW: number, defH: number): { w: number; h: number } | null {
-  const text = prompt(`Size in tiles as "width x height" (one screen is 10 x 9, max ${MAX_MAP_DIMENSION}):`, `${defW} x ${defH}`);
-  if (text === null) return null;
-  const m = /^\s*(\d+)\s*[x,\s]\s*(\d+)\s*$/i.exec(text);
-  const w = m ? Number(m[1]) : 0;
-  const h = m ? Number(m[2]) : 0;
-  if (w < 1 || h < 1 || w > MAX_MAP_DIMENSION || h > MAX_MAP_DIMENSION) {
-    alert('Please enter a size like "20 x 18".');
-    return null;
-  }
-  return { w, h };
+// ------------------------------------------------------------ map dialogs
+function errorLine(): HTMLElement {
+  return h('p', { class: 'error-line', hidden: true });
+}
+function showError(el: HTMLElement, text: string): void {
+  el.textContent = text;
+  el.hidden = text === '';
 }
 
-function newMap(): void {
-  const id = prompt('Id for the new map (lowercase letters, digits, "_" or "-"). This becomes the file name:', 'new_map');
-  if (id === null) return;
-  if (!isValidId(id) || docs.has(id)) {
-    alert(docs.has(id) ? `A map with id "${id}" already exists.` : 'That id is not valid.');
-    return;
-  }
-  const size = askSize(20, 18);
-  if (!size) return;
-  const m = createEmptyMap(id, id, size.w, size.h, TILESET_ID);
-  m.layers.ground.fill(1);
-  m.palette.push('grass');
-  docs.set(id, { map: m, history: new History() });
-  switchMap(id);
+function newMapDialog(): void {
+  const idEl = textInput('new_map', () => undefined);
+  const nameEl = textInput('New map', () => undefined);
+  const kindEl = selectInput(MAP_KINDS.map((k) => [k, k] as const), 'interior', () => undefined);
+  const wEl = numberInput(20, () => undefined, { min: 1, max: MAX_MAP_DIMENSION });
+  const hEl = numberInput(18, () => undefined, { min: 1, max: MAX_MAP_DIMENSION });
+  const groundTiles = TILES.filter((t) => t.category === 'ground').map((t) => [t.id, t.name] as const);
+  const fillEl = selectInput([['', '(leave empty)'], ...groundTiles], TILE_BY_ID.get(tileId)?.category === 'ground' ? tileId : (groundTiles[0]?.[0] ?? ''), () => undefined);
+  const dungeonEl = selectInput([['', '(not part of a dungeon)'], ...DUNGEONS.map((d) => [d.id, `${d.id} - ${d.name}`] as const)], '', () => undefined);
+  const error = errorLine();
+  const body = h(
+    'div',
+    {},
+    row('Id', idEl, 'Becomes the file name. Lowercase letters, digits, _ and - only.'),
+    hint('The id becomes the file name (for example "old_mill" is saved as old_mill.json). Use lowercase letters, digits, "_" or "-".'),
+    row('Name', nameEl),
+    row('Kind', kindEl),
+    row('Width', wEl),
+    row('Height', hEl),
+    hint(`Sizes are in tiles. One game screen is 10 wide and 9 high. The largest allowed is ${MAX_MAP_DIMENSION}.`),
+    row('Ground', fillEl, 'The whole map starts covered with this tile'),
+    row('Dungeon', dungeonEl, 'Only for rooms of one of the eight dungeons'),
+    error,
+  );
+  openDialog('New map', body, [
+    { label: 'Cancel' },
+    {
+      label: 'Create map',
+      primary: true,
+      onClick: () => {
+        const id = idEl.value.trim();
+        const w = Math.round(Number(wEl.value));
+        const ht = Math.round(Number(hEl.value));
+        if (!isValidId(id)) return showError(error, 'That id cannot be used. Use only lowercase letters, digits, "_" or "-" and no spaces.'), false;
+        if (docs.has(id)) return showError(error, `There is already a map with the id "${id}". Choose a different id.`), false;
+        if (!(w >= 1 && ht >= 1 && w <= MAX_MAP_DIMENSION && ht <= MAX_MAP_DIMENSION)) return showError(error, `Width and height must be whole numbers from 1 to ${MAX_MAP_DIMENSION}.`), false;
+        const m = createEmptyMap(id, nameEl.value.trim() || id, w, ht, TILESET_ID);
+        m.kind = kindEl.value as MapKind;
+        if (fillEl.value !== '') {
+          m.palette.push(fillEl.value);
+          m.layers.ground.fill(1);
+          const rec = new StrokeRecorder(m);
+          autoTerrainRect(m, rec, 0, 0, w - 1, ht - 1);
+        }
+        if (dungeonEl.value !== '') m.properties.dungeon = dungeonEl.value;
+        docs.set(id, newDoc(m));
+        switchMap(id);
+        persist();
+        setStatus(`Created map "${id}". Add a "Player spawn" from the Things tab so other maps can lead here.`);
+        return true;
+      },
+    },
+  ]);
 }
 
-function resizeCurrent(): void {
+function resizeDialog(): void {
   const m = map();
-  const size = askSize(m.width, m.height);
-  if (!size || (size.w === m.width && size.h === m.height)) return;
-  const before = resizeMap(m, m.width, m.height);
-  const after = resizeMap(m, size.w, size.h);
-  const lost = m.entities.length - after.entities.length;
-  if (lost > 0 && !confirm(`${lost} entit${lost === 1 ? 'y is' : 'ies are'} outside the new size and will be removed. Continue?`)) return;
-  const cmd = replaceCommand('resize map', before, after);
-  cmd.redo(m);
-  doc().history.push(cmd);
-  refreshMapProps();
-  refreshEntityProps();
-  changed();
+  const wEl = numberInput(m.width, () => undefined, { min: 1, max: MAX_MAP_DIMENSION });
+  const hEl = numberInput(m.height, () => undefined, { min: 1, max: MAX_MAP_DIMENSION });
+  const axEl = selectInput([['left', 'the left edge (add or remove on the right)'], ['center', 'the middle (both sides)'], ['right', 'the right edge (add or remove on the left)']], 'left', () => undefined);
+  const ayEl = selectInput([['top', 'the top edge (add or remove at the bottom)'], ['center', 'the middle (both sides)'], ['bottom', 'the bottom edge (add or remove at the top)']], 'top', () => undefined);
+  const error = errorLine();
+  const body = h(
+    'div',
+    {},
+    hint(`"${m.name}" is ${m.width} x ${m.height} tiles now. One game screen is 10 x 9 tiles.`),
+    row('New width', wEl),
+    row('New height', hEl),
+    row('Keep fixed', axEl, 'Which side of the existing map stays where it is, left to right'),
+    row('Keep fixed', ayEl, 'Which side of the existing map stays where it is, top to bottom'),
+    hint('Anything that ends up outside the new size is removed. You can undo a resize.'),
+    error,
+  );
+  openDialog('Resize map', body, [
+    { label: 'Cancel' },
+    {
+      label: 'Resize',
+      primary: true,
+      onClick: () => {
+        const w = Math.round(Number(wEl.value));
+        const ht = Math.round(Number(hEl.value));
+        if (!(w >= 1 && ht >= 1 && w <= MAX_MAP_DIMENSION && ht <= MAX_MAP_DIMENSION)) return showError(error, `Width and height must be whole numbers from 1 to ${MAX_MAP_DIMENSION}.`), false;
+        if (w === m.width && ht === m.height) return true;
+        const dx = axEl.value === 'left' ? 0 : axEl.value === 'right' ? w - m.width : Math.floor((w - m.width) / 2);
+        const dy = ayEl.value === 'top' ? 0 : ayEl.value === 'bottom' ? ht - m.height : Math.floor((ht - m.height) / 2);
+        const before = resizeMap(m, m.width, m.height);
+        const after = resizeMap(m, w, ht, dx, dy);
+        const lost = m.entities.length - after.entities.length;
+        if (lost > 0 && !confirm(`${lost} thing${lost === 1 ? '' : 's'} (characters, chests, doors...) would be outside the new size and will be removed. Continue?`)) return false;
+        const cmd = replaceCommand('resize map', before, after);
+        cmd.redo(m);
+        doc().history.push(cmd);
+        if (selectedId && !selected()) selectedId = null;
+        view.originX += dx * TILE;
+        view.originY += dy * TILE;
+        refreshMapProps();
+        refreshEntityProps();
+        changed();
+        rebuildMinimap();
+        setStatus(`Map resized to ${w} x ${ht} tiles.`);
+        return true;
+      },
+    },
+  ]);
 }
 
 function deleteCurrent(): void {
-  if (shippedSources.has(currentId) || docs.size <= 1) return;
-  if (!confirm(`Remove map "${currentId}" from the editor? Export it first if you want to keep it.`)) return;
+  if (baseline.has(currentId) || docs.size <= 1) return;
+  if (!confirm(`Remove the map "${currentId}" from the editor? This cannot be undone. Export it first if you want to keep it.`)) return;
   docs.delete(currentId);
-  switchMap([...docs.keys()][0]!);
+  const next = docs.has(startMap) ? startMap : [...docs.keys()][0]!;
+  currentId = '';
+  switchMap(next);
+  persist();
 }
 
 function revertCurrent(): void {
-  const text = shippedSources.get(currentId);
-  if (!text || !confirm(`Discard your browser edits to "${currentId}" and reload the published version?`)) return;
+  const text = baseline.get(currentId);
+  if (!text || !confirm(`Throw away ALL your edits to "${currentId}" and go back to the published version? This cannot be undone.`)) return;
   const parsed = parseMap(text);
   if (!parsed.map) return;
-  docs.set(currentId, { map: parsed.map, history: new History() });
+  docs.set(currentId, newDoc(parsed.map));
   switchMap(currentId);
+  persist();
 }
 
-function download(name: string, text: string): void {
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
-  a.download = name;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+function recalcTerrain(): void {
+  const m = map();
+  if (!confirm('Work out the terrain of the whole map again from its tiles? Any terrain you painted by hand on this map is replaced. (You can undo this.)')) return;
+  const rec = new StrokeRecorder(m);
+  autoTerrainRect(m, rec, 0, 0, m.width - 1, m.height - 1);
+  doc().history.push(rec.finish('recalculate terrain'));
+  changed();
 }
+
+// ---------------------------------------------------------- export/import
+const BUNDLE_TAG = 'eoa-maps';
 
 function manifestText(): string {
-  return `${JSON.stringify({ schemaVersion: 1, startMap, startSpawn, maps: [...docs.keys()].sort() }, null, 2)}\n`;
+  return `${JSON.stringify(manifest(), null, 2)}\n`;
+}
+function manifestChanged(): boolean {
+  if (!shippedManifest) return true;
+  const now = manifest();
+  return now.startMap !== shippedManifest.startMap || now.startSpawn !== shippedManifest.startSpawn || now.maps.join() !== [...shippedManifest.maps].sort().join();
 }
 
-function exportAll(): void {
-  let delay = 0;
-  for (const [id, d] of docs) {
-    setTimeout(() => download(`${id}.json`, serializeMap(d.map)), delay);
-    delay += 200;
-  }
-  setTimeout(() => download('index.json', manifestText()), delay);
-  setStatus('Exporting every map plus index.json. Put the files in public/maps/ to publish them.');
+function exportDialog(): void {
+  const ids = changedIds();
+  const all = checkbox(false, () => undefined);
+  const listText = ids.length === 0 ? 'You have not changed any map.' : `Changed maps (${ids.length}): ${ids.join(', ')}`;
+  const body = h(
+    'div',
+    {},
+    h('p', {}, listText),
+    manifestChanged() ? hint('The list of maps or the game start changed too, so the file index.json is included.') : null,
+    h('label', { class: 'check' }, all, `Include maps I did not change (all ${docs.size} maps)`),
+    h('h3', {}, 'Separate files - for publishing'),
+    hint('Downloads one .json file per map. Put the files in the game\'s folder public/maps/ and replace the old files with the same names. Your browser may ask permission to download several files - choose "Allow".'),
+    h('h3', {}, 'One bundle file - for backup or sharing'),
+    hint('Downloads a single file with all the maps inside. Open it again with the Import button, here or on another computer. A bundle cannot be put into public/maps/ directly.'),
+  );
+  const chosen = (): string[] => (all.checked ? [...docs.keys()].sort() : ids);
+  openDialog('Export maps', body, [
+    { label: 'Cancel' },
+    {
+      label: 'Download one bundle file',
+      onClick: () => {
+        const maps: Record<string, string> = {};
+        for (const id of chosen()) maps[id] = docText(docs.get(id)!);
+        download('aldermere-maps-bundle.json', JSON.stringify({ bundle: BUNDLE_TAG, version: 1, startMap, startSpawn, maps }));
+        setStatus(`Downloaded a bundle with ${Object.keys(maps).length} map(s). Open it again with Import.`);
+      },
+    },
+    {
+      label: 'Download separate files',
+      primary: true,
+      onClick: () => {
+        const list = chosen();
+        const withIndex = all.checked || manifestChanged();
+        if (list.length === 0 && !withIndex) return setStatus('There is nothing to export: no map was changed.'), true;
+        let delay = 0;
+        for (const id of list) {
+          window.setTimeout(() => download(`${id}.json`, docText(docs.get(id)!)), delay);
+          delay += 250;
+        }
+        if (withIndex) window.setTimeout(() => download('index.json', manifestText()), delay);
+        setStatus(`Downloading ${list.length} map file(s)${withIndex ? ' plus index.json' : ''}. Put them in the folder public/maps/ of the game to publish them.`);
+        return true;
+      },
+    },
+  ]);
 }
 
-async function importFile(e: Event): Promise<void> {
+/** Read one or many files: maps, an editor bundle, or index.json. */
+async function importFiles(e: Event): Promise<void> {
   const inputEl = e.target as HTMLInputElement;
-  const file = inputEl.files?.[0];
+  const files = [...(inputEl.files ?? [])];
   inputEl.value = '';
-  if (!file) return;
-  const parsed = parseMap(await file.text());
-  if (!parsed.map) {
-    alert(`Could not import "${file.name}":\n\n${parsed.issues.map((i) => `- ${i.message}`).join('\n')}`);
-    return;
+  if (files.length === 0) return;
+  const found: GameMap[] = [];
+  const problems: string[] = [];
+  let newStart: WorldManifest | null = null;
+  const takeMap = (source: string, input: unknown): void => {
+    const parsed = parseMap(input);
+    if (parsed.map) found.push(parsed.map);
+    else problems.push(`${source} is not a usable map: ${parsed.issues.map((i) => i.message).slice(0, 3).join(' ')}`);
+  };
+  for (const file of files) {
+    let data: unknown;
+    try {
+      data = JSON.parse(await file.text());
+    } catch {
+      problems.push(`${file.name} could not be read. It does not look like a map file saved by this editor.`);
+      continue;
+    }
+    const rec = typeof data === 'object' && data !== null ? (data as Record<string, unknown>) : {};
+    if (rec.bundle === BUNDLE_TAG && typeof rec.maps === 'object' && rec.maps !== null) {
+      for (const [id, text] of Object.entries(rec.maps as Record<string, unknown>)) takeMap(`Map "${id}" in ${file.name}`, text);
+    } else if (rec.layers === undefined && Array.isArray(rec.maps)) {
+      const man = parseManifest(data);
+      if (man) newStart = man;
+      else problems.push(`${file.name} looks like an index file but could not be understood.`);
+    } else takeMap(file.name, data);
   }
-  const id = parsed.map.id;
-  if (docs.has(id) && !confirm(`Replace the existing map "${id}" with the imported file?`)) return;
-  docs.set(id, { map: parsed.map, history: new History() });
-  switchMap(id);
-  setStatus(`Imported "${id}" from ${file.name}.`);
+  const replaced = found.filter((m) => docs.has(m.id)).map((m) => m.id);
+  if (replaced.length > 0 && !confirm(`These maps are already in the editor and will be replaced by the imported files:\n\n${replaced.join(', ')}\n\nContinue?`)) return;
+  for (const m of found) docs.set(m.id, newDoc(m));
+  if (newStart && docs.has(newStart.startMap)) {
+    startMap = newStart.startMap;
+    startSpawn = newStart.startSpawn;
+  }
+  if (found.length > 0) {
+    const first = found[0]!.id;
+    if (first === currentId) currentId = '';
+    switchMap(first);
+  } else refreshMapProps();
+  persist();
+  setStatus(`Imported ${found.length} map(s)${problems.length > 0 ? `, ${problems.length} file(s) had problems` : ''}.`);
+  if (problems.length > 0) openDialog('Some files could not be imported', h('ul', {}, ...problems.map((p) => h('li', {}, p))));
 }
 
-function playtest(): void {
+// --------------------------------------------------------------- playtest
+function saveInventory(): void {
+  saveJson(KEY_TEST_INVENTORY, inventory);
+}
+
+function inventoryDialog(): void {
+  const inv = inventory;
+  const set = <K extends keyof TestInventory>(key: K, value: TestInventory[K]): void => {
+    inv[key] = value;
+    saveInventory();
+  };
+  const toggleIn = (key: 'spells' | 'completed' | 'rings', id: string, on: boolean): void => set(key, on ? [...new Set([...inv[key], id])] : inv[key].filter((x) => x !== id));
+  const dungeon = mapDungeon(map());
+  const dungeonIds = DUNGEONS.length > 0 ? DUNGEONS.map((d) => d.id) : ['d01', 'd02', 'd03', 'd04', 'd05', 'd06', 'd07', 'd08'];
+  const dName = (id: string): string => DUNGEONS.find((d) => d.id === id)?.name ?? '';
+  const ringIds = Object.keys(RINGS);
+  const body = h(
+    'div',
+    { class: 'inventory' },
+    hint('These choices are only used when you press Playtest. They never change a real saved game, and they are remembered in this browser.'),
+    h('h3', {}, 'Hero'),
+    check('Has the wand (needed to cast spells)', inv.wand, (v) => set('wand', v)),
+    row('Hearts', numberInput(inv.hearts, (v) => set('hearts', v), { min: MIN_HEARTS, max: MAX_HEARTS }), `From ${MIN_HEARTS} to ${MAX_HEARTS}`),
+    row('Crowns', numberInput(inv.crowns, (v) => set('crowns', v), { min: 0, max: 99999 }), 'Money'),
+    h('h3', {}, 'Spells'),
+    h('div', { class: 'grid2' }, ...SPELL_ORDER.map((id) => check(SPELLS[id]?.name ?? id, inv.spells.includes(id), (v) => toggleIn('spells', id, v)))),
+    h('h3', {}, 'Dungeon items'),
+    hint(
+      dungeon !== ''
+        ? `These apply to the dungeon of the map you are editing: ${dungeon}${dName(dungeon) ? ` (${dName(dungeon)})` : ''}.`
+        : 'The map you are editing is not part of a dungeon (its "dungeon" property is empty), so these four are ignored for now.',
+    ),
+    row('Small keys', numberInput(inv.keys, (v) => set('keys', v), { min: 0, max: 99 })),
+    h('div', { class: 'grid2' }, check('Boss key', inv.bossKey, (v) => set('bossKey', v)), check('Dungeon map', inv.dungeonMap, (v) => set('dungeonMap', v)), check('Compass', inv.compass, (v) => set('compass', v))),
+    h('h3', {}, 'Dungeons already completed'),
+    hint('A completed dungeon counts as: boss defeated, rift closed and relic collected. Tick the spell too if the hero should have it.'),
+    h('div', { class: 'grid2' }, ...dungeonIds.map((id) => check(`${id}${dName(id) ? ` ${dName(id)}` : ''}`, inv.completed.includes(id), (v) => toggleIn('completed', id, v)))),
+    ringIds.length > 0 ? h('h3', {}, 'Rings') : null,
+    ringIds.length > 0 ? h('div', { class: 'grid2' }, ...ringIds.map((id) => check(RINGS[id]?.name ?? id, inv.rings.includes(id), (v) => toggleIn('rings', id, v)))) : null,
+    h('h3', {}, 'Extra story flags'),
+    hint('For testing story situations. Type flag names separated by commas, for example: gate_open, met_elder'),
+    textArea(inv.extraFlags, (v) => set('extraFlags', v)),
+  );
+  openDialog('Test inventory for playtests', body, [
+    {
+      label: 'Reset to a fresh hero',
+      onClick: () => {
+        inventory = normalizeTestInventory(null);
+        saveInventory();
+        window.setTimeout(inventoryDialog, 0);
+      },
+    },
+    { label: 'Done' },
+    {
+      label: 'Playtest now',
+      primary: true,
+      onClick: () => {
+        window.setTimeout(() => startPlaytest(), 0);
+      },
+    },
+  ]);
+}
+
+/** Open the game in playtest mode. `at` starts on that tile instead of a spawn. */
+function startPlaytest(at?: Cell): void {
   const m = map();
-  const sel = selected();
-  const spawns = m.entities.filter((e) => e.type === 'spawn');
-  const spawn =
-    sel?.type === 'spawn' ? sel : ((currentId === startMap ? spawns.find((s) => s.id === startSpawn) : undefined) ?? spawns[0]);
-  if (!spawn) {
-    alert('Add a player spawn to this map first (Place tool > Player spawn).');
-    return;
+  let spawnId = '';
+  let override: GameMap | null = null;
+  if (at) {
+    if (!inBounds(m, at.x, at.y)) return setStatus('Click a tile inside the map to play from there.');
+    const temp = withTempSpawn(m, at.x, at.y);
+    override = temp.map;
+    spawnId = temp.spawnId;
+  } else {
+    const sel = selected();
+    const spawns = m.entities.filter((e) => e.type === 'spawn');
+    const spawn = sel?.type === 'spawn' ? sel : ((currentId === startMap ? spawns.find((s) => s.id === startSpawn) : undefined) ?? spawns[0]);
+    if (!spawn) {
+      alert('This map has no player spawn yet, so the game does not know where to put the hero.\n\nEither add one (Things tab > Player spawn), or choose the "Play here" tool and click the tile where you want to start.');
+      return;
+    }
+    spawnId = spawn.id;
   }
-  const world = allMaps();
-  const errors = [...world.values()].flatMap((w) => validateMap(w, { world }).filter((i) => i.severity === 'error').map((i) => `[${w.id}] ${i.message}`));
-  if (errors.length > 0 && !confirm(`There are validation errors:\n\n${errors.slice(0, 8).join('\n')}\n\nPlaytest anyway?`)) return;
-  const bundle: PlaytestBundle = { startMap: currentId, startSpawn: spawn.id, maps: {} };
-  // Exactly the text Export writes; the game re-parses it with the shared loader.
-  for (const [id, d] of docs) bundle.maps[id] = serializeMap(d.map);
-  if (!saveJson(KEY_PLAYTEST, bundle)) {
-    alert('Could not store the playtest data in browser storage.');
+  const errors = checkMap(m, allMaps(), tables()).filter((i) => i.severity === 'error');
+  if (errors.length > 0 && !confirm(`This map has ${errors.length} problem(s) that may break the game:\n\n${errors.slice(0, 6).map((i) => `- ${i.message}`).join('\n')}\n\nPlaytest anyway?`)) return;
+
+  const testSave = buildTestSave(inventory, { map: currentId, spawn: spawnId, dungeon: mapDungeon(m), spellOrder: SPELL_ORDER, dungeons: DUNGEONS.length > 0 ? DUNGEONS : undefined });
+  // The bundle carries only maps that differ from the published ones (new
+  // maps, edited maps, and this map when it has the temporary start); the
+  // game fetches every other map from public/maps as usual. The text is
+  // exactly what Export writes and is re-parsed with the shared loader.
+  const texts = new Map<string, string>();
+  for (const [id, d] of docs) texts.set(id, docText(d));
+  const bundle: PlaytestBundle = { startMap: currentId, startSpawn: spawnId, maps: playtestMapTexts(texts, baseline, currentId, override ? serializeMap(override) : null), testSave };
+  let ok = false;
+  try {
+    ok = saveJson(KEY_PLAYTEST, bundle);
+  } catch {
+    ok = false;
+  }
+  if (!ok) {
+    alert('The playtest could not be started because this browser\'s storage is full or switched off.\n\nUse "Export changed maps" to save your work as files, then "Revert" maps you have finished editing to free some space, and try again.');
     return;
   }
   window.open('index.html?playtest=1', 'eoa-playtest');
-  setStatus(`Playtest started at spawn "${spawn.id}".`);
+  setStatus(`Playtest started ${at ? `at tile ${at.x}, ${at.y}` : `at spawn "${spawnId}"`} with your test inventory.`);
 }
 
-// ------------------------------------------------------------- undo / redo
+// ------------------------------------------------------------ undo / redo
 function afterHistory(label: string | null, verb: string): void {
   if (label === null) return;
   if (selectedId && !selected()) selectedId = null;
   refreshMapProps();
   refreshEntityProps();
   changed();
+  rebuildMinimap();
   setStatus(`${verb}: ${label}`);
 }
 function undo(): void {
+  cancelDrag();
   afterHistory(doc().history.undo(map()), 'Undid');
 }
 function redo(): void {
+  cancelDrag();
   afterHistory(doc().history.redo(map()), 'Redid');
 }
 
@@ -366,97 +922,122 @@ function editMeta(label: string, fn: () => void): void {
   const before = takeMeta(map());
   fn();
   doc().history.push(metaCommand(label, before, takeMeta(map())));
-  changed();
+  changed(true);
 }
 
 // ----------------------------------------------------------- side panels
-function row(label: string, control: HTMLElement): HTMLElement {
-  const el = document.createElement('label');
-  el.className = 'row';
-  const span = document.createElement('span');
-  span.textContent = label;
-  el.append(span, control);
-  return el;
-}
+const LOOSE_TYPES: readonly (readonly [LooseType, string])[] = [['text', 'text'], ['number', 'number'], ['yesno', 'yes / no']];
 
-function textInput(value: string, onCommit: (v: string) => void): HTMLInputElement {
-  const el = document.createElement('input');
-  el.value = value;
-  el.onchange = () => onCommit(el.value);
-  return el;
-}
-
-function numberInput(value: number, min: number, onCommit: (v: number) => void): HTMLInputElement {
-  const el = document.createElement('input');
-  el.type = 'number';
-  el.min = String(min);
-  el.step = '1';
-  el.value = String(value);
-  el.onchange = () => {
-    const v = Math.round(Number(el.value));
-    if (Number.isFinite(v) && v >= min) onCommit(v);
-    else el.value = String(value);
-  };
-  return el;
-}
-
-function selectInput(options: [value: string, label: string][], value: string, onCommit: (v: string) => void): HTMLSelectElement {
-  const el = document.createElement('select');
-  if (!options.some(([v]) => v === value)) options = [[value, value === '' ? '(choose)' : `${value} (missing)`], ...options];
-  for (const [v, l] of options) el.add(new Option(l, v));
-  el.value = value;
-  el.onchange = () => onCommit(el.value);
-  return el;
+/**
+ * Editor for free-form name/value properties (map properties, and entity
+ * properties its type does not describe). Values keep their type.
+ */
+function propsEditor(props: () => Record<string, PropValue>, keys: () => string[], what: string, suggestions: readonly string[], rerender: () => void): HTMLElement {
+  const box = h('div', { class: 'props' });
+  for (const key of keys()) {
+    const value = props()[key]!;
+    const type = looseTypeOf(value);
+    const set = (v: PropValue): void => editMeta(`change ${what} "${key}"`, () => (props()[key] = v));
+    const control =
+      type === 'yesno'
+        ? checkbox(value === true, set)
+        : type === 'number'
+          ? numberInput(value as number, set, { integer: false })
+          : textInput(String(value), set);
+    const typeEl = selectInput(LOOSE_TYPES, type, (t) => {
+      set(coerceLoose(t as LooseType, props()[key]));
+      rerender();
+    });
+    typeEl.title = 'What kind of value this is';
+    const del = button('\u2715', `Remove the property "${key}"`, () => {
+      editMeta(`remove ${what} "${key}"`, () => delete props()[key]);
+      rerender();
+    }, 'small danger');
+    box.append(h('div', { class: 'prop-row' }, h('span', { class: 'prop-key', title: key }, key), typeEl, control, del));
+  }
+  const nameEl = textInput('', () => undefined, 'new property name');
+  const typeEl = selectInput(LOOSE_TYPES, 'text', () => undefined);
+  const error = errorLine();
+  const add = button('Add', 'Add a new property with this name', () => {
+    const key = nameEl.value.trim();
+    const problem = propKeyProblem(Object.keys(props()), key);
+    if (problem) return showError(error, problem);
+    editMeta(`add ${what} "${key}"`, () => (props()[key] = coerceLoose(typeEl.value as LooseType, '')));
+    rerender();
+  }, 'small');
+  box.append(h('div', { class: 'prop-row add' }, withSuggestions(nameEl, suggestions), typeEl, add), error);
+  return box;
 }
 
 function refreshMapProps(): void {
   const m = map();
   const box = $('map-props');
   box.replaceChildren();
-  const idEl = document.createElement('input');
+  const idEl = h('input', { readonly: true, title: 'The id is also the file name and cannot be changed here.' });
   idEl.value = m.id;
-  idEl.readOnly = true;
-  box.append(row('Id', idEl));
   box.append(
-    row(
-      'Name',
-      textInput(m.name, (v) => {
-        editMeta('rename map', () => (m.name = v));
-        refreshMapSelect();
-      }),
-    ),
+    row('Id', idEl),
+    row('Name', textInput(m.name, (v) => {
+      editMeta('rename map', () => (m.name = v));
+      refreshMapList();
+    })),
+    row('Kind', selectInput(MAP_KINDS.map((k) => [k, k] as const), m.kind, (v) => {
+      editMeta('change map kind', () => (m.kind = v as MapKind));
+      refreshMapList();
+    })),
+    hint(`${m.width} x ${m.height} tiles (${(m.width / 10).toFixed(1)} x ${(m.height / 9).toFixed(1)} screens). The game starts on map "${startMap}" at spawn "${startSpawn}".`),
+    h('h3', {}, 'Map properties'),
+    hint('Optional settings the game reads, for example: dungeon = d01 (which dungeon this map belongs to), music = the music to play, minimap = yes / no.'),
+    propsEditor(() => m.properties, () => Object.keys(m.properties).sort(), 'map property', ['dungeon', 'music', 'minimap', 'noDog', 'dark'], refreshMapProps),
   );
-  box.append(row('Kind', selectInput(MAP_KINDS.map((k) => [k, k]), m.kind, (v) => editMeta('change map kind', () => (m.kind = v as MapKind)))));
-  const size = document.createElement('p');
-  size.className = 'hint';
-  size.textContent = `${m.width} x ${m.height} tiles (${(m.width / 10).toFixed(1)} x ${(m.height / 9).toFixed(1)} screens). Game start: ${startMap} / ${startSpawn}.`;
-  box.append(size);
+}
+
+/** Suggestions for plain-text fields whose valid values the editor knows. */
+function suggestionsFor(e: MapEntity, f: PropField): string[] {
+  if (f.key === 'kind' && e.type === 'enemy') return Object.keys(ENEMIES).sort();
+  if (f.key === 'look') return Object.keys(LOOKS).sort();
+  if (f.key === 'script') return Object.keys(SCRIPTS).sort();
+  if (f.key === 'dungeon' || f.key === 'dimensional') return DUNGEONS.map((d) => d.id);
+  if (f.key === 'tile' || f.key === 'offTile') return TILES.map((t) => t.id);
+  return [];
+}
+
+function cheatSheet(title: string, lines: readonly string[]): HTMLElement {
+  return h('details', { class: 'cheat' }, h('summary', {}, title), h('pre', {}, lines.join('\n')));
 }
 
 function fieldControl(e: MapEntity, f: PropField): HTMLElement {
-  const value = String(e.props[f.key] ?? '');
-  const commit = (v: string): void => {
-    editMeta(`edit ${f.label.toLowerCase()}`, () => (e.props[f.key] = v));
+  const value = fieldValue(e, f);
+  const commit = (raw: unknown): void => {
+    editMeta(`change ${f.label.toLowerCase()}`, () => (e.props[f.key] = coerceProp(f.kind, raw, f.default)));
+    // The list of spawns depends on the chosen target map.
     if (f.kind === 'mapRef') refreshEntityProps();
   };
   switch (f.kind) {
     case 'facing':
-      return selectInput([['down', 'down'], ['up', 'up'], ['left', 'left'], ['right', 'right']], value || 'down', commit);
+      return selectInput([['down', 'down'], ['up', 'up'], ['left', 'left'], ['right', 'right']], String(value) || 'down', commit);
+    case 'enum':
+      return selectInput((f.options ?? []).map((o) => [o, o === '' ? '(none)' : o] as const), String(value), commit);
     case 'mapRef':
-      return selectInput([...docs.keys()].sort().map((id) => [id, id]), value, commit);
+      return comboInput([...docs.values()].map((d) => [d.map.id, `${d.map.name} (${d.map.id})`] as const).sort((a, b) => a[0].localeCompare(b[0])), String(value), commit, 'Type the id of the map (for a map that does not exist yet):');
     case 'spawnRef': {
-      const target = docs.get(String(e.props.targetMap ?? ''))?.map;
-      const spawns = target ? target.entities.filter((s) => s.type === 'spawn').map((s): [string, string] => [s.id, s.id]) : [];
-      return selectInput(spawns, value, commit);
+      const targetId = String(e.props.targetMap ?? '');
+      const target = docs.get(targetId)?.map;
+      const spawns = target ? target.entities.filter((s) => s.type === 'spawn').map((s) => [s.id, s.id] as const) : [];
+      return comboInput(spawns, String(value), commit, 'Type the id of the spawn on the target map:');
     }
-    case 'text': {
-      const el = document.createElement('textarea');
-      el.value = value;
-      el.onchange = () => commit(el.value);
-      return el;
-    }
+    case 'number':
+      return numberInput(value as number, commit, { integer: false });
+    case 'bool':
+      return checkbox(value === true, commit);
+    case 'text':
+      return textArea(String(value), commit);
+    case 'cond':
+      return textInput(String(value), commit, 'empty = always');
+    case 'item':
+      return textInput(String(value), commit, 'e.g. crowns:10');
     default:
-      return textInput(value, commit);
+      return withSuggestions(textInput(String(value), commit), suggestionsFor(e, f));
   }
 }
 
@@ -465,129 +1046,292 @@ function refreshEntityProps(): void {
   box.replaceChildren();
   const e = selected();
   if (!e) {
-    const p = document.createElement('p');
-    p.className = 'hint';
-    p.textContent = 'Nothing selected. Use the Select tool and click an entity.';
-    box.append(p);
+    box.append(hint('Nothing selected. Choose the Select tool and click a thing on the map, or pick one in the Things tab to place a new one.'));
     return;
   }
   const m = map();
   const def: EntityTypeDef | undefined = ENTITY_TYPE_BY_ID.get(e.type);
-  const typeEl = document.createElement('input');
+  const typeEl = h('input', { readonly: true });
   typeEl.value = def?.label ?? `${e.type} (unknown type)`;
-  typeEl.readOnly = true;
-  box.append(row('Type', typeEl));
-  box.append(
-    row(
-      'Id',
-      textInput(e.id, (v) => {
-        if (!isValidId(v) || m.entities.some((o) => o !== e && o.id === v)) {
-          alert(isValidId(v) ? `Id "${v}" is already used on this map.` : 'Ids use lowercase letters, digits, "_" or "-".');
-        } else {
-          editMeta('rename entity', () => (e.id = v));
-          selectedId = v;
-        }
-        refreshEntityProps();
-      }),
-    ),
-  );
-  box.append(row('X (tile)', numberInput(e.x, 0, (v) => editMeta('move entity', () => (e.x = v)))));
-  box.append(row('Y (tile)', numberInput(e.y, 0, (v) => editMeta('move entity', () => (e.y = v)))));
-  if (def?.sized) {
-    box.append(row('Width', numberInput(e.w, 1, (v) => editMeta('resize entity', () => (e.w = v)))));
-    box.append(row('Height', numberInput(e.h, 1, (v) => editMeta('resize entity', () => (e.h = v)))));
-  }
-  for (const f of def?.fields ?? []) box.append(row(f.label, fieldControl(e, f)));
-  if (e.type === 'spawn') {
-    const b = document.createElement('button');
-    b.textContent = 'Make this the game start';
-    b.onclick = () => {
-      startMap = currentId;
-      startSpawn = e.id;
+  const idError = errorLine();
+  const idEl = textInput(e.id, (v) => {
+    const id = v.trim();
+    const problem = id === e.id ? null : entityIdProblem(m, e, id);
+    if (problem) {
+      showError(idError, problem);
+      idEl.value = e.id;
+      return;
+    }
+    showError(idError, '');
+    if (id === e.id) return;
+    const old = e.id;
+    const refs = e.type === 'spawn' ? [...docs.values()].flatMap((d) => d.map.entities.filter((t) => t.type === 'transition' && t.props.targetMap === m.id && t.props.targetSpawn === old)).length : 0;
+    editMeta('rename thing', () => (e.id = id));
+    selectedId = id;
+    if (startMap === m.id && startSpawn === old && e.type === 'spawn') {
+      startSpawn = id;
       refreshMapProps();
-      persist();
-      setStatus(`Game start set to ${startMap} / ${startSpawn}. Use "Export all" to get the updated index.json.`);
-    };
-    box.append(b);
+    }
+    if (refs > 0) setStatus(`Renamed to "${id}". ${refs} map transition(s) still point to the old id "${old}" - see Problems > Other maps.`);
+  });
+  box.append(row('Type', typeEl), row('Id', idEl, 'A short name for this thing. Must be different from every other id on this map.'), idError);
+
+  const xEl = numberInput(e.x, (v) => {
+    editMeta('move thing', () => moveEntity(m, e, v, e.y));
+    xEl.value = String(e.x);
+  }, { min: 0, max: m.width - 1 });
+  const yEl = numberInput(e.y, (v) => {
+    editMeta('move thing', () => moveEntity(m, e, e.x, v));
+    yEl.value = String(e.y);
+  }, { min: 0, max: m.height - 1 });
+  box.append(h('div', { class: 'pair' }, row('X', xEl, 'Tile column, counted from 0 at the left'), row('Y', yEl, 'Tile row, counted from 0 at the top')));
+  if (def?.sized || e.w > 1 || e.h > 1) {
+    const wEl = numberInput(e.w, (v) => {
+      editMeta('resize thing', () => resizeEntity(m, e, v, e.h));
+      wEl.value = String(e.w);
+    }, { min: 1, max: m.width });
+    const hEl = numberInput(e.h, (v) => {
+      editMeta('resize thing', () => resizeEntity(m, e, e.w, v));
+      hEl.value = String(e.h);
+    }, { min: 1, max: m.height });
+    box.append(h('div', { class: 'pair' }, row('Width', wEl, 'In tiles'), row('Height', hEl, 'In tiles')), hint('You can also drag the white corner square on the map to resize.'));
   }
-  const del = document.createElement('button');
-  del.textContent = 'Delete entity';
-  del.className = 'danger';
-  del.onclick = deleteSelected;
-  box.append(del);
+
+  for (const f of def?.fields ?? []) {
+    box.append(row(f.label + (f.required ? ' *' : ''), fieldControl(e, f), f.help ?? ''));
+    if (f.help) box.append(hint(f.help));
+    if (f.kind === 'cond') box.append(cheatSheet('How to write a condition', COND_CHEATSHEET));
+    if (f.kind === 'item') box.append(cheatSheet('How to write an item', ITEM_CHEATSHEET));
+  }
+  if (def?.fields.some((f) => f.required)) box.append(hint('* must be filled in.'));
+
+  box.append(
+    h('h3', {}, 'Extra properties'),
+    hint('Other settings stored on this thing that the list above does not cover.'),
+    propsEditor(() => e.props, () => extraPropKeys(e, def), 'property', [], refreshEntityProps),
+  );
+
+  const actions = h('div', { class: 'actions' });
+  if (e.type === 'transition') {
+    actions.append(button('Go to target', 'Open the map this transition leads to, centred on the target spawn', () => goToTarget(e)));
+  }
+  if (e.type === 'spawn') {
+    actions.append(
+      button('Make this the game start', 'A new game will begin here', () => {
+        startMap = currentId;
+        startSpawn = e.id;
+        refreshMapProps();
+        persist();
+        setStatus(`A new game now starts on "${startMap}" at "${startSpawn}". "Export changed maps" will include the updated index.json.`);
+      }),
+    );
+  }
+  actions.append(
+    button('Playtest from here', 'Start a playtest with the hero standing on this spot', () => (e.type === 'spawn' ? startPlaytest() : startPlaytest({ x: e.x, y: e.y }))),
+    button('Duplicate', 'Make a copy next to this one (Ctrl+D)', duplicateSelected),
+    button('Copy', 'Copy, then paste with Ctrl+V - also onto another map (Ctrl+C)', copySelected),
+    button('Delete', 'Remove this thing from the map (Delete key)', deleteSelected, 'danger'),
+  );
+  box.append(actions);
+}
+
+function goToTarget(e: MapEntity): void {
+  const targetId = String(e.props.targetMap ?? '');
+  const target = docs.get(targetId)?.map;
+  if (!target) return setStatus(targetId === '' ? 'Choose a target map for this transition first.' : `The target map "${targetId}" does not exist in the editor.`);
+  const spawnId = String(e.props.targetSpawn ?? '');
+  const spawn = target.entities.find((s) => s.type === 'spawn' && s.id === spawnId);
+  if (targetId === currentId) {
+    if (spawn) selectEntity(spawn.id, true);
+  } else {
+    switchMap(targetId, spawn ? { x: spawn.x, y: spawn.y } : undefined);
+    if (spawn) selectEntity(spawn.id);
+  }
+  setStatus(spawn ? `Showing spawn "${spawnId}" on map "${targetId}".` : `Opened map "${targetId}", but it has no spawn called "${spawnId}".`);
 }
 
 function deleteSelected(): void {
   const e = selected();
   if (!e) return;
-  editMeta('delete entity', () => (map().entities = map().entities.filter((o) => o !== e)));
+  editMeta('delete thing', () => (map().entities = map().entities.filter((o) => o !== e)));
   selectedId = null;
   refreshEntityProps();
 }
 
-function refreshIssues(): void {
-  const list = $('issues');
-  list.replaceChildren();
-  const issues: MapIssue[] = validateMap(map(), { world: allMaps() });
-  if (issues.length === 0) {
-    const li = document.createElement('li');
-    li.className = 'ok';
-    li.textContent = 'No problems found.';
-    list.append(li);
-    return;
-  }
-  for (const issue of issues) {
-    const li = document.createElement('li');
-    li.className = issue.severity;
-    li.textContent = `${issue.severity === 'error' ? 'Error' : 'Warning'}: ${issue.message}`;
-    if (issue.entityId) {
-      li.dataset.entity = issue.entityId;
-      li.title = 'Click to select';
-      li.onclick = () => selectEntity(issue.entityId!, true);
-    }
-    list.append(li);
-  }
+function addEntity(e: MapEntity, label: string): void {
+  editMeta(label, () => map().entities.push(e));
+  mode = 'select';
+  selectEntity(e.id);
+  refreshButtons();
+}
+
+function duplicateSelected(): void {
+  const e = selected();
+  if (!e) return setStatus('Select a thing first, then duplicate it.');
+  addEntity(duplicateEntity(map(), e), 'duplicate thing');
+  setStatus('Duplicated. Drag the copy to where you want it.');
+}
+
+function copySelected(): void {
+  const e = selected();
+  if (!e) return setStatus('Select a thing first, then copy it.');
+  clipboard = cloneEntity(e);
+  setStatus(`Copied "${e.id}". Press Ctrl+V to paste it under the mouse pointer (you can switch maps first).`);
+}
+
+function pasteClipboard(): void {
+  if (!clipboard) return setStatus('Nothing to paste yet. Select a thing and press Ctrl+C first.');
+  const m = map();
+  const at = hover && inBounds(m, hover.x, hover.y) ? hover : { x: clipboard.x + 1, y: clipboard.y + 1 };
+  const copy = duplicateEntity(m, clipboard, at.x, at.y);
+  addEntity(copy, 'paste thing');
+  setStatus(`Pasted as "${copy.id}".`);
+}
+
+function placeEntity(x: number, y: number): void {
+  const m = map();
+  if (!inBounds(m, x, y)) return;
+  const def = ENTITY_TYPE_BY_ID.get(placeType);
+  if (!def) return;
+  const id = uniqueEntityId(m, def.type);
+  editMeta(`place ${def.label.toLowerCase()}`, () => m.entities.push({ id, type: def.type, x, y, w: 1, h: 1, props: defaultProps(def) }));
+  selectEntity(id);
+  setStatus(`Placed ${def.label} "${id}". Change its settings in the panel on the right${def.sized ? ', and drag its corner with the Select tool to make it bigger' : ''}.`);
 }
 
 function selectEntity(id: string | null, center = false): void {
   selectedId = id;
   const e = selected();
-  if (e && center) {
-    view.originX = (e.x + e.w / 2) * TILE - canvas.width / view.zoom / 2;
-    view.originY = (e.y + e.h / 2) * TILE - canvas.height / view.zoom / 2;
-  }
+  if (e && center) centerOn(e.x + e.w / 2, e.y + e.h / 2, Math.max(view.zoom, 2));
   refreshEntityProps();
   dirty = true;
 }
 
+// ------------------------------------------------------------ validation
+let issueTimer = 0;
+let worldTimer = 0;
+function scheduleIssues(): void {
+  window.clearTimeout(issueTimer);
+  issueTimer = window.setTimeout(refreshIssues, 150);
+  window.clearTimeout(worldTimer);
+  worldTimer = window.setTimeout(refreshWorldIssues, 1200);
+}
+
+function jumpToIssue(issue: EditorIssue): void {
+  if (issue.mapId && issue.mapId !== currentId && docs.has(issue.mapId)) switchMap(issue.mapId);
+  if (issue.entityId && map().entities.some((e) => e.id === issue.entityId)) {
+    mode = 'select';
+    refreshButtons();
+    selectEntity(issue.entityId, true);
+  } else if (issue.x !== undefined && issue.y !== undefined) centerOn(issue.x + 0.5, issue.y + 0.5, Math.max(view.zoom, 2));
+}
+
+function renderIssues(list: HTMLElement, issues: EditorIssue[], showMap: boolean, emptyText: string): void {
+  list.replaceChildren();
+  if (issues.length === 0) {
+    list.append(h('li', { class: 'ok' }, emptyText));
+    return;
+  }
+  const LIMIT = 150;
+  for (const issue of sortIssues(issues).slice(0, LIMIT)) {
+    const where = showMap && issue.mapId ? `[${issue.mapId}] ` : '';
+    const li = h('li', { class: issue.severity }, `${issue.severity === 'error' ? 'Must fix' : 'Check'}: ${where}${issue.message}`);
+    if (issue.entityId !== undefined || issue.x !== undefined || (issue.mapId && issue.mapId !== currentId)) {
+      li.dataset.jump = '1';
+      li.title = 'Click to go there';
+      li.onclick = () => jumpToIssue(issue);
+    }
+    list.append(li);
+  }
+  if (issues.length > LIMIT) list.append(h('li', { class: 'warning' }, `...and ${issues.length - LIMIT} more. Fix some of the problems above to see the rest.`));
+}
+
+function countText(issues: EditorIssue[]): string {
+  const errors = issues.filter((i) => i.severity === 'error').length;
+  const warnings = issues.length - errors;
+  return issues.length === 0 ? '(none)' : `(${errors} to fix, ${warnings} to check)`;
+}
+
+function refreshIssues(): void {
+  if (!docs.has(currentId)) return;
+  const issues = checkMap(map(), allMaps(), tables());
+  $('issue-count').textContent = countText(issues);
+  renderIssues($('issues'), issues, false, 'No problems found on this map.');
+}
+
+/** Problems on all the other maps, and with the game start. */
+function refreshWorldIssues(): void {
+  if (!docs.has(currentId)) return;
+  const issues = checkWorld(manifest(), allMaps(), tables()).filter((i) => i.mapId !== currentId);
+  $('world-issue-count').textContent = countText(issues);
+  if ($<HTMLDetailsElement>('world-issues-box').open) renderIssues($('world-issues'), issues, true, 'No problems found on the other maps.');
+}
+
 // ------------------------------------------------------------------- view
+function clampView(): void {
+  const m = map();
+  const vw = canvas.width / view.zoom;
+  const vh = canvas.height / view.zoom;
+  // Never lose the map completely: keep at least a few tiles on screen.
+  const margin = 3 * TILE;
+  view.originX = Math.max(margin - vw, Math.min(m.width * TILE - margin, view.originX));
+  view.originY = Math.max(margin - vh, Math.min(m.height * TILE - margin, view.originY));
+  dirty = true;
+}
+
+/** Centre the view on a point given in tiles. */
+function centerOn(tx: number, ty: number, zoom = view.zoom): void {
+  view.zoom = zoom;
+  view.originX = tx * TILE - canvas.width / zoom / 2;
+  view.originY = ty * TILE - canvas.height / zoom / 2;
+  clampView();
+  refreshButtons();
+}
+
 function fitView(): void {
   const m = map();
-  const fit = ZOOMS.filter((z) => m.width * TILE * z <= canvas.width - 40 && m.height * TILE * z <= canvas.height - 40).pop() ?? ZOOMS[0]!;
-  view.zoom = Math.min(fit, 4);
-  view.originX = (m.width * TILE) / 2 - canvas.width / view.zoom / 2;
-  view.originY = (m.height * TILE) / 2 - canvas.height / view.zoom / 2;
-  dirty = true;
+  const fit = ZOOMS.filter((z) => m.width * TILE * z <= canvas.width - 24 && m.height * TILE * z <= canvas.height - 24).pop() ?? ZOOMS[0]!;
+  centerOn(m.width / 2, m.height / 2, Math.min(fit, 4));
+}
+
+/** Zoom keeping the map point under a canvas pixel fixed. */
+function zoomAt(px: number, py: number, next: number): void {
+  if (next === view.zoom) return;
+  const mx = px / view.zoom + view.originX;
+  const my = py / view.zoom + view.originY;
+  view.zoom = next;
+  view.originX = mx - px / next;
+  view.originY = my - py / next;
+  clampView();
+  refreshButtons();
+}
+function zoomStep(dir: number, px = canvas.width / 2, py = canvas.height / 2): void {
+  const i = ZOOMS.indexOf(view.zoom);
+  zoomAt(px, py, ZOOMS[Math.max(0, Math.min(ZOOMS.length - 1, (i < 0 ? 3 : i) + dir))]!);
+}
+function nearestZoom(z: number): number {
+  return ZOOMS.reduce((best, c) => (Math.abs(Math.log(c / z)) < Math.abs(Math.log(best / z)) ? c : best));
 }
 
 function resizeCanvas(): void {
   const wrap = $('canvas-wrap');
   const w = Math.max(100, wrap.clientWidth);
-  const h = Math.max(100, wrap.clientHeight);
-  if (canvas.width !== w || canvas.height !== h) {
+  const ht = Math.max(100, wrap.clientHeight);
+  if (canvas.width !== w || canvas.height !== ht) {
     canvas.width = w;
-    canvas.height = h;
+    canvas.height = ht;
     dirty = true;
   }
 }
 
-function cellFromEvent(e: MouseEvent): { x: number; y: number } {
+function canvasPoint(clientX: number, clientY: number): { px: number; py: number } {
   const r = canvas.getBoundingClientRect();
-  const px = ((e.clientX - r.left) / r.width) * canvas.width;
-  const py = ((e.clientY - r.top) / r.height) * canvas.height;
+  return { px: ((clientX - r.left) / r.width) * canvas.width, py: ((clientY - r.top) / r.height) * canvas.height };
+}
+function cellAt(clientX: number, clientY: number): Cell {
+  const { px, py } = canvasPoint(clientX, clientY);
   return { x: Math.floor((px / view.zoom + view.originX) / TILE), y: Math.floor((py / view.zoom + view.originY) / TILE) };
 }
-
 function sx(mapPx: number): number {
   return Math.round((mapPx - view.originX) * view.zoom);
 }
@@ -595,8 +1339,78 @@ function sy(mapPx: number): number {
   return Math.round((mapPx - view.originY) * view.zoom);
 }
 
+// ---------------------------------------------------------------- drawing
+/** Draw the game's sprite for an entity. False when there is none. */
+function drawEntitySprite(e: MapEntity, x: number, y: number): boolean {
+  const id = entitySpriteId(e);
+  if (!art || id === null || badSprites.has(id) || view.zoom < 1) return false;
+  let ok = false;
+  ctx.save();
+  try {
+    const size = art.spriteSize(id);
+    if (size.w > 0 && size.h > 0) {
+      ctx.translate(x, y);
+      ctx.scale(view.zoom, view.zoom);
+      // Sprites stand with their feet at the bottom-centre of the tile.
+      art.drawSprite(ctx, id, 0, Math.round((TILE - size.w) / 2), TILE - size.h);
+      ok = true;
+    }
+  } catch {
+    ok = false;
+  }
+  ctx.restore();
+  if (!ok) badSprites.add(id);
+  return ok;
+}
+
+// Zoomed out, a big map shows tens of thousands of tiles at once. Drawing
+// them one by one for every repaint is slow, so the picture is kept in
+// square chunks of CHUNK x CHUNK tiles that are only redrawn after an edit.
+const CHUNK = 32;
+const lowCache = new Map<number, HTMLCanvasElement>();
+let lowKey = '';
+
+/** Report edited cells so only their chunks are redrawn. */
+function touchCells(x0: number, y0: number, x1: number, y1: number): void {
+  if (lowCache.size === 0) return;
+  for (let cy = Math.floor(Math.max(0, y0) / CHUNK); cy <= Math.floor(Math.max(0, y1) / CHUNK); cy++) {
+    for (let cx = Math.floor(Math.max(0, x0) / CHUNK); cx <= Math.floor(Math.max(0, x1) / CHUNK); cx++) lowCache.delete(cy * 4096 + cx);
+  }
+}
+
+function drawTilesZoomedOut(m: GameMap): void {
+  const overlay = $<HTMLInputElement>('chk-collision').checked;
+  const key = `${currentId}|${view.zoom}|${m.width}x${m.height}|${LAYER_NAMES.map((n) => visible[n]).join()}|${overlay}`;
+  if (key !== lowKey) {
+    lowKey = key;
+    lowCache.clear();
+  }
+  const px = CHUNK * TILE * view.zoom;
+  const cx0 = Math.max(0, Math.floor(view.originX / TILE / CHUNK));
+  const cy0 = Math.max(0, Math.floor(view.originY / TILE / CHUNK));
+  const cx1 = Math.min(Math.ceil(m.width / CHUNK) - 1, Math.floor((view.originX + canvas.width / view.zoom) / TILE / CHUNK));
+  const cy1 = Math.min(Math.ceil(m.height / CHUNK) - 1, Math.floor((view.originY + canvas.height / view.zoom) / TILE / CHUNK));
+  for (let cy = cy0; cy <= cy1; cy++) {
+    for (let cx = cx0; cx <= cx1; cx++) {
+      let c = lowCache.get(cy * 4096 + cx);
+      if (!c) {
+        c = h('canvas', { width: px, height: px });
+        const cctx = c.getContext('2d')!;
+        cctx.imageSmoothingEnabled = false;
+        const cv: View = { originX: cx * CHUNK * TILE, originY: cy * CHUNK * TILE, scale: view.zoom, width: px, height: px };
+        for (const name of LAYER_NAMES) if (visible[name]) drawLayer(cctx, m, name, cv, 0);
+        if (overlay) drawCollisionOverlay(cctx, m, cv);
+        lowCache.set(cy * 4096 + cx, c);
+      }
+      ctx.drawImage(c, sx(cx * CHUNK * TILE), sy(cy * CHUNK * TILE));
+    }
+  }
+}
+
 function draw(): void {
   const m = map();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.globalAlpha = 1;
   ctx.imageSmoothingEnabled = false;
   ctx.fillStyle = '#121017';
   ctx.fillRect(0, 0, canvas.width, canvas.height);
@@ -606,61 +1420,222 @@ function draw(): void {
   ctx.fillStyle = '#2c2937';
   ctx.fillRect(sx(0), sy(0), sx(mw) - sx(0), sy(mh) - sy(0));
   const time = performance.now() / 1000;
-  for (const name of LAYER_NAMES) if (visible[name]) drawLayer(ctx, atlas, m, name, v, time);
-  if ($<HTMLInputElement>('chk-collision').checked) drawCollisionOverlay(ctx, m, v);
+  if (view.zoom < 1) drawTilesZoomedOut(m);
+  else {
+    // drawLayer only draws the cells that are on screen, so huge maps stay fast.
+    for (const name of LAYER_NAMES) if (visible[name]) drawLayer(ctx, m, name, v, time);
+    if ($<HTMLInputElement>('chk-collision').checked) drawCollisionOverlay(ctx, m, v);
+  }
 
-  if ($<HTMLInputElement>('chk-grid').checked && view.zoom >= 1) {
-    ctx.fillStyle = 'rgba(255,255,255,0.12)';
-    for (let x = 0; x <= m.width; x++) ctx.fillRect(sx(x * TILE), sy(0), 1, sy(mh) - sy(0));
-    for (let y = 0; y <= m.height; y++) ctx.fillRect(sx(0), sy(y * TILE), sx(mw) - sx(0), 1);
+  // Visible tile range, for the grid and for skipping off-screen things.
+  const x0 = Math.max(0, Math.floor(view.originX / TILE));
+  const y0 = Math.max(0, Math.floor(view.originY / TILE));
+  const x1 = Math.min(m.width, Math.ceil((view.originX + canvas.width / view.zoom) / TILE));
+  const y1 = Math.min(m.height, Math.ceil((view.originY + canvas.height / view.zoom) / TILE));
+
+  if ($<HTMLInputElement>('chk-grid').checked) {
+    const top = sy(y0 * TILE);
+    const left = sx(x0 * TILE);
+    const gh = sy(y1 * TILE) - top;
+    const gw = sx(x1 * TILE) - left;
+    if (view.zoom >= 1) {
+      ctx.fillStyle = 'rgba(255,255,255,0.12)';
+      for (let x = x0; x <= x1; x++) ctx.fillRect(sx(x * TILE), top, 1, gh);
+      for (let y = y0; y <= y1; y++) ctx.fillRect(left, sy(y * TILE), gw, 1);
+    }
     // Heavier lines every screen (10 x 9 tiles) as a layout guide.
     ctx.fillStyle = 'rgba(255,255,255,0.35)';
-    for (let x = 0; x <= m.width; x += 10) ctx.fillRect(sx(x * TILE), sy(0), 1, sy(mh) - sy(0));
-    for (let y = 0; y <= m.height; y += 9) ctx.fillRect(sx(0), sy(y * TILE), sx(mw) - sx(0), 1);
+    for (let x = Math.ceil(x0 / 10) * 10; x <= x1; x += 10) ctx.fillRect(sx(x * TILE), top, 1, gh);
+    for (let y = Math.ceil(y0 / 9) * 9; y <= y1; y += 9) ctx.fillRect(left, sy(y * TILE), gw, 1);
   }
 
   if ($<HTMLInputElement>('chk-entities').checked) {
     ctx.font = 'bold 11px system-ui, sans-serif';
     ctx.textBaseline = 'top';
     for (const e of m.entities) {
-      const color = ENTITY_TYPE_BY_ID.get(e.type)?.color ?? '#ff5cf0';
+      if (e.x >= x1 || e.y >= y1 || e.x + e.w <= x0 || e.y + e.h <= y0) continue;
+      const def = ENTITY_TYPE_BY_ID.get(e.type);
+      const color = def?.color ?? '#ff5cf0';
+      const isSel = e.id === selectedId;
+      // Zoomed far out, keep markers big enough to spot.
+      const w = Math.max(7, sx((e.x + e.w) * TILE) - sx(e.x * TILE));
+      const ht = Math.max(7, sy((e.y + e.h) * TILE) - sy(e.y * TILE));
       const x = sx(e.x * TILE);
       const y = sy(e.y * TILE);
-      const w = sx((e.x + e.w) * TILE) - x;
-      const h = sy((e.y + e.h) * TILE) - y;
-      ctx.globalAlpha = 0.3;
+      const sprite = e.w === 1 && e.h === 1 && drawEntitySprite(e, x, y);
+      ctx.globalAlpha = sprite ? 0.12 : 0.3;
       ctx.fillStyle = color;
-      ctx.fillRect(x, y, w, h);
+      ctx.fillRect(x, y, w, ht);
       ctx.globalAlpha = 1;
-      ctx.strokeStyle = e.id === selectedId ? '#ffffff' : color;
-      ctx.lineWidth = e.id === selectedId ? 3 : 2;
-      ctx.strokeRect(x + 1, y + 1, w - 2, h - 2);
-      if (view.zoom >= 2) {
-        const label = e.id;
-        const tw = ctx.measureText(label).width;
+      ctx.strokeStyle = isSel ? '#ffffff' : color;
+      ctx.lineWidth = isSel ? 3 : sprite ? 1 : 2;
+      ctx.strokeRect(x + 1, y + 1, w - 2, ht - 2);
+      if (view.zoom >= 2 || isSel) {
+        const tw = ctx.measureText(e.id).width;
         ctx.fillStyle = 'rgba(18,16,23,0.85)';
         ctx.fillRect(x, y - 14, tw + 6, 14);
         ctx.fillStyle = color;
-        ctx.fillText(label, x + 3, y - 12);
+        ctx.fillText(e.id, x + 3, y - 12);
+      }
+      if (isSel && mode === 'select' && (def?.sized || e.w > 1 || e.h > 1)) {
+        // Resize handle at the bottom-right corner.
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(x + w - 6, y + ht - 6, 12, 12);
+        ctx.strokeStyle = '#121017';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(x + w - 5.5, y + ht - 5.5, 11, 11);
       }
     }
   }
 
-  if (hover && inBounds(m, hover.x, hover.y)) {
+  // Box being dragged.
+  if (drag?.kind === 'rect') {
+    const r = clipRect(m, drag.start.x, drag.start.y, drag.end.x, drag.end.y);
+    if (r) {
+      const x = sx(r.x0 * TILE);
+      const y = sy(r.y0 * TILE);
+      const w = sx((r.x1 + 1) * TILE) - x;
+      const ht = sy((r.y1 + 1) * TILE) - y;
+      ctx.fillStyle = 'rgba(245,230,99,0.2)';
+      ctx.fillRect(x, y, w, ht);
+      ctx.strokeStyle = '#f5e663';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(x + 1, y + 1, w - 2, ht - 2);
+      const label = `${r.x1 - r.x0 + 1} x ${r.y1 - r.y0 + 1}`;
+      ctx.font = 'bold 12px system-ui, sans-serif';
+      ctx.textBaseline = 'top';
+      ctx.fillStyle = 'rgba(18,16,23,0.85)';
+      ctx.fillRect(x, y - 16, ctx.measureText(label).width + 8, 16);
+      ctx.fillStyle = '#f5e663';
+      ctx.fillText(label, x + 4, y - 14);
+    }
+  } else if (hover && inBounds(m, hover.x, hover.y)) {
+    // Outline of the cell (or brush) under the pointer.
+    const size = mode === 'brush' ? brushSize : 1;
+    const o = Math.floor((size - 1) / 2);
     ctx.strokeStyle = '#f5e663';
     ctx.lineWidth = 1;
-    ctx.strokeRect(sx(hover.x * TILE) + 0.5, sy(hover.y * TILE) + 0.5, TILE * view.zoom - 1, TILE * view.zoom - 1);
+    ctx.strokeRect(sx((hover.x - o) * TILE) + 0.5, sy((hover.y - o) * TILE) + 0.5, TILE * view.zoom * size - 1, TILE * view.zoom * size - 1);
   }
 }
+
+// ---------------------------------------------------------------- minimap
+// One pixel per tile, rebuilt a moment after edits. Colours come from the
+// average colour of each tile's picture.
+const tileColors = new Map<string, [number, number, number]>();
+let probe: CanvasRenderingContext2D | null = null;
+let miniImage: HTMLCanvasElement | null = null;
+let miniTimer = 0;
+
+function tileColor(id: string): [number, number, number] {
+  let c = tileColors.get(id);
+  if (c) return c;
+  c = [90, 90, 100];
+  try {
+    probe ??= h('canvas', { width: 1, height: 1 }).getContext('2d', { willReadFrequently: true });
+    if (probe) {
+      probe.imageSmoothingEnabled = true;
+      probe.clearRect(0, 0, 1, 1);
+      drawTile(probe, id, 0, 0, 0, 1);
+      const d = probe.getImageData(0, 0, 1, 1).data;
+      if (d[3]! > 0) c = [d[0]!, d[1]!, d[2]!];
+    }
+  } catch {
+    // keep the neutral colour
+  }
+  tileColors.set(id, c);
+  return c;
+}
+
+function rebuildMinimap(): void {
+  window.clearTimeout(miniTimer);
+  if (!docs.has(currentId)) return;
+  const m = map();
+  const img = new ImageData(m.width, m.height);
+  const colors = m.palette.map(tileColor);
+  const order: LayerName[] = ['objects', 'ground'];
+  const size = m.width * m.height;
+  for (let i = 0; i < size; i++) {
+    let c: [number, number, number] = [44, 41, 55];
+    for (const name of order) {
+      const ref = visible[name] ? m.layers[name][i]! : 0;
+      if (ref) {
+        c = colors[ref - 1] ?? c;
+        break;
+      }
+    }
+    img.data[i * 4] = c[0];
+    img.data[i * 4 + 1] = c[1];
+    img.data[i * 4 + 2] = c[2];
+    img.data[i * 4 + 3] = 255;
+  }
+  miniImage = h('canvas', { width: m.width, height: m.height });
+  miniImage.getContext('2d')!.putImageData(img, 0, 0);
+  dirty = true;
+}
+function scheduleMinimap(): void {
+  window.clearTimeout(miniTimer);
+  miniTimer = window.setTimeout(rebuildMinimap, 400);
+}
+
+/** Where the map sits inside the minimap canvas. */
+function miniLayout(): { s: number; ox: number; oy: number } {
+  const m = map();
+  const s = Math.min(mini.width / m.width, mini.height / m.height);
+  return { s, ox: (mini.width - m.width * s) / 2, oy: (mini.height - m.height * s) / 2 };
+}
+
+function drawMinimap(): void {
+  const m = map();
+  const w = Math.max(120, mini.clientWidth || 240);
+  const ht = Math.round(Math.max(60, Math.min(w, (w * m.height) / m.width)));
+  if (mini.width !== w || mini.height !== ht) {
+    mini.width = w;
+    mini.height = ht;
+  }
+  const { s, ox, oy } = miniLayout();
+  miniCtx.imageSmoothingEnabled = s < 1;
+  miniCtx.fillStyle = '#121017';
+  miniCtx.fillRect(0, 0, mini.width, mini.height);
+  if (miniImage) miniCtx.drawImage(miniImage, ox, oy, m.width * s, m.height * s);
+  // The part of the map currently on screen.
+  miniCtx.strokeStyle = '#f5e663';
+  miniCtx.lineWidth = 1.5;
+  miniCtx.strokeRect(ox + (view.originX / TILE) * s, oy + (view.originY / TILE) * s, (canvas.width / view.zoom / TILE) * s, (canvas.height / view.zoom / TILE) * s);
+}
+
+function miniJump(e: PointerEvent): void {
+  const r = mini.getBoundingClientRect();
+  const { s, ox, oy } = miniLayout();
+  const px = ((e.clientX - r.left) / r.width) * mini.width;
+  const py = ((e.clientY - r.top) / r.height) * mini.height;
+  centerOn((px - ox) / s, (py - oy) / s);
+}
+mini.addEventListener('pointerdown', (e) => {
+  try {
+    mini.setPointerCapture(e.pointerId);
+  } catch {
+    // not critical
+  }
+  miniJump(e);
+});
+mini.addEventListener('pointermove', (e) => {
+  if (e.buttons !== 0 || e.pointerType === 'touch') miniJump(e);
+});
 
 // ---------------------------------------------------------------- pointer
 type Drag =
   | { kind: 'pan'; lastX: number; lastY: number }
-  | { kind: 'stroke'; rec: StrokeRecorder; last: { x: number; y: number }; label: string; apply: (x: number, y: number) => void }
-  | { kind: 'move'; entity: MapEntity; dx: number; dy: number; before: ReturnType<typeof takeMeta>; moved: boolean };
+  | { kind: 'pinch'; dist: number; zoom: number; midX: number; midY: number }
+  | { kind: 'stroke'; rec: StrokeRecorder; last: Cell; label: string; apply: (x: number, y: number) => void }
+  | { kind: 'rect'; start: Cell; end: Cell }
+  | { kind: 'move'; entity: MapEntity; dx: number; dy: number; before: MetaSnapshot; ox: number; oy: number }
+  | { kind: 'resize'; entity: MapEntity; before: MetaSnapshot; ow: number; oh: number };
 let drag: Drag | null = null;
+const pointers = new Map<number, { x: number; y: number }>();
 
-function line(a: { x: number; y: number }, b: { x: number; y: number }, fn: (x: number, y: number) => void): void {
+/** Walk the cells on a straight line from a to b (so fast strokes have no gaps). */
+function line(a: Cell, b: Cell, fn: (x: number, y: number) => void): void {
   let { x, y } = a;
   const dx = Math.abs(b.x - x);
   const dy = -Math.abs(b.y - y);
@@ -682,79 +1657,154 @@ function line(a: { x: number; y: number }, b: { x: number; y: number }, fn: (x: 
   }
 }
 
-function placeEntity(x: number, y: number): void {
+function inkLabel(): string {
+  return ink === 'terrain' ? `terrain (${TERRAIN_NAMES[terrainKind]})` : ink === 'erase' ? `erase ${layer}` : `paint ${layer}`;
+}
+function autoTerrain(): boolean {
+  return $<HTMLInputElement>('chk-auto').checked;
+}
+
+/** Abandon the current drag and put back whatever it changed so far. */
+function cancelDrag(): void {
+  if (!drag) return;
+  if (drag.kind === 'stroke') {
+    drag.rec.cancel();
+    lowCache.clear();
+  } else if (drag.kind === 'move') {
+    drag.entity.x = drag.ox;
+    drag.entity.y = drag.oy;
+  } else if (drag.kind === 'resize') {
+    drag.entity.w = drag.ow;
+    drag.entity.h = drag.oh;
+  }
+  drag = null;
+  dirty = true;
+}
+
+function pinchState(): { dist: number; midX: number; midY: number } {
+  const [a, b] = [...pointers.values()];
+  return { dist: Math.max(1, Math.hypot(a!.x - b!.x, a!.y - b!.y)), midX: (a!.x + b!.x) / 2, midY: (a!.y + b!.y) / 2 };
+}
+
+/** True when a screen point is on the selected entity's resize handle. */
+function onResizeHandle(e: MapEntity, clientX: number, clientY: number): boolean {
+  if (!(ENTITY_TYPE_BY_ID.get(e.type)?.sized || e.w > 1 || e.h > 1)) return false;
+  const { px, py } = canvasPoint(clientX, clientY);
+  return Math.abs(px - sx((e.x + e.w) * TILE)) <= 12 && Math.abs(py - sy((e.y + e.h) * TILE)) <= 12;
+}
+
+function pickAt(cell: Cell): void {
   const m = map();
-  if (!inBounds(m, x, y)) return;
-  const def = ENTITY_TYPE_BY_ID.get($<HTMLSelectElement>('entity-type').value);
-  if (!def) return;
-  const props: Record<string, string> = {};
-  for (const f of def.fields) props[f.key] = f.default;
-  const id = uniqueEntityId(m, def.type);
-  editMeta(`place ${def.label.toLowerCase()}`, () => m.entities.push({ id, type: def.type, x, y, w: 1, h: 1, props }));
-  selectEntity(id);
-  setStatus(`Placed ${def.label.toLowerCase()} "${id}". Edit it in the panel on the right.`);
+  if (!inBounds(m, cell.x, cell.y)) return;
+  if (ink === 'terrain') {
+    terrainKind = m.collision[cellIndex(m, cell.x, cell.y)]!;
+    setStatus(`Picked terrain: ${TERRAIN_NAMES[terrainKind]}.`);
+  } else {
+    // Take the tile from the active layer, or the topmost layer that has one.
+    const from = [layer, ...[...LAYER_NAMES].reverse()].find((n) => pickTile(m, n, cell.x, cell.y) !== null);
+    if (!from) return setStatus('There is no tile here to pick.');
+    tileId = pickTile(m, from, cell.x, cell.y)!;
+    layer = from;
+    ink = 'tile';
+    setStatus(`Picked tile: ${TILE_BY_ID.get(tileId)?.name ?? tileId} (${from} layer).`);
+  }
+  if (!DRAW_MODES.includes(mode)) mode = 'brush';
+  refreshButtons();
 }
 
 canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 canvas.addEventListener('pointerdown', (e) => {
-  canvas.setPointerCapture(e.pointerId);
+  try {
+    canvas.setPointerCapture(e.pointerId);
+  } catch {
+    // not critical
+  }
+  pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  // Two fingers: pan and pinch-zoom. Whatever one finger started is undone.
+  if (pointers.size === 2) {
+    cancelDrag();
+    drag = { kind: 'pinch', zoom: view.zoom, ...pinchState() };
+    return;
+  }
+  if (pointers.size > 2) return;
   const m = map();
-  const cell = cellFromEvent(e);
-  if (e.button !== 0 || spaceDown) {
+  const cell = cellAt(e.clientX, e.clientY);
+  hover = cell;
+  dirty = true;
+  if (e.button !== 0 || spaceDown || mode === 'pan') {
     drag = { kind: 'pan', lastX: e.clientX, lastY: e.clientY };
     return;
   }
-  if (e.altKey) {
-    const picked = getTileId(m, layer, cell.x, cell.y);
-    if (picked) {
-      tileId = picked;
-      setTool('paint');
-    }
-    return;
-  }
-  const auto = $<HTMLInputElement>('chk-auto').checked;
-  if (tool === 'paint' || tool === 'erase') {
+  if (e.altKey || mode === 'pick') return pickAt(cell);
+
+  if (mode === 'brush') {
     const rec = new StrokeRecorder(m);
-    const tile = tool === 'paint' ? tileId : null;
-    const apply = (x: number, y: number): void => paintCell(m, rec, layer, x, y, tile, auto);
-    apply(cell.x, cell.y);
-    drag = { kind: 'stroke', rec, last: cell, label: `${tool} ${layer}`, apply };
-  } else if (tool === 'collision') {
-    if (!inBounds(m, cell.x, cell.y)) return;
-    const rec = new StrokeRecorder(m);
-    const value = m.collision[cellIndex(m, cell.x, cell.y)] ? 0 : 1;
+    const tile = ink === 'tile' ? tileId : null;
+    const kind = terrainKind;
+    const size = brushSize;
+    const auto = autoTerrain();
+    const paintLayer = layer;
+    const paint = ink === 'terrain' ? (x: number, y: number): void => terrainBrush(m, rec, x, y, size, kind) : (x: number, y: number): void => paintBrush(m, rec, paintLayer, x, y, size, tile, auto);
     const apply = (x: number, y: number): void => {
-      if (inBounds(m, x, y)) rec.set('collision', cellIndex(m, x, y), value);
+      paint(x, y);
+      touchCells(x - size, y - size, x + size, y + size);
     };
     apply(cell.x, cell.y);
-    drag = { kind: 'stroke', rec, last: cell, label: value ? 'add collision' : 'remove collision', apply };
-  } else if (tool === 'fill') {
+    drag = { kind: 'stroke', rec, last: cell, label: inkLabel(), apply };
+  } else if (mode === 'rect') {
+    drag = { kind: 'rect', start: cell, end: cell };
+  } else if (mode === 'fill') {
+    if (!inBounds(m, cell.x, cell.y)) return;
     const rec = new StrokeRecorder(m);
-    floodFill(m, rec, layer, cell.x, cell.y, tileId, auto);
-    doc().history.push(rec.finish(`fill ${layer}`));
+    if (ink === 'terrain') floodTerrain(m, rec, cell.x, cell.y, terrainKind);
+    else floodFill(m, rec, layer, cell.x, cell.y, ink === 'tile' ? tileId : null, autoTerrain());
+    doc().history.push(rec.finish(`fill: ${inkLabel()}`));
     changed();
-  } else if (tool === 'select') {
+  } else if (mode === 'select') {
+    const sel = selected();
+    if (sel && onResizeHandle(sel, e.clientX, e.clientY)) {
+      drag = { kind: 'resize', entity: sel, before: takeMeta(m), ow: sel.w, oh: sel.h };
+      return;
+    }
     const hit = $<HTMLInputElement>('chk-entities').checked ? entityAt(m, cell.x, cell.y) : null;
     selectEntity(hit?.id ?? null);
-    if (hit) drag = { kind: 'move', entity: hit, dx: cell.x - hit.x, dy: cell.y - hit.y, before: takeMeta(m), moved: false };
-  } else if (tool === 'place') {
+    if (hit) drag = { kind: 'move', entity: hit, dx: cell.x - hit.x, dy: cell.y - hit.y, before: takeMeta(m), ox: hit.x, oy: hit.y };
+  } else if (mode === 'place') {
     placeEntity(cell.x, cell.y);
+  } else if (mode === 'playhere') {
+    startPlaytest(cell);
   }
-  dirty = true;
 });
 
 canvas.addEventListener('pointermove', (e) => {
-  const cell = cellFromEvent(e);
+  if (pointers.has(e.pointerId)) pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (drag?.kind === 'pinch') {
+    if (pointers.size < 2) return;
+    const now = pinchState();
+    const r = canvas.getBoundingClientRect();
+    const k = canvas.width / r.width / view.zoom;
+    view.originX -= (now.midX - drag.midX) * k;
+    view.originY -= (now.midY - drag.midY) * k;
+    drag.midX = now.midX;
+    drag.midY = now.midY;
+    const mid = canvasPoint(now.midX, now.midY);
+    zoomAt(mid.px, mid.py, nearestZoom((drag.zoom * now.dist) / drag.dist));
+    clampView();
+    return;
+  }
+  const cell = cellAt(e.clientX, e.clientY);
   if (!hover || hover.x !== cell.x || hover.y !== cell.y) {
     hover = cell;
     dirty = true;
     const m = map();
-    if (inBounds(m, cell.x, cell.y)) {
+    if (inBounds(m, cell.x, cell.y) && (!drag || drag.kind === 'rect')) {
       const tiles = LAYER_NAMES.map((n) => getTileId(m, n, cell.x, cell.y) ?? '-').join(' / ');
-      setStatus(`Tile ${cell.x}, ${cell.y}  |  ${tiles}  |  ${m.collision[cellIndex(m, cell.x, cell.y)] ? 'solid' : 'walkable'}  |  zoom ${view.zoom}x`);
+      const thing = entityAt(m, cell.x, cell.y);
+      setStatus(`Tile ${cell.x}, ${cell.y}  |  ${tiles}  |  terrain: ${TERRAIN_NAMES[m.collision[cellIndex(m, cell.x, cell.y)]!] ?? '?'}${thing ? `  |  ${ENTITY_TYPE_BY_ID.get(thing.type)?.label ?? thing.type} "${thing.id}"` : ''}  |  zoom ${view.zoom}x`);
     }
   }
   if (!drag) return;
+  const m = map();
   if (drag.kind === 'pan') {
     const r = canvas.getBoundingClientRect();
     const k = canvas.width / r.width / view.zoom;
@@ -762,37 +1812,61 @@ canvas.addEventListener('pointermove', (e) => {
     view.originY -= (e.clientY - drag.lastY) * k;
     drag.lastX = e.clientX;
     drag.lastY = e.clientY;
+    clampView();
   } else if (drag.kind === 'stroke') {
     line(drag.last, cell, drag.apply);
     drag.last = cell;
-  } else {
-    const m = map();
-    const nx = Math.max(0, Math.min(m.width - drag.entity.w, cell.x - drag.dx));
-    const ny = Math.max(0, Math.min(m.height - drag.entity.h, cell.y - drag.dy));
-    if (nx !== drag.entity.x || ny !== drag.entity.y) {
-      drag.entity.x = nx;
-      drag.entity.y = ny;
-      drag.moved = true;
-    }
+  } else if (drag.kind === 'rect') {
+    drag.end = cell;
+  } else if (drag.kind === 'move') {
+    moveEntity(m, drag.entity, cell.x - drag.dx, cell.y - drag.dy);
+  } else if (drag.kind === 'resize') {
+    resizeEntity(m, drag.entity, cell.x - drag.entity.x + 1, cell.y - drag.entity.y + 1);
   }
   dirty = true;
 });
 
 function endDrag(): void {
   if (!drag) return;
-  if (drag.kind === 'stroke') {
-    doc().history.push(drag.rec.finish(drag.label));
-    changed();
-  } else if (drag.kind === 'move' && drag.moved) {
-    doc().history.push(metaCommand('move entity', drag.before, takeMeta(map())));
-    refreshEntityProps();
-    changed();
-  }
+  const d = drag;
   drag = null;
+  const m = map();
+  if (d.kind === 'stroke') {
+    doc().history.push(d.rec.finish(d.label));
+    changed(true);
+  } else if (d.kind === 'rect') {
+    const rec = new StrokeRecorder(m);
+    if (ink === 'terrain') terrainRect(m, rec, d.start.x, d.start.y, d.end.x, d.end.y, terrainKind);
+    else fillRect(m, rec, layer, d.start.x, d.start.y, d.end.x, d.end.y, ink === 'tile' ? tileId : null, autoTerrain());
+    doc().history.push(rec.finish(`box: ${inkLabel()}`));
+    touchCells(Math.min(d.start.x, d.end.x), Math.min(d.start.y, d.end.y), Math.max(d.start.x, d.end.x), Math.max(d.start.y, d.end.y));
+    changed(true);
+  } else if (d.kind === 'move' && (d.entity.x !== d.ox || d.entity.y !== d.oy)) {
+    doc().history.push(metaCommand('move thing', d.before, takeMeta(m)));
+    refreshEntityProps();
+    changed(true);
+  } else if (d.kind === 'resize' && (d.entity.w !== d.ow || d.entity.h !== d.oh)) {
+    doc().history.push(metaCommand('resize thing', d.before, takeMeta(m)));
+    refreshEntityProps();
+    changed(true);
+  }
+  dirty = true;
 }
-canvas.addEventListener('pointerup', endDrag);
-canvas.addEventListener('pointercancel', endDrag);
+
+function pointerEnd(e: PointerEvent): void {
+  pointers.delete(e.pointerId);
+  if (drag?.kind === 'pinch') {
+    // Wait until every finger is up before a tool can be used again.
+    if (pointers.size < 2) drag = null;
+    return;
+  }
+  if (e.type === 'pointercancel') cancelDrag();
+  else endDrag();
+}
+canvas.addEventListener('pointerup', pointerEnd);
+canvas.addEventListener('pointercancel', pointerEnd);
 canvas.addEventListener('pointerleave', () => {
+  if (drag) return;
   hover = null;
   dirty = true;
 });
@@ -801,19 +1875,8 @@ canvas.addEventListener(
   'wheel',
   (e) => {
     e.preventDefault();
-    const r = canvas.getBoundingClientRect();
-    const px = ((e.clientX - r.left) / r.width) * canvas.width;
-    const py = ((e.clientY - r.top) / r.height) * canvas.height;
-    const i = ZOOMS.indexOf(view.zoom);
-    const next = ZOOMS[Math.max(0, Math.min(ZOOMS.length - 1, i + (e.deltaY < 0 ? 1 : -1)))]!;
-    if (next === view.zoom) return;
-    // Keep the map point under the cursor fixed while zooming.
-    const mx = px / view.zoom + view.originX;
-    const my = py / view.zoom + view.originY;
-    view.zoom = next;
-    view.originX = mx - px / next;
-    view.originY = my - py / next;
-    dirty = true;
+    const { px, py } = canvasPoint(e.clientX, e.clientY);
+    zoomStep(e.deltaY < 0 ? 1 : -1, px, py);
   },
   { passive: false },
 );
@@ -821,69 +1884,197 @@ canvas.addEventListener(
 // --------------------------------------------------------------- keyboard
 function typing(): boolean {
   const el = document.activeElement;
-  return el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement;
+  return el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement || document.querySelector('dialog[open]') !== null;
 }
+
+const ARROWS: Record<string, [number, number]> = { arrowleft: [-1, 0], arrowright: [1, 0], arrowup: [0, -1], arrowdown: [0, 1] };
 
 window.addEventListener('keydown', (e) => {
   const mod = e.ctrlKey || e.metaKey;
   const key = e.key.toLowerCase();
-  if (mod && key === 'z' && !typing()) {
+  if (key === 'f1') {
     e.preventDefault();
-    if (e.shiftKey) redo();
-    else undo();
+    if (!document.querySelector('dialog[open]')) helpDialog();
     return;
   }
-  if (mod && key === 'y' && !typing()) {
-    e.preventDefault();
-    redo();
+  if (typing()) return;
+  if (mod) {
+    const action: Record<string, () => void> = { z: e.shiftKey ? redo : undo, y: redo, d: duplicateSelected, c: copySelected, v: pasteClipboard, enter: () => startPlaytest() };
+    const fn = action[key];
+    if (fn) {
+      e.preventDefault();
+      fn();
+    }
     return;
   }
-  if (mod || typing()) return;
   if (e.code === 'Space') {
     spaceDown = true;
     e.preventDefault();
+    refreshButtons();
     return;
   }
-  if (key === 'delete' || key === 'backspace') {
-    deleteSelected();
+  const arrow = ARROWS[key];
+  if (arrow) {
+    e.preventDefault();
+    const sel = selected();
+    if (e.shiftKey && sel) {
+      // Shift + arrows nudge the selected thing by one tile.
+      const before = takeMeta(map());
+      if (moveEntity(map(), sel, sel.x + arrow[0], sel.y + arrow[1])) {
+        doc().history.push(metaCommand('move thing', before, takeMeta(map())));
+        refreshEntityProps();
+        changed();
+      }
+    } else {
+      const step = (Math.max(2, Math.round(canvas.width / view.zoom / TILE / 8)) * TILE);
+      view.originX += arrow[0] * step;
+      view.originY += arrow[1] * step;
+      clampView();
+    }
     return;
+  }
+  if (key === 'delete' || key === 'backspace') return deleteSelected();
+  if (key === 'escape') {
+    if (drag) cancelDrag();
+    else selectEntity(null);
+    return;
+  }
+  if (key === '+' || key === '=') return zoomStep(1);
+  if (key === '-' || key === '_') return zoomStep(-1);
+  if (key === '0') return fitView();
+  if (key === '?') return helpDialog();
+  if (key === 'e') return setInk('erase');
+  if (key === 'c') return setInk('terrain');
+  if (key === '1' || key === '2' || key === '3') {
+    layer = LAYER_NAMES[Number(key) - 1]!;
+    return refreshButtons();
   }
   const t = TOOLS.find((x) => x.key === key);
-  if (t) setTool(t.id);
+  if (t) {
+    // B always means "paint tiles with the brush".
+    if (t.id === 'brush' && ink === 'erase') ink = 'tile';
+    setMode(t.id);
+  }
 });
 window.addEventListener('keyup', (e) => {
-  if (e.code === 'Space') spaceDown = false;
+  if (e.code === 'Space') {
+    spaceDown = false;
+    refreshButtons();
+  }
 });
 window.addEventListener('blur', () => {
   spaceDown = false;
-  endDrag();
+  pointers.clear();
+  if (drag?.kind === 'pinch' || drag?.kind === 'pan') drag = null;
+  else endDrag();
 });
 window.addEventListener('resize', resizeCanvas);
+window.addEventListener('beforeunload', () => {
+  if (saveTimer !== 0) persistNow();
+});
+
+// ------------------------------------------------------------------- help
+function helpDialog(): void {
+  const keys: [string, string][] = [
+    ['B', 'Brush: drag to paint'],
+    ['R', 'Box: drag a rectangle to fill it'],
+    ['G', 'Fill: fill a whole connected area'],
+    ['I  or  Alt + click', 'Pick the tile (or terrain) under the pointer'],
+    ['E', 'Eraser (paint with "nothing")'],
+    ['C', 'Terrain: paint walls, water, pits... without changing the picture'],
+    ['1 / 2 / 3', 'Work on the ground / objects / foreground layer'],
+    ['V', 'Select things: click to edit, drag to move, drag the white corner to resize'],
+    ['P', 'Place the thing chosen in the Things tab'],
+    ['T', 'Play here: click a tile to playtest from that spot'],
+    ['H  or  hold Space', 'Drag to move the view (also: middle or right mouse button)'],
+    ['Arrow keys', 'Move the view'],
+    ['Shift + arrow keys', 'Nudge the selected thing by one tile'],
+    ['Mouse wheel,  +  and  -', 'Zoom in and out'],
+    ['0', 'Show the whole map'],
+    ['Ctrl + Z   /   Ctrl + Y', 'Undo / redo'],
+    ['Ctrl + C  /  Ctrl + V', 'Copy the selected thing / paste it under the pointer (works across maps)'],
+    ['Ctrl + D', 'Duplicate the selected thing'],
+    ['Delete', 'Remove the selected thing'],
+    ['Esc', 'Cancel what you are dragging, or deselect'],
+    ['Ctrl + Enter', 'Playtest'],
+    ['F1  or  ?', 'This help'],
+  ];
+  const table = h('table', { class: 'keys' });
+  for (const [k, text] of keys) table.append(h('tr', {}, h('td', {}, h('kbd', {}, k)), h('td', {}, text)));
+  const body = h(
+    'div',
+    { class: 'help' },
+    h('h3', {}, 'The basics'),
+    h(
+      'ul',
+      {},
+      h('li', {}, 'A map has three picture layers: Ground at the bottom, Objects on top of it (trees, walls, furniture) and Foreground, which is drawn over the hero (treetops, arches).'),
+      h('li', {}, 'Terrain is separate from the picture: it says what a tile does (wall, deep water, pit, lava...). It is normally set for you when you paint a tile. Use the Terrain tab to change it by hand.'),
+      h('li', {}, '"Things" are everything that is not a tile: where the hero appears (Player spawn), doors between maps (Map transition), characters, chests, enemies, switches...'),
+      h('li', {}, 'To connect two maps, place a Map transition, then choose its target map and target spawn in the panel on the right. "Go to target" takes you there.'),
+      h('li', {}, 'The Problems list on the right tells you in plain words what still needs fixing. Click a problem to jump to it.'),
+    ),
+    h('h3', {}, 'Saving your work'),
+    h(
+      'ul',
+      {},
+      h('li', {}, 'Your edits are kept automatically in this browser on this computer. Maps you changed are marked with a dot.'),
+      h('li', {}, 'To put maps into the game (or to keep a safe copy), use "Export changed maps". The downloaded files go into the game\'s folder public/maps/, replacing the old ones.'),
+      h('li', {}, '"Revert" throws away your edits to the current map and goes back to the published version.'),
+    ),
+    h('h3', {}, 'Playtesting'),
+    h(
+      'ul',
+      {},
+      h('li', {}, '"Playtest" opens the game in a new tab on the map you are editing, at the selected spawn (or the first one).'),
+      h('li', {}, 'With the "Play here" tool you can click any tile to start right there.'),
+      h('li', {}, '"Test inventory" decides what the hero has in a playtest: spells, hearts, keys, finished dungeons. Playtests never touch a real saved game.'),
+    ),
+    h('h3', {}, 'On a tablet'),
+    h('ul', {}, h('li', {}, 'One finger uses the current tool. Two fingers move the view and pinch to zoom. The "Move view" tool lets one finger pan. The zoom buttons are at the bottom of the map.')),
+    h('h3', {}, 'Keyboard shortcuts'),
+    table,
+  );
+  openDialog('Map editor help', body);
+}
 
 // ------------------------------------------------------------------- boot
+let lastTick = 0;
 function loop(): void {
   resizeCanvas();
-  // Animated tiles need a steady repaint; twice a second is enough.
-  if (dirty || Math.floor(performance.now() / 500) !== lastTick) {
-    lastTick = Math.floor(performance.now() / 500);
+  // Animated tiles need a steady repaint; twice a second is enough (and is
+  // skipped when zoomed far out, where a repaint is expensive).
+  const tick = Math.floor(performance.now() / 500);
+  if (dirty || (view.zoom >= 1 && tick !== lastTick)) {
+    lastTick = tick;
     dirty = false;
     draw();
+    drawMinimap();
   }
   requestAnimationFrame(loop);
 }
-let lastTick = 0;
 
 async function boot(): Promise<void> {
   buildStaticUi();
+  void loadArt();
+  let loadProblem = '';
   try {
     const shipped = await loadShippedWorld();
-    shippedSources = shipped.sources;
+    shippedManifest = shipped.manifest;
     startMap = shipped.manifest.startMap;
     startSpawn = shipped.manifest.startSpawn;
-    for (const [id, m] of shipped.maps) docs.set(id, { map: m, history: new History() });
+    for (const [id, m] of shipped.maps) {
+      const d = newDoc(m);
+      docs.set(id, d);
+      // Compare against the editor's own export text, so that formatting
+      // differences in the published files never count as "changed".
+      baseline.set(id, docText(d));
+    }
     for (const p of shipped.problems) console.warn(p);
+    if (shipped.problems.length > 0) loadProblem = `${shipped.problems.length} published map(s) could not be opened. `;
   } catch (e) {
     console.warn('Published maps could not be loaded:', e);
+    loadProblem = 'The published maps could not be loaded, so you are starting with an empty editor. ';
   }
   // Working copies saved in this browser override the published maps.
   const copy = loadJson<WorkingCopy>(KEY_EDITOR_MAPS);
@@ -892,8 +2083,9 @@ async function boot(): Promise<void> {
     for (const [id, text] of Object.entries(copy.maps)) {
       const parsed = parseMap(text);
       if (parsed.map && parsed.map.id === id) {
-        if (shippedSources.get(id) !== text) restored++;
-        docs.set(id, { map: parsed.map, history: new History() });
+        const d = newDoc(parsed.map);
+        docs.set(id, d);
+        if (baseline.get(id) !== docText(d)) restored++;
       }
     }
     if (isValidId(copy.startMap) && docs.has(copy.startMap) && isValidId(copy.startSpawn)) {
@@ -905,19 +2097,35 @@ async function boot(): Promise<void> {
     const m = createEmptyMap('new_map', 'New map', 20, 18, TILESET_ID);
     m.palette.push('grass');
     m.layers.ground.fill(1);
-    docs.set(m.id, { map: m, history: new History() });
+    docs.set(m.id, newDoc(m));
   }
   resizeCanvas();
-  switchMap(docs.has(startMap) ? startMap : [...docs.keys()][0]!);
+  switchMap(docs.has(startMap) ? startMap : [...docs.keys()].sort()[0]!);
   setStatus(
-    restored > 0
-      ? `Restored ${restored} map(s) with unsaved browser edits. Use Revert to go back to the published version.`
-      : 'Ready. Edits are kept in this browser; use Export to save map files.',
+    loadProblem +
+      (restored > 0
+        ? `Welcome back: ${restored} map(s) have edits kept in this browser (marked with a dot in the Maps tab). Use Revert to go back to the published version.`
+        : 'Ready. Your edits are kept in this browser; use "Export changed maps" to save them as files. Press F1 for help.'),
   );
   requestAnimationFrame(loop);
 }
 
 // Handle for automated smoke tests and console debugging.
-Object.assign(window, { __editor: { docs, map, serializeMap, view, get startMap() { return startMap; } } });
+Object.assign(window, {
+  __editor: {
+    docs,
+    map,
+    serializeMap,
+    view,
+    switchMap,
+    startPlaytest,
+    get startMap() {
+      return startMap;
+    },
+    get inventory() {
+      return inventory;
+    },
+  },
+});
 
 void boot();

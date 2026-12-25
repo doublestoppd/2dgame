@@ -1,0 +1,19 @@
+{
+  "potion": { "name": "Red Tonic", "desc": "Restores three hearts.", "heal": 6, "price": 30 },
+  "bait": { "name": "Fine Bait", "desc": "Fish bite sooner.", "price": 8 },
+  "tonic_gold": { "name": "Golden Tonic", "desc": "Restores six hearts.", "heal": 12, "price": 70 },
+
+  "warm_pie": { "name": "Warm Pie", "desc": "Odette's pie for Elder Maren." },
+  "smoked_fish": { "name": "Smoked Lakefish", "desc": "A dog's favourite, from Stillwater." },
+  "ironwood": { "name": "Ironwood Plank", "desc": "Leafhollow timber for a keel." },
+  "heartseed": { "name": "Heartseed", "desc": "A warm seed from the old grove." },
+  "letter_brakka": { "name": "Innkeeper's Letter", "desc": "For Warden Brakka of Stonehaven." },
+  "invite": { "name": "Festival Invitation", "desc": "For the elders of two villages." },
+  "starmetal": { "name": "Starmetal Ore", "desc": "Heavy ore that fell from the sky." },
+  "stove_plate": { "name": "Stove Plate", "desc": "First iron of the reopened mines." },
+  "oswin_letter": { "name": "Sealed Letter", "desc": "For Sage Halvenne of Sunwell." },
+  "reed_filter": { "name": "Reed Filter", "desc": "Woven reeds that sweeten water." },
+  "frostcap": { "name": "Frostcap", "desc": "A pale mushroom, cold to hold." },
+  "soul_lantern": { "name": "Soul Lantern", "desc": "Its flame casts two shadows." },
+  "glacier_shard": { "name": "Glacier Shard", "desc": "Ice that will not melt." }
+}

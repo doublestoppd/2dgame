@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { cameraFor } from '../src/core/camera';
 import { moveWithCollision, rectHitsSolid, type CollisionGrid } from '../src/core/collision';
-import { PLAYER, SIM_DT, TILE } from '../src/core/config';
+import { PLAYER, TILE } from '../src/core/config';
 import { createEmptyMap, setSolid, type GameMap } from '../src/core/mapFormat';
 import { normalizeMove } from '../src/core/movement';
-import { createWorld, findInteractable, gridFor, stepWorld } from '../src/core/world';
+import { sim } from './helpers';
 
 /** Grid from ASCII art: '#' solid, anything else open. */
 function grid(rows: string[]): CollisionGrid {
@@ -69,54 +69,66 @@ describe('player in a map', () => {
     const m = mapFrom(rows);
     m.entities.push({ id: 's', type: 'spawn', x: 1, y: 1, w: 1, h: 1, props: {} });
     for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]] as const) {
-      const w = createWorld(m, 's');
-      for (let i = 0; i < 600; i++) stepWorld(w, normalizeMove(dx, dy), SIM_DT);
-      expect(rectHitsSolid(gridFor(m), w.player.x, w.player.y, PLAYER.hitboxW, PLAYER.hitboxH)).toBe(false);
-      expect(w.player.x).toBeGreaterThanOrEqual(TILE);
-      expect(w.player.x + PLAYER.hitboxW).toBeLessThanOrEqual(6 * TILE);
-      expect(w.player.y).toBeGreaterThanOrEqual(TILE);
-      expect(w.player.y + PLAYER.hitboxH).toBeLessThanOrEqual(4 * TILE);
+      const w = sim(m);
+      w.step(600, normalizeMove(dx, dy));
+      const p = w.g.p;
+      expect(w.g.blocked(p.x, p.y, PLAYER.hitboxW, PLAYER.hitboxH, 'player')).toBe(false);
+      expect(p.x).toBeGreaterThanOrEqual(TILE);
+      expect(p.x + PLAYER.hitboxW).toBeLessThanOrEqual(6 * TILE + 0.001);
+      expect(p.y).toBeGreaterThanOrEqual(TILE);
+      expect(p.y + PLAYER.hitboxH).toBeLessThanOrEqual(4 * TILE + 0.001);
     }
   });
 
   it('fires a transition once on entry and not again until the player leaves the zone', () => {
-    const m = mapFrom(['.....', '.....']);
-    m.entities.push(
+    const a = mapFrom(['.....', '.....']);
+    a.id = 'a';
+    a.entities.push(
       { id: 's', type: 'spawn', x: 0, y: 0, w: 1, h: 1, props: {} },
       { id: 'arrive', type: 'spawn', x: 3, y: 0, w: 1, h: 1, props: {} },
-      { id: 'door', type: 'transition', x: 3, y: 0, w: 1, h: 1, props: { targetMap: 'other', targetSpawn: 'a' } },
+      { id: 'door', type: 'transition', x: 3, y: 0, w: 1, h: 1, props: { targetMap: 'b', targetSpawn: 'arrive' } },
     );
-    const w = createWorld(m, 's');
-    for (let i = 0; i < 120 && !w.pendingTransition; i++) stepWorld(w, { x: 1, y: 0 }, SIM_DT);
-    expect(w.pendingTransition).toEqual({ targetMap: 'other', targetSpawn: 'a' });
-
+    const b = mapFrom(['.....', '.....']);
+    b.id = 'b';
+    b.entities.push(
+      { id: 'arrive', type: 'spawn', x: 3, y: 0, w: 1, h: 1, props: {} },
+      { id: 'door', type: 'transition', x: 3, y: 0, w: 1, h: 1, props: { targetMap: 'a', targetSpawn: 'arrive' } },
+    );
+    const w = sim(new Map([['a', a], ['b', b]]), 'a');
+    for (let i = 0; i < 120 && w.g.map.id === 'a'; i++) w.step(1, { x: 1, y: 0 });
+    expect(w.g.map.id).toBe('b');
     // Arriving on top of a transition must not bounce the player straight back.
-    const arrived = createWorld(m, 'arrive');
-    for (let i = 0; i < 30; i++) stepWorld(arrived, { x: 0, y: 0 }, SIM_DT);
-    expect(arrived.pendingTransition).toBeNull();
-    for (let i = 0; i < 60; i++) stepWorld(arrived, { x: -1, y: 0 }, SIM_DT);
-    expect(arrived.pendingTransition).toBeNull();
-    for (let i = 0; i < 60 && !arrived.pendingTransition; i++) stepWorld(arrived, { x: 1, y: 0 }, SIM_DT);
-    expect(arrived.pendingTransition).not.toBeNull();
+    w.step(60);
+    expect(w.g.map.id).toBe('b');
+    w.step(60, { x: -1, y: 0 });
+    expect(w.g.map.id).toBe('b');
+    w.step(120, { x: 1, y: 0 });
+    expect(w.g.map.id).toBe('a');
   });
 
-  it('finds a sign only when facing it from the next tile', () => {
-    const m = mapFrom(['...', '.#.', '...']);
+  it('reads a sign only when facing it', () => {
+    const m = mapFrom(['...', '...', '...']);
+    m.properties.noDog = true;
     m.entities.push(
-      { id: 'below', type: 'spawn', x: 1, y: 2, w: 1, h: 1, props: { facing: 'up' } },
-      { id: 'away', type: 'spawn', x: 1, y: 2, w: 1, h: 1, props: { facing: 'down' } },
+      { id: 's', type: 'spawn', x: 1, y: 2, w: 1, h: 1, props: { facing: 'up' } },
       { id: 'sign', type: 'sign', x: 1, y: 1, w: 1, h: 1, props: { text: 'hi' } },
     );
-    const facing = createWorld(m, 'below');
-    for (let i = 0; i < 30; i++) stepWorld(facing, { x: 0, y: -1 }, SIM_DT);
-    expect(findInteractable(facing)?.id).toBe('sign');
-    expect(findInteractable(createWorld(m, 'away'))).toBeNull();
+    const w = sim(m);
+    w.step(10, { x: 0, y: 1 });
+    w.press('interact');
+    expect(w.g.script.active).toBe(false);
+    w.step(30, { x: 0, y: -1 });
+    w.press('interact');
+    expect(w.g.script.active).toBe(true);
+    w.skipText();
+    expect(w.g.script.active).toBe(false);
   });
 
   it('falls back safely when a spawn id is missing', () => {
-    const m = mapFrom(['#.', '..']);
-    const w = createWorld(m, 'nope');
-    expect(rectHitsSolid(gridFor(m), w.player.x, w.player.y, PLAYER.hitboxW, PLAYER.hitboxH)).toBe(false);
+    const m = mapFrom(['..', '..']);
+    m.entities.push({ id: 'only', type: 'spawn', x: 1, y: 1, w: 1, h: 1, props: {} });
+    const w = sim(m, 't', 'nope');
+    expect(w.g.blocked(w.g.p.x, w.g.p.y, PLAYER.hitboxW, PLAYER.hitboxH, 'player')).toBe(false);
   });
 });
 

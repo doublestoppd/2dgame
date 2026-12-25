@@ -1,0 +1,144 @@
+# Engine and content contract
+
+This is the reference for anyone (human or tool) adding content to Echoes of
+Aldermere. Content is DATA: maps in `public/maps/*.json` (generated from
+readable sources in `content-src/maps/*.ts`, editable afterwards in the
+editor) and tables in `src/content/<folder>/*.json`. Code lives in `src/`.
+
+## Layout
+
+| Path | What |
+|---|---|
+| `src/core/` | Pure rules: map schema (`mapFormat.ts`), tiles (`tileset.ts`), entity types (`entityTypes.ts`), progression (`progression.ts`) |
+| `src/game/` | Simulation: `game.ts` (Game), `behaviors.ts` (every entity type), `player.ts`, `spells.ts`, `script.ts` (cutscenes), `ui.ts`, `bosses/*.ts` |
+| `src/platform/` | Browser: canvas art (`art.ts`), rendering, input, audio, storage |
+| `src/content/<folder>/*.json` | Tables. Every file in a folder is merged; keys starting with `_` are ignored. Folders: `enemies looks scripts quests shops rings items spells fish text` |
+| `content-src/lib/` | Map authoring helpers: `builder.ts` (MapBuilder), `dungeon.ts` (room DSL), `places.ts` (shared ids and coordinates) |
+| `content-src/maps/*.ts` | One file per map or group; `export default () => GameMap | GameMap[]` |
+| `tests/` | Vitest. `tests/helpers.ts` runs the simulation headless (`sim`, `shippedMaps`) |
+
+Commands: `npm run build:maps` (regenerate `public/maps` + `index.json`; prints
+validation issues), `npx tsc --noEmit`, `npx vitest run`, `npm run build`.
+
+## Maps
+
+Tiles are 16 px, the screen is 10 x 9 tiles (160 x 144). Layers: `ground`,
+`objects`, `foreground` (drawn over the player). Each cell also has a TERRAIN
+kind, derived from its tiles by `MapBuilder.done()` (override with
+`b.terrain(x, y, kind)`): 0 floor, 1 solid, 2 deep water (swim), 3 shallows,
+4 pit (fall: 1 damage, back to safe ground), 5 lava (2 damage), 6 poison water
+(wade, hurts every second), 7 current (blocks until frozen), 8 ice.
+Tile ids are listed in `src/core/tileset.ts` (themes: `<theme>_floor`,
+`<theme>_floor2`, `<theme>_wall` for d01..d08, veil, cave, house, icecave).
+
+Map properties: `dungeon: 'd03'` (makes it a dungeon map: keys, map, compass,
+no dog), `music: '<track id>'`, `world: true` (overworld only: fog of war),
+`quiet: true` (no name banner), `noDog: true`.
+
+Rooms: on maps with `room` entities the camera stays inside the room the
+player is in and slides between rooms; enemies of a room reset when it is
+re-entered; `shutter` doors of a room stay shut while it has living enemies.
+A `dark: true` room is only lit near the player and lit torches.
+
+## Entity types (see `src/core/entityTypes.ts` for every field)
+
+spawn, transition (targetMap, targetSpawn, cond, lockedText), room, sign,
+npc (name, look, script | text, wander, cond), trigger (script, cond, once),
+chest (item, big, hidden, phase, cond), pickup, relic (dungeon),
+door (lock: key | boss | shutter | cond), switch (flag; hit it with melee,
+wand shot or a spell), plate (flag; player or block holds it; latch),
+block (pushable; heavy = Telekinesis only), torch (flag set while ALL
+torches sharing it are lit; timer), obstacle (kind + `weak` spell that
+removes it; permanent unless respawn), turbine (Gale sets flag; timer),
+conduit (Lightning sets flag; timer), mechanism (jet | blade | crusher hurts;
+Frost freezes it 6 s and sets its flag meanwhile), patch (area whose terrain
+and tile change while `cond` is true: bridges, drained water, phase-b
+platforms...), raft (stand on it and cast Gale to sail across water / pits),
+enemy (kind = id in `src/content/enemies`; flag = permanent defeat;
+dimensional = dungeon id, leaves when that region is restored), boss,
+waystone, poi (map marker), fishing (table), rest (heal + checkpoint: dying on that map returns the hero to the rest point).
+
+Common props on most types: `cond` (present only while true), `hidden: true`
+(present only while Revelation is active: 6 s, 8 s cooldown), `phase: 'a' | 'b'` (present
+only in that Rift phase; maps start in phase a; Rift toggles).
+
+### Conditions
+
+`flag:name` or bare `name`, `!term`, `spell:flame`, `dungeon:d01` (relic
+collected), `boss:d01` (boss beaten), `tier:2` (tier unlocked), `relics>=3`,
+`tiers>=1`, `crowns>=50`, `ring:id`, `item:id`, `quest:id=stage`, `phase:b`,
+`is:revealed`, `is:finale`, `is:wand`. `,` = AND, `|` = OR.
+
+### Flags
+
+Flags starting with `t.` are temporary (cleared when the map is entered);
+everything else is saved forever. Use `t.` flags for puzzle state that should
+reset and permanent flags for progress. Automatic permanent flags:
+`got.<map>.<entity>` (chest/pickup taken), `open.<map>.<door>`,
+`gone.<map>.<obstacle>`, `vis.<map>.<room>`, `ws.<waystone>`, `bosskey.<d>`,
+`dmap.<d>`, `compass.<d>`, `restored.<d>` (boss beaten, rift closed),
+`has_wand`, `dog_away`, `seen.story_tier_<n>`.
+Prefix your own permanent flags with your area id (`d03.lift_on`).
+
+### Item specs (chest `item`, script `give`, shop stock, boss `drop`)
+
+`key`, `bosskey`, `map`, `compass` (for the current dungeon), `crowns:N`,
+`fragment` (4 = one heart), `ring:<id>`, `spell:<id>`, `item:<id>[:n]`, `heal:N`.
+
+## Dungeon rules (design section 5)
+
+Each dungeon `d0N`: floors are maps `d0N_f1`, `d0N_f2`...; `d0N_f1` has spawn
+`entrance` and an exit transition to `overworld` / `from_d0N`. It must contain:
+small keys + `key` doors, `bosskey` + `boss` door, `map`, `compass`, a
+miniboss (boss entity WITHOUT `dungeon`, with `flag` and usually
+`drop: 'spell:<id>'`, or guarding the spell chest), the spell chest
+(`item: 'spell:<id>'`, big), the main boss (boss entity with `dungeon: 'd0N'`
+and `flag: 'd0N.boss'`) that cannot be beaten without that spell, and a
+`relic` entity (`dungeon: 'd0N'`) in or just past the boss room (it appears
+when the boss falls). No heart reward from bosses.
+Logic rules: never require the sibling spell of the same tier or any later
+spell; earlier tiers' spells MAY be required; the dungeon must be solvable
+with no rings and 3 hearts; keys must work in any order of door opening (no
+key behind a door that could have consumed the key needed to reach it);
+every one-way drop needs a way back; state that can strand the player must
+be `t.` (resets on re-entry). The player can always leave and come back.
+Teach the new spell in a safe room right after it is won, then combine it.
+
+Boss code: one file `src/game/bosses/<id>.ts` calling `registerBoss(id, def)`
+(see `src/game/bossapi.ts`: `aim`, `ringShots`, `go`, `touch`). The engine
+does the health bar, music, defeat, rift closure and relic. The boss is an
+Actor: use `a.state`, `a.t` (seconds in state), `a.d` (scratch). Return
+`true` from `hit()` to cancel damage (armour); use `spell()` to react to the
+required spell (e.g. set `a.d.open = g.time + 5`). Give every attack a
+visible wind-up (>= 0.4 s). Draw with ASCII sprites: `defineSprite('boss:<id>',
+palette, frame0, frame1...)` from `src/game/sprites.ts` (without a `draw()` hook the engine draws
+`a.sprite` frame `a.frame` centred on the hitbox). IMPORTANT: if a boss defines
+`draw()`, that hook REPLACES the default drawing - it must draw the body itself
+(`d.sprite(a.sprite, a.frame, x, y, { flash: a.flash > 0 })`) as well as any extras.
+Enemy sprites are generated from `body` + `colors` (see `EnemyDef` in
+`src/game/types.ts`); bodies: blob crawler floater plant knight bat mite wisp
+golem fish serpent eye shade beetle spider crystal turret.
+Bosses may spawn minions: `g.spawn('enemy', x, y, { kind })`.
+
+## Scripts (`src/content/scripts/*.json`)
+
+`"id": [ [op, ...args], ... ]` - ops are documented at the top of
+`src/game/script.ts`. Positions are tile coords or `"@markId"` /
+`"@markId:dx:dy"` (an entity id on the current map; use spawns as stage
+marks). Dialogue: `["say", "Speaker", "Text with {hero} and {dog}."]`; lines
+wrap at 36 characters, 3 lines per page, UPPERCASE-only font (write normal
+case; it is drawn in capitals). Special ids run automatically: `intro`
+(new game), `dog_talk` (talking to the dog), `boss_down_<d>`, `relic_<d>`,
+`story_tier_<n>` (first time outdoors after finishing tier n). Text keys:
+`ending_release`, `ending_union`, `credits` in `src/content/text`.
+
+## World plan (shared ids: `content-src/lib/places.ts`)
+
+`overworld` is 240 x 216 tiles = 24 x 24 planning cells of 10 x 9 tiles;
+cell A1 is the top-left, e.g. K20 = column 10 (0-based), row 19 -> tiles
+x 100..109, y 171..179. Start: `overworld` / `start` (outside the hero's
+house, Willowbrook). The overworld provides spawns `from_d01`..`from_d08`,
+`from_veil`, `at_<waystoneId>` (next to each waystone), `out_<interiorId>`
+(outside each door), and stage marks for the intro (see places.ts).
+Interiors and caves are separate maps with spawn `door`; their exit goes to
+`overworld` / `out_<mapId>`.

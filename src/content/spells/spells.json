@@ -1,0 +1,10 @@
+{
+  "flame": { "name": "Flame", "cooldown": 1.0, "damage": 3, "range": 44, "desc": "A burst of fire. Burns roots, lights torches, melts ice." },
+  "frost": { "name": "Frost", "cooldown": 1.2, "damage": 1, "range": 88, "duration": 8, "desc": "A freezing bolt. Freezes foes, water and mechanisms." },
+  "telekinesis": { "name": "Telekinesis", "cooldown": 0.8, "damage": 1, "range": 96, "desc": "Pull distant objects closer, or shove adjacent ones away." },
+  "gale": { "name": "Gale", "cooldown": 1.0, "damage": 1, "range": 56, "desc": "A gust of wind. Spins turbines, clears fog, moves rafts." },
+  "lightning": { "name": "Lightning", "cooldown": 1.5, "damage": 4, "range": 96, "desc": "A bolt that powers machines and arcs between foes." },
+  "revelation": { "name": "Revelation", "cooldown": 8, "damage": 0, "range": 0, "duration": 6, "desc": "Reveals what is hidden for a short while." },
+  "blink": { "name": "Blink", "cooldown": 1.2, "damage": 0, "range": 48, "desc": "Step through space, across gaps but never through walls." },
+  "rift": { "name": "Rift", "cooldown": 2.0, "damage": 2, "range": 40, "desc": "Shift the place around you between the two worlds." }
+}

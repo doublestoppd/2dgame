@@ -1,0 +1,265 @@
+// The final region: the Shattered Veil (an open map of drifting islands) and
+// Vaelkor's citadel (a short gauntlet of rooms, two spells per hall, ending
+// in the throne room). Neither is one of the eight dungeons: no keys, no
+// map or compass, and the dog comes along.
+
+import type { GameMap } from '../../src/core/mapFormat';
+import { hash, MapBuilder } from '../lib/builder';
+import { buildFloor } from '../lib/dungeon';
+import { VEIL } from '../lib/places';
+
+const PEACE = '!veil.stabilised';
+
+function veil(): GameMap {
+  const W = 40;
+  const H = 36;
+  const b = new MapBuilder(VEIL.map, 'The Shattered Veil', W, H, 'overworld');
+  b.prop('music', 'veil');
+  b.fill('ground', 0, 0, W - 1, H - 1, 'void');
+
+  /** A drifting island: a rectangle of ground with its corners worn away. */
+  const island = (x0: number, y0: number, x1: number, y1: number, seed: number): void => {
+    for (let y = y0; y <= y1; y++) {
+      for (let x = x0; x <= x1; x++) {
+        const corner = (x === x0 || x === x1) && (y === y0 || y === y1);
+        const nick = (x === x0 || x === x1 || y === y0 || y === y1) && hash(x, y, seed) < 0.12;
+        if (corner || nick) continue;
+        b.set('ground', x, y, hash(x, y, seed + 7) < 0.3 ? 'veil_grass' : 'veil_ground');
+      }
+    }
+  };
+  const path = (x0: number, y0: number, x1: number, y1: number): void => {
+    b.fill('ground', x0, y0, x1, y1, 'veil_ground');
+  };
+  const tree = (x: number, y: number): void => {
+    b.set('objects', x, y, 'veil_tree');
+    b.set('foreground', x, y - 1, 'veil_canopy');
+  };
+  const put = (tile: string, cells: [number, number][]): void => {
+    for (const [x, y] of cells) b.set('objects', x, y, tile);
+  };
+
+  // ---- Dimensional Crossing (south): where the breach lets out.
+  island(15, 28, 25, 34, 1);
+  path(18, 29, 22, 34);
+  b.set('objects', 20, 34, 'rift_crack');
+  b.ent('transition', 20, 34, { targetMap: 'overworld', targetSpawn: 'from_veil' }, 'to_overworld');
+  b.ent('spawn', 20, 32, { facing: 'up' }, VEIL.spawn);
+  b.ent('trigger', 18, 30, { script: 'veil_arrival', once: 'veil.arrived' }, 'arrival', 5, 3);
+  put('rift_crack', [[17, 33], [23, 33], [16, 30], [24, 31]]);
+  put('crystal', [[16, 29], [24, 29]]);
+  tree(16, 32);
+  tree(24, 33);
+  b.ent('sign', 22, 30, { text: 'The Dimensional Crossing. Behind you, a seam of light leads home to Aldermere.' }, 'sign_crossing');
+
+  // ---- The Hub: bridges west, east and (fallen) north.
+  path(19, 24, 21, 27);
+  island(14, 18, 26, 23, 2);
+  path(15, 20, 25, 21);
+  path(19, 18, 21, 23);
+  put('crystal', [[15, 18], [25, 18], [15, 23]]);
+  tree(17, 19);
+  tree(24, 23);
+  b.ent('sign', 22, 19, { text: 'North: the Nexus (the bridge has fallen). East: the Fields of Ruin. West: the Broken Settlement.' }, 'sign_hub');
+  b.ent('npc', 17, 22, { name: 'Keeper Tovin', look: 'veil_keeper', script: 'veil_keeper' }, 'keeper');
+  // The fallen bridge: two tiles of nothing. Blink crosses it.
+  path(19, 17, 21, 17);
+  path(19, 13, 21, 14);
+  b.ent('sign', 18, 18, { text: 'The old bridge fell away years ago. A long step would cross it. A very long step.' }, 'sign_gap');
+
+  // ---- Broken Settlement (west): people who did not march.
+  path(12, 20, 14, 21);
+  island(2, 14, 12, 26, 3);
+  b.fill('ground', 4, 17, 10, 23, 'ruin_floor');
+  put('ruin_wall', [[4, 16], [5, 16], [6, 16], [9, 16], [10, 16], [4, 24], [5, 24], [9, 24], [10, 24], [3, 17], [3, 18], [3, 22]]);
+  put('pillar', [[6, 19], [8, 19], [6, 22], [8, 22]]);
+  put('crystal', [[3, 15], [11, 25]]);
+  tree(3, 25);
+  tree(11, 15);
+  tree(2, 20);
+  b.fill('ground', 5, 25, 8, 25, 'farm');
+  b.fill('ground', 6, 14, 9, 15, 'farm');
+  put('mushroom', [[6, 14], [8, 14], [7, 15], [9, 15], [5, 25], [7, 25]]);
+  b.ent('rest', 7, 20, {}, 'settlement_fire');
+  b.ent('npc', 5, 18, { name: 'Elder Ysmere', look: 'veil_elder', script: 'veil_elder' }, 'elder');
+  b.ent('npc', 9, 21, { name: 'Nim', look: 'veil_child', script: 'veil_child', wander: true }, 'child');
+  b.ent('npc', 8, 24, { name: 'Orra', look: 'veil_farmer', script: 'veil_farmer', facing: 'down' }, 'farmer');
+  b.ent('npc', 9, 18, { name: 'Vaelkor', look: 'vaelkor', script: 'veil_vaelkor_after', cond: 'ending_seen' }, 'vaelkor_builder');
+  b.ent('chest', 4, 23, { item: 'crowns:60', hidden: true }, 'settlement_cache');
+  b.ent('sign', 11, 19, { text: 'The Broken Settlement. We stayed. We are not your enemy.' }, 'sign_settlement');
+
+  // ---- Fields of Ruin (east): what the war left behind.
+  path(26, 20, 28, 21);
+  island(28, 8, 37, 27, 4);
+  put('ruin_wall', [[30, 24], [31, 24], [35, 22], [35, 21], [30, 16], [31, 16], [34, 13], [35, 13]]);
+  put('bones', [[32, 23], [36, 18], [29, 14], [33, 11]]);
+  put('rift_crack', [[33, 20], [30, 19], [35, 15], [31, 11], [36, 25]]);
+  put('corruption', [[34, 24], [29, 17], [36, 12]]);
+  put('crystal', [[37, 10], [29, 26], [37, 20]]);
+  tree(36, 26);
+  tree(36, 9);
+  tree(33, 17);
+  const foes: [string, number, number][] = [
+    ['veil_mote', 31, 22], ['veil_mote', 34, 19], ['veil_stalker', 33, 25], ['veil_shade', 30, 18], ['veil_wisp', 35, 17],
+    ['veil_shardling', 32, 14], ['veil_stalker', 34, 11], ['veil_husk', 31, 12], ['veil_mote', 36, 14], ['veil_wisp', 30, 10],
+  ];
+  for (const [kind, x, y] of foes) b.ent('enemy', x, y, { kind, cond: PEACE });
+  b.ent('enemy', 23, 19, { kind: 'veil_mote', cond: PEACE });
+  // A cache on a splinter of rock: Blink across from the field's edge.
+  b.fill('ground', 36, 22, 37, 22, 'veil_ground');
+  b.fill('ground', 39, 21, 39, 23, 'veil_ground');
+  b.ent('chest', 39, 21, { item: 'crowns:100' }, 'splinter_cache');
+  b.ent('sign', 32, 20, { text: 'The Fields of Ruin. Here the first gateways opened. Nothing has grown straight since.' }, 'sign_fields');
+
+  // ---- Dimensional Nexus (north) and the citadel gate.
+  path(26, 9, 28, 10);
+  island(12, 4, 26, 12, 6);
+  path(19, 4, 21, 12);
+  path(14, 8, 26, 9);
+  put('crystal', [[18, 6], [22, 6], [17, 8], [23, 8], [18, 10], [22, 10]]);
+  b.set('objects', 20, 8, 'rift_crack');
+  put('pillar', [[14, 6], [26, 6], [14, 11], [25, 11]]);
+  tree(13, 9);
+  tree(25, 5);
+  b.ent('trigger', 18, 9, { script: 'veil_nexus', once: 'veil.nexus_seen' }, 'nexus_seen', 5, 3);
+  b.ent('sign', 22, 11, { text: 'The Dimensional Nexus. Every island of the Veil is tied to this knot of light.' }, 'sign_nexus');
+  // The citadel facade along the north edge.
+  b.fill('ground', 15, 1, 25, 3, 'veil_floor');
+  b.fill('objects', 15, 1, 25, 2, 'veil_wall');
+  b.set('objects', 20, 2, 'stairs');
+  b.ent('transition', 20, 2, { targetMap: VEIL.citadel, targetSpawn: 'entrance' }, 'to_citadel');
+  b.ent('spawn', 20, 4, { facing: 'down' }, 'from_citadel');
+  b.ent('trigger', 19, 3, { script: 'veil_gate_hint', once: 'veil.gate_seen', cond: '!veil.vaelkor' }, 'gate_hint', 3, 1);
+  put('statue', [[18, 3], [22, 3]]);
+
+  return b.done();
+}
+
+function citadel(): GameMap {
+  const b = buildFloor({
+    id: VEIL.citadel,
+    name: "Vaelkor's Citadel",
+    dungeon: '',
+    theme: 'veil',
+    grid: [3, 5],
+    music: 'veil',
+    rooms: [
+      {
+        // Flame + Frost.
+        at: [1, 4], name: 'Hall of Thorn and Tide', entry: { side: 's', map: VEIL.map, spawn: 'from_citadel' }, doors: { n: 'open' },
+        rows: [
+          '####r###',
+          '........',
+          '========',
+          '========',
+          '........',
+          'S.,..,..',
+          '........',
+        ],
+        legend: { S: ['sign', { text: 'Fire for the thorn. Cold for the tide.' }] },
+      },
+      {
+        // Telekinesis + Gale.
+        at: [1, 3], name: 'Hall of Weight and Wind', doors: { w: 'cond:veil.c2_plate,veil.c2_wind' },
+        rows: [
+          '..######',
+          '.HooooP#',
+          '..######',
+          '........',
+          '......##',
+          'S.....fW',
+          '......##',
+        ],
+        legend: {
+          S: ['sign', { text: 'The far plate wants a weight no hand can carry. The wheel behind the mist wants a wind.' }],
+          P: ['plate', { flag: 'veil.c2_plate', latch: true }],
+          W: ['turbine', { flag: 'veil.c2_wind', timer: 0 }],
+          f: ['obstacle', { kind: 'fog', weak: 'gale' }],
+        },
+      },
+      {
+        // Lightning + Revelation.
+        at: [0, 3], name: 'Hall of Storm and Sight', doors: { n: 'cond:veil.c3_power,veil.c3_seen' },
+        rows: [
+          '.X......',
+          '........',
+          '......g.',
+          '........',
+          'oooo....',
+          'oCoo..S.',
+          'oooo....',
+        ],
+        legend: {
+          S: ['sign', { text: 'Wake the engine across the gap with a storm. Then look for what cannot be seen.' }],
+          C: ['conduit', { flag: 'veil.c3_power', timer: 0 }],
+          X: ['switch', { flag: 'veil.c3_seen', once: true, hidden: true }],
+          g: ['enemy', { kind: 'veil_lurker', flag: 'veil.c3_lurker' }],
+        },
+      },
+      {
+        // Blink + Rift.
+        at: [0, 2], name: 'Hall of Step and Shift', doors: { e: 'cond:phase:b' },
+        rows: [
+          '........',
+          '...,,...',
+          '........',
+          '........',
+          'oooooooo',
+          'oooooooo',
+          'S.......',
+        ],
+        legend: { S: ['sign', { text: 'Step across the gap without touching it. The east door stands in the other world: shift, and it stands in yours.' }] },
+      },
+      {
+        // The guard: a foe that hides from sight, a foe that stands in the other world.
+        at: [1, 2], name: 'Hall of Echoes', doors: { n: 'shutter' },
+        rows: [
+          '........',
+          '.a....b.',
+          '........',
+          '...,,...',
+          '........',
+          '.c....R.',
+          'S.......',
+        ],
+        legend: {
+          S: ['sign', { text: 'His last guard. One hides from sight. One stands in the other world. Beyond them, the throne.' }],
+          a: ['enemy', { kind: 'veil_lurker', flag: 'veil.c5_a' }],
+          b: ['enemy', { kind: 'veil_warden', flag: 'veil.c5_b' }],
+          c: ['enemy', { kind: 'veil_stalker', flag: 'veil.c5_c' }],
+          R: ['rest', {}],
+        },
+      },
+      {
+        at: [1, 0], span: [2, 2], name: 'Throne of the Veil',
+        rows: [
+          '..................',
+          '.,..............,.',
+          '....,,,,,,,,,,....',
+          '....,...V....,....',
+          '....,........,....',
+          '....,,,,,,,,,,....',
+          '..................',
+          '..................',
+          '..................',
+          '..................',
+          '..................',
+          '..................',
+          '..................',
+          '.,..............,.',
+          '..................',
+          '..................',
+        ],
+        legend: { V: ['boss', { boss: 'vaelkor', flag: 'veil.vaelkor', id: 'vaelkor' }] },
+      },
+    ],
+  });
+  const door = b.map.entities.find((e) => e.id === 'r0_2_door_e');
+  if (door) door.props.text = 'The door is only an outline here. It belongs to the other world.';
+  // Words before the fight, and the finale if it was ever interrupted.
+  b.ent('trigger', 11, 13, { script: 'veil_throne', once: 'veil.throne_seen', cond: '!veil.vaelkor' }, 'throne_words', 18, 4);
+  b.ent('trigger', 11, 1, { script: 'veil_finale', cond: 'veil.vaelkor,!ending_seen' }, 'throne_finale', 18, 16);
+  return b.done();
+}
+
+export default (): GameMap[] => [veil(), citadel()];

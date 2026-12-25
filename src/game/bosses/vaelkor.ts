@@ -1,0 +1,545 @@
+// Vaelkor, lord of the Shattered Veil: the four-phase final fight.
+//
+// He has 88 health in four phases of 22. In every phase he is protected by a
+// ward that plain wand attacks cannot pass; either spell of that phase's
+// pair breaks it for a few seconds ("an opening"):
+//   1  thorn-ward + rift-flame   Flame burns the thorns / Frost stills the flame
+//   2  orbiting rubble           Telekinesis tears it away / Gale scatters it
+//                                (rubble he throws can also be knocked back at him)
+//   3  hidden among copies       Revelation shows the true body / Lightning
+//                                overloads a pylon (or strikes the true body)
+//   4  half in the other world   Rift beside him drags him back / Blink out of
+//                                his closing walls (or Blink right onto him)
+// One opening is worth at most 11 damage, so each phase takes two openings.
+// Oswin calls out what to do (banner text) at the start of each phase and
+// again every few seconds while the ward is up. Every attack is telegraphed
+// for at least 0.7 s. On defeat the script "veil_finale" runs.
+
+import { PLAYER, TILE } from '../../core/config';
+import { aim, go, registerBoss, ringShots, touch } from '../bossapi';
+import { SCRIPTS } from '../data';
+import type { Game } from '../game';
+import { defineSprite } from '../sprites';
+import type { Actor, Hit } from '../types';
+
+export const VAELKOR = {
+  hp: 88,
+  phaseHp: 22,
+  /** Most damage one hit can do, and most damage one opening allows. */
+  hitCap: 4,
+  openingCap: 11,
+  /** Seconds the ward needs to re-form before it can be broken again. */
+  lock: 1.5,
+} as const;
+
+/** The two spells that break the ward in each phase (index = phase - 1). */
+export const VAELKOR_PAIRS: readonly (readonly [string, string])[] = [
+  ['flame', 'frost'],
+  ['telekinesis', 'gale'],
+  ['lightning', 'revelation'],
+  ['blink', 'rift'],
+];
+
+const BARKS: readonly (readonly [string, string, string])[] = [
+  ['OSWIN: THORN WARD AND RIFT-FLAME!', 'OSWIN: BURN THE THORNS WITH FLAME!', 'OSWIN: OR STILL HIS FLAME WITH FROST!'],
+  ['OSWIN: HE HIDES BEHIND RUBBLE!', 'OSWIN: TEAR IT AWAY - TELEKINESIS!', 'OSWIN: OR SCATTER IT WITH GALE!'],
+  ['OSWIN: COPIES! WHICH ONE IS HE?', 'OSWIN: REVELATION SHOWS THE TRUE ONE!', 'OSWIN: LIGHTNING OVERLOADS A PYLON!'],
+  ['OSWIN: HE SLIPS BETWEEN THE WORLDS!', 'OSWIN: RIFT BESIDE HIM DRAGS HIM BACK!', 'OSWIN: BLINK OUT OF HIS CLOSING WALLS!'],
+];
+
+/** Places he warps between, in tiles relative to his throne. */
+const ANCHORS: readonly (readonly [number, number])[] = [[0, 0], [-5, 3], [5, 3], [0, 6], [-5, 8], [5, 8]];
+const PYLONS: readonly (readonly [string, string, number, number])[] = [['vk_pylon_a', 't.vk_pa', -7, 5], ['vk_pylon_b', 't.vk_pb', 7, 5]];
+
+const SPR = 'boss:vaelkor';
+const mirror = (rows: string[]): string[] => rows.map((r) => r + [...r].reverse().join(''));
+const BODY = [
+  '......c..c',
+  '......ckkc',
+  '.....kcccc',
+  '.....kssss',
+  '.....kswcs',
+  '.....kssss',
+  '....kkdsss',
+  '...kppkddd',
+  '..kpppkppp',
+  '.kpppdkppp',
+  '.kppdpkppg',
+  '.kppdpkppp',
+  'kpppdpkppp',
+  'kppdppkppp',
+  'kppdppkppp',
+  'kpddppkppp',
+  'kpdpppkppp',
+  'kpdpppkddd',
+];
+const HEM_A = ['.kdpppkppp', '.kdppkkppp', '..kdpk.kpp', '..kkk..kdd', '.......kkk', '..........'];
+const HEM_B = ['kpdpppkppp', 'kdpppkkppp', '.kdpk..kpp', '.kkk...kdd', '.......kkk', '..........'];
+const BLANK = '..........';
+defineSprite(
+  SPR,
+  { k: '#1f1a24', p: '#74538e', d: '#443052', s: '#9a86c0', c: '#65b7bc', w: '#e0f7fa', g: '#c77dff' },
+  mirror([...BODY, ...HEM_A]),
+  mirror([...BODY.slice(0, 4), '.....kswws', ...BODY.slice(5), ...HEM_B]),
+  // Kneeling: the same figure sunk low.
+  mirror([BLANK, BLANK, BLANK, BLANK, BLANK, BLANK, ...BODY]),
+);
+defineSprite('shot:vdebris', { k: '#1f1a24', a: '#5b4a6e', b: '#9a86c0' }, ['..kkkk..', '.kabbak.', 'kabbaaak', 'kbbaaaak', 'kbaaaaak', 'kaaaaaak', '.kaaaak.', '..kkkk..'], ['..kkkk..', '.kaaaak.', 'kaaabbak', 'kaaabbbk', 'kaaaabak', 'kaaaaaak', '.kaaaak.', '..kkkk..']);
+
+const n = (a: Actor, k: string): number => Number(a.d[k] ?? 0);
+const mid = (a: Actor): { x: number; y: number } => ({ x: a.x + a.w / 2, y: a.y + a.h / 2 });
+const pmid = (g: Game): { x: number; y: number } => ({ x: g.p.x + PLAYER.hitboxW / 2, y: g.p.y + PLAYER.hitboxH / 2 });
+
+/** 1..4 */
+export function vaelkorPhase(a: Actor): number {
+  return Math.max(1, Math.min(4, n(a, 'ph') || 1));
+}
+
+export function vaelkorOpen(a: Actor, g: Game): boolean {
+  return n(a, 'open') > g.time;
+}
+
+function bark(g: Game, text: string): void {
+  g.banner = text;
+  g.bannerT = 3.5;
+}
+
+function busy(a: Actor): boolean {
+  return a.state === 'sleep' || a.state === 'shift' || a.state === 'warp_out';
+}
+
+function canOpen(a: Actor, g: Game): boolean {
+  return !a.dead && !busy(a) && !vaelkorOpen(a, g) && g.time >= n(a, 'lock');
+}
+
+function open(a: Actor, g: Game, seconds: number, word: string): void {
+  a.d.open = g.time + seconds;
+  a.d.took = 0;
+  a.d.volley = 0;
+  go(a, 'stagger');
+  g.sfx.push('clang');
+  g.shake = Math.max(g.shake, 0.2);
+  const c = mid(a);
+  g.pop(c.x, a.y - 14, 'text', '#ffe066', word);
+  for (let i = 0; i < 10; i++) g.pop(c.x, c.y, 'spark', '#ffe066');
+  for (const [, flag] of PYLONS) g.setFlag(flag, false);
+}
+
+function closeOpening(a: Actor, g: Game): void {
+  a.d.open = 0;
+  a.d.lock = g.time + VAELKOR.lock;
+  a.d.hintT = g.time + 5;
+  a.frozen = 0;
+  for (const [, flag] of PYLONS) g.setFlag(flag, false);
+  go(a, 'warp_out');
+}
+
+function removePylons(g: Game): void {
+  for (const [id, flag] of PYLONS) {
+    const p = g.actor(id);
+    if (p) p.remove = true;
+    g.setFlag(flag, false);
+  }
+}
+
+function setPhase(a: Actor, g: Game, ph: number): void {
+  a.d.ph = ph;
+  a.d.open = 0;
+  a.d.lock = 0;
+  a.d.atk = 0;
+  a.d.hintI = 0;
+  a.d.hintT = g.time + 7;
+  a.frozen = 0;
+  bark(g, BARKS[ph - 1]![0]);
+  removePylons(g);
+  if (ph === 3) {
+    for (const [id, flag, dx, dy] of PYLONS) g.spawn('conduit', a.homeX - 1 + dx * TILE, a.homeY + dy * TILE, { flag, timer: 5 }, id);
+  }
+}
+
+function warp(a: Actor, g: Game): void {
+  const cur = n(a, 'anchor');
+  let pick = cur;
+  for (let i = 0; i < 8 && pick === cur; i++) pick = Math.floor(g.rand() * ANCHORS.length);
+  if (pick === cur) pick = (cur + 1) % ANCHORS.length;
+  a.d.anchor = pick;
+  a.x = a.homeX + ANCHORS[pick]![0] * TILE;
+  a.y = a.homeY + ANCHORS[pick]![1] * TILE;
+  // Two false images stand on other anchors (only shown in phase 3).
+  const d1 = (pick + 1 + Math.floor(g.rand() * 2)) % ANCHORS.length;
+  const d2 = (pick + 3 + Math.floor(g.rand() * 2)) % ANCHORS.length;
+  a.d.d1x = a.homeX + ANCHORS[d1]![0] * TILE;
+  a.d.d1y = a.homeY + ANCHORS[d1]![1] * TILE;
+  a.d.d2x = a.homeX + ANCHORS[d2]![0] * TILE;
+  a.d.d2y = a.homeY + ANCHORS[d2]![1] * TILE;
+}
+
+function pickAttack(a: Actor, g: Game): string {
+  const i = n(a, 'atk');
+  a.d.atk = i + 1;
+  const tables: readonly (readonly string[])[] = [
+    ['fan', 'erupt', 'ring'],
+    ['volley', 'ring', 'volley', 'erupt'],
+    ['fan', 'erupt', 'ring'],
+    ['cage', 'cross', 'fan', 'cage', 'ring'],
+  ];
+  const t = tables[vaelkorPhase(a) - 1]!;
+  const kind = t[i % t.length]!;
+  const p = pmid(g);
+  if (kind === 'erupt') {
+    // Three marked spots: under the player and two nearby.
+    for (let k = 0; k < 3; k++) {
+      const ang = g.rand() * Math.PI * 2;
+      const r = k === 0 ? 0 : 22 + g.rand() * 14;
+      a.d[`m${k}x`] = p.x + Math.cos(ang) * r;
+      a.d[`m${k}y`] = p.y + Math.sin(ang) * r;
+    }
+  } else if (kind === 'cage') {
+    a.d.cgx = p.x;
+    a.d.cgy = p.y;
+    a.d.cgHp = g.save.hp;
+    a.d.cgBlink = false;
+  }
+  return kind;
+}
+
+const TELE: Record<string, number> = { fan: 0.7, ring: 0.8, erupt: 0.9, volley: 0.7, cross: 0.9, cage: 1.0 };
+const CAGE_TIME = 1.6;
+const cageSize = (t: number): number => 40 - 32 * Math.max(0, Math.min(1, t / CAGE_TIME));
+
+function fireFan(a: Actor, g: Game, kind: string, spread: number): void {
+  const c = mid(a);
+  const to = aim(a, g);
+  const base = Math.atan2(to.y, to.x);
+  for (const off of spread > 0 ? [-spread, 0, spread] : [0]) {
+    g.shoot({ x: c.x, y: c.y, vx: Math.cos(base + off) * 70, vy: Math.sin(base + off) * 70, dmg: 1, kind, life: 3, reflect: true });
+  }
+  g.sfx.push('enemy_shot');
+}
+
+registerBoss('vaelkor', {
+  name: 'Vaelkor, Lord of the Veil',
+  w: 14,
+  h: 16,
+  hp: VAELKOR.hp,
+  music: 'finalboss',
+
+  init(a) {
+    a.d.ph = 1;
+    a.d.anchor = 0;
+    a.d.open = 0;
+    a.d.lock = 0;
+    a.d.cdB = 0;
+  },
+
+  update(a, g) {
+    const ph = vaelkorPhase(a);
+    const c = mid(a);
+    a.frame = Math.floor(g.time * 3) % 2;
+    a.d.tele = a.state === 'tele';
+
+    // Did the player just Blink? (their Blink cooldown jumped up)
+    const cdB = g.p.cd.blink ?? 0;
+    if (cdB > n(a, 'cdB') + 0.5 && (a.state === 'cage' || (a.state === 'tele' && a.d.kind === 'cage'))) a.d.cgBlink = true;
+    a.d.cdB = cdB;
+
+    if (a.state === 'sleep') {
+      if (a.t > 1.2) {
+        setPhase(a, g, 1);
+        go(a, 'idle');
+      }
+      return;
+    }
+    if (a.state === 'shift') {
+      // Between phases: untouchable, gathers himself, then warps.
+      if (a.t > 1.6) go(a, 'warp_out');
+      return;
+    }
+
+    // Phase-specific ways to break the ward that are not a direct spell hit.
+    if (ph === 2 && !busy(a)) {
+      for (const s of g.shots) {
+        if (s.team !== 'player' || s.kind !== 'vdebris' || s.dead) continue;
+        if (s.x < a.x - 6 || s.x > a.x + a.w + 6 || s.y < a.y - 6 || s.y > a.y + a.h + 6) continue;
+        s.dead = true;
+        if (canOpen(a, g)) open(a, g, 5, 'SHIELD BROKEN');
+      }
+    }
+    if (ph === 3 && canOpen(a, g)) {
+      if (PYLONS.some(([, flag]) => g.flag(flag))) open(a, g, 5, 'OVERLOADED');
+      else if (g.revealT > 0) open(a, g, 5, 'REVEALED');
+    }
+
+    const isOpen = vaelkorOpen(a, g);
+
+    // Oswin repeats his advice while the ward holds.
+    if (!isOpen && g.time > n(a, 'hintT')) {
+      a.d.hintT = g.time + 7;
+      a.d.hintI = n(a, 'hintI') + 1;
+      bark(g, BARKS[ph - 1]![1 + (n(a, 'hintI') % 2)]!);
+    }
+
+    const hidden = ph === 3 && !isOpen;
+    if (!isOpen && !hidden && a.state !== 'warp_out' && a.state !== 'warp_in') {
+      touch(g, a.x, a.y, a.w, a.h, 1);
+      if (ph === 2) {
+        for (let i = 0; i < 5; i++) {
+          const ang = g.time * 2.2 + (i / 5) * Math.PI * 2;
+          touch(g, c.x + Math.cos(ang) * 20 - 3, c.y + Math.sin(ang) * 20 - 3, 6, 6, 1);
+        }
+      }
+    }
+
+    switch (a.state) {
+      case 'stagger':
+        if (!isOpen) closeOpening(a, g);
+        break;
+      case 'warp_out':
+        if (a.t > 0.4) {
+          warp(a, g);
+          go(a, 'warp_in');
+        }
+        break;
+      case 'warp_in':
+        if (a.t > 0.5) go(a, 'idle');
+        break;
+      case 'idle':
+        if (a.frozen > 0) break;
+        if (a.t > 1.5 - ph * 0.1) {
+          if (n(a, 'atk') > 0 && n(a, 'atk') % 3 === 0 && !a.d.warped) {
+            a.d.warped = true;
+            go(a, 'warp_out');
+          } else {
+            a.d.warped = false;
+            a.d.kind = pickAttack(a, g);
+            go(a, 'tele');
+            g.sfx.push('power');
+          }
+        }
+        break;
+      case 'tele': {
+        const kind = String(a.d.kind);
+        if (a.t < (TELE[kind] ?? 0.7)) break;
+        if (kind === 'fan') {
+          fireFan(a, g, 'orb', 0.32);
+          go(a, 'idle');
+        } else if (kind === 'ring') {
+          ringShots(g, c.x, c.y, 10, 52, { offset: g.rand() * Math.PI, life: 3, kind: ph === 2 ? 'vdebris' : 'orb', reflect: true });
+          g.sfx.push('burst');
+          go(a, 'idle');
+        } else if (kind === 'erupt') {
+          for (let k = 0; k < 3; k++) {
+            const x = n(a, `m${k}x`);
+            const y = n(a, `m${k}y`);
+            touch(g, x - 9, y - 9, 18, 18, 2);
+            for (let i = 0; i < 8; i++) g.pop(x, y, 'flame', i % 2 ? '#c77dff' : '#65b7bc');
+          }
+          g.sfx.push('slam');
+          g.shake = Math.max(g.shake, 0.2);
+          go(a, 'idle');
+        } else if (kind === 'volley') {
+          a.d.volley = 3;
+          go(a, 'volley');
+        } else if (kind === 'cross') {
+          g.sfx.push('thunder');
+          go(a, 'beam');
+        } else if (kind === 'cage') {
+          g.sfx.push('shut');
+          go(a, 'cage');
+        } else go(a, 'idle');
+        break;
+      }
+      case 'volley':
+        if (a.t > 0.4) {
+          fireFan(a, g, 'vdebris', 0);
+          a.d.volley = n(a, 'volley') - 1;
+          a.t = 0;
+          if (n(a, 'volley') <= 0) go(a, 'idle');
+        }
+        break;
+      case 'beam': {
+        const r = g.room ?? { x: c.x - 160, y: c.y - 160, w: 320, h: 320 };
+        touch(g, r.x, c.y - 5, r.w, 10, 2);
+        touch(g, c.x - 5, r.y, 10, r.h, 2);
+        if (a.t > 0.35) go(a, 'idle');
+        break;
+      }
+      case 'cage': {
+        const s = cageSize(a.t);
+        const x = n(a, 'cgx');
+        const y = n(a, 'cgy');
+        touch(g, x - s, y - s, s * 2, 5, 2);
+        touch(g, x - s, y + s - 5, s * 2, 5, 2);
+        touch(g, x - s, y - s, 5, s * 2, 2);
+        touch(g, x + s - 5, y - s, 5, s * 2, 2);
+        if (a.t >= CAGE_TIME) {
+          const p = pmid(g);
+          const escaped = Math.abs(p.x - x) > 14 || Math.abs(p.y - y) > 14;
+          g.shake = Math.max(g.shake, 0.25);
+          g.sfx.push('slam');
+          // The walls slam shut on nothing: the backlash breaks his shell.
+          go(a, 'idle');
+          if (escaped && a.d.cgBlink === true && g.save.hp >= n(a, 'cgHp') && canOpen(a, g)) open(a, g, 5, 'BACKLASH');
+        }
+        break;
+      }
+      default:
+        go(a, 'idle');
+    }
+  },
+
+  spell(a, g, spell) {
+    if (!canOpen(a, g)) return;
+    const pair = VAELKOR_PAIRS[vaelkorPhase(a) - 1]!;
+    if (!pair.includes(spell)) return;
+    switch (spell) {
+      case 'flame': open(a, g, 5, 'THORNS BURNED'); break;
+      case 'frost':
+        open(a, g, 4.5, 'FLAME FROZEN');
+        a.frozen = 2.5;
+        break;
+      case 'telekinesis': open(a, g, 5, 'SHIELD TORN AWAY'); break;
+      case 'gale': open(a, g, 5, 'SHIELD SCATTERED'); break;
+      case 'lightning': open(a, g, 5, 'OVERLOADED'); break;
+      case 'revelation': open(a, g, 5, 'REVEALED'); break;
+      case 'blink': open(a, g, 4.5, 'INSIDE HIS GUARD'); break;
+      case 'rift': open(a, g, 5, 'DRAGGED BACK'); break;
+    }
+  },
+
+  hit(a, g, hit: Hit) {
+    if (a.dead || a.state === 'sleep') return true;
+    if (!vaelkorOpen(a, g) || a.state === 'shift') {
+      if (hit.dmg > 0 && a.state !== 'shift') {
+        g.sfx.push('clang');
+        g.pop(a.x + a.w / 2, a.y, 'spark', '#9fd3e6');
+      }
+      return true;
+    }
+    if (a.inv > 0 || hit.dmg <= 0) return true;
+    const ph = vaelkorPhase(a);
+    const floor = VAELKOR.hp - ph * VAELKOR.phaseHp;
+    const dmg = Math.min(VAELKOR.hitCap, hit.dmg, a.hp - floor);
+    a.hp -= dmg;
+    a.d.took = n(a, 'took') + dmg;
+    a.inv = 0.25;
+    a.flash = 0.15;
+    g.sfx.push('hit');
+    g.pop(a.x + a.w / 2, a.y, 'spark', '#ffffff');
+    if (a.hp <= floor) {
+      if (ph >= 4) {
+        removePylons(g);
+        a.hp = 0;
+        g.kill(a);
+        if (SCRIPTS.veil_finale) g.run('veil_finale');
+        return true;
+      }
+      // Next phase: he sheds a little light the hero can use to mend.
+      const c = mid(a);
+      g.spawn('drop', c.x - 12, c.y + 10, { item: 'heal:2' });
+      g.spawn('drop', c.x + 6, c.y + 10, { item: 'heal:2' });
+      g.shots = [];
+      g.shake = Math.max(g.shake, 0.5);
+      g.sfx.push('die');
+      setPhase(a, g, ph + 1);
+      go(a, 'shift');
+    } else if (n(a, 'took') >= VAELKOR.openingCap) closeOpening(a, g);
+    return true;
+  },
+
+  draw(a, g, d) {
+    const c = mid(a);
+    const sx = c.x - 10;
+    const sy = a.y + a.h - 24;
+    const ph = vaelkorPhase(a);
+    const isOpen = vaelkorOpen(a, g);
+    const blink = Math.floor(g.time * 12) % 2 === 0;
+    let alpha = 1;
+    if (a.state === 'warp_out') alpha = Math.max(0, 1 - a.t / 0.4);
+    else if (a.state === 'warp_in') alpha = Math.min(1, a.t / 0.5);
+    else if (a.state === 'sleep') alpha = Math.min(1, 0.4 + a.t / 2);
+    const hidden = ph === 3 && !isOpen && a.state !== 'shift';
+    const tele = a.state === 'tele' || a.state === 'volley' || a.state === 'cage' || a.state === 'beam';
+    if (hidden) {
+      // The true body and two copies look exactly alike.
+      const ghost = Math.min(alpha, 0.6 + 0.1 * Math.sin(g.time * 6));
+      d.sprite(SPR, a.frame, n(a, 'd1x') + a.w / 2 - 10, n(a, 'd1y') + a.h - 24, { alpha: ghost, flash: tele && blink });
+      d.sprite(SPR, a.frame, n(a, 'd2x') + a.w / 2 - 10, n(a, 'd2y') + a.h - 24, { alpha: ghost, flash: tele && blink });
+      alpha = ghost;
+    }
+    if (ph === 4 && !isOpen && a.state !== 'shift') alpha = Math.min(alpha, 0.55);
+    d.sprite(SPR, isOpen ? 2 : a.frame, sx, sy + (isOpen ? -4 : 0), { alpha, flash: a.flash > 0 || (tele && blink) });
+    if (a.frozen > 0) d.rect(a.x - 2, sy + 2, a.w + 4, 22, '#abdcd8', 0.45);
+
+    // Wards (flicker while re-forming after an opening).
+    const reform = g.time < n(a, 'lock');
+    const ward = !isOpen && a.state !== 'shift' && a.state !== 'sleep' && alpha > 0.3 && (!reform || blink);
+    if (ward && ph === 1) {
+      for (let i = 0; i < 8; i++) {
+        const ang = (i / 8) * Math.PI * 2 + g.time * 0.6;
+        const x = c.x + Math.cos(ang) * 14;
+        const y = c.y - 4 + Math.sin(ang) * 15;
+        d.rect(x - 1, y - 2, 3, 4, i % 2 ? '#37694a' : '#74538e');
+        d.rect(x, y - 3, 1, 1, '#a7bd72');
+      }
+      const lick = Math.floor(g.time * 8) % 3;
+      d.rect(c.x - 3, sy - 4 - lick, 2, 3 + lick, '#c77dff', 0.9);
+      d.rect(c.x + 1, sy - 3 - ((lick + 1) % 3), 2, 3, '#65b7bc', 0.9);
+    } else if (ward && ph === 2) {
+      for (let i = 0; i < 5; i++) {
+        const ang = g.time * 2.2 + (i / 5) * Math.PI * 2;
+        d.sprite('shot:vdebris', i % 2, c.x + Math.cos(ang) * 20 - 4, c.y + Math.sin(ang) * 20 - 4);
+      }
+    } else if (ward && ph === 4) {
+      const k = 0.35 + 0.2 * Math.sin(g.time * 9);
+      d.rect(a.x - 4, sy - 2, a.w + 8, 1, '#65b7bc', k);
+      d.rect(a.x - 4, a.y + a.h + 1, a.w + 8, 1, '#65b7bc', k);
+      d.rect(a.x - 4, sy - 2, 1, 28, '#c77dff', k);
+      d.rect(a.x + a.w + 3, sy - 2, 1, 28, '#c77dff', k);
+    }
+    if (ph === 3 && a.state !== 'shift') {
+      // Threads of power from the pylons to wherever he really stands.
+      for (const [id, flag] of PYLONS) {
+        const p = g.actor(id);
+        if (!p) continue;
+        const hot = g.flag(flag);
+        for (let i = 1; i < 6; i++) {
+          if (!hot && !hidden) break;
+          const x = p.x + 8 + ((c.x - p.x - 8) * i) / 6;
+          const y = p.y + 4 + ((c.y - p.y - 4) * i) / 6;
+          if (hot) d.rect(x - 1, y - 1, 2, 2, '#fff59d', 0.9);
+        }
+      }
+    }
+
+    // Telegraphs.
+    const kind = String(a.d.kind ?? '');
+    if (a.state === 'tele' && kind === 'erupt') {
+      for (let k = 0; k < 3; k++) {
+        const x = n(a, `m${k}x`);
+        const y = n(a, `m${k}y`);
+        d.rect(x - 9, y - 9, 18, 18, '#c77dff', blink ? 0.45 : 0.2);
+        d.rect(x - 9, y - 9, 18, 1, '#e0c2ff');
+        d.rect(x - 9, y + 8, 18, 1, '#e0c2ff');
+      }
+    }
+    if ((a.state === 'tele' && kind === 'cross') || a.state === 'beam') {
+      const r = g.room ?? { x: c.x - 160, y: c.y - 160, w: 320, h: 320 };
+      const hot = a.state === 'beam';
+      d.rect(r.x, c.y - (hot ? 5 : 1), r.w, hot ? 10 : 2, hot ? '#e0f7fa' : '#65b7bc', hot ? 0.9 : blink ? 0.7 : 0.3);
+      d.rect(c.x - (hot ? 5 : 1), r.y, hot ? 10 : 2, r.h, hot ? '#e0f7fa' : '#65b7bc', hot ? 0.9 : blink ? 0.7 : 0.3);
+    }
+    if ((a.state === 'tele' && kind === 'cage') || a.state === 'cage') {
+      const hot = a.state === 'cage';
+      const s = hot ? cageSize(a.t) : 40;
+      const x = n(a, 'cgx');
+      const y = n(a, 'cgy');
+      const col = hot ? '#c77dff' : '#65b7bc';
+      const k = hot ? 0.9 : blink ? 0.6 : 0.25;
+      d.rect(x - s, y - s, s * 2, 5, col, k);
+      d.rect(x - s, y + s - 5, s * 2, 5, col, k);
+      d.rect(x - s, y - s, 5, s * 2, col, k);
+      d.rect(x + s - 5, y - s, 5, s * 2, col, k);
+    }
+  },
+});
