@@ -33,7 +33,7 @@ import { loadShippedWorld, type PlaytestBundle } from '../platform/mapSource';
 import { drawCollisionOverlay, drawLayer, drawTile, type View } from '../platform/renderer';
 import { KEY_EDITOR_MAPS, KEY_PLAYTEST, loadJson, saveJson } from '../platform/storage';
 import { checkMap, checkWorld, sortIssues, type ContentTables, type EditorIssue } from './checks';
-import { $, button, check, checkbox, comboInput, download, h, hint, numberInput, openDialog, row, selectInput, textArea, textInput, withSuggestions } from './dom';
+import { $, button, check, checkbox, comboInput, download, h, hint, numberInput, openDialog, put, row, selectInput, textArea, textInput, withSuggestions } from './dom';
 import { History, metaCommand, replaceCommand, StrokeRecorder, takeMeta, type MetaSnapshot } from './history';
 import {
   autoTerrainRect,
@@ -340,13 +340,13 @@ function buildStaticUi(): void {
   for (const t of TOOLS) {
     const b = button(t.label, t.title, () => setMode(t.id));
     b.dataset.tool = t.id;
-    tools.append(b);
+    tools.appendChild(b);
   }
   const inks = $('inks');
   for (const i of INKS) {
     const b = button(i.label, i.title, () => setInk(i.id));
     b.dataset.ink = i.id;
-    inks.append(b);
+    inks.appendChild(b);
   }
   $<HTMLSelectElement>('brush-size').onchange = (e) => {
     brushSize = Number((e.target as HTMLSelectElement).value) || 1;
@@ -366,7 +366,7 @@ function buildStaticUi(): void {
       refreshButtons();
     });
     b.dataset.layer = name;
-    layers.append(h('div', { class: 'layer-row' }, eye, b));
+    put(layers, h('div', { class: 'layer-row' }, eye, b));
   });
 
   buildTilePalette();
@@ -410,7 +410,7 @@ function buildTilePalette(): void {
   for (const category of LAYER_NAMES) {
     const inCat = TILES.filter((d) => d.category === category);
     if (inCat.length === 0) continue;
-    palette.append(h('div', { class: 'cat' }, CATEGORY_LABELS[category]));
+    put(palette, h('div', { class: 'cat' }, CATEGORY_LABELS[category]));
     for (const group of [...new Set(inCat.map((t) => t.group))]) {
       const tiles = inCat.filter((t) => t.group === group);
       const grid = h('div', { class: 'swatches' });
@@ -428,9 +428,9 @@ function buildTilePalette(): void {
           layer = t.category;
           setInk('tile');
         };
-        grid.append(c);
+        grid.appendChild(c);
       }
-      palette.append(h('details', { class: 'group', open: true }, h('summary', {}, `${group} (${tiles.length})`), grid));
+      put(palette, h('details', { class: 'group', open: true }, h('summary', {}, `${group} (${tiles.length})`), grid));
     }
   }
 }
@@ -463,15 +463,15 @@ function buildTerrainKinds(): void {
       setInk('terrain');
     }, 'kind');
     b.dataset.kind = String(kind);
-    b.append(chip(TERRAIN_COLORS[kind] ?? '#f0f'), h('span', {}, h('b', {}, name), h('small', {}, TERRAIN_HELP[kind] ?? '')));
-    box.append(b);
+    put(b, chip(TERRAIN_COLORS[kind] ?? '#f0f'), h('span', {}, h('b', {}, name), h('small', {}, TERRAIN_HELP[kind] ?? '')));
+    box.appendChild(b);
   });
 }
 
 function buildEntityPalette(): void {
   const box = $('entity-palette');
   for (const group of [...new Set(ENTITY_TYPES.map((t) => t.group))]) {
-    box.append(h('div', { class: 'cat' }, ENTITY_GROUP_LABELS[group] ?? group));
+    put(box, h('div', { class: 'cat' }, ENTITY_GROUP_LABELS[group] ?? group));
     for (const t of ENTITY_TYPES.filter((d) => d.group === group)) {
       const b = button('', `Place: ${t.label}${t.sized ? ' (can cover several tiles)' : ''}`, () => {
         placeType = t.type;
@@ -480,8 +480,8 @@ function buildEntityPalette(): void {
       }, 'kind');
       b.dataset.type = t.type;
       b.dataset.search = `${t.type} ${t.label} ${group}`.toLowerCase();
-      b.append(chip(t.color), h('span', {}, t.label));
-      box.append(b);
+      put(b, chip(t.color), h('span', {}, t.label));
+      box.appendChild(b);
     }
   }
 }
@@ -499,24 +499,24 @@ function refreshMapList(): void {
   if (tab !== 'maps') return;
   const q = $<HTMLInputElement>('map-search').value.trim().toLowerCase();
   const box = $('map-list');
-  box.replaceChildren();
+  (box.textContent = '');
   let shown = 0;
   for (const kind of MAP_KINDS) {
     const list = [...docs.values()]
       .filter((x) => x.map.kind === kind && (q === '' || `${x.map.id} ${x.map.name}`.toLowerCase().includes(q)))
       .sort((a, b) => a.map.id.localeCompare(b.map.id));
     if (list.length === 0) continue;
-    box.append(h('div', { class: 'cat' }, `${KIND_LABELS[kind]} (${list.length})`));
+    put(box, h('div', { class: 'cat' }, `${KIND_LABELS[kind]} (${list.length})`));
     for (const x of list) {
       const m = x.map;
       const marks = `${isChanged(m.id) ? ' \u25CF' : ''}${m.id === startMap ? ' \u2605' : ''}`;
       const b = button('', `${m.width} x ${m.height} tiles${m.id === startMap ? ' - the game starts here' : ''}${isChanged(m.id) ? ' - changed' : ''}`, () => switchMap(m.id), m.id === currentId ? 'kind active' : 'kind');
-      b.append(h('span', {}, h('b', {}, m.name + marks), h('small', {}, m.id)));
-      box.append(b);
+      put(b, h('span', {}, h('b', {}, m.name + marks), h('small', {}, m.id)));
+      box.appendChild(b);
       shown++;
     }
   }
-  if (shown === 0) box.append(hint('No map matches your search.'));
+  if (shown === 0) put(box, hint('No map matches your search.'));
 }
 
 function switchMap(id: string, focus?: Cell): void {
@@ -953,7 +953,7 @@ function propsEditor(props: () => Record<string, PropValue>, keys: () => string[
       editMeta(`remove ${what} "${key}"`, () => delete props()[key]);
       rerender();
     }, 'small danger');
-    box.append(h('div', { class: 'prop-row' }, h('span', { class: 'prop-key', title: key }, key), typeEl, control, del));
+    put(box, h('div', { class: 'prop-row' }, h('span', { class: 'prop-key', title: key }, key), typeEl, control, del));
   }
   const nameEl = textInput('', () => undefined, 'new property name');
   const typeEl = selectInput(LOOSE_TYPES, 'text', () => undefined);
@@ -965,17 +965,17 @@ function propsEditor(props: () => Record<string, PropValue>, keys: () => string[
     editMeta(`add ${what} "${key}"`, () => (props()[key] = coerceLoose(typeEl.value as LooseType, '')));
     rerender();
   }, 'small');
-  box.append(h('div', { class: 'prop-row add' }, withSuggestions(nameEl, suggestions), typeEl, add), error);
+  put(box, h('div', { class: 'prop-row add' }, withSuggestions(nameEl, suggestions), typeEl, add), error);
   return box;
 }
 
 function refreshMapProps(): void {
   const m = map();
   const box = $('map-props');
-  box.replaceChildren();
+  (box.textContent = '');
   const idEl = h('input', { readonly: true, title: 'The id is also the file name and cannot be changed here.' });
   idEl.value = m.id;
-  box.append(
+  put(box, 
     row('Id', idEl),
     row('Name', textInput(m.name, (v) => {
       editMeta('rename map', () => (m.name = v));
@@ -1043,10 +1043,10 @@ function fieldControl(e: MapEntity, f: PropField): HTMLElement {
 
 function refreshEntityProps(): void {
   const box = $('entity-props');
-  box.replaceChildren();
+  (box.textContent = '');
   const e = selected();
   if (!e) {
-    box.append(hint('Nothing selected. Choose the Select tool and click a thing on the map, or pick one in the Things tab to place a new one.'));
+    put(box, hint('Nothing selected. Choose the Select tool and click a thing on the map, or pick one in the Things tab to place a new one.'));
     return;
   }
   const m = map();
@@ -1074,7 +1074,7 @@ function refreshEntityProps(): void {
     }
     if (refs > 0) setStatus(`Renamed to "${id}". ${refs} map transition(s) still point to the old id "${old}" - see Problems > Other maps.`);
   });
-  box.append(row('Type', typeEl), row('Id', idEl, 'A short name for this thing. Must be different from every other id on this map.'), idError);
+  put(box, row('Type', typeEl), row('Id', idEl, 'A short name for this thing. Must be different from every other id on this map.'), idError);
 
   const xEl = numberInput(e.x, (v) => {
     editMeta('move thing', () => moveEntity(m, e, v, e.y));
@@ -1084,7 +1084,7 @@ function refreshEntityProps(): void {
     editMeta('move thing', () => moveEntity(m, e, e.x, v));
     yEl.value = String(e.y);
   }, { min: 0, max: m.height - 1 });
-  box.append(h('div', { class: 'pair' }, row('X', xEl, 'Tile column, counted from 0 at the left'), row('Y', yEl, 'Tile row, counted from 0 at the top')));
+  put(box, h('div', { class: 'pair' }, row('X', xEl, 'Tile column, counted from 0 at the left'), row('Y', yEl, 'Tile row, counted from 0 at the top')));
   if (def?.sized || e.w > 1 || e.h > 1) {
     const wEl = numberInput(e.w, (v) => {
       editMeta('resize thing', () => resizeEntity(m, e, v, e.h));
@@ -1094,18 +1094,18 @@ function refreshEntityProps(): void {
       editMeta('resize thing', () => resizeEntity(m, e, e.w, v));
       hEl.value = String(e.h);
     }, { min: 1, max: m.height });
-    box.append(h('div', { class: 'pair' }, row('Width', wEl, 'In tiles'), row('Height', hEl, 'In tiles')), hint('You can also drag the white corner square on the map to resize.'));
+    put(box, h('div', { class: 'pair' }, row('Width', wEl, 'In tiles'), row('Height', hEl, 'In tiles')), hint('You can also drag the white corner square on the map to resize.'));
   }
 
   for (const f of def?.fields ?? []) {
-    box.append(row(f.label + (f.required ? ' *' : ''), fieldControl(e, f), f.help ?? ''));
-    if (f.help) box.append(hint(f.help));
-    if (f.kind === 'cond') box.append(cheatSheet('How to write a condition', COND_CHEATSHEET));
-    if (f.kind === 'item') box.append(cheatSheet('How to write an item', ITEM_CHEATSHEET));
+    put(box, row(f.label + (f.required ? ' *' : ''), fieldControl(e, f), f.help ?? ''));
+    if (f.help) put(box, hint(f.help));
+    if (f.kind === 'cond') put(box, cheatSheet('How to write a condition', COND_CHEATSHEET));
+    if (f.kind === 'item') put(box, cheatSheet('How to write an item', ITEM_CHEATSHEET));
   }
-  if (def?.fields.some((f) => f.required)) box.append(hint('* must be filled in.'));
+  if (def?.fields.some((f) => f.required)) put(box, hint('* must be filled in.'));
 
-  box.append(
+  put(box, 
     h('h3', {}, 'Extra properties'),
     hint('Other settings stored on this thing that the list above does not cover.'),
     propsEditor(() => e.props, () => extraPropKeys(e, def), 'property', [], refreshEntityProps),
@@ -1113,10 +1113,10 @@ function refreshEntityProps(): void {
 
   const actions = h('div', { class: 'actions' });
   if (e.type === 'transition') {
-    actions.append(button('Go to target', 'Open the map this transition leads to, centred on the target spawn', () => goToTarget(e)));
+    put(actions, button('Go to target', 'Open the map this transition leads to, centred on the target spawn', () => goToTarget(e)));
   }
   if (e.type === 'spawn') {
-    actions.append(
+    put(actions, 
       button('Make this the game start', 'A new game will begin here', () => {
         startMap = currentId;
         startSpawn = e.id;
@@ -1126,13 +1126,13 @@ function refreshEntityProps(): void {
       }),
     );
   }
-  actions.append(
+  put(actions, 
     button('Playtest from here', 'Start a playtest with the hero standing on this spot', () => (e.type === 'spawn' ? startPlaytest() : startPlaytest({ x: e.x, y: e.y }))),
     button('Duplicate', 'Make a copy next to this one (Ctrl+D)', duplicateSelected),
     button('Copy', 'Copy, then paste with Ctrl+V - also onto another map (Ctrl+C)', copySelected),
     button('Delete', 'Remove this thing from the map (Delete key)', deleteSelected, 'danger'),
   );
-  box.append(actions);
+  box.appendChild(actions);
 }
 
 function goToTarget(e: MapEntity): void {
@@ -1227,9 +1227,9 @@ function jumpToIssue(issue: EditorIssue): void {
 }
 
 function renderIssues(list: HTMLElement, issues: EditorIssue[], showMap: boolean, emptyText: string): void {
-  list.replaceChildren();
+  (list.textContent = '');
   if (issues.length === 0) {
-    list.append(h('li', { class: 'ok' }, emptyText));
+    put(list, h('li', { class: 'ok' }, emptyText));
     return;
   }
   const LIMIT = 150;
@@ -1241,9 +1241,9 @@ function renderIssues(list: HTMLElement, issues: EditorIssue[], showMap: boolean
       li.title = 'Click to go there';
       li.onclick = () => jumpToIssue(issue);
     }
-    list.append(li);
+    list.appendChild(li);
   }
-  if (issues.length > LIMIT) list.append(h('li', { class: 'warning' }, `...and ${issues.length - LIMIT} more. Fix some of the problems above to see the rest.`));
+  if (issues.length > LIMIT) put(list, h('li', { class: 'warning' }, `...and ${issues.length - LIMIT} more. Fix some of the problems above to see the rest.`));
 }
 
 function countText(issues: EditorIssue[]): string {
@@ -2000,7 +2000,7 @@ function helpDialog(): void {
     ['F1  or  ?', 'This help'],
   ];
   const table = h('table', { class: 'keys' });
-  for (const [k, text] of keys) table.append(h('tr', {}, h('td', {}, h('kbd', {}, k)), h('td', {}, text)));
+  for (const [k, text] of keys) put(table, h('tr', {}, h('td', {}, h('kbd', {}, k)), h('td', {}, text)));
   const body = h(
     'div',
     { class: 'help' },
@@ -2130,5 +2130,6 @@ Object.assign(window, {
 
 boot().catch((e: unknown) => {
   console.error(e);
-  setStatus(`The editor could not start: ${e instanceof Error ? e.message : String(e)}. Reload the page; if it keeps happening, please report this message.`);
+  const where = e instanceof Error && e.stack ? ` [${e.stack.split('\n').slice(0, 3).join(' < ').slice(0, 300)}]` : '';
+  setStatus(`The editor could not start: ${e instanceof Error ? e.message : String(e)}${where}. Reload the page; if it keeps happening, please report this message.`);
 });

@@ -13,8 +13,16 @@ export function h<K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Record<s
       if (v) el.setAttribute(k, '');
     } else el.setAttribute(k, String(v));
   }
-  for (const c of children) if (c !== null && c !== undefined && c !== false) el.append(c);
+  // Text is wrapped in a real text node and added with appendChild: some
+  // browser add-ons and in-app browsers replace append() with a version
+  // that crashes when it is given plain text.
+  for (const c of children) if (c !== null && c !== undefined && c !== false) el.appendChild(typeof c === 'string' ? document.createTextNode(c) : c);
   return el;
+}
+
+/** Append children with plain appendChild (see the note in h()). */
+export function put(parent: Node, ...children: Child[]): void {
+  for (const c of children) if (c !== null && c !== undefined && c !== false) parent.appendChild(typeof c === 'string' ? document.createTextNode(c) : c);
 }
 
 export function button(label: string, title: string, onClick: () => void, cls = ''): HTMLButtonElement {
@@ -119,7 +127,7 @@ export function withSuggestions(input: HTMLInputElement, values: readonly string
   if (values.length === 0) return input;
   const id = `dl-${++listCounter}`;
   const dl = h('datalist', { id });
-  for (const v of values) dl.append(new Option(v, v));
+  for (const v of values) put(dl, new Option(v, v));
   input.setAttribute('list', id);
   return h('span', { class: 'grow' }, input, dl);
 }
@@ -136,15 +144,15 @@ export function openDialog(title: string, body: HTMLElement, buttons: DialogButt
   const dlg = h('dialog', { class: 'dialog' });
   const bar = h('div', { class: 'dialog-buttons' });
   for (const b of buttons) {
-    bar.append(
+    put(bar, 
       button(b.label, '', () => {
         if (b.onClick?.() !== false) dlg.close();
       }, b.primary ? 'primary' : ''),
     );
   }
-  dlg.append(h('h1', {}, title), h('div', { class: 'dialog-body' }, body), bar);
+  put(dlg, h('h1', {}, title), h('div', { class: 'dialog-body' }, body), bar);
   dlg.addEventListener('close', () => dlg.remove());
-  document.body.append(dlg);
+  document.body.appendChild(dlg);
   dlg.showModal();
   return dlg;
 }
@@ -153,7 +161,7 @@ export function openDialog(title: string, body: HTMLElement, buttons: DialogButt
 export function download(name: string, text: string): void {
   const a = h('a', { download: name });
   a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
-  document.body.append(a);
+  document.body.appendChild(a);
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
