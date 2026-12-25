@@ -74,7 +74,7 @@ export default function d01(): GameMap {
         ],
         legend: {
           m: ['enemy', { kind: 'd01_mossling' }],
-          S: ['sign', { text: 'Old carving: Strike with the wand. Roll away from harm.' }],
+          S: ['sign', { text: 'Strike enemies with the wand. Dodge to get away from their attacks.' }],
         },
       },
       // ------------------------------------------------ 2. switch lesson
@@ -93,7 +93,7 @@ export default function d01(): GameMap {
         ],
         legend: {
           X: ['switch', { flag: 'd01.vestibule', once: true, id: 'vest_switch' }],
-          S: ['sign', { text: 'Sanctuary of the First Gate. Here the Aetherians studied a sky that was not their own.' }],
+          S: ['sign', { text: 'Overgrown Sanctuary. The Aetherians built the first of their gateways here. Strike the crystal to open the door.' }],
         },
       },
       // ------------------------------------------------ 3. key lesson, hub
@@ -112,7 +112,7 @@ export default function d01(): GameMap {
         ],
         legend: {
           K: ['chest', { item: 'key', id: 'chest_key_a' }],
-          S: ['sign', { text: 'Eight gates we raised, not for war but for wonder. Each one opened on the same far world.' }],
+          S: ['sign', { text: 'We built eight gateways. All of them lead to the same world. It has forests of glass and two moons, and we went there to explore.' }],
         },
       },
       // ------------------------------------------------ east wing
@@ -209,7 +209,7 @@ export default function d01(): GameMap {
         legend: {
           R: ['rest', { id: 'rest_fire' }],
           X: ['switch', { flag: 'd01.lantern_bridge', once: true, id: 'lantern_switch' }],
-          S: ['sign', { text: 'Survey log: the far world has forests of glass and two pale moons. We step through at dawn.' }],
+          S: ['sign', { text: 'The crystal across the gap is too far away to strike. Use a wand shot on it to make a bridge.' }],
         },
       },
       // ------------------------------------------------ miniboss
@@ -257,7 +257,7 @@ export default function d01(): GameMap {
         ],
         legend: {
           T: ['torch', { flag: 'd01.kindle', id: 'kindle_torch' }],
-          S: ['sign', { text: 'Fire clears roots and wakes old lamps. Face them and cast.' }],
+          S: ['sign', { text: 'Cast Flame at roots to burn them. Cast Flame at the torch to light it and open the north door.' }],
         },
       },
       // ------------------------------------------------ optional: Ember ring
@@ -336,7 +336,7 @@ export default function d01(): GameMap {
           1: ['enemy', { kind: 'd01_husk', flag: 'd01.husk1', id: 'husk1' }],
           2: ['enemy', { kind: 'd01_husk', flag: 'd01.husk2', id: 'husk2' }],
           Q: ['chest', { item: 'bosskey', big: true, cond: 'd01.husk1,d01.husk2', id: 'chest_bosskey' }],
-          S: ['sign', { text: 'The gate stone holds the door shut. Should it ever wake, seek the heart of the garden.' }],
+          S: ['sign', { text: 'Husk Sentinels are covered in thick bark. Cast Flame at one to burn the bark off, then strike it.' }],
         },
       },
       // ------------------------------------------------ boss

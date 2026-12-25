@@ -211,7 +211,7 @@ describe('shops', () => {
     expect(s.g.save.crowns).toBe(3);
     pick(s, names[many]!);
     expect(s.g.save.items[item]).toBe(2);
-    expect(s.g.ui.notice).toMatch(/NOT ENOUGH/);
+    expect(s.g.ui.notice).toMatch(/NOT HAVE ENOUGH CROWNS/);
     // The once-only purchase survives a save and reload.
     const again = loadSave(JSON.stringify(s.g.snapshot()))!;
     expect(again.flags).toContain(`bought.${id}.${once}`);
@@ -687,7 +687,7 @@ describe('other screens', () => {
     s.press('interact');
     const paid = s.g.save.crowns - before;
     expect(paid).toBeGreaterThan(0);
-    expect(fish.fish.text.toUpperCase()).toContain(`PAYS ${paid} CROWNS`);
+    expect(fish.fish.text.toUpperCase()).toContain(`SOLD IT FOR ${paid} CROWNS`);
     expect(s.g.save.items.fish_caught).toBe(1);
     expectTidy(s.g, 'fishing caught');
     s.step(30);

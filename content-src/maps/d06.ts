@@ -70,7 +70,7 @@ function floor1(): GameMap {
           '........',
           '........',
         ],
-        legend: { ...COMMON, S: sign('Hollow Crypt. The Aetherians laid their dead in the halls above, and studied the living mind in the halls below.') },
+        legend: { ...COMMON, S: sign('We buried our dead in these upper halls. In the halls below, we studied the mind and the soul.') },
       },
       {
         at: [0, 2], name: 'Outer Graves',
@@ -100,7 +100,7 @@ function floor1(): GameMap {
           ...COMMON,
           P: ['plate', { flag: 't.oss1', id: 'oss_plate1' }],
           Q: ['plate', { flag: 't.oss2', id: 'oss_plate2' }],
-          S: sign('Here lie the keepers of the eight gates. They sealed what they had opened, and never spoke of what lay beyond. Two stones must rest before the scribe will see you.'),
+          S: sign('The keepers of the eight gateways are buried here. Push a block onto each of the two plates to open the east door.'),
         },
       },
       {
@@ -118,7 +118,7 @@ function floor1(): GameMap {
           ...COMMON,
           M: ['chest', { item: 'map', id: 'map_chest' }],
           K: ['chest', { item: 'key', id: 'k3' }],
-          S: sign('The dead rest above. The work lies below. We drew both, so that no one would ever need to search.'),
+          S: sign('We drew a map of both floors of the crypt and left it in this room.'),
         },
       },
       {
@@ -132,7 +132,7 @@ function floor1(): GameMap {
           '.#.,,.#.',
           '...,,...',
         ],
-        legend: { ...COMMON, S: sign('Hall of Names. Every name was cut by hand. The last row was left blank, for those lost beyond the gate.') },
+        legend: { ...COMMON, S: sign('Hall of Names. The names of our dead are cut into these walls. The blank last row is for those who did not come back through the gateway.') },
       },
       {
         at: [0, 1], name: "Embalmers' Hall", dark: true, doors: { n: 'cond:t.torch_r0_1' },
@@ -145,7 +145,7 @@ function floor1(): GameMap {
           '........',
           'S..T....',
         ],
-        legend: { ...COMMON, S: sign('Three flames for the three who carry the dead. Light them and the vault will open.') },
+        legend: { ...COMMON, S: sign('Cast Flame at all three torches in this room. Then the north door opens.') },
       },
       {
         at: [0, 0], name: 'Sealed Vault',
@@ -163,7 +163,7 @@ function floor1(): GameMap {
           Q: ['chest', { item: 'compass', id: 'compass_chest' }],
           R: ['chest', { item: 'fragment', id: 'fragment_chest' }],
           F: ['obstacle', { kind: 'barrier', weak: 'revelation', id: 'vault_false' }],
-          S: sign('Report of the wardens. The people beyond the gate are no beasts. They farmed, sang and buried their dead as we do. Our work broke their sky.'),
+          S: sign('Report. The people of the other world were not monsters. They had farms and buried their dead, as we do. Our work broke their sky.'),
         },
       },
       {
@@ -180,7 +180,7 @@ function floor1(): GameMap {
         legend: {
           ...COMMON,
           f: ['obstacle', { kind: 'fog', weak: 'gale', respawn: true }],
-          S: sign('Grave mist gathers where the air stands still. A strong wind scatters it for a while.'),
+          S: sign('Fog blocks the way north. Cast Gale at it to clear it for a short time.'),
         },
       },
       {
@@ -210,7 +210,7 @@ function floor1(): GameMap {
         legend: {
           ...COMMON,
           Z: ['chest', { item: 'spell:revelation', big: true, id: 'spell_chest' }],
-          S: sign('The wand can see what the eye cannot. Cast, and the hidden way appears. It fades in a few breaths, so do not linger on it.'),
+          S: sign('Cast Revelation to show hidden things for 6 seconds. A hidden bridge crosses this pit at the floor marks. Cross it before the spell ends.'),
         },
       },
       {
@@ -276,7 +276,7 @@ function floor2(): GameMap {
         legend: {
           ...COMMON,
           U: ['link', { id: 'f2_up', map: 'd06_f1', spawn: 'f1_down', tile: 'stairs', out: 'w' }],
-          S: sign('The people of the Veil will not forget us. A dying people needs a living home. When they come for ours, who among us could blame them?'),
+          S: sign('The people of the other world know that we broke their world. If they come to take our land one day, it will be our fault.'),
         },
       },
       {
@@ -293,7 +293,7 @@ function floor2(): GameMap {
         legend: {
           ...COMMON,
           K: ['chest', { item: 'key', id: 'k4' }],
-          S: sign('Mind the gap. The makers walked here on glass that no eye could see. Rest on the middle stone.'),
+          S: sign('Hidden bridges cross this pit. Cast Revelation and walk to the island in the middle. Wait there until you can cast it again.'),
         },
       },
       {
@@ -311,9 +311,9 @@ function floor2(): GameMap {
           ...COMMON,
           F: ['obstacle', { kind: 'barrier', weak: 'revelation', id: 'lab_false' }],
           G: ['chest', { item: 'ring:shadows', id: 'ring_chest' }],
-          S: sign('Study of the mind, last entry. We sent minds across the Veil without bodies. To stay, a mind must enter a body that is already lived in.'),
-          T: sign('Subject nine shared a body with a hound for forty days. At first the scholar spoke alone. Later we could not tell who answered us.'),
-          h: sign('Kept from the council: two souls in one body do not take turns. They flow together like two rivers. In time there is one soul, and it is neither.', { hidden: true }),
+          S: sign('Study log. We sent souls into the other world without bodies. A soul cannot stay there unless it enters a body that already has a soul.'),
+          T: sign("One of our scholars shared a dog's body for forty days. At first the scholar answered us. Later we could not tell which of them was answering."),
+          h: sign('We did not tell the council this. Two souls in one body do not stay apart. In time they join and become one new soul.', { hidden: true }),
         },
       },
       {
@@ -343,7 +343,7 @@ function floor2(): GameMap {
         legend: {
           ...COMMON,
           F: ['obstacle', { kind: 'barrier', weak: 'revelation', id: 'hall_false' }],
-          S: sign('Not every wall in this hall is stone. Not every face in it is false.'),
+          S: sign('Part of the wall in this hall is false. Cast Revelation near it and the false part disappears.'),
         },
       },
       {
@@ -362,7 +362,7 @@ function floor2(): GameMap {
           f: ['obstacle', { kind: 'fog', weak: 'gale', respawn: true, id: 'reliq_fog' }],
           X: ['switch', { flag: 'd06.reliq_gate', once: true, id: 'reliq_switch' }],
           Z: ['chest', { item: 'bosskey', big: true, cond: 't.torch_r2_1', id: 'bosskey_chest' }],
-          S: sign('Wind for the mist, sight for the gap, and light for the dead. Then the vault gives up its key.'),
+          S: sign('Cast Gale at the fog. Cast Revelation to cross the pit at the floor marks. Then light both torches with Flame and a chest appears.'),
         },
       },
       {
@@ -379,7 +379,7 @@ function floor2(): GameMap {
         legend: {
           ...COMMON,
           z: ['rest', { id: 'vigil_rest' }],
-          S: sign('Beyond this door the gate stands open again. Something sits in it that does not wish to be seen. Trust the wand, not your eyes.'),
+          S: sign('You cannot see or hurt the guardian in the next room. Cast Revelation to make it appear, then strike it.'),
         },
       },
       {

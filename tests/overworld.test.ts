@@ -95,7 +95,7 @@ describe('overworld: shape and required ids', () => {
     expect(map.entities.some((e) => e.type === 'fishing' && e.props.table === 'common' && Math.abs(e.x - fish.x) + Math.abs(e.y - fish.y) === 1)).toBe(true);
     const veil = ent('to_veil');
     expect([veil.props.targetMap, veil.props.targetSpawn, veil.props.cond]).toEqual(['veil', 'entrance', 'is:finale']);
-    expect(veil.props.lockedText).toBe('A scar hangs in the air. It hums but will not open. Not yet.');
+    expect(veil.props.lockedText).toBe('The breach will not open yet. Close all eight gateways first.');
     expect(Math.abs(veil.x - portal.x) + Math.abs(veil.y - portal.y)).toBe(1);
     const poi = ent('poi_breach');
     expect([poi.props.name, poi.props.icon, poi.props.cond]).toEqual(['The Breach', 'landmark', 'has_wand']);

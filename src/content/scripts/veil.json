@@ -1,63 +1,63 @@
 {
   "_comment": "The Shattered Veil: its people, the confrontation, the stabilising of the Nexus, the choice and both epilogues.",
   "veil_arrival": [
-    ["say","","The breach closes behind you like water. The sky here is the colour of a bruise, and the land hangs in it in pieces."],
-    ["say","Oswin","So this is what we left them. Islands of a world, drifting. And look, {hero}. Things still grow. Somebody still tends them."],
-    ["say","Oswin","The Nexus lies north, past the fields. His citadel stands behind it. And mind the edges. I would fetch you, but I have no hands."]
+    ["say","","You step through the breach. The sky here is dark purple, and the land is broken into floating islands."],
+    ["say","Oswin","So this is the world the Aetherians broke. Look, {hero}. There are crops growing over there. People still live here."],
+    ["say","Oswin","The Nexus is north of here, and Vaelkor's Citadel is north of the Nexus. Be careful near the edges of the islands."]
   ],
   "veil_elder": [
     ["if","veil.stabilised","after"],
     ["if","veil.met_elder","again"],
     ["set","veil.met_elder"],
-    ["say","Elder Ysmere","A walker from the green side. And not here to burn us, it seems. Sit, if the ground holds."],
-    ["say","Elder Ysmere","Vaelkor is ours, and his anger is ours too. But not his war. We asked him not to go. You cannot build a home out of somebody else's grief."],
-    ["say","Elder Ysmere","If you mean to stop him, stop him. If you can stop the falling as well... no. I am too old to ask for that."],
+    ["say","Elder Ysmere","You have come from Aldermere, and I can see you do not mean to hurt us. Sit down by the fire if you like."],
+    ["say","Elder Ysmere","Vaelkor is our lord, and we are as angry as he is. But we did not want his war. We asked him not to go."],
+    ["say","Elder Ysmere","Stop him if you can. I wish someone could stop our land from falling away too, but I am too old to hope for that."],
     ["end"],
     ["label","again"],
-    ["say","Elder Ysmere","The citadel stands north, behind the Nexus. Rest at our fire first. It is small, but it has never gone out."],
+    ["say","Elder Ysmere","Vaelkor's Citadel is north of the Nexus. Go east to the signpost, then north. You are welcome to rest at our fire first."],
     ["end"],
     ["label","after"],
-    ["say","Elder Ysmere","I woke this morning and the horizon was where I had left it. Do you know how long it has been? We will plant along the edge again."]
+    ["say","Elder Ysmere","Our land has stopped falling away. This morning the edge was where it was yesterday. We can plant there again. Thank you."]
   ],
   "veil_child": [
     ["if","veil.stabilised","after"],
-    ["say","Nim","Is that a dog? We had stories about dogs! Does it do the thing with the tail? ...It does the thing with the tail!"],
-    ["say","Oswin","I do not... that is entirely involuntary."],
+    ["say","Nim","Is that a dog? I have only ever heard stories about dogs. Look, he is wagging his tail!"],
+    ["say","Oswin","I can't help it. The tail does that by itself."],
     ["end"],
     ["label","after"],
-    ["say","Nim","My island stopped moving! I drew a line at the edge yesterday and it is still there today!"]
+    ["say","Nim","My island stopped moving! I drew a line at the edge yesterday, and it is still there today."]
   ],
   "veil_keeper": [
     ["if","veil.stabilised","after"],
-    ["say","Keeper Tovin","I keep the lamps on the crossing. Fewer islands to light each year. Three of my own kin marched with Vaelkor. I do not blame them. I did not go."],
-    ["say","Keeper Tovin","His citadel tests every visitor with the old arts. Fire and frost. Force and wind. Storm and sight. Step and shift. All eight, they say."],
+    ["say","Keeper Tovin","I keep the lamps lit on the crossing. Every year there are fewer islands to light. Three of my family went with Vaelkor, but I stayed here."],
+    ["say","Keeper Tovin","Each hall in his citadel needs two spells. The first needs Flame and Frost. The others need Telekinesis and Gale, then Lightning and Revelation, then Blink and Rift."],
     ["end"],
     ["label","after"],
-    ["say","Keeper Tovin","The lamps burn steady now. No drift to chase. I hardly know what to do with a quiet night."]
+    ["say","Keeper Tovin","The islands have stopped drifting, so the lamps stay where I put them. My work is much easier now."]
   ],
   "veil_farmer": [
     ["if","veil.stabilised","after"],
-    ["say","Orra","Glowcap and veilgrass. They grow on almost nothing, which is lucky, since almost nothing is what we have. Mind the rows, green-sider."],
+    ["say","Orra","I grow glowcap and veilgrass here. They don't need much soil, and we don't have much. Please don't step on the rows."],
     ["end"],
     ["label","after"],
-    ["say","Orra","The soil has stopped sliding off the edge. Give me ten seasons and I will show you a real field. Come back hungry."]
+    ["say","Orra","The soil has stopped sliding off the edge. In a few years I will have a real field here. Come back and eat with us then."]
   ],
   "veil_vaelkor_after": [
-    ["say","Vaelkor","You again. Good. Carry that beam, if you have come to stare."],
-    ["say","Vaelkor","I was a better general than I am a builder. I intend to become a better builder. Tell your people the door stays shut from our side."]
+    ["say","Vaelkor","You are back. I can't stop to talk for long. We are building houses, now that the ground is steady."],
+    ["say","Vaelkor","I led soldiers for a long time, and now I have to learn to build. Tell your people that we will not open the gateways again."]
   ],
   "veil_nexus": [
-    ["say","","The Nexus. A knot of light where every drifting island is tied to every other. It flickers, like a candle in a draught."],
-    ["say","Oswin","There. The heart of it. Fraying, but not gone. The wand could steady it... but not while he stands over it. The citadel gate is just north."]
+    ["say","","This is the Nexus. Its light holds the islands of the Veil together. The light is weak, and it keeps flickering."],
+    ["say","Oswin","The wand can make the Nexus steady again, but Vaelkor will stop us if we try now. We must beat him first. The gate to his citadel is just north of here."]
   ],
   "veil_gate_hint": [
-    ["say","Oswin","Every hall asks for two of the wand's arts. Read the stones, {hero}. I shall do the worrying."]
+    ["say","Oswin","Every hall in the citadel needs two of your spells. Read the sign in each hall, {hero}. It tells you which two to use."]
   ],
   "veil_throne": [
-    ["say","Vaelkor","The fisher. And the wizard, wearing a stolen skin. You close my gateways one by one and still you come."],
-    ["say","Oswin","Vaelkor. We know what was done to your world. It was a crime. I will not dress it up."],
-    ["say","Vaelkor","Then you know why I cannot stop. Words did not hold the sky up. Let us see whether your eight stones can."],
-    ["say","Oswin","He wards himself with the old arts, {hero}. Each ward answers to two spells. Watch him, and listen for me!"]
+    ["say","Vaelkor","You are the fisherman, and that is the wizard inside your dog. You closed all eight of my gateways, and now you have come here too."],
+    ["say","Oswin","Vaelkor, we know what the Aetherians did to your world. It was a terrible wrong, and I am sorry for it."],
+    ["say","Vaelkor","Then you know why I can't stop. Being sorry does not give my people land. I will open the gateways again, and this time you will not close them."],
+    ["say","Oswin","He protects himself with magic shields, {hero}. Two spells can break each one. Watch him, and I will tell you which to cast."]
   ],
   "veil_finale": [
     ["if","ending_seen","done"],
@@ -65,13 +65,13 @@
     ["music","veil"],
     ["fx","burst","@vaelkor:0:1",0,"#c77dff"],
     ["spawn","vaelkor_yield","vaelkor","@vaelkor:0:1",0,"down"],
-    ["say","","Vaelkor falls to one knee. The rift-fire gutters out. The wand hums, bright with eight stones, and waits."],
-    ["say","Vaelkor","Finish it, then. Your kind began this. It is fitting that your kind should end it."],
-    ["say","Oswin","No. {hero} did not come here to end anyone. ...Did we? No. Of that much I am certain."],
-    ["say","Vaelkor","My people starve on drifting stones. I would have taken your whole green world to feed them. I would do it again."],
-    ["say","Oswin","I know. Your grievance is just. Your invasion was not. Both are true, and I am too tired to pretend otherwise."],
-    ["say","Oswin","You wanted a home for them. So let us give them back the one they had."],
-    ["say","","You raise the wand toward the Nexus. Eight Aetherstones answer at once."],
+    ["say","","Vaelkor falls to one knee. He cannot fight any more."],
+    ["say","Vaelkor","Finish it, then. Your people started this, so your people may as well end it."],
+    ["say","Oswin","No. {hero} did not come here to kill you."],
+    ["say","Vaelkor","My people are starving on pieces of rock. I would have taken all of Aldermere to feed them. I would do it again."],
+    ["say","Oswin","I know. But there is another way to help your people."],
+    ["say","Oswin","You wanted a home for them. We can make this one safe to live in again. {hero}, raise the wand."],
+    ["say","","You raise the wand towards the Nexus. All eight Aetherstones light up."],
     ["sfx","relic"],
     ["fx","flash"],
     ["fx","shake"],
@@ -79,11 +79,11 @@
     ["sfx","power"],
     ["fx","flash"],
     ["wait",0.8],
-    ["say","","The light does not heal the Shattered Veil. Nothing could, not in a day. But the drifting slows. The cracks stop spreading. The ground holds."],
-    ["say","Vaelkor","It holds. ...The sky has stopped falling."],
-    ["say","Vaelkor","I have nothing to offer you for this. I have been at war with the dead for so long that I forgot the living."],
-    ["say","Oswin","Then stop. Build. Keep your door shut, and we shall keep ours. One quiet path between us, perhaps. Someday. When we have both earned it."],
-    ["say","","One by one the wild rifts between the worlds fold shut. Only the narrow crossing by the fishing spot remains."],
+    ["say","","The Shattered Veil is not repaired. But the islands stop drifting and the cracks stop spreading. The ground holds steady."],
+    ["say","Vaelkor","The ground is holding. The islands have stopped moving."],
+    ["say","Vaelkor","I have nothing to give you for this. But the war is over. My people will stay here and rebuild."],
+    ["say","Oswin","Keep the gateways closed on your side, and we will keep them closed on ours. Perhaps one day our people can meet as friends."],
+    ["say","","The breach grows smaller. Only a narrow crossing is left, at the fishing spot east of Willowbrook."],
     ["set","veil.stabilised"],
     ["label","home"],
     ["fade","out"],
@@ -96,38 +96,38 @@
   "veil_choice": [
     ["if","ending_seen","done"],
     ["music","ending"],
-    ["say","","The fishing spot. The water is calm. The breach is a thin seam of light now, no wider than a line in the water."],
-    ["say","Oswin","Well. Here we are again. I had a speech prepared. I seem to have mislaid it."],
-    ["say","Oswin","The wand could undo what I did, {hero}. Lift me out of {dog} and let me go where I was bound that morning. He would be himself again. Only himself."],
-    ["say","Oswin","Or leave us be. We are nearly one creature already. Someone new, with his nose and my bad jokes. I cannot tell you which is right. I honestly cannot."],
-    ["say","Oswin","I trust you. So does he. It was always going to be your cast."],
+    ["say","","You are back at the fishing spot. The water is calm. The breach is now only a thin line of light."],
+    ["say","Oswin","Here we are again, {hero}. There is one more thing to decide, and I need you to decide it."],
+    ["say","Oswin","The wand can lift my soul out of {dog}. I would die, as I should have done that morning. {dog} would be an ordinary dog again, and he would not talk."],
+    ["say","Oswin","Or you can leave us together. Then we would become one new person, part me and part {dog}. I do not know which is right."],
+    ["say","Oswin","I trust you, and so does he. Please choose for us."],
     ["label","ask"],
-    ["choice","The wand waits. What will you do?",[["Release Oswin","c_release"],["Let the two stay as one","c_union"]]],
+    ["choice","What will you do with the wand?",[["Release Oswin","c_release"],["Leave them together","c_union"]]],
     ["label","c_release"],
-    ["choice","Free Oswin's soul from {dog}? This cannot be undone.",[["Yes, release him","release"],["Let me think","ask"]]],
+    ["choice","Free Oswin's soul from {dog}? You cannot undo this.",[["Yes, release him","release"],["Let me think","ask"]]],
     ["label","c_union"],
-    ["choice","Lower the wand and leave them as one? This cannot be undone.",[["Yes, as one","union"],["Let me think","ask"]]],
+    ["choice","Leave Oswin and {dog} together? You cannot undo this.",[["Yes, leave them together","union"],["Let me think","ask"]]],
     ["label","release"],
-    ["say","Oswin","Thank you. I was afraid for so long that I never noticed how tired I was."],
-    ["say","Oswin","Tell him he was a magnificent host. And {hero}... it was the best fishing trip of my life. Both of them."],
+    ["say","Oswin","Thank you. I was afraid for a long time. I am not afraid now, only very tired."],
+    ["say","Oswin","Tell {dog} that I am sorry, and that he was very kind to me. Goodbye, {hero}. I am glad I met you both."],
     ["sfx","relic"],
     ["fx","burst","@from_veil",0,"#8ab4ff"],
     ["fx","flash"],
     ["wait",0.8],
-    ["say","","The wand draws a thread of blue light out of {dog}, gently, like lifting a hook. It hangs in the air a moment, bows, and is gone."],
+    ["say","","A blue light rises out of {dog}. It stays in the air for a moment, and then it is gone."],
     ["set","dog_plain"],
-    ["say","","{dog} sneezes. He looks at you. He looks at the water. His tail starts slowly, then all at once."],
+    ["say","","{dog} sneezes. He looks at you, and then at the water. He starts to wag his tail."],
     ["say","{dog}","Woof!"],
-    ["say","","You sit down on the bank and cast a line. {dog} leans against your leg, exactly as he always has."],
+    ["say","","You sit down on the bank and cast your line. {dog} leans against your leg, as he always has."],
     ["ending","release"],
     ["label","union"],
-    ["say","Oswin","Ah. You are sure? ...Yes. I think he is glad. I think I am too. It is getting hard to say which of us is I."],
+    ["say","Oswin","Thank you, {hero}. I think {dog} is glad, and I am too."],
     ["sfx","item"],
     ["wait",0.8],
-    ["say","","You lower the wand. Nothing flashes. Nothing ends. The one beside you simply takes a long breath, like someone setting down a heavy pack."],
-    ["say","{dog}","I am not the wizard. I am not only the dog. I remember a tower of books and a blue ball, and I find I love them both."],
-    ["say","{dog}","You may go on calling me {dog}. It is a good name. Somebody kind gave it to me."],
-    ["say","","You sit down on the bank and cast a line. Your companion watches the float with a scholar's patience and a wagging tail."],
+    ["say","","You lower the wand. {dog} takes a long breath and looks up at you."],
+    ["say","{dog}","I am someone new now. I remember the tower full of books, and I remember the blue ball. I like them both."],
+    ["say","{dog}","Please keep calling me {dog}. It is a good name, and you gave it to me."],
+    ["say","","You sit down on the bank and cast your line. {dog} sits beside you and watches the float."],
     ["ending","union"],
     ["label","done"]
   ]

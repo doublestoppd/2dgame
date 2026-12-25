@@ -70,7 +70,7 @@ export default () => {
         ],
         legend: {
           ...COMMON,
-          s: ['sign', { text: 'Tide Gate of the Aetherians. Below lies the second gateway. We raised it to visit other worlds, not to rule them.', id: 'lore_gate' }],
+          s: ['sign', { text: 'Sunken Palace. The Aetherians built their second gateway here. After they closed it, the lake rose over the palace.', id: 'lore_gate' }],
         },
       },
       {
@@ -88,7 +88,7 @@ export default () => {
         ],
         legend: {
           ...COMMON,
-          s: ['sign', { text: 'Great Cistern. East: the water works. North: the Drowned Court, where the warden still stands guard.', id: 'sign_cistern' }],
+          s: ['sign', { text: 'Great Cistern. West: Barnacle Hall. East: Sluice Works. North: Drowned Court. The east and north doors each need a small key.', id: 'sign_cistern' }],
         },
       },
       {
@@ -123,7 +123,7 @@ export default () => {
           ...COMMON,
           m: ['chest', { item: 'map', id: 'chest_map' }],
           X: ['switch', { flag: 't.d02_sluice', id: 'sw_sluice' }],
-          s: ['sign', { text: 'Sluice crystal. Strike it from afar with a wand bolt and the channel runs dry.', id: 'sign_sluice' }],
+          s: ['sign', { text: 'Use a wand shot on the crystal across the water. The channel will drain so you can walk across.', id: 'sign_sluice' }],
         },
       },
       {
@@ -143,7 +143,7 @@ export default () => {
         legend: {
           g: ['pickup', { item: 'fragment', id: 'frag_gallery' }],
           C: ['chest', { item: 'compass', id: 'chest_compass' }],
-          s: ['sign', { text: 'Survey log. The gateway opened on a far shore under a violet sky. We sent scholars, not soldiers. They came home with maps and songs.', id: 'lore_gallery' }],
+          s: ['sign', { text: 'Survey log. The gateway opened onto a beach under a purple sky. We sent scholars through, and they came back with maps and songs.', id: 'lore_gallery' }],
         },
       },
       {
@@ -163,7 +163,7 @@ export default () => {
           X: ['switch', { flag: 't.d02_pump', id: 'sw_pump_n' }],
           Y: ['switch', { flag: 't.d02_pump', id: 'sw_pump_s' }],
           k: ['chest', { item: 'key', id: 'chest_key_b' }],
-          s: ['sign', { text: 'The pumps drive the flood down one channel or the other. Never both, never neither.', id: 'sign_pump' }],
+          s: ['sign', { text: 'The crystals move the fast water from one channel to the other. Strike one, then cross the channel that has no fast water.', id: 'sign_pump' }],
         },
       },
       // ------------------------------------------------------------ miniboss + Frost
@@ -196,8 +196,8 @@ export default () => {
           '.....=..',
         ],
         legend: {
-          l: ['sign', { text: "The keepers held the gateway cold and still, so no crossing was ever rushed. Frost was the wardens' craft.", id: 'lore_font' }],
-          s: ['sign', { text: "The warden's cold now lives in your wand. Face rushing water and cast. Ice melts soon, so cross quickly.", id: 'sign_font' }],
+          l: ['sign', { text: 'The guards of this gateway used the Frost spell. They froze the fast water so that visitors could cross.', id: 'lore_font' }],
+          s: ['sign', { text: 'Cast Frost at fast water to freeze it, then walk across the ice. The ice melts after 8 seconds.', id: 'sign_font' }],
         },
       },
       {
@@ -216,7 +216,7 @@ export default () => {
         legend: {
           ...COMMON,
           k: ['chest', { item: 'key', id: 'chest_key_c' }],
-          s: ['sign', { text: 'Rapids. Ice will carry you over. A frozen shellback cannot bite, and its shell cracks in the cold.', id: 'sign_rapids' }],
+          s: ['sign', { text: 'Shellbacks have hard shells. Cast Frost at one first, then strike it.', id: 'sign_rapids' }],
         },
       },
       {
@@ -236,7 +236,7 @@ export default () => {
           ...COMMON,
           C: ['chest', { item: 'bosskey', big: true, id: 'chest_bosskey' }],
           X: ['switch', { flag: 'd02.vault_gate', once: true, id: 'sw_vault' }],
-          s: ['sign', { text: 'Vault stair. The crystal unbars the way down to the gallery for good.', id: 'sign_vault' }],
+          s: ['sign', { text: 'Strike the crystal to open the south door. It leads down to the Flooded Gallery and stays open.', id: 'sign_vault' }],
         },
       },
       {
@@ -254,7 +254,7 @@ export default () => {
         ],
         legend: {
           ...COMMON,
-          l: ['sign', { text: 'Pump hall. While the pump stands frozen the inner gate stays open, for a few breaths only. The blades fear the cold too.', id: 'sign_blades' }],
+          l: ['sign', { text: 'Cast Frost at the pump in the south-east corner. The inner gate stays open while the pump is frozen. Frost also stops the blades.', id: 'sign_blades' }],
           $: ['chest', { item: 'crowns:30', id: 'chest_crowns' }],
           p: ['plate', { flag: 't.d02_gate_w', latch: true, id: 'plate_gate' }],
           P: ['mechanism', { kind: 'crusher', flag: 't.d02_valve', damage: 1, id: 'pump' }],
@@ -274,7 +274,7 @@ export default () => {
         ],
         legend: {
           R: ['chest', { item: 'ring:tides', id: 'chest_ring' }],
-          s: ['sign', { text: 'Tidecallers rowed out each dawn to greet travellers from the other world. In those days the gateway brought only friends.', id: 'lore_shrine' }],
+          s: ['sign', { text: 'Every morning the tidecallers rowed out to meet visitors from the other world. In those days only friends came through the gateway.', id: 'lore_shrine' }],
         },
       },
       // ------------------------------------------------------------ rest + boss
@@ -293,7 +293,7 @@ export default () => {
         ],
         legend: {
           R: ['rest', { id: 'rest' }],
-          s: ['sign', { text: 'Last record. When the gateway was sealed the lake rose over us. Now it stirs again, and something from the far shore hides in the pools. Freeze its arms and it cannot sink away.', id: 'lore_pool' }],
+          s: ['sign', { text: 'The guardian stays under the water and attacks with its arms. Cast Frost at the arms. When enough are frozen it comes up and you can strike it.', id: 'lore_pool' }],
         },
       },
       {
@@ -338,11 +338,11 @@ export default () => {
   // Blade Gallery: a two-tile wall of blades, and the inner gate held by the frozen pump (or,
   // from the far side, by the latching plate the hero cannot avoid stepping on).
   b.ent('mechanism', ...at(1, 1, 3, 3), { kind: 'blade', damage: 1 }, 'blades', 2, 1);
-  b.ent('door', ...at(1, 1, 1, 3), { lock: 'cond', cond: 't.d02_valve|t.d02_gate_w', text: 'The inner gate. A pump somewhere holds it shut.' }, 'gate_inner');
+  b.ent('door', ...at(1, 1, 1, 3), { lock: 'cond', cond: 't.d02_valve|t.d02_gate_w', text: 'The inner gate is shut. Cast Frost at the pump in this room to open it.' }, 'gate_inner');
 
   // Friendlier texts on the special doors.
   for (const e of b.map.entities) {
-    if (e.id === 'r4_0_door_s') e.props.text = 'Barred from the far side.';
+    if (e.id === 'r4_0_door_s') e.props.text = 'This door is shut. A crystal in the Gateway Vault opens it.';
   }
 
   // Inscriptions need something to be seen: a sign entity alone draws nothing.

@@ -156,7 +156,7 @@
     {"id":"f3_bosskey","type":"chest","x":24,"y":4,"w":1,"h":1,"props":{"big":true,"item":"bosskey"}},
     {"id":"r2_0_enemy_10","type":"enemy","x":25,"y":5,"w":1,"h":1,"props":{"kind":"d08_echo_wisp"}},
     {"id":"r2_2","type":"room","x":20,"y":18,"w":10,"h":9,"props":{"dark":false,"name":"Last Vigil"}},
-    {"id":"lore_5","type":"sign","x":22,"y":20,"w":1,"h":1,"props":{"text":"Last record: sealing is not healing. When the eight gates are shut, carry the wand and all eight stones to the nexus of the Veil and steady it. Then no one need flee, and no one need conquer."}},
+    {"id":"lore_5","type":"sign","x":22,"y":20,"w":1,"h":1,"props":{"text":"Last record. Closing the gateways is not enough. Take the wand and all eight Aetherstones to the Nexus in the other world and steady it."}},
     {"id":"f3_rest","type":"rest","x":27,"y":20,"w":1,"h":1,"props":{}},
     {"id":"r3_1","type":"room","x":30,"y":9,"w":10,"h":18,"props":{"dark":false,"name":"Veil Nexus"}},
     {"id":"boss","type":"boss","x":35,"y":13,"w":1,"h":1,"props":{"boss":"d08_veilkeeper","dungeon":"d08","flag":"d08.boss"}},

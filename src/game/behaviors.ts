@@ -181,15 +181,15 @@ BEHAVIORS.door = {
         a.d.open = true;
         g.setFlag(key(a, g, 'open'));
         g.sfx.push('unlock');
-      } else g.say('', str(a, 'text') || 'Locked. A small key would open it.');
+      } else g.say('', str(a, 'text') || 'This door is locked. You need a small key.');
     } else if (lock === 'boss') {
       if (g.flags.has(`bosskey.${d}`)) {
         a.d.open = true;
         g.setFlag(key(a, g, 'open'));
         g.sfx.push('unlock');
-      } else g.say('', str(a, 'text') || 'A great sealed door. It needs the gateway key.');
-    } else if (lock === 'shutter') g.say('', 'Barred. Something in this room holds it shut.');
-    else g.say('', str(a, 'text') || 'It will not open.');
+      } else g.say('', str(a, 'text') || 'This big door is locked. You need the gateway key.');
+    } else if (lock === 'shutter') g.say('', 'This door is shut. Beat every enemy in the room to open it.');
+    else g.say('', str(a, 'text') || 'This door will not open.');
     return true;
   },
 };
@@ -296,10 +296,12 @@ BEHAVIORS.obstacle = {
   },
   interact(a, g) {
     const hint: Record<string, string> = {
-      flame: 'Fire would clear this.', frost: 'Bitter cold would stop this.', telekinesis: 'Too heavy to move by hand.', gale: 'A strong wind would scatter this.',
-      lightning: 'It hums, waiting for power.', revelation: 'Something here is not what it seems.', blink: 'The space here feels thin.', rift: 'It belongs to another world.',
+      flame: 'You cannot get past this. The Flame spell could burn it away.', frost: 'You cannot get past this. The Frost spell could freeze it.',
+      telekinesis: 'This is too heavy to move by hand. The Telekinesis spell could move it.', gale: 'You cannot get past this. The Gale spell could blow it away.',
+      lightning: 'You cannot get past this. The Lightning spell could break it.', revelation: 'You cannot get past this. The Revelation spell could make it disappear.',
+      blink: 'You cannot get past this. The Blink spell could remove it.', rift: 'You cannot get past this. The Rift spell could remove it.',
     };
-    g.say('', hint[str(a, 'weak') || 'flame'] ?? 'It will not budge.');
+    g.say('', hint[str(a, 'weak') || 'flame'] ?? 'You cannot get past this.');
     return true;
   },
 };
@@ -412,7 +414,7 @@ BEHAVIORS.waystone = {
       g.setFlag(`ws.${a.id}`);
       a.frame = 1;
       g.sfx.push('relic');
-      g.say('', `The ancient waystone of ${str(a, 'name')} wakes at your touch. Awakened stones remember one another: touch one to travel to any other.`);
+      g.say('', `You woke the ${str(a, 'name')} waystone. Touch any waystone to travel to another one you have woken.`);
       return true;
     }
     g.ui.open('waystone', a.id);
@@ -450,7 +452,7 @@ BEHAVIORS.rest = {
     g.restAt = { map: g.map.id, x: g.p.x, y: g.p.y };
     g.requestSave();
     g.sfx.push('item');
-    g.say('', 'You rest a while by the fire. Your wounds close and your heart is steadier.');
+    g.say('', 'You rest by the fire. Your hearts are full again.');
     return true;
   },
 };

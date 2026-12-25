@@ -191,7 +191,7 @@ export class TouchInput implements InputSource {
       this.layout();
     });
     label('Move  WASD / arrows      Interact  E      Menu  Esc', '#a399b8', 'hint-text', parts.hint, false);
-    label('Strike  J      Shot  K      Spell  L      Dodge  Space', '#a399b8', 'hint-text', parts.hint, false);
+    label('Strike  J      Wand shot  K      Spell  L      Dodge  Space', '#a399b8', 'hint-text', parts.hint, false);
     this.buildSheet();
     this.applySettings();
     this.applySpecs();
@@ -380,9 +380,9 @@ export class TouchInput implements InputSource {
     };
     row('Button size', 'size', [['Small', 'S'], ['Medium', 'M'], ['Large', 'L']]);
     row('Opacity', 'opacity', OPACITY_STEPS.map((o, i) => [['Faint', 'Soft', 'Solid'][i] ?? String(o), String(o)]));
-    row('Buttons on the', 'lefty', [['Left', 'true'], ['Right', 'false']]);
+    row('Button side', 'lefty', [['Left', 'true'], ['Right', 'false']]);
     row('Button names', 'captions', [['Show', 'true'], ['Hide', 'false']]);
-    row('Vibration', 'haptics', [['On', 'true'], ['Off', 'false']], typeof navigator.vibrate === 'function' ? '' : 'not available in this browser');
+    row('Vibration', 'haptics', [['On', 'true'], ['Off', 'false']], typeof navigator.vibrate === 'function' ? '' : 'does not work in this browser');
     const done = el('div', 'sheet-done', panel);
     done.setAttribute('role', 'button');
     done.dataset.close = '1';

@@ -6,13 +6,13 @@
     ["if","!quest:q_em_quench","h2"],
     ["if","is:finale","c0"],
     ["if","restored.d07","c1"],
-    ["say","Forgemaster Valka","Mind the sparks! That fortress on the ridge shakes the whole mountain. Every blade I make comes out bent!"],
+    ["say","Forgemaster Valka","Mind the sparks. The Shattered Fortress, east of here, shakes the whole mountain. Every blade I make comes out bent."],
     ["end"],
     ["label","c0"],
-    ["say","Forgemaster Valka","One door left? Then why are you in my forge? GO! ...And come back. I will have a medal made. A big one."],
+    ["say","Forgemaster Valka","The breach is still open? Then go and deal with it. Come back afterwards and I'll make you a medal."],
     ["end"],
     ["label","c1"],
-    ["say","Forgemaster Valka","Fortress is shut! Mountain stopped shaking! I can hit a straight line again! HA!"],
+    ["say","Forgemaster Valka","The Shattered Fortress is quiet and the mountain has stopped shaking. My blades come out straight again. Thank you."],
     ["end"],
     ["label","h0"],
     ["run","quest_em_quench_turnin"],
@@ -26,10 +26,10 @@
   ],
   "town_em_forge_bruno": [
     ["if","restored.d07","c0"],
-    ["say","Bruno","I hit the metal. Boss shouts. I hit it harder. It is a good job. Loud, but good."],
+    ["say","Bruno","I hit the metal and the boss shouts at me. Then I hit it harder. I like this job."],
     ["end"],
     ["label","c0"],
-    ["say","Bruno","Boss smiled today. First time. Frightened the apprentices."],
+    ["say","Bruno","The boss smiled today. I've never seen her do that before. I think it scared the apprentices."],
     ["end"]
   ],
   "town_em_shop_cinda": [
@@ -39,10 +39,10 @@
     ["end"],
     ["label","talk"],
     ["if","restored.d07","c0"],
-    ["say","Cinda","Everything here is fireproof, including the prices! Buy something before the next ash storm!"],
+    ["say","Cinda","Welcome! I sell tonics, bait and a Bulwark Band. I dust everything twice a day because of the ash storms."],
     ["end"],
     ["label","c0"],
-    ["say","Cinda","No more ash storms! I washed the windows! There is a VIEW! Who knew!"],
+    ["say","Cinda","The ash storms have stopped. I washed the windows and now I can see the mountain! Come and see what I have for sale."],
     ["end"]
   ],
   "town_em_house1_tavin": [
@@ -50,10 +50,10 @@
     ["if","quest:q_em_eel=fish","h1"],
     ["if","!quest:q_em_eel","h2"],
     ["if","restored.d07","c0"],
-    ["say","Old Tavin","Lost three rods to the hot pools! Melted! Worth it! HA!"],
+    ["say","Old Tavin","I've lost three rods in the hot pool. They melted. I still fish there every day!"],
     ["end"],
     ["label","c0"],
-    ["say","Old Tavin","Pools have cooled a touch since the fortress shut. Eels are sulking. Good! Sulky eels bite!"],
+    ["say","Old Tavin","The mountain has stopped shaking, so the hot pool is calm. I can fish all day now, and I don't get splashed."],
     ["end"],
     ["label","h0"],
     ["run","quest_em_eel_turnin"],
@@ -68,13 +68,13 @@
   "town_em_house1_mira": [
     ["if","is:finale","c0"],
     ["if","restored.d07","c1"],
-    ["say","Mira","Do not mind Father. He shouts because the forge made him half deaf. I shout because he did!"],
+    ["say","Mira","Please don't mind Father. The forge made him half deaf, so he shouts. I shout so that he can hear me."],
     ["end"],
     ["label","c0"],
-    ["say","Mira","You look done in. Sit! Eat! You can save the world after soup!"],
+    ["say","Mira","You look worn out. Sit down and have some soup before you go."],
     ["end"],
     ["label","c1"],
-    ["say","Mira","Father has not burned his beard in a week! The mountain is calm and so is he. Nearly!"],
+    ["say","Mira","The mountain is calm now, and so is Father. He hasn't burned his beard all week."],
     ["end"]
   ]
 }

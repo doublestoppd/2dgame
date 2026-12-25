@@ -212,7 +212,7 @@ registerBoss('d03_crystal_colossus', {
     if (spell !== 'telekinesis' || plates(a) <= 0 || a.state === 'sleep' || away(a, g)) return;
     a.d.plates = plates(a) - 1;
     shed(a, g);
-    g.pop(a.x + a.w / 2, a.y - 6, 'text', '#ffe066', plates(a) === 0 ? 'EXPOSED' : 'CRACK');
+    g.pop(a.x + a.w / 2, a.y - 6, 'text', '#ffe066', plates(a) === 0 ? 'EXPOSED' : 'CRACKED');
     a.frame = plates(a);
     if (plates(a) === 0) {
       // Any attack it was winding up is lost with the armour.

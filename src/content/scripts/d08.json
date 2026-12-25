@@ -2,13 +2,13 @@
   "_comment": "Fractured Temple (D08). Lore inscriptions live on the map as signs.",
   "boss_down_d08": [
     ["fx", "shake"],
-    ["say", "", "The Veilkeeper comes apart, a little of it in each world. Behind it the gateway folds shut like a closing eye."],
+    ["say", "", "The Veilkeeper falls. The gateway behind it closes."],
     ["fx", "flash"],
-    ["say", "", "For the first time the temple stands in one world only. Something bright remains where the rift hung."]
+    ["say", "", "An Aetherstone appears at the south end of the room."]
   ],
   "relic_d08": [
     ["sfx", "relic"],
-    ["say", "", "You hold the Aetherstone of the Fractured Temple. The wand drinks its light and grows stronger."],
-    ["say", "", "The keepers wrote it plainly: close all eight gates, then steady the nexus of the Veil with the wand."]
+    ["say", "", "You got an Aetherstone! It makes the wand stronger."],
+    ["say", "", "The last record in the temple said to close all eight gateways, then steady the Nexus with the wand."]
   ]
 }

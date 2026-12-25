@@ -59,7 +59,7 @@
     {"id":"r0_0","type":"room","x":0,"y":0,"w":10,"h":9,"props":{"dark":false,"name":""}},
     {"id":"r1_0","type":"room","x":10,"y":0,"w":10,"h":9,"props":{"dark":true,"name":""}},
     {"id":"enemy_1","type":"enemy","x":3,"y":2,"w":1,"h":1,"props":{"kind":"gloom_shade"}},
-    {"id":"sign_1","type":"sign","x":6,"y":2,"w":1,"h":1,"props":{"text":"SCRATCHED IN THE STONE: What you cannot see in the dark room is still there."}},
+    {"id":"sign_1","type":"sign","x":6,"y":2,"w":1,"h":1,"props":{"text":"Something is hidden in the dark room. The Revelation spell will show it."}},
     {"id":"chest_lantern","type":"chest","x":12,"y":2,"w":1,"h":1,"props":{"cond":"quest:q_rb_shadows=find","item":"item:soul_lantern"}},
     {"id":"enemy_2","type":"enemy","x":16,"y":2,"w":1,"h":1,"props":{"kind":"gloom_shade"}},
     {"id":"enemy_3","type":"enemy","x":6,"y":5,"w":1,"h":1,"props":{"kind":"gloom_shade"}},

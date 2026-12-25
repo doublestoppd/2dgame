@@ -132,7 +132,7 @@ const CAVES: Record<string, Cave> = {
       B: ['block', {}],
       p: ['plate', { flag: 't.c3_a' }, 'plate_a'],
       q: ['plate', { flag: 't.c3_b' }, 'plate_b'],
-      g: ['door', { lock: 'cond', cond: 't.c3_a,t.c3_b', text: 'Two stone plates in this cave want weight on them.' }, 'gate'],
+      g: ['door', { lock: 'cond', cond: 't.c3_a,t.c3_b', text: 'This gate is shut. Push a block onto each of the two stone plates to open it.' }, 'gate'],
       s: en('moss_slime'),
       C: chest('chest_main', 'crowns:40'),
       F: chest('chest_secret', 'crowns:80'),
@@ -263,7 +263,7 @@ const CAVES: Record<string, Cave> = {
     legend: {
       w: en('rime_bat'),
       u: ['turbine', { flag: 't.c7_wind' }, 'turbine'],
-      g: ['door', { lock: 'cond', cond: 't.c7_wind', text: 'Frozen shut. The windmill beside it has not turned in an age.' }, 'gate'],
+      g: ['door', { lock: 'cond', cond: 't.c7_wind', text: 'This gate opens when the turbine near it spins. Cast Gale at the turbine.' }, 'gate'],
       G: chest('chest_secret', 'crowns:150'),
       Q: chest('chest_frostcap', 'item:frostcap', { cond: 'quest:q_rb_remedy=find' }),
       M: chest('chest_main', 'crowns:120'),
@@ -328,7 +328,7 @@ const CAVES: Record<string, Cave> = {
       s: en('glass_shard'),
       l: en('sand_lurker'),
       z: ['conduit', { flag: 't.c9_power' }, 'conduit'],
-      g: ['door', { lock: 'cond', cond: 't.c9_power', text: 'A glass door with a dead conduit beside it.' }, 'gate'],
+      g: ['door', { lock: 'cond', cond: 't.c9_power', text: 'This glass door has no power. Cast Lightning at the relay near it.' }, 'gate'],
       Y: chest('chest_secret', 'crowns:150'),
       d: shutter,
       X: boss('cave_09', 'opt_glass_scarab', 'ring:focus'),
@@ -362,7 +362,7 @@ const CAVES: Record<string, Cave> = {
     ],
     legend: {
       v: en('gloom_shade'),
-      J: sign('SCRATCHED IN THE STONE: What you cannot see in the dark room is still there.'),
+      J: sign('Something is hidden in the dark room. The Revelation spell will show it.'),
       Q: chest('chest_lantern', 'item:soul_lantern', { cond: 'quest:q_rb_shadows=find' }),
       M: chest('chest_main', 'crowns:150'),
       h: chest('chest_secret', 'crowns:200', { hidden: true }),
@@ -397,7 +397,7 @@ const CAVES: Record<string, Cave> = {
     legend: {
       t: ['torch', { flag: 't.c11_torch' }],
       l: en('sand_lurker'),
-      g: ['door', { lock: 'cond', cond: 't.c11_torch', text: 'Two cold torches flank the hall. The door waits for both.' }, 'gate'],
+      g: ['door', { lock: 'cond', cond: 't.c11_torch', text: 'This door is shut. Light both torches with the Flame spell to open it.' }, 'gate'],
       M: chest('chest_main', 'crowns:120'),
       Y: chest('chest_secret', 'crowns:200'),
     },
@@ -431,7 +431,7 @@ const CAVES: Record<string, Cave> = {
     legend: {
       e: en('ember_crawler'),
       c: en('cinder_imp'),
-      J: sign('CARVED IN THE PILLAR: The throne room has two halls. You stand in only one of them.'),
+      J: sign('A chest in this hall can only be seen in the other world. Cast Rift to go there.'),
       Y: chest('chest_secret', 'crowns:250', { phase: 'b' }),
       d: shutter,
       X: boss('cave_12', 'opt_cinderlord', 'fragment'),

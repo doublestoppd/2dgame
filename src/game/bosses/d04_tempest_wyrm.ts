@@ -324,7 +324,7 @@ registerBoss('d04_tempest_wyrm', {
   },
   spell(a, g, spell) {
     if (spell !== 'gale' || !airborne(a)) return;
-    if (low(a)) knockDown(a, g, 'DOWNED');
+    if (low(a)) knockDown(a, g, 'KNOCKED DOWN');
     else if (a.inv <= 0) {
       a.inv = 0.4;
       g.pop(a.x + a.w / 2, a.y - 8, 'text', '#a8dadc', 'TOO HIGH');

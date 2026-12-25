@@ -5,13 +5,13 @@
   ],
   "boss_down_d01": [
     ["fx", "shake"],
-    ["say", "", "The Hollow Bloom shrivels. The thing that rode inside it lets go and is drawn back into the rift."],
+    ["say", "", "The Hollow Bloom withers and falls apart."],
     ["fx", "flash"],
-    ["say", "", "The gateway folds shut like a closing eye. Green light returns to the old stones."],
-    ["say", "", "Something bright is left where the rift hung."]
+    ["say", "", "The gateway closes. The sanctuary is quiet again."],
+    ["say", "", "An Aetherstone appears at the north end of the room."]
   ],
   "relic_d01": [
-    ["say", "", "You hold an Aetherstone, the seal of the First Gate. The wand drinks its light and grows stronger."],
-    ["say", "", "Far above, the forest breathes out. The roots that choked this place lie still."]
+    ["say", "", "You got an Aetherstone! It makes the wand stronger."],
+    ["say", "", "The forest around Leafhollow is safe again."]
   ]
 }

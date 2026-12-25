@@ -53,14 +53,14 @@ const PATH: Record<string, string> = { S: 'dirt_path', P: 'dirt_path', F: 'dirt_
 const CANOPY: Record<string, string> = { tree: 'tree_canopy', pine: 'pine_canopy', snow_pine: 'snow_canopy', veil_tree: 'veil_canopy' };
 
 const TOWN_TAGLINE: Record<string, string> = {
-  willowbrook: 'Willowbrook. Good fishing, quiet nights.',
-  leafhollow: 'Leafhollow. Tread lightly under the old trees.',
-  stillwater: 'Stillwater. Lake market and ferry landing.',
-  stonehaven: 'Stonehaven. Hall of the Cairnfolk.',
-  frostwick: 'Frostwick. The fire is always lit.',
-  sunwell: 'Sunwell. Sweet water and fair prices.',
-  reedbank: 'Reedbank. Keep to the boardwalks.',
-  emberstead: 'Emberstead. Mind the sparks.',
+  willowbrook: 'Willowbrook. A fishing village.',
+  leafhollow: 'Leafhollow. Home of the Sylvans.',
+  stillwater: 'Stillwater. A market town on the Great Lake.',
+  stonehaven: 'Stonehaven. Home of the Cairnfolk.',
+  frostwick: 'Frostwick. A village in the snow.',
+  sunwell: 'Sunwell. A market town in the desert.',
+  reedbank: 'Reedbank. A village in the marsh. Please stay on the boardwalks.',
+  emberstead: 'Emberstead. A forge town by the volcano.',
 };
 
 interface DungeonSpec { id: string; dx: number; dy: number; hw: number; ht: number; door: string }
@@ -77,10 +77,10 @@ const DUNGEON_SPECS: readonly DungeonSpec[] = [
 
 /** What a sealed gateway says, by tier: it names the gateways that still hold it shut. */
 const SEAL_TEXT: Record<number, string> = {
-  1: 'An ancient seal. It hums, but it does not know you. A wand might wake it.',
-  2: 'An ancient seal. It will not answer until the Overgrown Sanctuary and the Sunken Palace are both closed.',
-  3: 'An ancient seal. It will not answer until the Forgotten Mines and the Whispering Tower are both closed.',
-  4: 'An ancient seal. It will not answer until the Buried Citadel and the Hollow Crypt are both closed.',
+  1: 'This door is sealed. Only someone with a wand can open it.',
+  2: 'You cannot go in yet. Close the gateways in the Overgrown Sanctuary and the Sunken Palace first.',
+  3: 'You cannot go in yet. Close the gateways in the Forgotten Mines and the Whispering Tower first.',
+  4: 'You cannot go in yet. Close the gateways in the Buried Citadel and the Hollow Crypt first.',
 };
 
 /** Centres of the waystones that stand alone in the wild. */
@@ -92,12 +92,12 @@ const LONE_WAYSTONES: Record<string, readonly [number, number]> = {
 type GateKind = 'roots' | 'current' | 'rubble' | 'fog' | 'barrier' | 'reveal';
 const GATE_OBSTACLE: Record<string, readonly [string, string]> = { roots: ['roots', 'flame'], rubble: ['rubble', 'telekinesis'], fog: ['fog', 'gale'], barrier: ['barrier', 'lightning'] };
 const GATE_SIGN: Record<GateKind, string> = {
-  roots: 'Old roots have swallowed the pass. Dry as tinder, too.',
-  current: 'Bridge washed out. The meltwater is too fierce to swim.',
-  rubble: 'Rockfall ahead. No hands could shift those stones.',
-  fog: 'The fog here never lifts by itself. Travellers turn back.',
-  barrier: 'An old ward seals the road. It waits for a spark.',
-  reveal: 'The old span fell long ago. Or so the eye insists.',
+  roots: 'Thick roots block this path. The Flame spell can burn them.',
+  current: 'The bridge is gone and the water is too fast to swim. The Frost spell can freeze it.',
+  rubble: 'Fallen rocks block this path. The Telekinesis spell can move them.',
+  fog: 'Thick fog blocks this path. The Gale spell can blow it away.',
+  barrier: 'A magic barrier blocks this path. The Lightning spell can break it.',
+  reveal: 'The bridge ahead is hidden. The Revelation spell shows it for a short time.',
 };
 
 /** [from, to, main road?, gate]. Order matters: later roads merge into earlier ones. */
@@ -175,10 +175,10 @@ const SECRETS: readonly (readonly [number, number, number, Style, string])[] = [
 
 /** What the signpost outside each cave says under its name. */
 const CAVE_SIGN: Record<string, string> = {
-  cave_01: 'Green stone, and slimes that like it.', cave_02: 'Something large has been digging here.', cave_03: 'Mind the water. It runs fast inside.',
-  cave_04: 'Bats. A great many bats.', cave_05: 'Watch your step. The floor is mostly holes.', cave_06: 'Miners keep out, by order of the Warden.',
-  cave_07: 'Ice all year round. White mushrooms grow within.', cave_08: 'Cold breath rolls out of the dark.', cave_09: 'Caravans, do not camp here.',
-  cave_10: 'Bring a light. Trust nothing you cannot see.', cave_11: 'Two cold torches wait inside.', cave_12: 'The stone here is warm to the touch.',
+  cave_01: 'Slimes live in this cave.', cave_02: 'A Rootmaw lives in this cave.', cave_03: 'The water inside is too fast to swim.',
+  cave_04: 'This cave is full of bats.', cave_05: 'The floor has many holes.', cave_06: 'Danger. Miners must keep out.',
+  cave_07: 'Frostcap mushrooms grow in this ice cave.', cave_08: 'A dangerous monster lives in this ice cave.', cave_09: 'A Glass Scarab lives in this cave.',
+  cave_10: 'One room inside is very dark.', cave_11: 'Two unlit torches stand inside.', cave_12: 'There are pools of lava inside.',
 };
 
 const REST_SPOTS: readonly (readonly [number, number, number])[] = [[18, 96, 1], [110, 128, 1], [122, 38, 2], [184, 72, 2], [206, 136, 3], [20, 131, 3], [196, 204, 4], [222, 54, 4]];
@@ -520,7 +520,7 @@ export default function overworld(): GameMap {
     ent('transition', d.dx, d.dy, { targetMap: `${d.id}_f1`, targetSpawn: 'entrance', cond: `tier:${site.tier},is:wand`, lockedText: SEAL_TEXT[site.tier]! }, `to_${d.id}`);
     ent('spawn', d.dx, d.dy + 1, { facing: 'down' }, `from_${d.id}`);
     ent('poi', d.dx, d.dy, { name: site.name, icon: 'dungeon', dungeon: d.id }, `poi_${d.id}`);
-    ent('sign', d.dx + d.hw, d.dy + 3, { text: `${site.name}. The air tastes of another place.` }, `sign_${d.id}`);
+    ent('sign', d.dx + d.hw, d.dy + 3, { text: `${site.name}. An Aetherian ruin.` }, `sign_${d.id}`);
     flag[ix(d.dx + d.hw, d.dy + 3)] |= LOCK;
     nodes.set(d.id, [d.dx, d.dy + 3]);
     noWild.push([d.dx, d.dy + 2, 7]);
@@ -620,7 +620,7 @@ export default function overworld(): GameMap {
     ent('spawn', 128, fy + 2, { facing: 'right' }, 'intro_oswin');
     ent('spawn', 132, fy + 3, { facing: 'left' }, 'intro_vaelkor');
     ent('spawn', 132, fy + 5, { facing: 'down' }, 'from_veil');
-    ent('transition', 132, fy + 4, { targetMap: 'veil', targetSpawn: 'entrance', cond: 'is:finale', lockedText: 'A scar hangs in the air. It hums but will not open. Not yet.' }, 'to_veil');
+    ent('transition', 132, fy + 4, { targetMap: 'veil', targetSpawn: 'entrance', cond: 'is:finale', lockedText: 'The breach will not open yet. Close all eight gateways first.' }, 'to_veil');
     ent('poi', 132, fy + 4, { name: 'The Breach', icon: 'landmark', cond: 'has_wand' }, 'poi_breach');
     // The scar is not there until the opening scene tears it open.
     [[132, fy + 4], [133, fy + 3], [133, fy + 5], [133, fy + 4]].forEach(([x, y], n) => ent('patch', x!, y!, { cond: 'breach_open|has_wand', terrain: 0, tile: 'rift_crack' }, `breach_scar_${n + 1}`));
@@ -810,7 +810,7 @@ export default function overworld(): GameMap {
   // naming where each road leads, and one wherever a road forks in the wild.
   {
     const placeName = (node: string): string => {
-      if (node === 'breach') return 'the old fishing spot';
+      if (node === 'breach') return 'the fishing spot';
       if (node.startsWith('ws.')) return WAYSTONES.find((q) => q.id === node.slice(3))!.name;
       const d = DUNGEON_SITES.find((q) => q.id === node);
       return d ? d.name : SETTLEMENTS.find((q) => q.id === node.split('.')[0])!.name;
@@ -860,7 +860,7 @@ export default function overworld(): GameMap {
     posts.forEach((p, n) => {
       let text = DIRS.filter((d) => p.ways.has(d)).map((d) => `${d}: ${[...p.ways.get(d)!].join(', ')}.`).join(' ');
       // The first signpost of the game also says what lies beyond the crossroads.
-      if (p.x === start[0] && p.y === start[1]) text += ' Beyond the crossroads lie Leafhollow and the Overgrown Sanctuary (west) and Stillwater and the Sunken Palace (east).';
+      if (p.x === start[0] && p.y === start[1]) text += ' From the crossroads, Leafhollow and the Overgrown Sanctuary are west. Stillwater and the Sunken Palace are east.';
       const before = ents.length;
       signNear(p.x, p.y, p.head + text, `post_${n < nodePosts ? 'gate' : 'fork'}_${n + 1}`);
       if (ents.length === before && n < nodePosts) throw new Error(`no room for the signpost at ${p.x},${p.y}`);

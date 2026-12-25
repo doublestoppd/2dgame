@@ -83,7 +83,7 @@ async function boot(): Promise<void> {
   try {
     const world = isPlaytest ? await loadPlaytestWorld() : await loadShippedWorld();
     if (!world) {
-      errorText = 'NO PLAYTEST DATA FOUND. PRESS PLAYTEST IN THE EDITOR.';
+      errorText = 'NO TEST MAP WAS FOUND. PRESS PLAYTEST IN THE MAP EDITOR.';
       return;
     }
     for (const p of world.problems) console.warn(p);
@@ -124,7 +124,7 @@ async function boot(): Promise<void> {
     }
     game = g;
   } catch (e) {
-    errorText = `COULD NOT LOAD THE GAME: ${(e as Error).message}`.toUpperCase();
+    errorText = `THE GAME COULD NOT LOAD: ${(e as Error).message}`.toUpperCase();
     console.error(e);
   }
 }

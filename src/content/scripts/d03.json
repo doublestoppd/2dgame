@@ -1,10 +1,10 @@
 {
   "_comment": "Forgotten Mines (D03): boss and relic beats.",
   "boss_down_d03": [
-    ["say", "", "The colossus falls to gravel. Behind it the rift folds shut and the humming in the rock dies away."],
-    ["say", "", "The strange crystals dim. In time the miners may come home. Something bright remains."]
+    ["say", "", "The Crystal Colossus breaks into pieces. The gateway behind it closes."],
+    ["say", "", "The crystals stop glowing. An Aetherstone appears in the north-east corner of the room."]
   ],
   "relic_d03": [
-    ["say", "", "You hold the Aetherstone of the Mines. The wand drinks its light and grows stronger."]
+    ["say", "", "You got an Aetherstone! It makes the wand stronger."]
   ]
 }

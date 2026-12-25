@@ -41,10 +41,10 @@ export const VAELKOR_PAIRS: readonly (readonly [string, string])[] = [
 ];
 
 const BARKS: readonly (readonly [string, string, string])[] = [
-  ['OSWIN: THORN WARD AND RIFT-FLAME!', 'OSWIN: BURN THE THORNS WITH FLAME!', 'OSWIN: OR STILL HIS FLAME WITH FROST!'],
-  ['OSWIN: HE HIDES BEHIND RUBBLE!', 'OSWIN: TEAR IT AWAY - TELEKINESIS!', 'OSWIN: OR SCATTER IT WITH GALE!'],
-  ['OSWIN: COPIES! WHICH ONE IS HE?', 'OSWIN: REVELATION SHOWS THE TRUE ONE!', 'OSWIN: LIGHTNING OVERLOADS A PYLON!'],
-  ['OSWIN: HE SLIPS BETWEEN THE WORLDS!', 'OSWIN: RIFT BESIDE HIM DRAGS HIM BACK!', 'OSWIN: BLINK OUT OF HIS CLOSING WALLS!'],
+  ['Oswin: Thorns and fire protect him!', 'Oswin: Cast Flame at the thorns.', 'Oswin: Or cast Frost at his fire.'],
+  ['Oswin: He is hiding behind rubble!', 'Oswin: Cast Telekinesis at the rubble.', 'Oswin: Or cast Gale to scatter it.'],
+  ['Oswin: He has made copies of himself!', 'Oswin: Cast Revelation to find him.', 'Oswin: Or cast Lightning at a relay.'],
+  ['Oswin: He is half in the other world!', 'Oswin: Cast Rift next to him.', 'Oswin: Or cast Blink out of his walls.'],
 ];
 
 /** Places he warps between, in tiles relative to his throne. */
@@ -399,12 +399,12 @@ registerBoss('vaelkor', {
         open(a, g, 4.5, 'FLAME FROZEN');
         a.frozen = 2.5;
         break;
-      case 'telekinesis': open(a, g, 5, 'SHIELD TORN AWAY'); break;
+      case 'telekinesis': open(a, g, 5, 'SHIELD PULLED OFF'); break;
       case 'gale': open(a, g, 5, 'SHIELD SCATTERED'); break;
       case 'lightning': open(a, g, 5, 'OVERLOADED'); break;
       case 'revelation': open(a, g, 5, 'REVEALED'); break;
-      case 'blink': open(a, g, 4.5, 'INSIDE HIS GUARD'); break;
-      case 'rift': open(a, g, 5, 'DRAGGED BACK'); break;
+      case 'blink': open(a, g, 4.5, 'GUARD OPEN'); break;
+      case 'rift': open(a, g, 5, 'PULLED BACK'); break;
     }
   },
 

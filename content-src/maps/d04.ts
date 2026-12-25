@@ -84,7 +84,7 @@ function floor1(): GameMap {
           '........',
         ],
         legend: {
-          S: ['sign', { id: 'd04_sign_door', text: 'Whispering Tower. Here the Aetherians listened to the winds of two worlds. The east lock opens when the engine above turns.' }],
+          S: ['sign', { id: 'd04_sign_door', text: 'Whispering Tower. The Aetherians studied the weather of both worlds here. The east door opens when the Squall Engine upstairs is running.' }],
         },
       },
       {
@@ -134,7 +134,7 @@ function floor1(): GameMap {
         ],
         legend: {
           M: ['chest', { id: 'd04_map', item: 'map' }],
-          S: ['sign', { id: 'd04_sign_log1', text: 'Log 1. The northern gate opened on a sky that was not ours. We drew its air down this tower to learn its weather.' }],
+          S: ['sign', { id: 'd04_sign_log1', text: 'Log 1. The gateway at the top of this tower opened onto the sky of the other world. We pulled its air down the tower to study its weather.' }],
         },
       },
       {
@@ -209,7 +209,7 @@ function floor2(): GameMap {
         legend: {
           ...FOES,
           D: ['link', { id: 'f2_down', map: 'd04_f1', spawn: 'f1_up', tile: 'stairs_down', out: 'e' }],
-          S: ['sign', { id: 'd04_sign_log2', text: 'Log 2. Each breath we took from the far sky left it thinner. Their storms began the season we arrived.' }],
+          S: ['sign', { id: 'd04_sign_log2', text: "Log 2. The more air we took, the thinner the other world's sky became. Its storms started in the year we arrived." }],
         },
       },
       {
@@ -265,7 +265,7 @@ function floor2(): GameMap {
           f: FOG,
           G: ['chest', { id: 'd04_spell', item: 'spell:gale', big: true }],
           t: ['turbine', { id: 'd04_vault_fan', flag: 'd04.vault_fan', timer: 0 }],
-          S: ['sign', { id: 'd04_sign_vault', text: 'The wand may speak with the wind. Fog scatters before a gust, and the vanes of the old fans will turn for it.' }],
+          S: ['sign', { id: 'd04_sign_vault', text: 'Cast Gale at fog to blow it away. Cast Gale at a turbine to make it spin. The turbine in this room opens the south door.' }],
         },
       },
       {
@@ -287,7 +287,7 @@ function floor2(): GameMap {
           C: ['chest', { id: 'd04_crowns', item: 'crowns:40' }],
           t: ['turbine', { id: 'd04_engine_fan', flag: 't.engine_fan', timer: 4 }],
           W: ['turbine', { id: 'd04_windlock_fan', flag: 'd04.windlock', timer: 0 }],
-          S: ['sign', { id: 'd04_sign_log3', text: 'Log 3. The engines never slept. We told ourselves a world so wide would not miss its wind.' }],
+          S: ['sign', { id: 'd04_sign_log3', text: 'Log 3. The engines ran day and night. We told each other that the other world was too big to miss a little wind.' }],
         },
       },
       {
@@ -317,7 +317,7 @@ function floor2(): GameMap {
           e: foe('d04_echo_eye'),
           X: ['switch', { id: 'd04_echo_switch', flag: 'd04.echo_bridge', once: true }],
           K: ['chest', { id: 'd04_key4', item: 'key' }],
-          S: ['sign', { id: 'd04_sign_echo', text: 'The far crystal is beyond any wand. But what the watchers throw, the wind can throw back.' }],
+          S: ['sign', { id: 'd04_sign_echo', text: 'The crystal across the gap is too far for a wand shot. The Echo Eyes beside it shoot at you. Cast Gale at a shot to send it back at the crystal.' }],
         },
       },
     ],
@@ -358,7 +358,7 @@ function floor3(): GameMap {
         legend: {
           ...FOES,
           D: ['link', { id: 'f3_down', map: 'd04_f2', spawn: 'f2_up', tile: 'stairs_down', out: 'e' }],
-          S: ['sign', { id: 'd04_sign_log4', text: 'Log 4. Their fields are dust now and their rivers run dry. The storms we stole from them have come here to collect.' }],
+          S: ['sign', { id: 'd04_sign_log4', text: 'Log 4. Their fields turned to dust and their rivers dried up. Then their storms came through the gateway and blew around this tower.' }],
         },
       },
       {
@@ -414,7 +414,7 @@ function floor3(): GameMap {
         ],
         legend: {
           R: ['rest', { id: 'd04_rest' }],
-          S: ['sign', { id: 'd04_sign_log5', text: 'Last log. We sealed the gate with a stone and left them to the ruin we made. May the wind forgive us. It will not.' }],
+          S: ['sign', { id: 'd04_sign_log5', text: 'Last log. We closed the gateway with an Aetherstone. The people on the other side were left alone in the world we broke.' }],
         },
       },
       {

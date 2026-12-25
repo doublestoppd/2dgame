@@ -942,7 +942,7 @@ export class Run {
         asked++;
         return hesitate && asked === 1 ? 1 - want : want;
       }
-      expect(prompt).toContain('cannot be undone');
+      expect(prompt).toContain('cannot undo this');
       return hesitate && asked === 1 ? 1 : 0; // "Let me think" the first time round
     });
     expect(asked).toBe(hesitate ? 2 : 1);

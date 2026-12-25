@@ -100,7 +100,7 @@ registerBoss('d05_living_engine', {
       phase += 1;
       a.d.phase = phase;
       g.shake = Math.max(g.shake, 0.4);
-      g.pop(cx, a.y - 6, 'text', '#e0668a', phase === 3 ? 'IT RAGES' : 'IT STIRS');
+      g.pop(cx, a.y - 6, 'text', '#e0668a', phase === 3 ? '4 RELAYS' : '3 RELAYS');
       if (a.state === 'open') go(a, 'purge');
     }
     a.d.tele = a.state === 'aim' || a.state === 'surge' || a.state === 'ring' || a.state === 'purge' || a.state === 'overload';

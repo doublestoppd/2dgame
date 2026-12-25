@@ -61,7 +61,7 @@
     {"id":"torch_1","type":"torch","x":2,"y":1,"w":1,"h":1,"props":{"flag":"t.c11_torch"}},
     {"id":"torch_2","type":"torch","x":7,"y":1,"w":1,"h":1,"props":{"flag":"t.c11_torch"}},
     {"id":"chest_main","type":"chest","x":12,"y":3,"w":1,"h":1,"props":{"item":"crowns:120"}},
-    {"id":"gate","type":"door","x":9,"y":4,"w":1,"h":1,"props":{"cond":"t.c11_torch","lock":"cond","text":"Two cold torches flank the hall. The door waits for both."}},
+    {"id":"gate","type":"door","x":9,"y":4,"w":1,"h":1,"props":{"cond":"t.c11_torch","lock":"cond","text":"This door is shut. Light both torches with the Flame spell to open it."}},
     {"id":"chest_secret","type":"chest","x":17,"y":4,"w":1,"h":1,"props":{"item":"crowns:200"}},
     {"id":"enemy_1","type":"enemy","x":3,"y":5,"w":1,"h":1,"props":{"kind":"sand_lurker"}},
     {"id":"enemy_2","type":"enemy","x":7,"y":6,"w":1,"h":1,"props":{"kind":"sand_lurker"}},

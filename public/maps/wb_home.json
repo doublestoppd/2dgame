@@ -57,11 +57,11 @@
   ],
   "entities": [
     {"id":"rest","type":"rest","x":2,"y":1,"w":1,"h":1,"props":{}},
-    {"id":"journal_0","type":"sign","x":7,"y":1,"w":1,"h":1,"props":{"cond":"!is:wand","text":"YOUR JOURNAL. Tides, catches, and what the weather did. The last page: took the dog to the quiet spot east of the village. Fish were biting."}},
-    {"id":"journal_1","type":"sign","x":7,"y":1,"w":1,"h":1,"props":{"cond":"is:wand,!tiers>=1","text":"YOUR JOURNAL. New page, shaky hand: a wizard died at the fishing spot. He is in the dog now. I have his wand. Two lights burn, west woods and east lake."}},
-    {"id":"journal_2","type":"sign","x":7,"y":1,"w":1,"h":1,"props":{"cond":"tiers>=1,!tiers>=3","text":"YOUR JOURNAL. The gateways were built by the old Aetherians. Each one closed makes the wand stronger. The dog chased his tail today. Oswin was not pleased."}},
-    {"id":"journal_3","type":"sign","x":7,"y":1,"w":1,"h":1,"props":{"cond":"tiers>=3,!is:finale","text":"YOUR JOURNAL. The old builders broke another world and locked the door. Vaelkor came from behind it. Oswin forgets things now. The dog remembers them for him."}},
-    {"id":"journal_4","type":"sign","x":7,"y":1,"w":1,"h":1,"props":{"cond":"is:finale","text":"YOUR JOURNAL. All eight gateways are shut. One breach left, at the fishing spot where it began. Whatever happens, feed the dog first."}},
+    {"id":"journal_0","type":"sign","x":7,"y":1,"w":1,"h":1,"props":{"cond":"!is:wand","text":"Journal. I took my dog to the fishing spot east of the village today. The fish were biting."}},
+    {"id":"journal_1","type":"sign","x":7,"y":1,"w":1,"h":1,"props":{"cond":"is:wand,!tiers>=1","text":"Journal. Oswin the wizard died today. His soul is in my dog and I have his wand. I must close the gateways in the Overgrown Sanctuary and the Sunken Palace."}},
+    {"id":"journal_2","type":"sign","x":7,"y":1,"w":1,"h":1,"props":{"cond":"tiers>=1,!tiers>=3","text":"Journal. Oswin says the Aetherians built the gateways long ago. Each Aetherstone makes the wand stronger. My dog chased his tail today."}},
+    {"id":"journal_3","type":"sign","x":7,"y":1,"w":1,"h":1,"props":{"cond":"tiers>=3,!is:finale","text":"Journal. The Aetherians broke the other world and left its people there. Oswin forgets things now, and he remembers things only my dog would know."}},
+    {"id":"journal_4","type":"sign","x":7,"y":1,"w":1,"h":1,"props":{"cond":"is:finale","text":"Journal. All eight gateways are closed. Only the breach is left, at the fishing spot east of the village. I am going through it to find Vaelkor."}},
     {"id":"nell","type":"npc","x":1,"y":5,"w":1,"h":1,"props":{"facing":"down","look":"wb_home_nell","name":"Nell","script":"town_wb_home_nell","wander":false}},
     {"id":"exit","type":"transition","x":5,"y":8,"w":1,"h":1,"props":{"targetMap":"overworld","targetSpawn":"out_wb_home"}},
     {"id":"door","type":"spawn","x":5,"y":7,"w":1,"h":1,"props":{"facing":"up"}}

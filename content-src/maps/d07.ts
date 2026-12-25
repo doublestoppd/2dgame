@@ -85,7 +85,7 @@ function floor1(): GameMap {
           '........',
           '........',
         ],
-        legend: lg({ S: sign('Bastion of the Seventh Gate. Here the wardens of the Aetherians learned to fold distance, so that no wall could hold them.') }),
+        legend: lg({ S: sign('We trained the wardens of the gateways in this fortress. They learned the Blink spell here.') }),
       },
       {
         at: [1, 1], name: 'Muster Hall', doors: { e: 'key', n: 'key' },
@@ -132,7 +132,7 @@ function floor1(): GameMap {
           '.x...o..',
           '........',
         ],
-        legend: lg({ k: chest('key', 'f1_key_armoury'), G: ['door', { lock: 'cond', cond: 't.f1_arm', text: 'A counterweight holds it shut.', id: 'f1_arm_gate' }], x: ['plate', { flag: 't.f1_arm', id: 'f1_arm_plate' }] }),
+        legend: lg({ k: chest('key', 'f1_key_armoury'), G: ['door', { lock: 'cond', cond: 't.f1_arm', text: 'This gate opens while a block is on the plate.', id: 'f1_arm_gate' }], x: ['plate', { flag: 't.f1_arm', id: 'f1_arm_plate' }] }),
       },
       {
         // The crystal sits out in the slag: only a wand bolt reaches it.
@@ -146,7 +146,7 @@ function floor1(): GameMap {
           '..c...q.',
           '........',
         ],
-        legend: lg({ s: ['switch', { flag: 't.f1_sw', id: 'f1_cellar_switch' }], G: ['door', { lock: 'cond', cond: 't.f1_sw', text: 'Barred from afar. Something across the slag controls it.', id: 'f1_cellar_gate' }], q: chest('map', 'f1_map') }),
+        legend: lg({ s: ['switch', { flag: 't.f1_sw', id: 'f1_cellar_switch' }], G: ['door', { lock: 'cond', cond: 't.f1_sw', text: 'This gate is shut. Use a wand shot on the crystal across the lava.', id: 'f1_cellar_gate' }], q: chest('map', 'f1_map') }),
       },
       {
         // Steam jets on a rhythm; the east ledge needs Blink (2-tile gap).
@@ -160,7 +160,7 @@ function floor1(): GameMap {
           '.S...#o.',
           '...n.#o.',
         ],
-        legend: lg({ S: sign("Forge log: the mountain's fire feeds the gate. If the gate is ever forced open, the fire will not sleep again.") }),
+        legend: lg({ S: sign('Forge log. The heat of the volcano powers this gateway. If the gateway ever opens again, the volcano will grow hotter too.') }),
       },
       {
         at: [2, 0], name: 'Forge Vault',
@@ -230,7 +230,7 @@ function floor2(): GameMap {
         ],
         legend: lg({
           W: ['link', { id: 'down_a', map: 'd07_f1', spawn: 'up_a', tile: 'stairs_down', out: 's' }],
-          S: sign("Ramparts. West: the counterweight vault. East: the drill yard. North: the Knight's Hall. Wardens only beyond it."),
+          S: sign("Ramparts. West: Counterweight Vault. East: Drill Yard. North: Knight's Hall (small key)."),
         }),
       },
       {
@@ -247,9 +247,9 @@ function floor2(): GameMap {
         ],
         legend: lg({
           k: chest('key', 'f2_key_vault'),
-          G: ['door', { lock: 'cond', cond: 't.f2_cw', text: 'A counterweight holds it shut.', id: 'f2_cw_gate' }],
+          G: ['door', { lock: 'cond', cond: 't.f2_cw', text: 'This gate opens while the heavy block is on the plate.', id: 'f2_cw_gate' }],
           x: ['plate', { flag: 't.f2_cw', id: 'f2_cw_plate' }],
-          S: sign('The counterweight is far too heavy for hands. The wardens moved it with a thought.'),
+          S: sign('This block is too heavy to push. Stand west of the plate, face the block and cast Telekinesis. It pulls the block onto the plate.'),
         }),
       },
       {
@@ -265,7 +265,7 @@ function floor2(): GameMap {
         ],
         legend: lg({
           q: chest('crowns:40', 'f2_crowns'),
-          S: sign("Wardens' order: we sealed eight gates with eight stones and called it mercy. We left the other side to break alone."),
+          S: sign("Wardens' orders. We closed the eight gateways with eight Aetherstones. We did not help the people on the other side."),
         }),
       },
       {
@@ -295,7 +295,7 @@ function floor2(): GameMap {
         ],
         legend: lg({
           q: chest('spell:blink', 'f2_blink', { big: true }),
-          S: sign('The air over the pit is thin. Face the far side and cast Blink to step across. Walls and doors still hold.'),
+          S: sign('Face the pit and cast Blink to cross it. Blink cannot take you through walls or doors.'),
         }),
       },
       {
@@ -346,7 +346,7 @@ function floor2(): GameMap {
         legend: lg({
           s: ['switch', { flag: 'd07.f2_short', once: true, id: 'f2_short_switch' }],
           q: chest('ring:nimble', 'f2_ring', { hidden: true }),
-          S: sign('A gate will not stay shut while its sisters stand open. Close all eight, or none is truly closed. (The wardens hid their best from plain sight.)'),
+          S: sign('A closed gateway can open again while another is open. All eight must be closed. A chest is hidden in this room. Cast Revelation to see it.'),
         }),
       },
       {
@@ -362,7 +362,7 @@ function floor2(): GameMap {
         ],
         legend: lg({
           U: ['link', { id: 'up_b', map: 'd07_f3', spawn: 'down_b', tile: 'stairs', out: 's' }],
-          S: sign('Even with all eight shut, the wound remains. It must be mended from within, at the nexus of the Veil.'),
+          S: sign('Closing all eight gateways does not stop the other world from falling apart. That can only be done from inside it, at the Nexus.'),
         }),
       },
     ],
@@ -396,7 +396,7 @@ function floor3(): GameMap {
         ],
         legend: lg({
           W: ['link', { id: 'down_b', map: 'd07_f2', spawn: 'up_b', tile: 'stairs_down', out: 's' }],
-          S: sign('The eight stones were cut to feed one wand. With all eight, it can hold the nexus still and steady both worlds.'),
+          S: sign('The eight Aetherstones were made for one wand. A wand that holds all eight can steady the Nexus.'),
         }),
       },
       {
@@ -414,7 +414,7 @@ function floor3(): GameMap {
         ],
         legend: lg({
           Y: ['turbine', { flag: 't.f3_ta', timer: 6 }],
-          S: sign('Wind wakes the old lifts, but never for long.'),
+          S: sign('Cast Gale at the turbine. A platform appears over the pit for 6 seconds. Blink onto it, then Blink north to the ledge.'),
         }),
       },
       {
@@ -431,7 +431,7 @@ function floor3(): GameMap {
         ],
         legend: lg({
           F: ['torch', { flag: 't.f3_beacons' }],
-          S: sign('Light both beacons and the hall will open.'),
+          S: sign('Blink north over the lava to the ledge. Cast Flame at both torches there. Then the west door opens.'),
         }),
       },
       {
@@ -448,7 +448,7 @@ function floor3(): GameMap {
         legend: lg({
           R: ['rest', { id: 'f3_rest' }],
           s: ['switch', { flag: 'd07.keep_gate', once: true, id: 'f3_gate_switch' }],
-          S: sign('Last entry: we could have mended what we broke. We chose to lock the door instead. Whoever reads this, do better.'),
+          S: sign('Last log. We could have helped the other world. We closed the gateways instead. We hope that someone does better than we did.'),
         }),
       },
       {
@@ -466,7 +466,7 @@ function floor3(): GameMap {
         ],
         legend: lg({
           k: chest('key', 'f3_key_blades'),
-          S: sign('Drill note: Frost stills the blades. Blink before they wake.'),
+          S: sign('Cast Frost at the blade across the lava. It stops for 6 seconds. Blink over the lava while it is stopped.'),
         }),
       },
       {

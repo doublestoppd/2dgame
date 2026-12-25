@@ -333,7 +333,7 @@ function cardOf(spec: string): { icon: string; title: string } {
     case 'bosskey': return { icon: 'icon:bosskey', title: 'Gateway Key' };
     case 'map': return { icon: 'icon:map', title: 'Dungeon Map' };
     case 'compass': return { icon: 'icon:compass', title: 'Compass' };
-    case 'crowns': return { icon: 'icon:crowns', title: `${id} Crowns` };
+    case 'crowns': return { icon: 'icon:crowns', title: id === '1' ? '1 Crown' : `${id} Crowns` };
     case 'fragment': return { icon: 'icon:fragment', title: 'Heart Fragment' };
     case 'ring': return { icon: 'icon:ring', title: RINGS[id]?.name ?? 'Ring' };
     case 'spell': return { icon: `icon:spell_${id}`, title: SPELLS[id]?.name ?? 'Spell' };

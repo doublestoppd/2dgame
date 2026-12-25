@@ -1,10 +1,10 @@
 {
-  "flame": { "name": "Flame", "cooldown": 1.0, "damage": 3, "range": 44, "desc": "A burst of fire. Burns roots, lights torches, melts ice." },
-  "frost": { "name": "Frost", "cooldown": 1.2, "damage": 1, "range": 88, "duration": 8, "desc": "A freezing bolt. Freezes foes, water and mechanisms." },
-  "telekinesis": { "name": "Telekinesis", "cooldown": 0.8, "damage": 1, "range": 96, "desc": "Pull distant objects closer, or shove adjacent ones away." },
-  "gale": { "name": "Gale", "cooldown": 1.0, "damage": 1, "range": 56, "desc": "A gust of wind. Spins turbines, clears fog, moves rafts." },
-  "lightning": { "name": "Lightning", "cooldown": 1.5, "damage": 4, "range": 96, "desc": "A bolt that powers machines and arcs between foes." },
-  "revelation": { "name": "Revelation", "cooldown": 8, "damage": 0, "range": 0, "duration": 6, "desc": "Reveals what is hidden for a short while." },
-  "blink": { "name": "Blink", "cooldown": 1.2, "damage": 0, "range": 48, "desc": "Step through space, across gaps but never through walls." },
-  "rift": { "name": "Rift", "cooldown": 2.0, "damage": 2, "range": 40, "desc": "Shift the place around you between the two worlds." }
+  "flame": { "name": "Flame", "cooldown": 1.0, "damage": 3, "range": 44, "desc": "Shoots fire. Burns roots, lights torches and melts ice." },
+  "frost": { "name": "Frost", "cooldown": 1.2, "damage": 1, "range": 88, "duration": 8, "desc": "Shoots ice. Freezes enemies, water and mechanisms." },
+  "telekinesis": { "name": "Telekinesis", "cooldown": 0.8, "damage": 1, "range": 96, "desc": "Moves blocks and other heavy things. Pulls them from far away and pushes them from close by." },
+  "gale": { "name": "Gale", "cooldown": 1.0, "damage": 1, "range": 56, "desc": "Blows a gust of wind. Spins turbines, clears fog and moves rafts." },
+  "lightning": { "name": "Lightning", "cooldown": 1.5, "damage": 4, "range": 96, "desc": "Shoots lightning. Powers relays and jumps from one enemy to the next." },
+  "revelation": { "name": "Revelation", "cooldown": 8, "damage": 0, "range": 0, "duration": 6, "desc": "Shows hidden things for a short time." },
+  "blink": { "name": "Blink", "cooldown": 1.2, "damage": 0, "range": 48, "desc": "Moves you a short way forward in an instant. You can cross gaps, but not walls or doors." },
+  "rift": { "name": "Rift", "cooldown": 2.0, "damage": 2, "range": 40, "desc": "Shifts the room into the other world, or back again. Some things exist in only one world." }
 }

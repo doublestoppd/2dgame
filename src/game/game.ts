@@ -205,43 +205,43 @@ export class Game {
     switch (kind) {
       case 'key':
         s.keys[d] = (s.keys[d] ?? 0) + 1;
-        text = 'You found a small key! It opens one locked door in this place.';
+        text = 'You found a small key! It opens one locked door in this dungeon.';
         break;
       case 'bosskey':
         this.flags.add(`bosskey.${d}`);
-        text = 'You found the gateway key! The sealed great door will open for it.';
+        text = 'You found the gateway key! It opens the big door to the guardian.';
         break;
       case 'map':
         this.flags.add(`dmap.${d}`);
-        text = `You found the map of the ${dungeonName(d)}! Open the menu to see every room.`;
+        text = `You found the dungeon map! The map now shows every room of the ${dungeonName(d)}.`;
         break;
       case 'compass':
         this.flags.add(`compass.${d}`);
-        text = 'You found the compass! Treasure and the gateway guardian now show on the map.';
+        text = 'You found the compass! The map now shows chests and the guardian.';
         break;
       case 'crowns':
         s.crowns += Number(id) || 0;
-        text = `You found ${id} crowns.`;
+        text = `You found ${id} ${id === '1' ? 'crown' : 'crowns'}.`;
         break;
       case 'fragment':
         s.fragments += 1;
         if (s.fragments % 4 === 0) {
           s.hp = maxHp(s);
-          text = 'A heart fragment! Four fragments join together. Your life grows by one heart!';
-        } else text = `A heart fragment! ${4 - (s.fragments % 4)} more will form a new heart.`;
+          text = 'You found a heart fragment! You now have four, so you gain one heart.';
+        } else text = `You found a heart fragment! Find ${4 - (s.fragments % 4)} more to gain a new heart.`;
         break;
       case 'ring':
         if (!s.rings.includes(id)) s.rings.push(id);
-        text = `You found the ${RINGS[id]?.name ?? id}! ${RINGS[id]?.desc ?? ''} Equip rings in the menu.`;
+        text = `You found the ${RINGS[id]?.name ?? id}! ${RINGS[id]?.desc ?? ''} You can wear it from the Items menu.`;
         break;
       case 'spell':
         s.progress = acquireSpell(s.progress, id);
         if (!s.spell) s.spell = id;
-        text = `The wand learns ${SPELLS[id]?.name ?? id}! ${SPELLS[id]?.desc ?? ''}`;
+        text = `You learned the ${SPELLS[id]?.name ?? id} spell! ${SPELLS[id]?.desc ?? ''}`;
         break;
       case 'item':
         s.items[id] = (s.items[id] ?? 0) + (Number(n) || 1);
-        text = `You got ${ITEMS[id]?.name ?? id}. ${ITEMS[id]?.desc ?? ''}`;
+        text = `You got ${ITEMS[id]?.heal ? 'a ' : ITEMS[id] && ITEMS[id].price === undefined ? 'the ' : ''}${ITEMS[id]?.name ?? id}. ${ITEMS[id]?.desc ?? ''}`;
         break;
       case 'heal':
         s.hp = Math.min(maxHp(s), s.hp + (Number(id) || 2));
@@ -268,7 +268,7 @@ export class Game {
   enterMap(mapId: string, spawnId: string): void {
     const map = this.maps.get(mapId);
     if (!map) {
-      this.say('', `The way to "${mapId}" is not there.`);
+      this.say('', `The map "${mapId}" is missing.`);
       return;
     }
     const wasDungeon = this.map ? this.dungeonId : '';
@@ -574,7 +574,7 @@ export class Game {
       this.save.progress = defeatBoss(this.save.progress, d);
       this.setFlag(`restored.${d}`);
       this.requestSave();
-      this.run(SCRIPTS[`boss_down_${d}`] ? `boss_down_${d}` : [['say', '', 'The guardian falls. Behind it, the rift folds shut like a closing eye. Something bright remains where it hung.']]);
+      this.run(SCRIPTS[`boss_down_${d}`] ? `boss_down_${d}` : [['say', '', 'You beat the guardian. The gateway closes and leaves an Aetherstone behind.']]);
     } else if (typeof a.props.drop === 'string' && a.props.drop !== '') {
       const text = this.grant(a.props.drop, `got.${this.map.id}.${a.id}`);
       if (text) this.say('', text);
@@ -590,7 +590,7 @@ export class Game {
     this.sfx.push('relic');
     this.flagVer++;
     this.requestSave();
-    this.run(SCRIPTS[`relic_${d}`] ? `relic_${d}` : [['say', '', `You hold an Aetherstone. The wand drinks its light and grows stronger. (${this.relics} of 8)`]]);
+    this.run(SCRIPTS[`relic_${d}`] ? `relic_${d}` : [['say', '', `You got an Aetherstone! It makes the wand stronger. You have ${this.relics} of 8.`]]);
   }
 
   /** Damage the player (half-hearts), with knockback away from a point. */
@@ -834,7 +834,7 @@ export class Game {
     else if (this.transitionArmed && this.p.fallT <= 0) {
       this.transitionArmed = false;
       const { targetMap, targetSpawn } = zone.props;
-      if (!this.cond(zone.props.cond)) this.say('', String(zone.props.lockedText || 'The way is sealed.'));
+      if (!this.cond(zone.props.cond)) this.say('', String(zone.props.lockedText || 'You cannot go this way yet.'));
       else if (typeof targetMap === 'string' && typeof targetSpawn === 'string' && targetMap !== '') this.travel(targetMap, targetSpawn);
       return;
     }

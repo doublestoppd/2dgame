@@ -410,7 +410,7 @@ export function deckButtons(v: GameView): ButtonSpec[] {
   const mode = deckMode(v);
   const b = (id: ButtonId, action: Action, icon: string, caption: string, locked = false, pulse = false): ButtonSpec => ({ id, action, icon, caption, locked, pulse });
   if (mode === 'menu') {
-    const out = [b('confirm', 'interact', 'check', v.screen === 'fishing' ? 'HOOK' : v.screen === 'map' ? 'PIN' : v.screen === 'help' ? 'NEXT' : 'OK')];
+    const out = [b('confirm', 'interact', 'check', v.screen === 'fishing' ? 'REEL' : v.screen === 'map' ? 'PIN' : v.screen === 'help' ? 'NEXT' : 'OK')];
     // The title screen and the game-over screen have nowhere to go back to.
     if (v.screen !== 'title' && v.screen !== 'gameover' && v.screen !== 'credits') out.push(b('back', 'dodge', 'back', 'BACK'));
     else if (v.screen === 'credits') out.push(b('back', 'pause', 'skip', 'SKIP'));
@@ -425,7 +425,7 @@ export function deckButtons(v: GameView): ButtonSpec[] {
   const act = actFor(v.facing);
   const wandBusy = !v.hasWand || v.swimming;
   const out = [
-    b('melee', 'melee', 'sword', 'HIT', wandBusy),
+    b('melee', 'melee', 'sword', 'STRIKE', wandBusy),
     b('ranged', 'ranged', 'bolt', 'SHOT', wandBusy),
     b('dodge', 'dodge', 'roll', 'DODGE', v.swimming),
     b('interact', 'interact', act.icon, act.caption, false, act.active),

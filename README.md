@@ -22,6 +22,7 @@ Other documents:
 | `docs/DECISIONS.md` | The creative and technical decisions that were made, why, and where to change them |
 | `docs/ASSETS.md` | Where every picture, sound and dependency comes from, and the licences |
 | `docs/ENGINE.md` | Technical reference for people adding content or code |
+| `docs/WRITING.md` | Voice guide, cast sheet and glossary for all player-visible text |
 | `docs/design/` | The original design document and the directive this build follows |
 
 ## Quick start

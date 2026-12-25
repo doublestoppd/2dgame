@@ -71,11 +71,11 @@ export const TOWNS: readonly TownPlan[] = [
     fields: [[-6, 13, 5, 3], [4, 20, 6, 2], [16, 31, 5, 3]],
     exits: { w: [0, 9], n: [12, 0], s: [12, 19], e: [29, 12] },
     npcs: [
-      ['Old Bram', 'fisher', 28, 11, 'The river runs high this year. Good for trout, bad for boots.', false],
-      ['Tilly', 'child', 12, 12, 'Is that the dog? Can I pet the dog?', true],
-      ['Farmer Wenna', 'villager2', 5, 11, 'Turnips do not care about omens. Neither do I.', true],
-      ['Corin', 'villager', 22, 11, 'The boat shop smells of tar and good ideas.', false],
-      ['Marta', 'villager3', 11, 16, 'The lake trail east is quiet. Too quiet, lately.', true],
+      ['Old Bram', 'fisher', 28, 11, 'The river is high this year, so the trout are biting. There is another fishing spot west of the village.', false],
+      ['Tilly', 'child', 12, 12, 'Is that your dog? Can I pet him?', true],
+      ['Farmer Wenna', 'villager2', 5, 11, 'The west road goes to Reedbank, in the marsh. Rocks fell across it a while ago.', true],
+      ['Corin', 'villager', 22, 11, 'Corwin builds boats at the boatyard, just south of here. He sells bait and tonics too.', false],
+      ['Marta', 'villager3', 11, 16, 'Leafhollow is north-west of here and Stillwater is north-east. Both roads start at the Ancient Crossroads.', true],
     ],
   },
   {
@@ -93,10 +93,10 @@ export const TOWNS: readonly TownPlan[] = [
     extras: [['over', 'lantern_hang', 7, 1], ['over', 'lantern_hang', 15, 1], ['over', 'lantern_hang', 1, 7], ['over', 'lantern_hang', 23, 13], ['over', 'lantern_hang', 0, 14], ['floor', 'stepping_stone', 8, 11], ['floor', 'stepping_stone', 7, 12], ['floor', 'stepping_stone', 7, 13]],
     exits: { w: [0, 9], e: [23, 9], s: [11, 15] },
     npcs: [
-      ['Fennel', 'sylvan', 9, 8, 'Walk softly. The old trees are listening today.', true],
-      ['Sorrel', 'sylvan', 19, 8 + 3, 'The sanctuary north-east woke up angry. Roots everywhere.', false],
-      ['Moss', 'sylvan', 6, 11, 'Rain is the best news there is.', true],
-      ['Elder Yarrow', 'sylvan_elder', 14, 6, 'We remember when the ruins were not ruins.', false],
+      ['Fennel', 'sylvan', 9, 8, 'Welcome to Leafhollow. Elder Thistlewane lives in the bower at the north end of the village.', true],
+      ['Sorrel', 'sylvan', 19, 8 + 3, 'The Overgrown Sanctuary is just north of the village. Leave by the east road and turn north.', false],
+      ['Moss', 'sylvan', 6, 11, 'I like the rain. Everything in the forest grows after it.', true],
+      ['Elder Yarrow', 'sylvan_elder', 14, 6, 'Mossy Hollow is a cave to the west of the village. Slimes live in it.', false],
     ],
   },
   {
@@ -112,10 +112,10 @@ export const TOWNS: readonly TownPlan[] = [
     extras: [['floor', 'fishing_net', -7, 8], ['floor', 'fishing_net', -6, 3]],
     exits: { n: [9, 0], e: [19, 5], s: [9, 13], w: [3, 13] },
     npcs: [
-      ['Harbourmaster Jo', 'fisher', -2, 5, 'The palace out on the water lit up one night. Nobody rows there now.', false],
-      ['Pell', 'shopkeeper', 8, 9, 'Lake pearls, desert glass, mountain iron. Stillwater sells it all.', false],
-      ['Nan', 'villager3', 14, 7, 'East is the dune road. The fog on it never lifts.', true],
-      ['Rook', 'child', 6, 12, 'I saw a fish as big as a boat. Honest!', true],
+      ['Harbourmaster Jo', 'fisher', -2, 5, 'The Sunken Palace is out in the lake, south-west of town. The path starts at the south end of town.', false],
+      ['Pell', 'shopkeeper', 8, 9, 'The Still Lantern Inn is in the north-west corner of town. You can rest by the fire there.', false],
+      ['Nan', 'villager3', 14, 7, 'The east road goes to Sunwell, in the desert. There is often thick fog just outside town.', true],
+      ['Rook', 'child', 6, 12, 'I saw a fish as big as a boat! Nobody believes me.', true],
     ],
   },
   {
@@ -130,10 +130,10 @@ export const TOWNS: readonly TownPlan[] = [
     waystone: [5, 10], sign: [13, 7],
     exits: { w: [0, 5], e: [21, 5], s: [11, 13] },
     npcs: [
-      ['Granit', 'cairn', 9, 7, 'Stone does not hurry. Sit. Wait. You will learn.', false],
-      ['Slate', 'cairn_smith', 7, 5 + 2, 'The deep mines went quiet. Then they went loud. We sealed the lower gate.', false],
-      ['Pebble', 'cairn', 15, 11, 'I am sixty. That is young. I am allowed to run.', true],
-      ['Tessa', 'villager2', 19, 7, 'Humans trade here for iron. The Cairnfolk trade for stories.', true],
+      ['Granit', 'cairn', 9, 7, 'Welcome to Stonehaven. Warden Brakka is in the hall, the big building at the north end of town.', false],
+      ['Slate', 'cairn_smith', 7, 5 + 2, 'The Forgotten Mines are a short way east of town. All our ore comes from there.', false],
+      ['Pebble', 'cairn', 15, 11, 'I am sixty years old. That is still young for one of the Cairnfolk.', true],
+      ['Tessa', 'villager2', 19, 7, "I'm a trader from Stillwater. It's south of here, down the mountain road.", true],
     ],
   },
   {
@@ -149,10 +149,10 @@ export const TOWNS: readonly TownPlan[] = [
     exits: { w: [0, 5], e: [21, 5], s: [10, 13] },
     rest: [6, 9],
     npcs: [
-      ['Inga', 'villager3', 12, 8 + 1, 'Come in from the wind. The inn fire has burned for forty winters.', false],
-      ['Bjarn', 'villager', 3, 7, 'The tower up north sings at night. I have stopped listening.', true],
-      ['Little Odda', 'child', 18, 8, 'I made a snow dog. It looks like yours!', true],
-      ['Halvar', 'fisher', 8, 9, 'Ice fishing wants patience and thick socks.', false],
+      ['Inga', 'villager3', 12, 8 + 1, "You look cold. There's a fire at The Forty Stones Inn, the big cabin just north of here.", false],
+      ['Bjarn', 'villager', 3, 7, 'The Whispering Tower is just north of the village. Leave by the east road and turn north.', true],
+      ['Little Odda', 'child', 18, 8, 'I made a snow dog. It looks just like your dog!', true],
+      ['Halvar', 'fisher', 8, 9, 'There is a fishing spot north-west of the village. Snow Smelt and Ice Char bite there.', false],
     ],
   },
   {
@@ -168,10 +168,10 @@ export const TOWNS: readonly TownPlan[] = [
     extras: [['floor', 'rug_round', 6, 10], ['floor', 'rug_round', 13, 5]],
     exits: { w: [0, 6], e: [21, 6], s: [10, 14] },
     npcs: [
-      ['Azim', 'shopkeeper', 4, 10, 'Dates, figs, lamp oil! Shade costs extra.', false],
-      ['Sage Nerith', 'elder', 3, 8, 'The citadel is not buried. It is hiding.', false],
-      ['Dalia', 'villager3', 12, 13, 'The well has never run dry. We do not ask why.', true],
-      ['Kesh', 'villager2', 17, 13, 'South, the sand turns to ash. Do not go without water.', true],
+      ['Azim', 'shopkeeper', 4, 10, 'I sell dates and figs. For tonics and bait, see Zafira in the Market Hall at the north end of town.', false],
+      ['Sage Nerith', 'elder', 3, 8, 'The Buried Citadel is just north-east of town. Most of it lies under the sand.', false],
+      ['Dalia', 'villager3', 12, 13, 'Our well has never run dry. Nadim the well keeper looks after it.', true],
+      ['Kesh', 'villager2', 17, 13, 'The south road goes to Ashen Crossing. Emberstead is further south, by the volcano.', true],
     ],
   },
   {
@@ -188,10 +188,10 @@ export const TOWNS: readonly TownPlan[] = [
     extras: [['floor', 'fishing_net', 3, 9], ['floor', 'fishing_net', 18, 9]],
     exits: { w: [0, 6], e: [21, 6], s: [10, 14] },
     npcs: [
-      ['Wick', 'fisher', 4, 11, 'Mind the green pools. That water bites.', false],
-      ['Elder Sedge', 'elder', 15, 12, 'The crypt on the mound was sealed for a reason. Now the seal hums.', false],
-      ['Tam', 'child', 8, 7 - 1, 'Frogs can count to four. I checked.', true],
-      ['Orla', 'villager2', 17, 7, 'Boardwalks rot. People forget. We mend both.', true],
+      ['Wick', 'fisher', 4, 11, 'Stay out of the poison water in the marsh. It hurts you for as long as you stand in it.', false],
+      ['Elder Sedge', 'elder', 15, 12, 'The Hollow Crypt is south-east of the village. Leave by the south road.', false],
+      ['Tam', 'child', 8, 7 - 1, 'I caught three frogs today. I let them all go again.', true],
+      ['Orla', 'villager2', 17, 7, 'I mend the boardwalks. The wood rots quickly in the marsh.', true],
     ],
   },
   {
@@ -207,10 +207,10 @@ export const TOWNS: readonly TownPlan[] = [
     extras: [['floor', 'ember_bloom', 1, 8], ['floor', 'ember_bloom', 6, 8], ['floor', 'ember_bloom', 8, 11], ['floor', 'ember_bloom', 1, 11], ['floor', 'floor_scorch', 8, 5]],
     exits: { w: [0, 5], e: [21, 5], s: [10, 13] },
     npcs: [
-      ['Forgemaster Ulla', 'cairn_smith', 9, 7, 'We do not light our forges. We borrow the mountain.', false],
-      ['Cinder', 'villager', 4, 7, 'The fortress east fell in a night. It is still falling.', true],
-      ['Ashby', 'villager2', 19, 8 - 1, 'Breathe slow out here. The air has teeth.', true],
-      ['Bryn', 'child', 13, 10, 'I am going to forge a sword as big as me!', true],
+      ['Forgemaster Ulla', 'cairn_smith', 9, 7, 'We heat our forges with the volcano. The Great Forge is the big building at the north end of town.', false],
+      ['Cinder', 'villager', 4, 7, 'The Shattered Fortress is east of town. Leave by the east road and keep going south-east.', true],
+      ['Ashby', 'villager2', 19, 8 - 1, 'Be careful near the lava. It burns you if you step in it.', true],
+      ['Bryn', 'child', 13, 10, "When I grow up I'm going to make a sword as big as me!", true],
     ],
   },
 ];

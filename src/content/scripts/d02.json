@@ -2,11 +2,11 @@
   "_comment": "Sunken Palace (D02) story beats.",
   "boss_down_d02": [
     ["fx", "shake"],
-    ["say", "", "The Abyssal Maw sinks for the last time. Under the pool the rift folds shut like a closing eye."],
-    ["say", "", "The water clears. Something bright rests on the far bank."]
+    ["say", "", "The Abyssal Maw sinks to the bottom of the pool. The gateway under the water closes."],
+    ["say", "", "An Aetherstone appears on the east side of the pool."]
   ],
   "relic_d02": [
-    ["say", "", "You hold the Aetherstone of the Sunken Palace. The wand drinks its light and grows stronger."],
-    ["say", "", "Far above, the lake begins to run clean again."]
+    ["say", "", "You got an Aetherstone! It makes the wand stronger."],
+    ["say", "", "The water of the lake is clean again."]
   ]
 }

@@ -251,11 +251,11 @@ Totals: 17 floors, 156 rooms, 36 small keys, 36 key doors, 84 chests, 161 enemie
 - Hobb's General Store (wb_store) - shop, 90 crowns, sold once
 - Quill's Lakeside Trade (sw_shop) - shop, 150 crowns, sold once
 - Zafira's Market Stall (su_market) - shop, 280 crowns, sold once
-- quest "The Quench" - quest reward from Forgemaster Valka
-- quest "The Apprentice" - quest reward from Old Brannoch
+- quest "Ice for the Forge" - quest reward from Forgemaster Valka
+- quest "Oswin's Letter" - quest reward from Old Brannoch
 - quest "Lanterns on the Lake" - quest reward from Lisbet
-- quest "Sweet Water" - quest reward from Nadim
-- quest "Old Dog, New Tricks" - quest reward from Nell
+- quest "Clean Water for the Well" - quest reward from Nadim
+- quest "A Fish for the Dog" - quest reward from Nell
 
 No main dungeon boss gives a heart or a fragment (checked above: fragments from bosses come only from optional cave bosses).
 
@@ -265,30 +265,30 @@ No main dungeon boss gives a heart or a fragment (checked above: fragments from 
 
 | Ring | Id | What it does | Where it is obtained |
 | --- | --- | --- | --- |
-| Ember Ring | `ember` | Lava burns you less. | Overgrown Sanctuary (d01_f1) - chest |
+| Ember Ring | `ember` | Lava hurts you less. | Overgrown Sanctuary (d01_f1) - chest |
 | Ring of Tides | `tides` | You swim much faster. | Sunken Palace (d02_f1) - chest |
-| Ring of Stability | `stability` | Blows no longer knock you back. | Forgotten Mines (d03_f1) - chest |
+| Ring of Stability | `stability` | Hits do not knock you back. | Forgotten Mines (d03_f1) - chest |
 | Ring of Haste | `haste` | You walk faster. | Whispering Tower - Storm Crown (d04_f3) - chest |
-| Ring of Vigor | `vigor` | You stay safe longer after a hit. | Citadel Deep Works (d05_f2) - chest |
-| Ring of Shadows | `shadows` | Foes notice you only up close. | Hollow Crypt - Deep Halls (d06_f2) - chest |
+| Ring of Vigor | `vigor` | You stay safe for longer after you are hit. | Citadel Deep Works (d05_f2) - chest |
+| Ring of Shadows | `shadows` | Enemies must be much closer to see you. | Hollow Crypt - Deep Halls (d06_f2) - chest |
 | Nimble Ring | `nimble` | You can dodge again sooner. | Shattered Fortress - Ramparts (d07_f2) - hidden chest (needs Revelation) |
-| Ring of Protection | `protection` | Heavy blows hurt less. | Fractured Temple - Inner Fracture (d08_f3) - hidden chest (needs Revelation) |
-| Angler's Ring | `angler` | Longer bites and more rare fish. | quest "The Lucky Lure" - quest reward from Marta |
-| Netmender's Ring | `netmender` | Fish sell for half again as much. | quest "The Big One" - quest reward from Old Garrow |
-| Ring of Fortune | `fortune` | Foes drop twice the crowns. | Zafira's Market Stall (su_market) - shop, 400 crowns, sold once |
-| Lodestar Ring | `magnet` | Dropped hearts and crowns fly to you. | Gloomwing Roost (cave_04) - dropped by opt_gloomwing |
-| Lodestone Band | `lodestone` | Drops drift a little toward you. | Quill's Lakeside Trade (sw_shop) - shop, 120 crowns, sold once |
-| Ring of Recovery | `recovery` | Your wounds slowly mend. | quest "Warm Iron" - quest reward from Dorrum |
-| Hearthstone Ring | `hearth` | Wounds mend, but very slowly. | Yorick's Winter Stores (fw_shop) - shop, 180 crowns, sold once |
-| Cragback Ring | `might` | Wand strikes land harder. | Cragback Den (cave_06) - dropped by opt_cragback |
-| Farsight Ring | `reach` | Wand bolts fly farther. | Kessa's Stoneworks (sh_shop) - shop, 200 crowns, sold once |
-| Glasswing Ring | `focus` | Spells are ready again sooner. | Glass Warren (cave_09) - dropped by opt_glass_scarab |
-| Marshward Ring | `antidote` | Poisoned water cannot harm you. | quest "Marsh Fever" - quest reward from Elder Wenna |
-| Feather Ring | `feather` | Falling into pits does not hurt. | Echo Pit (cave_05) - chest |
+| Ring of Protection | `protection` | Strong hits hurt you less. | Fractured Temple - Inner Fracture (d08_f3) - hidden chest (needs Revelation) |
+| Angler's Ring | `angler` | Bites last longer and rare fish bite more often. | quest "Five Fish for Marta" - quest reward from Marta |
+| Netmender's Ring | `netmender` | You get more crowns for each fish. | quest "The Mirror Carp" - quest reward from Old Garrow |
+| Ring of Fortune | `fortune` | Enemies drop twice as many crowns. | Zafira's Market Stall (su_market) - shop, 400 crowns, sold once |
+| Lodestar Ring | `magnet` | Hearts and crowns fly to you from far away. | Gloomwing Roost (cave_04) - dropped by opt_gloomwing |
+| Lodestone Band | `lodestone` | Hearts and crowns fly to you from a little farther away. | Quill's Lakeside Trade (sw_shop) - shop, 120 crowns, sold once |
+| Ring of Recovery | `recovery` | Your hearts slowly refill. | quest "A Stove for Hilde" - quest reward from Dorrum |
+| Hearthstone Ring | `hearth` | Your hearts refill very slowly. | Yorick's Winter Stores (fw_shop) - shop, 180 crowns, sold once |
+| Cragback Ring | `might` | Your Strike does more damage. | Cragback Den (cave_06) - dropped by opt_cragback |
+| Farsight Ring | `reach` | Your wand shots fly farther. | Kessa's Stoneworks (sh_shop) - shop, 200 crowns, sold once |
+| Glasswing Ring | `focus` | You can cast spells again sooner. | Glass Warren (cave_09) - dropped by opt_glass_scarab |
+| Marshward Ring | `antidote` | Poisoned water does not hurt you. | quest "Marsh Fever" - quest reward from Elder Wenna |
+| Feather Ring | `feather` | Falling into pits does not hurt you. | Echo Pit (cave_05) - chest |
 | Brook Ring | `brook` | You swim a little faster. | Corwin's Boatyard (wb_boatshop) - shop, 60 crowns, sold once |
 | Strider's Band | `stride` | You walk a little faster. | Burrlin's Root Cellar (lh_shop) - shop, 80 crowns, sold once |
-| Dusk Band | `dusk` | Foes are a little slower to spot you. | Sedge's Stilt Store (rb_shop) - shop, 220 crowns, sold once |
-| Bulwark Band | `bulwark` | A moment more safety after a hit. | Cinda's Cinder Goods (em_shop) - shop, 300 crowns, sold once |
+| Dusk Band | `dusk` | Enemies must be a little closer to see you. | Sedge's Stilt Store (rb_shop) - shop, 220 crowns, sold once |
+| Bulwark Band | `bulwark` | You stay safe a little longer after you are hit. | Cinda's Cinder Goods (em_shop) - shop, 300 crowns, sold once |
 
 ## Side quests
 
@@ -296,26 +296,26 @@ No main dungeon boss gives a heart or a fragment (checked above: fragments from 
 
 | Quest | Id | Giver | Rewards (from the quest scripts) |
 | --- | --- | --- | --- |
-| Warm Pie for the Elder | `q_wb_pie` | Odette | 25 crowns |
-| The Lucky Lure | `q_wb_lure` | Marta | Angler's Ring |
-| Old Dog, New Tricks | `q_wb_dog` | Nell | heart fragment |
-| Keel Timber | `q_wb_boat` | Corwin | 60 crowns |
+| A Pie for Elder Maren | `q_wb_pie` | Odette | 25 crowns |
+| Five Fish for Marta | `q_wb_lure` | Marta | Angler's Ring |
+| A Fish for the Dog | `q_wb_dog` | Nell | heart fragment |
+| A Plank for Corwin | `q_wb_boat` | Corwin | 60 crowns |
 | The Heartseed | `q_lh_seed` | Elder Thistlewane | 70 crowns, Red Tonic |
-| The Thing in the Burrow | `q_lh_burrow` | Burrlin | 80 crowns, Red Tonic |
-| The Big One | `q_sw_catch` | Old Garrow | Netmender's Ring |
-| A Letter Upriver | `q_sw_letter` | Brisa | 80 crowns |
+| The Rootmaw | `q_lh_burrow` | Burrlin | 80 crowns, Red Tonic |
+| The Mirror Carp | `q_sw_catch` | Old Garrow | Netmender's Ring |
+| A Letter for Stonehaven | `q_sw_letter` | Brisa | 80 crowns |
 | Lanterns on the Lake | `q_sw_festival` | Lisbet | heart fragment |
-| Starmetal | `q_sh_ore` | Dorrum | 120 crowns |
-| The Den Above | `q_sh_warden` | Warden Brakka | 150 crowns |
-| Warm Iron | `q_sh_stove` | Dorrum | Ring of Recovery |
-| The Apprentice | `q_fw_apprentice` | Old Brannoch | heart fragment |
-| Through the Ice | `q_fw_ice` | Sunniva | 100 crowns, Golden Tonic |
+| Starmetal Ore | `q_sh_ore` | Dorrum | 120 crowns |
+| The Cragback | `q_sh_warden` | Warden Brakka | 150 crowns |
+| A Stove for Hilde | `q_sh_stove` | Dorrum | Ring of Recovery |
+| Oswin's Letter | `q_fw_apprentice` | Old Brannoch | heart fragment |
+| A Frost Pike for Sunniva | `q_fw_ice` | Sunniva | 100 crowns, Golden Tonic |
 | The Glass Scarab | `q_su_scarab` | Zafira | 200 crowns |
-| Sweet Water | `q_su_well` | Nadim | heart fragment |
+| Clean Water for the Well | `q_su_well` | Nadim | heart fragment |
 | Marsh Fever | `q_rb_remedy` | Elder Wenna | Marshward Ring |
 | Two Shadows | `q_rb_shadows` | Odalie | 150 crowns, Golden Tonic |
-| Cinder Eel | `q_em_eel` | Old Tavin | 250 crowns |
-| The Quench | `q_em_quench` | Forgemaster Valka | heart fragment |
+| A Cinder Eel for Tavin | `q_em_eel` | Old Tavin | 250 crowns |
+| Ice for the Forge | `q_em_quench` | Forgemaster Valka | heart fragment |
 
 ## Shops
 

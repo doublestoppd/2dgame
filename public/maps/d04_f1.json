@@ -93,7 +93,7 @@
   ],
   "entities": [
     {"id":"r1_1","type":"room","x":10,"y":9,"w":10,"h":9,"props":{"dark":false,"name":"Storm Door"}},
-    {"id":"d04_sign_door","type":"sign","x":12,"y":11,"w":1,"h":1,"props":{"text":"Whispering Tower. Here the Aetherians listened to the winds of two worlds. The east lock opens when the engine above turns."}},
+    {"id":"d04_sign_door","type":"sign","x":12,"y":11,"w":1,"h":1,"props":{"text":"Whispering Tower. The Aetherians studied the weather of both worlds here. The east door opens when the Squall Engine upstairs is running."}},
     {"id":"r0_1","type":"room","x":0,"y":9,"w":10,"h":9,"props":{"dark":false,"name":"Gauge Room"}},
     {"id":"d04_key1","type":"chest","x":1,"y":10,"w":1,"h":1,"props":{"item":"key"}},
     {"id":"r0_1_enemy_1","type":"enemy","x":2,"y":12,"w":1,"h":1,"props":{"kind":"d04_gust_mite"}},
@@ -106,7 +106,7 @@
     {"id":"r1_0_block_2","type":"block","x":15,"y":4,"w":1,"h":1,"props":{}},
     {"id":"r0_0","type":"room","x":0,"y":0,"w":10,"h":9,"props":{"dark":false,"name":"Chart Room"}},
     {"id":"d04_map","type":"chest","x":4,"y":3,"w":1,"h":1,"props":{"item":"map"}},
-    {"id":"d04_sign_log1","type":"sign","x":5,"y":3,"w":1,"h":1,"props":{"text":"Log 1. The northern gate opened on a sky that was not ours. We drew its air down this tower to learn its weather."}},
+    {"id":"d04_sign_log1","type":"sign","x":5,"y":3,"w":1,"h":1,"props":{"text":"Log 1. The gateway at the top of this tower opened onto the sky of the other world. We pulled its air down the tower to study its weather."}},
     {"id":"r2_0","type":"room","x":20,"y":0,"w":10,"h":9,"props":{"dark":false,"name":"Stairwell"}},
     {"id":"to_f1_up","type":"transition","x":27,"y":1,"w":1,"h":1,"props":{"targetMap":"d04_f2","targetSpawn":"f2_down"}},
     {"id":"f1_up","type":"spawn","x":27,"y":2,"w":1,"h":1,"props":{"facing":"down"}},

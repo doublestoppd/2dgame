@@ -118,7 +118,7 @@ function f1(): GameMap {
           '#......#',
           '...,,...',
         ],
-        legend: { s: sign('Temple of the Two Skies. Here the Aetherians first held two worlds in one room. Walk softly. Not all of this place is here.', 'lore_1') },
+        legend: { s: sign('We built this temple in two worlds at once. Some of its walls and floors are only in the other world.', 'lore_1') },
       },
       {
         // Hub. West is free, east is small-key door 1.
@@ -210,7 +210,7 @@ function f1(): GameMap {
         ],
         legend: {
           U: ['link', { id: 'f1_up', map: 'd08_f2', spawn: 'f2_down', tile: 'stairs', out: 's' }],
-          s: sign('We built eight gates to walk among other skies. This temple was the heart of that work, and the place where it went wrong.', 'lore_2'),
+          s: sign('We built the eight gateways to explore another world. We planned that work in this temple.', 'lore_2'),
         },
       },
     ],
@@ -272,7 +272,7 @@ function f2(): GameMap {
           '........',
         ],
         legend: {
-          s: sign('Record of the keepers: every gate we opened tore the far sky a little more. We called it study. Those who lived there called it the Shattering.', 'lore_3'),
+          s: sign('Record of the keepers. Each gateway we opened cracked the sky of the other world a little more. The people there called it the Shattering.', 'lore_3'),
           g: enemy('d08_fracture_golem'), e: enemy('d08_veil_acolyte'),
         },
       },
@@ -302,7 +302,7 @@ function f2(): GameMap {
           '...o....',
           '..oo....',
         ],
-        legend: { s: sign('The wand remembers a second world. Cast Rift: what is broken here may be whole there. If the spell fails, step aside and try again.', 'teach_rift') },
+        legend: { s: sign('Cast Rift to move this room into the other world. The bridge is whole there. If the spell fails, take a step and cast it again.', 'teach_rift') },
       },
       {
         // Practice 1: a wall of our world, then a wall of the far world.
@@ -351,7 +351,7 @@ function f2(): GameMap {
         ],
         legend: {
           U: ['link', { id: 'f2_up', map: 'd08_f3', spawn: 'f3_down', tile: 'stairs', out: 'e' }],
-          s: sign('Eight gates, eight wounds. While even one stands open the Veil cannot mend. All eight must close.', 'lore_4'),
+          s: sign('While even one gateway is open, the other world keeps breaking. All eight must be closed.', 'lore_4'),
         },
       },
       {
@@ -521,7 +521,7 @@ function f3(): GameMap {
           '........',
         ],
         legend: {
-          s: sign('Last record: sealing is not healing. When the eight gates are shut, carry the wand and all eight stones to the nexus of the Veil and steady it. Then no one need flee, and no one need conquer.', 'lore_5'),
+          s: sign('Last record. Closing the gateways is not enough. Take the wand and all eight Aetherstones to the Nexus in the other world and steady it.', 'lore_5'),
           R: ['rest', { id: 'f3_rest' }],
         },
       },

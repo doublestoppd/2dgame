@@ -272,7 +272,7 @@ describe('deck buttons for a game state', () => {
     expect(deckButtons(base)[0]!.id).toBe('melee');
   });
 
-  it('before the wand: HIT and SHOT are locked and there is no SPELL', () => {
+  it('before the wand: STRIKE and SHOT are locked and there is no SPELL', () => {
     expect(ids({ hasWand: false, spell: null })).toEqual(['melee', 'ranged', 'dodge', 'interact']);
     expect(get({ hasWand: false, spell: null }, 'melee').locked).toBe(true);
     expect(get({ hasWand: false, spell: null }, 'ranged').locked).toBe(true);
@@ -313,7 +313,7 @@ describe('deck buttons for a game state', () => {
     }
     expect(ids({ mode: 'title', screen: 'title' })).toEqual(['confirm']);
     expect(ids({ mode: 'gameover', screen: 'gameover' })).toEqual(['confirm']);
-    expect(get({ mode: 'menu', screen: 'fishing' }, 'confirm').caption).toBe('HOOK');
+    expect(get({ mode: 'menu', screen: 'fishing' }, 'confirm').caption).toBe('REEL');
     // A menu requested this frame (screen set, mode not yet): already the menu deck.
     expect(deckMode({ ...base, screen: 'pause' })).toBe('menu');
   });

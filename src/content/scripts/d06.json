@@ -1,21 +1,21 @@
 {
   "_comment": "Hollow Crypt (D06). d06.lore_merge is set when the hidden inscription about merging souls has been read; the overworld can use it when the hero tells Oswin.",
   "d06_lore_merge": [
-    ["say", "", "Words shine on the bare wall: two souls in one body do not take turns. They flow together like two rivers."],
-    ["say", "", "In time there is one soul, and it is neither."],
-    ["say", "{hero}", "Two souls in one body... {dog} is waiting outside. He has to hear this."]
+    ["say", "", "Hidden writing appears on the wall. It says that two souls in one body do not stay apart."],
+    ["say", "", "In time they join and become one new soul."],
+    ["say", "{hero}", "That is what is happening to {dog} and Oswin. I have to tell them."]
   ],
   "boss_down_d06": [
     ["fx", "shake"],
-    ["say", "", "Seen at last, the Unseen comes apart like smoke in wind. Behind it the rift folds shut."],
-    ["say", "", "The whispers in the crypt fall silent. Something bright remains where the gate hung."]
+    ["say", "", "The Unseen falls. The gateway behind it closes."],
+    ["say", "", "The Hollow Crypt is quiet again. An Aetherstone appears on the east side of the room."]
   ],
   "relic_d06": [
-    ["say", "", "You hold the Aetherstone of the Hollow Crypt. The wand drinks its light and grows stronger."],
+    ["say", "", "You got an Aetherstone! It makes the wand stronger."],
     ["if", "d06.lore_merge", "read"],
-    ["say", "{hero}", "There was more written down here than I could see. Maybe I should look again."],
+    ["say", "{hero}", "I think I missed something in the Soul Laboratory. I should cast Revelation there and look again."],
     ["end"],
     ["label", "read"],
-    ["say", "{hero}", "One soul, and it is neither... I must tell {dog} what these walls say."]
+    ["say", "{hero}", "I have to tell {dog} what I read in the Soul Laboratory."]
   ]
 }

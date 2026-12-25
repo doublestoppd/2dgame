@@ -61,7 +61,7 @@
     {"id":"turbine","type":"turbine","x":13,"y":1,"w":1,"h":1,"props":{"flag":"t.c7_wind"}},
     {"id":"chest_secret","type":"chest","x":18,"y":1,"w":1,"h":1,"props":{"item":"crowns:150"}},
     {"id":"enemy_1","type":"enemy","x":6,"y":2,"w":1,"h":1,"props":{"kind":"rime_bat"}},
-    {"id":"gate","type":"door","x":15,"y":3,"w":1,"h":1,"props":{"cond":"t.c7_wind","lock":"cond","text":"Frozen shut. The windmill beside it has not turned in an age."}},
+    {"id":"gate","type":"door","x":15,"y":3,"w":1,"h":1,"props":{"cond":"t.c7_wind","lock":"cond","text":"This gate opens when the turbine near it spins. Cast Gale at the turbine."}},
     {"id":"enemy_2","type":"enemy","x":2,"y":6,"w":1,"h":1,"props":{"kind":"rime_bat"}},
     {"id":"chest_frostcap","type":"chest","x":12,"y":6,"w":1,"h":1,"props":{"cond":"quest:q_rb_remedy=find","item":"item:frostcap"}},
     {"id":"chest_main","type":"chest","x":17,"y":6,"w":1,"h":1,"props":{"item":"crowns:120"}},

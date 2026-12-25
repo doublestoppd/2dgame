@@ -282,7 +282,7 @@ describe('signposts', () => {
   });
 
   it('a signpost stands at every settlement gate that a road leaves by, naming real places', () => {
-    const names = new Set<string>([...SETTLEMENTS.map((s) => s.name), ...WAYSTONES.map((w) => w.name), ...DUNGEON_SITES.map((d) => d.name), 'the old fishing spot']);
+    const names = new Set<string>([...SETTLEMENTS.map((s) => s.name), ...WAYSTONES.map((w) => w.name), ...DUNGEON_SITES.map((d) => d.name), 'the fishing spot']);
     const posts = signs.filter((e) => e.id.startsWith('post_'));
     expect(posts.length).toBeGreaterThanOrEqual(30);
     for (const p of posts) {
