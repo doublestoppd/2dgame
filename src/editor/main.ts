@@ -2128,4 +2128,7 @@ Object.assign(window, {
   },
 });
 
-void boot();
+boot().catch((e: unknown) => {
+  console.error(e);
+  setStatus(`The editor could not start: ${e instanceof Error ? e.message : String(e)}. Reload the page; if it keeps happening, please report this message.`);
+});

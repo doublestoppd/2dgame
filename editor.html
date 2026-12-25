@@ -116,6 +116,28 @@
       </aside>
     </main>
     <footer id="status">Loading...</footer>
+    <script>
+      // Plain (non-module) safety net: if the editor's program fails to load
+      // or crashes while starting, say so instead of staying on "Loading...".
+      (function () {
+        var status = document.getElementById('status');
+        function show(text) {
+          if (status && /^Loading/.test(status.textContent || '')) status.textContent = text;
+        }
+        window.addEventListener('error', function (e) {
+          var t = e.target;
+          if (t && t !== window && (t.tagName === 'SCRIPT' || t.tagName === 'LINK')) {
+            show('The editor could not load its files (the site was probably updated). Reload this page; if that does not help, clear this site\'s cached data and try again.');
+          } else if (e.message) show('The editor hit an error while starting: ' + e.message + '. Reload the page; if it keeps happening, please report this message.');
+        }, true);
+        window.addEventListener('unhandledrejection', function (e) {
+          show('The editor hit an error while starting: ' + ((e.reason && e.reason.message) || e.reason) + '. Reload the page; if it keeps happening, please report this message.');
+        });
+        setTimeout(function () {
+          show('Still loading after 15 seconds. Check your connection and reload the page. If this browser is old, the editor may not run in it: try a current Chrome, Edge, Firefox or Safari.');
+        }, 15000);
+      })();
+    </script>
     <script type="module" src="./src/editor/main.ts"></script>
   </body>
 </html>
