@@ -1,0 +1,47 @@
+* { box-sizing: border-box; }
+html, body {
+  margin: 0; height: 100%; background: #14121a; color: #e8e4d8;
+  font-family: system-ui, sans-serif; overflow: hidden;
+  touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+  overscroll-behavior: none;
+}
+#stage {
+  position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+body.touch #stage { align-items: flex-start; padding-top: calc(env(safe-area-inset-top) + 44px); }
+#game {
+  image-rendering: pixelated; image-rendering: crisp-edges; image-rendering: pixelated;
+  background: #000; display: block;
+}
+#touch { position: fixed; inset: 0; pointer-events: none; }
+#touch[hidden] { display: none; }
+#touch button, #stick { pointer-events: auto; touch-action: none; }
+#touch button {
+  font: 700 11px system-ui, sans-serif; letter-spacing: 0.04em; color: #f3efe2;
+  background: rgba(70, 64, 90, 0.55); border: 2px solid rgba(232, 228, 216, 0.55);
+  -webkit-tap-highlight-color: transparent; padding: 0;
+}
+#touch button.down { background: rgba(232, 228, 216, 0.6); color: #14121a; }
+#touch-top {
+  position: absolute; top: calc(env(safe-area-inset-top) + 6px); left: 0; right: 0;
+  display: flex; justify-content: center; gap: 8px;
+}
+#touch-top button { height: 32px; min-width: 62px; border-radius: 16px; }
+#stick {
+  position: absolute; left: calc(env(safe-area-inset-left) + 18px); bottom: calc(env(safe-area-inset-bottom) + 22px);
+  width: 132px; height: 132px; border-radius: 50%;
+  background: rgba(70, 64, 90, 0.4); border: 2px solid rgba(232, 228, 216, 0.45);
+  display: flex; align-items: center; justify-content: center;
+}
+#stick-knob { width: 54px; height: 54px; border-radius: 50%; background: rgba(232, 228, 216, 0.7); pointer-events: none; }
+#touch-buttons {
+  position: absolute; right: calc(env(safe-area-inset-right) + 12px); bottom: calc(env(safe-area-inset-bottom) + 16px);
+  width: 190px; height: 170px;
+}
+#touch-buttons button { position: absolute; width: 58px; height: 58px; border-radius: 50%; }
+.b-interact { right: 0; bottom: 44px; }
+.b-melee { right: 64px; bottom: 0; }
+.b-ranged { right: 64px; bottom: 88px; }
+.b-dodge { right: 128px; bottom: 44px; }
+.b-spell { right: 0; bottom: 112px; width: 52px !important; height: 52px !important; }

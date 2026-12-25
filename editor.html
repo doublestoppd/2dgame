@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Echoes of Aldermere - Map Editor</title>
+    <link rel="stylesheet" href="./src/editor/editor.css" />
+  </head>
+  <body>
+    <header id="bar">
+      <strong>Map Editor</strong>
+      <label>Map <select id="map-select"></select></label>
+      <button id="btn-new" title="Create a new empty map">New</button>
+      <button id="btn-resize" title="Change the map size">Resize</button>
+      <button id="btn-delete-map" title="Remove this map from the editor">Delete</button>
+      <span class="sep"></span>
+      <button id="btn-undo" title="Undo (Ctrl+Z)">Undo</button>
+      <button id="btn-redo" title="Redo (Ctrl+Y)">Redo</button>
+      <span class="sep"></span>
+      <button id="btn-import" title="Load a map .json file">Import</button>
+      <button id="btn-export" title="Download this map as .json">Export</button>
+      <button id="btn-export-all" title="Download every map plus index.json">Export all</button>
+      <button id="btn-revert" title="Discard browser edits and reload the published version of this map">Revert</button>
+      <span class="sep"></span>
+      <button id="btn-playtest" class="primary" title="Play the maps exactly as they would be exported">Playtest</button>
+      <a href="index.html">Open game</a>
+      <input id="file-input" type="file" accept=".json,application/json" hidden />
+    </header>
+    <main>
+      <aside id="left">
+        <section>
+          <h2>Tool</h2>
+          <div id="tools" class="grid2"></div>
+        </section>
+        <section>
+          <h2>Layer</h2>
+          <div id="layers"></div>
+          <label class="check"><input type="checkbox" id="chk-auto" checked /> Auto collision when painting</label>
+          <label class="check"><input type="checkbox" id="chk-collision" checked /> Show collision</label>
+          <label class="check"><input type="checkbox" id="chk-entities" checked /> Show entities</label>
+          <label class="check"><input type="checkbox" id="chk-grid" checked /> Show grid</label>
+        </section>
+        <section>
+          <h2>Tiles <small id="tile-name"></small></h2>
+          <div id="palette"></div>
+        </section>
+        <section>
+          <h2>Place entity</h2>
+          <select id="entity-type"></select>
+          <p class="hint">Choose the Place tool, then click the map.</p>
+        </section>
+      </aside>
+      <div id="canvas-wrap"><canvas id="view"></canvas></div>
+      <aside id="right">
+        <section>
+          <h2>Map</h2>
+          <div id="map-props"></div>
+        </section>
+        <section>
+          <h2>Selected entity</h2>
+          <div id="entity-props"><p class="hint">Nothing selected.</p></div>
+        </section>
+        <section>
+          <h2>Validation</h2>
+          <ul id="issues"></ul>
+        </section>
+        <section>
+          <h2>Help</h2>
+          <p class="hint">
+            Left drag: use tool. Right or middle drag (or Space + drag): pan. Wheel: zoom. Alt + click: pick tile.<br />
+            Keys: B paint, E erase, G fill, C collision, V select, P place, Del remove entity, Ctrl+Z / Ctrl+Y.
+          </p>
+        </section>
+      </aside>
+    </main>
+    <footer id="status">Loading...</footer>
+    <script type="module" src="./src/editor/main.ts"></script>
+  </body>
+</html>

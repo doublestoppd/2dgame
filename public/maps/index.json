@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "startMap": "test_meadow",
+  "startSpawn": "start",
+  "maps": [
+    "test_meadow",
+    "test_cave"
+  ]
+}

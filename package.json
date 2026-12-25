@@ -1,0 +1,23 @@
+{
+  "name": "echoes-of-aldermere",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Echoes of Aldermere - browser-first top-down 2D action-adventure with an integrated map editor (milestone A/B foundation).",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "generate:maps": "tsx scripts/generate-test-maps.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  }
+}
