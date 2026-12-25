@@ -2,42 +2,48 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content" />
+    <meta name="theme-color" content="#121118" />
     <title>Echoes of Aldermere - Map Editor</title>
     <link rel="stylesheet" href="./src/editor/editor.css" />
   </head>
   <body>
     <header id="bar">
-      <strong>Map Editor</strong>
-      <span id="map-title" title="The map you are editing. Pick another one in the Maps tab on the left."></span>
-      <span class="sep"></span>
-      <button id="btn-new" title="Create a new empty map">New map</button>
-      <button id="btn-resize" title="Make this map bigger or smaller">Resize</button>
-      <button id="btn-delete-map" title="Remove this map from the editor (only for maps you added yourself)">Delete</button>
-      <span class="sep"></span>
-      <button id="btn-undo" title="Undo the last change (Ctrl+Z)">Undo</button>
-      <button id="btn-redo" title="Redo (Ctrl+Y)">Redo</button>
-      <span class="sep"></span>
-      <button id="btn-import" title="Open one or more map files (.json) from your computer">Import</button>
-      <button id="btn-export" title="Download the map you are editing as a file">Export this map</button>
-      <button id="btn-export-all" title="Download every map you changed">Export changed maps</button>
-      <button id="btn-revert" title="Throw away your edits to this map and go back to the published version">Revert</button>
-      <span class="sep"></span>
-      <button id="btn-playtest" class="primary" title="Play this map right now, exactly as it would be exported (F5 in the game tab restarts it)">Playtest</button>
-      <button id="btn-inventory" title="Choose which spells, hearts, keys and story progress the hero has during a playtest">Test inventory</button>
-      <span class="sep"></span>
-      <button id="btn-help" title="How to use the editor and all keyboard shortcuts (F1)">Help</button>
-      <a href="index.html">Open game</a>
+      <button id="btn-title" class="title-chip" type="button" title="The map you are editing. Press to switch to another map.">
+        <strong class="brand">Map Editor</strong>
+        <span id="map-title"></span>
+      </button>
+      <span class="sep desk"></span>
+      <button id="btn-new" class="desk" data-icon="newmap" title="Create a new empty map">New map</button>
+      <button id="btn-resize" class="desk" data-icon="resize" title="Make this map bigger or smaller">Resize</button>
+      <button id="btn-delete-map" class="desk icon-only-desk" data-icon="trash" title="Remove this map from the editor (only for maps you added yourself)">Delete</button>
+      <span class="sep desk"></span>
+      <button id="btn-undo" class="desk icon-only-desk" data-icon="undo" data-act="undo" title="Undo the last change (Ctrl+Z)">Undo</button>
+      <button id="btn-redo" class="desk icon-only-desk" data-icon="redo" data-act="redo" title="Redo (Ctrl+Y)">Redo</button>
+      <span class="sep desk"></span>
+      <button id="btn-import" class="desk" data-icon="import" title="Open one or more map files (.json) from your computer">Import</button>
+      <button id="btn-export" class="desk" data-icon="export" title="Download the map you are editing as a file">Export this map</button>
+      <button id="btn-export-all" class="desk" data-icon="export" title="Download every map you changed">Export changed maps</button>
+      <button id="btn-revert" class="desk" data-icon="revert" title="Throw away your edits to this map and go back to the published version">Revert</button>
+      <span class="sep desk"></span>
+      <span class="grow-gap"></span>
+      <button id="btn-inventory" data-icon="bag" class="icon-only-compact" title="Choose which spells, hearts, keys and story progress the hero has during a playtest">Test inventory</button>
+      <button id="btn-playtest" data-icon="play" class="primary" title="Play this map right now, exactly as it would be exported (F5 in the game tab restarts it)">Playtest</button>
+      <span class="sep desk"></span>
+      <button id="btn-help" class="desk" data-icon="help" title="How to use the editor and all keyboard shortcuts (F1)">Help</button>
+      <a class="desk" href="index.html">Open game</a>
       <input id="file-input" type="file" accept=".json,application/json" multiple hidden />
     </header>
     <div id="banner" hidden></div>
     <main>
       <aside id="left">
-        <section>
+        <section id="panel-tool">
           <h2>Tool</h2>
-          <div id="tools" class="grid2"></div>
-          <h2 class="sub">Paint with</h2>
-          <div id="inks" class="grid3"></div>
+          <div id="tools" class="toolgrid"></div>
+        </section>
+        <section id="panel-layers" class="panel" data-panel="layers">
+          <h2>Paint with</h2>
+          <div id="inks" class="seg"></div>
           <label class="row" title="How many tiles wide the brush is">
             <span>Brush size</span>
             <select id="brush-size">
@@ -47,9 +53,7 @@
               <option value="5">5 x 5</option>
             </select>
           </label>
-        </section>
-        <section>
-          <h2>Layer <small>(tick = visible)</small></h2>
+          <h2 class="sub">Layer <small>(tick = visible)</small></h2>
           <div id="layers"></div>
           <label class="check" title="When you paint a tile, also set what the ground does there (wall, water, pit...) from the tile. Turn off to keep hand-painted terrain."><input type="checkbox" id="chk-auto" checked /> Set terrain automatically when painting</label>
           <label class="check" title="Tint each tile by what it does to the player (see the Terrain tab for the colours)"><input type="checkbox" id="chk-collision" checked /> Show terrain colours</label>
@@ -62,23 +66,27 @@
           <button data-tab="things" title="Characters, chests, doors, enemies and other things to place">Things</button>
           <button data-tab="maps" title="All maps of the game">Maps</button>
         </nav>
-        <section id="tab-tiles" class="tab">
-          <input id="tile-search" type="search" placeholder="Search tiles (e.g. tree, wall, d03)" />
-          <p class="hint">Selected: <b id="tile-name"></b></p>
+        <section id="tab-tiles" class="panel tab" data-panel="tiles">
+          <input id="tile-search" type="search" placeholder="Search tiles (e.g. tree, wall, d03)" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" />
+          <div id="recent-box" hidden>
+            <div class="cat">Recently used</div>
+            <div id="recent" class="swatches recent"></div>
+          </div>
+          <p class="hint">Selected: <b id="tile-name"></b> <span class="touch-only">&middot; hold a tile to see its name</span></p>
           <div id="palette"></div>
         </section>
-        <section id="tab-terrain" class="tab" hidden>
+        <section id="tab-terrain" class="panel tab" data-panel="terrain" hidden>
           <p class="hint">Terrain decides what happens when the hero stands on a tile. Pick a kind, then paint it on the map. The colours are also the legend for "Show terrain colours".</p>
           <div id="terrain-kinds"></div>
           <button id="btn-auto-terrain" title="Work out the terrain of the whole map again from its tiles. Hand-painted terrain is replaced.">Recalculate all terrain from tiles</button>
         </section>
-        <section id="tab-things" class="tab" hidden>
-          <input id="entity-search" type="search" placeholder="Search things (e.g. chest, door)" />
-          <p class="hint">Pick a thing, then click the map to place it.</p>
+        <section id="tab-things" class="panel tab" data-panel="things" hidden>
+          <input id="entity-search" type="search" placeholder="Search things (e.g. chest, door)" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" />
+          <p class="hint">Pick a thing, then press the map to place it.</p>
           <div id="entity-palette"></div>
         </section>
-        <section id="tab-maps" class="tab" hidden>
-          <input id="map-search" type="search" placeholder="Search maps by name or id" />
+        <section id="tab-maps" class="panel tab" data-panel="maps" hidden>
+          <input id="map-search" type="search" placeholder="Search maps by name or id" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" />
           <p class="hint">A dot (&#9679;) marks maps you have changed.</p>
           <div id="map-list"></div>
         </section>
@@ -86,26 +94,24 @@
       <div id="canvas-wrap">
         <canvas id="view"></canvas>
         <div id="zoom-box">
-          <button id="btn-zoom-out" title="Zoom out (-)">&minus;</button>
+          <button id="btn-zoom-out" data-icon="minus" class="icon-only" title="Zoom out (-)">Zoom out</button>
           <span id="zoom-label">2x</span>
-          <button id="btn-zoom-in" title="Zoom in (+)">+</button>
-          <button id="btn-zoom-fit" title="Show the whole map (0)">Fit</button>
+          <button id="btn-zoom-in" data-icon="plus" class="icon-only" title="Zoom in (+)">Zoom in</button>
+          <button id="btn-zoom-fit" data-icon="fit" class="icon-only" title="Show the whole map (0)">Fit</button>
         </div>
       </div>
       <aside id="right">
-        <section>
-          <h2>Overview <small>(click to jump)</small></h2>
-          <canvas id="minimap" width="240" height="120"></canvas>
-        </section>
-        <details open>
+        <details id="panel-map" class="panel" data-panel="map" open>
           <summary>Map</summary>
+          <p class="hint overview-hint">Overview &middot; press to jump</p>
+          <canvas id="minimap" width="240" height="120"></canvas>
           <div id="map-props"></div>
         </details>
-        <details open>
+        <details id="panel-thing" class="panel" data-panel="thing" open>
           <summary>Selected thing</summary>
           <div id="entity-props"></div>
         </details>
-        <details open>
+        <details id="panel-problems" class="panel" data-panel="problems" open>
           <summary>Problems <small id="issue-count"></small></summary>
           <ul id="issues"></ul>
           <details id="world-issues-box">
@@ -115,6 +121,41 @@
         </details>
       </aside>
     </main>
+    <!-- Phone and tablet chrome (hidden on wide screens by the stylesheet). -->
+    <div id="panel-store" hidden>
+      <section id="panel-more" class="panel" data-panel="more">
+        <div id="more-list" class="rows"></div>
+      </section>
+    </div>
+    <div id="floaters" class="compact-only">
+      <button id="sel-chip" type="button" hidden title="Edit the selected thing"></button>
+      <div class="float-row">
+        <div id="hist-pill" class="pill"></div>
+        <span id="cursor-info"></span>
+        <span id="zoom-slot"></span>
+      </div>
+    </div>
+    <nav id="dock" class="compact-only" aria-label="Tools and panels">
+      <div id="dock-tools">
+        <button id="swatch" type="button" title="What you are painting with. Press to choose."><canvas id="swatch-canvas" width="16" height="16"></canvas><span id="swatch-badge"></span></button>
+        <div id="dock-tool-list"></div>
+      </div>
+      <div id="dock-tabs"></div>
+    </nav>
+    <div id="sheet" class="compact-only" role="dialog" aria-labelledby="sheet-title">
+      <div id="sheet-head">
+        <div id="sheet-grab" title="Drag to resize"><i></i></div>
+        <div class="sheet-bar">
+          <h2 id="sheet-title"></h2>
+          <div id="sheet-seg" class="seg"></div>
+          <button id="sheet-size" type="button" class="icon-only" title="Make this panel taller or shorter"></button>
+          <button id="sheet-close" type="button" class="icon-only" title="Close this panel"></button>
+        </div>
+      </div>
+      <div id="sheet-body"></div>
+    </div>
+    <div id="toasts" aria-live="polite"></div>
+    <div id="tip" hidden></div>
     <footer id="status">Loading...</footer>
     <script>
       // Plain (non-module) safety net: if the editor's program fails to load

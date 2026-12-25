@@ -7,7 +7,7 @@ headless Chromium through Playwright. **No human has played the game by hand
 and no real phone, physical gamepad, Safari or Firefox was available**, so
 feel, difficulty and real-device behaviour are not verified.
 
-Automated suite at the time of writing: **38 test files, 511 tests, all
+Automated suite at the time of writing: **41 test files, 564 tests, all
 passing** (`npm test`, about one minute). Production build: passing. Browser
 smoke run (title, intro, overworld, towns, dungeons, the Veil, boss rooms):
 no page errors.

@@ -17,11 +17,12 @@
 
 import { TILE } from '../core/config';
 import type { Facing } from '../core/movement';
-import { wrapText } from '../platform/pixelFont';
+import { wrapUiText } from '../platform/pixelFont';
 import { QUESTS, SCRIPTS } from './data';
 import type { Game } from './game';
 import { maxHp } from './save';
 import type { ScriptStep } from './types';
+import { DIALOG_LINES, dialogTextWidth } from './uikit';
 
 export interface Dialog {
   speaker: string;
@@ -32,14 +33,29 @@ export interface Dialog {
   index: number;
   /** Characters revealed so far on this page (typewriter effect). */
   shown: number;
+  /** Grant spec ("ring:haste") when this text announces a find: it is shown as an item card. */
+  item?: string;
 }
 
-export const DIALOG_CHARS = 36;
+/** Letters per second of the typewriter, and how long it rests after punctuation (in letters). */
+const TYPE_SPEED = 60;
+const TYPE_REST: Record<string, number> = { '.': 9, '!': 9, '?': 9, ',': 4, ';': 5, ':': 5 };
+
+/** Dialogue text broken into pages; lines are wrapped by MEASURED width, so none can overflow the box. */
+export function dialogPages(text: string, named: boolean): string[][] {
+  const lines = wrapUiText(text, dialogTextWidth(named));
+  const pages: string[][] = [];
+  for (let i = 0; i < lines.length; i += DIALOG_LINES) pages.push(lines.slice(i, i + DIALOG_LINES));
+  return pages;
+}
+
 const isDir = (v: unknown): v is Facing => v === 'up' || v === 'down' || v === 'left' || v === 'right';
 
 export class ScriptRunner {
   active = false;
   dialog: Dialog | null = null;
+  /** Short quest notices waiting to be shown by the HUD (presentation only, never saved). */
+  toasts: string[] = [];
   camTarget: { x: number; y: number } | null = null;
   private steps: ScriptStep[] = [];
   private pc = 0;
@@ -114,16 +130,17 @@ export class ScriptRunner {
       switch (op) {
         case 'say': {
           if (this.skipping) break;
-          const lines = wrapText(this.text(g, b), DIALOG_CHARS);
-          const pages: string[][] = [];
-          for (let i = 0; i < lines.length; i += 3) pages.push(lines.slice(i, i + 3));
-          this.dialog = { speaker: this.text(g, a), pages, page: 0, options: null, targets: [], index: 0, shown: 0 };
+          const speaker = this.text(g, a);
+          const words = this.text(g, b);
+          this.dialog = { speaker, pages: dialogPages(words, speaker !== ''), page: 0, options: null, targets: [], index: 0, shown: 0 };
+          // A line that announces something just received is presented as an item card.
+          if (speaker === '' && g.lastGrant && g.lastGrant.text === words) this.dialog.item = g.lastGrant.spec;
           return;
         }
         case 'choice': {
           this.skipping = false;
           const opts = (b as unknown as [string, string][]) ?? [];
-          this.dialog = { speaker: '', pages: [wrapText(this.text(g, a), DIALOG_CHARS).slice(0, 2)], page: 0, options: opts.map((o) => this.text(g, o[0])), targets: opts.map((o) => String(o[1])), index: 0, shown: 999 };
+          this.dialog = { speaker: '', pages: [wrapUiText(this.text(g, a), dialogTextWidth(false)).slice(0, 2)], page: 0, options: opts.map((o) => this.text(g, o[0])), targets: opts.map((o) => String(o[1])), index: 0, shown: 999 };
           return;
         }
         case 'label': break;
@@ -150,8 +167,8 @@ export class ScriptRunner {
           if (was !== String(b) && !this.skipping) {
             g.sfx.push('quest');
             g.pop(g.p.x, g.p.y - 14, 'text', '#b5e48c', b === 'done' ? 'QUEST COMPLETE' : was ? 'QUEST UPDATED' : 'NEW QUEST');
+            if (this.toasts.length < 4) this.toasts.push(`${b === 'done' ? 'Quest complete' : was ? 'Quest updated' : 'New quest'}: ${QUESTS[id]?.name ?? id}`);
           }
-          void QUESTS;
           break;
         }
         case 'heal': g.save.hp = maxHp(g.save); break;
@@ -263,7 +280,10 @@ export class ScriptRunner {
     if (d) {
       const page = d.pages[d.page] ?? [];
       const total = page.reduce((n, l) => n + l.length, 0);
-      d.shown = Math.min(total, d.shown + dt * 60);
+      // Typewriter: letters flow evenly and rest for a beat after punctuation.
+      const at = Math.floor(d.shown);
+      const last = at > 0 && at < total ? page.join('').charAt(at - 1) : '';
+      d.shown = Math.min(total, d.shown + (dt * TYPE_SPEED) / (TYPE_REST[last] ?? 1));
       if (d.options) {
         const step = input.menuY();
         if (step !== 0) {

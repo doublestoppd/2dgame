@@ -125,9 +125,11 @@ Bosses may spawn minions: `g.spawn('enemy', x, y, { kind })`.
 `"id": [ [op, ...args], ... ]` - ops are documented at the top of
 `src/game/script.ts`. Positions are tile coords or `"@markId"` /
 `"@markId:dx:dy"` (an entity id on the current map; use spawns as stage
-marks). Dialogue: `["say", "Speaker", "Text with {hero} and {dog}."]`; lines
-wrap at 36 characters, 3 lines per page, UPPERCASE-only font (write normal
-case; it is drawn in capitals). Special ids run automatically: `intro`
+marks). Dialogue: `["say", "Speaker", "Text with {hero} and {dog}."]`; write
+normal case: it is drawn in a proportional upper/lower-case face and wrapped
+by measured width (`dialogPages` in `script.ts`), 3 lines per page. A named
+speaker gets a portrait (the hero, the dog, or the person of that name / id
+on the map). Special ids run automatically: `intro`
 (new game), `dog_talk` (talking to the dog), `boss_down_<d>`, `relic_<d>`,
 `story_tier_<n>` (first time outdoors after finishing tier n). Text keys:
 `ending_release`, `ending_union`, `credits` in `src/content/text`.
@@ -142,3 +144,32 @@ house, Willowbrook). The overworld provides spawns `from_d01`..`from_d08`,
 (outside each door), and stage marks for the intro (see places.ts).
 Interiors and caves are separate maps with spawn `door`; their exit goes to
 `overworld` / `out_<mapId>`.
+
+## Interface layer (`src/game/uikit.ts`, `src/platform/hud.ts`, `src/game/ui.ts`)
+
+The canvas backing store is `VIEW_W * UI_SCALE` x `VIEW_H * UI_SCALE`
+(`UI_SCALE` = 2 in `src/core/config.ts`; `renderGame` sizes it). The world is
+drawn at 160x144 off screen and enlarged by that whole factor; HUD, dialogue,
+banners and menus are drawn over it on the finer grid. All UI code still
+works in 160x144 GAME pixels (halves are allowed) through `Draw`:
+`d.text(str, x, y, colour, { bold, size, align, outline, font: 'tiny' })`
+draws the hi-res face (`font: 'tiny'` = the old 3x5 capitals); measure with
+`measureText` / wrap with `wrapUiText` (`src/platform/pixelFont.ts`). Colours,
+metrics, the framed `panel`, `plate`, `well` and the 16x16 hi-res `icon`s
+live in `uikit.ts` (`THEME`): use them rather than new literals. Menu rows
+and buttons register tap targets in `ui.hot` (>= 14 game px tall;
+`tests/ui_font.test.ts` enforces it). For crisp text the page should size
+the canvas so one game pixel is a multiple of `UI_SCALE` device pixels.
+
+Render cost (`src/platform/render.ts`, `hud.ts`, `pixelFont.ts`): the three
+tile layers are kept in buffers one tile larger than the view
+(`drawLayerCached`: repainted when an animated tile in view ticks, scrolled
+by one strip when the camera crosses a tile edge; output is pixel-identical
+to `drawLayer`); the world buffer is not repainted while the simulation
+stands still behind a menu; a UI string that stays on screen becomes one
+strip after four frames; `Draw.cached` (optional, interface layer only)
+keeps a busy picture such as the world-map grid until its key changes. Maps
+must therefore not have their tile layers edited while the game runs: use
+`g.patch` / patch entities as before. While the touch deck is on screen the
+HUD leaves out its spell slot (`setDeckShowsSpell`): the deck's SPELL button
+shows the same icon and cooldown.

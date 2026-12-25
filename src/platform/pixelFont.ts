@@ -1,5 +1,8 @@
 // Tiny original 3x5 pixel font (PLACEHOLDER) so text stays crisp at the
 // native 160x144 resolution. Upper case only; unknown characters are blank.
+// The hi-res interface face (upper and lower case) is further down.
+
+import { UI_SCALE } from '../core/config';
 
 const GLYPHS: Record<string, string> = {
   A: '010101111101101', B: '110101110101110', C: '011100100100011', D: '110101101101110',
@@ -92,4 +95,311 @@ export function wrapText(text: string, maxChars: number): string[] {
     lines.push(line);
   }
   return lines;
+}
+
+// =====================================================================
+// Hi-res UI font ("Aldermere Sans"): an ORIGINAL proportional bitmap face
+// with upper and lower case. It is drawn on the hi-res UI layer, where one
+// font pixel is 1 / UI_SCALE of a game pixel, so it takes about as much
+// room as the 3x5 face above while carrying twice the detail.
+//
+// Metrics in font pixels: cap height 8, x-height 6, descent 2. Each glyph
+// is its rows from the top of the cap line, separated by '/'; an empty row
+// is blank. All measuring functions below answer in GAME pixels.
+
+const UI_GLYPHS: Record<string, string> = {
+  A: '.###./#...#/#...#/#...#/#####/#...#/#...#/#...#',
+  B: '####./#...#/#...#/####./#...#/#...#/#...#/####.',
+  C: '.###./#...#/#..../#..../#..../#..../#...#/.###.',
+  D: '####./#...#/#...#/#...#/#...#/#...#/#...#/####.',
+  E: '#####/#..../#..../####./#..../#..../#..../#####',
+  F: '#####/#..../#..../####./#..../#..../#..../#....',
+  G: '.###./#...#/#..../#..../#..##/#...#/#...#/.###.',
+  H: '#...#/#...#/#...#/#####/#...#/#...#/#...#/#...#',
+  I: '###/.#./.#./.#./.#./.#./.#./###',
+  J: '..##/...#/...#/...#/...#/...#/#..#/.##.',
+  K: '#...#/#..#./#.#../##.../##.../#.#../#..#./#...#',
+  L: '#.../#.../#.../#.../#.../#.../#.../####',
+  M: '#.....#/##...##/#.#.#.#/#..#..#/#.....#/#.....#/#.....#/#.....#',
+  N: '#...#/##..#/##..#/#.#.#/#.#.#/#..##/#..##/#...#',
+  O: '.###./#...#/#...#/#...#/#...#/#...#/#...#/.###.',
+  P: '####./#...#/#...#/#...#/####./#..../#..../#....',
+  Q: '.###./#...#/#...#/#...#/#...#/#.#.#/#..#./.##.#',
+  R: '####./#...#/#...#/#...#/####./#.#../#..#./#...#',
+  S: '.###./#...#/#..../.##../...#./....#/#...#/.###.',
+  T: '#####/..#../..#../..#../..#../..#../..#../..#..',
+  U: '#...#/#...#/#...#/#...#/#...#/#...#/#...#/.###.',
+  V: '#...#/#...#/#...#/.#.#./.#.#./.#.#./..#../..#..',
+  W: '#.....#/#.....#/#.....#/#..#..#/#..#..#/#.#.#.#/#.#.#.#/.#...#.',
+  X: '#...#/#...#/.#.#./..#../..#../.#.#./#...#/#...#',
+  Y: '#...#/#...#/.#.#./.#.#./..#../..#../..#../..#..',
+  Z: '#####/....#/...#./..#../..#../.#.../#..../#####',
+  a: '//.###./....#/.####/#...#/#...#/.####',
+  b: '#..../#..../####./#...#/#...#/#...#/#...#/####.',
+  c: '//.###./#...#/#..../#..../#...#/.###.',
+  d: '....#/....#/.####/#...#/#...#/#...#/#...#/.####',
+  e: '//.###./#...#/#####/#..../#...#/.###.',
+  f: '..##/.#../####/.#../.#../.#../.#../.#..',
+  g: '//.####/#...#/#...#/#...#/#...#/.####/....#/.###.',
+  h: '#..../#..../####./#...#/#...#/#...#/#...#/#...#',
+  i: '#//#/#/#/#/#/#',
+  j: '..#//..#/..#/..#/..#/..#/..#/..#/##.',
+  k: '#.../#.../#..#/#.#./##../#.#./#..#/#..#',
+  l: '#/#/#/#/#/#/#/#',
+  m: '//###.##./#..#..#/#..#..#/#..#..#/#..#..#/#..#..#',
+  n: '//####./#...#/#...#/#...#/#...#/#...#',
+  o: '//.###./#...#/#...#/#...#/#...#/.###.',
+  p: '//####./#...#/#...#/#...#/#...#/####./#..../#....',
+  q: '//.####/#...#/#...#/#...#/#...#/.####/....#/....#',
+  r: '//#.##/##../#.../#.../#.../#...',
+  s: '//.####/#..../.###./....#/....#/####.',
+  t: '.#../.#../####/.#../.#../.#../.#../..##',
+  u: '//#...#/#...#/#...#/#...#/#...#/.####',
+  v: '//#...#/#...#/#...#/.#.#./.#.#./..#..',
+  w: '//#.....#/#..#..#/#..#..#/#..#..#/#.#.#.#/.#...#.',
+  x: '//#...#/.#.#./..#../..#../.#.#./#...#',
+  y: '//#...#/#...#/#...#/#...#/#...#/.####/....#/.###.',
+  z: '//#####/...#./..#../.#.../#..../#####',
+  '0': '.###./#...#/#..##/#.#.#/#.#.#/##..#/#...#/.###.',
+  '1': '.#./##./.#./.#./.#./.#./.#./###',
+  '2': '.###./#...#/....#/...#./..#../.#.../#..../#####',
+  '3': '.###./#...#/....#/..##./....#/....#/#...#/.###.',
+  '4': '...#./..##./.#.#./.#.#./#..#./#####/...#./...#.',
+  '5': '#####/#..../#..../####./....#/....#/#...#/.###.',
+  '6': '.###./#...#/#..../####./#...#/#...#/#...#/.###.',
+  '7': '#####/....#/...#./...#./..#../..#../.#.../.#...',
+  '8': '.###./#...#/#...#/.###./#...#/#...#/#...#/.###.',
+  '9': '.###./#...#/#...#/#...#/.####/....#/#...#/.###.',
+  '.': '//////##/##',
+  ',': '//////.#/.#/#.',
+  '!': '#/#/#/#/#//#/#',
+  '?': '.###./#...#/....#/...#./..#../..#..//..#..',
+  "'": '.#/.#/#.',
+  '"': '#.#/#.#/#.#',
+  '-': '////####',
+  ':': '//##/##///##/##',
+  ';': '//.#/.#///.#/.#/#.',
+  '/': '...#/...#/..#./..#./.#../.#../#.../#...',
+  '\\': '#.../#.../.#../.#../..#./..#./...#/...#',
+  '(': '..#/.#./#../#../#../#../.#./..#',
+  ')': '#../.#./..#/..#/..#/..#/.#./#..',
+  '+': '//..#../..#../#####/..#../..#..',
+  '=': '///#####//#####',
+  '<': '//..#/.#./#../.#./..#',
+  '>': '//#../.#./..#/.#./#..',
+  '[': '##/#./#./#./#./#./#./##',
+  ']': '##/.#/.#/.#/.#/.#/.#/##',
+  '{': '..#/.#./.#./#../.#./.#./.#./..#',
+  '}': '#../.#./.#./..#/.#./.#./.#./#..',
+  '|': '#/#/#/#/#/#/#/#',
+  _: '////////#####',
+  '*': '/#.#/.#./#.#',
+  '%': '##..#/##.#./...#./..#../..#../.#.../.#.##/#..##',
+  '&': '.##../#..#./#..#./.##../#.#.#/#..#./#..#./.##.#',
+  '#': '.#.#./.#.#./#####/.#.#./.#.#./#####/.#.#./.#.#.',
+  '~': '///.##..#/#..##.',
+  '@': '.####./#....#/#..###/#.#..#/#.#..#/#..###/#...../.####.',
+  // A few extras for interface text.
+  '\u2022': '///.##./####/####/.##.',
+  '\u00d7': '///#...#/.#.#./..#../.#.#./#...#',
+  '\u2026': '//////#.#.#/#.#.#',
+};
+
+/** Font pixels: cap height, rows below the baseline, space width, letter gap. */
+export const UI_CAP = 8;
+export const UI_DESCENT = 2;
+const UI_SPACE = 3;
+const UI_GAP = 1;
+/** Usual distance between two lines of UI text, in game pixels. */
+export const UI_LINE = 13 / UI_SCALE;
+
+interface UiGlyph { w: number; rows: string[] }
+const UI_PARSED = new Map<string, UiGlyph>();
+for (const [ch, src] of Object.entries(UI_GLYPHS)) {
+  const rows = src.split('/');
+  UI_PARSED.set(ch, { w: Math.max(...rows.map((r) => r.length)), rows });
+}
+
+export interface TextOpts {
+  /** 'tiny' = the 3x5 capitals-only face at game-pixel size (small labels). Default: the hi-res UI face. */
+  font?: 'ui' | 'tiny';
+  /** Heavier strokes (one font pixel wider). */
+  bold?: boolean;
+  /** Whole-number magnification of the hi-res face (titles). */
+  size?: number;
+  align?: 'left' | 'center' | 'right';
+  /** A dark edge all around, for words drawn straight over the world. */
+  outline?: boolean;
+  alpha?: number;
+}
+
+/** True when the hi-res face can paint this character. */
+export function hasUiGlyph(ch: string): boolean {
+  return ch === ' ' || UI_PARSED.has(ch);
+}
+
+/** Width in FONT pixels at size 1. */
+function uiWidthPx(text: string, bold: boolean): number {
+  let w = 0;
+  for (const ch of text) {
+    const g = UI_PARSED.get(ch);
+    w += (ch === ' ' ? UI_SPACE : g ? g.w + (bold ? 1 : 0) : UI_SPACE) + UI_GAP;
+  }
+  return text.length === 0 ? 0 : w - UI_GAP;
+}
+
+/** Width of a piece of text in GAME pixels, in either face. */
+export function measureText(text: string, opts?: TextOpts): number {
+  if (opts?.font === 'tiny') return textWidth(text);
+  return (uiWidthPx(text, opts?.bold === true) * (opts?.size ?? 1)) / UI_SCALE;
+}
+
+/**
+ * Greedy word wrap by MEASURED width (game pixels). A word wider than the
+ * line is split so that nothing can ever overflow its box.
+ */
+export function wrapUiText(text: string, maxWidth: number, opts?: TextOpts): string[] {
+  const lines: string[] = [];
+  const fits = (s: string): boolean => measureText(s, opts) <= maxWidth;
+  for (const paragraph of text.split('\n')) {
+    let line = '';
+    for (const word of paragraph.split(/\s+/).filter(Boolean)) {
+      let w = word;
+      while (!fits(w) && w.length > 1) {
+        if (line) lines.push(line);
+        let n = w.length - 1;
+        while (n > 1 && !fits(w.slice(0, n))) n--;
+        lines.push(w.slice(0, n));
+        w = w.slice(n);
+        line = '';
+      }
+      if (line === '') line = w;
+      else if (fits(`${line} ${w}`)) line += ` ${w}`;
+      else {
+        lines.push(line);
+        line = w;
+      }
+    }
+    lines.push(line);
+  }
+  return lines;
+}
+
+// One strip of glyphs per colour and weight, built on first use.
+interface Atlas { image: HTMLCanvasElement; at: Map<string, { x: number; w: number }> }
+const atlases = new Map<string, Atlas>();
+const ATLAS_H = UI_CAP + UI_DESCENT + 1;
+
+function paintGlyph(c: CanvasRenderingContext2D, g: UiGlyph, x: number, y: number, bold: boolean, unit: number): void {
+  for (let r = 0; r < g.rows.length; r++) {
+    const row = g.rows[r]!;
+    for (let i = 0; i < row.length; i++) {
+      if (row[i] !== '#') continue;
+      // Runs of pixels become one rectangle.
+      let n = 1;
+      while (row[i + n] === '#') n++;
+      c.fillRect(x + i * unit, y + r * unit, (n + (bold ? 1 : 0)) * unit, unit);
+      i += n - 1;
+    }
+  }
+}
+
+function atlas(color: string, bold: boolean): Atlas {
+  const key = `${color}|${bold ? 1 : 0}`;
+  let a = atlases.get(key);
+  if (a) return a;
+  if (atlases.size > 80) atlases.clear();
+  const image = document.createElement('canvas');
+  let w = 0;
+  for (const g of UI_PARSED.values()) w += g.w + 2;
+  image.width = w;
+  image.height = ATLAS_H;
+  const c = image.getContext('2d')!;
+  c.fillStyle = color;
+  const at = new Map<string, { x: number; w: number }>();
+  let x = 0;
+  for (const [ch, g] of UI_PARSED) {
+    paintGlyph(c, g, x, 0, bold, 1);
+    at.set(ch, { x, w: g.w + (bold ? 1 : 0) });
+    x += g.w + 2;
+  }
+  a = { image, at };
+  atlases.set(key, a);
+  return a;
+}
+
+const UI_EDGE = '#0d0c14';
+
+function uiRun(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, color: string, bold: boolean, size: number): void {
+  if (typeof document === 'undefined') {
+    // No canvas factory (tests): paint the pixels directly.
+    ctx.fillStyle = color;
+    for (const ch of text) {
+      const g = UI_PARSED.get(ch);
+      if (g) paintGlyph(ctx, g, x, y, bold, size);
+      x += ((ch === ' ' || !g ? UI_SPACE : g.w + (bold ? 1 : 0)) + UI_GAP) * size;
+    }
+    return;
+  }
+  // A string that stays on screen (a menu row, a label, a finished line of dialogue) is painted
+  // once into a strip of its own and then costs a single blit per frame instead of one per letter.
+  const key = `${color}|${bold ? 1 : 0}|${size}|${text}`;
+  const strip = runs.get(key);
+  if (strip) {
+    ctx.drawImage(strip, x, y);
+    return;
+  }
+  const seen = (runSeen.get(key) ?? 0) + 1;
+  if (seen >= RUN_AFTER && text.length > 1) {
+    if (runs.size >= RUN_MAX) runs.clear();
+    runSeen.delete(key);
+    const c = document.createElement('canvas');
+    c.width = Math.max(1, (uiWidthPx(text, bold) + 2) * size);
+    c.height = ATLAS_H * size;
+    const cc = c.getContext('2d')!;
+    cc.imageSmoothingEnabled = false;
+    glyphRun(cc, text, 0, 0, color, bold, size);
+    runs.set(key, c);
+    ctx.drawImage(c, x, y);
+    return;
+  }
+  if (runSeen.size >= RUN_MAX * 4) runSeen.clear();
+  runSeen.set(key, seen);
+  glyphRun(ctx, text, x, y, color, bold, size);
+}
+
+const runs = new Map<string, HTMLCanvasElement>();
+const runSeen = new Map<string, number>();
+/** Frames a string must be drawn before it earns a strip (typewriter text and counters never do). */
+const RUN_AFTER = 4;
+const RUN_MAX = 320;
+
+function glyphRun(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, color: string, bold: boolean, size: number): void {
+  const a = atlas(color, bold);
+  for (const ch of text) {
+    const g = a.at.get(ch);
+    if (g) ctx.drawImage(a.image, g.x, 0, g.w, ATLAS_H, x, y, g.w * size, ATLAS_H * size);
+    x += ((g ? g.w : UI_SPACE) + UI_GAP) * size;
+  }
+}
+
+/**
+ * Draw hi-res UI text. (x, y) are in BACKING-STORE pixels of the UI layer
+ * (game pixels times UI_SCALE): y is the top of the capitals, x the left
+ * edge, the centre or the right edge depending on opts.align.
+ */
+export function drawUiText(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, color: string, opts?: TextOpts): void {
+  if (text === '') return;
+  const bold = opts?.bold === true;
+  const size = opts?.size ?? 1;
+  const w = uiWidthPx(text, bold) * size;
+  if (opts?.align === 'center') x -= Math.floor(w / 2);
+  else if (opts?.align === 'right') x -= w;
+  const prev = ctx.globalAlpha;
+  if (opts?.alpha !== undefined) ctx.globalAlpha = prev * opts.alpha;
+  if (opts?.outline) {
+    for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, -1], [-1, 1], [1, 1], [0, 2], [-1, 2], [1, 2]] as const) uiRun(ctx, text, x + dx * size, y + dy * size, UI_EDGE, bold, size);
+  }
+  uiRun(ctx, text, x, y, color, bold, size);
+  ctx.globalAlpha = prev;
 }

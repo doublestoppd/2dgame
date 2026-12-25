@@ -200,9 +200,17 @@ export interface Room {
 
 /** Drawing interface implemented by the platform renderer. */
 export interface Draw {
-  sprite(id: string, frame: number, x: number, y: number, opts?: { flip?: boolean; alpha?: number; flash?: boolean }): void;
+  /** `scale` and `crop` ([sx, sy, w, h] inside the frame) are honoured by the interface layer only. */
+  sprite(id: string, frame: number, x: number, y: number, opts?: { flip?: boolean; alpha?: number; flash?: boolean; scale?: number; crop?: readonly [number, number, number, number] }): void;
   rect(x: number, y: number, w: number, h: number, color: string, alpha?: number): void;
-  text(text: string, x: number, y: number, color: string): void;
+  /** World text is the tiny 3x5 face; the interface layer draws the hi-res face unless opts.font is 'tiny'. */
+  text(text: string, x: number, y: number, color: string, opts?: import('../platform/pixelFont').TextOpts): void;
   /** Camera offset already applied to world-space calls when true. */
   time: number;
+  /**
+   * Optional (interface layer only): paint a busy, rarely changing picture once and reuse it
+   * while `key` stays the same. `paint` draws with (0, 0) at the picture's top-left corner;
+   * x and y must be whole game pixels. Callers fall back to painting directly when absent.
+   */
+  cached?(id: string, key: string, x: number, y: number, w: number, h: number, paint: (d: Draw) => void): void;
 }

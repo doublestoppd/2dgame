@@ -33,7 +33,7 @@ import { loadShippedWorld, type PlaytestBundle } from '../platform/mapSource';
 import { drawCollisionOverlay, drawLayer, drawTile, type View } from '../platform/renderer';
 import { KEY_EDITOR_MAPS, KEY_PLAYTEST, loadJson, saveJson } from '../platform/storage';
 import { checkMap, checkWorld, sortIssues, type ContentTables, type EditorIssue } from './checks';
-import { $, button, check, checkbox, comboInput, download, h, hint, numberInput, openDialog, put, row, selectInput, textArea, textInput, withSuggestions } from './dom';
+import { $, button, check, checkbox, comboInput, download, h, hint, icon, iconButton, numberInput, openDialog, put, row, selectInput, textArea, textInput, withSuggestions, type IconName } from './dom';
 import { History, metaCommand, replaceCommand, StrokeRecorder, takeMeta, type MetaSnapshot } from './history';
 import {
   autoTerrainRect,
@@ -66,6 +66,22 @@ import {
   withTempSpawn,
   type LooseType,
 } from './ops';
+import {
+  centredOrigin,
+  cleanRecent,
+  fitZoom,
+  issueBadge,
+  layoutMode,
+  LONG_PRESS_MS,
+  pushRecent,
+  sheetHeights,
+  snapSheet,
+  TAP_SLOP,
+  toastDuration,
+  type Insets,
+  type LayoutMode,
+  type SheetSnap,
+} from './touchUi';
 import { buildTestSave, KEY_TEST_INVENTORY, MAX_HEARTS, MIN_HEARTS, normalizeTestInventory, type TestInventory } from './testSave';
 
 // ------------------------------------------------------------- vocabulary
@@ -94,23 +110,62 @@ interface WorkingCopy {
   maps: Record<string, string>;
 }
 
-const TOOLS: { id: Mode; label: string; key: string; title: string }[] = [
-  { id: 'brush', label: 'Brush (B)', key: 'b', title: 'Drag to paint tile by tile' },
-  { id: 'rect', label: 'Box (R)', key: 'r', title: 'Drag a box; it is filled when you let go' },
-  { id: 'fill', label: 'Fill (G)', key: 'g', title: 'Click an area to fill everything connected to it' },
-  { id: 'pick', label: 'Pick (I)', key: 'i', title: 'Click a tile on the map to paint with it (also: Alt + click with any tool)' },
-  { id: 'select', label: 'Select (V)', key: 'v', title: 'Click a thing to edit it, drag to move it, drag its corner to resize it' },
-  { id: 'place', label: 'Place (P)', key: 'p', title: 'Click the map to place the thing chosen in the Things tab' },
-  { id: 'pan', label: 'Move view (H)', key: 'h', title: 'Drag to move around the map' },
-  { id: 'playhere', label: 'Play here (T)', key: 't', title: 'Click any tile to start a playtest with the hero standing there' },
+type PanelName = 'tiles' | 'terrain' | 'things' | 'maps' | 'layers' | 'map' | 'thing' | 'problems' | 'more';
+
+const TOOLS: { id: Mode; label: string; short: string; icon: IconName; key: string; title: string }[] = [
+  { id: 'brush', label: 'Brush', short: 'Brush', icon: 'brush', key: 'b', title: 'Drag to paint tile by tile' },
+  { id: 'rect', label: 'Box', short: 'Box', icon: 'rect', key: 'r', title: 'Drag a box; it is filled when you let go' },
+  { id: 'fill', label: 'Fill', short: 'Fill', icon: 'fill', key: 'g', title: 'Press an area to fill everything connected to it' },
+  { id: 'pick', label: 'Pick', short: 'Pick', icon: 'pick', key: 'i', title: 'Press a tile on the map to paint with it (also: Alt + click with any tool, or hold a finger on the map)' },
+  { id: 'select', label: 'Select', short: 'Select', icon: 'select', key: 'v', title: 'Press a thing to edit it, drag to move it, drag its corner to resize it' },
+  { id: 'place', label: 'Place', short: 'Place', icon: 'place', key: 'p', title: 'Press the map to place the thing chosen in the Things tab' },
+  { id: 'pan', label: 'Move view', short: 'Move', icon: 'pan', key: 'h', title: 'Drag to move around the map' },
+  { id: 'playhere', label: 'Play here', short: 'Play here', icon: 'playhere', key: 't', title: 'Press any tile to start a playtest with the hero standing there' },
 ];
+
+// The phone and tablet layout: where each panel lives in the page, what its
+// sheet is called, and the tabs along the bottom (or the right-hand rail).
+const PANEL_EL: Record<PanelName, string> = {
+  tiles: 'tab-tiles',
+  terrain: 'tab-terrain',
+  things: 'tab-things',
+  maps: 'tab-maps',
+  layers: 'panel-layers',
+  map: 'panel-map',
+  thing: 'panel-thing',
+  problems: 'panel-problems',
+  more: 'panel-more',
+};
+const PANEL_TITLES: Record<PanelName, string> = {
+  tiles: 'Paint',
+  terrain: 'Paint',
+  things: 'Paint',
+  maps: 'Maps',
+  layers: 'Brush and layers',
+  map: 'Map settings',
+  thing: 'Selected thing',
+  problems: 'Problems',
+  more: 'More',
+};
+const PAINT_PANELS: readonly PanelName[] = ['tiles', 'terrain', 'things'];
+const SIDE_TABS: readonly PanelName[] = ['tiles', 'terrain', 'things', 'maps'];
+type DockTab = 'paint' | 'layers' | 'maps' | 'map' | 'problems' | 'more';
+const DOCK_TABS: { id: DockTab; label: string; icon: IconName; title: string }[] = [
+  { id: 'paint', label: 'Paint', icon: 'grid', title: 'Tiles, terrain and things to put on the map' },
+  { id: 'layers', label: 'Layers', icon: 'layers', title: 'Brush size, layers and what is shown' },
+  { id: 'maps', label: 'Maps', icon: 'maps', title: 'All maps of the game' },
+  { id: 'map', label: 'Settings', icon: 'settings', title: 'Overview, name and properties of this map' },
+  { id: 'problems', label: 'Problems', icon: 'warn', title: 'What still needs fixing' },
+  { id: 'more', label: 'More', icon: 'more', title: 'New map, import, export, help...' },
+];
+const KEY_RECENT_TILES = 'eoa.editor.recentTiles.v1';
 const INKS: { id: Ink; label: string; title: string }[] = [
   { id: 'tile', label: 'Tile', title: 'Paint the tile selected in the Tiles tab' },
   { id: 'erase', label: 'Eraser (E)', title: 'Remove tiles from the active layer' },
   { id: 'terrain', label: 'Terrain (C)', title: 'Paint what the ground does (wall, water, pit...) without changing how it looks' },
 ];
 const DRAW_MODES: readonly Mode[] = ['brush', 'rect', 'fill'];
-const ZOOMS = [0.25, 0.5, 1, 2, 3, 4, 6, 8];
+const ZOOMS = [0.25, 0.375, 0.5, 0.75, 1, 2, 3, 4, 6, 8];
 
 const LAYER_LABELS: Record<LayerName, string> = { ground: 'Ground', objects: 'Objects (on the ground)', foreground: 'Foreground (over the hero)' };
 const CATEGORY_LABELS: Record<LayerName, string> = { ground: 'Ground tiles', objects: 'Object tiles', foreground: 'Foreground tiles (drawn over the hero)' };
@@ -185,6 +240,14 @@ let hover: Cell | null = null;
 let spaceDown = false;
 let dirty = true;
 let inventory: TestInventory = normalizeTestInventory(loadJson<unknown>(KEY_TEST_INVENTORY));
+let recentTiles: string[] = cleanRecent(loadJson<unknown>(KEY_RECENT_TILES), (id) => TILE_BY_ID.has(id));
+/** 'desktop' until applyLayout() has looked at the window. */
+let layout: LayoutMode = 'desktop';
+let sheetPanel: PanelName | null = null;
+let sheetSnap: SheetSnap = 'closed';
+/** How much of the map the open sheet covers right now (CSS pixels). */
+let sheetNow = 0;
+let ready = false;
 
 function doc(): Doc {
   return docs.get(currentId)!;
@@ -201,8 +264,50 @@ function allMaps(): Map<string, GameMap> {
 function selected(): MapEntity | null {
   return map().entities.find((e) => e.id === selectedId) ?? null;
 }
+function isCompact(): boolean {
+  return layout !== 'desktop';
+}
+
+// The status line has two parts: the last message, and what is under the
+// pointer. On phones the message is a toast and the pointer readout sits
+// above the toolbar, so nothing wraps over the map.
+let statusMsg: HTMLElement | null = null;
+let statusInfo: HTMLElement | null = null;
+function statusParts(): { msg: HTMLElement; info: HTMLElement } {
+  if (!statusMsg || !statusInfo) {
+    statusEl.textContent = '';
+    statusMsg = h('span', { class: 'msg' });
+    statusInfo = h('span', { class: 'info' });
+    put(statusEl, statusMsg, statusInfo);
+  }
+  return { msg: statusMsg, info: statusInfo };
+}
+function toast(text: string): void {
+  const box = $('toasts');
+  box.textContent = '';
+  const el = h('div', { class: 'toast', role: 'status' }, text);
+  const close = (): void => {
+    el.classList.add('out');
+    window.setTimeout(() => el.remove(), 220);
+  };
+  el.onclick = close;
+  window.setTimeout(close, toastDuration(text));
+  box.appendChild(el);
+}
 function setStatus(text: string): void {
-  statusEl.textContent = text;
+  const { msg } = statusParts();
+  msg.textContent = text;
+  msg.title = text;
+  if (ready && isCompact() && text !== '') toast(text);
+}
+/** What is under the pointer (never a toast). */
+function setInfo(text: string): void {
+  statusParts().info.textContent = text;
+  $('cursor-info').textContent = text;
+}
+/** "Tap" on touch layouts, "Click" otherwise - for messages. */
+function press(): string {
+  return isCompact() ? 'Tap' : 'Click';
 }
 function docText(d: Doc): string {
   return (d.text ??= serializeMap(d.map));
@@ -298,18 +403,19 @@ function changed(tilesKnown = false): void {
 // ---------------------------------------------------------------- toolbar
 function refreshButtons(): void {
   const hist = doc().history;
-  $<HTMLButtonElement>('btn-undo').disabled = !hist.canUndo();
-  $<HTMLButtonElement>('btn-redo').disabled = !hist.canRedo();
-  $<HTMLButtonElement>('btn-revert').disabled = !baseline.has(currentId);
-  $<HTMLButtonElement>('btn-delete-map').disabled = baseline.has(currentId) || docs.size <= 1;
-  for (const b of document.querySelectorAll<HTMLButtonElement>('#tools button')) b.classList.toggle('active', b.dataset.tool === mode);
-  for (const b of document.querySelectorAll<HTMLButtonElement>('#inks button')) b.classList.toggle('active', b.dataset.ink === ink);
+  for (const b of document.querySelectorAll<HTMLButtonElement>('[data-act="undo"]')) b.disabled = !hist.canUndo();
+  for (const b of document.querySelectorAll<HTMLButtonElement>('[data-act="redo"]')) b.disabled = !hist.canRedo();
+  for (const b of document.querySelectorAll<HTMLButtonElement>('#btn-revert, [data-act="revert"]')) b.disabled = !baseline.has(currentId);
+  for (const b of document.querySelectorAll<HTMLButtonElement>('#btn-delete-map, [data-act="delete-map"]')) b.disabled = baseline.has(currentId) || docs.size <= 1;
+  for (const b of document.querySelectorAll<HTMLButtonElement>('button[data-tool]')) b.classList.toggle('active', b.dataset.tool === mode);
+  for (const b of document.querySelectorAll<HTMLButtonElement>('button[data-ink]')) b.classList.toggle('active', b.dataset.ink === ink);
   for (const b of document.querySelectorAll<HTMLButtonElement>('#layers button')) b.classList.toggle('active', b.dataset.layer === layer);
-  for (const c of document.querySelectorAll<HTMLCanvasElement>('#palette canvas')) c.classList.toggle('selected', c.dataset.tile === tileId);
+  for (const c of document.querySelectorAll<HTMLCanvasElement>('.swatches canvas[data-tile]')) c.classList.toggle('selected', c.dataset.tile === tileId);
   for (const b of document.querySelectorAll<HTMLButtonElement>('#terrain-kinds button')) b.classList.toggle('active', Number(b.dataset.kind) === terrainKind);
   for (const b of document.querySelectorAll<HTMLButtonElement>('#entity-palette button')) b.classList.toggle('active', b.dataset.type === placeType);
   for (const b of document.querySelectorAll<HTMLButtonElement>('#tabs button')) b.classList.toggle('active', b.dataset.tab === tab);
-  for (const name of ['tiles', 'terrain', 'things', 'maps']) $(`tab-${name}`).hidden = name !== tab;
+  refreshPanels();
+  refreshSwatch();
   $('tile-name').textContent = TILE_BY_ID.get(tileId)?.name ?? tileId;
   $('zoom-label').textContent = `${view.zoom}x`;
   $<HTMLSelectElement>('brush-size').value = String(brushSize);
@@ -338,10 +444,20 @@ function setTab(t: TabName): void {
 function buildStaticUi(): void {
   const tools = $('tools');
   for (const t of TOOLS) {
-    const b = button(t.label, t.title, () => setMode(t.id));
+    const b = iconButton(t.icon, t.label, `${t.title} (${t.key.toUpperCase()})`, () => setMode(t.id));
+    b.appendChild(h('kbd', {}, t.key.toUpperCase()));
     b.dataset.tool = t.id;
     tools.appendChild(b);
   }
+  // Header and zoom buttons written in editor.html get their icon here.
+  for (const b of document.querySelectorAll<HTMLButtonElement>('button[data-icon]')) {
+    const label = (b.textContent ?? '').trim();
+    b.textContent = '';
+    b.setAttribute('aria-label', label);
+    put(b, icon(b.dataset.icon as IconName), h('span', { class: 'lbl' }, label));
+  }
+  $('btn-title').appendChild(icon('chevron'));
+  buildCompactUi();
   const inks = $('inks');
   for (const i of INKS) {
     const b = button(i.label, i.title, () => setInk(i.id));
@@ -352,6 +468,7 @@ function buildStaticUi(): void {
     brushSize = Number((e.target as HTMLSelectElement).value) || 1;
     dirty = true;
   };
+  $('btn-title').onclick = () => (isCompact() ? toggleSheet('maps') : setTab('maps'));
 
   const layers = $('layers');
   [...LAYER_NAMES].reverse().forEach((name) => {
@@ -384,10 +501,7 @@ function buildStaticUi(): void {
   $('btn-new').onclick = newMapDialog;
   $('btn-resize').onclick = resizeDialog;
   $('btn-delete-map').onclick = deleteCurrent;
-  $('btn-export').onclick = () => {
-    download(`${currentId}.json`, docText(doc()));
-    setStatus(`Downloaded ${currentId}.json. To publish it, put the file in the game's public/maps/ folder (replace the old one).`);
-  };
+  $('btn-export').onclick = exportCurrent;
   $('btn-export-all').onclick = exportDialog;
   $('btn-import').onclick = () => $<HTMLInputElement>('file-input').click();
   $<HTMLInputElement>('file-input').onchange = (e) => void importFiles(e);
@@ -402,6 +516,441 @@ function buildStaticUi(): void {
   $<HTMLDetailsElement>('world-issues-box').ontoggle = () => {
     if ($<HTMLDetailsElement>('world-issues-box').open) refreshWorldIssues();
   };
+}
+
+function exportCurrent(): void {
+  download(`${currentId}.json`, docText(doc()));
+  setStatus(`Downloaded ${currentId}.json. To publish it, put the file in the game's public/maps/ folder (replace the old one).`);
+}
+
+// ------------------------------------------------- phone and tablet chrome
+function paintPanel(): PanelName {
+  return mode === 'place' ? 'things' : ink === 'terrain' ? 'terrain' : 'tiles';
+}
+function dockTabOf(panel: PanelName | null): DockTab | null {
+  if (panel === null || panel === 'thing') return null;
+  return PAINT_PANELS.includes(panel) ? 'paint' : (panel as DockTab);
+}
+
+function buildCompactUi(): void {
+  const list = $('dock-tool-list');
+  for (const t of TOOLS) {
+    if (t.id === 'place') continue;
+    const b = iconButton(t.icon, t.short, t.title, () => setMode(t.id));
+    b.dataset.tool = t.id;
+    list.appendChild(b);
+    if (t.id === 'brush') {
+      const er = iconButton('eraser', 'Erase', 'Rub tiles out of the active layer with the brush, box or fill. Press again to paint tiles.', () => setInk(ink === 'erase' ? 'tile' : 'erase'));
+      er.dataset.ink = 'erase';
+      list.appendChild(er);
+    }
+  }
+  $('swatch').onclick = () => toggleSheet(paintPanel());
+
+  const tabs = $('dock-tabs');
+  for (const t of DOCK_TABS) {
+    const b = iconButton(t.icon, t.label, t.title, () => toggleSheet(t.id === 'paint' ? paintPanel() : t.id));
+    b.dataset.dock = t.id;
+    if (t.id === 'problems') b.appendChild(h('i', { class: 'badge', id: 'problem-badge' }));
+    tabs.appendChild(b);
+  }
+
+  const hist = $('hist-pill');
+  const u = iconButton('undo', 'Undo', 'Undo the last change', undo, 'icon-only');
+  u.dataset.act = 'undo';
+  const r = iconButton('redo', 'Redo', 'Redo', redo, 'icon-only');
+  r.dataset.act = 'redo';
+  put(hist, u, r);
+
+  const seg = $('sheet-seg');
+  for (const [panel, label] of [['tiles', 'Tiles'], ['terrain', 'Terrain'], ['things', 'Things']] as const) {
+    const b = button(label, '', () => openSheet(panel, sheetSnap === 'closed' ? 'half' : sheetSnap));
+    b.dataset.seg = panel;
+    seg.appendChild(b);
+  }
+  $('sheet-close').appendChild(icon('close'));
+  $('sheet-close').setAttribute('aria-label', 'Close this panel');
+  $('sheet-close').onclick = closeSheet;
+  $('sheet-size').appendChild(icon('chevron'));
+  $('sheet-size').setAttribute('aria-label', 'Make this panel taller or shorter');
+  $('sheet-size').onclick = () => {
+    sheetSnap = sheetSnap === 'full' ? 'half' : 'full';
+    layoutSheet();
+  };
+  $('sel-chip').onclick = () => {
+    openSheet('thing', 'half');
+    const e = selected();
+    if (e) revealCell(e.x + e.w / 2, e.y + e.h / 2);
+  };
+
+  // "More": everything the desktop header offers, as big rows.
+  const more = $('more-list');
+  const rowBtn = (name: IconName, label: string, sub: string, fn: () => void, cls = ''): HTMLButtonElement => {
+    const b = h('button', { type: 'button', class: cls }, icon(name), h('span', {}, label, h('small', {}, sub)));
+    b.onclick = () => {
+      closeSheet();
+      fn();
+    };
+    return b;
+  };
+  const revert = rowBtn('revert', 'Revert this map', 'Back to the published version', revertCurrent);
+  revert.dataset.act = 'revert';
+  const del = rowBtn('trash', 'Delete this map', 'Only maps you added', deleteCurrent, 'danger');
+  del.dataset.act = 'delete-map';
+  const game = h('a', { href: 'index.html' }, icon('open'), h('span', {}, 'Open the game', h('small', {}, 'Leaves the editor')));
+  put(
+    more,
+    rowBtn('export', 'Export changed maps', 'Save your work as files', exportDialog, 'wide'),
+    rowBtn('export', 'Export map', 'Just this one', exportCurrent),
+    rowBtn('import', 'Import', 'Open map files', () => $<HTMLInputElement>('file-input').click()),
+    rowBtn('newmap', 'New map', 'Start an empty map', newMapDialog),
+    rowBtn('resize', 'Resize map', 'Bigger or smaller', resizeDialog),
+    rowBtn('bag', 'Test inventory', 'What the hero carries', inventoryDialog),
+    rowBtn('help', 'Help', 'How the editor works', helpDialog),
+    revert,
+    del,
+    game,
+  );
+
+  // Dragging the sheet's handle resizes it; a tap on the handle toggles
+  // between half and full height.
+  const head = $('sheet-head');
+  let grab: { id: number; y: number; h: number; lastY: number; lastT: number; v: number; moved: boolean } | null = null;
+  head.addEventListener('pointerdown', (e) => {
+    if (layout !== 'portrait' || (e.target as Element).closest('button')) return;
+    grab = { id: e.pointerId, y: e.clientY, h: sheetNow, lastY: e.clientY, lastT: e.timeStamp, v: 0, moved: false };
+    try {
+      head.setPointerCapture(e.pointerId);
+    } catch {
+      // not critical
+    }
+  });
+  head.addEventListener('pointermove', (e) => {
+    if (!grab || e.pointerId !== grab.id) return;
+    if (!grab.moved && Math.abs(e.clientY - grab.y) < 6) return;
+    grab.moved = true;
+    const dt = Math.max(1, e.timeStamp - grab.lastT);
+    grab.v = 0.6 * grab.v + 0.4 * ((grab.lastY - e.clientY) / dt);
+    grab.lastY = e.clientY;
+    grab.lastT = e.timeStamp;
+    document.body.classList.add('sheet-drag');
+    layoutSheet(Math.max(40, Math.min(sheetHeights(sheetAvail()).full, grab.h + grab.y - e.clientY)));
+  });
+  const release = (e: PointerEvent): void => {
+    if (!grab || e.pointerId !== grab.id) return;
+    const g = grab;
+    grab = null;
+    document.body.classList.remove('sheet-drag');
+    if (!g.moved) {
+      if ((e.target as Element).closest('#sheet-grab') && e.type === 'pointerup') sheetSnap = sheetSnap === 'full' ? 'half' : 'full';
+      return layoutSheet();
+    }
+    const snap = e.type === 'pointercancel' ? sheetSnap : snapSheet(sheetNow, g.v, sheetAvail());
+    if (snap === 'closed') closeSheet();
+    else {
+      sheetSnap = snap;
+      layoutSheet();
+    }
+  };
+  head.addEventListener('pointerup', release);
+  head.addEventListener('pointercancel', release);
+
+  // A field that gets the keyboard needs room: grow the sheet to full.
+  $('sheet-body').addEventListener('focusin', (e) => {
+    const t = e.target;
+    const texty = t instanceof HTMLTextAreaElement || (t instanceof HTMLInputElement && !['checkbox', 'radio', 'button', 'range'].includes(t.type));
+    if (texty && layout === 'portrait' && sheetSnap === 'half' && matchMedia('(pointer: coarse)').matches) {
+      sheetSnap = 'full';
+      layoutSheet();
+    }
+  });
+  const vv = window.visualViewport;
+  const onViewport = (): void => {
+    const kb = vv ? Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop)) : 0;
+    document.body.style.setProperty('--kb', `${kb}px`);
+    document.body.classList.toggle('kb-open', kb > 120);
+  };
+  vv?.addEventListener('resize', onViewport);
+  vv?.addEventListener('scroll', onViewport);
+
+  attachTileTips($('palette'));
+  attachTileTips($('recent'));
+  // Safari: stop the page itself from being pinch-zoomed by the chrome.
+  document.addEventListener('gesturestart', (e) => e.preventDefault());
+}
+
+/** Space between the top bar and the dock that a sheet may fill. */
+function sheetAvail(): number {
+  const bar = $('bar').getBoundingClientRect();
+  const dock = $('dock').getBoundingClientRect();
+  return Math.max(160, dock.top - bar.bottom - 6);
+}
+
+/** Apply the sheet's state to the page. `dragPx` is a height while dragging. */
+function layoutSheet(dragPx?: number): void {
+  const sheet = $('sheet');
+  const open = isCompact() && sheetPanel !== null && sheetSnap !== 'closed';
+  let px = 0;
+  if (open) {
+    if (layout === 'landscape') px = sheet.offsetWidth;
+    else {
+      const hts = sheetHeights(sheetAvail());
+      px = dragPx ?? (sheetSnap === 'full' ? hts.full : hts.half);
+      sheet.style.setProperty('--sheet-h', `${px}px`);
+    }
+  }
+  sheetNow = px;
+  sheet.classList.toggle('open', open);
+  sheet.classList.toggle('paint', sheetPanel !== null && PAINT_PANELS.includes(sheetPanel));
+  sheet.setAttribute('aria-hidden', open ? 'false' : 'true');
+  document.body.style.setProperty('--sheet-now', `${px}px`);
+  document.body.classList.toggle('sheet-full', open && layout === 'portrait' && sheetSnap === 'full' && dragPx === undefined);
+  $('sheet-size').classList.toggle('flip', sheetSnap !== 'full');
+  for (const b of document.querySelectorAll<HTMLButtonElement>('#dock-tabs button')) b.classList.toggle('active', open && b.dataset.dock === dockTabOf(sheetPanel));
+  for (const b of document.querySelectorAll<HTMLButtonElement>('#sheet-seg button')) b.classList.toggle('active', b.dataset.seg === sheetPanel);
+}
+
+function sheetTitle(): void {
+  const el = $('sheet-title');
+  el.textContent = '';
+  if (sheetPanel === null) return;
+  let title = PANEL_TITLES[sheetPanel];
+  let sub = '';
+  const e = selected();
+  if (sheetPanel === 'thing' && e) {
+    title = ENTITY_TYPE_BY_ID.get(e.type)?.label ?? e.type;
+    sub = e.id;
+  } else if (sheetPanel === 'problems') sub = $('issue-count').textContent ?? '';
+  else if (sheetPanel === 'map') sub = currentId;
+  put(el, title, sub !== '' ? h('small', {}, sub) : null);
+}
+
+function openSheet(panel: PanelName, snap: SheetSnap = 'half'): void {
+  if (!isCompact()) {
+    if (SIDE_TABS.includes(panel)) setTab(panel as TabName);
+    return;
+  }
+  const changedPanel = panel !== sheetPanel;
+  sheetPanel = panel;
+  sheetSnap = snap === 'closed' ? 'half' : snap;
+  if (SIDE_TABS.includes(panel)) tab = panel as TabName;
+  sheetTitle();
+  refreshButtons();
+  if (panel === 'maps') refreshMapList();
+  if (panel === 'problems') refreshWorldIssues();
+  layoutSheet();
+  if (changedPanel) $('sheet-body').scrollTop = 0;
+  dirty = true;
+}
+function closeSheet(): void {
+  if (sheetSnap === 'closed') return;
+  sheetSnap = 'closed';
+  const active = document.activeElement;
+  if (active instanceof HTMLElement && $('sheet').contains(active)) active.blur();
+  layoutSheet();
+}
+function toggleSheet(panel: PanelName): void {
+  if (sheetSnap !== 'closed' && dockTabOf(sheetPanel) === dockTabOf(panel) && sheetPanel !== 'thing') closeSheet();
+  else openSheet(panel);
+}
+/** After choosing something to paint with: make sure the map shows again. */
+function settleSheet(): void {
+  if (layout === 'portrait' && sheetSnap === 'full') {
+    sheetSnap = 'half';
+    layoutSheet();
+  }
+}
+
+/** Show the right panels for the layout: sidebars, or the one open sheet. */
+function refreshPanels(): void {
+  const compact = isCompact();
+  for (const [name, id] of Object.entries(PANEL_EL) as [PanelName, string][]) {
+    $(id).hidden = compact ? name !== sheetPanel : SIDE_TABS.includes(name) ? name !== tab : false;
+  }
+  $('sheet-seg').hidden = sheetPanel === null || !PAINT_PANELS.includes(sheetPanel);
+}
+
+/** The current ink, shown on the dock button that opens the palette. */
+function refreshSwatch(): void {
+  const c = $<HTMLCanvasElement>('swatch-canvas');
+  const sctx = c.getContext('2d');
+  if (!sctx) return;
+  sctx.clearRect(0, 0, c.width, c.height);
+  const badge = $('swatch-badge');
+  badge.textContent = '';
+  let badgeIcon: IconName | null = null;
+  let label = '';
+  if (mode === 'place') {
+    const def = ENTITY_TYPE_BY_ID.get(placeType);
+    sctx.fillStyle = def?.color ?? '#ff5cf0';
+    sctx.fillRect(3, 3, c.width - 6, c.height - 6);
+    badgeIcon = 'place';
+    label = `Placing: ${def?.label ?? placeType}`;
+  } else if (ink === 'terrain') {
+    sctx.fillStyle = '#2c2937';
+    sctx.fillRect(0, 0, c.width, c.height);
+    sctx.fillStyle = TERRAIN_COLORS[terrainKind] ?? '#f0f';
+    sctx.fillRect(0, 0, c.width, c.height);
+    badgeIcon = 'layers';
+    label = `Painting terrain: ${TERRAIN_NAMES[terrainKind] ?? ''}`;
+  } else if (ink === 'erase') {
+    badgeIcon = 'eraser';
+    label = `Erasing the ${layer} layer`;
+  } else {
+    try {
+      drawTile(sctx, tileId, 0, 0, 0, TILE);
+    } catch {
+      // No picture yet.
+    }
+    label = `Painting: ${TILE_BY_ID.get(tileId)?.name ?? tileId}`;
+  }
+  badge.hidden = badgeIcon === null;
+  if (badgeIcon) badge.appendChild(icon(badgeIcon));
+  $('swatch').setAttribute('aria-label', `${label}. Press to choose.`);
+}
+
+/** The floating "selected thing" button that opens its properties sheet. */
+function refreshSelChip(): void {
+  const el = $('sel-chip');
+  const e = selected();
+  el.hidden = !e;
+  el.textContent = '';
+  if (!e) return;
+  const def = ENTITY_TYPE_BY_ID.get(e.type);
+  const edit = h('span', { class: 'go' }, 'Edit');
+  edit.appendChild(icon('settings'));
+  put(el, chip(def?.color ?? '#ff5cf0'), h('span', { class: 'name' }, def?.label ?? e.type, h('small', {}, e.id)), edit);
+  if (sheetPanel === 'thing') sheetTitle();
+}
+
+// Panels live in the sidebars on a wide screen and move into the sheet on a
+// phone or tablet. A comment node marks each one's place for the way back.
+const moved: { el: HTMLElement; home: Comment }[] = [];
+function moveTo(el: HTMLElement, target: HTMLElement): void {
+  const home = document.createComment('home');
+  el.parentNode?.insertBefore(home, el);
+  target.appendChild(el);
+  moved.push({ el, home });
+}
+function applyLayout(): void {
+  const next = layoutMode(window.innerWidth, window.innerHeight);
+  if (next === layout) return;
+  const was = isCompact();
+  layout = next;
+  const now = isCompact();
+  document.body.classList.toggle('compact', now);
+  document.body.classList.toggle('landscape', next === 'landscape');
+  const playLabel = $('btn-playtest').querySelector('.lbl');
+  if (playLabel) playLabel.textContent = now ? 'Play' : 'Playtest';
+  if (now && !was) {
+    for (const id of Object.values(PANEL_EL)) {
+      const el = $(id);
+      if (el instanceof HTMLDetailsElement) el.open = true;
+      moveTo(el, $('sheet-body'));
+    }
+    moveTo($('zoom-box'), $('zoom-slot'));
+  } else if (!now && was) {
+    for (const m of moved.splice(0).reverse()) {
+      m.home.parentNode?.insertBefore(m.el, m.home);
+      m.home.remove();
+    }
+    sheetSnap = 'closed';
+    $('toasts').textContent = '';
+  }
+  refreshPanels();
+  layoutSheet();
+  resizeCanvas();
+  if (docs.has(currentId)) clampView();
+  dirty = true;
+}
+
+/** Hold a finger on a palette tile to read its name without choosing it. */
+function attachTileTips(box: HTMLElement): void {
+  const tip = $('tip');
+  let timer = 0;
+  let hideTimer = 0;
+  let swallowClick = false;
+  let start = { x: 0, y: 0 };
+  const stop = (): void => {
+    window.clearTimeout(timer);
+    timer = 0;
+  };
+  box.addEventListener('pointerdown', (e) => {
+    swallowClick = false;
+    stop();
+    const c = (e.target as Element).closest<HTMLCanvasElement>('canvas[data-tile]');
+    if (!c || e.pointerType === 'mouse') return;
+    start = { x: e.clientX, y: e.clientY };
+    timer = window.setTimeout(() => {
+      timer = 0;
+      swallowClick = true;
+      const def = TILE_BY_ID.get(c.dataset.tile ?? '');
+      const r = c.getBoundingClientRect();
+      tip.textContent = '';
+      put(tip, def?.name ?? c.dataset.tile ?? '', h('small', {}, `${def?.category ?? ''} layer \u00B7 ${TERRAIN_NAMES[def?.terrain ?? 0] ?? 'floor'}`));
+      tip.hidden = false;
+      tip.style.left = `${Math.max(90, Math.min(window.innerWidth - 90, r.left + r.width / 2))}px`;
+      tip.style.top = `${Math.max(60, r.top - 8)}px`;
+      try {
+        navigator.vibrate?.(12);
+      } catch {
+        // not critical
+      }
+      window.clearTimeout(hideTimer);
+      hideTimer = window.setTimeout(() => (tip.hidden = true), 2600);
+    }, LONG_PRESS_MS);
+  });
+  box.addEventListener('pointermove', (e) => {
+    if (timer !== 0 && Math.hypot(e.clientX - start.x, e.clientY - start.y) > TAP_SLOP) stop();
+  });
+  for (const type of ['pointerup', 'pointercancel', 'pointerleave'] as const) box.addEventListener(type, stop);
+  box.addEventListener(
+    'click',
+    (e) => {
+      if (!swallowClick) return;
+      swallowClick = false;
+      e.stopPropagation();
+      e.preventDefault();
+    },
+    true,
+  );
+  box.addEventListener('contextmenu', (e) => e.preventDefault());
+}
+
+function chooseTile(id: string): void {
+  const def = TILE_BY_ID.get(id);
+  if (!def) return;
+  tileId = id;
+  layer = def.category;
+  setInk('tile');
+  settleSheet();
+  if (isCompact()) setStatus(`Painting with ${def.name} on the ${layer} layer.`);
+}
+
+/** Remember a tile that was just painted with, for the "Recently used" row. */
+function noteRecent(id: string): void {
+  if (recentTiles[0] === id) return;
+  recentTiles = pushRecent(recentTiles, id);
+  saveJson(KEY_RECENT_TILES, recentTiles);
+  buildRecent();
+}
+function buildRecent(): void {
+  const box = $('recent');
+  box.textContent = '';
+  $('recent-box').hidden = recentTiles.length === 0;
+  for (const id of recentTiles) {
+    const def = TILE_BY_ID.get(id);
+    if (!def) continue;
+    const c = h('canvas', { width: TILE, height: TILE, title: def.name, class: id === tileId ? 'selected' : '' });
+    c.dataset.tile = id;
+    try {
+      drawTile(c.getContext('2d')!, id, 0, 0, 0, TILE);
+    } catch {
+      // No picture yet.
+    }
+    c.onclick = () => chooseTile(id);
+    box.appendChild(c);
+  }
 }
 
 // ----------------------------------------------------------- tile palette
@@ -423,16 +972,13 @@ function buildTilePalette(): void {
         } catch {
           // No picture yet: the swatch stays blank but still works.
         }
-        c.onclick = () => {
-          tileId = t.id;
-          layer = t.category;
-          setInk('tile');
-        };
+        c.onclick = () => chooseTile(t.id);
         grid.appendChild(c);
       }
       put(palette, h('details', { class: 'group', open: true }, h('summary', {}, `${group} (${tiles.length})`), grid));
     }
   }
+  buildRecent();
 }
 
 function filterTiles(): void {
@@ -447,6 +993,23 @@ function filterTiles(): void {
     g.hidden = !any;
     if (q !== '' && any) g.open = true;
   }
+  hideEmptyHeadings($('palette'));
+}
+
+/** Hide each ".cat" heading whose entries are all filtered away. */
+function hideEmptyHeadings(box: HTMLElement): void {
+  let heading: HTMLElement | null = null;
+  let any = false;
+  for (const el of [...box.children] as HTMLElement[]) {
+    if (el.classList.contains('cat')) {
+      if (heading) heading.hidden = !any;
+      heading = el;
+      any = false;
+    } else if (!el.hidden && !el.classList.contains('hint')) any = true;
+  }
+  if (heading) heading.hidden = !any;
+  box.querySelector('.none')?.remove();
+  if (![...box.children].some((el) => !(el as HTMLElement).hidden)) put(box, h('p', { class: 'hint none' }, 'Nothing matches your search.'));
 }
 
 function chip(color: string): HTMLElement {
@@ -461,6 +1024,8 @@ function buildTerrainKinds(): void {
     const b = button('', TERRAIN_HELP[kind] ?? '', () => {
       terrainKind = kind;
       setInk('terrain');
+      settleSheet();
+      if (isCompact()) setStatus(`Painting terrain: ${name}. The picture of the map does not change.`);
     }, 'kind');
     b.dataset.kind = String(kind);
     put(b, chip(TERRAIN_COLORS[kind] ?? '#f0f'), h('span', {}, h('b', {}, name), h('small', {}, TERRAIN_HELP[kind] ?? '')));
@@ -476,7 +1041,8 @@ function buildEntityPalette(): void {
       const b = button('', `Place: ${t.label}${t.sized ? ' (can cover several tiles)' : ''}`, () => {
         placeType = t.type;
         setMode('place');
-        setStatus(`Click the map to place: ${t.label}.`);
+        settleSheet();
+        setStatus(`${press()} the map to place: ${t.label}.`);
       }, 'kind');
       b.dataset.type = t.type;
       b.dataset.search = `${t.type} ${t.label} ${group}`.toLowerCase();
@@ -489,13 +1055,19 @@ function buildEntityPalette(): void {
 function filterEntities(): void {
   const q = $<HTMLInputElement>('entity-search').value.trim().toLowerCase();
   for (const b of document.querySelectorAll<HTMLButtonElement>('#entity-palette button')) b.hidden = q !== '' && !(b.dataset.search ?? '').includes(q);
+  hideEmptyHeadings($('entity-palette'));
 }
 
 // --------------------------------------------------------------- map list
 function refreshMapList(): void {
   const title = $('map-title');
   const d = docs.get(currentId);
-  if (d) title.textContent = `${d.map.name} (${currentId})${isChanged(currentId) ? ' \u25CF' : ''}`;
+  if (d) {
+    title.textContent = '';
+    put(title, h('b', {}, d.map.name), ' ', h('small', {}, `(${currentId})${isChanged(currentId) ? ' \u25CF' : ''}`));
+    title.title = `${d.map.name} (${currentId})`;
+  }
+  if (sheetPanel === 'map') sheetTitle();
   if (tab !== 'maps') return;
   const q = $<HTMLInputElement>('map-search').value.trim().toLowerCase();
   const box = $('map-list');
@@ -510,8 +1082,11 @@ function refreshMapList(): void {
     for (const x of list) {
       const m = x.map;
       const marks = `${isChanged(m.id) ? ' \u25CF' : ''}${m.id === startMap ? ' \u2605' : ''}`;
-      const b = button('', `${m.width} x ${m.height} tiles${m.id === startMap ? ' - the game starts here' : ''}${isChanged(m.id) ? ' - changed' : ''}`, () => switchMap(m.id), m.id === currentId ? 'kind active' : 'kind');
-      put(b, h('span', {}, h('b', {}, m.name + marks), h('small', {}, m.id)));
+      const b = button('', `${m.width} x ${m.height} tiles${m.id === startMap ? ' - the game starts here' : ''}${isChanged(m.id) ? ' - changed' : ''}`, () => {
+        closeSheet();
+        switchMap(m.id);
+      }, m.id === currentId ? 'kind active' : 'kind');
+      put(b, h('span', {}, h('b', {}, m.name + marks), h('small', {}, `${m.id} \u00B7 ${m.width} x ${m.height}`)));
       box.appendChild(b);
       shown++;
     }
@@ -1044,9 +1619,11 @@ function fieldControl(e: MapEntity, f: PropField): HTMLElement {
 function refreshEntityProps(): void {
   const box = $('entity-props');
   (box.textContent = '');
+  refreshSelChip();
   const e = selected();
   if (!e) {
-    put(box, hint('Nothing selected. Choose the Select tool and click a thing on the map, or pick one in the Things tab to place a new one.'));
+    put(box, hint('Nothing selected. Choose the Select tool and press a thing on the map, or pick one in the Things tab to place a new one.'));
+    if (sheetPanel === 'thing') closeSheet();
     return;
   }
   const m = map();
@@ -1064,6 +1641,7 @@ function refreshEntityProps(): void {
     }
     showError(idError, '');
     if (id === e.id) return;
+    window.setTimeout(refreshSelChip, 0);
     const old = e.id;
     const refs = e.type === 'spawn' ? [...docs.values()].flatMap((d) => d.map.entities.filter((t) => t.type === 'transition' && t.props.targetMap === m.id && t.props.targetSpawn === old)).length : 0;
     editMeta('rename thing', () => (e.id = id));
@@ -1196,7 +1774,7 @@ function placeEntity(x: number, y: number): void {
   const id = uniqueEntityId(m, def.type);
   editMeta(`place ${def.label.toLowerCase()}`, () => m.entities.push({ id, type: def.type, x, y, w: 1, h: 1, props: defaultProps(def) }));
   selectEntity(id);
-  setStatus(`Placed ${def.label} "${id}". Change its settings in the panel on the right${def.sized ? ', and drag its corner with the Select tool to make it bigger' : ''}.`);
+  setStatus(`Placed ${def.label} "${id}". ${isCompact() ? 'Tap its button above the toolbar to change its settings' : 'Change its settings in the panel on the right'}${def.sized ? ', and drag its corner with the Select tool to make it bigger' : ''}.`);
 }
 
 function selectEntity(id: string | null, center = false): void {
@@ -1238,8 +1816,11 @@ function renderIssues(list: HTMLElement, issues: EditorIssue[], showMap: boolean
     const li = h('li', { class: issue.severity }, `${issue.severity === 'error' ? 'Must fix' : 'Check'}: ${where}${issue.message}`);
     if (issue.entityId !== undefined || issue.x !== undefined || (issue.mapId && issue.mapId !== currentId)) {
       li.dataset.jump = '1';
-      li.title = 'Click to go there';
-      li.onclick = () => jumpToIssue(issue);
+      li.title = 'Press to go there';
+      li.onclick = () => {
+        settleSheet();
+        jumpToIssue(issue);
+      };
     }
     list.appendChild(li);
   }
@@ -1256,6 +1837,11 @@ function refreshIssues(): void {
   if (!docs.has(currentId)) return;
   const issues = checkMap(map(), allMaps(), tables());
   $('issue-count').textContent = countText(issues);
+  const errors = issues.filter((i) => i.severity === 'error').length;
+  const badge = issueBadge(errors, issues.length - errors);
+  $('problem-badge').textContent = badge.text;
+  $('problem-badge').className = `badge ${badge.level}`;
+  if (sheetPanel === 'problems') sheetTitle();
   renderIssues($('issues'), issues, false, 'No problems found on this map.');
 }
 
@@ -1279,19 +1865,46 @@ function clampView(): void {
   dirty = true;
 }
 
+/**
+ * How much of each edge of the canvas is covered by toolbars and the open
+ * sheet (canvas pixels). All zero on a wide screen, where nothing overlaps.
+ */
+function insets(): Insets {
+  if (!isCompact()) return { top: 0, right: 0, bottom: 0, left: 0 };
+  const r = canvas.getBoundingClientRect();
+  const k = r.width > 0 ? canvas.width / r.width : 1;
+  const bar = $('bar').getBoundingClientRect();
+  if (layout === 'landscape') {
+    const tools = $('dock-tools').getBoundingClientRect();
+    const tabs = $('dock-tabs').getBoundingClientRect();
+    return { top: 0, left: Math.max(0, tools.right - r.left) * k, right: (Math.max(0, r.right - tabs.left) + sheetNow) * k, bottom: 0 };
+  }
+  const dock = $('dock').getBoundingClientRect();
+  // A full-height sheet hides the map anyway; plan for when it is half open.
+  const sheet = sheetSnap === 'full' ? sheetHeights(sheetAvail()).half : sheetNow;
+  return { top: Math.max(0, bar.bottom - r.top) * k, left: 0, right: 0, bottom: (Math.max(0, r.bottom - dock.top) + sheet) * k };
+}
+
 /** Centre the view on a point given in tiles. */
 function centerOn(tx: number, ty: number, zoom = view.zoom): void {
   view.zoom = zoom;
-  view.originX = tx * TILE - canvas.width / zoom / 2;
-  view.originY = ty * TILE - canvas.height / zoom / 2;
+  Object.assign(view, centredOrigin(tx * TILE, ty * TILE, zoom, canvas.width, canvas.height, insets()));
   clampView();
   refreshButtons();
 }
 
+/** Bring a point (in tiles) into the uncovered part of the map view. */
+function revealCell(tx: number, ty: number): void {
+  const i = insets();
+  const px = (tx * TILE - view.originX) * view.zoom;
+  const py = (ty * TILE - view.originY) * view.zoom;
+  const pad = 28;
+  if (px < i.left + pad || px > canvas.width - i.right - pad || py < i.top + pad || py > canvas.height - i.bottom - pad) centerOn(tx, ty);
+}
+
 function fitView(): void {
   const m = map();
-  const fit = ZOOMS.filter((z) => m.width * TILE * z <= canvas.width - 24 && m.height * TILE * z <= canvas.height - 24).pop() ?? ZOOMS[0]!;
-  centerOn(m.width / 2, m.height / 2, Math.min(fit, 4));
+  centerOn(m.width / 2, m.height / 2, fitZoom(ZOOMS, m.width * TILE, m.height * TILE, canvas.width, canvas.height, insets(), isCompact() ? 8 : 24));
 }
 
 /** Zoom keeping the map point under a canvas pixel fixed. */
@@ -1305,9 +1918,12 @@ function zoomAt(px: number, py: number, next: number): void {
   clampView();
   refreshButtons();
 }
-function zoomStep(dir: number, px = canvas.width / 2, py = canvas.height / 2): void {
-  const i = ZOOMS.indexOf(view.zoom);
-  zoomAt(px, py, ZOOMS[Math.max(0, Math.min(ZOOMS.length - 1, (i < 0 ? 3 : i) + dir))]!);
+function zoomStep(dir: number, px?: number, py?: number): void {
+  const free = insets();
+  px ??= free.left + (canvas.width - free.left - free.right) / 2;
+  py ??= free.top + (canvas.height - free.top - free.bottom) / 2;
+  const i = ZOOMS.indexOf(nearestZoom(view.zoom));
+  zoomAt(px, py, ZOOMS[Math.max(0, Math.min(ZOOMS.length - 1, i + dir))]!);
 }
 function nearestZoom(z: number): number {
   return ZOOMS.reduce((best, c) => (Math.abs(Math.log(c / z)) < Math.abs(Math.log(best / z)) ? c : best));
@@ -1629,6 +2245,7 @@ type Drag =
   | { kind: 'pinch'; dist: number; zoom: number; midX: number; midY: number }
   | { kind: 'stroke'; rec: StrokeRecorder; last: Cell; label: string; apply: (x: number, y: number) => void }
   | { kind: 'rect'; start: Cell; end: Cell }
+  | { kind: 'tap'; cell: Cell; x: number; y: number; moved: boolean }
   | { kind: 'move'; entity: MapEntity; dx: number; dy: number; before: MetaSnapshot; ox: number; oy: number }
   | { kind: 'resize'; entity: MapEntity; before: MetaSnapshot; ow: number; oh: number };
 let drag: Drag | null = null;
@@ -1709,7 +2326,57 @@ function pickAt(cell: Cell): void {
     setStatus(`Picked tile: ${TILE_BY_ID.get(tileId)?.name ?? tileId} (${from} layer).`);
   }
   if (!DRAW_MODES.includes(mode)) mode = 'brush';
+  if (ink === 'tile') noteRecent(tileId);
   refreshButtons();
+}
+
+/** Tools that act on a single press: fill, place a thing, play from here. */
+function tapAction(cell: Cell): void {
+  const m = map();
+  if (mode === 'pick') pickAt(cell);
+  else if (mode === 'fill') {
+    if (!inBounds(m, cell.x, cell.y)) return;
+    const rec = new StrokeRecorder(m);
+    if (ink === 'terrain') floodTerrain(m, rec, cell.x, cell.y, terrainKind);
+    else floodFill(m, rec, layer, cell.x, cell.y, ink === 'tile' ? tileId : null, autoTerrain());
+    if (ink === 'tile') noteRecent(tileId);
+    doc().history.push(rec.finish(`fill: ${inkLabel()}`));
+    changed();
+  } else if (mode === 'place') placeEntity(cell.x, cell.y);
+  else if (mode === 'playhere') startPlaytest(cell);
+}
+
+// Holding a finger still on the map picks what is under it: a thing is
+// selected, otherwise the tile (or terrain) becomes what you paint with.
+let hold: { id: number; x: number; y: number; timer: number } | null = null;
+function cancelHold(): void {
+  if (!hold) return;
+  window.clearTimeout(hold.timer);
+  hold = null;
+}
+function longPress(cell: Cell): void {
+  hold = null;
+  if (pointers.size !== 1) return;
+  // Whatever the finger started (a dab of paint, a move) is taken back.
+  cancelDrag();
+  const m = map();
+  if (!inBounds(m, cell.x, cell.y)) return;
+  try {
+    navigator.vibrate?.(12);
+  } catch {
+    // not critical
+  }
+  // Big areas (rooms, zones) cover whole screens: holding inside one picks
+  // the tile. They are selected with the Select tool instead.
+  const found = $<HTMLInputElement>('chk-entities').checked ? entityAt(m, cell.x, cell.y) : null;
+  const hit = found && found.w * found.h <= 4 ? found : null;
+  if (hit) {
+    mode = 'select';
+    selectEntity(hit.id);
+    refreshButtons();
+    setStatus(`Selected ${ENTITY_TYPE_BY_ID.get(hit.type)?.label ?? hit.type} "${hit.id}". Drag it to move it, or tap its button to edit it.`);
+  } else pickAt(cell);
+  dirty = true;
 }
 
 canvas.addEventListener('contextmenu', (e) => e.preventDefault());
@@ -1722,6 +2389,7 @@ canvas.addEventListener('pointerdown', (e) => {
   pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
   // Two fingers: pan and pinch-zoom. Whatever one finger started is undone.
   if (pointers.size === 2) {
+    cancelHold();
     cancelDrag();
     drag = { kind: 'pinch', zoom: view.zoom, ...pinchState() };
     return;
@@ -1731,11 +2399,22 @@ canvas.addEventListener('pointerdown', (e) => {
   const cell = cellAt(e.clientX, e.clientY);
   hover = cell;
   dirty = true;
+  const touch = e.pointerType === 'touch';
+  if (touch) {
+    cancelHold();
+    hold = { id: e.pointerId, x: e.clientX, y: e.clientY, timer: window.setTimeout(() => longPress(cell), LONG_PRESS_MS) };
+  }
   if (e.button !== 0 || spaceDown || mode === 'pan') {
     drag = { kind: 'pan', lastX: e.clientX, lastY: e.clientY };
     return;
   }
-  if (e.altKey || mode === 'pick') return pickAt(cell);
+  if (e.altKey) return pickAt(cell);
+  // With a finger, one-press tools wait until it lifts, so that starting a
+  // two-finger pan or a long-press never fills, places or plays by accident.
+  if (touch && (mode === 'pick' || mode === 'fill' || mode === 'place' || mode === 'playhere')) {
+    drag = { kind: 'tap', cell, x: e.clientX, y: e.clientY, moved: false };
+    return;
+  }
 
   if (mode === 'brush') {
     const rec = new StrokeRecorder(m);
@@ -1753,13 +2432,6 @@ canvas.addEventListener('pointerdown', (e) => {
     drag = { kind: 'stroke', rec, last: cell, label: inkLabel(), apply };
   } else if (mode === 'rect') {
     drag = { kind: 'rect', start: cell, end: cell };
-  } else if (mode === 'fill') {
-    if (!inBounds(m, cell.x, cell.y)) return;
-    const rec = new StrokeRecorder(m);
-    if (ink === 'terrain') floodTerrain(m, rec, cell.x, cell.y, terrainKind);
-    else floodFill(m, rec, layer, cell.x, cell.y, ink === 'tile' ? tileId : null, autoTerrain());
-    doc().history.push(rec.finish(`fill: ${inkLabel()}`));
-    changed();
   } else if (mode === 'select') {
     const sel = selected();
     if (sel && onResizeHandle(sel, e.clientX, e.clientY)) {
@@ -1769,15 +2441,13 @@ canvas.addEventListener('pointerdown', (e) => {
     const hit = $<HTMLInputElement>('chk-entities').checked ? entityAt(m, cell.x, cell.y) : null;
     selectEntity(hit?.id ?? null);
     if (hit) drag = { kind: 'move', entity: hit, dx: cell.x - hit.x, dy: cell.y - hit.y, before: takeMeta(m), ox: hit.x, oy: hit.y };
-  } else if (mode === 'place') {
-    placeEntity(cell.x, cell.y);
-  } else if (mode === 'playhere') {
-    startPlaytest(cell);
-  }
+  } else tapAction(cell);
 });
 
 canvas.addEventListener('pointermove', (e) => {
   if (pointers.has(e.pointerId)) pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (hold && hold.id === e.pointerId && Math.hypot(e.clientX - hold.x, e.clientY - hold.y) > TAP_SLOP) cancelHold();
+  if (drag?.kind === 'tap' && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > TAP_SLOP) drag.moved = true;
   if (drag?.kind === 'pinch') {
     if (pointers.size < 2) return;
     const now = pinchState();
@@ -1798,9 +2468,13 @@ canvas.addEventListener('pointermove', (e) => {
     dirty = true;
     const m = map();
     if (inBounds(m, cell.x, cell.y) && (!drag || drag.kind === 'rect')) {
-      const tiles = LAYER_NAMES.map((n) => getTileId(m, n, cell.x, cell.y) ?? '-').join(' / ');
       const thing = entityAt(m, cell.x, cell.y);
-      setStatus(`Tile ${cell.x}, ${cell.y}  |  ${tiles}  |  terrain: ${TERRAIN_NAMES[m.collision[cellIndex(m, cell.x, cell.y)]!] ?? '?'}${thing ? `  |  ${ENTITY_TYPE_BY_ID.get(thing.type)?.label ?? thing.type} "${thing.id}"` : ''}  |  zoom ${view.zoom}x`);
+      const terrain = TERRAIN_NAMES[m.collision[cellIndex(m, cell.x, cell.y)]!] ?? '?';
+      if (isCompact()) setInfo(`${cell.x}, ${cell.y} \u00B7 ${terrain}${thing ? ` \u00B7 ${thing.id}` : ''}`);
+      else {
+        const tiles = LAYER_NAMES.map((n) => getTileId(m, n, cell.x, cell.y) ?? '-').join(' / ');
+        setInfo(`Tile ${cell.x}, ${cell.y}  |  ${tiles}  |  terrain: ${terrain}${thing ? `  |  ${ENTITY_TYPE_BY_ID.get(thing.type)?.label ?? thing.type} "${thing.id}"` : ''}  |  zoom ${view.zoom}x`);
+      }
     }
   }
   if (!drag) return;
@@ -1831,10 +2505,14 @@ function endDrag(): void {
   const d = drag;
   drag = null;
   const m = map();
-  if (d.kind === 'stroke') {
+  if (d.kind === 'tap') {
+    if (!d.moved) tapAction(d.cell);
+  } else if (d.kind === 'stroke') {
     doc().history.push(d.rec.finish(d.label));
+    if (ink === 'tile') noteRecent(tileId);
     changed(true);
   } else if (d.kind === 'rect') {
+    if (ink === 'tile') noteRecent(tileId);
     const rec = new StrokeRecorder(m);
     if (ink === 'terrain') terrainRect(m, rec, d.start.x, d.start.y, d.end.x, d.end.y, terrainKind);
     else fillRect(m, rec, layer, d.start.x, d.start.y, d.end.x, d.end.y, ink === 'tile' ? tileId : null, autoTerrain());
@@ -1855,6 +2533,13 @@ function endDrag(): void {
 
 function pointerEnd(e: PointerEvent): void {
   pointers.delete(e.pointerId);
+  if (hold?.id === e.pointerId) cancelHold();
+  if (e.pointerType === 'touch' && pointers.size === 0) {
+    // A finger leaves no pointer behind: drop the outline and the readout.
+    hover = null;
+    setInfo('');
+    dirty = true;
+  }
   if (drag?.kind === 'pinch') {
     // Wait until every finger is up before a tool can be used again.
     if (pointers.size < 2) drag = null;
@@ -1868,6 +2553,7 @@ canvas.addEventListener('pointercancel', pointerEnd);
 canvas.addEventListener('pointerleave', () => {
   if (drag) return;
   hover = null;
+  setInfo('');
   dirty = true;
 });
 
@@ -1965,10 +2651,15 @@ window.addEventListener('keyup', (e) => {
 window.addEventListener('blur', () => {
   spaceDown = false;
   pointers.clear();
-  if (drag?.kind === 'pinch' || drag?.kind === 'pan') drag = null;
+  cancelHold();
+  if (drag?.kind === 'pinch' || drag?.kind === 'pan' || drag?.kind === 'tap') drag = null;
   else endDrag();
 });
-window.addEventListener('resize', resizeCanvas);
+window.addEventListener('resize', () => {
+  applyLayout();
+  resizeCanvas();
+  layoutSheet();
+});
 window.addEventListener('beforeunload', () => {
   if (saveTimer !== 0) persistNow();
 });
@@ -2030,11 +2721,25 @@ function helpDialog(): void {
       h('li', {}, 'With the "Play here" tool you can click any tile to start right there.'),
       h('li', {}, '"Test inventory" decides what the hero has in a playtest: spells, hearts, keys, finished dungeons. Playtests never touch a real saved game.'),
     ),
-    h('h3', {}, 'On a tablet'),
-    h('ul', {}, h('li', {}, 'One finger uses the current tool. Two fingers move the view and pinch to zoom. The "Move view" tool lets one finger pan. The zoom buttons are at the bottom of the map.')),
     h('h3', {}, 'Keyboard shortcuts'),
     table,
   );
+  const touchHelp = [
+    h('h3', {}, 'On a phone or tablet'),
+    h(
+      'ul',
+      {},
+      h('li', {}, 'One finger uses the current tool. Two fingers move the view; pinch to zoom. The "Move" tool lets one finger pan. The zoom buttons sit just above the toolbar, next to Undo and Redo.'),
+      h('li', {}, 'The square at the left of the toolbar shows what you are painting with. Tap it (or "Paint") to choose a tile, a terrain or a thing. Drag the panel\'s handle up for more room, down to close it.'),
+      h('li', {}, 'Hold a finger still on the map to pick the tile under it. If a thing is there, it is selected instead, and a button with its name appears: tap it to change its settings.'),
+      h('li', {}, 'In the tile list, hold a tile to read its name. The tiles you used last are in the "Recently used" row.'),
+      h('li', {}, '"Erase" rubs tiles out with the brush, box or fill. Fill, Pick, Play here and placing things happen when you lift your finger, so a two-finger move never triggers them.'),
+      h('li', {}, 'Messages appear briefly at the top; tap one to dismiss it. The Play button at the top right is always there.'),
+    ),
+  ];
+  // Touch layouts read the touch section first.
+  if (isCompact()) body.prepend(...touchHelp);
+  else for (const el of touchHelp) body.insertBefore(el, table.previousSibling);
   openDialog('Map editor help', body);
 }
 
@@ -2056,6 +2761,7 @@ function loop(): void {
 
 async function boot(): Promise<void> {
   buildStaticUi();
+  applyLayout();
   void loadArt();
   let loadProblem = '';
   try {
@@ -2101,11 +2807,15 @@ async function boot(): Promise<void> {
   }
   resizeCanvas();
   switchMap(docs.has(startMap) ? startMap : [...docs.keys()].sort()[0]!);
+  ready = true;
+  document.body.classList.add('ready');
   setStatus(
     loadProblem +
       (restored > 0
         ? `Welcome back: ${restored} map(s) have edits kept in this browser (marked with a dot in the Maps tab). Use Revert to go back to the published version.`
-        : 'Ready. Your edits are kept in this browser; use "Export changed maps" to save them as files. Press F1 for help.'),
+        : isCompact()
+          ? 'Ready. Your edits are kept in this browser. Help and Export are under "More".'
+          : 'Ready. Your edits are kept in this browser; use "Export changed maps" to save them as files. Press F1 for help.'),
   );
   requestAnimationFrame(loop);
 }
@@ -2119,6 +2829,20 @@ Object.assign(window, {
     view,
     switchMap,
     startPlaytest,
+    openSheet,
+    closeSheet,
+    get layout() {
+      return layout;
+    },
+    get sheet() {
+      return { panel: sheetPanel, snap: sheetSnap, px: sheetNow };
+    },
+    get selectedId() {
+      return selectedId;
+    },
+    get tool() {
+      return { mode, ink, layer, tileId, placeType };
+    },
     get startMap() {
       return startMap;
     },

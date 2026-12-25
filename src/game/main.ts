@@ -9,6 +9,7 @@ import { KeyboardInput } from '../platform/keyboard';
 import { loadPlaytestWorld, loadShippedWorld } from '../platform/mapSource';
 import { drawText, textWidth, wrapText } from '../platform/pixelFont';
 import { renderGame } from '../platform/render';
+import { setDeckShowsSpell } from '../platform/hud';
 import { downloadSave, pickSaveFile, readSave, writeSave } from '../platform/saves';
 import { TouchInput } from '../platform/touch';
 import './bosses/index';
@@ -20,77 +21,35 @@ const canvas = document.getElementById('game') as HTMLCanvasElement;
 const ctx = canvas.getContext('2d')!;
 const touchRoot = document.getElementById('touch') as HTMLElement;
 const audio = createAudio();
-let touchVisible = false;
-
+// The shell (screen frame, control deck, settings sheet) is laid out by the
+// touch layer: see src/platform/touch.ts and touchLayout.ts.
+const touch = new TouchInput({
+  root: touchRoot,
+  canvas,
+  frame: document.getElementById('frame') as HTMLElement,
+  hint: document.getElementById('hint') as HTMLElement,
+  sheet: document.getElementById('sheet') as HTMLElement,
+  insets: params.get('safe'),
+});
 function fitCanvas(): void {
-  const stage = document.getElementById('stage') as HTMLElement;
-  const W = window.innerWidth;
-  const H = window.innerHeight;
-  if (touchVisible) {
-    // Layout classes for the on-screen controls (see game.css).
-    document.body.classList.toggle('wide', W > H);
-    document.body.classList.toggle('compact', W < 370 || (W > H && H < 480));
-  }
-  stage.style.paddingLeft = '';
-  stage.style.paddingRight = '';
-  const style = getComputedStyle(stage);
-  const padL = parseFloat(style.paddingLeft);
-  const padR = parseFloat(style.paddingRight);
-  let availW = stage.clientWidth - padL - padR;
-  const availH = stage.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
-  // Integer scaling keeps every game pixel the same size. The factor is a
-  // whole number of DEVICE pixels, so phones with a fractional pixel ratio
-  // (2.625, 3.5 ...) stay sharp and use more of the screen.
-  const dpr = window.devicePixelRatio > 0 ? window.devicePixelRatio : 1;
-  const pick = (w: number): number => {
-    const fit = Math.min(w / VIEW_W, availH / VIEW_H);
-    return Number.isInteger(dpr) ? Math.max(1, Math.floor(fit)) : Math.max(1, Math.floor(fit * dpr)) / dpr;
-  };
-  let scale = pick(availW);
-  if (touchVisible && W > H) {
-    // Landscape: keep the screen clear of the stick (left) and the buttons
-    // (right) when it still fits between them at the same size.
-    let left = 0;
-    let right = W;
-    for (const el of touchRoot.querySelectorAll<HTMLElement>('button, #stick')) {
-      const r = el.getBoundingClientRect();
-      if (r.left + r.width / 2 < W / 2) left = Math.max(left, r.right + 4);
-      else right = Math.min(right, r.left - 4);
-    }
-    left = Math.max(left, padL);
-    right = Math.min(right, W - padR);
-    if (pick(right - left) === scale) {
-      stage.style.paddingLeft = `${left}px`;
-      stage.style.paddingRight = `${W - right}px`;
-      availW = right - left;
-      scale = pick(availW);
-    }
-  }
-  canvas.style.width = `${VIEW_W * scale}px`;
-  canvas.style.height = `${VIEW_H * scale}px`;
-  // Centring can land on half a pixel, which would blur everything: snap to whole device pixels.
-  canvas.style.transform = '';
-  const r = canvas.getBoundingClientRect();
-  const snap = (v: number): number => Math.round(v * dpr) / dpr - v;
-  const dx = snap(r.left);
-  const dy = snap(r.top);
-  if (dx !== 0 || dy !== 0) canvas.style.transform = `translate(${dx}px, ${dy}px)`;
+  touch.layout();
 }
-
 function showTouchControls(): void {
-  if (touchVisible) return;
-  touchVisible = true;
-  touchRoot.hidden = false;
-  document.body.classList.add('touch');
-  fitCanvas();
+  touch.show();
 }
 window.addEventListener('resize', fitCanvas);
-window.addEventListener('orientationchange', fitCanvas);
+window.addEventListener('orientationchange', () => {
+  // Every control moves under the fingers: let go of all of them rather than keep a stale hold.
+  for (const s of sources) s.reset();
+  fitCanvas();
+  // Some phones report the old size during the rotation: measure again once it has settled.
+  setTimeout(fitCanvas, 250);
+});
 window.visualViewport?.addEventListener('resize', fitCanvas);
 fitCanvas();
 
 const keyboard = new KeyboardInput(window);
-const sources: InputSource[] = [keyboard, new GamepadInput(), new TouchInput(touchRoot, document.getElementById('stick')!, document.getElementById('stick-knob')!)];
+const sources: InputSource[] = [keyboard, new GamepadInput(), touch];
 const input = new InputTracker();
 const resetInput = (): void => sources.forEach((s) => s.reset());
 keyboard.onText = (ch) => {
@@ -102,10 +61,15 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) resetInput();
 });
 if (params.get('touch') === '1' || window.matchMedia('(pointer: coarse)').matches) showTouchControls();
-window.addEventListener('touchstart', showTouchControls, { once: true, passive: true });
+// Any touch brings the deck (back): hybrid laptops get it on first touch, and it returns after keys or a pad put it away.
+window.addEventListener('touchstart', showTouchControls, { passive: true });
 for (const ev of ['keydown', 'pointerdown', 'touchstart'] as const) window.addEventListener(ev, () => audio.unlock(), { passive: true });
 
 let game: Game | null = null;
+// Opening the touch settings pauses a running game.
+touch.onSheet = (open) => {
+  if (open && game && game.mode === 'play' && !game.script.active && game.ui.screen === 'none') game.ui.open('pause');
+};
 let errorText = '';
 const isPlaytest = params.get('playtest') === '1';
 
@@ -175,12 +139,20 @@ function frame(now: number): void {
   const g = game;
   if (g) {
     while (acc >= SIM_DT) {
-      input.update(combineSamples(sources.map((s) => s.poll())));
+      const samples = sources.map((s) => s.poll());
+      // Keys or a pad in use: the key hint has done its job, and an idle touch deck steps aside.
+      if (samples[0]!.held.size > 0 || samples[1]!.held.size > 0 || samples[0]!.move.x !== 0 || samples[0]!.move.y !== 0 || samples[1]!.move.x !== 0 || samples[1]!.move.y !== 0) touch.noteOtherInput(now);
+      input.update(combineSamples(samples));
       g.update(SIM_DT, input);
       acc -= SIM_DT;
     }
     keyboard.textMode = g.ui.wantsText;
-    for (const id of g.sfx) audio.sfx(id);
+    for (const id of g.sfx) {
+      audio.sfx(id);
+      touch.sfx(id); // haptics
+    }
+    touch.sync(g);
+    setDeckShowsSpell(touch.isActive);
     g.sfx.length = 0;
     if (g.music !== musicNow) {
       musicNow = g.music;
@@ -221,7 +193,7 @@ requestAnimationFrame(frame);
 {
   const stop = (e: Event): void => e.preventDefault();
   for (const type of ['gesturestart', 'gesturechange', 'gestureend', 'dblclick']) document.addEventListener(type, stop, { passive: false });
-  document.addEventListener('touchmove', (e) => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
+  document.addEventListener('touchmove', (e) => { if (e.touches.length > 1 && e.cancelable) e.preventDefault(); }, { passive: false });
   let lastTouchEnd = 0;
   document.addEventListener('touchend', (e) => {
     const now = performance.now();

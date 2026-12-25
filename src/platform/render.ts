@@ -1,16 +1,19 @@
-// Draws the whole game (world, HUD, dialogue, menus) at native resolution.
+// Draws the whole game. The world is painted at the native 160x144 into an
+// off-screen buffer and enlarged by UI_SCALE onto the canvas (square pixels);
+// HUD, dialogue, banners and menus are then drawn over it on the finer grid.
 
-import { PLAYER, TILE, VIEW_H, VIEW_W } from '../core/config';
+import { PLAYER, TILE, UI_SCALE, VIEW_H, VIEW_W } from '../core/config';
 import type { Facing } from '../core/movement';
 import { BOSSES } from '../game/bossapi';
 import { BEHAVIORS } from '../game/behaviors';
-import { SPELLS } from '../game/data';
 import { FACE, type Game } from '../game/game';
-import { maxHp } from '../game/save';
 import type { Actor, Draw } from '../game/types';
+import { THEME as T } from '../game/uikit';
 import { drawSprite, spriteSize } from './art';
-import { drawText, drawTextOutlined, LINE_HEIGHT, textWidth } from './pixelFont';
-import { drawLayer, drawTile, type View } from './renderer';
+import { clearBanner, drawBanner, drawDialog, drawHud, drawScreens, drawToast, makeUiDraw } from './hud';
+import { drawText, drawTextOutlined, textWidth } from './pixelFont';
+import type { GameMap, LayerName } from '../core/mapFormat';
+import { drawLayer, drawTile } from './renderer';
 
 const DIR: Record<Facing, number> = { down: 0, up: 1, left: 2, right: 3 };
 
@@ -146,72 +149,6 @@ function drawDog(g: Game, d: Draw): void {
   d.sprite('dog', frame, Math.round(dog.x) - 3, Math.round(dog.y) - 8);
 }
 
-/** Hearts per HUD row. */
-const HEART_COLS = 8;
-
-function drawHud(ctx: CanvasRenderingContext2D, g: Game, d: Draw): void {
-  const s = g.save;
-  const max = maxHp(s) / 2;
-  for (let i = 0; i < max; i++) {
-    const v = s.hp - i * 2;
-    d.sprite('heart', v >= 2 ? 0 : v === 1 ? 1 : 2, 2 + (i % HEART_COLS) * 8, 2 + Math.floor(i / HEART_COLS) * 8);
-  }
-  // Numbers sit straight on the world, so they carry their own dark edge.
-  const crowns = String(s.crowns);
-  d.sprite('crown', 0, VIEW_W - 12 - textWidth(crowns), 2);
-  drawTextOutlined(ctx, crowns, VIEW_W - 2 - textWidth(crowns), 4, '#f6f1e3');
-  if (g.dungeonId) {
-    const keys = String(s.keys[g.dungeonId] ?? 0);
-    d.sprite('keyicon', 0, VIEW_W - 12 - textWidth(keys), 11);
-    drawTextOutlined(ctx, keys, VIEW_W - 2 - textWidth(keys), 13, '#f6f1e3');
-  }
-  if (s.spell && g.flags.has('has_wand')) {
-    d.rect(2, VIEW_H - 20, 18, 18, '#14121a', 0.8);
-    d.sprite(`icon:spell_${s.spell}`, 0, 3, VIEW_H - 19);
-    const cd = g.p.cd[s.spell] ?? 0;
-    const total = SPELLS[s.spell]?.cooldown ?? 1;
-    if (cd > 0) d.rect(3, VIEW_H - 19, 16, Math.ceil(16 * Math.min(1, cd / total)), '#14121a', 0.7);
-  }
-  if (g.boss && !g.boss.dead) {
-    const w = 100;
-    d.rect(28, VIEW_H - 10, w + 4, 8, '#14121a');
-    d.rect(29, VIEW_H - 9, w + 2, 6, '#e8e4d8');
-    d.rect(30, VIEW_H - 8, w, 4, '#14121a');
-    const fill = Math.max(0, Math.round((w * g.boss.hp) / g.boss.maxHp));
-    d.rect(30, VIEW_H - 8, fill, 4, '#ff0054');
-    if (fill > 0) d.rect(30, VIEW_H - 8, fill, 1, '#ff7aa2');
-  }
-  // Timed world states, stacked beside the spell slot (clear of the boss bar).
-  if (g.revealT > 0) {
-    const ending = g.revealT < 1.5 && Math.floor(g.time * 8) % 2 === 0;
-    d.rect(22, VIEW_H - 15, 38, 4, '#14121a', 0.8);
-    d.rect(23, VIEW_H - 14, Math.min(36, Math.ceil(g.revealT * 6)), 2, ending ? '#ffffff' : '#b5e48c');
-  }
-  if (g.phase === 'b') {
-    d.rect(22, VIEW_H - 20, 9, 4, '#14121a', 0.8);
-    d.rect(23, VIEW_H - 19, 7, 2, Math.floor(g.time * 2) % 2 === 0 ? '#c77dff' : '#e0c2ff');
-  }
-}
-
-/** Where the name / call-out banner sat last frame, so that it does not hop about. */
-const bannerAt = { text: '', y: 20 };
-
-/** Pick a row for the banner that hides neither the hearts, the boss nor the hero. */
-function bannerY(g: Game, x: number, w: number): number {
-  const rows = Math.ceil(maxHp(g.save) / 2 / HEART_COLS);
-  const top = Math.max(20, 4 + rows * 8);
-  const hits = (y: number, bx: number, by: number, bw: number, bh: number): boolean => x < bx + bw && x + w > bx && y < by + bh && y + 11 > by;
-  const boss = g.boss && !g.boss.dead && !g.boss.off ? g.boss : null;
-  const onBoss = (y: number): boolean => boss !== null && hits(y, boss.x - g.cam.x - 8, boss.y - g.cam.y - 16, boss.w + 16, boss.h + 24);
-  const onHero = (y: number): boolean => hits(y, g.p.x - g.cam.x - 4, g.p.y - g.cam.y - 12, 18, 22);
-  if (bannerAt.text === g.banner && !onBoss(bannerAt.y)) return bannerAt.y;
-  const rowsToTry = [top, VIEW_H - 24, top + 16, 56, 76];
-  const y = rowsToTry.find((r) => !onBoss(r) && !onHero(r)) ?? rowsToTry.find((r) => !onBoss(r)) ?? top;
-  bannerAt.text = g.banner;
-  bannerAt.y = y;
-  return y;
-}
-
 // ------------------------------------------------------------- dark rooms
 let darkCanvas: HTMLCanvasElement | null = null;
 const lightMasks = new Map<number, HTMLCanvasElement>();
@@ -263,38 +200,103 @@ function drawDarkness(ctx: CanvasRenderingContext2D, g: Game, cx: number, cy: nu
   ctx.drawImage(darkCanvas, 0, 0);
 }
 
-function drawDialog(g: Game, d: Draw): void {
-  const dl = g.script.dialog;
-  if (!dl) return;
-  const opts = dl.options;
-  if (opts) {
-    const h = opts.length * 9 + 6;
-    d.rect(40, VIEW_H - 22 - opts.length * 9 - 4, 116, h, '#14121a');
-    opts.forEach((o, i) => {
-      const y = VIEW_H - 22 - opts.length * 9 + i * 9;
-      if (i === dl.index) d.text('>', 44, y, '#f5e663');
-      d.text(o, 50, y, i === dl.index ? '#ffffff' : '#b9b4a6');
-    });
+let worldCanvas: HTMLCanvasElement | null = null;
+/** What the world buffer currently shows: a frame in which nothing moved is not painted again. */
+let worldKey = '';
+
+// Tile layers change only when the camera crosses a tile edge or an animated
+// tile ticks (a few times a second), so each is kept in a buffer one tile
+// larger than the view and blitted with the sub-tile offset: three blits a
+// frame instead of ~400. Crossing a tile edge scrolls the buffer and paints
+// only the new row or column; a layer with nothing animated in view ignores
+// the animation clock.
+interface LayerCache {
+  canvas: HTMLCanvasElement;
+  ctx: CanvasRenderingContext2D;
+  /** What drawLayer paints through: counts animated tiles and shifts strips into place. */
+  pen: CanvasRenderingContext2D;
+  map: GameMap | null;
+  tx: number;
+  ty: number;
+  f2: number;
+  f4: number;
+  /** Bit 1: a two-frame tile is in the buffer; bit 2: a four-frame one. */
+  anim: number;
+  ox: number;
+  oy: number;
+}
+const layerCaches = new Map<LayerName, LayerCache>();
+const BUF_W = VIEW_W + TILE;
+const BUF_H = VIEW_H + TILE;
+
+function makeLayerCache(): LayerCache {
+  const canvas = document.createElement('canvas');
+  canvas.width = BUF_W;
+  canvas.height = BUF_H;
+  const ctx = canvas.getContext('2d')!;
+  ctx.imageSmoothingEnabled = false;
+  const c: LayerCache = { canvas, ctx, pen: ctx, map: null, tx: 0, ty: 0, f2: -1, f4: -1, anim: 0, ox: 0, oy: 0 };
+  // drawLayer only blits tiles (and fills a square for a missing one).
+  const pen = {
+    set fillStyle(v: string) { ctx.fillStyle = v; },
+    fillRect: (x: number, y: number, w: number, h: number): void => ctx.fillRect(x + c.ox, y + c.oy, w, h),
+    drawImage: (img: HTMLCanvasElement, sx: number, sy: number, sw: number, sh: number, dx: number, dy: number, dw: number, dh: number): void => {
+      if (img.width > sw) c.anim |= img.width > sw * 2 ? 2 : 1;
+      ctx.drawImage(img, sx, sy, sw, sh, dx + c.ox, dy + c.oy, dw, dh);
+    },
+  };
+  c.pen = pen as unknown as CanvasRenderingContext2D;
+  return c;
+}
+
+/** Paint the cells of one part of the buffer (in buffer pixels, tile aligned). */
+function paintCells(c: LayerCache, map: GameMap, layer: LayerName, x: number, y: number, w: number, h: number, time: number): void {
+  c.ctx.save();
+  c.ctx.beginPath();
+  c.ctx.rect(x, y, w, h);
+  c.ctx.clip();
+  c.ctx.clearRect(x, y, w, h);
+  c.ox = x;
+  c.oy = y;
+  // One pixel short, so the range ends on the last cell inside the part.
+  drawLayer(c.pen, map, layer, { originX: c.tx * TILE + x, originY: c.ty * TILE + y, scale: 1, width: w - 1, height: h - 1 }, time);
+  c.ctx.restore();
+}
+
+export function drawLayerCached(ctx: CanvasRenderingContext2D, map: GameMap, layer: LayerName, cx: number, cy: number, time: number): void {
+  let c = layerCaches.get(layer);
+  if (!c) layerCaches.set(layer, (c = makeLayerCache()));
+  const tx = Math.floor(cx / TILE);
+  const ty = Math.floor(cy / TILE);
+  const f2 = Math.floor(time * 2);
+  const f4 = Math.floor(time * 3);
+  const dx = tx - c.tx;
+  const dy = ty - c.ty;
+  const ticked = ((c.anim & 1) !== 0 && f2 !== c.f2) || ((c.anim & 2) !== 0 && f4 !== c.f4);
+  if (c.map !== map || ticked || Math.abs(dx) > 1 || Math.abs(dy) > 1) {
+    c.map = map;
+    c.tx = tx;
+    c.ty = ty;
+    c.anim = 0;
+    paintCells(c, map, layer, 0, 0, BUF_W, BUF_H, time);
+    c.f2 = f2;
+    c.f4 = f4;
+  } else if (dx !== 0 || dy !== 0) {
+    // One tile over: slide what is there and paint the strip that came into view.
+    c.ctx.globalCompositeOperation = 'copy';
+    c.ctx.drawImage(c.canvas, -dx * TILE, -dy * TILE);
+    c.ctx.globalCompositeOperation = 'source-over';
+    c.tx = tx;
+    c.ty = ty;
+    if (dx !== 0) paintCells(c, map, layer, dx > 0 ? BUF_W - TILE : 0, 0, TILE, BUF_H, time);
+    if (dy !== 0) paintCells(c, map, layer, 0, dy > 0 ? BUF_H - TILE : 0, BUF_W, TILE, time);
   }
-  const top = VIEW_H - (opts ? 20 : 34);
-  const hgt = opts ? 18 : 32;
-  d.rect(2, top, VIEW_W - 4, hgt, '#14121a');
-  d.rect(3, top + 1, VIEW_W - 6, 1, '#e8e4d8');
-  d.rect(3, top + hgt - 2, VIEW_W - 6, 1, '#e8e4d8');
-  d.rect(3, top + 1, 1, hgt - 2, '#e8e4d8');
-  d.rect(VIEW_W - 4, top + 1, 1, hgt - 2, '#e8e4d8');
-  if (dl.speaker !== '') {
-    const w = textWidth(dl.speaker) + 6;
-    d.rect(6, top - 7, w, 9, '#14121a');
-    d.text(dl.speaker, 9, top - 5, '#f5e663');
+  if (c.anim === 0) {
+    // Nothing animated: the clock is free to run on.
+    c.f2 = f2;
+    c.f4 = f4;
   }
-  let left = Math.floor(dl.shown);
-  (dl.pages[dl.page] ?? []).forEach((l, i) => {
-    const part = l.slice(0, Math.max(0, left));
-    left -= l.length;
-    d.text(part, 8, top + 5 + i * LINE_HEIGHT, '#e8e4d8');
-  });
-  if (!opts && left >= 0 && Math.floor(d.time * 2.5) % 2 === 0) d.text('>', VIEW_W - 10, top + hgt - 9, '#f5e663');
+  ctx.drawImage(c.canvas, Math.round(tx * TILE - cx), Math.round(ty * TILE - cy));
 }
 
 // Reused every frame, so sorting the scene makes no garbage.
@@ -302,22 +304,69 @@ const floorList: Actor[] = [];
 const mainList: Actor[] = [];
 const overList: Actor[] = [];
 
-export function renderGame(ctx: CanvasRenderingContext2D, g: Game, wallTime: number): void {
-  ctx.imageSmoothingEnabled = false;
-  ctx.fillStyle = '#000';
-  ctx.fillRect(0, 0, VIEW_W, VIEW_H);
-  const ui = makeDraw(ctx, 0, 0, wallTime);
+export function renderGame(out: CanvasRenderingContext2D, g: Game, wallTime: number): void {
+  // The canvas backing store holds the hi-res interface grid.
+  if (out.canvas.width !== VIEW_W * UI_SCALE || out.canvas.height !== VIEW_H * UI_SCALE) {
+    out.canvas.width = VIEW_W * UI_SCALE;
+    out.canvas.height = VIEW_H * UI_SCALE;
+  }
+  out.setTransform(1, 0, 0, 1, 0, 0);
+  out.globalAlpha = 1;
+  out.imageSmoothingEnabled = false;
+  const ui = makeUiDraw(out, wallTime);
   if (g.mode === 'title' || !g.map) {
-    g.ui.draw(g, ui);
+    out.fillStyle = '#000';
+    out.fillRect(0, 0, out.canvas.width, out.canvas.height);
+    drawScreens(out, g, wallTime);
     return;
+  }
+  // ---- world pass: native resolution, off screen
+  if (!worldCanvas) {
+    worldCanvas = document.createElement('canvas');
+    worldCanvas.width = VIEW_W;
+    worldCanvas.height = VIEW_H;
   }
   const shake = g.shake > 0 && !g.save.settings.reduceFlash ? Math.round(Math.sin(g.time * 90) * 2) : 0;
   const cx = g.cam.x + shake;
   const cy = g.cam.y;
-  const view: View = { originX: cx, originY: cy, scale: 1, width: VIEW_W, height: VIEW_H };
+  const map = g.map;
+  // The simulation stands still behind menus and the game-over screen: the
+  // world buffer is then reused as it is.
+  const key = `${map.id}|${g.time}|${cx}|${cy}|${g.phase}|${g.p.x}|${g.p.y}|${g.p.dead}|${g.actors.length}|${g.script.dark}|${g.mode}`;
+  if (g.mode === 'play' || key !== worldKey) {
+    worldKey = key;
+    paintWorld(worldCanvas, g, cx, cy);
+  }
+  // ---- compose, then the interface pass on the hi-res grid
+  out.drawImage(worldCanvas, 0, 0, VIEW_W * UI_SCALE, VIEW_H * UI_SCALE);
+  if (g.bannerT > 0 && g.mode === 'play' && !g.script.active) drawBanner(out, g, ui);
+  else clearBanner();
+  // The HUD goes over the banner, so a long call-out never hides hearts or timers.
+  if (!g.script.active || g.script.dialog) drawHud(g, ui);
+  if (g.mode === 'play' && !g.script.active) drawToast(out, g, ui);
+  if (g.opts.playtest) ui.text('PLAYTEST', VIEW_W - T.margin - 2, 24, '#ffb347', { font: 'tiny', outline: true, align: 'right' });
+  drawDialog(g, ui);
+  drawScreens(out, g, wallTime);
+  if (g.fade) {
+    const t = g.fade.out ? g.fade.t : 1 - g.fade.t;
+    out.fillStyle = `rgba(0,0,0,${Math.min(1, Math.ceil(t * 8) / 8)})`;
+    out.fillRect(0, 0, out.canvas.width, out.canvas.height);
+  }
+  if (g.flashT > 0) {
+    out.fillStyle = `rgba(255,255,255,${Math.min(0.7, g.flashT * 4)})`;
+    out.fillRect(0, 0, out.canvas.width, out.canvas.height);
+  }
+}
+
+/** The world pass: native resolution, off screen. */
+function paintWorld(worldCanvas: HTMLCanvasElement, g: Game, cx: number, cy: number): void {
+  const ctx = worldCanvas.getContext('2d')!;
+  ctx.imageSmoothingEnabled = false;
+  ctx.fillStyle = '#000';
+  ctx.fillRect(0, 0, VIEW_W, VIEW_H);
   const d = makeDraw(ctx, cx, cy, g.time);
   const map = g.map;
-  drawLayer(ctx, map, 'ground', view, g.time);
+  drawLayerCached(ctx, map, 'ground', cx, cy, g.time);
   // Temporary ice and conditional terrain sit on top of the ground.
   for (const i of g.ice.keys()) d.sprite('ice', 0, (i % map.width) * TILE, Math.floor(i / map.width) * TILE, g.ice.get(i)! - g.time < 1.5 && Math.floor(g.time * 8) % 2 ? { alpha: 0.5 } : undefined);
   for (const [i, p] of g.patch) if (p.tile !== '') drawTile(ctx, p.tile, 0, (i % map.width) * TILE - cx, Math.floor(i / map.width) * TILE - cy, TILE);
@@ -338,7 +387,7 @@ export function renderGame(ctx: CanvasRenderingContext2D, g: Game, wallTime: num
     if (!roomBoss && (a.x + a.w <= cx - 32 || a.x >= cx + VIEW_W + 32 || a.y + a.h <= cy - 32 || a.y >= cy + VIEW_H + 32)) continue;
     (a.layer === 'floor' ? floorList : a.layer === 'main' ? mainList : overList).push(a);
   }
-  drawLayer(ctx, map, 'objects', view, g.time);
+  drawLayerCached(ctx, map, 'objects', cx, cy, g.time);
   for (const a of floorList) drawActor(g, a, d);
   // Y-sorted: actors, the hero and the dog by the bottom edge of their hitbox.
   mainList.sort((p, q) => p.y + p.h - (q.y + q.h));
@@ -366,7 +415,7 @@ export function renderGame(ctx: CanvasRenderingContext2D, g: Game, wallTime: num
   if (!heroDone) drawPlayer(g, d);
   if (!dogDone && dogY >= heroY) drawDog(g, d);
   for (const s of g.shots) d.sprite(`shot:${s.kind}`, Math.floor(g.time * 10) % 2, s.x - 4, s.y - 4);
-  drawLayer(ctx, map, 'foreground', view, g.time);
+  drawLayerCached(ctx, map, 'foreground', cx, cy, g.time);
   for (const a of overList) drawActor(g, a, d);
   for (const f of g.fx) {
     const k = 1 - f.t / f.life;
@@ -410,34 +459,6 @@ export function renderGame(ctx: CanvasRenderingContext2D, g: Game, wallTime: num
   }
   if (g.script.dark > 0) {
     ctx.fillStyle = `rgba(0,0,0,${Math.ceil(g.script.dark * 4) / 4})`;
-    ctx.fillRect(0, 0, VIEW_W, VIEW_H);
-  }
-  if (g.bannerT > 0 && g.mode === 'play' && !g.script.active) {
-    const w = Math.min(VIEW_W, textWidth(g.banner) + 8);
-    const x = Math.floor((VIEW_W - w) / 2);
-    const y = bannerY(g, x, w);
-    // Fades as a whole (box and words together) in four steps over its last half second.
-    const prev = ctx.globalAlpha;
-    ctx.globalAlpha = Math.min(1, Math.ceil(g.bannerT * 8) / 4);
-    ui.rect(x, y, w, 11, '#14121a');
-    ctx.globalAlpha = Math.min(1, Math.ceil(g.bannerT * 8) / 4);
-    ui.rect(x + 1, y + 10, w - 2, 1, '#3a3344');
-    ctx.globalAlpha = Math.min(1, Math.ceil(g.bannerT * 8) / 4);
-    ui.text(g.banner, x + 4, y + 3, '#e8e4d8');
-    ctx.globalAlpha = prev;
-  }
-  // The HUD goes over the banner, so a long call-out never hides hearts or timers.
-  if (!g.script.active || g.script.dialog) drawHud(ctx, g, ui);
-  if (g.opts.playtest) drawTextOutlined(ctx, 'PLAYTEST', VIEW_W - textWidth('PLAYTEST') - 2, 22, '#ffb347');
-  drawDialog(g, ui);
-  if (g.mode !== 'play') g.ui.draw(g, ui);
-  if (g.fade) {
-    const t = g.fade.out ? g.fade.t : 1 - g.fade.t;
-    ctx.fillStyle = `rgba(0,0,0,${Math.min(1, Math.ceil(t * 4) / 4)})`;
-    ctx.fillRect(0, 0, VIEW_W, VIEW_H);
-  }
-  if (g.flashT > 0) {
-    ctx.fillStyle = `rgba(255,255,255,${Math.min(0.7, g.flashT * 4)})`;
     ctx.fillRect(0, 0, VIEW_W, VIEW_H);
   }
 }

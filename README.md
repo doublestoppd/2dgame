@@ -89,7 +89,10 @@ Good to know:
 - **Pushing blocks:** walk against a block for a moment.
 - **Touch controls** appear by themselves on phones and tablets (or when the screen is first
   touched). To force them on a computer, add `?touch=1` to the address. They rearrange for
-  portrait and landscape. Several fingers work at once (move + attack).
+  portrait and landscape. Several fingers work at once (move + attack). The ACT button
+  renames itself for what you face (Talk, Read, Open...), and the gear icon opens touch
+  settings: button size, opacity, left-handed layout, labels and vibration (Android only).
+  The game can be added to a phone's home screen from the browser's share menu.
 - **Gamepads** use the browser's "standard" layout. The stick has a dead zone of 25 %.
 - **There is no screen for changing the key or button assignments.** They are fixed in
   `src/platform/keyboard.ts` and `src/platform/gamepad.ts`.
@@ -301,8 +304,9 @@ block loading the map files from a `file://` address; it needs a web server
   very large or oddly shaped screens there are black borders.
 - **One save slot,** no cloud saves, no accounts, no online features.
 - **No key or button remapping screen.**
-- **The editor is made for mouse and keyboard.** It has basic touch support (one finger
-  uses the tool, two fingers move and zoom), but touch-screen map editing was not a goal.
+- **The editor has a phone and tablet layout** (bottom toolbar, slide-up panels, one finger
+  uses the tool, two fingers move and zoom). It was checked only in an emulated phone
+  browser, not on real devices; mouse and keyboard remain the most comfortable way to edit.
 - **Game consoles:** the code keeps game rules separate from browser code so a port is
   possible later, but nothing has been built or tested for any console.
 

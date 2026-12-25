@@ -1,6 +1,8 @@
 // Menu logic, headless: every screen is driven through the same input the
 // player uses (direction steps, Interact, Dodge, taps) and drawn into a
 // recording surface so layout mistakes (text off the 160x144 screen) fail.
+// Text is measured with the face it is drawn in (hi-res interface face or the
+// tiny 3x5 one), honouring alignment, weight and size.
 
 import { describe, expect, it } from 'vitest';
 import { SIM_DT, TILE, VIEW_H, VIEW_W } from '../src/core/config';
@@ -13,34 +15,47 @@ import type { Draw } from '../src/game/types';
 import { DEFAULT_NAMES, HELP_PAGES, NAME_MAX, type Host } from '../src/game/ui';
 import { DEFAULT_PAD_BINDINGS } from '../src/platform/gamepad';
 import { DEFAULT_KEY_BINDINGS } from '../src/platform/keyboard';
-import { textWidth } from '../src/platform/pixelFont';
+import { measureText, type TextOpts } from '../src/platform/pixelFont';
 import { openMap, shippedMaps, sim, type Sim } from './helpers';
 
 const MAPS = shippedMaps();
 
-interface Text { t: string; x: number; y: number }
+/** A drawn piece of text: upper-cased words, and the box it covers (x is the LEFT edge whatever the alignment). */
+interface Text { t: string; x: number; y: number; w: number; h: number }
 /** Draw the current screen and return every piece of text with its position. */
 function drawn(g: Game): Text[] {
   const out: Text[] = [];
-  const d: Draw = { time: 0.25, sprite: () => undefined, rect: () => undefined, text: (t, x, y) => void out.push({ t: t.toUpperCase(), x, y }) };
+  const text = (t: string, x: number, y: number, _c: string, o?: TextOpts): void => {
+    const w = measureText(t, o);
+    const left = o?.align === 'center' ? x - w / 2 : o?.align === 'right' ? x - w : x;
+    // Capitals are 4 game px tall in the interface face (5 in the tiny one), descenders 1 more.
+    out.push({ t: t.toUpperCase(), x: left, y, w, h: o?.font === 'tiny' ? 5 : 5 * (o?.size ?? 1) });
+  };
+  const d: Draw = { time: 0.25, sprite: () => undefined, rect: () => undefined, text };
   g.ui.draw(g, d);
   return out;
 }
-/** Fail when any text leaves the screen or two texts on one line overlap. */
+/** Fail when any text leaves the screen or two texts overlap. */
 function expectTidy(g: Game, where: string, scrolling = false): Text[] {
   const texts = drawn(g).filter((t) => t.t.trim() !== '');
   for (const t of texts) {
-    const ok = t.x >= 0 && t.x + textWidth(t.t) <= VIEW_W && (scrolling || (t.y >= 0 && t.y + 5 <= VIEW_H));
+    const ok = t.x >= 0 && t.x + t.w <= VIEW_W && (scrolling || (t.y >= 0 && t.y + t.h <= VIEW_H));
     expect(ok, `${where}: "${t.t}" at ${t.x},${t.y} leaves the screen`).toBe(true);
   }
   for (const a of texts) {
     for (const b of texts) {
-      if (a === b || Math.abs(a.y - b.y) >= 6 || a.x > b.x) continue;
-      expect(a.x + textWidth(a.t) < b.x || (a.x === b.x && a.y === b.y && a.t === b.t), `${where}: "${a.t}" overlaps "${b.t}"`).toBe(true);
+      if (a === b || a.x > b.x) continue;
+      const apart = a.x + a.w <= b.x || a.y + a.h <= b.y || b.y + b.h <= a.y;
+      expect(apart || (a.x === b.x && a.y === b.y && a.t === b.t), `${where}: "${a.t}" overlaps "${b.t}"`).toBe(true);
     }
   }
   return texts;
 }
+/** Tap targets of the screen as last drawn. */
+const hotOf = (g: Game): readonly { x: number; y: number; w: number; h: number; i: number }[] => {
+  drawn(g);
+  return g.ui.hotRegions;
+};
 const labels = (g: Game): string[] => g.ui.rows.map((r) => r.label);
 const row = (g: Game, label: string): { label: string; right?: string; dim?: boolean; info?: string } => {
   const r = g.ui.rows.find((x) => x.label === label);
@@ -563,8 +578,10 @@ describe('maps', () => {
     drawn(s.g);
     s.g.ui.tap(s.g, 60, 60);
     expect(s.g.save.pins.length).toBe(1);
-    drawn(s.g);
-    s.g.ui.tap(s.g, 100, 138);
+    // The Back button of the map's side column (layout changed: it used to be the whole bottom strip).
+    const back = hotOf(s.g).find((h) => h.i === -1 && h.y > 100)!;
+    expect(back.h).toBeGreaterThanOrEqual(14);
+    s.g.ui.tap(s.g, back.x + back.w / 2, back.y + back.h / 2);
     expect(s.g.mode).toBe('play');
   });
 
@@ -572,14 +589,19 @@ describe('maps', () => {
     const s = sim(MAPS, 'd01_f1', 'entrance');
     s.press('map');
     s.step(2);
-    let line = expectTidy(s.g, 'dungeon map').map((t) => t.t).join(' / ');
-    expect(line).not.toMatch(/COMPASS|MAP {2}/);
+    // Layout changed: what is held is shown as named tokens (one text each) instead of one line of words.
+    // "Map" is also the name of the open tab, so the map token is the SECOND "MAP".
+    let words = expectTidy(s.g, 'dungeon map').map((t) => t.t);
+    expect(words).not.toContain('COMPASS');
+    expect(words).not.toContain('GATEWAY KEY');
+    expect(words.filter((w) => w === 'MAP').length).toBe(1);
     s.g.setFlag('dmap.d01');
     s.g.setFlag('compass.d01');
     s.g.setFlag('bosskey.d01');
     s.g.save.keys.d01 = 3;
-    line = expectTidy(s.g, 'dungeon map full').map((t) => t.t).join(' / ');
-    expect(line).toMatch(/KEYS 3 {2}GATEWAY KEY {2}MAP {2}COMPASS/);
+    words = expectTidy(s.g, 'dungeon map full').map((t) => t.t);
+    for (const w of ['KEYS 3', 'GATEWAY KEY', 'COMPASS']) expect(words).toContain(w);
+    expect(words.filter((w) => w === 'MAP').length).toBe(2);
     s.press('dodge');
     expect(s.g.mode).toBe('play');
   });
@@ -653,7 +675,7 @@ describe('other screens', () => {
     open(s, 'fishing', 'common');
     expectTidy(s.g, 'fishing wait');
     s.press('interact');
-    expect(fish.fish.text).toMatch(/TOO EARLY/);
+    expect(fish.fish.text).toMatch(/TOO EARLY/i);
     expectTidy(s.g, 'fishing early');
     s.step(30);
     s.press('interact');
@@ -665,14 +687,14 @@ describe('other screens', () => {
     s.press('interact');
     const paid = s.g.save.crowns - before;
     expect(paid).toBeGreaterThan(0);
-    expect(fish.fish.text).toContain(`PAYS ${paid} CROWNS`);
+    expect(fish.fish.text.toUpperCase()).toContain(`PAYS ${paid} CROWNS`);
     expect(s.g.save.items.fish_caught).toBe(1);
     expectTidy(s.g, 'fishing caught');
     s.step(30);
     s.press('interact');
     for (let i = 0; i < 600 && fish.fish.state !== 'bite'; i++) s.step(1);
     s.step(120);
-    expect(fish.fish.text).toMatch(/GOT AWAY/);
+    expect(fish.fish.text).toMatch(/GOT AWAY/i);
     s.press('dodge');
     expect(s.g.mode).toBe('play');
   });

@@ -1,0 +1,469 @@
+// The interface layer of the renderer: everything drawn over the world on
+// the hi-res grid - HUD, banners, toasts, the dialogue box and item cards -
+// plus the short open / close transitions of the menu screens.
+
+import { UI_SCALE, VIEW_H, VIEW_W } from '../core/config';
+import { BOSSES } from '../game/bossapi';
+import { ITEMS, RINGS, SPELLS } from '../game/data';
+import type { Game } from '../game/game';
+import { maxHp } from '../game/save';
+import type { Actor, Draw } from '../game/types';
+import { centerText, dialogLayout, fitText, icon, panel, plate, THEME as T, well } from '../game/uikit';
+import { drawSprite } from './art';
+import { drawText, drawTextOutlined, drawUiText, measureText, textWidth, UI_LINE } from './pixelFont';
+
+const S = UI_SCALE;
+
+/** A Draw for the interface: coordinates are game pixels, snapped to the hi-res grid. */
+export function makeUiDraw(ctx: CanvasRenderingContext2D, time: number): Draw {
+  const px = (v: number): number => Math.round(v * S);
+  return {
+    time,
+    sprite: (id, frame, x, y, opts) => {
+      const k = (opts?.scale ?? 1) * S;
+      ctx.save();
+      ctx.translate(px(x), px(y));
+      ctx.scale(k, k);
+      if (opts?.crop) {
+        const [sx, sy, w, h] = opts.crop;
+        ctx.beginPath();
+        ctx.rect(0, 0, w, h);
+        ctx.clip();
+        ctx.translate(-sx, -sy);
+      }
+      drawSprite(ctx, id, frame, 0, 0, opts);
+      ctx.restore();
+    },
+    rect: (x, y, w, h, color, alpha) => {
+      const X = px(x);
+      const Y = px(y);
+      const W = px(x + w) - X;
+      const H = px(y + h) - Y;
+      if (W <= 0 || H <= 0) return;
+      const prev = ctx.globalAlpha;
+      if (alpha !== undefined) ctx.globalAlpha = prev * alpha;
+      ctx.fillStyle = color;
+      ctx.fillRect(X, Y, W, H);
+      ctx.globalAlpha = prev;
+    },
+    text: (text, x, y, color, opts) => {
+      if (opts?.font !== 'tiny') return drawUiText(ctx, text, px(x), px(y), color, opts);
+      const w = textWidth(text);
+      const tx = opts.align === 'center' ? x - w / 2 : opts.align === 'right' ? x - w : x;
+      const prev = ctx.globalAlpha;
+      ctx.save();
+      if (opts.alpha !== undefined) ctx.globalAlpha = prev * opts.alpha;
+      ctx.translate(px(tx), px(y));
+      ctx.scale(S, S);
+      if (opts.outline) drawTextOutlined(ctx, text, 0, 0, color);
+      else drawText(ctx, text, 0, 0, color);
+      ctx.restore();
+    },
+    cached: (id, key, x, y, w, h, paint) => {
+      let c = pictures.get(id);
+      const W = Math.max(1, px(w));
+      const H = Math.max(1, px(h));
+      if (!c || c.canvas.width !== W || c.canvas.height !== H) {
+        const canvas = document.createElement('canvas');
+        canvas.width = W;
+        canvas.height = H;
+        c = { canvas, key: null };
+        pictures.set(id, c);
+      }
+      if (c.key !== key) {
+        c.key = key;
+        const cc = c.canvas.getContext('2d')!;
+        cc.imageSmoothingEnabled = false;
+        cc.clearRect(0, 0, W, H);
+        paint(makeUiDraw(cc, time));
+      }
+      ctx.drawImage(c.canvas, px(x), px(y));
+    },
+  };
+}
+/** Pictures kept by Draw.cached (the world-map grid). */
+const pictures = new Map<string, { canvas: HTMLCanvasElement; key: string | null }>();
+
+// ------------------------------------------------------------------ HUD
+/** Hearts per HUD row. */
+const HEART_COLS = 8;
+const EDGE = T.margin + 2;
+
+/** What the HUD showed last frame, so that changes can be animated. */
+const hud = {
+  hp: -1, lostFrom: 0, hurtAt: -9,
+  crowns: -1, crownAt: -9,
+  boss: null as Actor | null, bossHp: 0,
+  cd: 0, readyAt: -9,
+};
+
+/**
+ * The touch deck is on screen: its SPELL button already shows the readied
+ * spell and its cooldown, so the HUD leaves its own slot out (one place for
+ * one fact, and more of the small screen for the game).
+ */
+let deckShowsSpell = false;
+export function setDeckShowsSpell(on: boolean): void {
+  deckShowsSpell = on;
+}
+
+export function drawHud(g: Game, d: Draw): void {
+  const s = g.save;
+  const now = d.time;
+  const calm = s.settings.reduceFlash;
+  // ---- hearts: a shake and a white blink when hurt, a slow pulse on the last heart
+  const max = maxHp(s) / 2;
+  if (hud.hp < 0 || s.hp > hud.hp) hud.hp = s.hp;
+  if (s.hp < hud.hp) {
+    hud.lostFrom = hud.hp;
+    hud.hp = s.hp;
+    hud.hurtAt = now;
+  }
+  const hurt = now - hud.hurtAt;
+  const low = s.hp > 0 && s.hp <= 2 && max > 1;
+  for (let i = 0; i < max; i++) {
+    const v = s.hp - i * 2;
+    const frame = v >= 2 ? 0 : v === 1 ? 1 : 2;
+    let x = EDGE + (i % HEART_COLS) * 8;
+    let y = EDGE + Math.floor(i / HEART_COLS) * 8;
+    if (hurt < 0.3 && !calm) {
+      x += Math.round(Math.sin(now * 70 + i * 1.7));
+      y += hurt < 0.15 ? Math.round(Math.cos(now * 55 + i)) : 0;
+    }
+    const lost = hurt < 0.3 && i * 2 < hud.lostFrom && (i + 1) * 2 > s.hp;
+    d.sprite('heart', frame, x, y, { flash: lost && (calm || Math.floor(hurt * 20) % 2 === 0) });
+    if (low && v > 0 && !calm) d.sprite('heart', frame, x, y, { flash: true, alpha: 0.5 * (0.5 + 0.5 * Math.sin(now * 7)) });
+  }
+  // ---- crowns tick towards their real value; keys only where they matter
+  if (hud.crowns < 0 || Math.abs(s.crowns - hud.crowns) > 600) hud.crowns = s.crowns;
+  if (hud.crowns !== s.crowns) {
+    const diff = s.crowns - hud.crowns;
+    hud.crowns += Math.sign(diff) * Math.max(1, Math.ceil(Math.abs(diff) / 12));
+    hud.crownAt = now;
+  }
+  const counter = (sprite: string, value: string, y: number, hot: boolean): void => {
+    const w = measureText(value, { bold: true });
+    d.sprite(sprite, 0, VIEW_W - EDGE - w - 10, y);
+    d.text(value, VIEW_W - EDGE, y + 2, hot ? T.gold : T.text, { bold: true, outline: true, align: 'right' });
+  };
+  counter('crown', String(hud.crowns), EDGE, now - hud.crownAt < 0.25);
+  if (g.dungeonId) counter('keyicon', String(s.keys[g.dungeonId] ?? 0), EDGE + 9, false);
+  // ---- readied spell with a clockwise cooldown sweep
+  const sy = VIEW_H - EDGE - 18;
+  const slot = !deckShowsSpell || g.script.active;
+  if (s.spell && g.flags.has('has_wand') && slot) {
+    const cd = g.p.cd[s.spell] ?? 0;
+    const total = SPELLS[s.spell]?.cooldown ?? 1;
+    if (hud.cd > 0 && cd <= 0) hud.readyAt = now;
+    hud.cd = cd;
+    const ready = now - hud.readyAt < 0.3;
+    plate(d, EDGE, sy, 18, 18, ready ? T.teal : T.ink);
+    plate(d, EDGE + 0.5, sy + 0.5, 17, 17, T.panel);
+    d.rect(EDGE + 2, sy + 1, 14, 0.5, ready ? T.teal : T.trimDim);
+    d.sprite(`icon:spell_${s.spell}`, 0, EDGE + 1, sy + 1);
+    if (cd > 0) {
+      const frac = Math.min(1, cd / total);
+      for (let py = 0; py < 16; py++) {
+        let run = 0;
+        for (let pxl = 0; pxl <= 16; pxl++) {
+          const a = Math.atan2(pxl + 0.5 - 8, 8 - (py + 0.5));
+          const covered = pxl < 16 && (a < 0 ? a + Math.PI * 2 : a) / (Math.PI * 2) >= 1 - frac;
+          if (covered) run++;
+          else if (run > 0) {
+            d.rect(EDGE + 1 + pxl - run, sy + 1 + py, run, 1, T.ink, 0.72);
+            run = 0;
+          }
+        }
+      }
+    }
+  }
+  // ---- timed world states, stacked above the spell slot
+  if (g.revealT > 0) {
+    const ending = g.revealT < 1.5 && Math.floor(g.time * 8) % 2 === 0;
+    plate(d, EDGE, sy - 6, 38, 4, T.ink, 0.85);
+    d.rect(EDGE + 1, sy - 5, Math.min(36, Math.ceil(g.revealT * 6)), 2, ending ? T.white : T.ok);
+  }
+  if (g.phase === 'b') {
+    plate(d, EDGE, sy - 11, 9, 4, T.ink, 0.85);
+    d.rect(EDGE + 1, sy - 10, 7, 2, Math.floor(g.time * 2) % 2 === 0 ? '#c77dff' : '#e0c2ff');
+  }
+  // ---- boss: name, phase pips, and a bar whose lost part drains after the hit
+  const boss = g.boss && !g.boss.dead ? g.boss : null;
+  if (boss) {
+    if (hud.boss !== boss) {
+      hud.boss = boss;
+      hud.bossHp = boss.hp;
+    }
+    hud.bossHp = hud.bossHp > boss.hp ? Math.max(boss.hp, hud.bossHp - boss.maxHp * 0.008) : boss.hp;
+    const x = slot ? 30 : EDGE + 2;
+    const w = VIEW_W - EDGE - x - 1;
+    const y = VIEW_H - EDGE - 6;
+    const part = (hp: number): number => Math.max(0, Math.min(w, Math.round((w * 2 * hp) / boss.maxHp) / 2));
+    plate(d, x - 1, y - 1, w + 2, 7, T.ink);
+    d.rect(x, y, w, 5, '#2b1422');
+    d.rect(x, y, part(hud.bossHp), 5, '#ffe3ea');
+    const fill = part(boss.hp);
+    d.rect(x, y, fill, 5, '#e0245e');
+    d.rect(x, y, fill, 1, '#ff7aa2');
+    d.rect(x, y + 4, fill, 1, '#9c1242');
+    for (let k = 1; k < 4; k++) d.rect(x + (w * k) / 4, y, 0.5, 5, T.ink, 0.45);
+    const name = BOSSES[String(boss.props.boss)]?.name ?? '';
+    const phase = typeof boss.d.phase === 'number' ? boss.d.phase : 0;
+    const pipsW = phase > 0 ? Math.max(3, phase) * 5 : 0;
+    d.text(fitText(name, w - pipsW - 2, { bold: true }), x, y - 7.5, T.text, { bold: true, outline: true });
+    for (let k = 0; k < (phase > 0 ? Math.max(3, phase) : 0); k++) {
+      const px = x + w - pipsW + k * 5 + 1;
+      plate(d, px, y - 6.5, 4, 4, T.ink);
+      d.rect(px + 1, y - 5.5, 2, 2, k < phase ? T.gold : T.faint);
+    }
+  } else hud.boss = null;
+}
+
+// --------------------------------------------------------------- banner
+/** Where the name / call-out banner sits, so that it does not hop about, and when it appeared. */
+const banner = { text: '', y: 22, at: 0, lastT: 0 };
+const BANNER_H = 12;
+
+/** Pick a row for the banner that hides neither the hearts, the boss nor the hero. */
+function bannerY(g: Game, x: number, w: number): number {
+  const rows = Math.ceil(maxHp(g.save) / 2 / HEART_COLS);
+  const top = Math.max(22, EDGE + 2 + rows * 8);
+  const hits = (y: number, bx: number, by: number, bw: number, bh: number): boolean => x < bx + bw && x + w > bx && y < by + bh && y + BANNER_H > by;
+  const boss = g.boss && !g.boss.dead && !g.boss.off ? g.boss : null;
+  const onBoss = (y: number): boolean => boss !== null && hits(y, boss.x - g.cam.x - 8, boss.y - g.cam.y - 16, boss.w + 16, boss.h + 24);
+  const onHero = (y: number): boolean => hits(y, g.p.x - g.cam.x - 4, g.p.y - g.cam.y - 12, 18, 22);
+  if (banner.text === g.banner && !onBoss(banner.y)) return banner.y;
+  const rowsToTry = [top, VIEW_H - 40, top + 16, 56, 76];
+  const y = rowsToTry.find((r) => !onBoss(r) && !onHero(r)) ?? rowsToTry.find((r) => !onBoss(r)) ?? top;
+  banner.y = y;
+  return y;
+}
+
+/** Area and boss names, call-outs: a ribbon that eases in and out. */
+export function drawBanner(ctx: CanvasRenderingContext2D, g: Game, d: Draw): void {
+  const now = d.time;
+  const bold = measureText(g.banner, { bold: true }) + 22 <= VIEW_W - 8;
+  const text = fitText(g.banner, VIEW_W - 30, { bold });
+  const w = Math.min(VIEW_W - 8, measureText(text, { bold }) + 22);
+  const x = Math.floor((VIEW_W - w) / 2);
+  const y0 = bannerY(g, x, w);
+  if (banner.text !== g.banner || g.bannerT > banner.lastT + 0.2) banner.at = now;
+  banner.text = g.banner;
+  banner.lastT = g.bannerT;
+  const tin = Math.min(1, (now - banner.at) / 0.22);
+  const tout = Math.min(1, g.bannerT / 0.35);
+  const ease = 1 - (1 - tin) * (1 - tin) * (1 - tin);
+  const y = y0 - (1 - ease) * 5 - (1 - tout) * 3;
+  const prev = ctx.globalAlpha;
+  ctx.globalAlpha = prev * Math.min(ease, tout);
+  // Folded tails behind, then the band.
+  for (const tx of [x - 4, x + w - 2]) {
+    plate(d, tx, y + 3, 6, BANNER_H - 2, T.ink);
+    d.rect(tx + 1, y + 4, 4, BANNER_H - 4, T.trimDim);
+  }
+  plate(d, x, y, w, BANNER_H, T.ink);
+  d.rect(x + 1, y + 1, w - 2, BANNER_H - 2, T.panel);
+  d.rect(x + 2, y + 1.5, w - 4, 0.5, T.trim);
+  d.rect(x + 2, y + BANNER_H - 2, w - 4, 0.5, T.trim);
+  for (const ox of [x + 4, x + w - 5.5]) {
+    d.rect(ox, y + 5.5, 1.5, 1.5, T.trim);
+    d.rect(ox + 0.5, y + 5, 0.5, 2.5, T.trim);
+  }
+  centerText(d, text, VIEW_W / 2, y + 4, T.gold, { bold });
+  ctx.globalAlpha = prev;
+}
+
+/** Forget the banner once it is gone, so that the next one eases in again. */
+export function clearBanner(): void {
+  banner.text = '';
+}
+
+// ---------------------------------------------------------------- toast
+const toast = { text: '', at: -9 };
+const TOAST_TIME = 3.2;
+
+/** Quest news: a small plate under the hearts, or lower down when the hero stands there. */
+export function drawToast(ctx: CanvasRenderingContext2D, g: Game, d: Draw): void {
+  const now = d.time;
+  const queue = g.script.toasts;
+  if (now - toast.at > TOAST_TIME && queue.length > 0) {
+    toast.text = queue.shift()!;
+    toast.at = now;
+  }
+  const t = now - toast.at;
+  if (t > TOAST_TIME || toast.text === '' || g.bannerT > 0) return;
+  const text = fitText(toast.text, VIEW_W - 34);
+  const w = measureText(text) + 18;
+  const x = Math.floor((VIEW_W - w) / 2);
+  const rows = Math.ceil(maxHp(g.save) / 2 / HEART_COLS);
+  let y = EDGE + 3 + rows * 8;
+  const hy = g.p.y - g.cam.y;
+  if (hy - 14 < y + 12 && hy + 12 > y) y = VIEW_H - 40;
+  const k = Math.min(1, t / 0.18, (TOAST_TIME - t) / 0.3);
+  const prev = ctx.globalAlpha;
+  ctx.globalAlpha = prev * k;
+  plate(d, x, y - (1 - k) * 3, w, 11, T.ink, 0.92);
+  d.rect(x + 1, y + 9.5 - (1 - k) * 3, w - 2, 0.5, T.teal);
+  icon(d, 'scroll', x + 3, y + 1.5 - (1 - k) * 3, T.teal, T.text);
+  d.text(text, x + 13, y + 3.5 - (1 - k) * 3, T.text);
+  ctx.globalAlpha = prev;
+}
+
+// ------------------------------------------------------------- dialogue
+interface Face { id: string; frame: number; crop: readonly [number, number, number, number] }
+const HUMAN_FACE = [3, 1, 10, 10] as const;
+const DOG_FACE = [3, 2, 10, 10] as const;
+
+/** Whose face goes beside the words: the hero, a person on this map, or the dog (Oswin speaks through him). */
+function faceOf(g: Game, speaker: string): Face | null {
+  if (speaker === g.save.hero) return { id: 'hum:hero', frame: 0, crop: HUMAN_FACE };
+  const key = speaker.toLowerCase();
+  const first = key.split(' ').pop() ?? key;
+  const a = g.actors.find((n) => n.type === 'npc' && !n.remove && n.sprite.startsWith('hum:') && (String(n.props.name ?? '').toLowerCase() === key || n.id.toLowerCase() === key || n.id.toLowerCase() === first));
+  if (a) return { id: a.sprite, frame: 0, crop: HUMAN_FACE };
+  if (speaker === g.save.dog || speaker === 'Oswin') return { id: 'dog', frame: 0, crop: DOG_FACE };
+  return null;
+}
+
+/** Icon and title of an item card, from a grant spec such as "ring:haste" or "crowns:50". */
+function cardOf(spec: string): { icon: string; title: string } {
+  const [kind = '', id = ''] = spec.split(':');
+  switch (kind) {
+    case 'key': return { icon: 'icon:key', title: 'Small Key' };
+    case 'bosskey': return { icon: 'icon:bosskey', title: 'Gateway Key' };
+    case 'map': return { icon: 'icon:map', title: 'Dungeon Map' };
+    case 'compass': return { icon: 'icon:compass', title: 'Compass' };
+    case 'crowns': return { icon: 'icon:crowns', title: `${id} Crowns` };
+    case 'fragment': return { icon: 'icon:fragment', title: 'Heart Fragment' };
+    case 'ring': return { icon: 'icon:ring', title: RINGS[id]?.name ?? 'Ring' };
+    case 'spell': return { icon: `icon:spell_${id}`, title: SPELLS[id]?.name ?? 'Spell' };
+    case 'item': return { icon: 'icon:item', title: ITEMS[id]?.name ?? 'Item' };
+    default: return { icon: 'icon:item', title: '' };
+  }
+}
+
+export function drawDialog(g: Game, d: Draw): void {
+  const dl = g.script.dialog;
+  if (!dl) return;
+  const now = d.time;
+  const page = dl.pages[dl.page] ?? [];
+  const named = dl.speaker !== '';
+  const opts = dl.options;
+  const card = !opts && typeof dl.item === 'string' && dl.item !== '';
+  const L = dialogLayout(named, page.length, opts?.length ?? 0, card);
+  const { box } = L;
+  if (opts && L.optionsBox) {
+    const ob = L.optionsBox;
+    panel(d, ob.x, ob.y, ob.w, ob.h);
+    opts.forEach((o, i) => {
+      const r = L.options[i]!;
+      const on = i === dl.index;
+      if (on) {
+        plate(d, r.x + 1, r.y + 1, r.w - 2, r.h - 2, T.sel);
+        d.rect(r.x + 1, r.y + 2, 1.5, r.h - 4, T.teal);
+      } else if (i > 0) d.rect(r.x + 4, r.y, r.w - 8, 0.5, T.line);
+      d.text(fitText(o, r.w - 12, { bold: on }), r.x + 7, r.y + 5, on ? T.white : T.text, { bold: on });
+    });
+  }
+  panel(d, box.x, box.y, box.w, box.h);
+  if (card) {
+    // Item card: the find shown large on a plaque that straddles the top edge.
+    const c = cardOf(dl.item!);
+    const cx = VIEW_W / 2;
+    const bob = Math.round(Math.sin(now * 3)) * 0.5;
+    for (let i = 0; i < 8; i++) {
+      const a = now * 0.8 + (i * Math.PI) / 4;
+      d.rect(cx - 0.5 + Math.cos(a) * 24, box.y - 5 + Math.sin(a) * 24, 1, 1, T.gold, 0.5 + 0.4 * Math.sin(now * 5 + i));
+    }
+    plate(d, cx - 19, box.y - 22, 38, 38, T.ink);
+    plate(d, cx - 18, box.y - 21, 36, 36, T.plate);
+    d.rect(cx - 16, box.y - 20, 32, 0.5, T.trim);
+    d.rect(cx - 16, box.y + 13.5, 32, 0.5, T.trimDim);
+    d.sprite(c.icon, 0, cx - 16, box.y - 19 + bob, { scale: 2 });
+    centerText(d, fitText(c.title, box.w - 16, { bold: true }), cx, box.y + 18, T.gold, { bold: true });
+  }
+  if (named && !opts) {
+    const w = measureText(dl.speaker, { bold: true }) + 10;
+    const nx = box.x + 5;
+    plate(d, nx, box.y - 8, w, 11, T.ink);
+    plate(d, nx + 0.5, box.y - 7.5, w - 1, 10, T.trim);
+    d.rect(nx + 1.5, box.y - 7, w - 3, 0.5, '#f0d58a');
+    d.text(dl.speaker, nx + 5, box.y - 4.5, T.ink, { bold: true });
+  }
+  if (L.portrait) {
+    const p = L.portrait;
+    well(d, p.x, p.y, p.size, p.size);
+    const f = faceOf(g, dl.speaker);
+    if (f) d.sprite(f.id, f.frame, p.x + 1, p.y + 1, { scale: 2, crop: f.crop });
+    else centerText(d, dl.speaker.slice(0, 1).toUpperCase(), p.x + p.size / 2 + 0.5, p.y + 7, T.dim, { bold: true, size: 2 });
+  }
+  let left = Math.floor(dl.shown);
+  page.forEach((l, i) => {
+    const part = l.slice(0, Math.max(0, left));
+    left -= l.length;
+    if (card) centerText(d, part === l ? l : part, VIEW_W / 2 - (part === l ? 0 : (measureText(l) - measureText(part)) / 2), L.textY + i * UI_LINE, T.text);
+    else d.text(part, opts ? box.x + 6 : L.textX, L.textY + i * UI_LINE, T.text);
+  });
+  if (!opts && left >= 0) {
+    // "More": a caret that dips; on the last page a small square instead.
+    const last = dl.page >= dl.pages.length - 1;
+    const cx = box.x + box.w - 12;
+    const cy = box.y + box.h - 7 + (Math.floor(now * 4) % 2 === 0 ? 0 : 1);
+    if (last) {
+      d.rect(cx + 1.5, cy - 0.5, 4, 4, T.ink);
+      d.rect(cx + 2, cy, 3, 3, T.gold);
+    }
+    else icon(d, 'down', cx, cy, T.gold);
+  }
+}
+
+// ----------------------------------------------------- menu transitions
+let layer: HTMLCanvasElement | null = null;
+const trans = { screen: 'none', from: 'none', at: 0, closeAt: -9 };
+const OPEN_TIME = 0.12;
+const CLOSE_TIME = 0.1;
+
+/**
+ * Menu screens are drawn into their own layer, so that opening one can ease
+ * in (a short rise and fade) and closing one can fade out over the game.
+ */
+export function drawScreens(out: CanvasRenderingContext2D, g: Game, now: number): void {
+  if (!layer) {
+    layer = document.createElement('canvas');
+    layer.width = VIEW_W * S;
+    layer.height = VIEW_H * S;
+  }
+  const scr = g.ui.screen;
+  const active = (g.mode !== 'play' || !g.map) && scr !== 'none';
+  if (active) {
+    if (trans.screen !== scr) {
+      trans.from = trans.screen;
+      trans.screen = scr;
+      trans.at = now;
+    }
+    const lc = layer.getContext('2d')!;
+    lc.setTransform(1, 0, 0, 1, 0, 0);
+    lc.globalAlpha = 1;
+    lc.imageSmoothingEnabled = false;
+    lc.clearRect(0, 0, layer.width, layer.height);
+    g.ui.draw(g, makeUiDraw(lc, now));
+    const k = Math.min(1, Math.max(0, (now - trans.at) / OPEN_TIME));
+    const e = 1 - (1 - k) * (1 - k);
+    const fresh = trans.from === 'none';
+    out.globalAlpha = fresh ? e : 0.55 + 0.45 * e;
+    out.drawImage(layer, 0, fresh ? Math.round((1 - e) * 3) * S : 0);
+    out.globalAlpha = 1;
+    return;
+  }
+  if (trans.screen !== 'none') {
+    trans.from = trans.screen;
+    trans.screen = 'none';
+    trans.closeAt = now;
+  }
+  const k = (now - trans.closeAt) / CLOSE_TIME;
+  if (k >= 0 && k < 1 && g.mode === 'play') {
+    out.globalAlpha = 1 - k;
+    out.drawImage(layer, 0, Math.round(k * 2) * S);
+    out.globalAlpha = 1;
+  }
+}

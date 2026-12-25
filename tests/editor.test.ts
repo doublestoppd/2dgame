@@ -4,6 +4,7 @@ import { createEmptyMap, getTileId, isSolidAt, parseMap, serializeMap, TERRAIN, 
 import { isDungeonComplete } from '../src/core/progression';
 import { loadSave, maxHp } from '../src/game/save';
 import { checkMap, checkWorld, editorChecks, sortIssues, type ContentTables } from '../src/editor/checks';
+import { centredOrigin, cleanRecent, COMPACT_MAX_WIDTH, fitZoom, issueBadge, layoutMode, pushRecent, sheetHeights, snapSheet, toastDuration } from '../src/editor/touchUi';
 import { History, metaCommand, replaceCommand, StrokeRecorder, takeMeta } from '../src/editor/history';
 import {
   autoTerrainRect,
@@ -729,5 +730,114 @@ describe('editor-side validation', () => {
     expect(all.find((i) => i.code === 'no_spawn')!.message).not.toMatch(/^\[/); // "[b] " prefix became mapId
     const sorted = sortIssues(all);
     expect(sorted.findIndex((i) => i.severity === 'warning')).toBeGreaterThan(sorted.filter((i) => i.severity === 'error').length - 1);
+  });
+});
+
+// ------------------------------------------------- phone and tablet layout
+
+describe('editor touch layout helpers', () => {
+  it('picks a layout from the window size', () => {
+    expect(layoutMode(390, 844)).toBe('portrait');
+    expect(layoutMode(360, 640)).toBe('portrait');
+    expect(layoutMode(320, 568)).toBe('portrait');
+    expect(layoutMode(844, 390)).toBe('landscape');
+    expect(layoutMode(568, 320)).toBe('landscape');
+    // A tablet upright gets the dock; on its side it is wide enough for the sidebars.
+    expect(layoutMode(768, 1024)).toBe('portrait');
+    expect(layoutMode(1024, 768)).toBe('desktop');
+    // A short but not tiny wide window keeps the bottom dock rather than the rails.
+    expect(layoutMode(1000, 700)).toBe('portrait');
+    expect(layoutMode(COMPACT_MAX_WIDTH, 2000)).toBe('portrait');
+    expect(layoutMode(COMPACT_MAX_WIDTH + 1, 500)).toBe('desktop');
+    expect(layoutMode(1280, 800)).toBe('desktop');
+  });
+
+  it('gives a sheet a half and a full height that fit the space', () => {
+    const big = sheetHeights(680);
+    expect(big.full).toBe(680);
+    expect(big.half).toBeGreaterThan(250);
+    expect(big.half).toBeLessThan(big.full / 2 + 1);
+    // Never taller than the space, never uselessly short.
+    const small = sheetHeights(200);
+    expect(small.half).toBeLessThanOrEqual(small.full);
+    expect(small.half).toBeGreaterThanOrEqual(160);
+  });
+
+  it('snaps a dragged sheet to the nearest resting place', () => {
+    const avail = 680;
+    const { half, full } = sheetHeights(avail);
+    expect(snapSheet(half + 10, 0, avail)).toBe('half');
+    expect(snapSheet(full - 20, 0, avail)).toBe('full');
+    expect(snapSheet((half + full) / 2 + 1, 0, avail)).toBe('full');
+    expect(snapSheet(half * 0.8, 0, avail)).toBe('half');
+    expect(snapSheet(half * 0.4, 0, avail)).toBe('closed');
+  });
+
+  it('lets a quick flick move the sheet one step', () => {
+    const avail = 680;
+    const { half, full } = sheetHeights(avail);
+    expect(snapSheet(half + 20, 1.2, avail)).toBe('full');
+    expect(snapSheet(half - 60, 1.2, avail)).toBe('half');
+    expect(snapSheet(full - 30, -1.2, avail)).toBe('half');
+    expect(snapSheet(half - 20, -1.2, avail)).toBe('closed');
+    // A slow drift is not a flick.
+    expect(snapSheet(full - 30, -0.1, avail)).toBe('full');
+  });
+
+  it('keeps recently used tiles newest first without repeats', () => {
+    expect(pushRecent([], 'grass')).toEqual(['grass']);
+    expect(pushRecent(['grass', 'sand'], 'water')).toEqual(['water', 'grass', 'sand']);
+    expect(pushRecent(['grass', 'sand', 'water'], 'sand')).toEqual(['sand', 'grass', 'water']);
+    expect(pushRecent(['a', 'b', 'c'], 'd', 3)).toEqual(['d', 'a', 'b']);
+    const list = ['a', 'b'];
+    pushRecent(list, 'c');
+    expect(list).toEqual(['a', 'b']);
+  });
+
+  it('cleans a stored recent list', () => {
+    const known = (id: string): boolean => ['grass', 'sand'].includes(id);
+    expect(cleanRecent(null, known)).toEqual([]);
+    expect(cleanRecent('grass', known)).toEqual([]);
+    expect(cleanRecent(['grass', 7, 'gone', 'sand', 'grass', null], known)).toEqual(['grass', 'sand']);
+    expect(cleanRecent(['grass', 'sand'], known, 1)).toEqual(['grass']);
+  });
+
+  it('shows longer messages for longer, within limits', () => {
+    expect(toastDuration('Undid: paint')).toBe(2600);
+    expect(toastDuration('x'.repeat(80))).toBeGreaterThan(toastDuration('x'.repeat(40)));
+    expect(toastDuration('x'.repeat(5000))).toBe(9000);
+  });
+
+  it('centres a point in the part of the canvas that is not covered', () => {
+    const none = { top: 0, right: 0, bottom: 0, left: 0 };
+    // No chrome: the point lands in the middle of the canvas.
+    expect(centredOrigin(400, 300, 2, 800, 600, none)).toEqual({ originX: 200, originY: 150 });
+    // A dock and sheet cover the bottom 400 px of a phone: the point lands in the middle of what is left.
+    const o = centredOrigin(400, 300, 1, 390, 844, { top: 52, right: 0, bottom: 400, left: 0 });
+    expect((400 - o.originX) * 1).toBe(195);
+    expect((300 - o.originY) * 1).toBe(52 + (844 - 52 - 400) / 2);
+    // Rails left and right (landscape).
+    const l = centredOrigin(0, 0, 2, 844, 390, { top: 0, right: 392, bottom: 0, left: 108 });
+    expect((0 - l.originX) * 2).toBe(108 + (844 - 108 - 392) / 2);
+  });
+
+  it('fits a map into the free part of the canvas', () => {
+    const zooms = [0.25, 0.375, 0.5, 0.75, 1, 2, 3, 4, 6, 8];
+    const none = { top: 0, right: 0, bottom: 0, left: 0 };
+    expect(fitZoom(zooms, 160, 144, 1000, 800, none)).toBe(4);
+    expect(fitZoom(zooms, 160, 144, 1000, 800, none, 24, 8)).toBe(4);
+    expect(fitZoom(zooms, 800, 864, 390, 844, { top: 52, right: 0, bottom: 114, left: 0 }, 8)).toBe(0.375);
+    // The same map with a half-open sheet has less room.
+    expect(fitZoom(zooms, 800, 864, 390, 844, { top: 52, right: 0, bottom: 114 + 310, left: 0 }, 8)).toBe(0.375);
+    expect(fitZoom(zooms, 800, 864, 390, 844, { top: 52, right: 0, bottom: 600, left: 0 }, 8)).toBe(0.25);
+    // Too big for any step: the smallest step is used.
+    expect(fitZoom(zooms, 99999, 99999, 390, 844, none)).toBe(0.25);
+  });
+
+  it('summarises problems for the badge', () => {
+    expect(issueBadge(0, 0)).toEqual({ text: '', level: 'ok' });
+    expect(issueBadge(0, 3)).toEqual({ text: '3', level: 'warning' });
+    expect(issueBadge(2, 3)).toEqual({ text: '2', level: 'error' });
+    expect(issueBadge(150, 0)).toEqual({ text: '99+', level: 'error' });
   });
 });

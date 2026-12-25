@@ -1,58 +1,221 @@
+/* Echoes of Aldermere - the shell around the game screen.
+   Positions and sizes come from src/platform/touchLayout.ts (applied by
+   touch.ts); this file is the look: dusk-plum body, brass hairlines, keycap
+   buttons. Nothing here is an image: gradients and shadows only. */
+:root {
+  --bg: #17131f; --bg-hi: #2a2140; --panel: #2a2238; --panel-hi: #3a2f4f; --line: #4a3d63;
+  --ink: #0d0a12; --brass: #d9b26a; --gold: #f4c95d; --cream: #efe6d0;
+  --fp-s: 1px; --fp-m: 1.5px; --fp-l: 2px;
+}
 * { box-sizing: border-box; }
 html, body {
-  margin: 0; height: 100%; background: #14121a; color: #e8e4d8;
+  margin: 0; height: 100%; color: var(--cream); background-color: var(--bg);
   font-family: system-ui, sans-serif; overflow: hidden;
   touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
-  overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent; overscroll-behavior: none;
 }
-#stage {
-  position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+body {
+  position: fixed; inset: 0;
+  /* A quilted lattice over a dusk glow. */
+  background-image:
+    repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.022) 0 1px, transparent 1px 16px),
+    repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.022) 0 1px, transparent 1px 16px),
+    radial-gradient(130% 70% at 50% 0%, var(--bg-hi) 0%, var(--bg) 62%);
+}
+[hidden] { display: none !important; }
+.safe-probe {
+  position: fixed; left: 0; top: 0; width: 0; height: 0; visibility: hidden; pointer-events: none;
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
 }
-/* Portrait: menu buttons sit in a bar above the screen. */
-body.touch #stage { align-items: flex-start; padding-top: calc(env(safe-area-inset-top) + 44px); }
-/* Landscape ("wide"): no bar; the screen sits between the stick and the buttons (main.ts sets the side padding). */
-body.touch.wide #stage { align-items: center; padding-top: env(safe-area-inset-top); }
-#game {
+.pxl {
+  display: block; flex: none; width: calc(var(--w) * var(--fpx)); height: calc(var(--h) * var(--fpx));
   image-rendering: pixelated; image-rendering: crisp-edges; image-rendering: pixelated;
-  background: #000; display: block; flex: none;
 }
-#touch { position: fixed; inset: 0; pointer-events: none; --b: 58px; --stick: 132px; }
-/* Small phones: smaller controls so nothing overlaps. */
-body.compact #touch { --b: 50px; --stick: 112px; }
-#touch[hidden] { display: none; }
-#touch button, #stick { pointer-events: auto; touch-action: none; }
-#touch button {
-  font: 700 11px system-ui, sans-serif; letter-spacing: 0.04em; color: #f3efe2;
-  background: rgba(70, 64, 90, 0.55); border: 2px solid rgba(232, 228, 216, 0.55);
-  -webkit-tap-highlight-color: transparent; padding: 0;
+
+/* ------------------------------------------------------------- screen */
+#stage { position: fixed; inset: 0; }
+/* Nothing shows until the first layout has placed it (no flash of a tiny unplaced screen while loading). */
+body:not(.ready) #frame, body:not(.ready) #game, body:not(.ready) #hint { visibility: hidden; }
+#frame {
+  position: absolute; border-radius: 13px; background: #0b0910;
+  box-shadow: 0 0 0 1px #4a3d63, 0 0 0 3px #120e1a, 0 16px 36px rgba(0, 0, 0, 0.55), inset 0 0 0 1px rgba(217, 178, 106, 0.28);
 }
-#touch button.down { background: rgba(232, 228, 216, 0.6); color: #14121a; }
-#touch-top {
-  position: absolute; top: calc(env(safe-area-inset-top) + 6px);
-  left: calc(env(safe-area-inset-left) + 6px); right: calc(env(safe-area-inset-right) + 6px);
-  display: flex; justify-content: center; gap: 6px;
+#game {
+  position: absolute; display: block; background: #000; border-radius: 3px;
+  image-rendering: pixelated; image-rendering: crisp-edges; image-rendering: pixelated;
 }
-#touch-top button { height: 32px; min-width: 62px; border-radius: 16px; }
-body.compact #touch-top button { min-width: 54px; font-size: 10px; }
-/* Landscape: MENU and MAP go to the top-left corner, ITEMS and WHEEL to the top-right. */
-body.wide #touch-top button:nth-child(2) { margin-right: auto; }
-#stick {
-  position: absolute; left: calc(env(safe-area-inset-left) + 14px); bottom: calc(env(safe-area-inset-bottom) + 20px);
-  width: var(--stick); height: var(--stick); border-radius: 50%;
-  background: rgba(70, 64, 90, 0.4); border: 2px solid rgba(232, 228, 216, 0.45);
-  display: flex; align-items: center; justify-content: center;
+/* Edge-to-edge screen on narrow phones: the bezel is a band above and below only. */
+body.bleed #frame { border-radius: 0; }
+body.bleed #game { border-radius: 0; }
+#hint {
+  position: absolute; left: 0; right: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; --fpx: var(--fp-l);
+  opacity: 0.9; transition: opacity 1.4s ease 0.4s; pointer-events: none;
 }
-body.compact #stick { left: calc(env(safe-area-inset-left) + 8px); bottom: calc(env(safe-area-inset-bottom) + 12px); }
-#stick-knob { width: 41%; height: 41%; border-radius: 50%; background: rgba(232, 228, 216, 0.7); pointer-events: none; }
-#touch-buttons {
-  position: absolute; right: calc(env(safe-area-inset-right) + 10px); bottom: calc(env(safe-area-inset-bottom) + 16px);
-  width: calc(var(--b) * 3 + 12px); height: calc(var(--b) * 2.85);
+#hint.gone { opacity: 0; }
+body.touch:not(.desktop) #hint { display: none; }
+
+/* ------------------------------------------------------------ controls */
+#touch { position: fixed; inset: 0; pointer-events: none; --op: 1; --ctx: 1; }
+body.landscape #touch { --ctx: 0.9; }
+#touch.overlap { --ctx: 0.62; }
+body.desktop #touch { display: none; }
+
+.deck {
+  position: absolute; pointer-events: auto; touch-action: none; border-radius: 26px 26px 0 0;
+  background:
+    radial-gradient(90% 60% at 50% 0%, rgba(120, 96, 168, 0.16), transparent 70%),
+    linear-gradient(#2c233b, #1d1729 58%, #17121f);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), inset 0 0 0 1px rgba(74, 61, 99, 0.55), 0 -10px 28px rgba(0, 0, 0, 0.4);
 }
-body.compact #touch-buttons { right: calc(env(safe-area-inset-right) + 6px); bottom: calc(env(safe-area-inset-bottom) + 10px); }
-#touch-buttons button { position: absolute; width: var(--b); height: var(--b); border-radius: 50%; }
-.b-interact { right: 0; bottom: calc(var(--b) * 0.76); }
-.b-melee { right: calc(var(--b) + 6px); bottom: 0; }
-.b-ranged { right: calc(var(--b) + 6px); bottom: calc(var(--b) * 1.52); }
-.b-dodge { right: calc(var(--b) * 2 + 12px); bottom: calc(var(--b) * 0.76); }
-.b-spell { right: 0; bottom: calc(var(--b) * 1.95); width: calc(var(--b) * 0.9) !important; height: calc(var(--b) * 0.9) !important; }
+/* The shelf line under the icon row. */
+.deck-lip {
+  position: absolute; left: 18px; right: 18px; top: calc(var(--shelf, 62px) - 1px); height: 2px; border-radius: 1px;
+  background: linear-gradient(90deg, transparent, rgba(217, 178, 106, 0.3) 18%, rgba(217, 178, 106, 0.3) 82%, transparent);
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.5);
+}
+
+/* The maker's mark: quiet, engraved, only where a tall deck has room for it. */
+.deck-mark {
+  position: absolute; left: 0; right: 0; height: 0; display: flex; align-items: center; justify-content: center; gap: 12px;
+  --fpx: var(--fp-s); opacity: 0.55; pointer-events: none;
+}
+.deck-mark-line { flex: 0 1 54px; height: 1px; background: linear-gradient(90deg, transparent, rgba(217, 178, 106, 0.55)); box-shadow: 0 1px 0 rgba(0, 0, 0, 0.5); }
+.deck-mark-line:last-child { transform: scaleX(-1); }
+.deck-mark-text { filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.6)); }
+
+.sys {
+  position: absolute; pointer-events: auto; touch-action: none; border-radius: 13px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; --fpx: var(--fp-s);
+  background: linear-gradient(rgba(255, 255, 255, 0.075), rgba(255, 255, 255, 0.03));
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.07), 0 2px 0 rgba(0, 0, 0, 0.35);
+  transition: transform 70ms ease-out, background-color 70ms; opacity: var(--op);
+}
+.sys-icon, .tb-icon, .tb-lock { display: block; flex: none; image-rendering: pixelated; image-rendering: crisp-edges; image-rendering: pixelated; }
+.sys.down { transform: translateY(2px) scale(0.95); background: rgba(244, 201, 93, 0.28); box-shadow: inset 0 0 0 1px rgba(244, 201, 93, 0.7), 0 0 14px rgba(244, 201, 93, 0.35); }
+body.landscape .sys { background: rgba(23, 19, 31, 0.6); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1); opacity: calc(var(--op) * 0.9); }
+body.landscape .sys-cap, #touch.no-caps .sys-cap { display: none; }
+#touch.no-game .sys-pause, #touch.no-game .sys-map, #touch.no-game .sys-inventory, #touch.no-game .sys-wheel { opacity: calc(var(--op) * 0.32); }
+
+/* Action buttons: keycaps with a coloured rim; they sink and glow when pressed. */
+.tb {
+  position: absolute; border-radius: 50%; touch-action: none; pointer-events: none;
+  opacity: 0; transform: scale(0.72); transition: opacity 0.14s ease-out, transform 0.16s ease-out;
+  --c: 239, 230, 208;
+}
+.tb.shown { opacity: calc(var(--op) * var(--ctx)); transform: none; pointer-events: auto; }
+.tb-melee, .tb-confirm { --c: 244, 201, 93; }
+.tb-ranged { --c: 134, 207, 232; }
+.tb-spell { --c: 199, 160, 240; }
+.tb-dodge { --c: 165, 220, 132; }
+.tb-back { --c: 214, 205, 230; }
+.tb-face {
+  position: absolute; inset: 0; border-radius: 50%; --fpx: var(--fp-s);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--d) * 0.035);
+  background: radial-gradient(circle at 50% 28%, #4b3d66 0%, #33294a 55%, #251d36 100%);
+  box-shadow:
+    inset 0 0 0 2px rgba(var(--c), 0.62), inset 0 3px 0 rgba(255, 255, 255, 0.13), inset 0 -4px 6px rgba(0, 0, 0, 0.35),
+    0 4px 0 var(--ink), 0 7px 12px rgba(0, 0, 0, 0.5);
+  transition: transform 60ms ease-out, box-shadow 60ms ease-out, filter 0.15s;
+}
+.tb.down .tb-face {
+  transform: translateY(3px) scale(0.955);
+  background: radial-gradient(circle at 50% 40%, rgba(var(--c), 0.5) 0%, #3a2f52 70%, #251d36 100%);
+  box-shadow: inset 0 0 0 2px rgba(var(--c), 1), inset 0 2px 5px rgba(0, 0, 0, 0.4), 0 1px 0 var(--ink), 0 0 0 4px rgba(var(--c), 0.2), 0 0 22px rgba(var(--c), 0.6);
+}
+#touch.no-caps .tb-cap { display: none; }
+.tb-cap { opacity: 0.86; }
+.tb.locked .tb-face { filter: saturate(0.25) brightness(0.62); }
+.tb.locked .tb-cap { opacity: 0.5; }
+.tb-lock { position: absolute; right: 2%; bottom: 4%; width: 16px; height: 16px; display: none; filter: drop-shadow(0 1px 0 #0d0a12); }
+.tb.locked .tb-lock { display: block; }
+/* Radial cooldown: a dark wedge that sweeps away as the action comes back. */
+.tb-cd {
+  position: absolute; inset: 2px; border-radius: 50%; pointer-events: none; display: none;
+  background: conic-gradient(transparent calc(360deg - var(--cd, 0deg)), rgba(11, 9, 16, 0.74) 0);
+}
+.tb.cooling .tb-cd { display: block; }
+.tb.cooling .tb-icon { opacity: 0.55; }
+/* Something to interact with: a soft ring breathes around the button. */
+.tb.pulse::after {
+  content: ''; position: absolute; inset: -4px; border-radius: 50%; pointer-events: none;
+  box-shadow: 0 0 0 1.5px rgba(var(--c), 0.85), 0 0 14px rgba(var(--c), 0.5);
+  animation: tb-pulse 1.5s ease-in-out infinite;
+}
+.tb.pulse .tb-face { box-shadow: inset 0 0 0 2px rgba(var(--c), 1), inset 0 3px 0 rgba(255, 255, 255, 0.16), inset 0 -4px 6px rgba(0, 0, 0, 0.35), 0 4px 0 var(--ink), 0 7px 12px rgba(0, 0, 0, 0.5); }
+@keyframes tb-pulse { 0%, 100% { opacity: 0.2; transform: scale(0.98); } 50% { opacity: 1; transform: scale(1.07); } }
+
+/* The stick rests in a well and jumps to wherever the thumb lands. */
+.stick-zone { position: absolute; pointer-events: auto; touch-action: none; }
+.stick {
+  position: absolute; left: 0; top: 0; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle at 50% 42%, rgba(52, 42, 73, 0.92), rgba(20, 16, 29, 0.92) 72%);
+  box-shadow: inset 0 3px 10px rgba(0, 0, 0, 0.7), 0 0 0 2px rgba(74, 61, 99, 0.95), 0 0 0 4px rgba(13, 10, 18, 0.6), 0 1px 0 4px rgba(255, 255, 255, 0.05);
+  opacity: calc(var(--op) * var(--ctx) * 0.8); transition: transform 0.2s cubic-bezier(0.2, 0.9, 0.3, 1.2), opacity 0.15s;
+}
+.stick.live { opacity: calc(var(--op) * var(--ctx)); transition: none; }
+.stick-tick { position: absolute; inset: 0; }
+.stick-tick::before {
+  content: ''; position: absolute; right: 7%; top: 50%; width: 3px; height: 3px; margin-top: -1.5px; border-radius: 50%; background: rgba(239, 230, 208, 0.22);
+}
+.stick-tick.major::before { right: 6%; width: 5px; height: 5px; margin-top: -2.5px; background: rgba(239, 230, 208, 0.42); }
+.stick-dir {
+  position: absolute; inset: -9px; border-radius: 50%; opacity: 0; transition: opacity 0.1s;
+  background: conic-gradient(from 60deg, transparent 0, var(--gold) 8deg 52deg, transparent 60deg);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 5px), #000 calc(100% - 4px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 5px), #000 calc(100% - 4px));
+  filter: drop-shadow(0 0 6px rgba(244, 201, 93, 0.8));
+}
+.stick.pushed .stick-dir { opacity: 1; }
+.stick-knob {
+  position: absolute; left: 50%; top: 50%; width: 46%; height: 46%; margin: -23% 0 0 -23%; border-radius: 50%;
+  background: radial-gradient(circle at 42% 30%, #7a67a0 0%, #4b3d66 48%, #30264a 100%);
+  box-shadow: inset 0 0 0 2px rgba(217, 178, 106, 0.6), inset 0 3px 0 rgba(255, 255, 255, 0.18), 0 4px 0 var(--ink), 0 8px 14px rgba(0, 0, 0, 0.55);
+  transition: transform 0.14s ease-out;
+}
+.stick.live .stick-knob { transition: none; }
+
+/* Keys or a pad in use: the deck steps aside until the next touch. */
+#touch.faded .tb, #touch.faded .stick { opacity: 0; pointer-events: none; transition: opacity 0.8s; }
+#touch.faded .stick-zone { pointer-events: none; }
+
+/* ------------------------------------------------------- settings sheet */
+#sheet {
+  position: fixed; inset: 0; z-index: 20; display: flex; align-items: flex-end; justify-content: center;
+  background: rgba(8, 6, 12, 0.62); touch-action: none; animation: sheet-fade 0.16s ease-out;
+}
+.sheet-panel {
+  width: min(100%, 480px); max-height: 100%; overflow: hidden; --fpx: var(--fp-m);
+  padding: 10px calc(18px + env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) calc(18px + env(safe-area-inset-left));
+  border-radius: 24px 24px 0 0; background: linear-gradient(#33294a, #211a2f);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), inset 0 0 0 1px rgba(74, 61, 99, 0.7), 0 -14px 40px rgba(0, 0, 0, 0.6);
+  display: grid; grid-template-columns: 1fr; gap: 12px; animation: sheet-rise 0.2s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+.sheet-grip { justify-self: center; width: 44px; height: 4px; border-radius: 2px; background: rgba(239, 230, 208, 0.25); grid-column: 1 / -1; }
+.sheet-title { --fpx: var(--fp-l); grid-column: 1 / -1; margin: 2px 0 2px 2px; }
+.sheet-row { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
+.sheet-head { display: flex; align-items: baseline; gap: 10px; padding-left: 2px; flex-wrap: wrap; }
+.sheet-note { opacity: 0.9; }
+.seg { display: flex; gap: 6px; }
+.seg-opt {
+  flex: 1 1 0; min-height: 46px; border-radius: 12px; display: flex; align-items: center; justify-content: center;
+  background: rgba(255, 255, 255, 0.055); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08), 0 2px 0 rgba(0, 0, 0, 0.3);
+  transition: background-color 0.1s, box-shadow 0.1s;
+}
+.seg-opt .seg-text { opacity: 0.7; }
+.seg-opt.on { background: rgba(244, 201, 93, 0.2); box-shadow: inset 0 0 0 2px var(--gold), 0 0 14px rgba(244, 201, 93, 0.22); }
+.seg-opt.on .seg-text { opacity: 1; }
+.sheet-done {
+  grid-column: 1 / -1; min-height: 50px; margin-top: 4px; border-radius: 14px; display: flex; align-items: center; justify-content: center;
+  background: linear-gradient(#f9d977, #e0ae45); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5), 0 3px 0 #8a5f17, 0 8px 16px rgba(0, 0, 0, 0.4);
+}
+body.landscape #sheet { align-items: center; }
+body.landscape .sheet-panel { width: min(96%, 720px); grid-template-columns: 1fr 1fr; gap: 9px 16px; border-radius: 22px; padding-top: 12px; padding-bottom: 14px; }
+body.landscape .sheet-grip { display: none; }
+body.landscape .seg-opt { min-height: 44px; }
+@keyframes sheet-fade { from { opacity: 0; } }
+@keyframes sheet-rise { from { transform: translateY(40px); opacity: 0.4; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .tb.pulse::after { animation: none; opacity: 0.8; }
+  #sheet, .sheet-panel { animation: none; }
+}

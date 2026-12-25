@@ -77,6 +77,8 @@ export class Game {
   flashT = 0;
   banner = '';
   bannerT = 0;
+  /** The last thing grant() announced, so its message can be shown as an item card (presentation only). */
+  lastGrant: { spec: string; text: string } | null = null;
   transitionArmed = false;
 
   /** Output for the platform layer; drained every frame. */
@@ -251,6 +253,7 @@ export class Game {
     this.flagVer++;
     this.sfx.push(kind === 'crowns' || kind === 'heal' ? 'coin' : 'item');
     this.requestSave();
+    if (text !== '') this.lastGrant = { spec, text };
     return text;
   }
 
