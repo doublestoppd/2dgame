@@ -145,3 +145,32 @@ Object.assign(window, { __eoa: { get game() { return game; }, input } });
 
 void boot();
 requestAnimationFrame(frame);
+
+// ---------------------------------------------------------- zoom guard
+// Phones (iOS Safari in particular) ignore "user-scalable=no": fast taps on
+// the buttons count as a double-tap zoom and two fingers pinch the page.
+// Since the page also blocks gestures, the player could then not zoom back
+// out. Block every way of zooming, and undo a zoom that slipped through.
+{
+  const stop = (e: Event): void => e.preventDefault();
+  for (const type of ['gesturestart', 'gesturechange', 'gestureend', 'dblclick']) document.addEventListener(type, stop, { passive: false });
+  document.addEventListener('touchmove', (e) => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
+  let lastTouchEnd = 0;
+  document.addEventListener('touchend', (e) => {
+    const now = performance.now();
+    if (now - lastTouchEnd < 350) e.preventDefault(); // second tap of a double-tap
+    lastTouchEnd = now;
+  }, { passive: false });
+  window.addEventListener('wheel', (e) => { if (e.ctrlKey) e.preventDefault(); }, { passive: false });
+  // If the page is zoomed anyway, re-applying the viewport tag resets it.
+  const vv = window.visualViewport;
+  const meta = document.querySelector<HTMLMetaElement>('meta[name="viewport"]');
+  if (vv && meta) {
+    const content = meta.content;
+    vv.addEventListener('resize', () => {
+      if (vv.scale <= 1.01) return;
+      meta.content = 'width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no';
+      requestAnimationFrame(() => (meta.content = content));
+    });
+  }
+}
