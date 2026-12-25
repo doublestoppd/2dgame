@@ -4,9 +4,9 @@
 // Conditions ("cond" fields) use the small language in src/game/cond.ts:
 //   "flag:x"  "!flag:x"  "relics>=2"  "tiers>=1"  "spell:flame"
 //   "dungeon:d01" (complete)  "boss:d01"  "quest:id=stage"  "phase:b"
-//   "revealed"  joined with "," for AND, "|" for OR.
+//   "is:revealed"  joined with "," for AND, "|" for OR.
 // Item specs ("item" fields):  key | bosskey | map | compass | crowns:50 |
-//   fragment | ring:<id> | spell:<id> | item:<id> | relic
+//   fragment | ring:<id> | spell:<id> | item:<id> | heal:N
 
 export type PropKind = 'string' | 'text' | 'facing' | 'mapRef' | 'spawnRef' | 'number' | 'bool' | 'cond' | 'item' | 'enum';
 
@@ -75,7 +75,7 @@ export const ENTITY_TYPES: readonly EntityTypeDef[] = [
   { type: 'raft', label: 'Wind raft (Gale)', sized: false, color: '#a8dadc', group: 'puzzle', fields: [cond] },
   {
     type: 'enemy', label: 'Enemy', sized: false, color: '#ff6b6b', group: 'combat',
-    fields: [f('kind', 'Enemy id', 'string', 'thorncrawler', { required: true }), cond, phase, f('flag', 'Flag when defeated (permanent)', 'string'), f('dimensional', 'Leaves after restoration of', 'string')],
+    fields: [f('kind', 'Enemy id', 'string', 'meadow_slime', { required: true }), cond, phase, f('flag', 'Flag when defeated (permanent)', 'string'), f('dimensional', 'Leaves after restoration of', 'string')],
   },
   { type: 'boss', label: 'Boss / miniboss', sized: false, color: '#ff0054', group: 'combat', fields: [f('boss', 'Boss id', 'string', '', { required: true }), f('dungeon', 'Dungeon id (main boss only)', 'string'), f('flag', 'Flag when defeated', 'string', '', { required: true }), f('drop', 'Reward', 'item')] },
   { type: 'waystone', label: 'Waystone', sized: false, color: '#b5e48c', group: 'world', fields: [f('name', 'Name', 'string', 'Waystone', { required: true })] },

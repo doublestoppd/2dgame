@@ -8,15 +8,22 @@ import { SPELLS } from '../game/data';
 import { FACE, type Game } from '../game/game';
 import { maxHp } from '../game/save';
 import type { Actor, Draw } from '../game/types';
-import { drawSprite } from './art';
-import { drawText, LINE_HEIGHT, textWidth } from './pixelFont';
+import { drawSprite, spriteSize } from './art';
+import { drawText, drawTextOutlined, LINE_HEIGHT, textWidth } from './pixelFont';
 import { drawLayer, drawTile, type View } from './renderer';
 
 const DIR: Record<Facing, number> = { down: 0, up: 1, left: 2, right: 3 };
 
-function makeDraw(ctx: CanvasRenderingContext2D, ox: number, oy: number, time: number): Draw {
+/** The game's Draw plus renderer-only extras. */
+interface WorldDraw extends Draw {
+  /** The sprite's silhouette in one colour (status glazes). */
+  tint(id: string, frame: number, x: number, y: number, color: string, alpha: number, flip: boolean): void;
+}
+
+function makeDraw(ctx: CanvasRenderingContext2D, ox: number, oy: number, time: number): WorldDraw {
   return {
     time,
+    tint: (id, frame, x, y, color, alpha, flip) => drawSprite(ctx, id, frame, Math.round(x - ox), Math.round(y - oy), { tint: color, alpha, flip }),
     sprite: (id, frame, x, y, opts) => drawSprite(ctx, id, frame, Math.round(x - ox), Math.round(y - oy), opts),
     rect: (x, y, w, h, color, alpha) => {
       if (alpha !== undefined) ctx.globalAlpha = alpha;
@@ -28,7 +35,32 @@ function makeDraw(ctx: CanvasRenderingContext2D, ox: number, oy: number, time: n
   };
 }
 
-function drawActor(g: Game, a: Actor, d: Draw): void {
+/** Burning / stunned markers over a sprite whose top-centre is (cx, top). */
+function drawStatus(g: Game, a: Actor, d: Draw, cx: number, top: number): void {
+  if (a.burn > 0) {
+    // Three little tongues of flame licking upwards.
+    for (let i = 0; i < 3; i++) {
+      const k = (g.time * 5 + i * 0.37) % 1;
+      const x = cx - 5 + i * 4 + (i === 1 ? 0 : Math.round(Math.sin(g.time * 14 + i)));
+      const y = top + 3 - Math.round(k * 6);
+      d.rect(x, y, 2, 3, k < 0.5 ? '#e4572e' : '#f1a64e');
+      d.rect(x, y + 1, 1, 1, '#fff59d');
+    }
+  }
+  if (a.stun > 0 && a.frozen <= 0) {
+    // Stars circling the head.
+    for (let i = 0; i < 3; i++) {
+      const ang = g.time * 7 + (i * Math.PI * 2) / 3;
+      const x = cx + Math.cos(ang) * 7 - 1;
+      const y = top - 3 + Math.sin(ang) * 2;
+      d.rect(x - 1, y, 3, 1, '#14121a');
+      d.rect(x, y - 1, 1, 3, '#14121a');
+      d.rect(x, y, 1, 1, Math.sin(ang) > 0 ? '#fff59d' : '#f1e36a');
+    }
+  }
+}
+
+function drawActor(g: Game, a: Actor, d: WorldDraw): void {
   const b = BEHAVIORS[a.type];
   // A boss with its own draw() hook draws itself; others use the sprite.
   if (a.type === 'boss' && BOSSES[String(a.props.boss)]?.draw) {
@@ -52,12 +84,30 @@ function drawActor(g: Game, a: Actor, d: Draw): void {
     if (a.def?.riftShield && g.phase === 'a') alpha = 0.55;
   }
   // Sprites stand with their feet at the bottom-centre of the hitbox.
-  const big = a.type === 'enemy' && a.def?.size && Math.max(...a.def.size) > 16 ? 24 : 16;
-  const sx = a.type === 'enemy' || a.type === 'npc' ? a.x + a.w / 2 - big / 2 : a.x;
-  const sy = a.type === 'enemy' || a.type === 'npc' ? a.y + a.h - big : a.y;
+  const big = a.type === 'enemy' && a.def?.size && (a.def.size[0] > 16 || a.def.size[1] > 16) ? 24 : 16;
+  let sx = a.type === 'enemy' || a.type === 'npc' ? a.x + a.w / 2 - big / 2 : a.x;
+  let sy = a.type === 'enemy' || a.type === 'npc' ? a.y + a.h - big : a.y;
+  let sw = big;
+  if (a.type === 'boss') {
+    // A boss without its own draw(): its sprite centred on the hitbox.
+    const size = spriteSize(a.sprite);
+    sx = a.x + a.w / 2 - size.w / 2;
+    sy = a.y + a.h / 2 - size.h / 2;
+    sw = size.w;
+  }
   const tele = a.d.tele === true && Math.floor(g.time * 12) % 2 === 0;
   d.sprite(a.sprite, frame, sx, sy, { flip, alpha, flash: a.flash > 0 || tele });
-  if (a.frozen > 0) d.rect(a.x - 1, a.y - 1, a.w + 2, a.h + 2, '#abdcd8', 0.5);
+  if (a.type !== 'enemy' && a.type !== 'boss') return;
+  if (a.frozen > 0 && alpha > 0.3) {
+    // Glazed in ice: a pale wash over the body (blinking as it thaws) and two glints.
+    const thaw = a.frozen < 0.8 && Math.floor(g.time * 10) % 2 === 0;
+    if (!(a.flash > 0 || tele)) d.tint(a.sprite, frame, sx, sy, '#c9f1f7', thaw ? 0.3 : 0.6, flip);
+    d.rect(sx + 3, sy + 4, 1, 3, '#ffffff', 0.9);
+    d.rect(sx + 2, sy + 5, 3, 1, '#ffffff', 0.9);
+    d.rect(sx + sw - 5, sy + sw - 6, 1, 1, '#ffffff', 0.9);
+    d.rect(a.x - 1, a.y + a.h - 1, a.w + 2, 2, '#abdcd8', 0.7);
+  }
+  if (alpha > 0.3) drawStatus(g, a, d, sx + sw / 2, sy);
 }
 
 function drawPlayer(g: Game, d: Draw): void {
@@ -89,20 +139,24 @@ function drawDog(g: Game, d: Draw): void {
   d.sprite('dog', frame, Math.round(dog.x) - 3, Math.round(dog.y) - 8);
 }
 
+/** Hearts per HUD row. */
+const HEART_COLS = 8;
+
 function drawHud(ctx: CanvasRenderingContext2D, g: Game, d: Draw): void {
   const s = g.save;
   const max = maxHp(s) / 2;
   for (let i = 0; i < max; i++) {
     const v = s.hp - i * 2;
-    d.sprite('heart', v >= 2 ? 0 : v === 1 ? 1 : 2, 2 + (i % 8) * 8, 2 + Math.floor(i / 8) * 8);
+    d.sprite('heart', v >= 2 ? 0 : v === 1 ? 1 : 2, 2 + (i % HEART_COLS) * 8, 2 + Math.floor(i / HEART_COLS) * 8);
   }
+  // Numbers sit straight on the world, so they carry their own dark edge.
   const crowns = String(s.crowns);
-  d.sprite('crown', 0, VIEW_W - 11 - textWidth(crowns), 2);
-  d.text(crowns, VIEW_W - 2 - textWidth(crowns), 4, '#e8e4d8');
+  d.sprite('crown', 0, VIEW_W - 12 - textWidth(crowns), 2);
+  drawTextOutlined(ctx, crowns, VIEW_W - 2 - textWidth(crowns), 4, '#f6f1e3');
   if (g.dungeonId) {
     const keys = String(s.keys[g.dungeonId] ?? 0);
-    d.sprite('keyicon', 0, VIEW_W - 11 - textWidth(keys), 11);
-    d.text(keys, VIEW_W - 2 - textWidth(keys), 13, '#e8e4d8');
+    d.sprite('keyicon', 0, VIEW_W - 12 - textWidth(keys), 11);
+    drawTextOutlined(ctx, keys, VIEW_W - 2 - textWidth(keys), 13, '#f6f1e3');
   }
   if (s.spell && g.flags.has('has_wand')) {
     d.rect(2, VIEW_H - 20, 18, 18, '#14121a', 0.8);
@@ -113,12 +167,93 @@ function drawHud(ctx: CanvasRenderingContext2D, g: Game, d: Draw): void {
   }
   if (g.boss && !g.boss.dead) {
     const w = 100;
-    d.rect(29, VIEW_H - 9, w + 2, 6, '#14121a');
-    d.rect(30, VIEW_H - 8, Math.max(0, Math.round((w * g.boss.hp) / g.boss.maxHp)), 4, '#ff0054');
+    d.rect(28, VIEW_H - 10, w + 4, 8, '#14121a');
+    d.rect(29, VIEW_H - 9, w + 2, 6, '#e8e4d8');
+    d.rect(30, VIEW_H - 8, w, 4, '#14121a');
+    const fill = Math.max(0, Math.round((w * g.boss.hp) / g.boss.maxHp));
+    d.rect(30, VIEW_H - 8, fill, 4, '#ff0054');
+    if (fill > 0) d.rect(30, VIEW_H - 8, fill, 1, '#ff7aa2');
   }
-  if (g.revealT > 0) d.rect(22, VIEW_H - 4, Math.round(g.revealT * 6), 2, '#b5e48c');
-  if (g.phase === 'b') d.rect(22, VIEW_H - 7, 6, 2, '#c77dff');
-  void ctx;
+  // Timed world states, stacked beside the spell slot (clear of the boss bar).
+  if (g.revealT > 0) {
+    const ending = g.revealT < 1.5 && Math.floor(g.time * 8) % 2 === 0;
+    d.rect(22, VIEW_H - 15, 38, 4, '#14121a', 0.8);
+    d.rect(23, VIEW_H - 14, Math.min(36, Math.ceil(g.revealT * 6)), 2, ending ? '#ffffff' : '#b5e48c');
+  }
+  if (g.phase === 'b') {
+    d.rect(22, VIEW_H - 20, 9, 4, '#14121a', 0.8);
+    d.rect(23, VIEW_H - 19, 7, 2, Math.floor(g.time * 2) % 2 === 0 ? '#c77dff' : '#e0c2ff');
+  }
+}
+
+/** Where the name / call-out banner sat last frame, so that it does not hop about. */
+const bannerAt = { text: '', y: 20 };
+
+/** Pick a row for the banner that hides neither the hearts, the boss nor the hero. */
+function bannerY(g: Game, x: number, w: number): number {
+  const rows = Math.ceil(maxHp(g.save) / 2 / HEART_COLS);
+  const top = Math.max(20, 4 + rows * 8);
+  const hits = (y: number, bx: number, by: number, bw: number, bh: number): boolean => x < bx + bw && x + w > bx && y < by + bh && y + 11 > by;
+  const boss = g.boss && !g.boss.dead && !g.boss.off ? g.boss : null;
+  const onBoss = (y: number): boolean => boss !== null && hits(y, boss.x - g.cam.x - 8, boss.y - g.cam.y - 16, boss.w + 16, boss.h + 24);
+  const onHero = (y: number): boolean => hits(y, g.p.x - g.cam.x - 4, g.p.y - g.cam.y - 12, 18, 22);
+  if (bannerAt.text === g.banner && !onBoss(bannerAt.y)) return bannerAt.y;
+  const rowsToTry = [top, VIEW_H - 24, top + 16, 56, 76];
+  const y = rowsToTry.find((r) => !onBoss(r) && !onHero(r)) ?? rowsToTry.find((r) => !onBoss(r)) ?? top;
+  bannerAt.text = g.banner;
+  bannerAt.y = y;
+  return y;
+}
+
+// ------------------------------------------------------------- dark rooms
+let darkCanvas: HTMLCanvasElement | null = null;
+const lightMasks = new Map<number, HTMLCanvasElement>();
+
+/** A pixel-crisp pool of light: solid inside `r`, a dithered rim of 5 px around it. */
+function lightMask(r: number): HTMLCanvasElement {
+  let m = lightMasks.get(r);
+  if (m) return m;
+  const size = (r + 5) * 2 + 1;
+  m = document.createElement('canvas');
+  m.width = m.height = size;
+  const c = m.getContext('2d')!;
+  c.fillStyle = '#fff';
+  for (let y = 0; y < size; y++)
+    for (let x = 0; x < size; x++) {
+      const dist = Math.hypot(x - r - 5, y - r - 5);
+      if (dist <= r || (dist <= r + 2.5 && (x + y) % 2 === 0) || (dist <= r + 5 && x % 2 === 0 && y % 2 === 0)) c.fillRect(x, y, 1, 1);
+    }
+  lightMasks.set(r, m);
+  return m;
+}
+
+/** Darkness over the room, with pools of light at the hero and at every burning torch or campfire. */
+function drawDarkness(ctx: CanvasRenderingContext2D, g: Game, cx: number, cy: number): void {
+  if (!darkCanvas) {
+    darkCanvas = document.createElement('canvas');
+    darkCanvas.width = VIEW_W;
+    darkCanvas.height = VIEW_H;
+  }
+  const c = darkCanvas.getContext('2d')!;
+  c.globalCompositeOperation = 'source-over';
+  c.clearRect(0, 0, VIEW_W, VIEW_H);
+  c.fillStyle = 'rgba(8,6,14,0.86)';
+  c.fillRect(0, 0, VIEW_W, VIEW_H);
+  c.globalCompositeOperation = 'destination-out';
+  const light = (x: number, y: number, r: number): void => {
+    const m = lightMask(r);
+    c.drawImage(m, Math.round(x - cx) - r - 5, Math.round(y - cy) - r - 5);
+  };
+  light(g.p.x + 5, g.p.y + 2, 34);
+  const flicker = Math.floor(g.time * 7) % 2;
+  for (const a of g.actors) {
+    if (a.off || a.remove || a.dead) continue;
+    if ((a.type === 'torch' && a.d.lit === true) || a.type === 'rest') {
+      if (a.x < cx - 48 || a.x > cx + VIEW_W + 32 || a.y < cy - 48 || a.y > cy + VIEW_H + 32) continue;
+      light(a.x + a.w / 2, a.y + a.h / 2, 27 + flicker);
+    }
+  }
+  ctx.drawImage(darkCanvas, 0, 0);
 }
 
 function drawDialog(g: Game, d: Draw): void {
@@ -155,6 +290,11 @@ function drawDialog(g: Game, d: Draw): void {
   if (!opts && left >= 0 && Math.floor(d.time * 2.5) % 2 === 0) d.text('>', VIEW_W - 10, top + hgt - 9, '#f5e663');
 }
 
+// Reused every frame, so sorting the scene makes no garbage.
+const floorList: Actor[] = [];
+const mainList: Actor[] = [];
+const overList: Actor[] = [];
+
 export function renderGame(ctx: CanvasRenderingContext2D, g: Game, wallTime: number): void {
   ctx.imageSmoothingEnabled = false;
   ctx.fillStyle = '#000';
@@ -174,59 +314,106 @@ export function renderGame(ctx: CanvasRenderingContext2D, g: Game, wallTime: num
   // Temporary ice and conditional terrain sit on top of the ground.
   for (const i of g.ice.keys()) d.sprite('ice', 0, (i % map.width) * TILE, Math.floor(i / map.width) * TILE, g.ice.get(i)! - g.time < 1.5 && Math.floor(g.time * 8) % 2 ? { alpha: 0.5 } : undefined);
   for (const [i, p] of g.patch) if (p.tile !== '') drawTile(ctx, p.tile, 0, (i % map.width) * TILE - cx, Math.floor(i / map.width) * TILE - cy, TILE);
+  // One pass over the actors per frame (the overworld has several hundred):
+  // sort what is on screen into its layer, and lay down "off" patch tiles.
+  floorList.length = mainList.length = overList.length = 0;
   for (const a of g.actors) {
-    if (a.type === 'patch' && !a.d.on && a.ent && typeof a.props.offTile === 'string' && a.props.offTile !== '') {
-      for (let y = a.ent.y; y < a.ent.y + a.ent.h; y++) for (let x = a.ent.x; x < a.ent.x + a.ent.w; x++) drawTile(ctx, a.props.offTile, 0, x * TILE - cx, y * TILE - cy, TILE);
+    if (a.type === 'patch') {
+      if (!a.d.on && a.ent && typeof a.props.offTile === 'string' && a.props.offTile !== '') {
+        for (let y = a.ent.y; y < a.ent.y + a.ent.h; y++) for (let x = a.ent.x; x < a.ent.x + a.ent.w; x++) drawTile(ctx, a.props.offTile, 0, x * TILE - cx, y * TILE - cy, TILE);
+      }
+      continue;
     }
+    if (a.off || a.remove || (a.dead && a.type !== 'chest')) continue;
+    // A boss is drawn even when it is off screen: its own draw() also paints
+    // warnings (marks under the hero, bands across the room) far from its body.
+    const roomBoss = a.type === 'boss' && (g.rooms.length === 0 || a.room === (g.room?.id ?? null));
+    if (!roomBoss && (a.x + a.w <= cx - 32 || a.x >= cx + VIEW_W + 32 || a.y + a.h <= cy - 32 || a.y >= cy + VIEW_H + 32)) continue;
+    (a.layer === 'floor' ? floorList : a.layer === 'main' ? mainList : overList).push(a);
   }
   drawLayer(ctx, map, 'objects', view, g.time);
-  const visible = (a: Actor): boolean => !a.off && !a.remove && !(a.dead && a.type !== 'chest') && a.x + a.w > cx - 32 && a.x < cx + VIEW_W + 32 && a.y + a.h > cy - 32 && a.y < cy + VIEW_H + 32;
-  for (const a of g.actors) if (a.layer === 'floor' && visible(a)) drawActor(g, a, d);
-  const main: { y: number; draw: () => void }[] = [];
-  for (const a of g.actors) if (a.layer === 'main' && visible(a)) main.push({ y: a.y + a.h, draw: () => drawActor(g, a, d) });
-  main.push({ y: g.p.y + PLAYER.hitboxH, draw: () => drawPlayer(g, d) });
-  if (g.dog) main.push({ y: g.dog.y + 8, draw: () => drawDog(g, d) });
-  main.sort((a, b) => a.y - b.y);
-  for (const m of main) m.draw();
+  for (const a of floorList) drawActor(g, a, d);
+  // Y-sorted: actors, the hero and the dog by the bottom edge of their hitbox.
+  mainList.sort((p, q) => p.y + p.h - (q.y + q.h));
+  const heroY = g.p.y + PLAYER.hitboxH;
+  const dogY = g.dog ? g.dog.y + 8 : Infinity;
+  let heroDone = false;
+  let dogDone = g.dog === null;
+  for (const a of mainList) {
+    const y = a.y + a.h;
+    if (!dogDone && dogY < y && (heroDone || dogY < heroY)) {
+      drawDog(g, d);
+      dogDone = true;
+    }
+    if (!heroDone && heroY < y) {
+      drawPlayer(g, d);
+      heroDone = true;
+    }
+    if (!dogDone && dogY < y) {
+      drawDog(g, d);
+      dogDone = true;
+    }
+    drawActor(g, a, d);
+  }
+  if (!dogDone && dogY < heroY) drawDog(g, d);
+  if (!heroDone) drawPlayer(g, d);
+  if (!dogDone && dogY >= heroY) drawDog(g, d);
   for (const s of g.shots) d.sprite(`shot:${s.kind}`, Math.floor(g.time * 10) % 2, s.x - 4, s.y - 4);
   drawLayer(ctx, map, 'foreground', view, g.time);
-  for (const a of g.actors) if (a.layer === 'over' && visible(a)) drawActor(g, a, d);
+  for (const a of overList) drawActor(g, a, d);
   for (const f of g.fx) {
     const k = 1 - f.t / f.life;
-    if (f.kind === 'text') d.text(f.text ?? '', f.x - textWidth(f.text ?? '') / 2, f.y, f.color);
+    if (f.kind === 'text') {
+      // Floating words: dark-edged so they read on any floor, and kept on screen.
+      const text = (f.text ?? '').toUpperCase();
+      const w = textWidth(text);
+      const tx = Math.round(f.x - w / 2 - cx);
+      const ty = Math.round(f.y - cy);
+      if (tx > -w - 16 && tx < VIEW_W + 16 && ty > -16 && ty < VIEW_H + 16) drawTextOutlined(ctx, text, Math.max(2, Math.min(VIEW_W - w - 2, tx)), Math.max(12, Math.min(VIEW_H - 18, ty)), f.color);
+    }
     else if (f.kind === 'ring') d.rect(f.x + f.vx * f.t * 2, f.y + f.vy * f.t * 2, 2, 2, f.color, k);
     else d.rect(f.x - 1, f.y - 1, f.kind === 'puff' || f.kind === 'gust' ? 3 : 2, f.kind === 'puff' || f.kind === 'gust' ? 3 : 2, f.color, k);
   }
-  if (g.room?.dark && g.revealT <= 0) {
-    // Dark rooms: only a pool of light around the player.
-    const px = Math.round(g.p.x + 5 - cx);
-    const py = Math.round(g.p.y + 4 - cy);
-    ctx.fillStyle = 'rgba(8,6,14,0.82)';
-    ctx.beginPath();
-    ctx.rect(0, 0, VIEW_W, VIEW_H);
-    ctx.arc(px, py, 34, 0, Math.PI * 2, true);
-    ctx.fill();
-  }
+  if (g.room?.dark && g.revealT <= 0) drawDarkness(ctx, g, cx, cy);
   if (g.phase === 'b') {
-    ctx.fillStyle = 'rgba(116,83,142,0.18)';
+    // The far side of the rift: a violet cast and a shimmering frame.
+    ctx.fillStyle = 'rgba(116,83,142,0.2)';
     ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+    ctx.fillStyle = `rgba(199,125,255,${0.3 + 0.12 * Math.sin(g.time * 3)})`;
+    ctx.fillRect(0, 0, VIEW_W, 2);
+    ctx.fillRect(0, VIEW_H - 2, VIEW_W, 2);
+    ctx.fillRect(0, 2, 2, VIEW_H - 4);
+    ctx.fillRect(VIEW_W - 2, 2, 2, VIEW_H - 4);
   }
   if (g.revealT > 0) {
-    ctx.fillStyle = `rgba(181,228,140,${0.08 + 0.04 * Math.sin(g.time * 6)})`;
+    // Revelation: a green cast that stutters during its last moments, as a
+    // warning that revealed bridges and foes are about to fade.
+    const ending = g.revealT < 1.5 && !g.save.settings.reduceFlash;
+    const a = ending ? (Math.floor(g.time * 8) % 2 === 0 ? 0.03 : 0.16) : 0.08 + 0.04 * Math.sin(g.time * 6);
+    ctx.fillStyle = `rgba(181,228,140,${a})`;
     ctx.fillRect(0, 0, VIEW_W, VIEW_H);
   }
   if (g.script.dark > 0) {
     ctx.fillStyle = `rgba(0,0,0,${Math.ceil(g.script.dark * 4) / 4})`;
     ctx.fillRect(0, 0, VIEW_W, VIEW_H);
   }
-  if (!g.script.active || g.script.dialog) drawHud(ctx, g, ui);
   if (g.bannerT > 0 && g.mode === 'play' && !g.script.active) {
-    const w = textWidth(g.banner) + 8;
+    const w = Math.min(VIEW_W, textWidth(g.banner) + 8);
     const x = Math.floor((VIEW_W - w) / 2);
-    ui.rect(x, 20, w, 11, '#14121a', Math.min(1, g.bannerT));
-    ui.text(g.banner, x + 4, 23, '#e8e4d8');
+    const y = bannerY(g, x, w);
+    // Fades as a whole (box and words together) in four steps over its last half second.
+    const prev = ctx.globalAlpha;
+    ctx.globalAlpha = Math.min(1, Math.ceil(g.bannerT * 8) / 4);
+    ui.rect(x, y, w, 11, '#14121a');
+    ctx.globalAlpha = Math.min(1, Math.ceil(g.bannerT * 8) / 4);
+    ui.rect(x + 1, y + 10, w - 2, 1, '#3a3344');
+    ctx.globalAlpha = Math.min(1, Math.ceil(g.bannerT * 8) / 4);
+    ui.text(g.banner, x + 4, y + 3, '#e8e4d8');
+    ctx.globalAlpha = prev;
   }
-  if (g.opts.playtest) ui.text('PLAYTEST', VIEW_W - textWidth('PLAYTEST') - 2, VIEW_H - 7, '#ffb347');
+  // The HUD goes over the banner, so a long call-out never hides hearts or timers.
+  if (!g.script.active || g.script.dialog) drawHud(ctx, g, ui);
+  if (g.opts.playtest) drawTextOutlined(ctx, 'PLAYTEST', VIEW_W - textWidth('PLAYTEST') - 2, 22, '#ffb347');
   drawDialog(g, ui);
   if (g.mode !== 'play') g.ui.draw(g, ui);
   if (g.fade) {

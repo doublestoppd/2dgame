@@ -10,7 +10,9 @@
 // KEY GRAPH (strictly linear: at any moment exactly one locked door is
 // reachable, and the key for it is always found before it, so no door order
 // can softlock):
-//   K1 Cart Shed (free: push a block onto a plate)
+//   K1 Cart Shed (free: push a block onto a plate; the plate latches, so a
+//      returning player cannot pull the block away from the far bank with
+//      Telekinesis and strand themselves beyond the pit)
 //     -> D1 Sorting Floor north -> Lamp Gallery (dark; light 3 torches with
 //        Flame to open the way east)
 //   K2 Ore Chute (behind the torch door; a shutter fight)
@@ -44,6 +46,11 @@ const CW = 10;
 const CH = 9;
 /** Interior (col,row) of the room at grid cell (cx,cy) -> map tile. */
 const at = (cx: number, cy: number, c: number, r: number): [number, number] => [cx * CW + 1 + c, cy * CH + 1 + r];
+
+/** A sign entity has no sprite of its own: stand a sign post tile under each. */
+function signPosts(b: MapBuilder): void {
+  for (const e of b.map.entities) if (e.type === 'sign') b.set('objects', e.x, e.y, 'sign_post');
+}
 
 function doorText(b: MapBuilder, id: string, text: string): void {
   const e = b.map.entities.find((o) => o.id === id);
@@ -110,7 +117,7 @@ function floor1(): GameMap {
           '..o.....',
         ],
         legend: {
-          P: ['plate', { id: 'shed_plate', flag: 't.shed' }],
+          P: ['plate', { id: 'shed_plate', flag: 't.shed', latch: true }],
           K: ['chest', { id: 'key1', item: 'key' }],
         },
       },
@@ -231,6 +238,7 @@ function floor1(): GameMap {
   doorText(b, 'r1_3_door_e', 'Barred from the far side. Cold water roars behind it.');
   doorText(b, 'r1_1_door_e', 'The lamp gate. It opens while every lamp in the gallery burns.');
   doorText(b, 'r0_0_door_s0', 'The rock shakes. Something below will not let it open.');
+  signPosts(b);
   return b.done();
 }
 
@@ -420,6 +428,7 @@ function floor2(): GameMap {
   // Dark Stope: the span needs both lamps lit AND the weight set.
   b.ent('patch', ...at(0, 2, 4, 1), { cond: 't.stope,t.torch_r0_2', terrain: 0, tile: 'bridge_v' }, 'stope_bridge');
   doorText(b, 'r1_2_door_w', 'A miners gate, barred from the other side.');
+  signPosts(b);
   return b.done();
 }
 

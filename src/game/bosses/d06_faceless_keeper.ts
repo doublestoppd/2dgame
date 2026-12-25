@@ -197,6 +197,11 @@ registerBoss(ID, {
     const alpha = a.state === 'fade' ? Math.max(0.1, 1 - a.t / FADE_TIME) : 1;
     const blink = a.d.tele === true && Math.floor(g.time * 12) % 2 === 0;
     d.sprite(SPRITE, a.frame, x, y, { alpha, flash: a.flash > 0 || blink });
+    if (a.state === 'tired') for (let i = 0; i < 3; i++) {
+      // Stars circle its head while it is helpless.
+      const ang = g.time * 6 + (i * Math.PI * 2) / 3;
+      d.rect(a.x + a.w / 2 + Math.cos(ang) * 8 - 1, y - 3 + Math.sin(ang) * 2, 2, 2, '#f1e36a');
+    }
     if (a.state === 'aim' && a.t >= AIM_TIME / 2) {
       // The line of the coming rush.
       for (let i = 1; i <= 5; i++) d.rect(a.x + a.w / 2 + Number(a.d.dx) * i * 9 - 1, a.y + a.h / 2 + Number(a.d.dy) * i * 9 - 1, 2, 2, '#e8e4d8', 0.7);

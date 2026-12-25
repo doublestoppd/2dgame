@@ -30,7 +30,7 @@ function art(plates: number, glow: boolean): string[] {
     for (let y = cy - r; y <= cy + r; y++) {
       for (let x = cx - r; x <= cx + r; x++) {
         const m = Math.abs(x - cx) + Math.abs(y - cy);
-        if (m <= r) g[y]![x] = m === r ? 'q' : x + y < cx + cy ? 'h' : 'p';
+        if (m <= r) g[y]![x] = m === r ? 'q' : x + y < cx + cy ? (glow ? 'w' : 'h') : glow ? 'h' : 'p';
       }
     }
   };
@@ -66,6 +66,9 @@ const phaseOf = (a: Actor): number => (a.hp > a.maxHp * 0.66 ? 1 : a.hp > a.maxH
 const plates = (a: Actor): number => Number(a.d.plates ?? 0);
 const centre = (a: Actor): { x: number; y: number } => ({ x: a.x + a.w / 2, y: a.y + a.h / 2 });
 
+/** The hero is not in the boss room (the engine pauses the boss then). */
+const away = (a: Actor, g: Game): boolean => g.rooms.length > 0 && g.room?.id !== a.room;
+
 function shed(a: Actor, g: Game): void {
   const c = centre(a);
   for (let i = 0; i < 10; i++) g.pop(c.x, c.y, 'spark', i % 2 ? '#e9d5ff' : '#9d6fe0');
@@ -98,7 +101,9 @@ registerBoss('d03_crystal_colossus', {
       case 'core':
         // Exposed: kneeling, harmless, open to every attack.
         if (Math.floor(g.time * 6) !== Math.floor((g.time - dt) * 6)) g.pop(c.x, c.y, 'spark', '#ff5d8f');
-        if (a.t > 5.5 - ph * 0.5) {
+        // It closes up when its time runs out, or at once when a third of
+        // its health is gone: every phase has to be opened at least once.
+        if (a.t > 5.5 - Number(a.d.corePh ?? ph) * 0.5 || ph > Number(a.d.corePh ?? ph)) {
           go(a, 'rebuild');
           g.sfx.push('power');
         }
@@ -194,7 +199,9 @@ registerBoss('d03_crystal_colossus', {
     a.frame = plates(a) + (a.d.tele ? 5 : 0);
   },
   hit(a, g) {
-    if (plates(a) > 0 || a.state === 'rebuild' || a.state === 'sleep') {
+    // It stands frozen while the hero is outside the room: no free hits
+    // through the doorway, armour or not.
+    if (away(a, g) || plates(a) > 0 || a.state === 'rebuild' || a.state === 'sleep') {
       g.sfx.push('clang');
       g.pop(a.x + a.w / 2, a.y, 'spark', '#9fd3e6');
       return true;
@@ -202,7 +209,7 @@ registerBoss('d03_crystal_colossus', {
     return false;
   },
   spell(a, g, spell) {
-    if (spell !== 'telekinesis' || plates(a) <= 0 || a.state === 'sleep') return;
+    if (spell !== 'telekinesis' || plates(a) <= 0 || a.state === 'sleep' || away(a, g)) return;
     a.d.plates = plates(a) - 1;
     shed(a, g);
     g.pop(a.x + a.w / 2, a.y - 6, 'text', '#ffe066', plates(a) === 0 ? 'EXPOSED' : 'CRACK');
@@ -210,6 +217,7 @@ registerBoss('d03_crystal_colossus', {
     if (plates(a) === 0) {
       // Any attack it was winding up is lost with the armour.
       a.d.tele = false;
+      a.d.corePh = phaseOf(a);
       g.shake = Math.max(g.shake, 0.25);
       go(a, 'core');
     }
@@ -218,15 +226,19 @@ registerBoss('d03_crystal_colossus', {
     if (a.dead) return;
     const c = centre(a);
     if (a.state === 'slam') {
-      // Danger zone grows to full size during the wind-up.
-      const r = SLAM_R * Math.min(1, a.t / 0.7);
-      d.rect(c.x - r, c.y - r * 0.8, r * 2, r * 1.6, '#ff5d8f', 0.25);
+      // The whole danger zone (a disc of SLAM_R around its centre) shows at
+      // once and brightens through the wind-up, so its edge can be trusted.
+      const alpha = 0.18 + 0.3 * Math.min(1, a.t / 0.7);
+      for (let dy = -SLAM_R; dy < SLAM_R; dy += 4) {
+        const half = Math.sqrt(SLAM_R * SLAM_R - (dy + 2) * (dy + 2));
+        d.rect(c.x - half, c.y + dy, half * 2, 4, '#ff5d8f', alpha);
+      }
     }
     if (a.state === 'rain') {
       for (let i = 0; i < RAIN_N; i++) {
         const x = Number(a.d[`rx${i}`]);
         const y = Number(a.d[`ry${i}`]);
-        d.rect(x - RAIN_R, y - RAIN_R, RAIN_R * 2, RAIN_R * 2, '#e9d5ff', Math.floor(g.time * 10) % 2 ? 0.45 : 0.2);
+        d.rect(x - RAIN_R, y - RAIN_R, RAIN_R * 2, RAIN_R * 2, '#e9d5ff', Math.floor(g.time * 10) % 2 ? 0.65 : 0.35);
       }
     }
     const tele = a.d.tele === true && Math.floor(g.time * 12) % 2 === 0;

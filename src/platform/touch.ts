@@ -2,6 +2,15 @@ import { STICK_DEADZONE } from '../core/config';
 import type { Action, InputSample, InputSource } from '../core/input';
 import { applyDeadzone, type Vec } from '../core/movement';
 
+/** Keep receiving a pointer's events after it slides off the control. */
+function capture(el: HTMLElement, pointerId: number): void {
+  try {
+    el.setPointerCapture(pointerId);
+  } catch {
+    // The pointer is already gone (or synthetic): the control still works without capture.
+  }
+}
+
 /**
  * On-screen controls: a virtual joystick plus one button per action.
  * Each control tracks its own pointer id, so the joystick and several
@@ -22,7 +31,7 @@ export class TouchInput implements InputSource {
     stickBase.addEventListener('pointerdown', (e) => {
       if (this.stickPointer !== null) return;
       this.stickPointer = e.pointerId;
-      stickBase.setPointerCapture(e.pointerId);
+      capture(stickBase, e.pointerId);
       this.updateStick(e);
       e.preventDefault();
     });
@@ -41,7 +50,7 @@ export class TouchInput implements InputSource {
       el.addEventListener('pointerdown', (e) => {
         this.held.set(action, e.pointerId);
         this.tapped.add(action);
-        el.setPointerCapture(e.pointerId);
+        capture(el, e.pointerId);
         el.classList.add('down');
         e.preventDefault();
       });

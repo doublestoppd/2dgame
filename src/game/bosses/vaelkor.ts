@@ -78,7 +78,8 @@ const HEM_B = ['kpdpppkppp', 'kdpppkkppp', '.kdpk..kpp', '.kkk...kdd', '.......k
 const BLANK = '..........';
 defineSprite(
   SPR,
-  { k: '#1f1a24', p: '#74538e', d: '#443052', s: '#9a86c0', c: '#65b7bc', w: '#e0f7fa', g: '#c77dff' },
+  // Dark robes with a pale rim: his old mid-violet vanished into the citadel floor.
+  { k: '#efe6ff', p: '#2e2248', d: '#171029', s: '#b9a6e0', c: '#7fe3ea', w: '#ffffff', g: '#ffd166' },
   mirror([...BODY, ...HEM_A]),
   mirror([...BODY.slice(0, 4), '.....kswws', ...BODY.slice(5), ...HEM_B]),
   // Kneeling: the same figure sunk low.
@@ -521,6 +522,8 @@ registerBoss('vaelkor', {
         d.rect(x - 9, y - 9, 18, 18, '#c77dff', blink ? 0.45 : 0.2);
         d.rect(x - 9, y - 9, 18, 1, '#e0c2ff');
         d.rect(x - 9, y + 8, 18, 1, '#e0c2ff');
+        d.rect(x - 9, y - 8, 1, 16, '#e0c2ff');
+        d.rect(x + 8, y - 8, 1, 16, '#e0c2ff');
       }
     }
     if ((a.state === 'tele' && kind === 'cross') || a.state === 'beam') {

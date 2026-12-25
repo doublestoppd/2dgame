@@ -1,9 +1,10 @@
 // Tempest Wyrm - guardian of the Whispering Tower's gateway (D04). A winged
 // serpent from the Shattered Veil that rides the storm it brought with it.
 // It can only be hurt on the ground, and only Gale can put it there:
-//   circle  flies high around the crown: out of reach of everything
+//   circle  wheels high over the hero's head: out of reach of everything
 //   swoop   drops to hover one long stride from the hero, always straight
-//           up, down, left or right of them
+//           up, down, left or right of them (closer above and below, so
+//           that it is never hidden by the edge of the screen)
 //   aim     hangs there for half a second showing the lane of its dive
 //           -> a gust of GALE now (or during the dive) knocks it down
 //   dive    rushes along the lane (the only attack that touches the hero)
@@ -25,6 +26,17 @@ const SHOT = 'd04_squall';
 const SW = 28;
 const SH = 16;
 const HOVER = 58;
+/**
+ * Above and below the hero it hangs closer: the screen is only 144 px tall,
+ * and at 58 px the body would sit under the hearts or the health bar.
+ */
+const HOVER_V = 44;
+const hover = (card: readonly [number, number]): number => (card[1] !== 0 ? HOVER_V : HOVER);
+/** Half-axes of the path it circles on: small enough to stay on screen around the hero. */
+const ORBIT_X = 60;
+const ORBIT_Y = 42;
+/** The arena is the room inset by 20 px; its walls are one tile (16 px) thick, so the body may go this far past it. */
+const EDGE = 4;
 
 const mirror = (rows: string[]): string[] => rows.map((r) => r + [...r].reverse().join(''));
 
@@ -141,8 +153,8 @@ function startSwoop(a: Actor, g: Game): void {
   let best = 0;
   let bestScore = Infinity;
   CARDS.forEach(([ox, oy], i) => {
-    const hx = px + ox * HOVER;
-    const hy = py + oy * HOVER;
+    const hx = px + ox * hover([ox, oy]);
+    const hy = py + oy * hover([ox, oy]);
     const inside = hx >= ar.x && hx <= ar.x + ar.w && hy >= ar.y && hy <= ar.y + ar.h;
     const score = Math.hypot(hx - cx, hy - cy) + (inside ? 0 : 1000);
     if (score < bestScore) {
@@ -183,14 +195,35 @@ registerBoss('d04_tempest_wyrm', {
     const py = g.p.y + PLAYER.hitboxH / 2;
     const card = CARDS[Number(a.d.card ?? 0)] ?? CARDS[0];
     let alt = 1;
+    // Its own squall bolts, once Gale has turned them, are drawn back to the
+    // storm that made them: a well-timed gust is rewarded wherever it circles.
+    if (airborne(a)) {
+      for (const s of g.shots) {
+        if (s.team !== 'player' || s.kind !== SHOT || s.dead) continue;
+        const dx = cx - s.x;
+        const dy = cy - s.y;
+        const dist = Math.hypot(dx, dy) || 1;
+        s.vx = (dx / dist) * 180;
+        s.vy = (dy / dist) * 180;
+        if (!s.reflect) {
+          // (`reflect` is unused on the player's shots: it marks a bolt already claimed.)
+          s.reflect = true;
+          s.life = Math.max(s.life, 1.6);
+        }
+      }
+    }
     switch (a.state) {
       case 'sleep':
         if (a.t > 1) go(a, 'circle');
         break;
       case 'circle': {
         a.d.ang = Number(a.d.ang) + dt * 1.5;
-        const tx = ar.x + ar.w / 2 + Math.cos(Number(a.d.ang)) * (ar.w / 2 - 16);
-        const ty = ar.y + ar.h / 2 + Math.sin(Number(a.d.ang)) * (ar.h / 2 - 16);
+        // It wheels over the hero's head (never out of sight in this wide
+        // room), as far as the walls of the crown allow.
+        const ox = Math.max(ar.x + ORBIT_X, Math.min(ar.x + ar.w - ORBIT_X, px));
+        const oy = Math.max(ar.y + ORBIT_Y, Math.min(ar.y + ar.h - ORBIT_Y, py));
+        const tx = ox + Math.cos(Number(a.d.ang)) * ORBIT_X;
+        const ty = oy + Math.sin(Number(a.d.ang)) * ORBIT_Y;
         flyTo(a, tx, ty, 130, dt);
         if (ph >= 2) {
           // Squall fan: 0.5 s of warning (flashing), then the bolts.
@@ -214,8 +247,9 @@ registerBoss('d04_tempest_wyrm', {
       }
       case 'swoop': {
         // Follow the hero's side until in place (or for 1.5 s at most).
-        const hx = Math.max(ar.x, Math.min(ar.x + ar.w, px + card[0] * HOVER));
-        const hy = Math.max(ar.y, Math.min(ar.y + ar.h, py + card[1] * HOVER));
+        // (Kept far enough from the walls that the whole body stays in the room.)
+        const hx = Math.max(ar.x - EDGE + a.w / 2, Math.min(ar.x + ar.w + EDGE - a.w / 2, px + card[0] * hover(card)));
+        const hy = Math.max(ar.y - EDGE + a.h / 2, Math.min(ar.y + ar.h + EDGE - a.h / 2, py + card[1] * hover(card)));
         const there = flyTo(a, hx, hy, 170, dt);
         alt = Math.max(0.35, 1 - a.t * 1.6);
         if (there || a.t > 1.5) {
@@ -228,7 +262,7 @@ registerBoss('d04_tempest_wyrm', {
         // Hangs still: the lane (straight back through the hero's side) is fixed.
         alt = 0.35;
         if (a.t > (ph === 3 ? 0.5 : 0.6)) {
-          a.d.len = HOVER + 70;
+          a.d.len = hover(card) + 70;
           go(a, 'dive');
           g.sfx.push('dodge');
         }
@@ -236,8 +270,8 @@ registerBoss('d04_tempest_wyrm', {
       case 'dive': {
         alt = 0.1;
         const step = 190 * dt;
-        a.x = Math.max(ar.x - 8, Math.min(ar.x + ar.w + 8 - a.w, a.x - card[0] * step));
-        a.y = Math.max(ar.y - 8, Math.min(ar.y + ar.h + 8 - a.h, a.y - card[1] * step));
+        a.x = Math.max(ar.x - EDGE, Math.min(ar.x + ar.w + EDGE - a.w, a.x - card[0] * step));
+        a.y = Math.max(ar.y - EDGE, Math.min(ar.y + ar.h + EDGE - a.h, a.y - card[1] * step));
         a.d.len = Number(a.d.len) - step;
         touch(g, a.x + 2, a.y + 2, a.w - 4, a.h - 4, ph === 3 ? 2 : 1);
         if (Number(a.d.len) <= 0) {
@@ -280,6 +314,9 @@ registerBoss('d04_tempest_wyrm', {
       default:
         go(a, 'circle');
     }
+    // Whatever it was doing, the body never leaves the room.
+    a.x = Math.max(ar.x - EDGE, Math.min(ar.x + ar.w + EDGE - a.w, a.x));
+    a.y = Math.max(ar.y - EDGE, Math.min(ar.y + ar.h + EDGE - a.h, a.y));
     // Ease the drawn height.
     const cur = Number(a.d.alt ?? 1);
     a.d.alt = cur + Math.max(-dt * 3, Math.min(dt * 3, alt - cur));

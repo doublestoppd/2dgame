@@ -15,7 +15,8 @@ const SIZE = 16;
 
 defineSprite(
   SPR,
-  { k: '#1f1a24', p: '#74538e', d: '#443052', c: '#65b7bc', w: '#e8e4d8' },
+  // o: the outline it shows between the worlds - dark violet, to stand out on the temple's pale floor.
+  { k: '#1f1a24', p: '#74538e', d: '#443052', c: '#65b7bc', w: '#e8e4d8', o: '#3d2a6b' },
   // 0: solid, stride
   [
     '......kkkk......',
@@ -56,22 +57,22 @@ defineSprite(
   ],
   // 2: between the worlds (a broken outline)
   [
-    '......c.c.......',
-    '.....c....c.....',
-    '....c......c....',
-    '......c..c......',
-    '....c......c....',
-    '.....c....c.....',
-    '...c.c....c.c...',
-    '..c..........c..',
-    '..c..c....c..c..',
-    '...c..c..c..c...',
-    '......c..c......',
-    '.....c....c.....',
-    '.....c.cc.c.....',
-    '....c......c....',
-    '...c........c...',
-    '....c......c....',
+    '......o.o.......',
+    '.....o....o.....',
+    '....o......o....',
+    '......o..o......',
+    '....o......o....',
+    '.....o....o.....',
+    '...o.o....o.o...',
+    '..o..........o..',
+    '..o..o....o..o..',
+    '...o..o..o..o...',
+    '......o..o......',
+    '.....o....o.....',
+    '.....o.oo.o.....',
+    '....o......o....',
+    '...o........o...',
+    '....o......o....',
   ],
 );
 
@@ -204,9 +205,14 @@ registerBoss(ID, {
       // Mark the spot it is about to occupy.
       const blink = Math.floor(g.time * 10) % 2 === 0;
       d.rect(a.x - 2, a.y + a.h - 2, a.w + 4, 3, '#65b7bc', blink ? 0.8 : 0.35);
+      // Dark corner ticks around the spot: the pale teal bar alone is lost on the temple floor.
+      for (const [qx, qy] of [[0, 0], [1, 0], [0, 1], [1, 1]] as const) {
+        d.rect(a.x - 3 + qx * (a.w + 3), a.y - 3 + qy * (a.h + 5), 3, 1, blink ? '#3d2a6b' : '#74538e');
+        d.rect(a.x - 3 + qx * (a.w + 5), a.y - 3 + qy * (a.h + 3), 1, 3, blink ? '#3d2a6b' : '#74538e');
+      }
     }
     if (a.state === 'burst') d.rect(a.x - 3, a.y - 3, a.w + 6, a.h + 6, '#e8e4d8', 0.15 + 0.5 * Math.min(1, a.t / 0.5));
     const ghost = a.frame === 2;
-    d.sprite(SPR, a.frame, x, y, ghost ? { alpha: 0.6 } : { flash: a.flash > 0 });
+    d.sprite(SPR, a.frame, x, y, ghost ? { alpha: 0.75 } : { flash: a.flash > 0 });
   },
 });

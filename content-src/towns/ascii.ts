@@ -6,7 +6,8 @@
 import { MapBuilder, type Props } from '../lib/builder';
 import type { GameMap } from '../../src/core/mapFormat';
 
-export type Ent = [type: string, props?: Props, id?: string];
+/** `tile` is an object tile drawn under the entity (signs are invisible bodies: they default to a signpost). */
+export type Ent = [type: string, props?: Props, id?: string, tile?: string];
 
 export interface AsciiSpec {
   id: string;
@@ -58,7 +59,10 @@ export function paint(spec: AsciiSpec): GameMap {
       const custom = spec.legend?.[ch];
       if (custom) {
         const list = (Array.isArray(custom[0]) ? custom : [custom]) as Ent[];
-        for (const [type, props = {}, id] of list) b.ent(type, x, y, props, id ?? '');
+        for (const [type, props = {}, id, tile] of list) {
+          b.ent(type, x, y, props, id ?? '');
+          if (tile ?? (type === 'sign' ? 'sign_post' : '')) b.set('objects', x, y, tile ?? 'sign_post');
+        }
         return;
       }
       if (ch === '.' || ch === ' ') return;

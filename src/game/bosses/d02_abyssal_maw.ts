@@ -10,6 +10,7 @@
 // also freezes the pool itself, so the hero can walk out to the body.
 // Phases (by health): 2 tentacles / 3 tentacles + a ring of ink when it
 // dives / 4 quicker tentacles, a denser ring and a shorter opening.
+// Losing a third of its health makes it tear free and dive at once.
 // Without Frost nothing can ever be frozen, so the body is never exposed.
 
 import { PLAYER, TILE } from '../../core/config';
@@ -351,6 +352,7 @@ registerBoss('d02_abyssal_maw', {
           g.sfx.push('emerge');
           g.shake = Math.max(g.shake, 0.3);
           g.pop(cx, a.y - 6, 'text', '#ffe066', 'EXPOSED');
+          a.d.ph = ph;
           go(a, 'exposed');
         } else if (arms.length === 0 || arms.every((t) => t.state === 'done' && t.frozen <= 0) || a.t > 14) {
           for (const t of arms) sink(g, t);
@@ -358,9 +360,13 @@ registerBoss('d02_abyssal_maw', {
         }
         break;
       }
-      case 'exposed':
-        if (a.t > (ph === 3 ? 4 : 5)) go(a, 'sink');
+      case 'exposed': {
+        // A wound deep enough to change its mood makes it tear free early, so
+        // every phase of the fight is met (one opening cannot skip a phase).
+        const was = Number(a.d.ph ?? ph);
+        if (a.t > (was === 3 ? 4 : 5) || ph > was) go(a, 'sink');
         break;
+      }
       case 'sink':
         // 0.6 s of thrashing warns of the dive (and of the ink ring later on).
         if (a.t > 0.6) {
@@ -390,7 +396,7 @@ registerBoss('d02_abyssal_maw', {
     for (const t of tentacles(g)) {
       if (t.frozen > 0) continue;
       const z = zoneOf(slotOf(t));
-      if (t.state === 'windup' && Math.floor(g.time * 10) % 2 === 0) d.rect(z.x + 1, z.y + 1, z.w - 2, z.h - 2, '#e4572e', 0.3);
+      if (t.state === 'windup') d.rect(z.x + 1, z.y + 1, z.w - 2, z.h - 2, '#e4572e', Math.floor(g.time * 10) % 2 === 0 ? 0.42 : 0.2);
       else if (t.state === 'slam') d.rect(z.x + 1, z.y + 1, z.w - 2, z.h - 2, '#ffffff', 0.45);
     }
     const sx = a.x + a.w / 2 - 16;

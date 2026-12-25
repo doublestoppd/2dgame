@@ -26,7 +26,11 @@ export class GamepadInput implements InputSource {
     const pads = typeof navigator.getGamepads === 'function' ? navigator.getGamepads() : [];
     for (const pad of pads) {
       if (!pad || !pad.connected) continue;
-      const pressed = (i: number): boolean => pad.buttons[i]?.pressed ?? false;
+      // Some pads report triggers only as an analog value.
+      const pressed = (i: number): boolean => {
+        const b = pad.buttons[i];
+        return b !== undefined && (b.pressed || b.value > 0.5);
+      };
       for (const [index, action] of Object.entries(this.bindings)) {
         if (pressed(Number(index))) held.add(action);
       }

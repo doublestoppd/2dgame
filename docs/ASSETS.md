@@ -1,0 +1,118 @@
+# Assets, sources and licences
+
+**Short version: the game ships no asset files and no third-party assets.** Every picture
+is drawn by program code when the game starts, every sound is synthesised by program code
+while it plays, and the font is a table of dots in the code. The only outside software is
+development tooling that is not part of the published game.
+
+## What was checked, and how
+
+The list of files tracked by git was scanned by file type on the day this was written:
+
+| File type | Count | What they are |
+|---|---:|---|
+| `.ts` | 118 | program code (game, editor, map generators, tests) |
+| `.json` | 111 | maps (`public/maps/`), content tables (`src/content/`), `package.json`, `package-lock.json`, `tsconfig.json` |
+| `.md` | 5 | documentation |
+| `.html` | 3 | `index.html` (game), `editor.html` (editor), `artcheck.html` (art preview for developers) |
+| `.css` | 2 | page styling for the game and the editor |
+| `.yml` | 1 | the GitHub Actions workflow |
+| `.gitignore` | 1 | |
+
+(New files not yet committed at that moment were of the same kinds: `.ts` and `.md`.)
+
+A search of the whole project folder, leaving out `node_modules/`, for
+`png jpg gif svg ico webp wav mp3 ogg ttf otf woff woff2` files found **none**. There is no
+`assets` source folder; the `assets` folder that appears inside `dist/` after a build
+contains only the bundled JavaScript and CSS produced from the code above.
+
+The pages do not load anything from other websites: no web fonts, no analytics, no
+libraries from a CDN. (To re-check: search `index.html`, `editor.html` and the `.css`
+files for `http`.)
+
+## Pictures
+
+| Category | How it is made | Files |
+|---|---|---|
+| Map tiles (149 tile ids: ground, water, floors, dungeon themes, nature, structures, buildings, furniture, foreground) | Painted pixel by pixel by small drawing routines, some with 2-frame animation. The list of tile ids and what terrain each implies is separate from the painting. | Painters: `src/platform/art/tiles.ts`. Ids: `src/core/tileset.ts`. |
+| The hero, townspeople, Sylvans, Cairnfolk, Veil folk, Oswin, Vaelkor (walking figures) | One drawing routine per species; each character is that routine plus a "look" (skin, hair, coat, legs, hat colours). | Routines: `src/platform/art/creatures.ts`. Looks: `src/content/looks/*.json`. |
+| The dog | Its own drawing routine, with a sitting frame. | `src/platform/art/creatures.ts` |
+| Ordinary enemies (77 kinds) | Generated from a body shape (blob, crawler, floater, plant, knight, bat, mite, wisp, golem, fish, serpent, eye, shade, beetle, spider, crystal, turret) and three colours given in the enemy table. | Shapes: `src/platform/art/creatures.ts`. Colours: `src/content/enemies/*.json`. |
+| Bosses and minibosses (23) | **ASCII sprites**: each picture is typed as rows of letters in the boss's own file, one letter per pixel, with a small colour key. | `src/game/bosses/*.ts` (look for `defineSprite`); the mechanism is `src/game/sprites.ts`. |
+| Objects, items, icons, hearts, projectiles, effects, the title emblem (62 sprites) | Painted by drawing routines. | `src/platform/art/objects.ts` |
+| World map and dungeon map | Drawn at run time from the map data and a short colour list stored with the overworld map. | `src/platform/render.ts`, `src/game/ui.ts` |
+| Menus, text boxes, HUD | Rectangles and the pixel font, drawn at run time. | `src/game/ui.ts`, `src/platform/render.ts` |
+
+Shared drawing helpers (pixel grid, outline, mirror, colour mixing): `src/platform/art/draw.ts`.
+The piece that turns an id into a cached picture: `src/platform/art.ts`.
+
+To look at all the art at once, run `npm run dev` and open `/artcheck.html` (a developer
+preview; it is not included in the published build).
+
+Colours: the design document lists a representative palette per region; the tile painters
+use colours in that spirit. They are plain colour codes in the files above.
+
+## Font
+
+A 3 x 5 pixel font, capitals, digits and punctuation, written as rows of 0 and 1 in
+`src/platform/pixelFont.ts`. It was made for this project. No font file is loaded.
+
+The on-screen touch buttons and the whole map editor are ordinary web page elements and
+use whatever standard font the device has (`system-ui`); no font is shipped for them.
+
+## Music and sound
+
+| Category | How it is made | Files |
+|---|---|---|
+| Music: 17 tracks (title, field, town, cave, generic dungeon, one per dungeon d01-d08, boss, final boss, Veil, ending) | Each tune is written as short strings of note names (for example `c4 e4 g4 -`) for a lead, a harmony, a bass and a drum channel. A small built-in sequencer plays them with the browser's Web Audio oscillators. | Tunes and notation: `src/platform/audio/songs.ts`. Player: `src/platform/audio.ts`. |
+| Sound effects: 55 | Each effect is a recipe of one or more layers: a waveform or noise, a pitch slide, and a volume envelope. | Recipes: `SFX` in `src/platform/audio/songs.ts`. Player: `src/platform/audio.ts`. |
+
+All tunes and effects were written for this project (the file says so above the track
+list). No recordings or samples are used; the only "sample" is one second of random noise
+that the code generates for itself.
+
+## Maps and writing
+
+- Maps: produced by the programs in `content-src/` (and editable in the editor); stored in
+  `public/maps/`. The overworld follows the region grid in the design document.
+- Story, dialogue, names of characters, quests, items and rings: written for this project;
+  stored in `src/content/`. Names fixed by the design document (Aldermere, Oswin, Vaelkor,
+  the dungeon and town names, the Sylvans, Cairnfolk and Aetherians) come from the owner's
+  design.
+
+## Outside software (development tools only)
+
+These are listed under `devDependencies` in `package.json`. They are needed to build and
+test the project and are downloaded by `npm install`. **None of their code is part of the
+game that players load** - the game has no runtime dependencies. Versions and licences
+were read from each package's own `package.json` in `node_modules/`.
+
+| Package | Installed version | Licence | Used for |
+|---|---|---|---|
+| `vite` | 8.4.6 | MIT | development server and building the site into `dist/` |
+| `typescript` | 7.1.2 | Apache-2.0 | checking the code for type errors |
+| `vitest` | 5.1.2 | MIT | running the automatic tests |
+| `tsx` | 4.23.16 | MIT | running the map generators and `scripts/manifest.ts` |
+| `@types/node` | 26.6.12 | MIT | type information for the build scripts |
+
+These tools bring further packages of their own (115 entries in `package-lock.json` in
+total). Those were **not** audited one by one for this document; they are likewise
+development-only. If a full licence report is ever needed, a tool such as
+`npx license-checker` can produce one from `node_modules/`.
+
+The automatic publishing workflow uses GitHub's own actions (`actions/checkout`,
+`actions/setup-node`, `actions/upload-pages-artifact`, `actions/deploy-pages`), which run
+on GitHub's servers and add nothing to the game.
+
+Some development checks were run with Playwright (a browser automation tool) installed
+outside this project; it is not a dependency of the repository.
+
+## Licence of the game itself
+
+The repository contains **no LICENSE file**, and `package.json` marks the project as
+`"private": true`. No licence has been chosen for the game's code, art, music or text, so
+by default all rights remain with the owner. The title and the names in the game are
+working names that the design document says have not been cleared for commercial use.
+
+*The Legend of Zelda: Link's Awakening DX* is named in the design as a reference for scale
+and feel only. Nothing in this repository was copied from it or from any other game.

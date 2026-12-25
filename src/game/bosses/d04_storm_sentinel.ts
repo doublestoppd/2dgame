@@ -9,6 +9,7 @@
 //           wand (melee) and the shield bursts early.
 // Below half health it rushes twice in a row and throws wider fans.
 
+import { TILE } from '../../core/config';
 import { aim, go, registerBoss, touch } from '../bossapi';
 import type { Game } from '../game';
 import { defineSprite } from '../sprites';
@@ -56,6 +57,22 @@ defineSprite(
 
 const open = (a: Actor): boolean => a.state === 'dazed';
 
+/**
+ * Keep the automaton inside the walls of its round: an unlocked doorway is
+ * open floor, and a rush down it would carry the fight into the next room
+ * (where it is no longer updated). Returns true when it had to be stopped.
+ */
+function hold(a: Actor, g: Game): boolean {
+  const r = g.rooms.find((o) => o.id === a.room);
+  if (!r) return false;
+  const x = Math.max(r.x + TILE, Math.min(r.x + r.w - TILE - a.w, a.x));
+  const y = Math.max(r.y + TILE, Math.min(r.y + r.h - TILE - a.h, a.y));
+  const moved = x !== a.x || y !== a.y;
+  a.x = x;
+  a.y = y;
+  return moved;
+}
+
 function lock(a: Actor, g: Game): void {
   const to = aim(a, g);
   a.d.lx = to.x;
@@ -78,6 +95,7 @@ registerBoss('d04_storm_sentinel', {
         break;
       case 'guard':
         g.move(a, to.x * 22 * dt, to.y * 22 * dt, 'ground', a);
+        hold(a, g);
         touch(g, a.x, a.y, a.w, a.h, 1);
         if (a.t > (rage ? 1.1 : 1.6)) {
           a.d.n = Number(a.d.n ?? 0) + 1;
@@ -99,6 +117,8 @@ registerBoss('d04_storm_sentinel', {
         break;
       case 'rush': {
         const r = g.move(a, Number(a.d.lx) * 190 * dt, Number(a.d.ly) * 190 * dt, 'ground', a);
+        // A doorway counts as wall: the rush ends there and it is dazed as usual.
+        if (hold(a, g)) r.hitX = true;
         touch(g, a.x, a.y, a.w, a.h, 1);
         if (r.hitX || r.hitY || a.t > 1.2) {
           g.shake = Math.max(g.shake, 0.2);

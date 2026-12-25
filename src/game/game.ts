@@ -83,6 +83,8 @@ export class Game {
   sfx: string[] = [];
   music = '';
   saveDirty = false;
+  /** Ask the platform to save immediately, even during a cutscene. */
+  saveNow = false;
   private uid = 0;
   private fogCell = -1;
 
@@ -536,6 +538,8 @@ export class Game {
     this.sfx.push('die');
     for (let i = 0; i < 6; i++) this.pop(a.x + a.w / 2, a.y + a.h / 2, 'puff', '#e8e4d8');
     if (a.type === 'boss') {
+      // Written to storage at once, even though a cutscene follows.
+      this.saveNow = true;
       this.bossDefeated(a);
       return;
     }
@@ -688,6 +692,8 @@ export class Game {
     this.flashT = Math.max(0, this.flashT - dt);
     if (this.script.active) {
       this.script.update(this, dt);
+      // A flag set by the cutscene shows at once (conditional entities, terrain patches).
+      if (this.patchVer !== this.flagVer) this.refreshPresence();
       this.updateFx(dt);
       this.updateCamera();
       return;
@@ -797,6 +803,11 @@ export class Game {
       BEHAVIORS.enemy?.init?.(a, this);
     }
     this.shots = [];
+    // Walking out of a boss room ends the encounter display until re-entry.
+    if (this.boss && this.boss.room !== r.id) {
+      this.boss = null;
+      this.music = String(this.map.properties.music ?? (this.dungeonId ? 'dungeon' : 'field'));
+    }
     this.slide = { fx: this.cam.x, fy: this.cam.y, t: 0 };
     this.room = r;
     this.roomT = 0;
@@ -848,7 +859,11 @@ export class Game {
         changed = true;
       }
     }
-    if (changed) this.save.fog = fog.join('');
+    if (changed) {
+      this.save.fog = fog.join('');
+      // Explored ground is progress too: without this it only reached the save file with the next door or chest.
+      this.requestSave();
+    }
   }
 
   private camTarget(): { x: number; y: number } {

@@ -5,7 +5,7 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { serializeMap, validateWorld, type GameMap } from '../src/core/mapFormat';
+import { parseMap, serializeMap, validateWorld, type GameMap } from '../src/core/mapFormat';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const outDir = resolve(here, '../public/maps');
@@ -33,6 +33,25 @@ for (const m of maps) {
   ids.add(m.id);
   if (keep.includes(m.id)) console.log(`kept (hand-edited): ${m.id}`);
   else writeFileSync(resolve(outDir, `${m.id}.json`), serializeMap(m));
+}
+// Hand-edited maps (keep.json) are used as they are on disk: both edited
+// versions of generated maps and brand-new maps made in the editor.
+for (const id of keep) {
+  const file = resolve(outDir, `${id}.json`);
+  if (!existsSync(file)) {
+    console.log(`WARNING: keep.json lists "${id}" but public/maps/${id}.json does not exist.`);
+    continue;
+  }
+  const parsed = parseMap(readFileSync(file, 'utf8'));
+  if (!parsed.map) {
+    console.log(`ERROR: kept map "${id}" is invalid: ${parsed.issues.map((i) => i.message).join(' ')}`);
+    failed.push(`${id}.json`);
+    continue;
+  }
+  const at = maps.findIndex((m) => m.id === id);
+  if (at >= 0) maps[at] = parsed.map;
+  else maps.push(parsed.map);
+  ids.add(id);
 }
 if (failed.length > 0) for (const f of readdirSync(outDir)) if (f.endsWith('.json') && f !== 'index.json') ids.add(f.replace('.json', ''));
 writeFileSync(resolve(outDir, 'index.json'), `${JSON.stringify({ schemaVersion: 1, ...START, maps: [...ids].sort() }, null, 2)}\n`);

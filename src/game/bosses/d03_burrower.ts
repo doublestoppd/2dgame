@@ -94,7 +94,20 @@ registerBoss('d03_burrower', {
         // Tunnel toward the player; only the moving mound shows.
         a.d.under = true;
         a.frame = 2 + (Math.floor(g.time * 8) % 2);
-        if (to.dist > 3) g.move(a, to.x * (rage ? 62 : 46) * dt, to.y * (rage ? 62 : 46) * dt, 'ground', a);
+        if (to.dist > 3) {
+          const sp = (rage ? 62 : 46) * dt;
+          const r = g.move(a, to.x * sp, to.y * sp, 'ground', a);
+          // Wedged against a rock pillar while the hero is straight ahead:
+          // tunnel around it (keep to one side until it is clear).
+          const wedgedX = r.hitX && Math.abs(to.y) < 0.6;
+          const wedgedY = r.hitY && Math.abs(to.x) < 0.6;
+          if (wedgedX || wedgedY) {
+            if (!a.d.slip) a.d.slip = (wedgedX ? to.y : to.x) >= 0 ? 1 : -1;
+            const side = Number(a.d.slip);
+            const s2 = wedgedX ? g.move(a, 0, side * sp, 'ground', a) : g.move(a, side * sp, 0, 'ground', a);
+            if (s2.hitX || s2.hitY) a.d.slip = -side;
+          } else a.d.slip = 0;
+        }
         if (Math.floor(g.time * 10) !== Math.floor((g.time - dt) * 10)) g.pop(cx, cy + 4, 'puff', '#9a8468');
         if (a.t > (rage ? 1.2 : 1.6) || (to.dist < 6 && a.t > 0.5)) go(a, 'rumble');
         break;
@@ -144,6 +157,9 @@ registerBoss('d03_burrower', {
     }
   },
   hit(a, g) {
+    // Only a hero inside the Burrow can hurt it (it stands still while the
+    // room is empty, so shots through the doorway must not count).
+    if (g.rooms.length > 0 && g.room?.id !== a.room) return true;
     if (a.d.under) {
       // Blows only scatter the dirt.
       g.pop(a.x + a.w / 2, a.y + a.h / 2, 'puff', '#9a8468');

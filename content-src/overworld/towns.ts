@@ -43,7 +43,7 @@ export const TOWNS: readonly TownPlan[] = [
       ['farm', 1, 13, 9, 4],
       ['dock_floor', 24, 9, 6, 2], ['dock_floor', 28, 6, 2, 8],
     ],
-    streets: [[0, 9, 26, 2], [12, 0, 2, 20], [2, 18, 25, 2], [9, 0, 3, 4]],
+    streets: [[0, 9, 26, 2], [12, 0, 2, 20], [2, 18, 24, 2], [9, 0, 3, 4]],
     buildings: [
       ['elder', 1, 4, 5, 4], ['store', 7, 4, 5, 4], ['home', 15, 4, 5, 4], ['tackle', 21, 4, 5, 4, 'roof_blue'],
       ['house1', 14, 13, 5, 4], ['boatshop', 20, 13, 6, 4, 'roof_blue'],
@@ -54,7 +54,7 @@ export const TOWNS: readonly TownPlan[] = [
       ['barrel', 26, 8], ['crate', 27, 8], ['barrel', 19, 17], ['crate', 26, 17], ['flower', 14, 8], ['flower', 20, 8], ['bush', 6, 3], ['bush', 20, 3], ['tree', 26, 2], ['tree', 3, 1], ['flower', 16, 12], ['stall', 10, 11],
     ],
     waystone: [10, 1], sign: [1, 8],
-    exits: { w: [0, 9], n: [12, 0], s: [12, 19], e: [26, 18] },
+    exits: { w: [0, 9], n: [12, 0], s: [12, 19], e: [29, 12] },
     npcs: [
       ['Old Bram', 'fisher', 28, 11, 'The river runs high this year. Good for trout, bad for boots.', false],
       ['Tilly', 'child', 12, 12, 'Is that the dog? Can I pet the dog?', true],

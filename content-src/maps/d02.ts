@@ -344,6 +344,9 @@ export default () => {
     if (e.id === 'r4_0_door_s') e.props.text = 'Barred from the far side.';
   }
 
+  // Inscriptions need something to be seen: a sign entity alone draws nothing.
+  for (const e of b.map.entities) if (e.type === 'sign') b.set('objects', e.x, e.y, 'sign_post');
+
   // The Abyssal Maw waits under the middle of its pool.
   b.ent('boss', ...at(0, 0, 8, 3), { boss: 'd02_abyssal_maw', dungeon: 'd02', flag: 'd02.boss' }, 'maw');
 

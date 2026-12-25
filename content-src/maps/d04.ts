@@ -41,6 +41,11 @@ function patch(b: MapBuilder, cell: [number, number], rx: number, ry: number, w:
   b.ent('patch', x, y, { cond, terrain, tile }, id, w, h);
 }
 
+/** A sign entity is an invisible body: give each one its post to be read from. */
+function signPosts(b: MapBuilder): void {
+  for (const e of b.map.entities) if (e.type === 'sign') b.set('objects', e.x, e.y, 'sign_post');
+}
+
 const foe = (kind: string): [string, { kind: string }] => ['enemy', { kind }];
 const FOES: Legend = {
   m: foe('d04_gust_mite'),
@@ -171,6 +176,7 @@ function floor1(): GameMap {
   const [cx, cy] = at(F1.dock, 3, 0);
   b.ent('chest', cx, cy, { item: 'fragment' }, 'd04_fragment');
   patch(b, F1.dock, 2, 6, 4, 1, 'd04.dock_bridge', 'bridge', 'd04_dock_bridge');
+  signPosts(b);
   return b.done();
 }
 
@@ -319,6 +325,7 @@ function floor2(): GameMap {
   patch(b, F2.bellows, 2, 5, 2, 1, 't.bellows', 'bridge', 'd04_bellows_b');
   patch(b, F2.engine, 2, 3, 2, 1, 't.engine_fan|d04.windlock', 'bridge', 'd04_engine_bridge');
   patch(b, F2.echo, 2, 3, 1, 8, 'd04.echo_bridge', 'bridge_v', 'd04_echo_bridge');
+  signPosts(b);
   return b.done();
 }
 
@@ -458,15 +465,20 @@ function floor3(): GameMap {
   // Rime Works: the blade gate. Frost stops the blades for 6 s, and only
   // while they are still does the shutter behind them (a solid patch) lift,
   // so the gate cannot be forced by simply taking the hit.
+  // The shutter stops Frost bolts fired from the north, so it must not come
+  // back once the player is beyond it for good: the gate fan on the north
+  // side (d04.rime_gate) also retires the shutter. The blades keep turning
+  // and can then be frozen from either side.
   const [mx, my] = at(F3.rime, 1, 3);
   b.ent('mechanism', mx, my, { kind: 'blade', damage: 1, flag: 't.rime_still' }, 'd04_rime_blades', 2, 1);
-  patch(b, F3.rime, 1, 2, 2, 1, '!t.rime_still', 'd04_wall', 'd04_rime_shutter', 1);
+  patch(b, F3.rime, 1, 2, 2, 1, '!t.rime_still,!d04.rime_gate', 'd04_wall', 'd04_rime_shutter', 1);
   // Weathercock Nook: raft and the ring islet (patch cells).
   const [rx, ry] = at(F3.nook, 5, 3);
   b.ent('raft', rx, ry, {}, 'd04_nook_raft');
   patch(b, F3.nook, 0, 0, 2, 1, ALWAYS, 'd04_floor2', 'd04_nook_islet');
   const [cx, cy] = at(F3.nook, 0, 0);
   b.ent('chest', cx, cy, { item: 'ring:haste' }, 'd04_ring');
+  signPosts(b);
   return b.done();
 }
 

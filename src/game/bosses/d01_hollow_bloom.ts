@@ -124,6 +124,11 @@ const listOf = (a: Actor): Root[] => {
   return l;
 };
 
+/** Root warnings and spikes of a bloom right now (read-only view for tests and tools). */
+export function d01BloomRoots(a: Actor): readonly { x: number; y: number; t: number; tele: number; live: boolean }[] {
+  return listOf(a).map((r) => ({ x: r.x, y: r.y, t: r.t, tele: r.tele, live: r.t >= r.tele && r.t < r.tele + ROOT_LIFE }));
+}
+
 /** What the bloom does, in order, by phase. */
 const PATTERNS: readonly (readonly string[])[] = [
   [],

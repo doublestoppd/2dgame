@@ -22,6 +22,7 @@ import { tileTerrain } from '../../src/core/tileset';
 import { hash, MapBuilder, type Props } from '../lib/builder';
 import { CAVE_IDS, cell, DUNGEON_SITES, REGION_GRID, SETTLEMENTS, WAYSTONES } from '../lib/places';
 import { reach, type ReachEntity } from '../overworld/reach';
+import { CAVE_NAMES } from './caves';
 import { TOWNS, type TownPlan } from '../overworld/towns';
 
 const W = 240;
@@ -70,6 +71,14 @@ const DUNGEON_SPECS: readonly DungeonSpec[] = [
   { id: 'd07', dx: 204, dy: 183, hw: 4, ht: 3, door: 'gate_open' },
   { id: 'd08', dx: 214, dy: 58, hw: 3, ht: 3, door: 'gate_open' },
 ];
+
+/** What a sealed gateway says, by tier: it names the gateways that still hold it shut. */
+const SEAL_TEXT: Record<number, string> = {
+  1: 'An ancient seal. It hums, but it does not know you. A wand might wake it.',
+  2: 'An ancient seal. It will not answer until the Overgrown Sanctuary and the Sunken Palace are both closed.',
+  3: 'An ancient seal. It will not answer until the Forgotten Mines and the Whispering Tower are both closed.',
+  4: 'An ancient seal. It will not answer until the Buried Citadel and the Hollow Crypt are both closed.',
+};
 
 /** Centres of the waystones that stand alone in the wild. */
 const LONE_WAYSTONES: Record<string, readonly [number, number]> = {
@@ -153,11 +162,21 @@ const SECRETS: readonly (readonly [number, number, number, Style, string])[] = [
   [70, 200, 1, 'open', 'crowns:20'], [102, 76, 1, 'open', 'crowns:30'], [35, 47, 1, 'roots', 'crowns:50'], [137, 151, 1, 'at', 'crowns:40'],
   [50, 30, 2, 'open', 'crowns:60'], [152, 26, 2, 'hidden', 'crowns:80'], [180, 130, 3, 'rubble', 'crowns:80'], [55, 135, 3, 'moat:current', 'crowns:70'],
   [175, 200, 4, 'barrier', 'crowns:100'], [218, 70, 4, 'phase', 'crowns:120'], [96, 130, 1, 'fog', 'crowns:60'],
-  // Caves.
-  [84, 188, 1, 'open', 'cave:cave_01'], [100, 120, 1, 'open', 'cave:cave_02'], [30, 92, 1, 'open', 'cave:cave_03'], [136, 112, 1, 'at', 'cave:cave_04'],
-  [70, 42, 2, 'open', 'cave:cave_05'], [186, 34, 2, 'open', 'cave:cave_06'], [214, 132, 3, 'fog', 'cave:cave_07'], [36, 170, 3, 'open', 'cave:cave_08'],
-  [186, 196, 4, 'open', 'cave:cave_09'], [216, 80, 4, 'barrier', 'cave:cave_10'], [24, 72, 1, 'roots', 'cave:cave_11'], [60, 194, 1, 'rubble', 'cave:cave_12'],
+  // Caves. Each stands in the land its name and its quest speak of: the Hollow and the Burrow by
+  // Leafhollow, the Pit and the Den above Stonehaven, the ice caves in the snow, the Warren on the
+  // caravan road, the Vault in the marsh, the Throne in the ash, the Gallery at the edge of the Veil.
+  [84, 188, 1, 'open', 'cave:cave_03'], [56, 104, 1, 'open', 'cave:cave_02'], [30, 92, 1, 'open', 'cave:cave_01'], [136, 112, 1, 'at', 'cave:cave_04'],
+  [70, 42, 2, 'open', 'cave:cave_07'], [186, 34, 2, 'open', 'cave:cave_06'], [214, 132, 3, 'open', 'cave:cave_09'], [36, 170, 3, 'open', 'cave:cave_10'],
+  [186, 196, 4, 'open', 'cave:cave_12'], [216, 80, 4, 'barrier', 'cave:cave_11'], [118, 28, 2, 'rubble', 'cave:cave_08'], [138, 40, 2, 'open', 'cave:cave_05'],
 ];
+
+/** What the signpost outside each cave says under its name. */
+const CAVE_SIGN: Record<string, string> = {
+  cave_01: 'Green stone, and slimes that like it.', cave_02: 'Something large has been digging here.', cave_03: 'Mind the water. It runs fast inside.',
+  cave_04: 'Bats. A great many bats.', cave_05: 'Watch your step. The floor is mostly holes.', cave_06: 'Miners keep out, by order of the Warden.',
+  cave_07: 'Ice all year round. White mushrooms grow within.', cave_08: 'Cold breath rolls out of the dark.', cave_09: 'Caravans, do not camp here.',
+  cave_10: 'Bring a light. Trust nothing you cannot see.', cave_11: 'Two cold torches wait inside.', cave_12: 'The stone here is warm to the touch.',
+};
 
 const REST_SPOTS: readonly (readonly [number, number, number])[] = [[18, 96, 1], [110, 128, 1], [122, 38, 2], [184, 72, 2], [206, 136, 3], [20, 131, 3], [196, 204, 4], [222, 54, 4]];
 
@@ -409,7 +428,7 @@ export default function overworld(): GameMap {
         if (G[i] === 'water' || G[i] === 'shallows') {
           if (t.street !== 'dock_floor') O[i] = xx === x || xx === x + w - 1 || w > h ? 'bridge' : 'bridge_v';
           else G[i] = t.street;
-        } else G[i] = t.street;
+        } else if (G[i] !== 'cobble') G[i] = t.street; // a paved square stays paved where streets cross it
         flag[i] |= ROAD | TOWN | RESV;
       }
     }
@@ -492,7 +511,7 @@ export default function overworld(): GameMap {
     obj(d.dx - 2, d.dy + 1, 'statue');
     obj(d.dx + 2, d.dy + 1, 'statue');
     obj(d.dx - d.hw, d.dy + 3, 'pillar');
-    ent('transition', d.dx, d.dy, { targetMap: `${d.id}_f1`, targetSpawn: 'entrance', cond: `tier:${site.tier},is:wand`, lockedText: 'An ancient seal. It does not answer yet. The earlier gateways still hold it shut.' }, `to_${d.id}`);
+    ent('transition', d.dx, d.dy, { targetMap: `${d.id}_f1`, targetSpawn: 'entrance', cond: `tier:${site.tier},is:wand`, lockedText: SEAL_TEXT[site.tier]! }, `to_${d.id}`);
     ent('spawn', d.dx, d.dy + 1, { facing: 'down' }, `from_${d.id}`);
     ent('poi', d.dx, d.dy, { name: site.name, icon: 'dungeon', dungeon: d.id }, `poi_${d.id}`);
     ent('sign', d.dx + d.hw, d.dy + 3, { text: `${site.name}. The air tastes of another place.` }, `sign_${d.id}`);
@@ -543,6 +562,8 @@ export default function overworld(): GameMap {
       for (const [x, y, kind] of lurk) {
         const i = ix(d.dx + x, d.dy + y);
         if (m >= 5 || flag[i]! & (LOCK | WALL) || terr(i) !== T_FLOOR || O[i] !== null) continue;
+        // Never inside (or at the very gate of) a settlement, however near the gateway stands.
+        if (TOWNS.some((t) => d.dx + x >= t.ox - 3 && d.dx + x < t.ox + t.w + 3 && d.dy + y >= t.oy - 3 && d.dy + y < t.oy + t.h + 3)) continue;
         ent('enemy', d.dx + x, d.dy + y, { kind, dimensional: d.id }, `${d.id}_rift_${++m}`);
         flag[i] |= RESV;
       }
@@ -567,8 +588,6 @@ export default function overworld(): GameMap {
     const [cx, cy] = LONE_WAYSTONES.ancient_crossroads!;
     obj(cx, cy - 3, 'monument');
     for (const [dx, dy] of [[-2, -2], [2, -2], [-2, 2], [2, 2]] as const) obj(cx + dx, cy + dy, 'statue');
-    ent('sign', cx + 1, cy - 3, { text: 'Ancient Crossroads. North: Frostwick. West: Leafhollow. East: Stillwater. South: Willowbrook.' }, 'sign_crossroads');
-    flag[ix(cx + 1, cy - 3)] |= LOCK;
     ent('poi', cx, cy - 3, { name: 'Ancient Crossroads', icon: 'landmark' }, 'poi_crossroads');
   }
 
@@ -597,7 +616,8 @@ export default function overworld(): GameMap {
     ent('spawn', 132, fy + 5, { facing: 'down' }, 'from_veil');
     ent('transition', 132, fy + 4, { targetMap: 'veil', targetSpawn: 'entrance', cond: 'is:finale', lockedText: 'A scar hangs in the air. It hums but will not open. Not yet.' }, 'to_veil');
     ent('poi', 132, fy + 4, { name: 'The Breach', icon: 'landmark', cond: 'has_wand' }, 'poi_breach');
-    for (const [x, y] of [[132, fy + 4], [133, fy + 3], [133, fy + 5], [133, fy + 4]] as const) O[ix(x, y)] = 'rift_crack';
+    // The scar is not there until the opening scene tears it open.
+    [[132, fy + 4], [133, fy + 3], [133, fy + 5], [133, fy + 4]].forEach(([x, y], n) => ent('patch', x!, y!, { cond: 'breach_open|has_wand', terrain: 0, tile: 'rift_crack' }, `breach_scar_${n + 1}`));
     nodes.set('breach', [126, fy + 5]);
     noWild.push([130, fy + 4, 9]);
   }
@@ -698,8 +718,15 @@ export default function overworld(): GameMap {
   }
 
   const roadCells: { i: number; main: boolean; horiz: boolean }[] = [];
+  /** Every road as laid, and which road first claimed each cell (for the signposts). */
+  const laid: { from: string; to: string; path: number[]; shared: boolean[] }[] = [];
+  const owner = new Int16Array(N).fill(-1);
   for (const [from, to, main, gate] of ROADS) {
     const path = route(from, to, gate !== undefined);
+    laid.push({ from, to, path, shared: path.map((i) => owner[i]! >= 0) });
+    for (const i of path) if (owner[i]! < 0) owner[i] = laid.length - 1;
+    // The walk of the opening scene stays peaceful.
+    if (to === 'breach') path.forEach((i, k) => k % 4 === 0 && noWild.push([i % W, Math.floor(i / W), 7]));
     let run: number[] = [];
     let runs = 0;
     const closeRun = (k: number): void => {
@@ -757,8 +784,8 @@ export default function overworld(): GameMap {
     }
   }
   /** A free, plain cell beside (x, y) for a signpost: off the road, not in anyone's way. */
-  function signNear(x: number, y: number, text: string, id = ''): void {
-    for (let r = 1; r <= 3; r++) {
+  function signNear(x: number, y: number, text: string, id = '', r0 = 1): void {
+    for (let r = r0; r <= 3; r++) {
       for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
         const i = ix(x + dx, y + dy);
         if (!inb(x + dx, y + dy) || flag[i]! & (ROAD | LOCK | WALL | GATE | WET) || terr(i) !== T_FLOOR || O[i] !== null) continue;
@@ -772,6 +799,67 @@ export default function overworld(): GameMap {
     }
   }
   for (const [x, y, text] of signSpots) signNear(x, y, text);
+
+  // Signposts: one outside every settlement gate and at every lone waystone,
+  // naming where each road leads, and one wherever a road forks in the wild.
+  {
+    const placeName = (node: string): string => {
+      if (node === 'breach') return 'the old fishing spot';
+      if (node.startsWith('ws.')) return WAYSTONES.find((q) => q.id === node.slice(3))!.name;
+      const d = DUNGEON_SITES.find((q) => q.id === node);
+      return d ? d.name : SETTLEMENTS.find((q) => q.id === node.split('.')[0])!.name;
+    };
+    const DIRS = ['North', 'North-east', 'East', 'South-east', 'South', 'South-west', 'West', 'North-west'];
+    /** Compass word for the way `path` runs from index k (step +1 or -1). */
+    const heading = (path: readonly number[], k: number, step: number, look = 16): string => {
+      const a = path[k]!;
+      const b = path[Math.max(0, Math.min(path.length - 1, k + step * look))]!;
+      const dx = (b % W) - (a % W);
+      const dy = Math.floor(b / W) - Math.floor(a / W);
+      return DIRS[(Math.round(Math.atan2(dx, -dy) / (Math.PI / 4)) + 8) % 8]!;
+    };
+    const posts: { x: number; y: number; ways: Map<string, Set<string>>; head: string }[] = [];
+    const add = (x: number, y: number, head: string, dir: string, name: string): void => {
+      let p = posts.find((q) => q.x === x && q.y === y);
+      if (!p) posts.push((p = { x, y, ways: new Map(), head }));
+      if (![...p.ways.values()].some((set) => set.has(name))) p.ways.set(dir, (p.ways.get(dir) ?? new Set()).add(name));
+    };
+    for (const r of laid) {
+      for (const [node, k, step, other] of [[r.from, 0, 1, r.to], [r.to, r.path.length - 1, -1, r.from]] as const) {
+        if (!node.includes('.')) continue; // dungeon fronts and the breach have their own signs
+        const [x, y] = nodes.get(node)!;
+        if (placeName(node) !== placeName(other)) add(x, y, node.startsWith('ws.') ? `${placeName(node)}. ` : '', heading(r.path, k, step, 30), placeName(other));
+      }
+    }
+    const nodePosts = posts.length;
+    laid.forEach((r, n) => {
+      for (let k = 1; k < r.path.length; k++) {
+        if (r.shared[k] === r.shared[k - 1]) continue;
+        // Leaving an older road at k - 1, or joining one at k.
+        const leaving = r.shared[k - 1]!;
+        const at = leaving ? k - 1 : k;
+        const c = r.path[at]!;
+        const x = c % W;
+        const y = Math.floor(c / W);
+        if (flag[c]! & (TOWN | GATE) || posts.some((q) => Math.max(Math.abs(q.x - x), Math.abs(q.y - y)) < 12)) continue;
+        const old = laid[owner[c]!]!;
+        const m = old.path.indexOf(c);
+        if (old === laid[n] || m < 0) continue;
+        add(x, y, '', heading(r.path, at, leaving ? 1 : -1), placeName(leaving ? r.to : r.from));
+        add(x, y, '', heading(old.path, m, 1), placeName(old.to));
+        add(x, y, '', heading(old.path, m, -1), placeName(old.from));
+      }
+    });
+    const start = nodes.get('willowbrook.n')!;
+    posts.forEach((p, n) => {
+      let text = DIRS.filter((d) => p.ways.has(d)).map((d) => `${d}: ${[...p.ways.get(d)!].join(', ')}.`).join(' ');
+      // The first signpost of the game also says what lies beyond the crossroads.
+      if (p.x === start[0] && p.y === start[1]) text += ' Beyond the crossroads lie Leafhollow and the Overgrown Sanctuary (west) and Stillwater and the Sunken Palace (east).';
+      const before = ents.length;
+      signNear(p.x, p.y, p.head + text, `post_${n < nodePosts ? 'gate' : 'fork'}_${n + 1}`);
+      if (ents.length === before && n < nodePosts) throw new Error(`no room for the signpost at ${p.x},${p.y}`);
+    });
+  }
 
   // ------------------------------------------------------------ 6. secrets
   function snap(cx: number, cy: number, w: number, h: number, zone: number, radius = 14): readonly [number, number] {
@@ -800,7 +888,10 @@ export default function overworld(): GameMap {
     else ent('chest', x, y, { item: spec, ...extra }, `chest_${tag}`);
     flag[ix(x, y)] |= LOCK | RESV;
   }
-  function caveDoor(id: string, x: number, y: number): void {
+  const caveSigns: (readonly [number, number, string])[] = [];
+  function caveDoor(id: string, x: number, y: number, signY: number): void {
+    ent('poi', x, y, { name: CAVE_NAMES[id]!, icon: 'cave' }, `poi_${id}`);
+    caveSigns.push([x + 1, signY, id]);
     O[ix(x, y)] = 'cave_entrance';
     flag[ix(x, y)] |= LOCK | RESV;
     ent('transition', x, y, { targetMap: id, targetSpawn: 'door' }, `to_${id}`);
@@ -825,7 +916,7 @@ export default function overworld(): GameMap {
       O[ix(x + 2, y + 4)] = null;
       const ob = GATE_OBSTACLE[style]!;
       ent('obstacle', x + 2, y + 4, { kind: ob[0], weak: ob[1] }, `nook_${tag}`);
-      if (cave) caveDoor(cave, x + 2, y);
+      if (cave) caveDoor(cave, x + 2, y, y + 6);
       else reward(spec, x + 2, y + 2, {}, tag);
       flag[ix(x + 2, y + 5)] |= RESV;
       targets.push([x + 2, y + 5]);
@@ -850,8 +941,7 @@ export default function overworld(): GameMap {
         FG[ix(x + xx, y + yy)] = null;
         flag[ix(x + xx, y + yy)] |= LOCK | RESV;
       }
-      caveDoor(cave, x + 1, y + 1);
-      ent('poi', x + 1, y + 1, { name: 'Cave', icon: 'cave' }, `poi_${cave}`);
+      caveDoor(cave, x + 1, y + 1, y + 2);
       targets.push([x + 1, y + 2]);
     } else {
       const [x, y] = style === 'at' ? [sx, sy] : snap(sx, sy, 1, 2, zone);
@@ -864,6 +954,11 @@ export default function overworld(): GameMap {
     }
   });
   if (CAVE_IDS.some((id) => !ents.some((e) => e.id === `out_${id}`))) throw new Error('a cave entrance is missing');
+  for (const [x, y, id] of caveSigns) {
+    const before = ents.length;
+    signNear(x, y, `${CAVE_NAMES[id]!}. ${CAVE_SIGN[id]!}`, `sign_${id}`, 0);
+    if (ents.length === before) throw new Error(`no room for the sign of ${id}`);
+  }
 
   REST_SPOTS.forEach(([sx, sy, zone]) => {
     const [x, y] = snap(sx - 1, sy - 1, 3, 3, zone);
@@ -1221,6 +1316,7 @@ export default function overworld(): GameMap {
         if (ents.some((e) => Math.abs(e.x - x) < 2 && Math.abs(e.y - y) < 2)) continue;
         ent('enemy', x, y, { kind: list[Math.floor(hash(x, y, 85) * list.length)]! });
         placed++;
+        if (r === 'L') break; // the lake is for swimming: one snapper to a cell at most
       }
     }
   }
@@ -1284,6 +1380,10 @@ export default function overworld(): GameMap {
       if (TR[i]! >= 0) b.terrain(x, y, TR[i]!);
     }
   }
-  for (const e of ents) b.ent(e.type, e.x, e.y, e.props, e.id, e.w, e.h);
+  for (const e of ents) {
+    // A sign is an invisible body: give it its post.
+    if (e.type === 'sign' && !O[ix(e.x, e.y)]) b.set('objects', e.x, e.y, 'sign_post');
+    b.ent(e.type, e.x, e.y, e.props, e.id, e.w, e.h);
+  }
   return b.done();
 }

@@ -15,8 +15,11 @@ export interface Host {
   hasSave(): boolean;
   loadSave(): unknown;
   exportSave(): void;
-  importSave(): void;
+  /** May resolve with the outcome so the menu can tell the player. */
+  importSave(): void | Promise<'ok' | 'bad' | 'cancel'>;
   openEditor(): void;
+  /** Write the save right now (used before leaving to the title screen). */
+  saveNow?(): void;
 }
 
 interface Item {
@@ -25,12 +28,42 @@ interface Item {
   dim?: boolean;
   act: () => void;
   info?: string;
+  /** Left (-1) / right (+1) on this row, for values that can be adjusted. */
+  side?: (by: number) => void;
 }
 
-type ScreenId = 'title' | 'name' | 'pause' | 'items' | 'quests' | 'map' | 'wheel' | 'settings' | 'shop' | 'waystone' | 'fishing' | 'gameover' | 'credits' | 'none';
+type ScreenId = 'title' | 'name' | 'confirm' | 'help' | 'pause' | 'items' | 'quests' | 'map' | 'wheel' | 'settings' | 'shop' | 'waystone' | 'fishing' | 'gameover' | 'credits' | 'none';
+
+/** Longest hero / dog name, in letters. */
+export const NAME_MAX = 8;
+export const DEFAULT_NAMES = ['FINN', 'BISCUIT'] as const;
+const NAME_COLS = 9;
+const KEY_DEL = 26;
+const KEY_OK = 27;
+
+/** The controls help: one page per input device, every action on each. */
+export const HELP_PAGES: { title: string; rows: [string, string][]; note: string }[] = [
+  {
+    title: 'KEYBOARD',
+    rows: [['MOVE', 'WASD / ARROWS'], ['INTERACT', 'E / ENTER'], ['STRIKE', 'J'], ['WAND SHOT', 'K'], ['CAST SPELL', 'L'], ['DODGE', 'SPACE'], ['SPELL WHEEL', 'Q'], ['ITEMS', 'TAB / I'], ['MAP', 'M'], ['PAUSE', 'ESC / P']],
+    note: 'MENUS: INTERACT PICKS, DODGE OR PAUSE GOES BACK.',
+  },
+  {
+    title: 'GAMEPAD',
+    rows: [['MOVE', 'STICK / D-PAD'], ['INTERACT', 'A'], ['STRIKE', 'X'], ['WAND SHOT', 'B'], ['CAST SPELL', 'RT'], ['DODGE', 'RB'], ['SPELL WHEEL', 'LB'], ['ITEMS', 'Y'], ['MAP', 'VIEW / SELECT'], ['PAUSE', 'MENU / START']],
+    note: 'MENUS: A PICKS, B OR RB GOES BACK.',
+  },
+  {
+    title: 'TOUCH',
+    rows: [['MOVE', 'LEFT STICK'], ['INTERACT', 'ACT'], ['STRIKE', 'HIT'], ['WAND SHOT', 'SHOT'], ['CAST SPELL', 'SPELL'], ['DODGE', 'DODGE'], ['SPELL WHEEL', 'WHEEL'], ['ITEMS', 'ITEMS'], ['MAP', 'MAP'], ['PAUSE', 'MENU']],
+    note: 'MENUS: TAP A ROW TO PICK IT. DODGE GOES BACK.',
+  },
+];
 
 const C = { bg: '#14121a', fg: '#e8e4d8', dim: '#8a8698', hi: '#f5e663', ok: '#b5e48c', bad: '#ff6b6b', blue: '#9fd3e6' };
 const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+const INFO_COLS = 33;
+const MAX_PINS = 24;
 
 export class UI {
   host: Host | null = null;
@@ -53,6 +86,28 @@ export class UI {
   private creditT = 0;
   private message = '';
   private messageT = 0;
+  // controls help
+  private page = 0;
+
+  /** Rows of the current list screen (read-only view for tests and tools). */
+  get rows(): readonly { label: string; right?: string; dim?: boolean; info?: string }[] {
+    return this.items;
+  }
+  get selected(): number {
+    return this.index;
+  }
+  /** Notice currently shown to the player ('' when none). */
+  get notice(): string {
+    return this.messageT > 0 ? this.message : '';
+  }
+  /** True while the naming screen wants typed letters. */
+  get wantsText(): boolean {
+    return this.screen === 'name' && this.pending === null;
+  }
+  /** Names typed so far on the naming screen: [hero, dog]. */
+  get typedNames(): readonly string[] {
+    return this.names;
+  }
 
   open(screen: ScreenId, arg = ''): void {
     this.pending = { screen, arg };
@@ -69,11 +124,13 @@ export class UI {
     this.index = 0;
     this.scroll = 0;
     this.message = '';
+    this.messageT = 0;
     if (screen === 'none') {
       g.mode = 'play';
       return;
     }
-    g.mode = screen === 'title' || screen === 'name' ? 'title' : screen === 'gameover' ? 'gameover' : screen === 'credits' ? 'ending' : 'menu';
+    const fromTitle = screen === 'title' || screen === 'name' || screen === 'confirm' || ((screen === 'settings' || screen === 'help') && arg === 'title');
+    g.mode = fromTitle ? 'title' : screen === 'gameover' ? 'gameover' : screen === 'credits' ? 'ending' : 'menu';
     if (screen === 'title') g.music = 'title';
     if (screen === 'name') {
       this.nameStep = 0;
@@ -84,12 +141,20 @@ export class UI {
     if (screen === 'fishing') this.fish = { state: 'wait', t: 0, bite: 1.5 + g.rand() * 3 * ((g.save.items.bait ?? 0) > 0 ? 0.5 : 1), text: '' };
     if (screen === 'credits') this.creditT = 0;
     if (screen === 'wheel') this.index = Math.max(0, SPELL_ORDER.indexOf((g.save.spell ?? 'flame') as 'flame'));
+    if (screen === 'help') this.page = 0;
     this.build(g);
+    if (screen === 'confirm') this.index = 0;
     g.sfx.push('menu');
   }
 
   private close(g: Game): void {
     this.enter(g, 'none', '');
+  }
+
+  /** A setting changed: rebuild the rows and store it (in a running game). */
+  private changed(g: Game): void {
+    if (this.arg !== 'title') g.requestSave();
+    this.build(g);
   }
 
   private say(text: string): void {
@@ -109,27 +174,54 @@ export class UI {
           items.push({
             label: 'CONTINUE',
             act: () => {
+              // Settings changed on the title screen carry into the game.
+              const settings = { ...s.settings };
               if (!g.loadGame(this.host?.loadSave())) this.say('THE SAVE COULD NOT BE READ.');
-              else this.screen = 'none';
+              else {
+                g.save.settings = settings;
+                this.screen = 'none';
+              }
             },
           });
         }
-        items.push({ label: 'NEW GAME', act: go('name') });
-        items.push({ label: 'IMPORT SAVE FILE', act: () => this.host?.importSave() });
+        items.push({ label: 'NEW GAME', act: go(this.host?.hasSave() ? 'confirm' : 'name') });
+        items.push({
+          label: 'IMPORT SAVE FILE',
+          act: () => {
+            const r = this.host?.importSave();
+            if (!r) return;
+            void r.then((res) => {
+              if (this.screen !== 'title') return;
+              if (res === 'bad') {
+                this.say('THAT FILE IS NOT A SAVE. NOTHING WAS CHANGED.');
+                g.sfx.push('deny');
+              }
+            });
+          },
+        });
         items.push({ label: 'SETTINGS', act: go('settings', 'title') });
-        items.push({ label: 'MAP EDITOR', act: () => this.host?.openEditor() });
+        items.push({ label: 'CONTROLS', act: go('help', 'title') });
+        if (!g.opts.playtest) items.push({ label: 'MAP EDITOR', act: () => this.host?.openEditor() });
+        break;
+      case 'confirm':
+        this.title = 'START A NEW GAME?';
+        items.push({ label: 'NO, KEEP MY SAVE', info: 'YOUR SAVED ADVENTURE WILL BE REPLACED BY THE NEW ONE.', act: go('title') });
+        items.push({ label: 'YES, START OVER', info: 'YOUR SAVED ADVENTURE WILL BE REPLACED BY THE NEW ONE.', act: go('name') });
         break;
       case 'pause':
         this.title = 'PAUSED';
         items.push({ label: 'RESUME', act: () => this.close(g) });
-        items.push({ label: 'ITEMS AND RINGS', act: go('items') });
+        items.push({ label: 'ITEMS AND RINGS', act: go('items', 'pause') });
         items.push({ label: 'QUEST LOG', act: go('quests') });
-        items.push({ label: g.dungeonId ? 'DUNGEON MAP' : 'WORLD MAP', act: go('map') });
+        items.push({ label: g.dungeonId ? 'DUNGEON MAP' : 'WORLD MAP', act: go('map', 'pause') });
         items.push({ label: 'SETTINGS', act: go('settings') });
+        items.push({ label: 'CONTROLS', act: go('help') });
         items.push({
           label: 'SAVE AND QUIT TO TITLE',
           act: () => {
-            g.requestSave();
+            // The autosave loop does not run on the title screen: save first.
+            if (this.host?.saveNow) this.host.saveNow();
+            else g.requestSave();
             this.enter(g, 'title', '');
           },
         });
@@ -145,7 +237,13 @@ export class UI {
               if (def.heal && s.hp < maxHp(s)) {
                 s.items[id] = n - 1;
                 g.grant(`heal:${def.heal}`);
-              } else g.sfx.push('deny');
+                g.sfx.push('item');
+                g.requestSave();
+                this.say(`YOU USED A ${def.name.toUpperCase()}.`);
+              } else {
+                this.say(def.heal ? 'YOUR HEARTS ARE ALREADY FULL.' : 'YOU CANNOT USE THAT HERE.');
+                g.sfx.push('deny');
+              }
               this.build(g);
             },
           });
@@ -153,7 +251,7 @@ export class UI {
         for (const id of s.rings) {
           const on = s.equipped.includes(id);
           items.push({
-            label: RINGS[id]?.name ?? id, right: on ? 'WORN' : '', info: RINGS[id]?.desc ?? '',
+            label: RINGS[id]?.name ?? id, right: on ? 'WORN' : 'RING', info: RINGS[id]?.desc ?? '',
             act: () => {
               if (on) s.equipped = s.equipped.filter((r) => r !== id);
               else if (s.equipped.length < 2) s.equipped.push(id);
@@ -166,7 +264,8 @@ export class UI {
             },
           });
         }
-        if (items.length === 0) items.push({ label: 'NOTHING YET', dim: true, act: () => undefined });
+        if (items.length === 0) items.push({ label: 'NOTHING YET', dim: true, info: 'TONICS, QUEST ITEMS AND RINGS YOU FIND ARE KEPT HERE.', act: () => undefined });
+        items.push({ label: 'BACK', act: () => this.back(g) });
         break;
       }
       case 'quests': {
@@ -179,15 +278,27 @@ export class UI {
           items.push({ label: q.name, right: done ? 'DONE' : '', dim: done, info: q.stages[s.quests[id]!] ?? '', act: () => undefined });
         }
         if (items.length === 0) items.push({ label: 'NO QUESTS YET', dim: true, info: 'TALK TO PEOPLE. MANY NEED A HAND.', act: () => undefined });
+        items.push({ label: 'BACK', act: () => this.back(g) });
         break;
       }
       case 'settings':
         this.title = 'SETTINGS';
-        items.push({ label: 'MUSIC VOLUME', right: String(s.settings.music), info: 'INTERACT TO CHANGE', act: () => { s.settings.music = (s.settings.music + 2) % 12; if (s.settings.music > 10) s.settings.music = 0; this.build(g); } });
-        items.push({ label: 'SOUND VOLUME', right: String(s.settings.sfx), info: 'INTERACT TO CHANGE', act: () => { s.settings.sfx = (s.settings.sfx + 2) % 12; if (s.settings.sfx > 10) s.settings.sfx = 0; g.sfx.push('item'); this.build(g); } });
-        items.push({ label: 'REDUCE FLASHES', right: s.settings.reduceFlash ? 'ON' : 'OFF', info: 'SOFTENS SCREEN FLASH AND SHAKE', act: () => { s.settings.reduceFlash = !s.settings.reduceFlash; this.build(g); } });
+        // Interact steps a volume up by 2 (wrapping to 0); left / right fine-tune by 1.
+        const vol = (key: 'music' | 'sfx', by: number): void => {
+          const v = s.settings[key];
+          s.settings[key] = by === 0 ? (v >= 10 ? 0 : Math.min(10, v + 2)) : Math.max(0, Math.min(10, v + by));
+          if (key === 'sfx') g.sfx.push('item');
+          this.changed(g);
+        };
+        items.push({ label: 'MUSIC VOLUME', right: `- ${s.settings.music} +`, info: 'LEFT / RIGHT OR INTERACT TO CHANGE', act: () => vol('music', 0), side: (by) => vol('music', by) });
+        items.push({ label: 'SOUND VOLUME', right: `- ${s.settings.sfx} +`, info: 'LEFT / RIGHT OR INTERACT TO CHANGE', act: () => vol('sfx', 0), side: (by) => vol('sfx', by) });
+        const flash = (): void => {
+          s.settings.reduceFlash = !s.settings.reduceFlash;
+          this.changed(g);
+        };
+        items.push({ label: 'REDUCE FLASHES', right: s.settings.reduceFlash ? 'ON' : 'OFF', info: 'SOFTENS SCREEN FLASH AND SHAKE', act: flash, side: flash });
         if (this.arg !== 'title') {
-          items.push({ label: 'EXPORT SAVE FILE', info: 'DOWNLOAD A BACKUP OF YOUR SAVE', act: () => { g.requestSave(); this.host?.exportSave(); } });
+          items.push({ label: 'EXPORT SAVE FILE', info: 'DOWNLOAD A BACKUP OF YOUR SAVE', act: () => { g.requestSave(); this.host?.exportSave(); this.say('SAVE FILE EXPORTED.'); } });
         }
         items.push({ label: 'BACK', act: go(this.arg === 'title' ? 'title' : 'pause') });
         break;
@@ -247,7 +358,8 @@ export class UI {
         break;
     }
     this.items = items;
-    this.index = Math.min(this.index, Math.max(0, items.length - 1));
+    // Screens without rows (wheel, map ...) keep their own cursor.
+    if (items.length > 0) this.index = Math.min(this.index, items.length - 1);
   }
 
   update(g: Game, dt: number): void {
@@ -263,11 +375,19 @@ export class UI {
     switch (this.screen) {
       case 'name': return this.updateName(g, back);
       case 'map': return this.updateMap(g, back || input.wasPressed('map'));
-      case 'wheel': return this.updateWheel(g, back || input.wasPressed('wheel'));
+      case 'wheel': return this.updateWheel(g, back);
       case 'fishing': return this.updateFishing(g, dt, back);
+      case 'help': {
+        const turn = input.menuX() + (input.wasPressed('interact') ? 1 : 0);
+        if (turn !== 0) {
+          this.page = (this.page + turn + HELP_PAGES.length) % HELP_PAGES.length;
+          g.sfx.push('tick');
+        } else if (back) this.enter(g, this.arg === 'title' ? 'title' : 'pause', '');
+        return;
+      }
       case 'credits':
         this.creditT += dt * (input.isHeld('interact') ? 4 : 1);
-        if (this.creditT > this.creditLines(g).length * 0.9 + 6 || input.wasPressed('pause')) this.enter(g, 'title', '');
+        if (this.creditT > this.creditLines(g).length + 18 || input.wasPressed('pause')) this.enter(g, 'title', '');
         return;
       default:
         break;
@@ -276,56 +396,102 @@ export class UI {
     if (step !== 0 && this.items.length > 0) {
       this.index = (this.index + step + this.items.length) % this.items.length;
       g.sfx.push('tick');
+      this.messageT = 0;
     }
-    if (input.wasPressed('interact')) {
+    const side = input.menuX();
+    if (side !== 0 && this.items[this.index]?.side) {
+      g.sfx.push('tick');
+      this.items[this.index]!.side!(side);
+    } else if (input.wasPressed('interact')) {
       g.sfx.push('select');
       this.items[this.index]?.act();
-    } else if (back || (this.screen === 'items' && input.wasPressed('inventory'))) {
-      if (this.screen === 'title' || this.screen === 'gameover') return;
-      if (this.screen === 'pause' || this.screen === 'shop' || this.screen === 'waystone') this.close(g);
-      else if (this.screen === 'settings' && this.arg === 'title') this.enter(g, 'title', '');
-      else this.enter(g, 'pause', '');
-    }
+    } else if (back || (this.screen === 'items' && input.wasPressed('inventory'))) this.back(g);
+  }
+
+  /** Leave the current list screen the way Dodge / Pause does. */
+  private back(g: Game): void {
+    if (this.screen === 'title' || this.screen === 'gameover') return;
+    if (this.screen === 'pause' || this.screen === 'shop' || this.screen === 'waystone') this.close(g);
+    else if (this.screen === 'confirm' || (this.screen === 'settings' && this.arg === 'title')) this.enter(g, 'title', '');
+    // Items opened straight from play (its own button) closes straight back to play.
+    else if (this.screen === 'items' && this.arg !== 'pause') this.close(g);
+    else this.enter(g, 'pause', '');
   }
 
   // ----------------------------------------------------------- naming
   private updateName(g: Game, back: boolean): void {
     const input = g.input;
-    const cols = 9;
-    const total = LETTERS.length + 2; // + DEL, OK
     const mx = input.menuX();
     const my = input.menuY();
-    if (mx !== 0) this.gridIndex = (this.gridIndex + mx + total) % total;
-    if (my !== 0) this.gridIndex = Math.max(0, Math.min(total - 1, this.gridIndex + my * cols));
-    if (mx !== 0 || my !== 0) g.sfx.push('tick');
-    if (back) return this.nameKey(g, LETTERS.length);
+    // Rows 0-2 hold the letters (9 per row, the last row has 8); row 3 holds DEL and OK.
+    let row = this.gridIndex >= KEY_DEL ? 3 : Math.floor(this.gridIndex / NAME_COLS);
+    let col = this.gridIndex >= KEY_DEL ? (this.gridIndex === KEY_DEL ? 0 : 1) : this.gridIndex % NAME_COLS;
+    if (mx !== 0) {
+      const n = row === 3 ? 2 : row === 2 ? LETTERS.length - 2 * NAME_COLS : NAME_COLS;
+      col = (col + mx + n) % n;
+    }
+    if (my !== 0) {
+      const next = (row + my + 4) % 4;
+      // Keep the column roughly in place when moving between letters and the two wide keys.
+      if (next === 3) col = col < 5 ? 0 : 1;
+      else if (row === 3) col = col === 0 ? this.nameCol : Math.max(this.nameCol, 5);
+      if (next === 2) col = Math.min(col, LETTERS.length - 2 * NAME_COLS - 1);
+      row = next;
+    }
+    if (mx !== 0 || my !== 0) {
+      this.gridIndex = row === 3 ? KEY_DEL + col : row * NAME_COLS + col;
+      if (row !== 3) this.nameCol = col;
+      g.sfx.push('tick');
+    }
+    if (back) return this.nameKey(g, KEY_DEL);
     if (input.wasPressed('interact')) this.nameKey(g, this.gridIndex);
+  }
+  private nameCol = 0;
+
+  /** A character typed on a real keyboard while naming: a letter, 'DEL' or 'OK'. */
+  typeChar(g: Game, ch: string): void {
+    if (!this.wantsText) return;
+    if (ch === 'DEL') return this.nameKey(g, KEY_DEL);
+    if (ch === 'OK') return this.nameKey(g, KEY_OK);
+    const i = LETTERS.indexOf(ch.toUpperCase());
+    if (i < 0 || ch.length !== 1) return;
+    this.nameKey(g, i);
+    // Typists finish with Enter: park the cursor on OK.
+    this.gridIndex = KEY_OK;
   }
 
   private nameKey(g: Game, i: number): void {
     const cur = this.names[this.nameStep]!;
-    g.sfx.push('select');
     if (i < LETTERS.length) {
-      if (cur.length < 8) this.names[this.nameStep] = cur + LETTERS[i];
-    } else if (i === LETTERS.length) {
+      if (cur.length < NAME_MAX) {
+        this.names[this.nameStep] = cur + LETTERS[i];
+        g.sfx.push('select');
+      } else g.sfx.push('deny');
+    } else if (i === KEY_DEL) {
+      g.sfx.push('tick');
       if (cur.length > 0) this.names[this.nameStep] = cur.slice(0, -1);
       else if (this.nameStep === 1) this.nameStep = 0;
       else this.enter(g, 'title', '');
     } else {
-      if (cur.length === 0) this.names[this.nameStep] = this.nameStep === 0 ? 'FINN' : 'BISCUIT';
+      g.sfx.push('select');
+      if (cur.length === 0) this.names[this.nameStep] = DEFAULT_NAMES[this.nameStep]!;
       if (this.nameStep === 0) {
         this.nameStep = 1;
         this.gridIndex = 0;
+        this.nameCol = 0;
       } else {
+        // Settings chosen on the title screen carry into the new game.
+        const settings = { ...g.save.settings };
         this.screen = 'none';
         g.newGame(this.names[0]!, this.names[1]!);
+        g.save.settings = settings;
       }
     }
   }
 
   // -------------------------------------------------------------- map
   private updateMap(g: Game, back: boolean): void {
-    if (back) return this.enter(g, 'pause', '');
+    if (back) return this.arg === 'pause' ? this.enter(g, 'pause', '') : this.close(g);
     if (g.dungeonId) return;
     const input = g.input;
     if (this.cursor < 0) {
@@ -349,7 +515,8 @@ export class UI {
     const pins = g.save.pins;
     const i = pins.indexOf(this.cursor);
     if (i >= 0) pins.splice(i, 1);
-    else if (pins.length < 24) pins.push(this.cursor);
+    else if (pins.length < MAX_PINS) pins.push(this.cursor);
+    else return void g.sfx.push('deny');
     g.sfx.push('select');
     g.requestSave();
   }
@@ -367,13 +534,24 @@ export class UI {
       }
     }
     if (input.wasPressed('interact') || input.wasPressed('spell')) this.pickSpell(g, this.index);
-    else if (back) this.close(g);
+    else if (input.wasPressed('wheel')) {
+      // Quick-cycle: each further press of the wheel button readies the next known spell.
+      const known = SPELL_ORDER.map((id, i) => ({ id, i })).filter((x) => g.save.progress.spells.includes(x.id));
+      const next = known.find((x) => x.i > this.index) ?? known[0];
+      if (next) {
+        this.index = next.i;
+        g.save.spell = next.id;
+        g.requestSave();
+        g.sfx.push('tick');
+      }
+    } else if (back) this.close(g);
   }
 
   private pickSpell(g: Game, i: number): void {
     const id = SPELL_ORDER[i]!;
     if (g.save.progress.spells.includes(id)) {
       g.save.spell = id;
+      g.requestSave();
       g.sfx.push('select');
       this.close(g);
     } else g.sfx.push('deny');
@@ -411,10 +589,12 @@ export class UI {
         }
         if ((g.save.items.bait ?? 0) > 0) g.save.items.bait! -= 1;
         if (got) {
-          g.save.crowns += got.crowns + Math.round(got.crowns * g.ring('fishmonger'));
+          const pay = got.crowns + Math.round(got.crowns * g.ring('fishmonger'));
+          g.save.crowns += pay;
           g.save.items.fish_caught = (g.save.items.fish_caught ?? 0) + 1;
           g.setFlag(`fish.${got.name.toLowerCase().replace(/\W+/g, '_')}`);
-          f.text = `YOU CAUGHT A ${got.name.toUpperCase()}! THE FISHMONGER PAYS ${got.crowns} CROWNS.`;
+          f.text = `YOU CAUGHT A ${got.name.toUpperCase()}! THE FISHMONGER PAYS ${pay} CROWNS.`;
+          g.requestSave();
           g.sfx.push('item');
         }
         f.state = 'done';
@@ -435,6 +615,26 @@ export class UI {
     return raw.replace(/\{hero\}/g, g.save.hero).replace(/\{dog\}/g, g.save.dog).split('\n').flatMap((l) => (l.trim() === '' ? [''] : wrapText(l, 36)));
   }
 
+  /** Go back from any screen (tap on a BACK area). */
+  private leave(g: Game): void {
+    g.sfx.push('tick');
+    if (this.screen === 'wheel') this.close(g);
+    else if (this.screen === 'map') this.updateMap(g, true);
+    else if (this.screen === 'help') this.enter(g, this.arg === 'title' ? 'title' : 'pause', '');
+    else this.back(g);
+  }
+
+  /** Where the rows and the info text of a list screen go. */
+  private layout(): { top: number; pitch: number; rows: number; x0: number; w: number; infoTop: number; infoLines: number } {
+    if (this.screen === 'title') return { top: 88, pitch: 9, rows: 6, x0: 40, w: 80, infoTop: 0, infoLines: 0 };
+    // The info box grows with the longest description on the screen (quest stages run long).
+    let n = 2;
+    for (const it of this.items) n = Math.max(n, wrapText(it.info ?? '', INFO_COLS).length);
+    n = Math.min(n, 5);
+    const infoTop = 134 - n * 7;
+    return { top: 30, pitch: 10, rows: Math.floor((infoTop - 32) / 10), x0: 14, w: VIEW_W - 28, infoTop, infoLines: n };
+  }
+
   /** A tap / click on the game screen, in native pixels. */
   tap(g: Game, x: number, y: number): void {
     if (g.mode === 'play') {
@@ -448,11 +648,19 @@ export class UI {
     }
     for (const h of this.hot) {
       if (x < h.x || y < h.y || x >= h.x + h.w || y >= h.y + h.h) continue;
-      if (this.screen === 'name') this.nameKey(g, h.i);
+      if (h.i < 0) this.leave(g);
+      else if (this.screen === 'name') this.nameKey(g, h.i);
       else if (this.screen === 'wheel') this.pickSpell(g, h.i);
-      else if (this.screen === 'map') {
-        this.cursor = h.i;
-        this.togglePin(g);
+      else if (this.screen === 'help') {
+        this.page = (this.page + 1) % HELP_PAGES.length;
+        g.sfx.push('tick');
+      } else if (this.screen === 'map') {
+        // First tap moves the cursor (and shows what is there); a second tap on it pins.
+        if (this.cursor === h.i) this.togglePin(g);
+        else {
+          this.cursor = h.i;
+          g.sfx.push('tick');
+        }
       } else {
         this.index = h.i;
         g.sfx.push('select');
@@ -460,7 +668,7 @@ export class UI {
       }
       return;
     }
-    if (this.screen === 'fishing') g.input.tapAction('interact');
+    if (this.screen === 'fishing' || this.screen === 'credits') g.input.tapAction('interact');
   }
 
   // ------------------------------------------------------------- draw
@@ -490,23 +698,43 @@ export class UI {
       }
       case 'name': {
         d.rect(0, 0, VIEW_W, VIEW_H, C.bg);
-        center(this.nameStep === 0 ? 'WHAT IS THE FISHERMAN CALLED?' : 'AND HIS DOG?', 12, C.fg);
-        d.sprite(this.nameStep === 0 ? 'hum:hero' : 'dog', 0, 72, 24);
+        center(this.nameStep === 0 ? 'WHAT IS THE FISHERMAN CALLED?' : 'AND WHAT IS HIS DOG CALLED?', 8, C.fg);
+        d.sprite(this.nameStep === 0 ? 'hum:hero' : 'dog', 0, 72, 18);
         const cur = this.names[this.nameStep]!;
-        center(`${cur}${cur.length < 8 && Math.floor(d.time * 2) % 2 ? '-' : ' '}`, 46, C.hi);
-        const cols = 9;
-        for (let i = 0; i < LETTERS.length + 2; i++) {
-          const label = i < LETTERS.length ? LETTERS[i]! : i === LETTERS.length ? 'DEL' : 'OK';
-          const col = i % cols;
-          const rowN = Math.floor(i / cols);
-          const x = 14 + col * 15 + (i > LETTERS.length ? 20 : 0);
-          const y = 62 + rowN * 16;
-          const w = i < LETTERS.length ? 13 : 28;
-          d.rect(x, y, w, 13, i === this.gridIndex ? '#3a3648' : '#211f2a');
-          d.text(label, x + Math.floor((w - textWidth(label)) / 2), y + 4, i === this.gridIndex ? C.hi : C.fg);
-          this.hot.push({ x, y, w, h: 13, i });
+        // One slot per allowed letter, so the length limit is visible.
+        const nx = Math.floor((VIEW_W - NAME_MAX * 6) / 2);
+        for (let i = 0; i < NAME_MAX; i++) {
+          d.rect(nx + i * 6, 48, 5, 1, i === cur.length && Math.floor(d.time * 2) % 2 ? C.hi : C.dim);
+          if (cur[i]) d.text(cur[i]!, nx + i * 6 + 1, 41, C.hi);
         }
-        center('LEAVE EMPTY FOR A DEFAULT NAME', 132, C.dim);
+        const key = (i: number, label: string, x: number, y: number, w: number): void => {
+          d.rect(x, y, w, 13, i === this.gridIndex ? '#4b4560' : '#211f2a');
+          d.text(label, x + Math.floor((w - textWidth(label)) / 2), y + 4, i === this.gridIndex ? C.hi : C.fg);
+          this.hot.push({ x, y, w: w + 2, h: 15, i });
+        };
+        for (let i = 0; i < LETTERS.length; i++) key(i, LETTERS[i]!, 14 + (i % NAME_COLS) * 15, 55 + Math.floor(i / NAME_COLS) * 15, 13);
+        key(KEY_DEL, cur.length > 0 ? 'DELETE' : 'BACK', 14, 100, 65);
+        key(KEY_OK, 'OK', 82, 100, 65);
+        center(cur.length > 0 ? `UP TO ${NAME_MAX} LETTERS. OK WHEN DONE.` : `PICK LETTERS OR TYPE. UP TO ${NAME_MAX}.`, 121, C.dim);
+        center(cur.length > 0 ? '' : `OK NOW FOR THE NAME ${DEFAULT_NAMES[this.nameStep]}.`, 130, C.dim);
+        return;
+      }
+      case 'help': {
+        d.rect(0, 0, VIEW_W, VIEW_H, C.bg, g.mode === 'title' ? 1 : 0.6);
+        panel(8, 4, VIEW_W - 16, VIEW_H - 8);
+        const pg = HELP_PAGES[this.page]!;
+        d.text(`CONTROLS: ${pg.title}`, 14, 10, C.hi);
+        d.text(`${this.page + 1}/${HELP_PAGES.length}`, VIEW_W - 14 - textWidth('1/3'), 10, C.dim);
+        pg.rows.forEach(([what, how], i) => {
+          d.text(what, 14, 21 + i * 8, C.fg);
+          d.text(how, 66, 21 + i * 8, C.ok);
+        });
+        wrapText(pg.note, INFO_COLS).slice(0, 2).forEach((l, i) => d.text(l, 14, 104 + i * 7, C.blue));
+        d.rect(12, 120, VIEW_W - 24, 1, C.dim);
+        d.text('INTERACT: NEXT PAGE', 14, 125, C.dim);
+        d.text('DODGE: BACK', VIEW_W - 14 - textWidth('DODGE: BACK'), 125, C.dim);
+        this.hot.push({ x: 80, y: 118, w: 80, h: 26, i: -1 });
+        this.hot.push({ x: 0, y: 0, w: VIEW_W, h: VIEW_H, i: 0 });
         return;
       }
       case 'map':
@@ -531,7 +759,10 @@ export class UI {
         const has = g.save.progress.spells.includes(id);
         center(has ? SPELLS[id]!.name : 'NOT YET LEARNED', 58, has ? C.hi : C.dim);
         const lines = wrapText(has ? SPELLS[id]!.desc : 'A GATEWAY STILL GUARDS THIS MAGIC.', 38);
+        d.rect(0, 118, VIEW_W, VIEW_H - 118, C.bg, 0.85);
         lines.forEach((l, i) => center(l, 122 + i * 7, C.fg));
+        // A tap anywhere else puts the wheel away.
+        this.hot.push({ x: 0, y: 0, w: VIEW_W, h: VIEW_H, i: -1 });
         return;
       }
       case 'fishing': {
@@ -546,7 +777,8 @@ export class UI {
           center('PRESS INTERACT NOW', 70, C.hi);
         } else {
           wrapText(f.text, 32).forEach((l, i) => center(l, 58 + i * 7, C.fg));
-          center('INTERACT: CAST AGAIN   DODGE: STOP', 84, C.dim);
+          d.text('INTERACT: AGAIN', 16, 85, C.dim);
+          d.text('DODGE: STOP', VIEW_W - 16 - textWidth('DODGE: STOP'), 85, C.dim);
         }
         return;
       }
@@ -564,39 +796,52 @@ export class UI {
     }
 
     // Generic list.
-    const top = this.screen === 'title' ? 92 : 30;
-    const rowsVisible = this.screen === 'title' ? 5 : 9;
-    const x0 = this.screen === 'title' ? 40 : 14;
-    const w = this.screen === 'title' ? 80 : VIEW_W - 28;
+    const L = this.layout();
+    const { top, pitch, x0, w } = L;
+    const rowsVisible = L.rows;
     if (this.screen !== 'title') {
       panel(8, 8, VIEW_W - 16, VIEW_H - 16);
-      center(this.title, 15, C.hi);
-      if (this.screen === 'shop' || this.screen === 'items') d.text(`${g.save.crowns}C`, VIEW_W - 16 - textWidth(`${g.save.crowns}C`), 15, C.ok);
+      const coins = this.screen === 'shop' || this.screen === 'items' ? `${g.save.crowns}C` : '';
+      // A long shop name moves left so it never runs into the purse.
+      const tx = Math.floor((VIEW_W - textWidth(this.title)) / 2);
+      d.text(this.title, coins !== '' ? Math.max(14, Math.min(tx, VIEW_W - 20 - textWidth(coins) - textWidth(this.title))) : tx, 15, C.hi);
+      if (coins !== '') d.text(coins, VIEW_W - 14 - textWidth(coins), 15, C.ok);
     }
     if (this.index < this.scroll) this.scroll = this.index;
     if (this.index >= this.scroll + rowsVisible) this.scroll = this.index - rowsVisible + 1;
+    this.scroll = Math.max(0, Math.min(this.scroll, Math.max(0, this.items.length - rowsVisible)));
     for (let r = 0; r < rowsVisible; r++) {
       const i = this.scroll + r;
       const it = this.items[i];
       if (!it) break;
-      const y = top + r * 10;
+      const y = top + r * pitch;
       if (i === this.index) {
         d.rect(x0 - 2, y - 2, w + 4, 9, '#3a3648');
         d.text('>', x0, y, C.hi);
       }
       d.text(it.label, x0 + 6, y, it.dim ? C.dim : i === this.index ? '#ffffff' : C.fg);
       if (it.right) d.text(it.right, x0 + w - textWidth(it.right), y, it.dim ? C.dim : C.ok);
-      this.hot.push({ x: x0 - 2, y: y - 2, w: w + 4, h: 10, i });
+      this.hot.push({ x: x0 - 2, y: y - 2, w: w + 4, h: pitch, i });
     }
+    // Small arrows when the list continues above / below.
+    const arrow = (y: number, dir: number): void => {
+      for (let k = 0; k < 3; k++) d.rect(VIEW_W / 2 - 2 + k, y + (dir > 0 ? k : 2 - k), 5 - k * 2, 1, C.hi);
+    };
+    if (this.scroll > 0) arrow(top - 6, -1);
+    if (this.scroll + rowsVisible < this.items.length) arrow(top + rowsVisible * pitch - 2, 1);
     if (this.screen === 'title') {
-      if (this.messageT > 0) center(this.message, 84, C.bad);
+      if (this.messageT > 0) {
+        const lines = wrapText(this.message, 36);
+        d.rect(4, 62, VIEW_W - 8, lines.length * 7 + 5, C.bg);
+        lines.forEach((l, i) => center(l, 65 + i * 7, C.hi));
+      }
       return;
     }
     const info = this.messageT > 0 ? this.message : (this.items[this.index]?.info ?? '');
-    wrapText(info, 34).slice(0, 2).forEach((l, i) => d.text(l, 14, 122 + i * 7, this.messageT > 0 ? C.hi : C.blue));
+    wrapText(info, INFO_COLS).slice(0, L.infoLines).forEach((l, i) => d.text(l, 14, L.infoTop + i * 7, this.messageT > 0 ? C.hi : C.blue));
     if (this.screen === 'items') {
       const s = g.save;
-      d.text(`RELICS ${g.relics}/8  FRAGMENTS ${s.fragments % 4}/4  RINGS ${s.equipped.length}/2`, 14, 22, C.dim);
+      d.text(`RELICS ${g.relics}/8 FRAGMENTS ${s.fragments % 4}/4 RINGS ${s.equipped.length}/2`, 14, 22, C.dim);
     }
   }
 
@@ -634,6 +879,7 @@ export class UI {
       const pr = g.save.progress;
       d.text(`KEYS ${g.save.keys[dn] ?? 0}  ${g.flags.has(`bosskey.${dn}`) ? 'GATEWAY KEY  ' : ''}${hasMap ? 'MAP  ' : ''}${compass ? 'COMPASS' : ''}`, 6, 126, C.fg);
       d.text(isDungeonComplete(pr, dn) ? 'RIFT CLOSED. RELIC RECOVERED.' : isRelicAvailable(pr, dn) ? 'RIFT CLOSED. THE RELIC WAITS.' : 'THE RIFT IS STILL OPEN.', 6, 134, C.blue);
+      this.hot.push({ x: 0, y: 0, w: VIEW_W, h: VIEW_H, i: -1 });
       return;
     }
     // World map: 48 x 48 fog cells, 2.5 px each -> 120 px square.
@@ -657,6 +903,8 @@ export class UI {
     if (world) {
       for (const e of world.entities) {
         if (e.type !== 'poi' && e.type !== 'waystone') continue;
+        // A marker with a condition stays off the map until it holds.
+        if (!g.cond(e.props.cond)) continue;
         const cell = fogAt(e.x * TILE, e.y * TILE);
         if (g.save.fog[cell] !== '1') continue;
         const x = ox + Math.floor((cell % FOG_W) * cs);
@@ -680,6 +928,10 @@ export class UI {
       d.rect(x + 1, y - 3, 1, 7, '#ffffff');
     }
     for (let y = 0; y < FOG_H; y += 2) for (let x = 0; x < FOG_W; x += 2) this.hot.push({ x: ox + Math.floor(x * cs), y: oy + Math.floor(y * cs), w: 5, h: 5, i: y * FOG_W + x });
-    d.text(label !== '' ? label.toUpperCase() : 'INTERACT: PIN   DODGE: BACK', 6, 134, label !== '' ? C.hi : C.dim);
+    if (label !== '') d.text(label.toUpperCase(), Math.floor((VIEW_W - textWidth(label)) / 2), 129, C.hi);
+    else if (g.map !== world) d.text('YOU ARE INDOORS', Math.floor((VIEW_W - textWidth('YOU ARE INDOORS')) / 2), 129, C.dim);
+    d.text(`INTERACT: PIN (${g.save.pins.length}/${MAX_PINS})`, 6, 137, C.dim);
+    d.text('DODGE: BACK', VIEW_W - 6 - textWidth('DODGE: BACK'), 137, C.dim);
+    this.hot.push({ x: 0, y: 127, w: VIEW_W, h: 17, i: -1 });
   }
 }

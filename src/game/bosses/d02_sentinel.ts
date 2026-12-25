@@ -7,8 +7,11 @@
 //   cast    (below half health) still open, then a ring of brine bolts
 // It drops Frost (set on the map entity).
 
+import { TILE } from '../../core/config';
 import { aim, go, registerBoss, ringShots, touch } from '../bossapi';
+import type { Game } from '../game';
 import { defineSprite } from '../sprites';
+import type { Actor } from '../types';
 
 const SPRITE = 'boss:d02_sentinel';
 
@@ -93,6 +96,22 @@ defineSprite(
   ],
 );
 
+/**
+ * Keep the warden inside the walls of its court: an unlocked doorway is open
+ * floor, and a charge down it would carry the fight out of the room.
+ * Returns true when it had to be stopped.
+ */
+function hold(a: Actor, g: Game): boolean {
+  const r = g.rooms.find((o) => o.id === a.room);
+  if (!r) return false;
+  const x = Math.max(r.x + TILE, Math.min(r.x + r.w - TILE - a.w, a.x));
+  const y = Math.max(r.y + TILE, Math.min(r.y + r.h - TILE - a.h, a.y));
+  const moved = x !== a.x || y !== a.y;
+  a.x = x;
+  a.y = y;
+  return moved;
+}
+
 registerBoss('d02_sentinel', {
   name: 'Drowned Sentinel',
   w: 14,
@@ -110,6 +129,7 @@ registerBoss('d02_sentinel', {
       case 'stalk': {
         const sp = rage ? 30 : 24;
         g.move(a, to.x * sp * dt, to.y * sp * dt, 'ground', a);
+        hold(a, g);
         a.facing = Math.abs(to.x) > Math.abs(to.y) ? (to.x < 0 ? 'left' : 'right') : to.y < 0 ? 'up' : 'down';
         touch(g, a.x, a.y, a.w, a.h, 1);
         if ((a.t > (rage ? 1.1 : 1.6) && to.dist < 100) || a.t > 3) {
@@ -129,6 +149,7 @@ registerBoss('d02_sentinel', {
         break;
       case 'lunge': {
         const r = g.move(a, Number(a.d.lx) * 150 * dt, Number(a.d.ly) * 150 * dt, 'ground', a);
+        if (hold(a, g)) r.hitX = true;
         touch(g, a.x, a.y, a.w, a.h, 1);
         if (r.hitX || r.hitY || a.t > 0.55) {
           if (r.hitX || r.hitY) {
@@ -167,15 +188,25 @@ registerBoss('d02_sentinel', {
     const cx = a.x + a.w / 2;
     const cy = a.y + a.h / 2;
     if (a.state === 'windup') {
-      // Dotted line along the coming charge.
-      for (let i = 1; i <= 6; i++) {
-        if ((i + Math.floor(g.time * 10)) % 2 === 0) d.rect(cx + Number(a.d.lx) * i * 13 - 2, cy + Number(a.d.ly) * i * 13 - 2, 4, 4, '#ffe066', 0.8);
+      // A lane of marching red marks along the coming charge (as long as the charge itself).
+      const beat = Math.floor(g.time * 10);
+      const room = g.rooms.find((o) => o.id === a.room);
+      for (let i = 1; i <= 9; i++) {
+        const mx = cx + Number(a.d.lx) * i * 9;
+        const my = cy + Number(a.d.ly) * i * 9;
+        // The charge stops at the wall, and so do its marks.
+        if (room && (mx < room.x + TILE + 3 || mx > room.x + room.w - TILE - 3 || my < room.y + TILE + 3 || my > room.y + room.h - TILE - 3)) break;
+        d.rect(mx - 3, my - 3, 6, 6, '#e4572e', (i + beat) % 2 === 0 ? 0.85 : 0.35);
       }
     }
     if (a.state === 'cast' && Math.floor(g.time * 12) % 2 === 0) d.rect(a.x - 3, a.y - 3, a.w + 6, a.h + 6, '#7fd6e0', 0.35);
     const open = a.state === 'recover' || a.state === 'cast';
     const blink = (a.state === 'windup' && Math.floor(g.time * 12) % 2 === 0) || a.flash > 0;
     d.sprite(SPRITE, a.frame, cx - 8, a.y + a.h - 16, { flip: a.facing === 'left', flash: blink });
-    if (open && Math.floor(g.time * 4) % 2 === 0) d.text('!', cx - 2, a.y - 10, '#ffe066');
+    if (open && Math.floor(g.time * 4) % 2 === 0) {
+      // "Strike now": a dark plate keeps the mark readable on the pale floor.
+      d.rect(cx - 4, a.y - 13, 8, 10, '#16202e', 0.85);
+      d.text('!', cx - 2, a.y - 12, '#ffe066');
+    }
   },
 });

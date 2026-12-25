@@ -27,7 +27,8 @@ const TEAR_W = 14;
 
 defineSprite(
   SPR,
-  { k: '#1f1a24', p: '#74538e', d: '#443052', c: '#65b7bc', w: '#e8e4d8', g: '#ffe066' },
+  // o: the outline it shows from the other world - dark violet, to stand out on the temple's pale floor.
+  { k: '#1f1a24', p: '#74538e', d: '#443052', c: '#65b7bc', w: '#e8e4d8', g: '#ffe066', o: '#3d2a6b' },
   // 0: eye open
   [
     '.........kkkkkk.........',
@@ -84,29 +85,29 @@ defineSprite(
   ],
   // 2: in the other world (outline only)
   [
-    '.........c.c.c..........',
-    '.......c........c.......',
-    '......c..........c......',
-    '.....c............c.....',
-    '..c..c............c..c..',
-    '.....c...c.cc.c...c.....',
-    '..c.c...c......c...c.c..',
-    '....c...c..cc..c...c....',
-    '....c...c..cc..c...c....',
-    '..c.c...c......c...c.c..',
-    '.....c...c.cc.c...c.....',
-    '..c..c............c..c..',
-    '.....c............c.....',
-    '......c..........c......',
-    '.......c........c.......',
-    '........c.c..c.c........',
-    '.......c........c.......',
-    '......c..........c......',
-    '.....c.....cc.....c.....',
-    '.....c............c.....',
-    '......c....cc....c......',
+    '.........o.o.o..........',
+    '.......o........o.......',
+    '......o..........o......',
+    '.....o............o.....',
+    '..o..o............o..o..',
+    '.....o...o.oo.o...o.....',
+    '..o.o...o......o...o.o..',
+    '....o...o..oo..o...o....',
+    '....o...o..oo..o...o....',
+    '..o.o...o......o...o.o..',
+    '.....o...o.oo.o...o.....',
+    '..o..o............o..o..',
+    '.....o............o.....',
+    '......o..........o......',
+    '.......o........o.......',
+    '........o.o..o.o........',
+    '.......o........o.......',
+    '......o..........o......',
+    '.....o.....oo.....o.....',
+    '.....o............o.....',
+    '......o....oo....o......',
     '........................',
-    '...........cc...........',
+    '...........oo...........',
     '........................',
   ],
 );
@@ -292,6 +293,12 @@ registerBoss(ID, {
       const color = live ? '#e8e4d8' : '#c77dff';
       d.rect(b.x, Number(a.d.cy) - TEAR_W / 2, b.w, TEAR_W, color, alpha);
       d.rect(Number(a.d.cx) - TEAR_W / 2, b.y, TEAR_W, b.h, color, alpha);
+      // Hard edges, so the warning bands stand out from the pale floor.
+      const edge = live ? '#ffffff' : Math.floor(g.time * 10) % 2 ? '#c77dff' : '#5b2a86';
+      d.rect(b.x, Number(a.d.cy) - TEAR_W / 2, b.w, 1, edge);
+      d.rect(b.x, Number(a.d.cy) + TEAR_W / 2 - 1, b.w, 1, edge);
+      d.rect(Number(a.d.cx) - TEAR_W / 2, b.y, 1, b.h, edge);
+      d.rect(Number(a.d.cx) + TEAR_W / 2 - 1, b.y, 1, b.h, edge);
     }
     if (a.state === 'slip') {
       // Flicker between solid and outline while it slips away.
@@ -299,7 +306,7 @@ registerBoss(ID, {
       d.sprite(SPR, f, x, y, { alpha: f === 2 ? 0.7 : 1 });
       return;
     }
-    if (a.frame === 2) d.sprite(SPR, 2, x, y, { alpha: 0.5 });
+    if (a.frame === 2) d.sprite(SPR, 2, x, y, { alpha: 0.7 });
     else d.sprite(SPR, a.frame, x, y, { flash: a.flash > 0 || (a.state === 'wind' && Math.floor(g.time * 12) % 2 === 0) });
   },
 });

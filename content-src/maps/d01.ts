@@ -181,7 +181,7 @@ export default function d01(): GameMap {
           '~~......',
           '~~.oooo.',
           '...o.Fo.',
-          '...oX.o.',
+          '...o.Xo.',
           '...oooo.',
           '.i......',
           '....i...',
@@ -223,12 +223,12 @@ export default function d01(): GameMap {
           '........',
           '........',
           '........',
-          '....W...',
           '........',
           '........',
           '........',
           '........',
           '........',
+          '.....W..',
           '........',
           '........',
           '........',
@@ -236,6 +236,7 @@ export default function d01(): GameMap {
           '........',
         ],
         legend: {
+          // In the lower half, in plain view of the hero coming in by the west door.
           W: ['boss', { boss: 'd01_warden', flag: 'd01.warden', drop: 'spell:flame', id: 'warden' }],
         },
       },
@@ -351,9 +352,9 @@ export default function d01(): GameMap {
           '..................',
           '..................',
           '..................',
-          '........Y.........',
           '..................',
           '..................',
+          '.............Y....',
           '..................',
           '..................',
           '..................',
@@ -362,6 +363,7 @@ export default function d01(): GameMap {
           '##..............##',
         ],
         legend: {
+          // Rooted where the hero sees it at once from the boss door (the room is four screens).
           Y: ['boss', { boss: 'd01_hollow_bloom', dungeon: 'd01', flag: 'd01.boss', id: 'hollow_bloom' }],
           G: ['relic', { dungeon: 'd01', id: 'relic' }],
         },
@@ -386,6 +388,9 @@ export default function d01(): GameMap {
   // Roots choke the doorway between the Kindling Cell and the Spore Garden:
   // burning them (from either side) opens a loop back to the hub.
   b.ent('obstacle', 4 * CELL_W + 5, 3 * CELL_H - 1, ROOTS, 'shortcut_roots');
+
+  // A sign entity is an invisible body: give each one its post.
+  for (const e of b.map.entities) if (e.type === 'sign') b.set('objects', e.x, e.y, 'sign_post');
 
   return b.done();
 }

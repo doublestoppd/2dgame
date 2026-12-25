@@ -258,6 +258,12 @@ registerBoss(ID, {
         const k = Math.min(1, a.t / CAST_TIME);
         const blink = Math.floor(g.time * 12) % 2 === 0;
         d.rect(a.x + a.w / 2 - 6 * k, a.y + a.h / 2 - 6 * k, 12 * k, 12 * k, blink ? '#d86bb5' : '#7d6aa8', 0.2 + 0.35 * k);
+        // Four bright corners close in on the spot, so the warning reads on the grey flagstones.
+        const r = 13 - 6 * k;
+        for (const [qx, qy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]] as const) {
+          d.rect(a.x + a.w / 2 + qx * r - 1, a.y + a.h / 2 + qy * r - 1, 3, 3, '#1f1a24');
+          d.rect(a.x + a.w / 2 + qx * r, a.y + a.h / 2 + qy * r, 1, 1, blink ? '#f3fff9' : '#d86bb5');
+        }
       }
       return;
     }

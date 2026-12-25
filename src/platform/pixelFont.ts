@@ -15,6 +15,10 @@ const GLYPHS: Record<string, string> = {
   '.': '000000000000010', ',': '000000000010100', '!': '010010010000010', '?': '110001010000010',
   "'": '010010000000000', '-': '000000111000000', ':': '000010000010000', '/': '001001010100100',
   '(': '001010010010001', ')': '100010010010100', '>': '100010001010100', '+': '000010111010000',
+  // Not used by shipped text today; here so that edited content never shows holes.
+  '"': '101101000000000', ';': '000010000010100', '<': '001010100010001', '=': '000111000111000',
+  '[': '011010010010011', ']': '110010010010110', '_': '000000000000111', '*': '000101010101000',
+  '%': '101001010100101', '&': '010101010101011', '#': '101111101111101', '~': '000001111100000',
 };
 
 export const FONT_ADVANCE = 4;
@@ -35,6 +39,34 @@ export function drawText(ctx: CanvasRenderingContext2D, text: string, x: number,
       if (g[p] === '1') ctx.fillRect(x + i * FONT_ADVANCE + (p % 3), y + Math.floor(p / 3), 1, 1);
     }
   }
+}
+
+const outlined = new Map<string, HTMLCanvasElement>();
+
+/**
+ * Text with a 1px dark edge, for words drawn straight over the world (HUD
+ * numbers, floating combat text). Rendered once per distinct string and
+ * cached; (x,y) is the top-left of the glyphs, as with drawText.
+ */
+export function drawTextOutlined(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, color: string, edge = '#14121a'): void {
+  if (text === '') return;
+  if (typeof document === 'undefined') {
+    drawText(ctx, text, x, y, color);
+    return;
+  }
+  const key = `${color}|${edge}|${text}`;
+  let c = outlined.get(key);
+  if (!c) {
+    if (outlined.size > 300) outlined.clear();
+    c = document.createElement('canvas');
+    c.width = textWidth(text) + 2;
+    c.height = FONT_HEIGHT + 2;
+    const cc = c.getContext('2d')!;
+    for (const [dx, dy] of [[0, 1], [2, 1], [1, 0], [1, 2], [0, 0], [2, 0], [0, 2], [2, 2]] as const) drawText(cc, text, dx, dy, edge);
+    drawText(cc, text, 1, 1, color);
+    outlined.set(key, c);
+  }
+  ctx.drawImage(c, x - 1, y - 1);
 }
 
 /** Greedy word wrap to a maximum number of characters per line. */

@@ -42,11 +42,11 @@ const ROOMS: Record<string, Room> = {
     extra: {
       Z: REST,
       J: [
-        ['sign', { text: 'YOUR JOURNAL. Tides, catches, and what the weather did. The last page: took the dog to the quiet spot east of the village. Fish were biting.', cond: '!is:wand' }, 'journal_0'],
-        ['sign', { text: 'YOUR JOURNAL. New page, shaky hand: a wizard died at the fishing spot. He is in the dog now. I have his wand. Two lights burn, west woods and east lake.', cond: 'is:wand,!tiers>=1' }, 'journal_1'],
-        ['sign', { text: 'YOUR JOURNAL. The gateways were built by the old Aetherians. Each one closed makes the wand stronger. The dog chased his tail today. Oswin was not pleased.', cond: 'tiers>=1,!tiers>=3' }, 'journal_2'],
-        ['sign', { text: 'YOUR JOURNAL. The old builders broke another world and locked the door. Vaelkor came from behind it. Oswin forgets things now. The dog remembers them for him.', cond: 'tiers>=3,!is:finale' }, 'journal_3'],
-        ['sign', { text: 'YOUR JOURNAL. All eight gateways are shut. One breach left, at the fishing spot where it began. Whatever happens, feed the dog first.', cond: 'is:finale' }, 'journal_4'],
+        ['sign', { text: 'YOUR JOURNAL. Tides, catches, and what the weather did. The last page: took the dog to the quiet spot east of the village. Fish were biting.', cond: '!is:wand' }, 'journal_0', 'table'],
+        ['sign', { text: 'YOUR JOURNAL. New page, shaky hand: a wizard died at the fishing spot. He is in the dog now. I have his wand. Two lights burn, west woods and east lake.', cond: 'is:wand,!tiers>=1' }, 'journal_1', 'table'],
+        ['sign', { text: 'YOUR JOURNAL. The gateways were built by the old Aetherians. Each one closed makes the wand stronger. The dog chased his tail today. Oswin was not pleased.', cond: 'tiers>=1,!tiers>=3' }, 'journal_2', 'table'],
+        ['sign', { text: 'YOUR JOURNAL. The old builders broke another world and locked the door. Vaelkor came from behind it. Oswin forgets things now. The dog remembers them for him.', cond: 'tiers>=3,!is:finale' }, 'journal_3', 'table'],
+        ['sign', { text: 'YOUR JOURNAL. All eight gateways are shut. One breach left, at the fishing spot where it began. Whatever happens, feed the dog first.', cond: 'is:finale' }, 'journal_4', 'table'],
       ],
     },
   },

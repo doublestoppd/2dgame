@@ -299,7 +299,9 @@ describe('d01 Overgrown Sanctuary', () => {
     // --- Hollow Bloom.
     const bloom = actor(w, 'hollow_bloom');
     const relic = ent('relic');
-    w.place(19, 10);
+    // Two tiles below the flower: close enough for the fire to reach.
+    const under = { x: ent('hollow_bloom').x, y: ent('hollow_bloom').y + 2 };
+    w.place(under.x, under.y);
     w.step(120);
     expect(g.boss).toBe(bloom);
     expect(bloom.state).not.toBe('sleep');
@@ -319,7 +321,7 @@ describe('d01 Overgrown Sanctuary', () => {
     let casts = 0;
     for (let guard = 0; guard < 60 && !bloom.dead; guard++) {
       heal(w);
-      cast(w, 19, 10, 'up');
+      cast(w, under.x, under.y, 'up');
       casts++;
       const open = Number(bloom.d.open) > g.time;
       if (!open) {
@@ -379,7 +381,7 @@ describe('d01 Overgrown Sanctuary', () => {
     w.step(60);
     expect(g.boss).toBeNull();
     expect(actor(w, 'r3_1_door_w1').solid).toBe(false);
-    w.place(19, 10);
+    w.place(under.x, under.y);
     w.step(60);
     expect(g.boss).toBeNull();
     w.place(relic.x, relic.y);

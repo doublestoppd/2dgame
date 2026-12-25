@@ -102,5 +102,10 @@ registerBoss(ID, {
     const blink = a.d.tele === true && Math.floor(g.time * 12) % 2 === 0;
     const wob = a.stun > 0 ? Math.round(Math.sin(g.time * 24)) : 0;
     d.sprite(SPRITE, a.frame, cx(a) - 9 + wob, a.y + a.h - 14, { flash: a.flash > 0 || blink });
+    if (a.stun > 0) for (let i = 0; i < 3; i++) {
+      // Stars circle its head while it is helpless.
+      const ang = g.time * 6 + (i * Math.PI * 2) / 3;
+      d.rect(cx(a) + Math.cos(ang) * 8 - 1, a.y + a.h - 18 + Math.sin(ang) * 2, 2, 2, '#f1e36a');
+    }
   },
 });

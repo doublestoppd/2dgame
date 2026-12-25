@@ -141,7 +141,7 @@ const COND_CHEATSHEET = [
   'boss:d01 - that dungeon\'s boss is defeated',
   'quest:ID=STAGE - a quest is at that stage',
   'phase:b - the rift is in phase b',
-  'revealed - Revelation is active',
+  'is:revealed - Revelation is active',
   'Join with , for AND and | for OR. Put ! in front for NOT.',
   'Example: flag:gate_open,spell:frost',
 ];
@@ -152,7 +152,7 @@ const ITEM_CHEATSHEET = [
   'crowns:50 - money (any amount)',
   'fragment - a heart fragment',
   'ring:ID - a ring      spell:ID - a spell',
-  'item:ID - another item      relic - a relic',
+  'item:ID - another item      heal:2 - restore one heart',
 ];
 
 const canvas = $<HTMLCanvasElement>('view');
@@ -987,8 +987,8 @@ function refreshMapProps(): void {
     })),
     hint(`${m.width} x ${m.height} tiles (${(m.width / 10).toFixed(1)} x ${(m.height / 9).toFixed(1)} screens). The game starts on map "${startMap}" at spawn "${startSpawn}".`),
     h('h3', {}, 'Map properties'),
-    hint('Optional settings the game reads, for example: dungeon = d01 (which dungeon this map belongs to), music = the music to play, minimap = yes / no.'),
-    propsEditor(() => m.properties, () => Object.keys(m.properties).sort(), 'map property', ['dungeon', 'music', 'minimap', 'noDog', 'dark'], refreshMapProps),
+    hint('Optional settings the game reads, for example: dungeon = d01 (which dungeon this map belongs to), music = the music to play, quiet = true (no name banner), noDog = true.'),
+    propsEditor(() => m.properties, () => Object.keys(m.properties).sort(), 'map property', ['dungeon', 'music', 'quiet', 'noDog', 'world'], refreshMapProps),
   );
 }
 

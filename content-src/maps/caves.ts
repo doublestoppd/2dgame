@@ -1,6 +1,7 @@
 // The twelve optional caves (cave_01 .. cave_12). Each is 1-3 screens, has
-// spawn "door" and an exit to overworld / out_<id>. 01-04 are early, 05-08
-// mid, 09-12 late. Every spell opens exactly one OPTIONAL secret somewhere:
+// spawn "door" and an exit to overworld / out_<id>. 01-04 are in the starting
+// lands, 05-08 in the north (snow and highlands), 09-10 in the desert and the
+// marsh, 11-12 in the last lands (see SECRETS in overworld.ts). Every spell opens exactly one OPTIONAL secret somewhere:
 //   flame 01 · frost 03 · telekinesis 06 · gale 07 · lightning 09 ·
 //   revelation 10 · blink 11 · rift 12   (cave 11's main door also wants Flame)
 // Six caves end in an optional boss (src/game/bosses/opt_*.ts).
@@ -289,6 +290,9 @@ const CAVES: Record<string, Cave> = {
     },
   },
 };
+
+/** Cave id -> name, for the overworld's map markers and signposts. */
+export const CAVE_NAMES: Record<string, string> = Object.fromEntries(Object.entries(CAVES).map(([id, c]) => [id, c.name]));
 
 export default function caves(): GameMap[] {
   return Object.entries(CAVES).map(([id, c]) =>

@@ -6,7 +6,10 @@
 //     wind-up with a visible lane). A charge that ends in a wall leaves it
 //     dazed and harmless for a moment: the best time to strike.
 // Below half health it attacks sooner and its slam throws a ring of thorns.
+// Its court is two screens tall: it never winds up an attack off screen, and
+// it cannot be lured out of the room.
 
+import { TILE } from '../../core/config';
 import { aim, go, registerBoss, ringShots, touch } from '../bossapi';
 import type { Game } from '../game';
 import { defineSprite } from '../sprites';
@@ -19,6 +22,10 @@ const SLAM_WIND = 0.7;
 const CHARGE_WIND = 0.6;
 const CHARGE_SPEED = 130;
 const WALK_SPEED = 20;
+/** Pace while the hero is too far up or down the court to see it. */
+const STALK_SPEED = 48;
+/** Vertical distance (px) beyond which the Warden is off the hero's screen. */
+const SEEN_DY = 56;
 
 const PAL = { k: '#1f1a24', b: '#6b4a2e', d: '#3f2c1c', l: '#9a7448', g: '#4f8a3c', G: '#8fc46a', e: '#f1e36a', p: '#8a5fa8' };
 const TOP = [
@@ -79,6 +86,22 @@ const cx = (a: Actor): number => a.x + a.w / 2;
 const cy = (a: Actor): number => a.y + a.h / 2;
 const enraged = (a: Actor): boolean => a.hp <= a.maxHp / 2;
 
+/**
+ * Keep the Warden on the floor of its own court: a charge aimed at a hero
+ * standing in a doorway must not carry it out of the room (where it would
+ * stop being updated). True when it had to be pulled back.
+ */
+function keepInRoom(a: Actor, g: Game): boolean {
+  const room = g.rooms.find((r) => r.id === a.room);
+  if (!room) return false;
+  const x = Math.max(room.x + TILE, Math.min(room.x + room.w - TILE - a.w, a.x));
+  const y = Math.max(room.y + TILE, Math.min(room.y + room.h - TILE - a.h, a.y));
+  const moved = x !== a.x || y !== a.y;
+  a.x = x;
+  a.y = y;
+  return moved;
+}
+
 function slam(a: Actor, g: Game): void {
   g.shake = Math.max(g.shake, 0.3);
   g.sfx.push('slam');
@@ -104,9 +127,16 @@ registerBoss(ID, {
         if (a.t > 0.8) go(a, 'idle');
         break;
       case 'idle': {
-        g.move(a, to.x * WALK_SPEED * dt, to.y * WALK_SPEED * dt, 'ground', a);
-        a.frame = Math.floor(g.time * 4) % 2;
-        if (a.t < (fast ? 0.9 : 1.4)) break;
+        // The court is two screens tall. While the hero cannot see it the
+        // Warden only hurries closer: every wind-up starts in plain view,
+        // and never sooner than 0.4 s after it has come back on screen.
+        const unseen = Math.abs(cy(a) - (g.p.y + 4)) > SEEN_DY;
+        const pace = unseen ? STALK_SPEED : WALK_SPEED;
+        g.move(a, to.x * pace * dt, to.y * pace * dt, 'ground', a);
+        a.frame = Math.floor(g.time * (unseen ? 8 : 4)) % 2;
+        const wait = fast ? 0.9 : 1.4;
+        if (unseen) a.t = Math.min(a.t, wait - 0.4);
+        if (a.t < wait) break;
         const wantSlam = to.dist < 44 || (a.d.last === 'charge' && to.dist < 64);
         if (wantSlam) {
           a.d.last = 'slam';
@@ -133,7 +163,8 @@ registerBoss(ID, {
       case 'charge': {
         const r = g.move(a, Number(a.d.vx) * CHARGE_SPEED * dt, Number(a.d.vy) * CHARGE_SPEED * dt, 'ground', a);
         a.frame = Math.floor(g.time * 12) % 2;
-        if (r.hitX || r.hitY) {
+        const out = keepInRoom(a, g);
+        if (r.hitX || r.hitY || out) {
           g.shake = Math.max(g.shake, 0.25);
           g.sfx.push('slam');
           for (let i = 0; i < 8; i++) g.pop(cx(a), cy(a), 'puff', '#c9bca1');
@@ -148,6 +179,7 @@ registerBoss(ID, {
         // rest
         if (a.t > (fast ? 0.5 : 0.8)) go(a, 'idle');
     }
+    keepInRoom(a, g);
     if (a.state !== 'dazed' && a.state !== 'sleep') touch(g, a.x + 2, a.y + 2, a.w - 4, a.h - 4, 1);
   },
   hit(a) {

@@ -23,12 +23,15 @@ export interface SpriteOpts {
   flip?: boolean;
   alpha?: number;
   flash?: boolean;
+  /** Draw the sprite's silhouette in this colour instead (e.g. an ice glaze laid over a frozen foe). */
+  tint?: string;
 }
 
 interface Built {
   def: SpriteDef;
   image: HTMLCanvasElement | null;
   white: HTMLCanvasElement | null;
+  tints: Map<string, HTMLCanvasElement> | null;
 }
 
 const cache = new Map<string, Built>();
@@ -65,11 +68,13 @@ function lookup(id: string): Built | null {
   if (!b) {
     const def = resolve(id);
     if (!def) return null; // not cached: ASCII sprites may be registered later
-    b = { def, image: null, white: null };
+    b = { def, image: null, white: null, tints: null };
     cache.set(id, b);
   }
   return b;
 }
+
+const HEX = /^#[0-9a-fA-F]{6}$/;
 
 function image(b: Built): HTMLCanvasElement {
   if (b.image) return b.image;
@@ -78,6 +83,11 @@ function image(b: Built): HTMLCanvasElement {
   canvas.width = w * frames;
   canvas.height = h;
   const c = canvas.getContext('2d')!;
+  // One ImageData write per sprite sheet: far cheaper than a fillRect per
+  // pixel, which showed up as frame spikes when new sprites scrolled into view.
+  const img = c.createImageData(w * frames, h);
+  const data = img.data;
+  const odd: { x: number; y: number; col: string }[] = [];
   for (let f = 0; f < frames; f++) {
     const p = new Pix(w, h);
     b.def.paint(p, f);
@@ -85,16 +95,29 @@ function image(b: Built): HTMLCanvasElement {
       for (let x = 0; x < w; x++) {
         const col = p.d[y * w + x];
         if (col == null) continue;
-        c.fillStyle = col;
-        c.fillRect(f * w + x, y, 1, 1);
+        if (!HEX.test(col)) {
+          odd.push({ x: f * w + x, y, col });
+          continue;
+        }
+        const n = parseInt(col.slice(1), 16);
+        const i = (y * w * frames + f * w + x) * 4;
+        data[i] = (n >> 16) & 255;
+        data[i + 1] = (n >> 8) & 255;
+        data[i + 2] = n & 255;
+        data[i + 3] = 255;
       }
+  }
+  c.putImageData(img, 0, 0);
+  // Anything that is not plain #rrggbb (named or translucent colours) is left to the canvas.
+  for (const o of odd) {
+    c.fillStyle = o.col;
+    c.fillRect(o.x, o.y, 1, 1);
   }
   b.image = canvas;
   return canvas;
 }
 
-function whiteImage(b: Built): HTMLCanvasElement {
-  if (b.white) return b.white;
+function silhouette(b: Built, color: string): HTMLCanvasElement {
   const src = image(b);
   const canvas = document.createElement('canvas');
   canvas.width = src.width;
@@ -102,10 +125,24 @@ function whiteImage(b: Built): HTMLCanvasElement {
   const c = canvas.getContext('2d')!;
   c.drawImage(src, 0, 0);
   c.globalCompositeOperation = 'source-in';
-  c.fillStyle = '#ffffff';
+  c.fillStyle = color;
   c.fillRect(0, 0, canvas.width, canvas.height);
-  b.white = canvas;
   return canvas;
+}
+
+function tintImage(b: Built, color: string): HTMLCanvasElement {
+  if (!b.tints) b.tints = new Map();
+  let t = b.tints.get(color);
+  if (!t) {
+    t = silhouette(b, color);
+    b.tints.set(color, t);
+  }
+  return t;
+}
+
+function whiteImage(b: Built): HTMLCanvasElement {
+  if (!b.white) b.white = silhouette(b, '#ffffff');
+  return b.white;
 }
 
 /** Draw frame `frame` of sprite `id` with its top-left at (x,y). Unknown id -> small magenta box. */
@@ -118,7 +155,7 @@ export function drawSprite(ctx: CanvasRenderingContext2D, id: string, frame: num
   }
   const { w, h, frames } = b.def;
   const f = ((Math.floor(frame) % frames) + frames) % frames;
-  const img = opts?.flash ? whiteImage(b) : image(b);
+  const img = opts?.flash ? whiteImage(b) : opts?.tint ? tintImage(b, opts.tint) : image(b);
   const alpha = opts?.alpha ?? 1;
   const prev = ctx.globalAlpha;
   if (alpha !== 1) ctx.globalAlpha = prev * alpha;

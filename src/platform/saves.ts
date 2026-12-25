@@ -33,21 +33,43 @@ export function writeSave(s: SaveData): boolean {
 export function downloadSave(s: SaveData): void {
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([JSON.stringify(s, null, 1)], { type: 'application/json' }));
-  a.download = `aldermere-save-${s.hero.toLowerCase()}.json`;
+  a.download = `aldermere-save-${s.hero.toLowerCase().replace(/[^a-z0-9]+/g, '') || 'hero'}.json`;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 
-/** Ask the player for a save file; resolves with its parsed content or null. */
-export function pickSaveFile(): Promise<SaveData | null> {
+export type PickResult = { status: 'ok'; save: SaveData } | { status: 'bad' } | { status: 'cancel' };
+
+/** Parse the text of a save file picked by the player. */
+export function parseSaveFile(text: string): PickResult {
+  const save = loadSave(text);
+  return save ? { status: 'ok', save } : { status: 'bad' };
+}
+
+/**
+ * Ask the player for a save file. Resolves 'ok' with the validated save,
+ * 'bad' when the file is not a save, or 'cancel' when no file was chosen.
+ */
+export function pickSaveFile(): Promise<PickResult> {
   return new Promise((resolve) => {
     const input = document.createElement('input');
     input.type = 'file';
     input.accept = '.json,application/json';
-    input.onchange = async () => {
-      const file = input.files?.[0];
-      resolve(file ? loadSave(await file.text()) : null);
+    input.style.display = 'none';
+    const done = (r: PickResult): void => {
+      input.remove();
+      resolve(r);
     };
+    input.addEventListener('change', () => {
+      const file = input.files?.[0];
+      if (!file) return done({ status: 'cancel' });
+      // Saves are a few kB: refuse anything huge without reading it.
+      if (file.size > 2_000_000) return done({ status: 'bad' });
+      file.text().then((t) => done(parseSaveFile(t)), () => done({ status: 'bad' }));
+    });
+    input.addEventListener('cancel', () => done({ status: 'cancel' }));
+    // Some browsers only open the picker for inputs that are in the page.
+    document.body.appendChild(input);
     input.click();
   });
 }

@@ -2,7 +2,7 @@
 // building blocks of puzzles, towns and combat; maps only supply data.
 
 import { PLAYER, TILE } from '../core/config';
-import { TERRAIN } from '../core/mapFormat';
+import { getTileId, TERRAIN } from '../core/mapFormat';
 import { isRelicAvailable } from '../core/progression';
 import { aim, BOSSES } from './bossapi';
 import { ENEMIES } from './data';
@@ -20,8 +20,11 @@ const key = (a: Actor, g: Game, prefix: string): string => `${prefix}.${g.map.id
 
 // ------------------------------------------------------------------ story
 BEHAVIORS.sign = {
-  init(a) {
+  init(a, g) {
     a.solid = true;
+    // A sign placed on bare floor still needs to be seen: draw a post
+    // unless the map already has an object tile (plaque, statue...) there.
+    if (a.ent && a.props.hidden !== true && getTileId(g.map, 'objects', a.ent.x, a.ent.y) === null) a.sprite = 'sign_post';
   },
   interact(a, g) {
     g.say('', str(a, 'text'));

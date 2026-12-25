@@ -124,5 +124,10 @@ registerBoss(ID, {
     const lift = a.state === 'tired' ? 0 : 4 + Math.round(Math.sin(g.time * 6) * 2);
     if (lift > 0) d.rect(cx(a) - 6, a.y + a.h - 2, 12, 2, '#1f1a24', 0.3);
     d.sprite(SPRITE, a.frame, cx(a) - 12, a.y + a.h - 12 - lift, { flash: a.flash > 0 || blink });
+    if (a.state === 'tired') for (let i = 0; i < 3; i++) {
+      // Stars circle its head while it is helpless.
+      const ang = g.time * 6 + (i * Math.PI * 2) / 3;
+      d.rect(cx(a) + Math.cos(ang) * 8 - 1, a.y + a.h - 16 + Math.sin(ang) * 2, 2, 2, '#f1e36a');
+    }
   },
 });

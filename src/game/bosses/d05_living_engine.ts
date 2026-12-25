@@ -212,9 +212,25 @@ registerBoss('d05_living_engine', {
     if (!a.dead) {
       if (a.state === 'surge') {
         const blink = Math.floor(g.time * 10) % 2 === 0;
-        d.rect(Number(a.d.sx) - 11, Number(a.d.sy) - 11, 22, 22, '#fff59d', blink ? 0.55 : 0.25);
+        const sx = Number(a.d.sx) - 11;
+        const sy = Number(a.d.sy) - 11;
+        d.rect(sx, sy, 22, 22, '#fff59d', blink ? 0.55 : 0.25);
+        // A hard red edge: pale yellow alone is lost on the sandstone floor.
+        const edge = blink ? '#e0668a' : '#7a2f4a';
+        d.rect(sx, sy, 22, 1, edge);
+        d.rect(sx, sy + 21, 22, 1, edge);
+        d.rect(sx, sy + 1, 1, 20, edge);
+        d.rect(sx + 21, sy + 1, 1, 20, edge);
       }
-      if (a.state === 'purge') d.rect(a.x - 14, a.y - 14, a.w + 28, a.h + 28, '#65d6e0', Math.floor(g.time * 10) % 2 === 0 ? 0.4 : 0.15);
+      if (a.state === 'purge') {
+        const on = Math.floor(g.time * 10) % 2 === 0;
+        d.rect(a.x - 14, a.y - 14, a.w + 28, a.h + 28, '#65d6e0', on ? 0.4 : 0.15);
+        const edge = on ? '#e8fbff' : '#2f7f8a';
+        d.rect(a.x - 14, a.y - 14, a.w + 28, 1, edge);
+        d.rect(a.x - 14, a.y + a.h + 13, a.w + 28, 1, edge);
+        d.rect(a.x - 14, a.y - 13, 1, a.h + 26, edge);
+        d.rect(a.x + a.w + 13, a.y - 13, 1, a.h + 26, edge);
+      }
     }
     d.sprite(a.sprite, a.frame, a.x, a.y, { flash: a.flash > 0 || tele, alpha: a.dead ? 0.5 : 1 });
     if (a.dead || a.state === 'sleep') return;
