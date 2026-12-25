@@ -31,13 +31,13 @@
     ["quest","q_wb_lure","done"]
   ],
   "quest_wb_dog_offer": [
-    ["say","Nell","{hero}, I came in to water your herbs and {dog} was sitting at the table."],
-    ["say","Nell","He had your almanac open, and he was turning the pages with his nose. Dogs don't do that."],
+    ["say","Nell","{hero}, look at {dog}. He just sat up at the table and pushed your almanac open with his nose."],
+    ["say","Nell","Now he is looking at the page as if he can read it. Dogs don't do that."],
     ["say","Nell","He always loved the smoked lakefish from Stillwater. Please ask Tobin at the inn there for one, and bring it home."],
     ["quest","q_wb_dog","fetch"]
   ],
   "quest_wb_dog_remind": [
-    ["say","Nell","Please ask Tobin at the Stillwater inn for a smoked lakefish. Stillwater is north-east of here. I'll watch {dog}."]
+    ["say","Nell","Please ask Tobin at the Stillwater inn for a smoked lakefish. Stillwater is north-east of here. Off you go, the pair of you."]
   ],
   "quest_wb_dog_turnin": [
     ["say","Nell","You have the fish. Hold it out for him."],

@@ -969,19 +969,28 @@ export class Run {
     return { before, midway, said };
   }
 
+  /** Press interact on the dog: face him (he answers only when faced), but not through something else that would answer the button. */
+  pokeDog(): void {
+    const g = this.g;
+    const dx = g.dog!.x + 6 - (g.p.x + 5);
+    const dy = g.dog!.y + 4 - (g.p.y + 4);
+    const h = dx < 0 ? 'left' : 'right';
+    const v = dy < 0 ? 'up' : 'down';
+    for (const dir of Math.abs(dx) >= Math.abs(dy) ? ([h, v] as const) : ([v, h] as const)) {
+      face(this.s, dir);
+      if (g.facingActor()) continue;
+      this.s.press('interact');
+      if (g.script.active) break;
+    }
+  }
+
   /** Talk to the dog with the interact button; returns what was said. */
   talkToDog(pick?: (prompt: string, options: string[]) => number): string[] {
     const g = this.g;
     expect(g.dog).not.toBeNull();
     this.s.step(30);
     expect(Math.hypot(g.dog!.x - g.p.x, g.dog!.y - g.p.y)).toBeLessThan(22);
-    // Turn away from anything else that would answer the button (a sign, a door...).
-    for (const dir of ['down', 'left', 'right', 'up'] as const) {
-      if (!g.facingActor()) break;
-      face(this.s, dir);
-    }
-    expect(g.facingActor()).toBeNull();
-    this.s.press('interact');
+    this.pokeDog();
     expect(g.script.active).toBe(true);
     return this.read(pick);
   }
@@ -1014,6 +1023,7 @@ export class Run {
     }
     if (g.mode === 'play') {
       g.p.inv = 0;
+      g.p.grace = 0;
       g.hurt(99, g.p.x, g.p.y - 10);
     }
     expect(g.mode).toBe('gameover');

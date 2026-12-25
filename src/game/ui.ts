@@ -681,25 +681,38 @@ export class UI {
   }
 
   // ------------------------------------------------------------ wheel
+  /** Slots of the wheel that hold a learned spell, in wheel order. */
+  private knownSlots(g: Game): number[] {
+    return SPELL_ORDER.map((id, i) => (g.save.progress.spells.includes(id) ? i : -1)).filter((i) => i >= 0);
+  }
+
   private updateWheel(g: Game, back: boolean): void {
     const input = g.input;
     const mv = input.move;
-    if (Math.hypot(mv.x, mv.y) > 0.6) {
-      const ang = Math.atan2(mv.y, mv.x) + Math.PI / 2;
-      const i = ((Math.round(ang / (Math.PI / 4)) % 8) + 8) % 8;
-      if (i !== this.index) {
-        this.index = i;
-        g.sfx.push('tick');
-      }
+    const known = this.knownSlots(g);
+    // The cursor only ever rests on a learned spell.
+    let to = this.index;
+    if (mv.y === 0 && Math.abs(mv.x) === 1) {
+      // A plain Left / Right (keys, d-pad): one step round the learned spells for each tap.
+      const at = known.indexOf(this.index);
+      if (input.menuX() !== 0 && known.length > 0) to = known[(at + input.menuX() + known.length) % known.length]!;
+    } else if (Math.hypot(mv.x, mv.y) > 0.6) {
+      // Any other direction (stick, drag, Up / Down, diagonals) points at the wheel: the nearest learned spell to it.
+      const want = ((Math.atan2(mv.y, mv.x) + Math.PI / 2) / (Math.PI / 4) + 8) % 8;
+      const off = (i: number): number => Math.min(Math.abs(i - want), 8 - Math.abs(i - want));
+      for (const i of known) if (!known.includes(to) || off(i) < off(to) - 1e-6) to = i;
+    }
+    if (to !== this.index) {
+      this.index = to;
+      g.sfx.push('tick');
     }
     if (input.wasPressed('interact') || input.wasPressed('spell')) this.pickSpell(g, this.index);
     else if (input.wasPressed('wheel')) {
       // Quick-cycle: each further press of the wheel button readies the next known spell.
-      const known = SPELL_ORDER.map((id, i) => ({ id, i })).filter((x) => g.save.progress.spells.includes(x.id));
-      const next = known.find((x) => x.i > this.index) ?? known[0];
-      if (next) {
-        this.index = next.i;
-        g.save.spell = next.id;
+      const next = known.find((i) => i > this.index) ?? known[0];
+      if (next !== undefined) {
+        this.index = next;
+        g.save.spell = SPELL_ORDER[next]!;
         g.requestSave();
         g.sfx.push('tick');
       }
@@ -1315,7 +1328,7 @@ export class UI {
   private drawWheel(g: Game, d: Draw): void {
     d.rect(0, 0, VIEW_W, VIEW_H, T.ink, 0.66);
     const cx = VIEW_W / 2;
-    const cy = 62;
+    const cy = 59;
     const R = 44;
     // The ring the eight slots sit on, and a pointer towards the chosen one.
     for (let k = 0; k < 96; k++) {
@@ -1349,7 +1362,8 @@ export class UI {
     centerText(d, has ? fitText(SPELLS[id]!.name, 62, { bold: true }) : 'Not yet learned', cx, cy - 6, has ? T.gold : T.dim, { bold: has });
     centerText(d, !has ? 'Locked' : id === g.save.spell ? 'Selected' : 'Select', cx, cy + 3, !has ? T.faint : id === g.save.spell ? T.ok : T.teal);
     const lines = wrapUiText(has ? SPELLS[id]!.desc : 'You have not found this spell yet.', VIEW_W - 20).slice(0, 3);
-    const py = 119;
+    centerText(d, 'Left/Right: choose   Interact: ready', cx, 115, T.faint);
+    const py = 121;
     panel(d, PX, py, PW, VIEW_H - PY - py);
     const ty = py + (VIEW_H - PY - py - lines.length * UI_LINE) / 2 + 1;
     lines.forEach((l, i) => centerText(d, l, cx, ty + i * UI_LINE, T.text));
@@ -1552,7 +1566,7 @@ export class UI {
     d.rect(cx, oy + 69, cw, 0.5, T.line);
     centerText(d, 'Pins', cx + cw / 2, oy + 73, T.faint);
     centerText(d, `${g.save.pins.length}/${MAX_PINS}`, cx + cw / 2, oy + 80, T.text, { bold: true });
-    wrapUiText('Tap twice to pin', cw).slice(0, 3).forEach((l, i) => centerText(d, l, cx + cw / 2, oy + 89 + i * 6, T.faint));
+    wrapUiText('Select twice to pin', cw).slice(0, 3).forEach((l, i) => centerText(d, l, cx + cw / 2, oy + 89 + i * 6, T.faint));
     const by = oy + size - 14;
     plate(d, cx, by, cw, 14, T.plate);
     d.rect(cx + 2, by + 0.5, cw - 4, 0.5, T.line);

@@ -46,14 +46,17 @@ spawn, transition (targetMap, targetSpawn, cond, lockedText), room, sign,
 npc (name, look, script | text, wander, cond), trigger (script, cond, once),
 chest (item, big, hidden, phase, cond), pickup, relic (dungeon),
 door (lock: key | boss | shutter | cond), switch (flag; hit it with melee,
-wand shot or a spell), plate (flag; player or block holds it; latch),
+wand shot or a spell), plate (flag; player or block holds it; latch; blockOnly = the hero's
+weight does not count, only a block),
 block (pushable; heavy = Telekinesis only), torch (flag set while ALL
 torches sharing it are lit; timer), obstacle (kind + `weak` spell that
 removes it; permanent unless respawn), turbine (Gale sets flag; timer),
 conduit (Lightning sets flag; timer), mechanism (jet | blade | crusher hurts;
 Frost freezes it 6 s and sets its flag meanwhile), patch (area whose terrain
 and tile change while `cond` is true: bridges, drained water, phase-b
-platforms...), raft (stand on it and cast Gale to sail across water / pits),
+platforms...), raft (stand on it and cast Gale to sail across water / pits;
+it returns to its mooring when the room is entered again, and to where the
+hero boarded it after a fall off it),
 enemy (kind = id in `src/content/enemies`; flag = permanent defeat;
 dimensional = dungeon id, leaves when that region is restored), boss,
 waystone, poi (map marker), fishing (table), rest (heal + checkpoint: dying on that map returns the hero to the rest point).
@@ -120,14 +123,27 @@ Enemy sprites are generated from `body` + `colors` (see `EnemyDef` in
 golem fish serpent eye shade beetle spider crystal turret.
 Bosses may spawn minions: `g.spawn('enemy', x, y, { kind })`.
 
+### Safety windows
+
+Entering a map gives the hero 1.5 s in which nothing can hurt him
+(`p.grace`, no blinking; room changes inside a map do not give it). A hit
+cannot knock him onto a transition tile. After a fall into a pit he cannot
+move for 0.35 s, cannot be hurt for 1 s, and comes back a little way from
+the edge.
+
 ## Scripts (`src/content/scripts/*.json`)
 
 `"id": [ [op, ...args], ... ]` - ops are documented at the top of
 `src/game/script.ts`. Positions are tile coords or `"@markId"` /
 `"@markId:dx:dy"` (an entity id on the current map; use spawns as stage
-marks). Dialogue: `["say", "Speaker", "Text with {hero} and {dog}."]`; write
+marks). An id that names a live actor (also `player` and `dog`) resolves to
+the tile under that actor now, not where the map placed it; a dead boss
+stays in the actor list, so `"@vaelkor:0:1"` is one tile below where he
+fell. `["save"]` writes the save at once (other saves wait for the scene
+to end). Dialogue: `["say", "Speaker", "Text with {hero} and {dog}."]`; write
 normal case: it is drawn in a proportional upper/lower-case face and wrapped
-by measured width (`dialogPages` in `script.ts`), 3 lines per page. A named
+by measured width (`dialogPages` in `script.ts`), 3 lines per page, broken
+at sentence ends so a page never ends on a one-line orphan. A named
 speaker gets a portrait (the hero, the dog, or the person of that name / id
 on the map). Special ids run automatically: `intro`
 (new game), `dog_talk` (talking to the dog), `boss_down_<d>`, `relic_<d>`,

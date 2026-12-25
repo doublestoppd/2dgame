@@ -15,7 +15,8 @@
 //    cell, shove any block away with Telekinesis (6 cells, floating over
 //    pits), pull it closer from 2..6 cells away, take stairs (the floor that
 //    is entered starts fresh: blocks home, t. flags cleared, as in the game).
-//    Lighting torches and stepping on latched plates only ever open things
+//    Lighting torches and weighting latched plates (by a block; by the hero
+//    too unless the plate is `blockOnly`) only ever open things
 //    (no negated conditions, no patch that turns solid - both asserted), so
 //    they are applied eagerly.
 //
@@ -356,7 +357,8 @@ class Solver {
           temp.push(`lit:${e.id}`);
           grew = true;
         }
-        if (e.type === 'plate' && e.props.latch === true && (region[e.y * W + e.x] === 1 || ms.blocks.includes(e.y * W + e.x))) grew = produce(flag) || grew;
+        // A `blockOnly` plate ignores the hero's weight: only a block latches it.
+        if (e.type === 'plate' && e.props.latch === true && ((e.props.blockOnly !== true && region[e.y * W + e.x] === 1) || ms.blocks.includes(e.y * W + e.x))) grew = produce(flag) || grew;
         // Melee from the next cell, or a wand shot down a clear line.
         if (e.type === 'switch' && (near(e) || this.inLine(f, g, ms.blocks, region, e.x, e.y, 5))) grew = produce(flag) || grew;
         if (e.type === 'conduit' && sp.has('lightning') && this.inLine(f, g, ms.blocks, region, e.x, e.y, 5)) grew = produce(flag) || grew;

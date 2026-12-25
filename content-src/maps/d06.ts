@@ -86,7 +86,8 @@ function floor1(): GameMap {
         legend: { ...COMMON, K: ['chest', { item: 'key', id: 'k1' }] },
       },
       {
-        at: [2, 2], name: 'Ossuary',
+        // The gate is declared on this side so it is on screen from the puzzle.
+        at: [2, 2], name: 'Ossuary', doors: { e: 'cond:t.oss1,t.oss2' },
         rows: [
           '........',
           '.B....P.',
@@ -104,7 +105,7 @@ function floor1(): GameMap {
         },
       },
       {
-        at: [3, 2], name: "Cartographer's Niche", doors: { w: 'cond:t.oss1,t.oss2' },
+        at: [3, 2], name: "Cartographer's Niche",
         rows: [
           'l......l',
           '........',
@@ -214,7 +215,7 @@ function floor1(): GameMap {
         },
       },
       {
-        at: [3, 1], name: 'Whispering Descent', doors: { w: 'cond:d06.mill_gate' },
+        at: [3, 1], name: 'Whispering Descent',
         rows: [
           '....,...',
           '........',
@@ -231,7 +232,8 @@ function floor1(): GameMap {
         },
       },
       {
-        at: [2, 1], name: 'Bone Mill',
+        // The shortcut gate is declared here so it is on screen from the mill.
+        at: [2, 1], name: 'Bone Mill', doors: { e: 'cond:d06.mill_gate' },
         rows: [
           '........',
           '..w...w.',

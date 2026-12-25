@@ -60,11 +60,11 @@
     {"id":"r1_0","type":"room","x":10,"y":0,"w":10,"h":9,"props":{"dark":false,"name":""}},
     {"id":"torch_1","type":"torch","x":2,"y":1,"w":1,"h":1,"props":{"flag":"t.c11_torch"}},
     {"id":"torch_2","type":"torch","x":7,"y":1,"w":1,"h":1,"props":{"flag":"t.c11_torch"}},
+    {"id":"enemy_1","type":"enemy","x":2,"y":3,"w":1,"h":1,"props":{"kind":"sand_lurker"}},
+    {"id":"enemy_2","type":"enemy","x":6,"y":3,"w":1,"h":1,"props":{"kind":"sand_lurker"}},
     {"id":"chest_main","type":"chest","x":12,"y":3,"w":1,"h":1,"props":{"item":"crowns:120"}},
     {"id":"gate","type":"door","x":9,"y":4,"w":1,"h":1,"props":{"cond":"t.c11_torch","lock":"cond","text":"This door is shut. Light both torches with the Flame spell to open it."}},
     {"id":"chest_secret","type":"chest","x":17,"y":4,"w":1,"h":1,"props":{"item":"crowns:200"}},
-    {"id":"enemy_1","type":"enemy","x":3,"y":5,"w":1,"h":1,"props":{"kind":"sand_lurker"}},
-    {"id":"enemy_2","type":"enemy","x":7,"y":6,"w":1,"h":1,"props":{"kind":"sand_lurker"}},
     {"id":"exit","type":"transition","x":4,"y":8,"w":1,"h":1,"props":{"targetMap":"overworld","targetSpawn":"out_cave_11"}},
     {"id":"door","type":"spawn","x":4,"y":7,"w":1,"h":1,"props":{"facing":"up"}}
   ]

@@ -94,7 +94,7 @@ Spelling is British: traveller, colour, favourite, harbour, synthesised.
 |---|---|
 | **{hero}** | A young fisherman from Willowbrook ("he"). Speaks rarely and briefly, in plain words. Practical and kind. He never makes speeches. |
 | **{dog}** (before the breach, and after the Release ending) | The hero's dog ("he"). Says only "Woof!". Narration about him is literal: he wags, he waits, he brings a stick. |
-| **Oswin** (label "Oswin", shown with the dog's face) | An old wizard and teacher whose soul is inside the dog. Polite, a little formal, patient. He explains things step by step and always says where to go next and in which direction. He is sorry he took the dog's body and says so simply. He is not pompous and not a comedian. His decline is shown by plain facts: after 1 to 2 Aetherstones he is sometimes distracted like a dog ("Sorry. I saw a squirrel. Where was I?"); after 3 to 4 he forgets things ("I had an apprentice once. I can't remember her name."); after 5 to 6 he has the dog's memories; after 7 to 8 he is afraid of forgetting who he is. One such line per talk, short and sincere, then the hint. |
+| **Oswin** (label "Oswin", shown with the dog's face) | An old wizard and teacher whose soul is inside the dog. Polite, a little formal, patient. He explains things step by step and always says where to go next and in which direction. He is sorry he took the dog's body and says so simply. He is not pompous and not a comedian. His decline is shown by plain facts: after 1 to 2 Aetherstones he is sometimes distracted like a dog ("Sorry. I saw a squirrel. Where was I?"); after 3 to 4 he forgets things ("I had an apprentice once. I can't remember her name."); after 5 to 6 he has the dog's memories; after 7 to 8 he is afraid of forgetting who he is. One such line per talk, short and sincere, then the hint. The hint plays only the first time he is spoken to after each map entry (flag t.dog_hinted); later talks on that map give the line alone. In the Veil the hint follows veil.arrived, veil.gate_seen and veil.throne_seen, and never points back at the breach. |
 | **{dog}** when he speaks (two side-quest scenes, and the Union ending) | In the two quest scenes (Halvenne's letter, Odalie's lantern) the label is the dog's name but the words are Oswin's: keep them short and sincere. After the Union ending he is one new person, part wizard and part dog: a loyal, simple, kind friend. Short happy sentences about fishing, the lake, sticks and being with {hero}. Not a wit. No "academically", no jokes about calculating. |
 | **Vaelkor** | Lord of the people of the Shattered Veil. Serious, direct, tired. He says plainly that his world is breaking, that the Aetherians caused it, and that he will take Aldermere so his people can live. He does not gloat or threaten for effect. After the ending he is rebuilding and speaks plainly and without warmth, but fairly. |
 
@@ -111,7 +111,7 @@ Spelling is British: traveller, colour, favourite, harbour, synthesised.
 | **Pip** (boatyard) | A child who helps Corwin. Excited, asks questions. Gently funny. |
 | **Odette** | A neighbour who bakes. Warm, and wants everyone to eat. |
 | **Tam** | Odette's grandchild. Loves {dog}. Speaks like a small child: short, honest sentences. |
-| Outdoors: **Old Bram** (fisherman), **Tilly** (child), **Farmer Wenna**, **Corin**, **Marta** | One friendly line each: a fact about the village or a direction. |
+| Outdoors: **Old Bram** (fisherman), **Tilly** (child), **Farmer Hazel**, **Robin**, **Greta** | One friendly line each: a fact about the village or a direction. |
 
 ### Leafhollow (Sylvans: small plant-like forest people; gentle and shy)
 
@@ -121,7 +121,7 @@ Spelling is British: traveller, colour, favourite, harbour, synthesised.
 | **Burrlin** (shop, "Burrlin's Root Cellar") | A careful shopkeeper who worries about the winter stores. |
 | **Fernie** | A Sylvan child. Curious and easily amazed. |
 | **Old Mosswick** | Very old, remembers a lot, speaks plainly about what the sanctuary used to be. |
-| Outdoors: **Fennel**, **Sorrel**, **Moss**, **Elder Yarrow** | One plain line each. |
+| Outdoors: **Fennel**, **Sorrel**, **Moss**, **Old Yarrow** | One plain line each. |
 
 ### Stillwater (humans; a lake market town)
 
@@ -190,7 +190,7 @@ use few words.
 | **Cinda** (shop, "Cinda's Cinder Goods") | A cheerful, eager seller. |
 | **Old Tavin** | A fearless old fisherman who loves the hot pools. Hearty. Funny. |
 | **Mira** | Tavin's daughter. Kind, feeds visitors, explains that her father is half deaf. |
-| Outdoors: **Forgemaster Ulla**, **Cinder**, **Ashby**, **Bryn** (child) | One plain line each. |
+| Outdoors: **Smith Ulla**, **Cinder**, **Ashby**, **Bryn** (child) | One plain line each. |
 
 ### The Shattered Veil (Vaelkor's people; poor, tired, decent; not enemies)
 
@@ -356,19 +356,21 @@ Default names: hero Finn, dog Biscuit. In text always use {hero} and {dog}.
   Cinderlord.
 - Enemy names: as in the dump (src/content/enemies). Leave them.
 
-### Name proposals (not applied; the lead decides)
+### Name proposals (the lead decides)
 
-These are proposals only. Do not rename anything unless told to.
+Rows marked APPLIED are done: use the new name everywhere. The others are
+proposals only. Do not rename anything unless told to. Marta the tackle
+shopkeeper and Corwin the boatbuilder keep their names.
 
-| Now | Problem | Proposal |
+| Was / now | Problem | Proposal |
 |---|---|---|
-| Marta (outdoors in Willowbrook) | Same name as Marta in the tackle shop, who is indoors at the same time | Greta |
+| Marta (outdoors in Willowbrook) | Same name as Marta in the tackle shop, who is indoors at the same time | APPLIED: Greta |
 | Tam (outdoors in Reedbank) | Same name as Tam, Odette's grandchild in Willowbrook | Fen |
-| Farmer Wenna (Willowbrook) | Same name as Elder Wenna of Reedbank | Farmer Hazel |
+| Farmer Wenna (Willowbrook) | Same name as Elder Wenna of Reedbank | APPLIED: Farmer Hazel |
 | Elder Sedge (outdoors in Reedbank) | Same name as Sedge the shopkeeper, and Reedbank's elder is Wenna | Old Rill |
-| Elder Yarrow (outdoors in Leafhollow) | Leafhollow's elder is Thistlewane | Old Yarrow |
-| Forgemaster Ulla (outdoors in Emberstead) | The forgemaster is Valka | Smith Ulla |
-| Corin (Willowbrook) | One letter from Corwin, and he talks about Corwin's boat shop | Robin |
+| Elder Yarrow (outdoors in Leafhollow) | Leafhollow's elder is Thistlewane | APPLIED: Old Yarrow |
+| Forgemaster Ulla (outdoors in Emberstead) | The forgemaster is Valka | APPLIED: Smith Ulla |
+| Corin (Willowbrook) | One letter from Corwin, and he talks about Corwin's boat shop | APPLIED: Robin |
 | Cinder (Emberstead) | One letter from Cinda the shopkeeper | Garnet |
 | Keeper Tovin (Veil) | Too close to Tobin (Stillwater) and Old Tavin (Emberstead) | Keeper Arlen |
 | Well Keeper House | Grammar | Well Keeper's House |

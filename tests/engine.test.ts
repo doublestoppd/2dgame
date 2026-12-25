@@ -157,6 +157,7 @@ describe('saving', () => {
     g.grant('spell:flame');
     g.setFlag('d01.shortcut');
     w.skipText();
+    g.p.grace = 0; // the moment of safety at the door has passed
     g.hurt(99, 0, 0);
     expect(g.mode).toBe('gameover');
     g.respawn();

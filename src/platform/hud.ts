@@ -232,7 +232,7 @@ function bannerY(g: Game, x: number, w: number): number {
   const boss = g.boss && !g.boss.dead && !g.boss.off ? g.boss : null;
   const onBoss = (y: number): boolean => boss !== null && hits(y, boss.x - g.cam.x - 8, boss.y - g.cam.y - 16, boss.w + 16, boss.h + 24);
   const onHero = (y: number): boolean => hits(y, g.p.x - g.cam.x - 4, g.p.y - g.cam.y - 12, 18, 22);
-  if (banner.text === g.banner && !onBoss(banner.y)) return banner.y;
+  if (banner.text === g.banner && !onBoss(banner.y) && !onHero(banner.y)) return banner.y;
   const rowsToTry = [top, VIEW_H - 40, top + 16, 56, 76];
   const y = rowsToTry.find((r) => !onBoss(r) && !onHero(r)) ?? rowsToTry.find((r) => !onBoss(r)) ?? top;
   banner.y = y;
@@ -314,6 +314,8 @@ interface Face { id: string; frame: number; crop: readonly [number, number, numb
 const HUMAN_FACE = [3, 1, 10, 10] as const;
 const DOG_FACE = [3, 2, 10, 10] as const;
 
+const STORY_FACES: Readonly<Record<string, string>> = { vaelkor: 'vaelkor' };
+
 /** Whose face goes beside the words: the hero, a person on this map, or the dog (Oswin speaks through him). */
 function faceOf(g: Game, speaker: string): Face | null {
   if (speaker === g.save.hero) return { id: 'hum:hero', frame: 0, crop: HUMAN_FACE };
@@ -321,6 +323,9 @@ function faceOf(g: Game, speaker: string): Face | null {
   const first = key.split(' ').pop() ?? key;
   const a = g.actors.find((n) => n.type === 'npc' && !n.remove && n.sprite.startsWith('hum:') && (String(n.props.name ?? '').toLowerCase() === key || n.id.toLowerCase() === key || n.id.toLowerCase() === first));
   if (a) return { id: a.sprite, frame: 0, crop: HUMAN_FACE };
+  // Story characters who are not a townsperson on this map (Vaelkor is a boss in his throne room).
+  const look = STORY_FACES[key];
+  if (look) return { id: `hum:${look}`, frame: 0, crop: HUMAN_FACE };
   if (speaker === g.save.dog || speaker === 'Oswin') return { id: 'dog', frame: 0, crop: DOG_FACE };
   return null;
 }

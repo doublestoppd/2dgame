@@ -7,10 +7,10 @@ headless Chromium through Playwright. **No human has played the game by hand
 and no real phone, physical gamepad, Safari or Firefox was available**, so
 feel, difficulty and real-device behaviour are not verified.
 
-Automated suite at the time of writing: **41 test files, 564 tests, all
-passing** (`npm test`, about one minute). Production build: passing. Browser
-smoke run (title, intro, overworld, towns, dungeons, the Veil, boss rooms):
-no page errors.
+Automated suite at the time of writing: **45 test files, 630 tests, all
+passing** (`npm test`, about 100 seconds). Type check and production build:
+passing. `npm run build:maps`: 59 maps, 0 errors, 0 warnings. Browser smoke
+run after the playtest fixes (see the last section): no page errors.
 
 | Criterion | Result | Method and limits |
 |---|---|---|
@@ -38,3 +38,60 @@ no page errors.
 | Performance | **Partly** | Frame times in headless Chromium stayed under a frame unthrottled on the overworld; occasional long frames under 4x CPU throttling were seen while other work was running on the same machine. Not measured on a phone. |
 | Audio | **Partly** | Signal levels, track switching, muting and tab-hidden behaviour verified in Chromium. Nobody has listened to the music or the mix. |
 | Deployment to GitHub Pages | **Pass** | The Actions build and deploy jobs succeeded for the pushed commits and the live site served the new build (checked by fetching it). |
+
+## Playtest round and retest
+
+Automated players drove the built game in headless Chromium in eight
+slices: the first hour, the overworld, towns and quests, dungeons 1-2, 3-4,
+5-6 and 7-8, and the finale. **The phone (touch) slice and the menus /
+saves / editor slice were not play tested in this round.** No person played.
+
+The eight reports held about 105 findings, about 85 after merging
+duplicates. None stopped a slice: no crash, soft-lock or lost save. 24 major
+and 8 small findings were fixed; the rest are in `docs/KNOWN_ISSUES.md`
+with reasons.
+
+| Fixed | How it was checked |
+|---|---|
+| Dialogue pages ended on a one-line or one-word orphan | Test over the dog hint and every shipped "say" line |
+| The dog could be talked to from any side within range | Test: he must be in front of the hero |
+| The hero snagged on doorway corners | Test at both reported positions |
+| One slip into a pit could chain into several falls | Test: holding into a pit for 3 s costs at most 2 half-hearts |
+| Enemies hit the hero at a cave or dungeon door, or knocked him back out through it | Tests: 1.5 s of safety on map entry; knockback never lands on a transition tile; every cave enemy is more than 3 tiles from the door |
+| Blink fizzled against a barrier it should break | Test at 0, 1 and 5 px |
+| D03 plates latched under the hero's own weight | Test on the shipped map; the D03 solver still passes |
+| A raft left adrift stranded the hero (D04) | Tests: back at its mooring on re-entry and after a fall |
+| A swing arc stayed frozen on screen during a scene | Test |
+| Scenes placed Vaelkor's kneel and the camera where he started, not where he fell | Test for `"@id"` marks; seen in the browser retest |
+| A newly learned spell was not readied; the wheel cursor could rest on locked slots; no hint | Six wheel tests; seen in the browser retest |
+| Two enemies fired an invisible ice shot | Test: every enemy shot kind has a sprite |
+| Vaelkor had no portrait | Seen in the browser retest (finale lines) |
+| Quest items used the tonic bottle icon | Looked at in a browser by the fixer |
+| The banner could cover the hero; map pin wording | Read in code only |
+| D06 gates were declared on the far side of their doorway | D06 tests; script check of every conditional door in d01-d08 |
+| D02 enemies stood at the entry of three rooms | Placement test |
+| Rift packs waited on the dungeon exit tile | Test: stepping out of D01 or D02 and standing still for a second costs nothing |
+| Five pairs of villagers shared a name | Towns test |
+| Directions to the Mossy Hollow described a walk that does not exist | Path search on the built map; the same wording in the villager's line, the quest log and a new signpost |
+| Ember Walk torch timer too tight | 4 s to 5 s, test |
+| The intro fight was one line of narration | Story test; seen in the browser retest |
+| The throne scene and the surrender played with Vaelkor off screen | Story tests (walk-in); surrender seen in the browser retest |
+| The dog's Veil hint was out of date, and he repeated the hint after every remark | Story tests |
+| Nell's quest text did not fit the scene | Towns test |
+| The choice of ending was not saved before it was asked | Test: a `["save"]` step now writes at once |
+
+Found while checking the fixes and also fixed: a room slide that was still
+running when a scene started never finished, so the camera stayed on the
+old room for the whole scene (test added); two `tests/ui.test.ts` cases
+were written for the old wheel and for a blow straight after map entry;
+the editor now lists the plate's "blocks only" option.
+
+Browser retest of the built game (headless Chromium, keyboard): new game,
+both naming screens, the whole intro read through to free movement, the
+spell wheel, the Debug menu to the Rootbound Warden fight, the Debug menu
+to Vaelkor, the surrender scene to the return to the overworld, and the
+editor opening on the overworld. No page errors. Limits of that retest:
+- The throne walk-up was not seen in the browser, because the Debug jump marks it as already seen; it is covered by the headless story test only.
+- Vaelkor was removed through the engine, not beaten by play.
+- The pit, doorway, Blink, plate, raft, door-safety and placement fixes were not replayed in the browser; they are covered by headless tests on the shipped maps.
+- The banner fix and the parcel icon were not looked at again.

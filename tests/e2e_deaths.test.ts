@@ -180,7 +180,7 @@ describe('end to end: second of each pair first, with deaths on the way', () => 
     expect(again.g.flag('veil.stabilised')).toBe(true);
     expect(again.g.flag('ending_seen')).toBe(false);
     again.s.step(30);
-    again.s.press('interact');
+    again.pokeDog();
     expect(again.g.script.active).toBe(true);
     again.finale('release');
     checkPostgame(again.disk!, 'release');

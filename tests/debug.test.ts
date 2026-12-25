@@ -61,6 +61,7 @@ describe('debug tools', () => {
     g.hurt(4, 0, 0);
     expect(g.save.hp).toBe(hp);
     g.cheats.invincible = false;
+    g.p.grace = 0; // the moment of safety at the door has passed
     g.hurt(1, 0, 0);
     expect(g.save.hp).toBe(hp - 1);
 

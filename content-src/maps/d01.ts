@@ -275,7 +275,7 @@ export default function d01(): GameMap {
         ],
         legend: {
           R: ['chest', { item: 'ring:ember', id: 'chest_ring' }],
-          T: ['torch', { flag: 'd01.ember', timer: 4 }],
+          T: ['torch', { flag: 'd01.ember', timer: 5 }],
           s: ['enemy', { kind: 'd01_sporeling' }],
           i: ['enemy', { kind: 'd01_rift_mite', dimensional: 'd01' }],
         },

@@ -495,17 +495,18 @@ icon('icon:spell', GP, [
   'gn..........',
   'd...........',
 ]);
+// Any item that is not a tonic: a paper parcel tied with twine.
 icon('icon:item', GP, [
-  '..nNn..',
-  '..InI..',
-  '..I.I..',
-  '.I...I.',
-  'I.w...I',
-  'IrRrrrI',
-  'IrRrrrI',
-  'Irrrrri',
-  '.Irrri.',
-  '..iii..',
+  '..nn.nn...',
+  '...nnn....',
+  'kkkknkkkkk',
+  'kppPnppPPk',
+  'kppPnpPPPk',
+  'knnnnnnnnk',
+  'kpPPnPPPPk',
+  'kpPPnPPPPk',
+  'kPPPnPPPPk',
+  'kkkkkkkkkk',
 ]);
 icon('icon:relic', GP, [
   '....E.....',
@@ -671,6 +672,8 @@ function shot(id: string, core: string, mid: string, rimC: string, edge: string,
 shot('shot:bolt', '#ffffff', CYL, CY, '#1f6f86', 'star');
 shot('shot:orb', '#ffe0e8', '#e0668a', '#a83a62', '#4a1830', 'orb');
 shot('shot:frost', '#ffffff', ICEL, '#75a0cd', '#35527a', 'star');
+// Enemy ice (Frost Wisp, Hailer): a pale lump, unlike the hero's star-shaped Frost bolt.
+shot('shot:ice', '#ffffff', '#bfe9ee', '#6fb7c9', '#2f5f73', 'rock');
 shot('shot:spore', '#e6f4a0', '#8cc070', '#4a8a55', '#23452f', 'puff');
 shot('shot:fire', '#fff0b0', '#f1a64e', '#d8503c', '#6e1f24', 'flame');
 shot('shot:rock', SL, S, '#5e5c5a', K, 'rock');

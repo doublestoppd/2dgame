@@ -3,7 +3,7 @@
 import { PLAYER, TILE } from '../core/config';
 import { cellIndex, TERRAIN } from '../core/mapFormat';
 import { chooseFacing, type Facing } from '../core/movement';
-import { BEHAVIORS } from './behaviors';
+import { BEHAVIORS, resetRaft } from './behaviors';
 import { interactDog } from './dog';
 import { FACE, type Game } from './game';
 import { castSpell } from './spells';
@@ -47,6 +47,16 @@ export interface PlayerState {
   safeY: number;
   fallT: number;
   fallDmg: number;
+  /** The fall in progress began while invulnerable (a hit knocked the hero in): it costs nothing more. */
+  fallFree: boolean;
+  /** The invulnerability now running was given by a fall; a second fall inside it does not renew it. */
+  invFall: boolean;
+  /** Seconds left in which movement input is ignored (getting up after a fall). */
+  stunT: number;
+  /** Seconds of safety after coming through a door: nothing can hurt the hero. */
+  grace: number;
+  /** Id of the raft the hero last stood on since leaving safe ground ('' if none). */
+  raftId: string;
   pushT: number;
   kx: number;
   ky: number;
@@ -62,7 +72,7 @@ export interface PlayerState {
 export function newPlayer(): PlayerState {
   return {
     x: 0, y: 0, facing: 'down', moving: false, anim: 0, inv: 0, swim: false, dodgeT: 0, dodgeCd: 0, dx: 0, dy: 0, cd: {}, attackT: 0, castT: 0,
-    safeX: 0, safeY: 0, fallT: 0, fallDmg: 0, pushT: 0, kx: 0, ky: 0, poisonT: 0, regenT: 0, splashT: 0, dead: false, hold: false, hidden: false,
+    safeX: 0, safeY: 0, fallT: 0, fallDmg: 0, fallFree: false, invFall: false, stunT: 0, grace: 0, raftId: '', pushT: 0, kx: 0, ky: 0, poisonT: 0, regenT: 0, splashT: 0, dead: false, hold: false, hidden: false,
   };
 }
 
@@ -85,6 +95,8 @@ export function updatePlayer(g: Game, dt: number): void {
   const input = g.input;
   for (const k of Object.keys(p.cd)) p.cd[k] = Math.max(0, p.cd[k]! - dt);
   p.inv = Math.max(0, p.inv - dt);
+  p.grace = Math.max(0, p.grace - dt);
+  p.stunT = Math.max(0, p.stunT - dt);
   p.dodgeCd = Math.max(0, p.dodgeCd - dt);
   if (g.cheats.noCooldown) {
     // Debug: spells and the dodge are always ready (strikes keep their rhythm).
@@ -101,24 +113,48 @@ export function updatePlayer(g: Game, dt: number): void {
       p.x = p.safeX;
       p.y = p.safeY;
       p.swim = false;
-      p.inv = 0;
-      if (p.fallDmg > 0) g.hurt(p.fallDmg, p.x + 5, p.y + 20);
-      p.inv = Math.max(p.inv, 1);
+      if (p.fallDmg > 0 && !p.fallFree) {
+        p.inv = 0;
+        p.grace = 0;
+        g.hurt(p.fallDmg, p.x + 5, p.y + 20);
+        p.kx = p.ky = 0;
+      }
+      // A moment to get up: no walking straight back in, and nothing can hit meanwhile.
+      // (Falling again inside that moment is free but does not stretch it, so pits never become harmless.)
+      if (!p.invFall) p.inv = Math.max(p.inv, 1);
+      p.invFall = true;
+      p.stunT = 0.35;
+      // A raft the hero fell from goes back to where he boarded it.
+      const raft = g.actor(p.raftId);
+      if (raft && raft.type === 'raft') resetRaft(raft, true);
+      p.raftId = '';
     }
     return;
   }
+  if (p.inv <= 0) p.invFall = false;
 
   const box = { x: p.x, y: p.y, w: PLAYER.hitboxW, h: PLAYER.hitboxH };
   // Knockback.
   if (p.kx !== 0 || p.ky !== 0) {
+    const fromX = box.x;
+    const fromY = box.y;
+    const onExit = g.transitionUnder() !== null;
     g.move(box, p.kx * dt, p.ky * dt, 'dodge');
     p.kx *= 0.8;
     p.ky *= 0.8;
     if (Math.abs(p.kx) + Math.abs(p.ky) < 8) p.kx = p.ky = 0;
+    // A blow never pushes the hero through a door: only his own steps leave the map.
+    p.x = box.x;
+    p.y = box.y;
+    if (!onExit && g.transitionUnder() !== null) {
+      p.x = box.x = fromX;
+      p.y = box.y = fromY;
+      p.kx = p.ky = 0;
+    }
   }
 
-  let mx = input.move.x;
-  let my = input.move.y;
+  const mx = p.stunT > 0 ? 0 : input.move.x;
+  const my = p.stunT > 0 ? 0 : input.move.y;
   if (p.dodgeT > 0) {
     p.dodgeT -= dt;
     const sp = TUNE.dodgeDist / TUNE.dodgeTime;
@@ -131,6 +167,7 @@ export function updatePlayer(g: Game, dt: number): void {
       const speed = (p.swim ? TUNE.swim * (1 + g.ring('tides')) : TUNE.walk * (1 + g.ring('haste'))) * (p.attackT > 0 ? 0.4 : 1);
       const before = { x: box.x, y: box.y };
       const r = g.move(box, mx * speed * dt, my * speed * dt, 'player');
+      if (box.x === before.x && box.y === before.y && (mx === 0) !== (my === 0)) cornerAssist(g, box, Math.sign(mx), Math.sign(my), speed * dt);
       p.anim += dt;
       // Pushing blocks: lean on one for a moment in a cardinal direction.
       const stuck = (r.hitX && my === 0) || (r.hitY && mx === 0);
@@ -163,6 +200,8 @@ export function updatePlayer(g: Game, dt: number): void {
     // Footing that vanished (melted ice, a hidden bridge fading) costs nothing.
     const free = hazard === TERRAIN.current || g.soft.has(cellIndex(g.map, tx, ty));
     p.fallT = 0.5;
+    p.fallFree = p.inv > 0;
+    stepBackFromEdge(g, cx, cy);
     p.fallDmg = free ? 0 : hazard === TERRAIN.lava ? Math.max(1, TUNE.lavaDmg - g.ring('embers')) : Math.max(0, TUNE.pitDmg - g.ring('feather'));
     p.dodgeT = 0;
     p.kx = p.ky = 0;
@@ -185,9 +224,11 @@ export function updatePlayer(g: Game, dt: number): void {
       g.pop(cx, cy + 3, 'splash', '#abdcd8');
     }
   }
-  if (!raft && g.isSafeGround(cx, cy) && g.isSafeGround(p.x, p.y) && g.isSafeGround(p.x + PLAYER.hitboxW - 1, p.y + PLAYER.hitboxH - 1) && p.dodgeT <= 0) {
+  if (raft) p.raftId = raft.id;
+  else if (safeSpot(g, p.x, p.y) && p.dodgeT <= 0) {
     p.safeX = p.x;
     p.safeY = p.y;
+    p.raftId = '';
   }
   // Recovery ring: slowly mend.
   if (g.ring('recovery') > 0) {
@@ -243,6 +284,55 @@ export function updatePlayer(g: Game, dt: number): void {
     if (!id) g.sfx.push('deny');
     else if ((p.cd[id] ?? 0) <= 0) castSpell(g, id);
     else g.sfx.push('deny');
+  }
+}
+
+/** Plain safe ground under the whole hitbox (where a fall puts the hero back). */
+function safeSpot(g: Game, x: number, y: number): boolean {
+  return g.isSafeGround(x + PLAYER.hitboxW / 2, y + PLAYER.hitboxH / 2) && g.isSafeGround(x, y) && g.isSafeGround(x + PLAYER.hitboxW - 1, y + PLAYER.hitboxH - 1);
+}
+
+/** Move the return point of a fall a few pixels further from the edge the hero went over, when there is room. */
+function stepBackFromEdge(g: Game, cx: number, cy: number): void {
+  const p = g.p;
+  const dx = p.safeX + PLAYER.hitboxW / 2 - cx;
+  const dy = p.safeY + PLAYER.hitboxH / 2 - cy;
+  const len = Math.hypot(dx, dy);
+  if (len === 0 || len > TILE * 1.5) return;
+  const x = p.safeX + (dx / len) * 6;
+  const y = p.safeY + (dy / len) * 6;
+  if (!safeSpot(g, x, y) || g.blocked(x, y, PLAYER.hitboxW, PLAYER.hitboxH, 'dodge')) return;
+  p.safeX = x;
+  p.safeY = y;
+}
+
+/** How far to either side the hero is nudged to line up with an opening he is walking into. */
+const ASSIST = 5;
+
+/**
+ * Corner assist. The hero is pressing one direction and is stopped dead: if a
+ * few pixels to one side the way is clear (a doorway one tile wide, the edge
+ * of a chest), slide him that way at walking pace. Never onto a pit or lava.
+ */
+function cornerAssist(g: Game, box: { x: number; y: number; w: number; h: number }, mx: number, my: number, step: number): void {
+  // Only for things that never move: walls, door frames and chests. People, creatures and blocks are walked around by hand.
+  const fx = box.x + mx * 3;
+  const fy = box.y + my * 3;
+  for (const a of g.actors) {
+    if (!a.solid || a.off || a.dead || a.type === 'door' || a.type === 'chest') continue;
+    if (fx < a.x + a.w && fx + box.w > a.x && fy < a.y + a.h && fy + box.h > a.y) return;
+  }
+  for (let off = 1; off <= ASSIST; off++) {
+    for (const side of [-1, 1]) {
+      const sx = box.x + (my !== 0 ? side * off : 0);
+      const sy = box.y + (mx !== 0 ? side * off : 0);
+      // 'dodge' also refuses pits and lava, so the nudge never drops him in.
+      // (The probe reaches 3 px ahead: the hero can come to rest a pixel short of a wall.)
+      if (g.blocked(sx, sy, box.w, box.h, 'dodge') || g.blocked(sx + mx * 3, sy + my * 3, box.w, box.h, 'dodge')) continue;
+      const d = side * Math.min(step, off);
+      g.move(box, my !== 0 ? d : 0, mx !== 0 ? d : 0, 'dodge');
+      return;
+    }
   }
 }
 

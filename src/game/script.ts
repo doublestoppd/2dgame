@@ -15,7 +15,7 @@
 // Pressing Pause during a cutscene skips ahead to the next choice or the
 // end, still applying every state change, so skipping is always safe.
 
-import { TILE } from '../core/config';
+import { PLAYER, TILE } from '../core/config';
 import type { Facing } from '../core/movement';
 import { wrapUiText } from '../platform/pixelFont';
 import { QUESTS, SCRIPTS } from './data';
@@ -41,12 +41,69 @@ export interface Dialog {
 const TYPE_SPEED = 60;
 const TYPE_REST: Record<string, number> = { '.': 9, '!': 9, '?': 9, ',': 4, ';': 5, ':': 5 };
 
-/** Dialogue text broken into pages; lines are wrapped by MEASURED width, so none can overflow the box. */
+/** Sentences of a text: split after . ! ? (and any closing quote) where a space follows. */
+function sentences(text: string): string[] {
+  return text.split(/(?<=[.!?]["')\u2019\u201d]*)\s+/).filter((s) => s !== '');
+}
+
+/**
+ * Dialogue text broken into pages of at most DIALOG_LINES lines. Lines are
+ * wrapped by MEASURED width, so none can overflow the box. A page holds whole
+ * sentences: one that does not fit in the space left starts the next page.
+ * Only a sentence longer than a page is split, evenly, so no page is left
+ * with a stray last line.
+ */
 export function dialogPages(text: string, named: boolean): string[][] {
-  const lines = wrapUiText(text, dialogTextWidth(named));
-  const pages: string[][] = [];
-  for (let i = 0; i < lines.length; i += DIALOG_LINES) pages.push(lines.slice(i, i + DIALOG_LINES));
-  return pages;
+  const width = dialogTextWidth(named);
+  const wrap = (parts: string[]): string[] => wrapUiText(parts.join(' '), width);
+  // Each page is a list of parts; `whole` marks the ones that are complete sentences.
+  const pages: { parts: string[]; whole: boolean[] }[] = [];
+  let cur: { parts: string[]; whole: boolean[] } = { parts: [], whole: [] };
+  const flush = (): void => {
+    if (cur.parts.length > 0) pages.push(cur);
+    cur = { parts: [], whole: [] };
+  };
+  for (const paragraph of text.split('\n')) {
+    flush();
+    for (const s of sentences(paragraph)) {
+      if (cur.parts.length > 0 && wrap([...cur.parts, s]).length <= DIALOG_LINES) {
+        cur.parts.push(s);
+        cur.whole.push(true);
+        continue;
+      }
+      flush();
+      const lines = wrap([s]);
+      if (lines.length <= DIALOG_LINES) {
+        cur = { parts: [s], whole: [true] };
+        continue;
+      }
+      // Too long for one page: share its lines evenly (4 lines become 2 + 2, not 3 + 1).
+      const n = Math.ceil(lines.length / DIALOG_LINES);
+      const base = Math.floor(lines.length / n);
+      let at = 0;
+      for (let i = 0; i < n; i++) {
+        const take = base + (i < lines.length % n ? 1 : 0);
+        cur = { parts: [lines.slice(at, at + take).join(' ')], whole: [false] };
+        at += take;
+        if (i < n - 1) flush();
+      }
+    }
+  }
+  flush();
+  // A page of one short line borrows the sentence before it, when the page before has one to spare.
+  for (let i = 1; i < pages.length; i++) {
+    const a = pages[i - 1]!;
+    const b = pages[i]!;
+    if (wrap(b.parts).length > 1 || a.parts.length < 2 || !a.whole[a.parts.length - 1] || !b.whole[0]) continue;
+    const moved = [a.parts[a.parts.length - 1]!, ...b.parts];
+    if (wrap(moved).length > DIALOG_LINES) continue;
+    a.parts.pop();
+    a.whole.pop();
+    b.parts = moved;
+    b.whole.unshift(true);
+  }
+  const out = pages.map((pg) => wrap(pg.parts));
+  return out.length > 0 ? out : [['']];
 }
 
 const isDir = (v: unknown): v is Facing => v === 'up' || v === 'down' || v === 'left' || v === 'right';
@@ -75,6 +132,9 @@ export class ScriptRunner {
     this.active = true;
     this.skipping = false;
     g.p.moving = false;
+    // A swing or cast in progress must not stay drawn for the whole scene.
+    g.p.attackT = 0;
+    g.p.castT = 0;
     this.advance(g);
   }
 
@@ -115,6 +175,13 @@ export class ScriptRunner {
   private tile(g: Game, x: unknown, y: unknown): { x: number; y: number } {
     if (typeof x === 'string' && x.startsWith('@')) {
       const [id, dx = '0', dy = '0'] = x.slice(1).split(':');
+      // The live actor first (a boss lies where it fell, a spawned npc stands where it walked), then the map entity.
+      const live = id === 'player' ? g.p : id === 'dog' ? g.dog : g.actor(id!);
+      if (live) {
+        const w = 'w' in live ? live.w : PLAYER.hitboxW;
+        const h = 'h' in live ? live.h : PLAYER.hitboxH;
+        return { x: Math.floor((live.x + w / 2) / TILE) + Number(dx), y: Math.floor((live.y + h / 2) / TILE) + Number(dy) };
+      }
       const e = g.map.entities.find((m) => m.id === id);
       return { x: (e?.x ?? 0) + Number(dx), y: (e?.y ?? 0) + Number(dy) };
     }
@@ -166,13 +233,16 @@ export class ScriptRunner {
           g.save.quests[id] = String(b);
           if (was !== String(b) && !this.skipping) {
             g.sfx.push('quest');
-            g.pop(g.p.x, g.p.y - 14, 'text', '#b5e48c', b === 'done' ? 'QUEST COMPLETE' : was ? 'QUEST UPDATED' : 'NEW QUEST');
             if (this.toasts.length < 4) this.toasts.push(`${b === 'done' ? 'Quest complete' : was ? 'Quest updated' : 'New quest'}: ${QUESTS[id]?.name ?? id}`);
           }
           break;
         }
         case 'heal': g.save.hp = maxHp(g.save); break;
-        case 'save': g.requestSave(); break;
+        case 'save':
+          // Scripts hold ordinary saves until they end; an explicit save step writes at once.
+          g.requestSave();
+          g.saveNow = true;
+          break;
         case 'wait':
           if (this.skipping) break;
           this.waitT = Number(a) || 0.5;

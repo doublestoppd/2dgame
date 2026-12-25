@@ -57,9 +57,9 @@
   ],
   "entities": [
     {"id":"chest_seed","type":"chest","x":7,"y":1,"w":1,"h":1,"props":{"cond":"quest:q_lh_seed=find","item":"item:heartseed"}},
-    {"id":"enemy_1","type":"enemy","x":2,"y":3,"w":1,"h":1,"props":{"kind":"moss_slime"}},
-    {"id":"enemy_2","type":"enemy","x":6,"y":3,"w":1,"h":1,"props":{"kind":"moss_slime"}},
-    {"id":"enemy_3","type":"enemy","x":3,"y":5,"w":1,"h":1,"props":{"kind":"moss_slime"}},
+    {"id":"enemy_1","type":"enemy","x":8,"y":2,"w":1,"h":1,"props":{"kind":"moss_slime"}},
+    {"id":"enemy_2","type":"enemy","x":2,"y":3,"w":1,"h":1,"props":{"kind":"moss_slime"}},
+    {"id":"enemy_3","type":"enemy","x":6,"y":3,"w":1,"h":1,"props":{"kind":"moss_slime"}},
     {"id":"roots","type":"obstacle","x":7,"y":5,"w":1,"h":1,"props":{"kind":"roots","weak":"flame"}},
     {"id":"chest_secret","type":"chest","x":8,"y":6,"w":1,"h":1,"props":{"item":"fragment"}},
     {"id":"chest_main","type":"chest","x":1,"y":7,"w":1,"h":1,"props":{"item":"crowns:25"}},

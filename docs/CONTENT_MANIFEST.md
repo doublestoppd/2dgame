@@ -45,7 +45,7 @@ A new game starts on map `overworld` at spawn `start`.
 
 - Size: 240 x 216 tiles = 24 x 24 screens (one screen is 10 x 9 tiles). The design asked for a 24 x 24 grid of screen-sized planning cells.
 - Regions on the planning grid (`REGION_GRID` in `content-src/lib/places.ts`): 10 plus the surrounding sea - Eastern Desert (D, 43 cells), Ancient Woodlands (F, 60 cells), Northern Highlands (H, 45 cells), Great Lake (L, 35 cells), Western Marshes (M, 41 cells), Frozen North (N, 52 cells), Central Plains (P, 40 cells), Southern Lowlands (S, 62 cells), Volcanic Wastes (V, 39 cells), Fractured Highlands (X, 17 cells).
-- Things placed: 304 enemies, 33 characters, 81 signs, 11 chests, 14 loose items, 18 spell obstacles, 9 rest points, 48 doors and entrances, 30 map markers.
+- Things placed: 304 enemies, 33 characters, 82 signs, 11 chests, 14 loose items, 18 spell obstacles, 9 rest points, 48 doors and entrances, 30 map markers.
 
 ### Settlements
 
@@ -334,7 +334,7 @@ No main dungeon boss gives a heart or a fragment (checked above: fragments from 
 
 ## Characters, scripts and enemies
 
-- Characters placed on maps: 79 (77 different names). 33 stand outdoors on the overworld, 41 indoors, 5 in the Shattered Veil. Cutscenes add more at run time.
+- Characters placed on maps: 79 (78 different names). 33 stand outdoors on the overworld, 41 indoors, 5 in the Shattered Veil. Cutscenes add more at run time.
 - Scripts (dialogue and cutscenes): 142 in 26 files under `src/content/scripts/`.
 - Character looks: 60. Carryable items: 16. Ending and credit texts: 3.
 - Enemy kinds defined: 77 (in 11 files under `src/content/enemies/`); 75 of them are placed on maps; 514 enemies placed in all.

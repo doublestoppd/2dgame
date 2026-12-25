@@ -155,7 +155,14 @@ export function castSpell(g: Game, id: string): void {
         }
       }
       if (!found) {
-        ok = false;
+        // Nowhere to land (the hero may be pressed against a barrier): the spell still
+        // strikes the tile ahead, and counts as cast when that clears something.
+        const solids = (): number => g.actors.filter((a) => a.solid && !a.remove && !a.off).length;
+        const before = solids();
+        const ver = g.flagVer;
+        g.strike(c.x + f.x * 12 - 8, c.y + f.y * 12 - 8, 16, 16, { dmg: 0, kx: 0, ky: 0, spell: id, kind: 'spell' });
+        if (solids() < before || g.flagVer !== ver) for (let i = 0; i < 6; i++) g.pop(c.x + f.x * 12, c.y + f.y * 12, 'spark', '#65b7bc');
+        else ok = false;
         break;
       }
       for (let i = 0; i < 6; i++) g.pop(c.x, c.y, 'spark', '#65b7bc');

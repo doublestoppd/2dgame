@@ -555,6 +555,9 @@ export default function overworld(): GameMap {
     }
     // Corruption that heals when the rift closes, and the things that came through.
     const spots: readonly (readonly [number, number])[] = [[-5, 1], [5, 3], [-3, 5], [3, 5], [-1, 4], [6, -1], [-6, 3], [1, 6], [0, 2], [-2, 2], [4, 6]];
+    // These first offsets only decide which forecourt cells are kept clear of scenery (changing
+    // them would re-roll the dressing of the whole world). The pack itself is moved back from
+    // the door in step 13b, once the scenery is final.
     const lurk: readonly (readonly [number, number, string])[] = [[-3, 4, 'rift_mite'], [3, 4, 'rift_mite'], [0, 6, 'veil_shade'], [-5, 5, 'rift_mite'], [5, 6, 'rift_mite'], [-1, 7, 'veil_shade'], [-2, 3, 'rift_mite'], [2, 2, 'rift_mite'], [1, 3, 'veil_shade'], [-1, 2, 'rift_mite']];
     for (const d of DUNGEON_SPECS) {
       let n = 0;
@@ -1389,6 +1392,48 @@ export default function overworld(): GameMap {
     plazas: Object.entries(LONE_WAYSTONES).map(([id, [x, y]]) => [x, y, id === 'ancient_crossroads' ? 4 : 2] as const),
     features: feats,
   });
+
+  // ------------------------------------------- 13b. late placements (no re-roll)
+  // Done after the dressing so that they cannot shift a single tile of it.
+  {
+    // Rift packs: four mites and a shade flank the approach to each gateway. Nothing starts
+    // within 4 tiles of the landing tile below the door (offset 0,1), where leaving the dungeon
+    // puts the hero, and the two columns straight south of the door stay clear. Each member
+    // takes the first offset that is open floor joined to the landing; the later offsets are
+    // fallbacks for cramped sites (the palace island, the sanctuary court).
+    const posts: readonly (readonly [number, number])[] = [
+      [-3, 4], [3, 4], [-5, 5], [5, 4], [-5, 4], [4, 5], [4, 4], [-2, 5], [-5, 6], [5, 6], [2, 5], [-6, 3], [6, 3], [-4, 7], [4, 7], [-3, 7], [3, 7], [-6, 5], [6, 5],
+    ];
+    if (posts.some(([x, y]) => Math.hypot(x, y - 1) <= 4 || Math.abs(x) < 2)) throw new Error('a rift pack offset is too near the dungeon landing or in the lane to the door');
+    for (const d of DUNGEON_SPECS) {
+      const pack = ents.filter((e) => e.type === 'enemy' && e.props.dimensional === d.id && e.id.startsWith(`${d.id}_rift_`));
+      // Open ground joined to the landing, without the pack itself.
+      const open = (x: number, y: number): boolean => inb(x, y) && terr(ix(x, y)) === T_FLOOR && !ents.some((e) => e.x === x && e.y === y && !pack.includes(e) && e.type !== 'patch' && e.type !== 'poi');
+      const seen = new Set<number>([ix(d.dx, d.dy + 1)]);
+      const queue: [number, number][] = [[d.dx, d.dy + 1]];
+      for (let q = 0; q < queue.length; q++) {
+        const [x, y] = queue[q]!;
+        for (const [ox, oy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+          const nx = x + ox;
+          const ny = y + oy;
+          if (Math.abs(nx - d.dx) > 9 || Math.abs(ny - d.dy) > 9 || seen.has(ix(nx, ny)) || !open(nx, ny)) continue;
+          seen.add(ix(nx, ny));
+          queue.push([nx, ny]);
+        }
+      }
+      const free = posts.map(([x, y]) => [d.dx + x, d.dy + y] as const).filter(([x, y]) => seen.has(ix(x, y))
+        && !TOWNS.some((t) => x >= t.ox - 3 && x < t.ox + t.w + 3 && y >= t.oy - 3 && y < t.oy + t.h + 3));
+      if (free.length < pack.length) throw new Error(`${d.id}: no room to move the rift pack back from the door (${free.length} of ${pack.length})`);
+      pack.forEach((e, n) => {
+        [e.x, e.y] = free[n]!;
+      });
+    }
+    // The Mossy Hollow is reached only by swimming the river north-west of Leafhollow and
+    // walking down its far bank: a post where the swimmer lands.
+    const before = ents.length;
+    signNear(23, 77, 'South along this bank: the Mossy Hollow.', 'sign_hollow_bank', 0);
+    if (ents.length === before) throw new Error('no room for the Mossy Hollow bank sign');
+  }
 
   // -------------------------------------------------------------- 14. emit
   const b = new MapBuilder('overworld', 'Aldermere', W, H, 'overworld');

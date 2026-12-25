@@ -259,15 +259,20 @@ describe('spell wheel', () => {
     expect(s.g.mode).toBe('play');
   });
 
-  it('refuses a spell that is not learned yet', () => {
+  it('never rests the cursor on a spell that is not learned yet', () => {
     const s = wheel();
     const i = SPELL_ORDER.indexOf('frost');
     const ang = (i / 8) * Math.PI * 2 - Math.PI / 2;
     s.step(2, { x: Math.cos(ang), y: Math.sin(ang) });
-    s.press('interact');
-    expect(s.g.save.spell).toBe('gale');
-    expect(s.g.ui.screen).toBe('wheel');
-    expect(drawn(s.g).some((t) => t.t === 'NOT YET LEARNED')).toBe(true);
+    // Pointing at a locked slot snaps to the nearest learned spell instead.
+    expect(s.g.ui.selected).not.toBe(i);
+    expect(s.g.save.progress.spells).toContain(SPELL_ORDER[s.g.ui.selected]);
+    const at = SPELL_ORDER[s.g.ui.selected]!;
+    s.step(1, { x: Math.cos(ang), y: Math.sin(ang) }, ['interact']);
+    s.step(2);
+    expect(s.g.save.spell).toBe(at);
+    expect(s.g.save.spell).not.toBe('frost');
+    expect(s.g.mode).toBe('play');
   });
 
   it('quick-cycles through known spells with the wheel button', () => {
@@ -702,6 +707,7 @@ describe('other screens', () => {
   it('game over: Continue revives with nothing lost, Quit returns to the title', () => {
     const s = world();
     s.g.save.crowns = 12;
+    s.g.p.grace = 0; // the door-safety window after map entry would swallow the blow
     s.g.hurt(99, 0, 0);
     s.step(3);
     expect(s.g.ui.screen).toBe('gameover');
@@ -715,6 +721,7 @@ describe('other screens', () => {
     expect(s.g.p.dead).toBe(false);
     expect([s.g.save.hp, s.g.save.crowns]).toEqual([6, 12]);
     s.g.p.inv = 0;
+    s.g.p.grace = 0; // reviving re-enters the map, which starts the door-safety window again
     s.g.hurt(99, 0, 0);
     s.step(3);
     pick(s, 'QUIT TO TITLE');

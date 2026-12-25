@@ -149,7 +149,8 @@ function setPhase(a: Actor, g: Game, ph: number): void {
   a.d.lock = 0;
   a.d.atk = 0;
   a.d.hintI = 0;
-  a.d.hintT = g.time + 7;
+  // The Blink hint of phase 4 must come before the first cage (3.6 s in).
+  a.d.hintT = g.time + (ph === 4 ? 1.5 : 7);
   a.frozen = 0;
   bark(g, BARKS[ph - 1]![0]);
   removePylons(g);

@@ -62,7 +62,7 @@
     {"id":"sign_1","type":"sign","x":6,"y":2,"w":1,"h":1,"props":{"text":"Something is hidden in the dark room. The Revelation spell will show it."}},
     {"id":"chest_lantern","type":"chest","x":12,"y":2,"w":1,"h":1,"props":{"cond":"quest:q_rb_shadows=find","item":"item:soul_lantern"}},
     {"id":"enemy_2","type":"enemy","x":16,"y":2,"w":1,"h":1,"props":{"kind":"gloom_shade"}},
-    {"id":"enemy_3","type":"enemy","x":6,"y":5,"w":1,"h":1,"props":{"kind":"gloom_shade"}},
+    {"id":"enemy_3","type":"enemy","x":7,"y":3,"w":1,"h":1,"props":{"kind":"gloom_shade"}},
     {"id":"enemy_4","type":"enemy","x":13,"y":5,"w":1,"h":1,"props":{"kind":"gloom_shade"}},
     {"id":"chest_main","type":"chest","x":17,"y":6,"w":1,"h":1,"props":{"item":"crowns:150"}},
     {"id":"chest_secret","type":"chest","x":12,"y":7,"w":1,"h":1,"props":{"hidden":true,"item":"crowns:200"}},

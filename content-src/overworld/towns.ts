@@ -73,9 +73,9 @@ export const TOWNS: readonly TownPlan[] = [
     npcs: [
       ['Old Bram', 'fisher', 28, 11, 'The river is high this year, so the trout are biting. There is another fishing spot west of the village.', false],
       ['Tilly', 'child', 12, 12, 'Is that your dog? Can I pet him?', true],
-      ['Farmer Wenna', 'villager2', 5, 11, 'The west road goes to Reedbank, in the marsh. Rocks fell across it a while ago.', true],
-      ['Corin', 'villager', 22, 11, 'Corwin builds boats at the boatyard, just south of here. He sells bait and tonics too.', false],
-      ['Marta', 'villager3', 11, 16, 'Leafhollow is north-west of here and Stillwater is north-east. Both roads start at the Ancient Crossroads.', true],
+      ['Farmer Hazel', 'villager2', 5, 11, 'The west road goes to Reedbank, in the marsh. Rocks fell across it a while ago.', true],
+      ['Robin', 'villager', 22, 11, 'Corwin builds boats at the boatyard, just south of here. He sells bait and tonics too.', false],
+      ['Greta', 'villager3', 11, 16, "The waystone at the north end of the village hums at night now. My hens won't go near it.", true],
     ],
   },
   {
@@ -96,7 +96,7 @@ export const TOWNS: readonly TownPlan[] = [
       ['Fennel', 'sylvan', 9, 8, 'Welcome to Leafhollow. Elder Thistlewane lives in the bower at the north end of the village.', true],
       ['Sorrel', 'sylvan', 19, 8 + 3, 'The Overgrown Sanctuary is just north of the village. Leave by the east road and turn north.', false],
       ['Moss', 'sylvan', 6, 11, 'I like the rain. Everything in the forest grows after it.', true],
-      ['Elder Yarrow', 'sylvan_elder', 14, 6, 'Mossy Hollow is a cave to the west of the village. Slimes live in it.', false],
+      ['Old Yarrow', 'sylvan_elder', 14, 6, 'The Mossy Hollow is west of here, but the trees are too thick to walk through. Go out by the north road, swim across the river, and follow the far bank south.', false],
     ],
   },
   {
@@ -207,7 +207,7 @@ export const TOWNS: readonly TownPlan[] = [
     extras: [['floor', 'ember_bloom', 1, 8], ['floor', 'ember_bloom', 6, 8], ['floor', 'ember_bloom', 8, 11], ['floor', 'ember_bloom', 1, 11], ['floor', 'floor_scorch', 8, 5]],
     exits: { w: [0, 5], e: [21, 5], s: [10, 13] },
     npcs: [
-      ['Forgemaster Ulla', 'cairn_smith', 9, 7, 'We heat our forges with the volcano. The Great Forge is the big building at the north end of town.', false],
+      ['Smith Ulla', 'cairn_smith', 9, 7, 'We heat our forges with the volcano. The Great Forge is the big building at the north end of town.', false],
       ['Cinder', 'villager', 4, 7, 'The Shattered Fortress is east of town. Leave by the east road and keep going south-east.', true],
       ['Ashby', 'villager2', 19, 8 - 1, 'Be careful near the lava. It burns you if you step in it.', true],
       ['Bryn', 'child', 13, 10, "When I grow up I'm going to make a sword as big as me!", true],

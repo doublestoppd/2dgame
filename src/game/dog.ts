@@ -5,7 +5,7 @@
 import { PLAYER } from '../core/config';
 import type { Facing } from '../core/movement';
 import { SCRIPTS } from './data';
-import type { Game } from './game';
+import { FACE, type Game } from './game';
 
 export interface DogState {
   x: number;
@@ -72,11 +72,18 @@ export function updateDog(g: Game, d: DogState, dt: number): void {
   }
 }
 
-/** Talk to the dog when the player faces him. */
+/** Talk to the dog when the player faces him: he must be ahead, within reach, and not off to one side. */
 export function interactDog(g: Game, d: DogState): boolean {
   const p = g.p;
-  if (Math.hypot(d.x - p.x, d.y - p.y) > 22 || !SCRIPTS.dog_talk) return false;
-  void PLAYER;
+  if (!SCRIPTS.dog_talk) return false;
+  // Centre of the dog (he is drawn about 12 x 8) against the centre of the hero.
+  const dx = d.x + 6 - (p.x + PLAYER.hitboxW / 2);
+  const dy = d.y + 4 - (p.y + PLAYER.hitboxH / 2);
+  const f = FACE[p.facing];
+  const along = dx * f.x + dy * f.y;
+  const across = Math.abs(dx * f.y) + Math.abs(dy * f.x);
+  // (He sits anywhere within 18 px, often at a diagonal, so the reach is generous to the side.)
+  if (along < 4 || along > 22 || across > 14) return false;
   g.run('dog_talk');
   return true;
 }

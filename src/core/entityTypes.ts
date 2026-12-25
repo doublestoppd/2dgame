@@ -58,7 +58,7 @@ export const ENTITY_TYPES: readonly EntityTypeDef[] = [
     fields: [f('lock', 'Lock', 'enum', 'key', { options: ['key', 'boss', 'shutter', 'cond'] }), f('cond', 'Open when (cond lock)', 'cond'), f('text', 'Text when locked', 'text')],
   },
   { type: 'switch', label: 'Crystal switch (hit to toggle)', sized: false, color: '#5ad1e6', group: 'puzzle', fields: [f('flag', 'Flag', 'string', 't.switch', { required: true }), f('once', 'Stays on', 'bool', false), cond, hidden, phase] },
-  { type: 'plate', label: 'Pressure plate', sized: false, color: '#5ad1e6', group: 'puzzle', fields: [f('flag', 'Flag', 'string', 't.plate', { required: true }), f('latch', 'Stays down', 'bool', false), cond, hidden] },
+  { type: 'plate', label: 'Pressure plate', sized: false, color: '#5ad1e6', group: 'puzzle', fields: [f('flag', 'Flag', 'string', 't.plate', { required: true }), f('latch', 'Stays down', 'bool', false), f('blockOnly', 'Blocks only (hero too light)', 'bool', false), cond, hidden] },
   { type: 'block', label: 'Pushable block', sized: false, color: '#9c9c9c', group: 'puzzle', fields: [f('heavy', 'Telekinesis only', 'bool', false), cond, phase] },
   { type: 'torch', label: 'Torch (Flame)', sized: false, color: '#ff8c42', group: 'puzzle', fields: [f('flag', 'Group flag when all lit', 'string', 't.torches'), f('lit', 'Starts lit', 'bool', false), f('timer', 'Burn seconds (0 = forever)', 'number', 0)] },
   {

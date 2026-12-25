@@ -118,7 +118,7 @@ function floor1(): GameMap {
           '..o.....',
         ],
         legend: {
-          P: ['plate', { id: 'shed_plate', flag: 't.shed', latch: true }],
+          P: ['plate', { id: 'shed_plate', flag: 't.shed', latch: true, blockOnly: true }],
           K: ['chest', { id: 'key1', item: 'key' }],
         },
       },
@@ -192,7 +192,7 @@ function floor1(): GameMap {
         ],
         legend: {
           S: ['sign', { id: 'teach_sign', text: 'The dark blocks are too heavy to push. Cast Telekinesis at one. From far away it pulls the block to you. From close by it pushes it away.' }],
-          P: ['plate', { id: 'hoist_plate', flag: 'd03.hoist', latch: true }],
+          P: ['plate', { id: 'hoist_plate', flag: 'd03.hoist', latch: true, blockOnly: true }],
           v: ['link', { id: 'down_a', map: 'd03_f2', spawn: 'up_a', tile: 'stairs_down', out: 'e' }],
         },
       },
@@ -305,7 +305,7 @@ function floor2(): GameMap {
           '........',
         ],
         legend: {
-          P: ['plate', { id: 'span_plate', flag: 't.span', latch: true }],
+          P: ['plate', { id: 'span_plate', flag: 't.span', latch: true, blockOnly: true }],
           K: ['chest', { id: 'key3', item: 'key' }],
           H: ['block', { id: 'span_block', heavy: true }],
         },
@@ -368,7 +368,7 @@ function floor2(): GameMap {
           b: ['enemy', { kind: 'd03_gloom_bat' }],
           H: ['block', { id: 'stope_block', heavy: true }],
           r: ['obstacle', { id: 'stope_roots', kind: 'roots', weak: 'flame' }],
-          P: ['plate', { id: 'stope_plate', flag: 't.stope', latch: true }],
+          P: ['plate', { id: 'stope_plate', flag: 't.stope', latch: true, blockOnly: true }],
           S: ['sign', { id: 'stope_sign', text: 'Cast Flame at both torches and burn the roots. Then use Telekinesis to pull the heavy block onto the plate. A bridge will appear to the north.' }],
           X: ['switch', { id: 'gate_switch', flag: 'd03.gate', once: true }],
         },

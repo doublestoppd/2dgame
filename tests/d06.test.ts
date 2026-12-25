@@ -137,7 +137,7 @@ describe('Hollow Crypt (d06)', () => {
 
     // --- Ossuary: two blocks on two plates open the niche (map + K3).
     r.go(at(2, 2, 3, 3));
-    expect(r.actor('r3_2_door_w').solid).toBe(true);
+    expect(r.actor('r2_2_door_e').solid).toBe(true);
     const blocks = g.actors.filter((a) => a.type === 'block' && a.room === 'r2_2');
     expect(blocks.length).toBe(2);
     const plates = [at(2, 2, 6, 1), at(2, 2, 1, 5)];
@@ -147,7 +147,7 @@ describe('Hollow Crypt (d06)', () => {
     });
     r.s.step(3);
     expect(g.flag('t.oss1') && g.flag('t.oss2')).toBe(true);
-    expect(r.actor('r3_2_door_w').solid).toBe(false);
+    expect(r.actor('r2_2_door_e').solid).toBe(false);
     r.go(at(3, 2, 2, 3), 'up');
     r.use();
     expect(g.flags.has('dmap.d06')).toBe(true);
@@ -265,11 +265,11 @@ describe('Hollow Crypt (d06)', () => {
 
     // --- Whispering Descent: permanent shortcut, then the stairs.
     r.go(at(3, 1, 1, 3), 'up');
-    expect(r.actor('r3_1_door_w').solid).toBe(true);
+    expect(r.actor('r2_1_door_e').solid).toBe(true);
     r.s.press('melee');
     r.s.step(3);
     expect(g.flags.has('d06.mill_gate')).toBe(true);
-    expect(r.actor('r3_1_door_w').solid).toBe(false);
+    expect(r.actor('r2_1_door_e').solid).toBe(false);
     r.go(at(3, 1, 4, 5), 'right');
     r.walk('right', 1);
     r.s.step(40);
@@ -837,7 +837,7 @@ describe('Hollow Crypt (d06) puzzles by hand', () => {
     push(at(2, 2, 1, 2), 'down', b2, at(2, 2, 1, 5));
     expect(g.flag('t.oss2')).toBe(true);
     expect(g.save.hp).toBe(6);
-    expect(r.actor('r3_2_door_w').solid).toBe(false);
+    expect(r.actor('r2_2_door_e').solid).toBe(false);
     // Walk through the opened door into the niche.
     r.s.place(...at(2, 2, 6, 3));
     r.walk('right', 4);

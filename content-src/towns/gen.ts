@@ -136,12 +136,12 @@ quest('willowbrook', 'q_wb_dog', 'A Fish for the Dog', 'Nell', {
   done: 'Your dog ate the smoked lakefish. Nell gave you a heart fragment.',
 }, {
   offer: [
-    say('Nell', '{hero}, I came in to water your herbs and {dog} was sitting at the table.'),
-    say('Nell', "He had your almanac open, and he was turning the pages with his nose. Dogs don't do that."),
+    say('Nell', '{hero}, look at {dog}. He just sat up at the table and pushed your almanac open with his nose.'),
+    say('Nell', "Now he is looking at the page as if he can read it. Dogs don't do that."),
     say('Nell', 'He always loved the smoked lakefish from Stillwater. Please ask Tobin at the inn there for one, and bring it home.'),
     ['quest', 'q_wb_dog', 'fetch'],
   ],
-  remind: [say('Nell', "Please ask Tobin at the Stillwater inn for a smoked lakefish. Stillwater is north-east of here. I'll watch {dog}.")],
+  remind: [say('Nell', "Please ask Tobin at the Stillwater inn for a smoked lakefish. Stillwater is north-east of here. Off you go, the pair of you.")],
   turnin: [
     say('Nell', 'You have the fish. Hold it out for him.'),
     ['take', 'smoked_fish', 1],
@@ -183,16 +183,17 @@ quest('willowbrook', 'q_wb_boat', 'A Plank for Corwin', 'Corwin', {
 });
 
 quest('leafhollow', 'q_lh_seed', 'The Heartseed', 'Elder Thistlewane', {
-  find: 'Get the Heartseed from the Mossy Hollow, a cave west of Leafhollow. Bring it to Elder Thistlewane in Leafhollow.',
+  find: 'Get the Heartseed from the Mossy Hollow. The cave is west of Leafhollow, across the river: leave by the north road, swim across, and follow the far bank south. Bring it to Elder Thistlewane in Leafhollow.',
   done: 'You brought the Heartseed to Elder Thistlewane. You got 70 crowns and a Red Tonic.',
 }, {
   offer: [
     say('Elder Thistlewane', 'The sanctuary is safe again, so now we can plant our Heartseed. A new grove will grow from it.'),
-    say('Elder Thistlewane', 'When the monsters came, we hid it in the Mossy Hollow. That is a cave west of here.'),
+    say('Elder Thistlewane', 'When the monsters came, we hid it in the Mossy Hollow. That is a cave west of here, but the trees are too thick to walk through.'),
+    say('Elder Thistlewane', 'Go out by the north road, swim across the river, and follow the far bank south.'),
     say('Elder Thistlewane', 'Slimes live in the cave now, and we are too small to fight them. Could you fetch the Heartseed for us?'),
     ['quest', 'q_lh_seed', 'find'],
   ],
-  remind: [say('Elder Thistlewane', 'The Heartseed is in the Mossy Hollow, a cave west of Leafhollow. It is a large seed, and it feels warm.')],
+  remind: [say('Elder Thistlewane', 'The Heartseed is in the Mossy Hollow, west of here. Go out by the north road, swim across the river, and follow the far bank south.')],
   turnin: [
     say('Elder Thistlewane', 'You found it. It is still warm, so it is still alive.'),
     ['take', 'heartseed', 1],

@@ -219,7 +219,8 @@ BEHAVIORS.plate = {
   },
   update(a, g) {
     const c = pc(g);
-    let down = c.x >= a.x && c.x < a.x + a.w && c.y >= a.y && c.y < a.y + a.h;
+    // A `blockOnly` plate ignores the hero's weight: only a block presses it.
+    let down = a.props.blockOnly !== true && c.x >= a.x && c.x < a.x + a.w && c.y >= a.y && c.y < a.y + a.h;
     if (!down) down = g.actors.some((b) => b.type === 'block' && !b.off && Math.abs(b.x - a.x) < 6 && Math.abs(b.y - a.y) < 6);
     const f = str(a, 'flag');
     if (down && !g.flag(f)) g.sfx.push('switch');
@@ -370,6 +371,17 @@ BEHAVIORS.patch = {
   },
 };
 
+/**
+ * Put a raft back at rest: at its mooring, or (`boarded`) where the hero last
+ * stepped onto it, so that falling off never leaves it out of reach.
+ */
+export function resetRaft(a: Actor, boarded = false): void {
+  a.x = boarded && typeof a.d.bx === 'number' ? a.d.bx : a.homeX;
+  a.y = boarded && typeof a.d.by === 'number' ? a.d.by : a.homeY;
+  a.d.vx = 0;
+  a.d.vy = 0;
+}
+
 BEHAVIORS.raft = {
   init(a) {
     a.layer = 'floor';
@@ -378,8 +390,14 @@ BEHAVIORS.raft = {
   update(a, g, dt) {
     const vx = Number(a.d.vx ?? 0);
     const vy = Number(a.d.vy ?? 0);
-    if (vx === 0 && vy === 0) return;
     const riding = pc(g).x >= a.x && pc(g).x < a.x + a.w && pc(g).y >= a.y && pc(g).y < a.y + a.h;
+    // Remember where the hero stepped aboard (see resetRaft).
+    if (riding && a.d.ridden !== true) {
+      a.d.bx = a.x;
+      a.d.by = a.y;
+    }
+    a.d.ridden = riding;
+    if (vx === 0 && vy === 0) return;
     const step = 70 * dt;
     // Look at the cell the leading edge is entering.
     const lx = a.x + a.w / 2 + vx * (a.w / 2 + step);

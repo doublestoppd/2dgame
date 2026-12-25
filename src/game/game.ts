@@ -8,7 +8,7 @@ import type { InputTracker } from '../core/input';
 import { cellIndex, entityContains, inBounds, TERRAIN, type GameMap, type MapEntity, type PropValue } from '../core/mapFormat';
 import type { Facing } from '../core/movement';
 import { acquireSpell, collectRelic, completedTiers, defeatBoss, hasSpell, isDungeonComplete, isFinaleUnlocked, isTierUnlocked, relicCount } from '../core/progression';
-import { BEHAVIORS } from './behaviors';
+import { BEHAVIORS, resetRaft } from './behaviors';
 import { evalCond, type CondContext } from './cond';
 import { DUNGEONS, dungeonName, ITEMS, RINGS, SCRIPTS, SPELLS } from './data';
 import { newDog, placeDog, updateDog, type DogState } from './dog';
@@ -234,11 +234,14 @@ export class Game {
         if (!s.rings.includes(id)) s.rings.push(id);
         text = `You found the ${RINGS[id]?.name ?? id}! ${RINGS[id]?.desc ?? ''} You can wear it from the Items menu.`;
         break;
-      case 'spell':
+      case 'spell': {
+        const had = hasSpell(s.progress, id);
         s.progress = acquireSpell(s.progress, id);
-        if (!s.spell) s.spell = id;
+        // A spell just learned is the one in hand.
+        if (!had || !s.spell) s.spell = id;
         text = `You learned the ${SPELLS[id]?.name ?? id} spell! ${SPELLS[id]?.desc ?? ''}`;
         break;
+      }
       case 'item':
         s.items[id] = (s.items[id] ?? 0) + (Number(n) || 1);
         text = `You got ${ITEMS[id]?.heal ? 'a ' : ITEMS[id] && ITEMS[id].price === undefined ? 'the ' : ''}${ITEMS[id]?.name ?? id}. ${ITEMS[id]?.desc ?? ''}`;
@@ -314,6 +317,8 @@ export class Game {
     }
     this.p.safeX = this.p.x;
     this.p.safeY = this.p.y;
+    // A moment of safety at the door, so nothing waiting inside lands a hit before the player can act.
+    this.p.grace = 1.5;
     this.save.hp = keepHp;
     this.save.map = map.id;
     this.save.spawn = sp?.id ?? '';
@@ -596,7 +601,7 @@ export class Game {
   /** Damage the player (half-hearts), with knockback away from a point. */
   hurt(dmg: number, fromX: number, fromY: number): void {
     const p = this.p;
-    if (p.inv > 0 || p.dead || p.fallT > 0 || this.script.active || this.mode !== 'play' || this.fade || this.cheats.invincible) return;
+    if (p.inv > 0 || p.grace > 0 || p.dead || p.fallT > 0 || this.script.active || this.mode !== 'play' || this.fade || this.cheats.invincible) return;
     if (dmg >= 2 && this.ring('protection') > 0) dmg -= 1;
     this.save.hp = Math.max(0, this.save.hp - dmg);
     p.inv = 1 + this.ring('vigor');
@@ -703,6 +708,11 @@ export class Game {
       // A flag set by the cutscene shows at once (conditional entities, terrain patches).
       if (this.patchVer !== this.flagVer) this.refreshPresence();
       this.updateFx(dt);
+      // A room slide still under way when a cutscene starts runs out here, or the camera would stay on the old room.
+      if (this.slide) {
+        this.slide.t += dt / 0.35;
+        if (this.slide.t >= 1) this.slide = null;
+      }
       this.updateCamera();
       return;
     }
@@ -810,6 +820,8 @@ export class Game {
       a.y = a.homeY;
       BEHAVIORS.enemy?.init?.(a, this);
     }
+    // A raft left adrift is back at its mooring.
+    for (const a of this.actors) if (a.type === 'raft' && a.room === r.id) resetRaft(a);
     this.shots = [];
     // Walking out of a boss room ends the encounter display until re-entry.
     if (this.boss && this.boss.room !== r.id) {
@@ -822,7 +834,7 @@ export class Game {
     this.setFlag(`vis.${this.map.id}.${r.id}`);
   }
 
-  private transitionUnder(): MapEntity | null {
+  transitionUnder(): MapEntity | null {
     const tx = Math.floor((this.p.x + PLAYER.hitboxW / 2) / TILE);
     const ty = Math.floor((this.p.y + PLAYER.hitboxH / 2) / TILE);
     return this.transitions.find((e) => entityContains(e, tx, ty)) ?? null;

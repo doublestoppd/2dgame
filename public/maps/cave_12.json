@@ -60,11 +60,11 @@
     {"id":"r1_0","type":"room","x":10,"y":0,"w":10,"h":9,"props":{"dark":false,"name":""}},
     {"id":"r2_0","type":"room","x":20,"y":0,"w":10,"h":9,"props":{"dark":false,"name":""}},
     {"id":"enemy_1","type":"enemy","x":7,"y":2,"w":1,"h":1,"props":{"kind":"ember_crawler"}},
+    {"id":"enemy_2","type":"enemy","x":2,"y":3,"w":1,"h":1,"props":{"kind":"ember_crawler"}},
     {"id":"sign_1","type":"sign","x":12,"y":3,"w":1,"h":1,"props":{"text":"A chest in this hall can only be seen in the other world. Cast Rift to go there."}},
     {"id":"chest_secret","type":"chest","x":14,"y":3,"w":1,"h":1,"props":{"item":"crowns:250","phase":"b"}},
     {"id":"boss","type":"boss","x":25,"y":3,"w":1,"h":1,"props":{"boss":"opt_cinderlord","drop":"fragment","flag":"cave_12.boss"}},
     {"id":"door_1","type":"door","x":20,"y":4,"w":1,"h":1,"props":{"lock":"shutter"}},
-    {"id":"enemy_2","type":"enemy","x":2,"y":6,"w":1,"h":1,"props":{"kind":"ember_crawler"}},
     {"id":"enemy_3","type":"enemy","x":15,"y":6,"w":1,"h":1,"props":{"kind":"cinder_imp"}},
     {"id":"exit","type":"transition","x":4,"y":8,"w":1,"h":1,"props":{"targetMap":"overworld","targetSpawn":"out_cave_12"}},
     {"id":"door","type":"spawn","x":4,"y":7,"w":1,"h":1,"props":{"facing":"up"}}

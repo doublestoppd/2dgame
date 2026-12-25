@@ -187,9 +187,10 @@ describe('the companion', () => {
       const lines = new Set<string>();
       for (let i = 0; i < 3; i++) {
         const said = talk(s);
-        expect(said.length, `relics ${count}`).toBe(2);
+        // Directions come once per map visit; after that only the remark.
+        expect(said.length, `relics ${count}`).toBe(i === 0 ? 2 : 1);
         lines.add(said[0]!);
-        hints[count] = said[1]!;
+        if (i === 0) hints[count] = said[1]!;
       }
       // Three different remarks per stage, in rotation.
       expect(lines.size, `relics ${count}`).toBe(3);
@@ -686,5 +687,182 @@ describe('Vaelkor', () => {
     again.step(45);
     expect(again.g.script.active).toBe(false);
     expect(again.g.actors.some((a) => a.type === 'boss')).toBe(false);
+  });
+
+  /** Play a running scene; for every text box until `until` matches, report whether actor `who` is in the clear part of the screen. */
+  function framed(s: Sim, who: () => Actor | undefined, until: RegExp): boolean[] {
+    const seen: boolean[] = [];
+    let last: unknown = null;
+    for (let i = 0; i < 4000 && s.g.script.active; i++) {
+      const d = s.g.script.dialog;
+      if (d && d !== last) {
+        last = d;
+        if (until.test(shown(s.g)) || d.options) break;
+        const a = who();
+        const x = a ? a.x + a.w / 2 - s.g.cam.x : -1;
+        const y = a ? a.y + a.h / 2 - s.g.cam.y : -1;
+        // The text box covers roughly the bottom 44 pixels of the 160 x 144 view.
+        seen.push(x >= 8 && x <= 152 && y >= 8 && y <= 96);
+      }
+      if (d) s.press('interact');
+      else s.step(1);
+    }
+    return seen;
+  }
+
+  /** Walk into the throne room through its south door, as a player does (the room's camera slide ends before anything fires). */
+  function walkIn(flags: string[] = []): Sim {
+    const s = sim(world(), 'veil_citadel', 'entrance');
+    allRelics(s.g);
+    for (const f of flags) s.g.setFlag(f);
+    s.place(15, 17);
+    s.step(30);
+    for (let i = 0; i < 200 && !s.g.script.active; i++) s.step(1, { x: 0, y: -1 });
+    expect(s.g.script.active).toBe(true);
+    expect(s.g.p.y).toBeGreaterThan(15 * TILE); // it fires on the bottom rows, a screen below the throne
+    return s;
+  }
+
+  it('shows Vaelkor on his throne for every line before the fight, then gives the camera back', () => {
+    const s = walkIn();
+    const seen = framed(s, () => s.g.actors.find((a) => a.type === 'boss'), /^$/);
+    expect(seen.length).toBe(4);
+    expect(seen.every(Boolean), seen.join(',')).toBe(true);
+    expect(s.g.script.active).toBe(false);
+    expect(s.g.script.camTarget).toBeNull();
+    expect(s.g.p.hold).toBe(false);
+    expect(s.g.flag('veil.throne_seen')).toBe(true);
+    // The hero has walked up into the same frame, and can move again.
+    expect(Math.abs(s.g.p.y - 7.5 * TILE)).toBeLessThan(TILE);
+    const x = s.g.p.x;
+    s.g.p.inv = 30;
+    s.step(10, { x: -1, y: 0 });
+    expect(s.g.p.x).toBeLessThan(x);
+  });
+
+  it('keeps the kneeling Vaelkor on screen through the surrender, where he fell or at the throne', () => {
+    // Beaten away from the throne.
+    const f = enterThrone();
+    for (let phase = 1; phase <= 4; phase++) {
+      checkPhase(f, phase);
+      finishPhase(f);
+    }
+    expect(f.boss.dead).toBe(true);
+    const yieldAt = (g: Game) => () => g.actor('vaelkor_yield');
+    let seen = framed(f.s, yieldAt(f.g), /you raise the wand/);
+    expect(seen.length).toBe(6);
+    expect(seen.every(Boolean), seen.join(',')).toBe(true);
+    const k = f.g.actor('vaelkor_yield')!;
+    expect(Math.abs(k.x - f.boss.x) + Math.abs(k.y - TILE - f.boss.y)).toBeLessThan(2 * TILE);
+
+    // Resumed after a reload: he kneels by the throne, far from where the hero walks in.
+    const s = walkIn(['veil.vaelkor']);
+    seen = framed(s, yieldAt(s.g), /you raise the wand/);
+    expect(seen.length).toBe(6);
+    expect(seen.every(Boolean), seen.join(',')).toBe(true);
+    // The camera is let go before the journey home and the choice.
+    const said = play(s, (prompt) => (prompt.includes('what will you do') ? 1 : 0)).join(' ');
+    expect(said).toMatch(/fishing spot/);
+    expect(s.g.script.camTarget).toBeNull();
+  });
+
+  it('asks for a save once the hero is back at the fishing spot, before the choice', () => {
+    const steps = MINE.veil_finale!;
+    const tp = steps.findIndex((st) => st[0] === 'tp');
+    const set = steps.findIndex((st) => st[0] === 'set' && st[1] === 'veil.stabilised');
+    const run = steps.findIndex((st) => st[0] === 'run' && st[1] === 'veil_choice');
+    expect(set).toBeGreaterThan(0);
+    expect(tp).toBeGreaterThan(set);
+    expect(steps.slice(tp, run).some((st) => st[0] === 'save')).toBe(true);
+    // A save taken at the choice resumes at the choice, through the dog.
+    const s = sim(world(), 'veil_citadel', 'entrance');
+    allRelics(s.g);
+    s.g.setFlag('veil.vaelkor');
+    s.g.run('veil_finale');
+    for (let i = 0; i < 4000 && !s.g.script.dialog?.options; i++) {
+      if (s.g.script.dialog) s.press('interact');
+      else s.step(1);
+    }
+    expect(s.g.script.dialog?.options?.length).toBe(2);
+    const again = sim(world(), 'veil_citadel', 'entrance');
+    expect(again.g.loadGame(s.g.snapshot())).toBe(true);
+    again.g.ui.open('none');
+    again.g.mode = 'play';
+    expect(again.g.map.id).toBe('overworld');
+    expect(again.g.flag('veil.stabilised')).toBe(true);
+    again.g.run('dog_talk');
+    const said = play(again, (prompt) => (prompt.includes('what will you do') ? 1 : 0)).join(' ');
+    expect(said).not.toMatch(/falls to one knee/);
+    expect(again.g.flag('ending.union')).toBe(true);
+  });
+});
+
+describe('staging and directions', () => {
+  const talk = (s: Sim): string[] => {
+    s.g.run('dog_talk');
+    return play(s);
+  };
+
+  it('shows the bolt and the hit in the intro instead of describing a fight', () => {
+    const steps = MINE.intro!;
+    const text = steps.filter((st) => st[0] === 'say').map((st) => String(st[2])).join(' ');
+    expect(text).not.toMatch(/fight/i);
+    const s = sim(stubOverworld(), 'overworld', 'start');
+    s.g.setFlag('has_wand', false);
+    s.g.run('intro');
+    let hitAt: number | null = null;
+    let shook = false;
+    let sawVaelkorLeave = false;
+    let last: unknown = null;
+    for (let i = 0; i < 9000 && s.g.script.active; i++) {
+      const d = s.g.script.dialog;
+      const o = s.g.actor('oswin');
+      if (d && d !== last) {
+        last = d;
+        if (/does not get up/.test(shown(s.g))) {
+          hitAt = o ? o.x : null;
+          expect(s.g.actor('vaelkor')).toBeDefined();
+        }
+        if (/breach stays open/.test(shown(s.g))) sawVaelkorLeave = s.g.actor('vaelkor') === undefined;
+      }
+      if (o && hitAt === null && s.g.shake > 0 && o.x < 13 * TILE) shook = true;
+      if (d) s.press('interact');
+      else s.step(1);
+    }
+    // He was thrown a tile back, away from Vaelkor, before the line that says he stays down.
+    expect(hitAt).not.toBeNull();
+    expect(hitAt!).toBeLessThan(12.5 * TILE);
+    expect(shook).toBe(true);
+    expect(sawVaelkorLeave).toBe(true);
+    expect(s.g.flag('has_wand')).toBe(true);
+  });
+
+  it('gives directions once per map visit, however often the dog is spoken to', () => {
+    const s = sim(stubOverworld(), 'overworld', 'start');
+    allRelics(s.g, 2);
+    const counts = [talk(s), talk(s), talk(s)].map((l) => l.length);
+    expect(counts).toEqual([2, 1, 1]);
+    s.g.enterMap('overworld', 'start');
+    expect(talk(s).length).toBe(2);
+  });
+
+  it('never sends the hero to the breach once inside the Veil', () => {
+    const hint = (flags: string[]): string => {
+      const s = sim(stubOverworld(), 'overworld', 'start');
+      allRelics(s.g);
+      for (const f of flags) s.g.setFlag(f);
+      return talk(s)[1]!;
+    };
+    expect(hint([])).toMatch(/breach/);
+    const inside = [hint(['veil.arrived']), hint(['veil.arrived', 'veil.gate_seen']), hint(['veil.arrived', 'veil.gate_seen', 'veil.throne_seen'])];
+    for (const h of inside) expect(h).not.toMatch(/breach|fishing spot/);
+    expect(inside[0]).toMatch(/blink across/);
+    expect(inside[1]).toMatch(/two spells/);
+    expect(inside[2]).toMatch(/throne room/);
+    expect(new Set(inside).size).toBe(3);
+    // Every flag the hint reads is one the Veil's maps really set.
+    const once = new Set<string>();
+    for (const id of ['veil', 'veil_citadel']) for (const e of world().get(id)!.entities) if (typeof e.props.once === 'string') once.add(e.props.once);
+    for (const f of ['veil.arrived', 'veil.gate_seen', 'veil.throne_seen']) expect(once.has(f), f).toBe(true);
   });
 });
