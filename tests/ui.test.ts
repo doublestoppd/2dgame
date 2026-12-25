@@ -720,9 +720,9 @@ describe('other screens', () => {
   it('every pause entry opens and Dodge walks back out', () => {
     const s = world();
     s.press('pause');
-    expect(labels(s.g)).toEqual(['RESUME', 'ITEMS AND RINGS', 'QUEST LOG', 'WORLD MAP', 'SETTINGS', 'CONTROLS', 'SAVE AND QUIT TO TITLE']);
+    expect(labels(s.g)).toEqual(['RESUME', 'ITEMS AND RINGS', 'QUEST LOG', 'WORLD MAP', 'SETTINGS', 'CONTROLS', 'DEBUG', 'SAVE AND QUIT TO TITLE']);
     expectTidy(s.g, 'pause');
-    for (const [label, screen] of [['ITEMS AND RINGS', 'items'], ['QUEST LOG', 'quests'], ['WORLD MAP', 'map'], ['SETTINGS', 'settings'], ['CONTROLS', 'help']] as const) {
+    for (const [label, screen] of [['ITEMS AND RINGS', 'items'], ['QUEST LOG', 'quests'], ['WORLD MAP', 'map'], ['SETTINGS', 'settings'], ['CONTROLS', 'help'], ['DEBUG', 'debug']] as const) {
       pick(s, label);
       s.step(2);
       expect(s.g.ui.screen).toBe(screen);

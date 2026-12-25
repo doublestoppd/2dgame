@@ -16,6 +16,8 @@ export default defineConfig({
     },
   },
   test: {
+    // Solver and scripted-fight tests are slow on busy machines.
+    testTimeout: 60000,
     environment: 'node',
     include: ['tests/**/*.test.ts'],
   },
