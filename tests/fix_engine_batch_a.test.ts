@@ -47,7 +47,7 @@ describe('dialogue pages', () => {
     for (const [id, steps] of Object.entries(SCRIPTS)) {
       for (const s of steps) {
         if (s[0] !== 'say') continue;
-        const text = String(s[2]).replace(/\{hero\}/g, 'Tester').replace(/\{dog\}/g, 'Dog');
+        const text = String(s[2]).replace(/\{hero\}/g, 'Tester').replace(/\{dog\}/g, 'Dog').replace(/\{way\}/g, 'a long way north-west of here');
         const pages = dialogPages(text, s[1] !== '');
         expect(pages.map((pg) => pg.join(' ')).join(' ')).toBe(text.split(/\s+/).join(' '));
         pages.forEach((pg, i) => {

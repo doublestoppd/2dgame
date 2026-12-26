@@ -92,21 +92,53 @@ large('wheel', (p) => {
   for (let x = 3; x < 30; x++) if (x % 5 < 3) p.px(x, 31, '#e3f6f0');
 });
 
-// ---------------------------------------------------------------- the fish cart, on its side
-large('cart_down', (p) => {
-  // the bed on edge, its floor towards us
-  p.poly([3, 5, 21, 3, 22, 12, 5, 14], WOOD); p.poly([3, 5, 21, 3, 21, 5, 3, 7], WOODL); for (const y of [8, 11]) p.line(4, y, 22, y - 2, WOODD); p.line(5, 14, 22, 12, WOODK);
-  p.line(1, 13, 5, 12, WOODD); p.line(0, 14, 5, 13, WOODK);
-  // one wheel in the air, one flat on the road
-  for (const [cx, cy, rx, ry] of [[9, 4.5, 4.4, 4.2], [26, 11.5, 5, 3]] as const) {
+// ---------------------------------------------------------------- a cart: one wheel off, one corner on the road (Hazel's is full of turnips)
+const brokenCart = (turnips: boolean) => (p: Pix): void => {
+  const wheel = (cx: number, cy: number, r: number): void => {
     for (let y = 0; y < 16; y++) for (let x = 0; x < 32; x++) {
-      const dx = (x + 0.5 - cx) / rx, dy = (y + 0.5 - cy) / ry, d = Math.hypot(dx, dy);
-      if (d <= 1 && d > 0.68) p.px(x, y, dy < 0 ? WOODL : WOODD);
-      else if (d <= 0.68) p.px(x, y, Math.abs(dx) < 0.16 || Math.abs(dy) < 0.2 ? '#c9bca1' : WOODK);
+      const dx = x + 0.5 - cx, dy = y + 0.5 - cy, d = Math.hypot(dx, dy);
+      if (d > r) continue;
+      if (d > r - 1.35) p.px(x, y, dx + dy < 0 ? WOODL : WOOD);
+      else if (d < 1.2) p.px(x, y, '#c9bca1');
+      else p.px(x, y, Math.abs(dx) < 0.6 || Math.abs(dy) < 0.6 ? WOODL : '#3a2a26');
     }
-  }
+  };
+  // the load inside, then the near side of the box, sunk at the left where the wheel is missing
+  const turnip = (x: number, y: number): void => { if (!turnips) return; p.rect(x, y, 4, 3, '#f4ead6'); p.rect(x, y, 4, 1, '#b45fa0'); p.px(x + 3, y + 1, '#d9b3cf'); p.px(x + 1, y - 1, '#6fa857'); p.px(x + 2, y - 2, '#8fcf6a'); };
+  turnip(3, 5); turnip(8, 3); turnip(13, 2);
+  p.poly([1, 8, 18, 4, 19, 8, 3, 13], WOOD);
+  p.line(1, 8, 18, 4, WOODL);
+  p.line(2, 11, 19, 6, WOODD); p.line(3, 13, 19, 7, WOODK);
+  for (const [x, y] of [[5, 7], [11, 6], [17, 4]] as const) p.line(x, y, x + 1, y + 4, WOODK);
+  // the shaft, pointing at the sky
+  p.line(18, 5, 22, 1, WOODL); p.line(18, 6, 23, 1, WOODD);
+  wheel(14.5, 10.5, 4.6);
+  // the bare end of the axle, and the wheel that was on it
+  p.rect(4, 10, 2, 2, '#c9bca1');
+  wheel(26, 9.5, 5.6);
+  turnip(6, 12); turnip(18, 12);
   p.outline();
-  shade(p, 4, 15, 26);
+  shade(p, 2, 15, 29);
+};
+large('cart_down', brokenCart(false));
+large('cart_turnips', brokenCart(true));
+// ---------------------------------------------------------------- a patched sail hung out between two posts, dripping
+large('washing', (p, f) => {
+  for (const x of [1, 44]) { p.rect(x, 1, 3, 14, WOOD); p.rect(x, 1, 1, 14, WOODL); p.rect(x + 2, 1, 1, 14, WOODK); }
+  p.line(3, 2, 45, 2, '#e6d5a1');
+  for (let x = 4; x < 44; x++) {
+    // It hangs in soft folds, longer in the middle.
+    const h = 11 + Math.round(Math.sin(((x - 4) / 39) * Math.PI) * 1.6), fold = Math.sin(x * 0.55);
+    for (let y = 2; y < h; y++) p.px(x, y, fold > 0.6 ? '#ffffff' : fold < -0.55 ? LIMED : CREAM);
+    p.px(x, h, LIMEK);
+  }
+  // his patches: one square, one that used to be a sock
+  p.rect(10, 5, 6, 5, '#c4553f'); for (const x of [10, 12, 14]) { p.px(x, 4, WOODK); p.px(x + 1, 10, WOODK); }
+  p.rect(29, 4, 3, 6, '#4a6fa5'); p.rect(29, 8, 6, 2, '#4a6fa5'); p.rect(29, 5, 3, 1, '#e6d5a1'); p.rect(29, 7, 3, 1, '#e6d5a1');
+  for (const x of [8, 18, 28, 38]) p.rect(x, 1, 2, 3, WOODD);
+  p.outline();
+  for (const [x, y] of f ? [[13, 14], [33, 15]] as const : [[22, 14], [40, 14]] as const) p.px(x, y, '#8fd0e8');
+  shade(p, 4, 15, 40);
 });
 const fish = (p: Pix, x: number, y: number, flip: boolean): void => p.stamp(flip ? ['..bbb..', 'tbBBBb.', '.bwwwkb', 't.bbb..'] : ['..bbb..', '.bBBBbt', 'bkwwwb.', '..bbb.t'], { b: '#5f8fb5', B: '#9cc6dc', w: '#e3f1f2', k: K, t: '#3f6a92' }, x, y);
 T.fish_loose = (p, _f, v = 0) => {

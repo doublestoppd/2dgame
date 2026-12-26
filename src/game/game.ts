@@ -6,7 +6,6 @@ import { cameraFor } from '../core/camera';
 import { PLAYER, TILE, VIEW_H, VIEW_W } from '../core/config';
 import type { InputTracker } from '../core/input';
 import { cellIndex, entityContains, inBounds, TERRAIN, type GameMap, type MapEntity, type PropValue } from '../core/mapFormat';
-import type { Facing } from '../core/movement';
 import { acquireSpell, collectRelic, completedTiers, defeatBoss, hasSpell, isDungeonComplete, isFinaleUnlocked, isTierUnlocked, relicCount } from '../core/progression';
 import { hasScreens, regionAt, SCREEN_H, SCREEN_W, screenId, townAt } from '../core/world';
 import { BEHAVIORS, resetRaft } from './behaviors';
@@ -15,11 +14,15 @@ import { evalCond, type CondContext } from './cond';
 import { DUNGEONS, dungeonName, ITEMS, KEEPSAKES, REGIONS, RINGS, SCRIPTS, SPELLS } from './data';
 import { Cues } from './cues';
 import { keyName } from './tips';
-import { newDog, placeDog, updateDog, type DogState } from './dog';
-import { GoalWatch } from './goals';
+import { dogInScene, newDog, placeDog, updateDog, type DogState } from './dog';
+import { flyOn, standsInTheWay } from './critters';
+import { FACE, overlap } from './geometry';
+import { GoalWatch, inVeil, nearPlace } from './goals';
 import { newPlayer, resetStuckBlocks, updatePlayer, type PlayerState, swimmingAt } from './player';
 import { FOG_H, FOG_PER, FOG_W, loadSave, maxHp, newSave, type SaveData } from './save';
-import { breachSize, openingActive, openingEnter, openingPossible, startOpening, updateOpening, type FightState } from './opening';
+import { newNudge, updateNudge, type Nudge } from './nudge';
+import { newMorning, updateOldMan, type Morning } from './morning';
+import { breachSize, openingActive, openingEnter, lostFirst, openingPossible, startOpening, updateOpening, type FightState } from './opening';
 import { ScriptRunner } from './script';
 import { usedControl, watchControls } from './tips';
 import type { Actor, Fx, Hit, Room, ScriptStep, Shot } from './types';
@@ -28,8 +31,6 @@ import { buildWires, watchWires, type Wire } from './wires';
 
 export type Mode = 'title' | 'play' | 'menu' | 'gameover' | 'ending';
 export type Mover = 'player' | 'dodge' | 'ground' | 'fly' | 'swim' | 'block';
-
-export const FACE: Record<Facing, { x: number; y: number }> = { up: { x: 0, y: -1 }, down: { x: 0, y: 1 }, left: { x: -1, y: 0 }, right: { x: 1, y: 0 } };
 
 export interface GameOptions {
   startMap: string;
@@ -70,8 +71,6 @@ export const NO_SPELLS = "You don't know any spells yet.";
 export const DROP_REACH = 10;
 /** Seconds the camera takes from one room to the next. */
 const ROOM_SLIDE = 0.35;
-const overlap = (ax: number, ay: number, aw: number, ah: number, bx: number, by: number, bw: number, bh: number): boolean =>
-  ax < bx + bw && ax + aw > bx && ay < by + bh && ay + ah > by;
 
 export class Game {
   save: SaveData;
@@ -143,11 +142,15 @@ export class Game {
   cheats = { invincible: false, oneHit: false, noclip: false, noCooldown: false };
   /** Ask the platform to save immediately, even during a cutscene. */
   saveNow = false;
-  /** The opening's first fight (src/game/opening.ts), and where the hero last stood inside its bounds. */
+  /** The opening's first fight (src/game/opening.ts), and what the village makes of a hero who dawdles (morning.ts). */
   first: FightState | null = null;
+  morning: Morning = newMorning();
+  /** How long nothing has moved in the story (nudge.ts). */
+  nudge: Nudge = newNudge();
+  /** Marks of a scene that is played somewhere else than where the map has them: entity id -> tile. */
+  marks = new Map<string, { x: number; y: number }>();
   /** Places on the world map where Continue and a defeat bring the hero back to: waystones and dungeon doors. */
   private havens: { x: number; y: number; reach: number; spawn: MapEntity }[] = [];
-  backTrail: { x: number; y: number }[] = [];
   /** How the breach by the fishing spot stands (see breachSize). */
   breach = { to: 'rest', at: -99 };
   /** The main goal, watched for changes, and how long the hero has walked (for the first control prompt). */
@@ -190,6 +193,8 @@ export class Game {
     this.flags = new Set(s.flags);
     this.breach = { to: 'rest', at: -99 };
     this.goals.reset();
+    this.morning = newMorning();
+    this.nudge = newNudge();
     this.mode = 'play';
     this.enterMap(this.maps.has(s.map) ? s.map : this.opts.startMap, s.spawn);
     this.wakeInPeace();
@@ -248,6 +253,9 @@ export class Game {
         case 'phase': return this.phase === id;
         case 'tier': return isTierUnlocked(DUNGEONS, pr, Number(id));
         case 'is': return id === 'revealed' ? this.revealT > 0 : id === 'finale' ? isFinaleUnlocked(DUNGEONS, pr) : id === 'wand' ? this.flags.has('has_wand') : false;
+        // Where he is: near a place of the world map (goals.ts), or in the other world.
+        case 'near': return nearPlace(this, id);
+        case 'in': return id === 'veil' && inVeil(this);
         default: return false;
       }
     },
@@ -411,6 +419,7 @@ export class Game {
     if (this.restAt && this.restAt.map !== mapId) this.restAt = null;
     this.map = map;
     this.temp.clear();
+    this.marks.clear();
     this.ice.clear();
     this.iceFrom.clear();
     this.soft.clear();
@@ -482,7 +491,6 @@ export class Game {
       this.bannerT = 2.5;
     }
     this.fogCell = -1;
-    this.backTrail = [];
     this.requestSave();
     this.wires = buildWires(this);
     this.chains = buildWires(this, 'mechanism');
@@ -509,6 +517,11 @@ export class Game {
   }
 
   private afterDungeon(): void {
+    // Out again with the first spell, and the stone still in there: that is worth a word as well.
+    if (hasSpell(this.save.progress, 'flame') && !isDungeonComplete(this.save.progress, 'd01') && this.save.progress.dungeons.d01?.bossDefeated !== true && !this.flags.has('seen.flame_out') && SCRIPTS.flame_out) {
+      this.run('flame_out');
+      return;
+    }
     const tiers = completedTiers(DUNGEONS, this.save.progress);
     for (let t = 1; t <= tiers; t++) {
       const id = `story_tier_${t}`;
@@ -665,6 +678,8 @@ export class Game {
       // Only Revelation is missing: the renderer lets it be glimpsed. (Not what has been emptied or struck already.)
       a.d.veiled = off && pr.hidden === true && !revealed && this.cond(pr.cond) && a.frame !== 1 && !(typeof pr.flag === 'string' && this.flag(pr.flag)) && !a.dead;
       a.off = off;
+      // (Sheep that have gone home are in nobody's way.)
+      if (a.type === 'critter') a.solid = !off && standsInTheWay(a);
     }
     for (const a of this.actors) if (a.twin) a.off = a.twin.off;
     this.patch.clear();
@@ -732,15 +747,37 @@ export class Game {
     return false;
   }
 
+  /** Would going from (x0, y0) to (x, y) take a box deeper into anything it may not enter? (A wall counts for more than water or a drop.) */
+  private deeper(o: { x: number; y: number; w: number; h: number }, x: number, y: number, mover: Mover, self: Actor | null): boolean {
+    const { w, h } = o;
+    const part = (px: number, py: number, ax: number, ay: number, aw: number, ah: number): number => Math.max(0, Math.min(px + w, ax + aw) - Math.max(px, ax)) * Math.max(0, Math.min(py + h, ay + ah) - Math.max(py, ay));
+    const ground = (px: number, py: number): number => {
+      let n = 0;
+      for (let ty = Math.floor(py / TILE); ty <= Math.floor((py + h) / TILE); ty++) {
+        for (let tx = Math.floor(px / TILE); tx <= Math.floor((px + w) / TILE); tx++) {
+          const kind = this.terrain(tx, ty);
+          if (this.terrainBlocks(kind, mover)) n += part(px, py, tx * TILE, ty * TILE, TILE, TILE) * (kind === TERRAIN.solid ? 4 : 1);
+        }
+      }
+      return n;
+    };
+    if (ground(x, y) > ground(o.x, o.y) + 1e-6) return true;
+    // Each body by itself: whoever stands in somebody must not get out of him through a hedge.
+    return this.actors.some((a) => a.solid && !a.off && !a.dead && a !== self && part(x, y, a.x, a.y, a.w, a.h) > part(o.x, o.y, a.x, a.y, a.w, a.h) + 1e-6);
+  }
+
   /** Move a box with sliding collision. Returns which axes were blocked. */
   move(o: { x: number; y: number; w: number; h: number }, dx: number, dy: number, mover: Mover, self: Actor | null = null): { hitX: boolean; hitY: boolean } {
     let hitX = false;
     let hitY = false;
     const stuck = this.blocked(o.x, o.y, o.w, o.h, mover, self);
+    // A box that starts inside something forbidden (it hangs over water or a drop, or somebody walked into it)
+    // may leave it, but never goes deeper.
+    const passes = (x: number, y: number): boolean => !this.blocked(x, y, o.w, o.h, mover, self) || (stuck && !this.deeper(o, x, y, mover, self));
     for (let rem = dx; rem !== 0 && !hitX; ) {
       const step = Math.max(-2, Math.min(2, rem));
       rem -= step;
-      if (stuck || !this.blocked(o.x + step, o.y, o.w, o.h, mover, self)) o.x += step;
+      if (passes(o.x + step, o.y)) o.x += step;
       else {
         const s = Math.sign(step);
         const edge = s > 0 ? Math.ceil(o.x + o.w) - o.w : Math.floor(o.x);
@@ -751,7 +788,7 @@ export class Game {
     for (let rem = dy; rem !== 0 && !hitY; ) {
       const step = Math.max(-2, Math.min(2, rem));
       rem -= step;
-      if (stuck || !this.blocked(o.x, o.y + step, o.w, o.h, mover, self)) o.y += step;
+      if (passes(o.x, o.y + step)) o.y += step;
       else {
         const s = Math.sign(step);
         const edge = s > 0 ? Math.ceil(o.y + o.h) - o.h : Math.floor(o.y);
@@ -943,6 +980,7 @@ export class Game {
 
   private die(): void {
     this.p.dead = true;
+    lostFirst(this);
     this.sfx.push('death');
     this.music = '';
     // Nothing is lost on death: the save keeps every item and flag.
@@ -970,6 +1008,7 @@ export class Game {
       this.p.x = this.p.safeX = rest.x;
       this.p.y = this.p.safeY = rest.y;
       this.room = this.roomAt(rest.x + 5, rest.y + 4);
+      if (this.dog) placeDog(this, this.dog);
       this.transitionArmed = true;
       this.snapCamera();
     }
@@ -1041,6 +1080,9 @@ export class Game {
     this.flashT = Math.max(0, this.flashT - dt);
     if (this.script.active) {
       this.script.update(this, dt);
+      if (this.dog) dogInScene(this, this.dog, dt);
+      if (openingActive(this)) updateOldMan(this, dt, true);
+      flyOn(this, dt);
       // A flag set by the cutscene shows at once (conditional entities, terrain patches).
       if (this.patchVer !== this.flagVer) this.refreshPresence();
       this.updateFx(dt);
@@ -1102,6 +1144,7 @@ export class Game {
     this.updateRoom(dt);
     this.updateZones();
     updateOpening(this, dt);
+    updateNudge(this, dt);
     watchControls(this, dt);
     if (!this.opts.playtest) this.goals.update(this, dt);
     this.updateFog();
@@ -1474,4 +1517,4 @@ function pr0(a: Actor, key: string, d: number): PropValue {
   return a.props[key] ?? d;
 }
 
-export { overlap };
+export { FACE, overlap };

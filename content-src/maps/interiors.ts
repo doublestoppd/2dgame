@@ -66,6 +66,8 @@ const ROOMS: Record<string, Room> = {
     npcs: ['nell'],
     extra: {
       m: ['spawn', { facing: 'right' }, 'morning'],
+      // (He may well try to go back to bed on the first morning. The dog has views on that.)
+      b: ['critter', { kind: 'spot', script: 'opening_bed', cond: 'op.on,op.home,!has_wand' }, 'bed', 'bed'],
       Z: REST,
       J: [
         ['sign', { text: "Journal. A year today since I found my dog in the rain and carried him home inside my coat. It was too quiet here after Mother died. He's lost his blue ball again.", cond: '!is:wand' }, 'journal_0', 'table'],

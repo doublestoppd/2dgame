@@ -157,24 +157,38 @@ marks). An id that names a live actor (also `player` and `dog`) resolves to
 the tile under that actor now, not where the map placed it; a dead boss
 stays in the actor list, so `"@vaelkor:0:1"` is one tile below where he
 fell. `["save"]` writes the save at once (other saves wait for the scene
-to end). Dialogue: `["say", "Speaker", "Text with {hero} and {dog}."]`; write
+to end). Dialogue: `["say", "Speaker", "Text with {hero} and {dog}."]` (`{way}` becomes which way the goal is from here, "north-east of here"); write
 normal case: it is drawn in a proportional upper/lower-case face and wrapped
 by measured width (`dialogPages` in `script.ts`), 3 lines per page, broken
 at sentence ends so a page never ends on a one-line orphan. A named
 speaker gets a portrait (the hero, the dog, or the person of that name / id
 on the map). Special ids run automatically:
 `opening_1` ... `opening_7` (new game, see below), `dog_talk` (talking to the dog), `boss_down_<d>`, `relic_<d>`,
-`after_<d>` and `story_tier_<n>` (first time outdoors after a dungeon, or after finishing tier n). Text keys:
+`after_<d>` and `story_tier_<n>` (first time outdoors after a dungeon, or after finishing tier n), `flame_out` (out of the Sanctuary with the fire but not the stone), `nudge_1` ... `nudge_4` (`src/game/nudge.ts`). Text keys:
 `ending_release`, `ending_union`, `credits` in `src/content/text`.
 
 **The opening** (`src/game/opening.ts`) is on while the flag `op.on` is set;
-only a real new game sets it. The module picks the scene, keeps the hero near
-the lake, runs the first fight and ends in `settle`, which leaves the same
+only a real new game sets it. The module picks the scene, runs the first fight and ends in `settle`, which leaves the same
 state whether the opening was played or skipped; a skip then plays
 `opening_skipped`, a short talk that tells what was missed. While the opening
 is on, deep water is a wall for the hero (`terrainBlocks` in `game.ts`), and
-the dog runs ahead along `DOG_WAY` instead of following (`leadOn` in
-`dog.ts`). `["calm"]` clears enemies near the hero before a scene out in the
+the dog runs ahead along `DOG_WAY` instead of following (`lead` in
+`dog.ts`). Nothing in the code keeps the hero in the village: things with the
+condition `op.on,!has_wand` stand in the ways out (sheep, a cart, a goose, a
+sail; `content-src/world/regions/south.ts`), and thorns close the cove during
+the fight. `openingAllows` only says which screens belong to the opening, and
+`tests/stubborn.test.ts` holds the map to it by flood fill.
+**When he does not come** (`src/game/morning.ts`): after `PATIENCE` seconds out
+of doors the old man walks to him, and `meet` looks for four free tiles near the
+hero and puts them in `Game.marks`, which win over the marks of the map while
+`opening_3` runs. The dog fetches him (`fetchHero` in `dog.ts`). Flags named
+`op.*` are wiped by `settle`, so anything that only matters that morning
+(who has said what, who has lost how often) belongs in one.
+**Critters** (`src/game/critters.ts`, entity type `critter`): small things that
+notice the hero, one `kind` each. `content-src/world/life.ts` strews them over
+the screens. `spot` is invisible and only runs its `script`. Conditions may
+also ask `near:<place>` (within two screens of `poi_<place>`) and `in:veil`.
+`["calm"]` clears enemies near the hero before a scene out in the
 world. Figures in a scene act with
 `["pose", id, name, beats?]` (`src/platform/art/poses.ts`), `go` / `arrive`,
 `pan`, `prop`, `fly` and `caption`; all are listed at the top of `script.ts`.
@@ -227,6 +241,14 @@ What outdoors differs from a dungeon:
 - **Treasures**: an item with `effect` and `value` helps while it is carried;
   `Game.ring(effect)` adds it to the rings that are worn. Extra keys: `nose`
   (px farther the dog smells), `glow` (px of light in the dark), `spyglass`.
+- **How the dog moves**: `dog.ts` decides what he wants, `dogwalk.ts` moves him.
+  Every mode (following, leading, a mark in a scene) goes through `walk` there;
+  never write to his `x` / `y`. `putDog` is for places nobody sees change.
+  He goes round the hero (`round`), stops beside him rather than above him
+  (`HEEL`), and with an enemy near he stands behind the hero and growls
+  (`onGuard`). No picture of him lasts less than `GAIT.picture` seconds
+  (`dogPicture`). In a scene his tail is still unless the script holds a pose.
+  `tests/dog_motion.test.ts` checks him frame by frame.
 - **The dog** points at buried things and wonders ("?") at `hidden` ones that
   only Revelation shows.
 

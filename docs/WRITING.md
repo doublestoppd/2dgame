@@ -110,6 +110,7 @@ Spelling is British: traveller, colour, favourite, harbour, synthesised.
 | **Odette** | A neighbour who bakes. Warm, and wants everyone to eat. |
 | **Tam** | Odette's grandchild. Loves {dog}. Speaks like a small child: short, honest sentences. |
 | Outdoors: **Old Bram** (fisherman), **Tilly** (child), **Farmer Hazel**, **Robin**, **Greta** | One line at a time, about their own morning: trout, pumpkins, hens, bait. |
+| **Wat** (shepherd) | Counts his seven sheep and falls asleep at six. In the lane on the first morning, by the windmill afterwards. |
 
 The game starts here, in the morning, before anything has happened. Lines
 without a condition in this town are heard then: ordinary, warm, no purple

@@ -12,6 +12,9 @@ import { TILE_IDS } from '../../../src/core/tileset';
 import { defineRegion } from '../compose';
 import { boat, dock, houses, spread, waterfall, well, type Pen, type Stamp } from '../stamps';
 
+/** Before the hero has the wand: the village as it is on any morning. */
+const MORNING = 'op.on,!has_wand';
+
 const DRAWN = TILE_IDS.has('wreck_00');
 const house = houses('willowbrook');
 
@@ -112,6 +115,11 @@ export default defineRegion({
         ['npc_2', 5, 4], ['npc_4', 5, 7], ['dig_01', 5, 2],
         ['gate_brush_h9e', 9, 4, { h: 3 }], ['gate_brush_h9w', 0, 4, { h: 3 }],
       ],
+      // The first morning: the lane is full of sheep, and Wat is counting them (src/game/critters.ts, morning.ts).
+      add: [
+        ['npc', 'wat', 7, 3, { name: 'Wat', look: 'wat', script: 'opening_wat', facing: 'up', counts: true, cond: MORNING }],
+        ...([[7, 0], [6, 1], [7, 1], [8, 1], [6, 2], [7, 2], [8, 2]] as const).map(([x, y], i) => ['critter', `sheep_${i + 1}`, x, y, { kind: 'sheep', cond: MORNING }] as const),
+      ],
     },
 
     // The hill took the road. One dark block holds up all the rest.
@@ -188,6 +196,11 @@ export default defineRegion({
         one('hen_white', null, [3, 7], [3, 5]),
       ],
       put: [['npc_3', 4, 4], ['gate_brush_g10w', 0, 4, { h: 3 }]],
+      // The first morning: Hazel's cart got as far as the hedge.
+      add: [
+        ['patch', 'cart_1', 1, 5, { cond: MORNING, terrain: 1, tile: 'cart_turnips_00' }], ['patch', 'cart_2', 2, 5, { cond: MORNING, terrain: 1, tile: 'cart_turnips_10' }],
+        ['critter', 'cart', 1, 5, { kind: 'spot', script: 'opening_cart', cond: MORNING }, 2, 1],
+      ],
     },
 
     // Your door, your well. Everything leads from here.
@@ -267,6 +280,8 @@ export default defineRegion({
         ['frag_02', 7, 2],
         ['gate_brush_j10n', 0, 0, { w: 2 }], ['gate_brush_j10e', 9, 4, { h: 2 }],
       ],
+      // The first fight: thorns out of the breach close every way out of the cove until it is won.
+      add: ([[0, 4], [0, 5], [0, 6], [0, 0], [1, 0], [9, 4], [9, 5]] as const).map(([x, y], i) => ['critter', `thorn_${i + 1}`, x, y, { kind: 'thorn', cond: 'op.on,has_wand,!op.fought' }] as const),
     },
 
 
@@ -293,6 +308,8 @@ export default defineRegion({
         spread('ash_pile', [8, 6], [9, 4]),
       ],
       put: [['toy_skip', 3, 4]],
+      // Stand on the sand by the flat stones, face the water, and throw.
+      add: [['critter', 'stones', 2, 3, { kind: 'skip' }, 6, 2]],
     },
 
     // The bridge that stands up. Grass on this side, ash on that.
@@ -419,6 +436,8 @@ export default defineRegion({
         one('hen_white', null, [4, 6]),
       ],
       put: [['npc_5', 6, 5], ['gate_brush_g11w', 0, 5, { h: 3 }]],
+      // The first morning: this goose belongs to nobody.
+      add: [['critter', 'goose', 1, 6, { kind: 'goose', cond: MORNING }]],
     },
 
     // A boat with no keel, and a crate nobody has fetched.
@@ -442,6 +461,11 @@ export default defineRegion({
         pic('mooredcrate', 7, 6, ['#~', '~o'], all(spread('dock_post', [7, 6]), dock(8, 7, 1, 1))),
       ],
       put: [['npc_1', 6, 6], ['pickup_crate_h11', 8, 7], ['gate_brush_h11s', 2, 8, { w: 3 }]],
+      // The first morning: Bram's sail, wet, right across the lane.
+      add: [
+        ...[0, 1, 2].map((i) => ['patch', `sail_${i + 1}`, 2 + i, 7, { cond: MORNING, terrain: 1, tile: `washing_${i}0` }] as const),
+        ['critter', 'sail', 2, 7, { kind: 'spot', script: 'opening_washing', cond: MORNING }, 3, 1],
+      ],
     },
 
     // A chest between two waters.

@@ -210,7 +210,7 @@ export interface Fx {
   vx: number;
   vy: number;
   color: string;
-  /** kind 'text': words on the screen, or the name of a sign the renderer draws instead (SIGNS in render.ts). */
+  /** kind 'word': a number or a "z" over somebody's head, as it is. kind 'text': words on the screen, or the name of a sign the renderer draws instead (SIGNS in render.ts). */
   text?: string;
   /** kind 'sprite': a small animation played once, centred on (x, y). */
   sprite?: string;

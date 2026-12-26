@@ -7,6 +7,7 @@
 
 import { TILE } from '../core/config';
 import { SPENT } from '../game/behaviors';
+import { thornAt } from '../game/critters';
 import type { Game } from '../game/game';
 import type { Actor, Draw } from '../game/types';
 import { spriteSize } from './art';
@@ -44,9 +45,11 @@ export function drawBarrier(g: Game, a: Actor, d: D): void {
   const wob = g.time - Number(a.d.wob ?? -9);
   const sway = shook < 0.35 ? Math.round(Math.sin(shook * 40) * 1.4 * (1 - shook / 0.35)) : wob >= 0 && wob < WOBBLE ? (Math.floor(wob * 30) % 2 === 0 ? 1 : -1) : 0;
   if (a.sprite === 'obstacle:fog' && g.screens) return mist(a, d, g.time, 1, sway * 2);
+  const brush = a.props.kind === 'brush';
   const alive = SPELL_ANIM[a.sprite] !== undefined;
   for (let y = a.y; y < a.y + a.h; y += TILE) {
     for (let x = a.x; x < a.x + a.w; x += TILE) {
+      if (brush && thornAt(g, x / TILE, y / TILE)) continue;
       d.sprite(a.sprite, alive ? spellFrame(a.sprite, g.time, 'idle', (x + y) / TILE) : frames > 1 ? Math.floor(g.time * 2.2 + hash(x, y, 5) * 3) % frames : a.frame, x + sway, y);
       // Dry wood waits for a spark: now and then one ember drifts off it.
       if (a.sprite === 'obstacle:roots' && g.screens) {

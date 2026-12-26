@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import storyScripts from '../src/content/scripts/story.json';
 import { TILE } from '../src/core/config';
 import { TERRAIN } from '../src/core/mapFormat';
-import { townAt } from '../src/core/world';
+import { screenOrigin, townAt } from '../src/core/world';
 import { acquireSpell, defeatBoss } from '../src/core/progression';
 import { completeDungeon, giveSpell, gotoPlace, grantUpToTier } from '../src/game/debug';
 import { Game } from '../src/game/game';
@@ -274,7 +274,7 @@ describe('playing the opening', () => {
     expect(openingAllows('road', 77, 72.3)).toBe(false);
   });
 
-  it('has no enemies and no danger before the wand, and turns him back with a word', () => {
+  it('has no enemies and no danger before the wand, and sheep in the one open road out', () => {
     const s = fresh();
     playOpening(s, 'road');
     const door = s.g.transitions[0]!;
@@ -283,20 +283,25 @@ describe('playing the opening', () => {
     expect(s.g.map.id).toBe('overworld');
     expect(s.g.actors.filter((a) => a.team === 'enemy' && !a.off)).toEqual([]);
     const hp = s.g.save.hp;
-    // The one open way out of the village before the wand is the road north, past the tackle shop.
-    let turned = '';
-    walkTo(s, [77, 73], { tick: () => { if (s.g.script.active) throw new Error('too early'); } });
-    const cam = [s.g.cam.x, s.g.cam.y];
-    for (let i = 0; i < 60 * 4 && turned === ''; i++) {
-      s.step(1, { x: 0, y: -1 });
-      if (s.g.script.dialog) turned = s.g.script.dialog.pages.flat().join(' ');
+    // The one open way out of the village before the wand is the road north, past the tackle shop. (Every
+    // other way out, and what it is like to lean on them all, is in tests/stubborn.test.ts.)
+    const road = screenOrigin('H9');
+    for (const x of [6, 7, 8]) {
+      expect(walkTo(s, [road.x + x, road.y + (x === 7 ? 4 : 3)])).toBe(true);
+      s.step(40);
+      const cam = [s.g.cam.x, s.g.cam.y];
+      expect(cam).toEqual([road.x * TILE, road.y * TILE]);
+      // He sees what is in his way...
+      const flock = s.g.actors.filter((a) => a.sprite === 'critter:sheep' && !a.off && a.y >= cam[1]! && a.y < cam[1]! + 144);
+      expect(flock.length).toBe(7);
+      for (let i = 0; i < 60 * 4; i++) {
+        s.step(1, { x: 0, y: -1 }, i % 40 === 0 ? ['dodge'] : []);
+        // ...nobody tells him off, and the picture does not begin to slide to a place he cannot go to.
+        expect(s.g.script.active).toBe(false);
+        expect([s.g.cam.x, s.g.cam.y]).toEqual(cam);
+      }
+      expect(Math.floor((s.g.p.y + 4) / TILE)).toBeGreaterThanOrEqual(road.y + 3);
     }
-    // (The picture has not begun to slide to a place he will not go to.)
-    expect([s.g.cam.x, s.g.cam.y]).toEqual(cam);
-    expect(turned).toBe("The fishing spot is the other way. It's east of the village, by the lake.");
-    watchScene(s);
-    s.step(5);
-    expect(s.g.script.active).toBe(false);
     expect(s.g.save.hp).toBe(hp);
   });
 

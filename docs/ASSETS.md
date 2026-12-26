@@ -36,7 +36,8 @@ files for `http`.)
 |---|---|---|
 | Map tiles (149 tile ids: ground, water, floors, dungeon themes, nature, structures, buildings, furniture, foreground) | Painted pixel by pixel by small drawing routines, some with 2-frame animation. The list of tile ids and what terrain each implies is separate from the painting. | Painters: `src/platform/art/tiles.ts`. Ids: `src/core/tileset.ts`. |
 | The hero, townspeople, Sylvans, Cairnfolk, Veil folk, Oswin, Vaelkor (walking figures) | One drawing routine per species; each character is that routine plus a "look" (skin, hair, coat, legs, hat colours). | Routines: `src/platform/art/creatures.ts`. Looks: `src/content/looks/*.json`. |
-| The dog | Its own drawing routine, with a sitting frame. | `src/platform/art/creatures.ts` |
+| The dog | Trot and run (4 steps for each way), sit, lie, wag, shake and scratch at a door; acting poses (paw, growl, pressed to the ground and so on) in `poses.ts`; standing, sniffing and swimming in `creatures.ts`. | `src/platform/art/dog.ts`, `src/platform/art/creatures.ts` |
+| Small animals, the thorns of the breach, the blanket | Painted by drawing routines, 2 to 5 frames each. | `src/platform/art/critters.ts` |
 | Ordinary enemies (77 kinds) | Generated from a body shape (blob, crawler, floater, plant, knight, bat, mite, wisp, golem, fish, serpent, eye, shade, beetle, spider, crystal, turret) and three colours given in the enemy table. | Shapes: `src/platform/art/creatures.ts`. Colours: `src/content/enemies/*.json`. |
 | Bosses and minibosses (23) | **ASCII sprites**: each picture is typed as rows of letters in the boss's own file, one letter per pixel, with a small colour key. | `src/game/bosses/*.ts` (look for `defineSprite`); the mechanism is `src/game/sprites.ts`. |
 | Objects, items, icons, hearts, projectiles, effects, the title emblem (62 sprites) | Painted by drawing routines. | `src/platform/art/objects.ts` |

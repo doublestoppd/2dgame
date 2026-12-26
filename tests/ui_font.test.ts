@@ -76,7 +76,7 @@ function collect(): { texts: string[]; says: Line[]; choices: { prompt: string; 
 
 const ALL = collect();
 /** The widest names a player can choose. */
-const widest = (t: string): string => t.replace(/\{hero\}/g, 'W'.repeat(NAME_MAX)).replace(/\{dog\}/g, 'M'.repeat(NAME_MAX));
+const widest = (t: string): string => t.replace(/\{hero\}/g, 'W'.repeat(NAME_MAX)).replace(/\{dog\}/g, 'M'.repeat(NAME_MAX)).replace(/\{way\}/g, 'a long way north-west of here');
 
 describe('interface font', () => {
   it('has a glyph for every character of the shipped text, in the case it was written in', () => {

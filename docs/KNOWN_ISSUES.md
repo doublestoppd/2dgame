@@ -34,7 +34,9 @@ two playtest rounds are listed in `docs/TEST_REPORT.md`, not here.
 - World-map markers ignore the `cond` of a map marker in some cases (the Breach marker).
 - The rebuilt overworld was walked by scripted players and looked at screen by screen in pictures; no person has played it. Whether the distances, the number of creatures and the new treasures feel right is unknown.
 - Region 8 is still one digit for the marsh and the far north-east; the map screen names the second by its column (`east` in `regions.json`), and both play the same field music.
-- The toys and "legends" marked on some screens (`toy_*`, `legend_*`) are plain marks: nothing happens there yet.
+- Three of the toys marked on the map work (the hare on F8, the berries on F5, the flat stones on K10). The other `toy_*` marks and all `legend_*` marks are plain marks: nothing happens there yet.
+- When the hero turns back into the dog, the two pictures overlap for up to half a second before the dog steps aside; in long random walks he still wavers by a pixel or two about once in 100,000 frames.
+- The first morning (sheep, the old man who comes looking, the dog who fetches) was tried by scripted stubborn players only.
 - The far lamps (E11, D11) can only be crossed with Revelation; before that, only the lamps and the dog hint at it.
 - Hidden things other than chests and pickups (bridges under Revelation) get no sign from the dog.
 - Whispering Tower: the Storm Sentinel gives no item; beating it opens the east door. Players of the debug jump took that for a missing reward.

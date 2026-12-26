@@ -361,7 +361,7 @@ export class Run {
     const g = this.g;
     expect(g.map.id).toBe('overworld');
     const door = this.ent(`to_${id}`);
-    expect(door.props.cond).toBe(`tier:${DUNGEONS.find((d) => d.id === id)!.tier},is:wand${id === 'd02' ? ',has_vest' : ''}`);
+    expect(door.props.cond).toBe(`tier:${DUNGEONS.find((d) => d.id === id)!.tier},is:wand${id === 'd02' ? ',has_vest,dungeon:d01' : ''}`);
     this.walk([door.x, door.y + 1], `to the door of ${id}`);
     const r = this.stepInto(`to_${id}`);
     expect(r.entered, `${id} lets the hero in: ${r.said.join(' ')}`).toBe(true);

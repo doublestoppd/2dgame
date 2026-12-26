@@ -64,7 +64,7 @@ describe('pixel font', () => {
     for (const def of Object.values(BOSSES)) texts.push(def.name);
     expect(texts.length).toBeGreaterThan(500);
     const missing = new Map<string, string>();
-    for (const t of texts) for (const ch of t.replace(/\{(hero|dog)\}/g, '').toUpperCase()) if (ch !== '\n' && !hasGlyph(ch) && !missing.has(ch)) missing.set(ch, t.slice(0, 60));
+    for (const t of texts) for (const ch of t.replace(/\{(hero|dog|way)\}/g, '').toUpperCase()) if (ch !== '\n' && !hasGlyph(ch) && !missing.has(ch)) missing.set(ch, t.slice(0, 60));
     expect([...missing.entries()]).toEqual([]);
   });
 

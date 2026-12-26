@@ -366,8 +366,9 @@ export default defineRegion({
         'W,:,::::,b',
         'W.:.bbbTTT',
       ],
-      stamps: [above('fern', [6, 1]), later('hare', [8, 1])],
+      stamps: [above('fern', [6, 1])],
       put: [['toy_hare', 8, 2]],
+      add: [['critter', 'hare', 8, 1, { kind: 'hare' }]],
       foes: [['field_beetle', 3, 3], ['field_beetle', 6, 5], ['field_beetle', 6, 1]],
     },
 
@@ -442,6 +443,7 @@ export default defineRegion({
       ],
       stamps: [greatMill, spread('trough', [7, 7]), spread(pic('sheep', 'sack'), [2, 5], [5, 6], [1, 3]), fill('grass', 0, 0, 1, 7)],
       put: [['landmark_mill', 5, 2], ['toy_sheep', 3, 6]],
+      add: [['npc', 'wat', 2, 6, { name: 'Shepherd Wat', look: 'wat', script: 'town_willowbrook_wat', cond: 'is:wand' }]],
     },
 
     // Two long beds from hedge to hedge, and one old coat.

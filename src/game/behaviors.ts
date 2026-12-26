@@ -7,14 +7,16 @@ import { isRelicAvailable } from '../core/progression';
 import { aim, BOSSES, inView } from './bossapi';
 import { ENEMIES, KEEPSAKES, specIcon } from './data';
 import { FACE, overlap, type Game } from './game';
+import { countSheep, CRITTER } from './critters';
 import { doorSprite, flagsOf, obstacleSprite, SHAVINGS } from './looks';
-import { openingStage } from './opening';
+import { openingActive, openingStage, talkOswin } from './opening';
 import { SPELL_ANIM } from '../platform/art/spellanim';
 import { maxHp } from './save';
 import type { Actor, Behavior, Hit } from './types';
 import { WIRE_SPEED } from './wires';
 
 export const BEHAVIORS: Record<string, Behavior> = {};
+BEHAVIORS.critter = CRITTER;
 
 const pc = (g: Game): { x: number; y: number } => ({ x: g.p.x + PLAYER.hitboxW / 2, y: g.p.y + PLAYER.hitboxH / 2 });
 /** Seconds the hero leans on a strolling villager before he is let past. */
@@ -94,13 +96,15 @@ BEHAVIORS.npc = {
   },
   update(a, g, dt) {
     a.d.step = 0;
-    if (a.props.wander !== true) return;
+    if (a.props.counts === true) return countSheep(a, g, dt);
+    // (The old man of the opening stands where the road is narrow.)
+    if (a.props.wander !== true && a.id !== 'old_man') return;
     // Somebody out for a stroll never plugs a lane: lean on him for a moment and he lets you by.
     const near = overlap(a.x - 1.5, a.y - 1.5, a.w + 3, a.h + 3, g.p.x, g.p.y, PLAYER.hitboxW, PLAYER.hitboxH);
     a.d.lean = near && g.p.moving ? Number(a.d.lean ?? 0) + dt : 0;
     if (Number(a.d.lean) > LET_BY) a.solid = false;
     else if (!near) a.solid = true;
-    if (a.d.scripted) return;
+    if (a.d.scripted || a.props.wander !== true) return;
     // Amble around near home.
     if (a.t > Number(a.d.next ?? 0)) {
       a.d.next = a.t + 1 + g.rand() * 2.5;
@@ -137,8 +141,10 @@ BEHAVIORS.npc = {
     const dx = c.x - (a.x + a.w / 2);
     const dy = c.y - (a.y + a.h / 2);
     a.facing = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 'left' : 'right') : dy < 0 ? 'up' : 'down';
+    a.d.said = a.d.beat = 0;
     const script = str(a, 'script');
-    if (script !== '') g.run(script);
+    if (a.id === 'old_man' && openingActive(g)) talkOswin(g);
+    else if (script !== '') g.run(script);
     else g.say(str(a, 'name'), str(a, 'text') || '...');
     return true;
   },
@@ -209,6 +215,11 @@ BEHAVIORS.dig = {
   },
   update(a, g) {
     if (a.frame === 1 || a.state !== 'dig') return;
+    // (He has to get there first.)
+    if (g.dog?.dig && !g.dog.dig.there) {
+      a.t = 0;
+      return;
+    }
     if (Math.floor(a.t * 8) !== Math.floor((a.t - 1 / 60) * 8)) g.pop(a.x + 8, a.y + 9, 'puff', '#8f6a42');
     if (a.t < 0.9) return;
     a.state = 'idle';
@@ -228,7 +239,7 @@ BEHAVIORS.dig = {
     if (a.frame === 1 || a.state === 'dig' || !g.dog) return false;
     a.state = 'dig';
     a.t = 0;
-    g.dog.dig = { x: a.x + 2, y: a.y + 2 };
+    g.dog.dig = { x: a.x + 2, y: a.y + 2, there: false, t: 0 };
     g.sfx.push('bark');
     return true;
   },
@@ -640,6 +651,8 @@ BEHAVIORS.obstacle = {
   },
   hit(a, g, hit) {
     if (str(a, 'kind') === 'brush') {
+      // (Something has grown right through it while the first fight is on: see critters.ts, "thorn".)
+      if (openingActive(g)) return true;
       if (hit.kind === 'melee' && !a.remove) clearObstacle(a, g, 'swing');
       return true;
     }
@@ -1055,7 +1068,8 @@ BEHAVIORS.enemy = {
         walk(Number(a.d.wx ?? 0), Number(a.d.wy ?? 0), def.speed);
         break;
       case 'chase':
-        if (sees) walk(to.x, to.y, def.speed);
+        // (`pace`: the first fight goes easy on whoever has lost it twice, see opening.ts.)
+        if (sees) walk(to.x, to.y, def.speed * Number(a.d.pace ?? 1));
         else wander(def.speed * 0.5);
         break;
       case 'ambush':

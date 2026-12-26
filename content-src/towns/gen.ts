@@ -35,7 +35,14 @@ interface NpcSpec {
   meet?: Meet | Meet[];
   /** State dependent chatter; first true condition wins, null = default. */
   lines: Line[];
+  morning?: Morning;
 }
+/**
+ * The first morning, before the hero has the wand. He may talk to somebody three times over and hear
+ * something new each time: [first, second, third]. The third is what they say from then on. `met` is
+ * heard once, the first time he comes by after he has met the old man. (Flags "op.*": gone after the opening.)
+ */
+interface Morning { says: readonly [string, string | (string | Step)[], string | (string | Step)[]]; met?: string }
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const townScripts: Record<string, Record<string, Step[]>> = {};
@@ -58,9 +65,22 @@ function look(species: 'human' | 'sylvan' | 'cairn', coat: string, hair: string,
 
 const spoken = (name: string, text: string): Step => (text.startsWith('@hero ') ? ['say', '{hero}', text.slice(6)] : ['say', name, text]);
 
-function chatter(name: string, lines: Line[]): Step[] {
+function chatter(name: string, lines: Line[], key = '', morning?: Morning): Step[] {
   const out: Step[] = [];
   const bodies: Step[] = [];
+  if (morning) {
+    const part = (label: string, flag: string, what: string | (string | Step)[]): void =>
+      void bodies.push(['label', label], ...(flag === '' ? [] : [['set', flag]]), ...(Array.isArray(what) ? what : [what]).map((t) => (typeof t === 'string' ? spoken(name, t) : t)), ['end']);
+    const f = (n: string): string => `op.${key}${n}`;
+    if (morning.met) {
+      out.push(['if', `op.on,op.met,!${f('_met')}`, 'm_met']);
+      part('m_met', f('_met'), morning.met);
+    }
+    out.push(['if', `op.on,${f('2')}`, 'm_3'], ['if', `op.on,${f('1')}`, 'm_2'], ['if', 'op.on,!is:wand', 'm_1']);
+    part('m_1', f('1'), morning.says[0]);
+    part('m_2', f('2'), morning.says[1]);
+    part('m_3', '', morning.says[2]);
+  }
   lines.forEach(([cond, ...text], i) => {
     const says = text.map((t) => spoken(name, t));
     if (cond === null) out.push(...says, ['end']);
@@ -96,7 +116,7 @@ function npc(town: string, map: string, key: string, spec: NpcSpec): void {
   if (spec.shop) {
     steps.push(['choice', 'What will it be?', [['Buy', 'buy'], ['Talk', 'talk']], spec.name, 'end'], ['label', 'buy'], ['shop', spec.shop], ['end'], ['label', 'talk']);
   }
-  steps.push(...talk.checks, ...chatter(spec.name, spec.lines), ...auto.bodies, ...talk.bodies);
+  steps.push(...talk.checks, ...chatter(spec.name, spec.lines, key, spec.morning), ...auto.bodies, ...talk.bodies);
   for (const m of meets) steps.push(['label', m.label], ['set', m.flag], ...m.says.map((t) => (typeof t === 'string' ? spoken(spec.name, t) : t)),
     // (Whoever brings something hands it over in the same breath, and does not have to ask twice.)
     ...(m.first ? auto.checks.filter((c) => String(c[1]).includes('item:')) : []), ['end']);
@@ -108,8 +128,8 @@ function npc(town: string, map: string, key: string, spec: NpcSpec): void {
  * the look and one line for every state are in content-src/overworld/towns.ts,
  * which names this script; run gen.ts before build:maps.
  */
-function outside(town: string, key: string, name: string, lines: Line[]): void {
-  (townScripts[town] ??= {})[`town_${town}_${key}`] = chatter(name, lines);
+function outside(town: string, key: string, name: string, lines: Line[], morning?: Morning): void {
+  (townScripts[town] ??= {})[`town_${town}_${key}`] = chatter(name, lines, key, morning);
 }
 
 /** A gift handed over right after a villager speaks is announced as "<name> gave you ...". */
@@ -723,8 +743,9 @@ npc('willowbrook', 'wb_home', 'nell', {
     ['tiers>=2', "{dog} looks worn out, {hero}. Let him have an hour by the fire before you go."],
     ['tiers>=1', "You're home! I aired your bed. Sit down and tell me everything. No, eat first."],
     ['is:wand', "Rest here whenever you need to. I'll keep the fire in, and I won't ask what that stick is for."],
-    [null, "Are you still here? Dell will have caught all the good ones. Off you go, the pair of you!"],
+    [null, "Are you still here? Old Bram will have caught all the good ones. Off you go, the pair of you!"],
   ],
+  morning: { says: ["Are you still here? Old Bram will have caught all the good ones. Off you go, the pair of you!", "{dog}'s sitting by the door, look. He's got more sense than the two of us.", [['if', 'op.nell_door', 'm_door'], ['set', 'op.nell_door'], 'Right.', ['move', 'nell', '@morning:5:5', 0, 44], ['face', 'nell', 'left'], ['sfx', 'door'], ['wait', 0.3], "There. The door's open, it's a lovely morning, and all the warm's getting out.", ['end'], ['label', 'm_door'], "In or out, {hero}! In or out!"]] },
 });
 npc('willowbrook', 'wb_elder', 'maren', {
   name: 'Elder Maren', look: look('human', '#6a4a7a', '#d8d8d8'),
@@ -775,6 +796,7 @@ npc('willowbrook', 'wb_elder', 'maren', {
     ['is:wand', "Leafhollow, {hero}. Ask for Elder Thistlewane. And eat something first."],
     [null, "Good morning, {hero}. Is {dog} behaving himself? He went off with my slipper last week."],
   ],
+  morning: { says: ["Good morning, {hero}. Is {dog} behaving himself? He went off with my slipper last week.", "Shouldn't you be at the lake by now? I set my clock by you two.", "He's looking at my slippers again. Do take him fishing, {hero}."], met: "An old man with a beard? He came to my door and asked about a purple light. I showed him my lamp." },
 });
 npc('willowbrook', 'wb_store', 'hobb', {
   name: 'Hobb', look: look('human', '#c4963e', '#6b4226', 'cap', '#7a3d3d'), shop: 'wb_store',
@@ -789,6 +811,7 @@ npc('willowbrook', 'wb_store', 'hobb', {
     ['bought.wb_store.2', "Red Tonics and bait, same as ever. Fish bite sooner on the bait, and you catch better ones."],
     [null, "Red Tonics if you're hurt, bait if you're fishing. And look, a heart fragment! I found it on the river bank. It's 90 crowns.", "Collect four of those and you'll be tougher than you were. My gran swore by them."],
   ],
+  morning: { says: ["Red Tonics if you're hurt, bait if you're fishing. And look, a heart fragment! I found it on the river bank. It's 90 crowns.", "Still here? You're letting the trout sleep in.", "That's three times round the shop. Are you buying, or does {dog} just like the smell?"], met: "The old fellow with the beard? He was in here first thing. I sold him a candle. He wanted a purple one." },
 });
 npc('willowbrook', 'wb_store', 'dell', {
   name: 'Dell', look: look('human', '#5a7a4a', '#1f1a24'),
@@ -799,6 +822,7 @@ npc('willowbrook', 'wb_store', 'dell', {
     ['is:wand', "I was out in my boat when that light came, and somebody walked out of it! I've never rowed so hard in my life."],
     [null, "No salt again! A month, it's been. My cousin says the lake's gone bad up at Stillwater, and the boats have stopped."],
   ],
+  morning: { says: ["No salt again! A month, it's been. My cousin says the lake's gone bad up at Stillwater, and the boats have stopped.", "I'm going out in the boat as soon as I've finished leaning on this.", "Still leaning. You go on, or there'll be nobody at the lake at all."] },
 });
 npc('willowbrook', 'wb_tackle', 'marta', {
   name: 'Marta', look: look('human', '#3d5a8c', '#8a8a8a', 'straw', '#d8c690'), shop: 'wb_tackle',
@@ -812,6 +836,7 @@ npc('willowbrook', 'wb_tackle', 'marta', {
     ['restored.d02', "Go and fish at Stillwater, now it's clean. There's catfish in that lake with better whiskers than my father had."],
     [null, "Wait for a real bite, then pull at once. Too early and it's gone. You know that, {hero}. You just don't do it."],
   ],
+  morning: { says: ["Wait for a real bite, then pull at once. Too early and it's gone. You know that, {hero}. You just don't do it.", "Your fishing spot's by the lake, over the bridge. It hasn't moved. I'd have heard.", "You've got a rod, a dog and a lake. What else do you want, a band?"] },
 });
 npc('willowbrook', 'wb_boatshop', 'corwin', {
   name: 'Corwin', look: look('human', '#8c5a3d', '#3b2a20'), shop: 'wb_boatshop',
@@ -827,6 +852,7 @@ npc('willowbrook', 'wb_boatshop', 'corwin', {
     // Only on the first morning: later the offer or the reminder plays instead.
     [null, "Morning, {hero}. Mind the varnish, it's wet. If you're short of bait for today, it's on the shelf there."],
   ],
+  morning: { says: ["Morning, {hero}. Mind the varnish, it's wet. If you're short of bait for today, it's on the shelf there.", "You leaned on it, didn't you? There's half a {hero} on my boat now.", "I'm leaving your elbow on her. It's good luck. Now go and catch something."] },
 });
 npc('willowbrook', 'wb_boatshop', 'pip', {
   name: 'Pip', look: look('human', '#d08a4a', '#a0522d'),
@@ -835,6 +861,7 @@ npc('willowbrook', 'wb_boatshop', 'pip', {
     ['is:wand', "Is that a real wand? Can it make a fish? Go on, make a fish!"],
     [null, "I'm not allowed to touch the saw. Or the big chisel. Or the other saw. I'm really good at sweeping, though."],
   ],
+  morning: { says: ["I'm not allowed to touch the saw. Or the big chisel. Or the other saw. I'm really good at sweeping, though.", "I've swept it three times. Now I'm sweeping the broom.", "Are you going to the lake? Can I come? No. I know. The sweeping."] },
 });
 npc('willowbrook', 'wb_house1', 'odette', {
   name: 'Odette', look: look('human', '#a04a5a', '#c9a24e'),
@@ -849,6 +876,7 @@ npc('willowbrook', 'wb_house1', 'odette', {
     ['is:wand', "We all saw that light. Tam won't go outside. Are you all right, {hero}? You've gone a funny colour."],
     [null, "Maren says the pie was very good. She sent the dish back already. Empty!"],
   ],
+  morning: { says: ["Mind the tray, it's hot! What are you after, {hero}? There's no pie till Maren's had hers.", "If you're going to stand there, hold this. No? Then go and fish, love.", "The oven's hot, the floor's full of dog, and you're late for the lake. Out!"] },
 });
 npc('willowbrook', 'wb_house1', 'tam', {
   name: 'Tam', look: look('human', '#d08a4a', '#6b4226'),
@@ -858,32 +886,43 @@ npc('willowbrook', 'wb_house1', 'tam', {
     ['is:wand', "{dog} said good morning to me! He really did! Gran says I made it up."],
     [null, "Can {dog} come and play? He's the best at fetch. He just never gives the stick back."],
   ],
+  morning: { says: ["Can {dog} come and play? He's the best at fetch. He just never gives the stick back.", "What if I throw it, and you bring it back? Somebody's got to.", "{dog} keeps looking at the lake. Is there a better stick over there?"] },
 });
 outside('willowbrook', 'bram', 'Old Bram', [
   ['ending_seen', "A purple fellow came through that light yesterday, and asked me what a trout was. I lent him my rod."],
   ['tiers>=1', "It's still there, that light. We take turns to watch it. The trout have got used to it. Try the spot west of the village."],
   ['is:wand', "Did you see that light? The whole river went purple! Every trout in it has gone to the bottom, and I don't blame them."],
   [null, "Morning, {hero}. River's high, so the trout are biting. I've had two already."],
-]);
+], { says: ["Morning, {hero}. River's high, so the trout are biting. I've had two already.", "You're usually out at the lake by now. It's over the bridge, same as yesterday.", "That's four. Would you like me to catch yours as well?"], met: "That old fellow on the bridge asked me about a purple light. I told him I'd seen a purple trout. He wrote it down." });
 outside('willowbrook', 'tilly', 'Tilly', [
   ['ending_seen', '{dog}! Come here, {dog}! Oh, his nose is wet!'],
   ['is:wand', "{dog} won't chase my stick. He just looks at it. Is he cross with me?"],
   [null, '{dog}! Come here, {dog}! Oh, his nose is wet!'],
-]);
+], { says: ["{dog}! Come here, {dog}! Oh, his nose is wet!", "He did a sneeze! On me!", "He keeps looking at the bridge. Is that where his friends are?"], met: "That old man has got a really long beard. I asked him if it was real. It's real." });
 outside('willowbrook', 'hazel', 'Farmer Hazel', [
   ['gone.overworld.gate_rubble_willowbrook_w', "The rocks are off the west road! I can sell my pumpkins in Reedbank again. They can't grow a thing in that marsh."],
   ['is:wand', "There are creatures on the roads now. I'm not taking my cart out in that. And rocks have come down on the west road, too."],
   [null, "Have you come to look at my pumpkins? Biggest I've ever grown. Don't let {dog} dig there!"],
-]);
+], { says: ["Have you come to look at my pumpkins? Biggest I've ever grown. Don't let {dog} dig there!", "I've lost a wheel off my cart, so nobody's going west today. I had one job for that pin.", "I put a turnip in where the pin goes. It held as far as the hedge."] });
 outside('willowbrook', 'robin', 'Robin', [
   ['tiers>=2', "Is it true you've been up in the mountains? I've never been past the crossroads. What's it like?"],
   ['is:wand', "Is it true you saw who did it? Hobb's telling everyone he was ten feet tall."],
   [null, "Going fishing? Corwin's got bait, at the south end of the village. And tell Pip he still owes me a marble."],
-]);
+], { says: ["Going fishing? Corwin's got bait, at the south end of the village. And tell Pip he still owes me a marble.", "You won't get up the north road for sheep. Wat's counting them. He's been counting them since six.", "I told him there are seven. He said that was cheating."], met: "Who was that old man? He said good morning to me, and then he said it to the waystone." });
 outside('willowbrook', 'greta', 'Greta', [
-  ['ws.willowbrook', "That old stone's been lit up ever since you touched it. My hens love it. They sleep on top of it now."],
+  // (It has to have been lit for a while.)
+  ['ws.willowbrook,dungeon:d01', "That old stone's been lit up ever since you touched it. My hens love it. They sleep on top of it now."],
   ['is:wand', "That old stone at the north end went warm when the light came, and it's still warm. It's never done that before. My hens won't go near it."],
   [null, 'Shoo! Out of there! Not you, {hero}. The hens are in my beans again.'],
+], { says: ["Shoo! Out of there! Not you, {hero}. The hens are in my beans again.", "The goose? He isn't mine. He isn't anybody's. He just came.", "I gave him a cabbage. He gave it back."] });
+
+// Wat counts his sheep in the lane north of the village on the first morning (scripts opening_wat, opening_lane),
+// and is up by the windmill with them afterwards.
+looks.wat = { species: 'human', skin: '#c99670', hair: '#8a8a8a', coat: '#6f8a5a', legs: '#4a3b2a', hat: 'straw', hatColor: '#c9a24e' };
+outside('willowbrook', 'wat', 'Wat', [
+  ['ending_seen', "Seven. All here, all fat, and not one of them knows what you did. I told them. They went on chewing."],
+  ['tiers>=1', "I count them with my eyes shut now. I just listen for the one that coughs."],
+  [null, "They all ran home when that light came. I counted them at the gate, going past like cannonballs. Seven! First time I've ever got to the end."],
 ]);
 
 // =====================================================================
@@ -981,7 +1020,13 @@ npc('stillwater', 'sw_inn', 'brisa', {
 npc('stillwater', 'sw_inn', 'tobin', {
   name: 'Jasper', look: look('human', '#7a5a3d', '#3b2a20', 'cap', '#3d5a8c'),
   hooks: [{ when: 'quest:q_wb_dog=fetch,!q.wb_dog.item', run: R('q_wb_dog', 'tobin') }],
-  meet: [{ when: '!restored.d02', says: [
+  meet: [{ when: '!restored.d02,!restored.d01', id: 'early', says: [
+    "I trade in fish. Or I did, until the lake turned black.",
+    "@hero Did you see it happen?",
+    "From that window. A purple light under the water, out by the Sunken Palace, that old ruin in the lake. By morning it was all ink.",
+    "@hero Has anybody been out to look?",
+    "Nobody's allowed. Ask Harbourmaster Jo, on the breakwater. No, don't. I asked, and I can still hear her.",
+  ] }, { when: '!restored.d02,restored.d01', says: [
     "I trade in fish. Or I did, until the lake turned black.",
     "@hero Did you see it happen?",
     "From that window. A purple light under the water, out by the Sunken Palace, that old ruin in the lake. By morning it was all ink.",
@@ -1034,8 +1079,10 @@ npc('stillwater', 'sw_house1', 'lisbet', {
 outside('stillwater', 'jo', 'Harbourmaster Jo', [
   ['rook_home,restored.d02', "Boats out at sunrise, back by noon, nets full. That's more like it!"],
   ['rook_home', "He's not setting foot in a boat until he's thirty. Mind how you go out there, and stay by the posts."],
+  ['restored.d02', "He came in by himself, soaked through and very cross. I've hidden the oars. Mind how you go out there."],
   ['has_vest', "He's over there, on the rocks! Swim out and get hold of the boat. It'll come along behind you."],
   ['restored.d01', "The rope's gone, and so is the boat, and my boy's in it! Rook! He's out there somewhere. I can't see a thing with the beacon out."],
+  ['beacon_stillwater', "Who's lit my beacon? It's the middle of the day! Well, leave it on. It's nice to have something out here that isn't black."],
   [null, "See that water? Black, right to the bottom. I can't send a boat out in that.", "It's coming from the Sunken Palace, out in the lake. I've seen things climbing out of the water down there, at night.", "This? It's a vest full of corks. My son can't swim, and I can't keep him out of that boat."],
 ]);
 outside('stillwater', 'pell', 'Pell', [
@@ -1050,6 +1097,7 @@ outside('stillwater', 'rook', 'Rook', [
   ['rook_home,restored.d02,!cave_04.boss', "There's a cave out past the end of the dock, and something flaps in it. I'm not allowed to go. Are you allowed?"],
   ['rook_home,restored.d02', "I looked and looked, and the big fish isn't there any more. Did you see it? How big was it?"],
   ['rook_home', "It was as big as a boat! I got a really good look this time."],
+  ['restored.d02', "I got home on my own! I paddled with my hands. It took ages, and nobody clapped."],
   [null, 'I saw a fish as big as a boat! Nobody believes me.'],
 ]);
 
@@ -1124,13 +1172,20 @@ outside('stonehaven', 'tessa', 'Tessa', [
 npc('frostwick', 'fw_inn', 'hilde', {
   name: 'Hilde', look: look('human', '#a04a5a', '#e8e8e8'),
   hooks: [{ when: 'quest:q_sh_stove=deliver,item:stove_plate', run: R('q_sh_stove', 'turnin') }],
-  meet: { when: '!restored.d04', first: true, says: [
+  meet: [{ when: '!restored.d04,!tier:2', id: 'early', first: true, says: [
+    // (He has come up the hill long before anything sent him there.)
+    "Shut the door, quick! You've walked up here in that coat? For fun?",
+    "@hero What's that noise?",
+    "A storm. It got into the old tower, and it won't come out. Nobody in Frostwick has slept since.",
+    '@hero Somebody ought to do something about it.',
+    'Somebody ought to have some soup. Sit down.',
+  ] }, { when: '!restored.d04,tier:2', first: true, says: [
     "Shut the door, quick! Look at you, you're blue. Come and sit by the fire.",
     '@hero Is it always this loud?',
     "Ever since that storm got into the old tower. All night, every night. Nobody in Frostwick has slept since.",
     "@hero We're going up there.",
     "To the tower? In this? Then you'll get warm first, and I won't hear another word!",
-  ] },
+  ] }],
   lines: [
     ['quest:q_sh_stove=done', "That new stove plate's a treasure. Feel how warm it is in here! Sit by the fire as long as you like."],
     ['restored.d04', "Listen. Nothing! I slept till noon. Sit down by the fire, there's soup."],

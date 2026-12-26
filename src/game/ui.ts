@@ -133,6 +133,8 @@ export const HELP_PAGES: { title: string; rows: [string, string][]; note: string
 /** The first fish of the opening: seconds until it bites, and how long it hangs on. */
 const FIRST_BITE = 1.6;
 const FIRST_WINDOW = 2.5;
+/** What he sees when one gets away that morning. */
+const MISSED = ['It got away. Here comes another.', 'That one looked back at you.', "They're queueing up down there.", 'This one is nearly asleep.'];
 
 const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 const MAX_PINS = 24;
@@ -186,6 +188,8 @@ export class UI {
   // fishing
   /** The float in the water (read by tests and tools). */
   fish = { state: 'wait', t: 0, bite: 0, text: '' };
+  /** How many got away on the first morning. */
+  private missed = 0;
   // credits
   private creditT = 0;
   private message = '';
@@ -263,6 +267,7 @@ export class UI {
       this.zoom = 1;
       this.floor = g.map?.id ?? '';
     }
+    if (arg !== 'opening') this.missed = 0;
     if (screen === 'fishing') this.fish = { state: 'wait', t: 0, bite: arg === 'opening' ? FIRST_BITE : biteDelay(g), text: '' };
     if (screen === 'credits') this.creditT = 0;
     if (screen === 'wheel') this.index = Math.max(0, SPELL_ORDER.indexOf((g.save.spell ?? 'flame') as 'flame'));
@@ -897,13 +902,15 @@ export class UI {
         g.sfx.push('bite');
       }
     } else if (f.state === 'bite') {
-      const window = this.arg === 'opening' ? FIRST_WINDOW : 0.6 + g.ring('angler');
+      // (Every one that gets away makes the next one bolder, and slower to go.)
+      const window = this.arg === 'opening' ? FIRST_WINDOW + this.missed * 1.5 : 0.6 + g.ring('angler');
       if (press && this.arg === 'opening') {
         g.sfx.push('splash');
         this.close(g);
         openingCatch(g);
       } else if (f.t > window && this.arg === 'opening') {
-        this.fish = { state: 'wait', t: 0, bite: FIRST_BITE, text: 'It got away. Here comes another.' };
+        this.missed = Math.min(4, this.missed + 1);
+        this.fish = { state: 'wait', t: 0, bite: Math.max(0.7, FIRST_BITE - this.missed * 0.3), text: MISSED[this.missed - 1]! };
       } else if (press) {
         const got = landFish(g, this.arg);
         if (got) {

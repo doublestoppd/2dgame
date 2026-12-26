@@ -122,15 +122,15 @@ describe('the companion', () => {
       allRelics(s.g, count);
       const lines = new Set<string>();
       for (let i = 0; i < 3; i++) {
-        // A remark stands by itself (four short boxes at most); the goal comes with the next talk.
-        const said = talk(s);
-        expect(said.length, `relics ${count}`).toBeGreaterThanOrEqual(1);
-        expect(said.length, `relics ${count}`).toBeLessThanOrEqual(4);
-        lines.add(said[0]!);
+        // The goal comes first; a remark stands by itself (four short boxes at most) with the next talk.
         const goal = talk(s);
         expect(goal.length, `relics ${count}`).toBe(1);
         if (i === 0) hints[count] = goal[0]!;
         else expect(goal[0]).toBe(hints[count]);
+        const said = talk(s);
+        expect(said.length, `relics ${count}`).toBeGreaterThanOrEqual(1);
+        expect(said.length, `relics ${count}`).toBeLessThanOrEqual(4);
+        lines.add(said[0]!);
       }
       // Once the three remarks are used up he only repeats the goal.
       for (let i = 0; i < 3; i++) expect(talk(s)).toEqual([hints[count]]);
@@ -783,18 +783,23 @@ describe('staging and directions', () => {
   it('repeats the goal in the same words however often the dog is spoken to', () => {
     const s = sim(stubOverworld(), 'overworld', 'start');
     allRelics(s.g, 2);
-    const goals = [0, 1, 2, 3, 4].map(() => [...talk(s), ...talk(s)]).map((l) => l[l.length - 1]);
+    const goals = [0, 1, 2, 3, 4].map(() => {
+      const goal = talk(s);
+      talk(s); // a remark
+      return goal[goal.length - 1];
+    });
     expect(new Set(goals).size).toBe(1);
     expect(goals[0]).toMatch(/forgotten mines/);
   });
 
   it('never sends the hero to the breach once inside the Veil', () => {
     const hint = (flags: string[]): string => {
-      const s = sim(stubOverworld(), 'overworld', 'start');
+      // (He is where the flags say he has got to: in the other world, once he has arrived there.)
+      const s = flags.length > 0 ? sim(world(), 'veil', 'entrance') : sim(stubOverworld(), 'overworld', 'start');
       allRelics(s.g);
+      play(s);
       for (const f of flags) s.g.setFlag(f);
-      talk(s); // a remark first, then the goal
-      const said = talk(s);
+      const said = talk(s); // the goal comes first
       return said[said.length - 1]!;
     };
     expect(hint([])).toMatch(/breach/);

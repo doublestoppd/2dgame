@@ -36,8 +36,9 @@ const SHADES: Record<string, readonly number[]> = { d01: [4], d02: [5], d03: [3]
 const RIFTS: Record<string, number> = { d01: 4 };
 const SCARS: Record<string, number> = { d02: 4 };
 for (const d of DUNGEON_SITES) {
-  // The Sunken Palace lies under deep water: whoever stands at its door has the vest.
-  const cond = `tier:${d.tier},is:wand${d.id === 'd02' ? ',has_vest' : ''}`;
+  // The Sunken Palace lies under deep water: whoever stands at its door has the vest. (And the first stone has to be in
+  // the wand: it would be lying forgotten in the woods for the rest of the game otherwise.)
+  const cond = `tier:${d.tier},is:wand${d.id === 'd02' ? ',has_vest,dungeon:d01' : ''}`;
   add(`to_${d.id}`, 'transition', { targetMap: `${d.id}_f1`, targetSpawn: 'entrance', cond, lockedText: SEAL_TEXT[d.tier]! });
   spawn(`from_${d.id}`);
   add(`poi_${d.id}`, 'poi', { name: d.name, icon: 'dungeon', dungeon: d.id });
@@ -68,8 +69,8 @@ for (const t of TOWNS) {
     add(`npc_${++folk}`, 'npc', { name, look, text, ...(wander ? { wander: true } : {}), ...(typeof script === 'string' ? { script } : {}) });
   }
 }
-// Rook sits by his boat, then is out on the reef; he is back on the quay once the hero has brought him home.
-Object.assign(T.get('npc_13')!.props, { wander: false, cond: '!restored.d01|rook_home' });
+// Rook sits by his boat, then is out on the reef; he is back on the quay once the hero has brought him home, or once the lake is clean (he got tired of waiting).
+Object.assign(T.get('npc_13')!.props, { wander: false, cond: '!restored.d01|rook_home|restored.d02' });
 add('npc_burner', 'npc', { name: 'Charcoal Burner', look: 'villager2', text: 'Mind the smoke. It goes wherever you stand.' });
 
 for (const w of WAYSTONES) {
@@ -97,7 +98,7 @@ spawn('intro_oswin', 'right');
 spawn('intro_vaelkor', 'up');
 spawn('from_veil');
 // (The stranger on the bridge, and where Continue starts after he has gone: src/game/opening.ts.)
-add('old_man', 'npc', { name: 'Old man', look: 'oswin', script: 'opening_3', facing: 'right', cond: 'op.on,!op.met' });
+add('old_man', 'npc', { name: 'Old man', look: 'oswin', script: 'opening_3', facing: 'right', cond: 'op.on,!op.caught' });
 spawn('opening_road', 'right');
 add('to_veil', 'transition', { targetMap: 'veil', targetSpawn: 'entrance', cond: 'is:finale', lockedText: "The light pushes you back. The wand isn't strong enough yet." });
 add('poi_breach', 'poi', { name: 'The Breach', icon: 'landmark', cond: 'has_wand' });
@@ -109,7 +110,7 @@ add('door_scene_d01', 'trigger', { script: 'first_door', cond: 'is:wand,!dungeon
 // ---- the vest
 add('beacon_stillwater', 'torch', { flag: 'beacon_stillwater', look: 'beacon' });
 // Out of sight in the murk from the first relic until the beacon shows him the way.
-add('rook_boat', 'boat', { flag: 'rook_home', script: 'vest_home', away: 'restored.d01', cond: '!restored.d01|vest_scene' });
+add('rook_boat', 'boat', { flag: 'rook_home', script: 'vest_home', away: 'restored.d01', cond: '!restored.d01|vest_scene,!restored.d02|vest_scene,rook_home' });
 add('trig_vest', 'trigger', { script: 'vest_scene', once: 'vest_scene', cond: 'restored.d01,beacon_stillwater' });
 
 // ---- gates. Brush: the wand. Everything else: one spell each.

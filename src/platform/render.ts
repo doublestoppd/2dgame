@@ -9,7 +9,9 @@ import { BEHAVIORS } from '../game/behaviors';
 import { FACE, type Game } from '../game/game';
 import { DOOR_LIT, doorLamps, flagLeft, lookOf, patchWarns, WARN } from '../game/looks';
 import { breachSize, openingActive } from '../game/opening';
-import { poseBeat } from '../game/script';
+import { dogPicture } from '../game/dog';
+import { leapHeight } from '../game/dogwalk';
+import { growlBeat, poseBeat } from '../game/script';
 import { defineSprite } from '../game/sprites';
 import type { Actor, Draw } from '../game/types';
 import { THEME as T } from '../game/uikit';
@@ -22,7 +24,8 @@ import { clearBanner, drawBanner, drawCaption, drawDialog, drawGoalNote, drawHud
 import { drawBarrier, drawRemains } from './gates';
 import { sceneOrder, type Standing } from './order';
 import { newGate, stepGate } from './place';
-import { drawText } from './pixelFont';
+import { drawText, drawTextOutlined, textWidth } from './pixelFont';
+import { critterLift, stoneOf } from '../game/critters';
 import { getTileId, TERRAIN, type GameMap, type LayerName, type MapEntity } from '../core/mapFormat';
 import { drawLayer, drawTile } from './renderer';
 
@@ -125,6 +128,8 @@ function drawActor(g: Game, a: Actor, d: WorldDraw): void {
     t.y = y;
     return;
   }
+  const stone = a.type === 'critter' ? stoneOf(a) : null;
+  if (stone) d.rect(stone.x - 1, stone.y - 1, 3, 2, '#5e5a58');
   if (a.sprite === '' || a.d.hid) return;
   if (a.sprite.startsWith('orb:')) return drawOrb(d, a.x + a.w / 2, a.y + a.h / 2, a.sprite.slice(4), g.time);
   const pose = a.type === 'npc' ? posed(g, a.id, a.sprite, a.facing) : null;
@@ -149,6 +154,16 @@ function drawActor(g: Game, a: Actor, d: WorldDraw): void {
       d.rect(x + 1, a.y, 2, 2, on ? '#ffe066' : '#5a5660');
       if (on) d.rect(x + 1, a.y, 1, 1, '#ffffff');
     });
+    return;
+  }
+  if (a.type === 'critter') {
+    const x = a.x + a.w / 2 - 8;
+    const y = a.y + a.h - 16;
+    const lift = critterLift(a, g);
+    if (lift > 0) d.rect(x + 4, y + 14, 8, 2, '#1f1a24', 0.3);
+    // (Every other sheep looks the other way.)
+    const flip = a.props.kind === 'sheep' ? (a.homeX / TILE + a.homeY / TILE) % 2 === 0 : a.facing === 'left';
+    d.sprite(a.sprite, a.frame, x, y - lift, { flip });
     return;
   }
   if (a.type === 'door' && !a.solid) return d.sprite(a.sprite, 1, a.x, a.y);
@@ -239,16 +254,41 @@ function drawPlayer(g: Game, d: Draw): void {
 function drawDog(g: Game, d: Draw): void {
   const dog = g.dog;
   if (!dog) return;
-  const pose = posed(g, 'dog', 'dog', dog.facing);
-  if (pose) return d.sprite(pose.id, pose.frame, Math.round(dog.x) - 3, Math.round(dog.y) - 8);
+  // (The pixel his legs have settled on, see endStep in dogwalk.ts.)
+  const x = (Math.abs(dog.px - dog.x) < 3 ? dog.px : Math.round(dog.x)) - 3;
+  const y = (Math.abs(dog.py - dog.y) < 3 ? dog.py : Math.round(dog.y)) - 8;
+  const dir = DIR[dog.facing];
+  if (dog.leap) {
+    d.rect(x + 4, y + 14, 8, 2, '#1f1a24', 0.35);
+    return d.sprite('dog:run', dir * 4 + 2, x, y - leapHeight(dog));
+  }
+  // (Nobody holds a pose on the run.)
+  const pose = dog.moving ? null : posed(g, 'dog', 'dog', dog.facing);
+  if (pose) return d.sprite(pose.id, pose.frame, x, y);
   if (g.terrainAtPx(dog.x + 6, dog.y + 4) === TERRAIN.deep) {
     // Paddling: only his head and back show, with a ring of ripples.
-    d.sprite('fishing', Math.floor(g.time * 3) % 2, Math.round(dog.x) - 3, Math.round(dog.y) - 3, { alpha: 0.6 });
-    d.sprite('dog:swim', DIR[dog.facing] * 2 + (Math.floor(g.time * 5) % 2), Math.round(dog.x) - 3, Math.round(dog.y) - 5);
+    d.sprite('fishing', Math.floor(g.time * 3) % 2, x, y + 5, { alpha: 0.6 });
+    d.sprite('dog:swim', dir * 2 + (Math.floor(g.time * (dog.moving ? 5 : 2)) % 2), x, y + 3);
     return;
   }
-  const frame = dog.sit && !dog.moving ? 8 : DIR[dog.facing] * 2 + (dog.moving ? Math.floor(dog.anim * 8) % 2 : 0);
-  d.sprite('dog', frame, Math.round(dog.x) - 3, Math.round(dog.y) - 8);
+  // By the ground he has covered, so his feet never slide.
+  const shows = dogPicture(dog);
+  if (shows === 'run' || shows === 'trot') return d.sprite(`dog:${shows}`, dir * 4 + (Math.floor(dog.stride / (shows === 'run' ? 9 : 6)) % 4), x, y);
+  const a = dog.act;
+  const beat = (rate: number): number => dir * 2 + (Math.floor((a ? a.t : dog.idle) * rate) % 2);
+  switch (shows) {
+    case 'growl': return d.sprite('dog:growl', dir * 2 + growlBeat(a?.t ?? 0), x, y);
+    case 'bark': return d.sprite('dog:bark', beat(6), x, y);
+    case 'sniff': return a?.name === 'dig' ? d.sprite('dog:sniff', beat(11), x, y - (Math.floor(a.t * 11) % 2)) : d.sprite('dog:sniff', beat(5), x, y);
+    case 'shake': return d.sprite('dog:shake', beat(18), x, y);
+    case 'lie': return d.sprite('dog:lie', beat(0.7), x, y);
+    case 'paw': return d.sprite('dog:paw', beat(9), x, y);
+  }
+  if (a?.name === 'wag') return d.sprite('dog:wag', beat(7), x, y);
+  // Sitting he beats the ground with his tail now and then; standing he hardly moves it.
+  // (Not while people talk: what he feels then, the scene says.)
+  const now = !g.script.active && dog.idle % 3 > 2.2;
+  d.sprite(`dog:${shows}`, dir * 2 + (now ? Math.floor(dog.idle * 6) % 2 : 0), x, y);
 }
 
 // ------------------------------------------------------------- dark rooms
@@ -722,6 +762,10 @@ export function paintWorld(worldCanvas: HTMLCanvasElement, g: Game, cx: number, 
       const offX = f.x - cx;
       const offY = f.y - cy;
       if (offX > -16 && offX < VIEW_W + 16 && offY > -16 && offY < VIEW_H + 16 && (k > 0.3 || Math.floor(g.time * 14) % 2 === 0)) d.sprite(signOf(f.text ?? ''), 0, x + cx, y + cy);
+    }
+    else if (f.kind === 'word') {
+      const text = f.text ?? '';
+      drawTextOutlined(ctx, text, Math.round(f.x - cx - textWidth(text) / 2), Math.round(f.y - cy), f.color);
     }
     else if (f.kind === 'light') {
       // A mote of light that hangs in the air and rises (cutscenes).
