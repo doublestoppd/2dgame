@@ -3,7 +3,7 @@
 //
 //  A   glass, rising by even steps with no home to go to.
 //  B   for eight bars the sky clears (A flat lydian): the hero's motif in the bars of four, and in the bars of three the
-//      veil motif answers. Nobody says so, but they are one tune.
+//      veil motif answers. Nobody says so, but they belong together.
 //  C   the crack: a choir on two notes, a thud, and a long time between them.   A2  the glass again, with its reflection.
 // (Every bar is a section of its own, because the metre changes with each; see turns() in a_tools.ts.)
 
@@ -15,7 +15,7 @@ const LENS = [16, 12];
 const CH = {
   I: 'Abaug | Abaug | Bbaug | Bbaug',
   A: 'Abaug | Abaug | Bbaug | Bbaug | Abaug | Abaug | Bbaug | Abaug',
-  B: 'Ab | Ab | Gm | Cm | Bb | Fm | Ab | Bb',
+  B: 'Ab | Ab | Gm | Cm | Bb | Fm Eb Fm | Ab | Bb',
   C: 'Abaug | Abaug | Abaug | Bbaug | Bbaug | Bbaug | Abaug | Abaug',
 };
 const air = (ch: string): string => weave(pads(ch, 16, 'g3', 'g#4').replace(/x1 /g, 'x1 v6 '), pads(ch, 12, 'g3', 'g#4').replace(/x1 /g, 'x1 v6 '));
@@ -57,7 +57,7 @@ const B = turns('B', 8, LENS, {
     'x2 v7 g#5! - d#5 c5 d#5 g#5 a#5 c6 | . . . . . . | v6 a#4 - - g4 a#4 c5 d5 - | . . . . . . | v8 a#5! - f5 d5 f5 a#5 c6 d6 | . . . . . . | v7 c5 - - a#4 c5 d5 d#5 - | v6 d5 - - - - .',
     'x2 v7 g#5! - d#5 c5 d#5 g#5 a#5 c6 | . . . . . . | v6 d5 - - a#4 c5 d5 g5 - | . . . . . . | v8 a#5! - f5 d5 f5 a#5 c6 d6 | . . . . . . | v7 d#5 - - c5 d#5 f5 g#5 - | v6 f5 - - - - .',
   ],
-  choir: ['x1 v8 . . . . . . . . . . . . . . . . | d#5 f5! - - d#5 - c5 - a#4 c5 g#4 - | . . . . . . . . . . . . . . . . | d#5 - - - c5 - - - g4 - - - | . . . . . . . . . . . . . . . . | c5 d5! - - c5 - g#4 - g4 g#4 f4 - | c5 - - - - - - - g#4 - - - - - - - | a#4 - - - - - f4 - - - . .', 'x1 v8 . . . . . . . . . . . . . . . . | d#5 f5! - - d#5 - c5 - a#4 c5 g#4 - | . . . . . . . . . . . . . . . . | g5 - - - d#5 - - - c5 - - - | . . . . . . . . . . . . . . . . | c5 d5! - - c5 - g#4 - g4 g#4 f4 - | g#4 - - - - - - - c5 - - - - - - - | d5 - - - - - a#4 - - - . .'],
+  choir: ['x1 v8 . . . . . . . . . . . . . . . . | d#5 g#4! - d5 a#4 - c5 - g#4 - - - | . . . . . . . . . . . . . . . . | d#5 - - - c5 - - - g4 - - - | . . . . . . . . . . . . . . . . | c5 f4! - a#4 g4 - g#4 - f4 - - - | c5 - - - - - - - g#4 - - - - - - - | a#4 - - - - - f4 - - - . .', 'x1 v8 . . . . . . . . . . . . . . . . | d#5 g#4! - d5 a#4 - c5 - g#4 - - - | . . . . . . . . . . . . . . . . | g5 - - - d#5 - - - c5 - - - | . . . . . . . . . . . . . . . . | c5 f4! - a#4 g4 - g#4 - f4 - - - | g#4 - - - - - - - c5 - - - - - - - | d5 - - - - - a#4 - - - . .'],
   harp: fig(CH.B, 'x2 v5 1 3 5 4 6 5 4 3 | x2 1 3 5 6 5 3', 'g3'),
   air: air(CH.B),
   root: low(CH.B, 'x4 v6 1 - - - | x4 1 - -', 'e2'),

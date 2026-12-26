@@ -13,7 +13,7 @@ const CH = {
   I: 'F | G/F | F | G/F',
   A: 'F | G/F | F | C/E | Am | G/B | C | F | F | G/F | Am | Em | Dm | G/B | C | F',
   B: 'Dm | Am | Bb | F | Gm | Dm | Eb | C | Dm | A/C# | Bb | F/A | Gm | C | Dm | G',
-  C: 'F | F/A | C | Dm | Dm7 | Bb | G/B | C',
+  C: 'F | F/A | Em | Dm | Dm7 | Bb | G/B | C',
   Z: 'F | G/F | F | F',
 };
 // The ninth is reached before the bar line and hangs over it; the boat comes down only in the third beat after.
@@ -110,8 +110,8 @@ export const lake: Piece = {
     C: {
       bars: 8,
       parts: {
-        harp: ['x1 v6 f3 a3 c4 f4 a4 c5 f5 - - c5 - - | a3 c4 f4 a4 c5 - f5 - - a5 - - | v5 c4 e4 g4 c5 e5 - g5 - - e5 - - | d4 f4 a4 d5 - - a4 - - f4 - - | d4 f4 a4 c5 d5 - f5 - - d5 - - | v6 bb3 d4 f4 bb4 d5 - f5 - - bb5 - - | b3 d4 g4 b4 d5 - g5 - - b5 - - | x2 v5 c4 g4 c5 e5 - .', 'x2 v6 c5 a4 f4 c4 a3 f3 | x1 a3 c4 f4 c5 f5 - a5 - - c5 - - | v5 g5 - e5 - c5 - g4 - e4 - c4 - | d4 a4 d5 f5 - - a4 - - d5 - - | x2 v5 c5 a4 f4 d4 a4 d5 | x1 v6 bb3 f4 bb4 d5 f5 - d5 - - f5 - - | b3 g4 b4 d5 g5 - d5 - - g5 - - | x2 v5 c4 e4 g4 c5 - .'],
-        choir: 'x2 v3 . . . . . . | c5 d5 - - c5 - | - - a4 - g4 - | a4 - - - f4 - | - - - - - - | x4 . . . | . . . | . . .',
+        harp: ['x1 v6 f3 a3 c4 f4 a4 c5 f5 - - c5 - - | a3 c4 f4 a4 c5 - f5 - - a5 - - | v5 b3 e4 g4 b4 e5 - g5 - - e5 - - | d4 f4 a4 d5 - - a4 - - f4 - - | d4 f4 a4 c5 d5 - f5 - - d5 - - | v6 bb3 d4 f4 bb4 d5 - f5 - - bb5 - - | b3 d4 g4 b4 d5 - g5 - - b5 - - | x2 v5 c4 g4 c5 e5 - .', 'x2 v6 c5 a4 f4 c4 a3 f3 | x1 a3 c4 f4 c5 f5 - a5 - - c5 - - | v5 g5 - e5 - b4 - g4 - e4 - b3 - | d4 a4 d5 f5 - - a4 - - d5 - - | x2 v5 c5 a4 f4 d4 a4 d5 | x1 v6 bb3 f4 bb4 d5 f5 - d5 - - f5 - - | b3 g4 b4 d5 g5 - d5 - - g5 - - | x2 v5 c4 e4 g4 c5 - .'],
+        choir: 'x2 v3 . . . . . . | c5 - f4 - - - | b4 - g4 - - - | a4 - - - f4 - | - - - - - - | x4 . . . | . . . | . . .',
         keel: low(CH.C, 'x4 v5 1 - -', 'e2'),
         oar: low(CH.C, 'x4 v5 1 - -', 'e2'),
         saw: fig(CH.C, SAW, 'd3'),
