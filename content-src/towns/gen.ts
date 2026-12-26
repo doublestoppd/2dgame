@@ -78,17 +78,45 @@ function npc(town: string, map: string, key: string, spec: NpcSpec): void {
   const talk = hookSteps(spec.talkHooks ?? [], 't');
   const steps: Step[] = [...auto.checks];
   if (spec.shop) {
-    steps.push(['choice', `${spec.name}: What will it be?`, [['Buy', 'buy'], ['Talk', 'talk']]], ['label', 'buy'], ['shop', spec.shop], ['end'], ['label', 'talk']);
+    steps.push(['choice', 'What will it be?', [['Buy', 'buy'], ['Talk', 'talk']], spec.name], ['label', 'buy'], ['shop', spec.shop], ['end'], ['label', 'talk']);
   }
   steps.push(...talk.checks, ...chatter(spec.name, spec.lines), ...auto.bodies, ...talk.bodies);
   (townScripts[town] ??= {})[id] = steps;
 }
 
+/** A gift handed over right after a villager speaks is announced as "<name> gave you ...". */
+function withGivers(steps: Step[]): Step[] {
+  let who = '';
+  return steps.map((s) => {
+    if (s[0] === 'say') who = String(s[1]);
+    else if (s[0] === 'give' && who !== '' && s.length === 3) return [...s, who];
+    else if (s[0] !== 'give' && s[0] !== 'take' && s[0] !== 'quest' && s[0] !== 'set') who = '';
+    return s;
+  });
+}
+
 function quest(town: string, id: string, name: string, giver: string, stages: Record<string, string>, scripts: Record<string, Step[]>): void {
   quests[id] = { name, giver, stages };
-  for (const [k, v] of Object.entries(scripts)) (questScripts[town] ??= {})[`quest_${id.slice(2)}_${k}`] = v;
+  for (const [k, v] of Object.entries(scripts)) (questScripts[town] ??= {})[`quest_${id.slice(2)}_${k}`] = withGivers(v);
 }
 const say = (who: string, text: string): Step => ['say', who, text];
+
+/**
+ * A shopkeeper's line that lists the stock. One-off goods (stock index, words)
+ * drop out of the list once bought, so nobody offers a ring that is sold.
+ */
+function stock(shop: string, cond: string | null, unique: [index: number, words: string][], text: (list: string) => string[]): Line[] {
+  const out: Line[] = [];
+  // Most goods sold first: the first true condition wins.
+  for (let mask = (1 << unique.length) - 1; mask >= 0; mask--) {
+    const sold = unique.filter((_, i) => mask & (1 << i));
+    const left = ['tonics', 'bait', ...unique.filter((_, i) => !(mask & (1 << i))).map((u) => u[1])];
+    const list = `${left.slice(0, -1).join(', ')} and ${left[left.length - 1]}`;
+    const conds = [...(cond ? [cond] : []), ...sold.map((u) => `bought.${shop}.${u[0]}`)];
+    out.push([conds.length ? conds.join(',') : null, ...text(list)]);
+  }
+  return out;
+}
 
 // =====================================================================
 // QUESTS
@@ -223,18 +251,19 @@ quest('leafhollow', 'q_lh_burrow', 'The Rootmaw', 'Burrlin', {
 });
 
 quest('stillwater', 'q_sw_catch', 'The Mirror Carp', 'Old Garrow', {
-  fish: 'Catch a Mirror Carp. Fish from the west end of the dock in Stillwater, then talk to Old Garrow in his house there.',
-  done: "You caught a Mirror Carp for Old Garrow. He gave you the Netmender's Ring.",
+  fish: 'Catch a Mirror Carp. Fish from the west end of the dock in Stillwater, then tell Old Garrow in his house there what it looked like.',
+  done: "You told Old Garrow what a Mirror Carp looks like. He gave you the Netmender's Ring.",
 }, {
   offer: [
     say('Old Garrow', "I've fished this lake for forty years, and I've never caught a Mirror Carp. I've never even seen one."),
-    say('Old Garrow', "You're young and quick. Catch one in the lake, then come and tell me about it. I'll give you my ring."),
+    say('Old Garrow', "You're young and quick. Catch one in the lake, then come and tell me what it looks like. I'll give you my ring."),
     ['quest', 'q_sw_catch', 'fish'],
   ],
   remind: [say('Old Garrow', 'Mirror Carp only live in the lake. Fish from the end of the dock, on the west side of town. You may catch other fish first.')],
   turnin: [
-    say('Old Garrow', 'You caught a Mirror Carp! So they are still in the lake. I wish I had been there to see it.'),
-    say('Old Garrow', 'Take my ring, as I promised. You get more crowns for every fish you catch while you wear it.'),
+    say('Old Garrow', 'You caught a Mirror Carp! Sit down and tell me. How big was it? Are the scales really like glass?'),
+    say('', 'You tell Old Garrow about the fish. It was as long as your arm, and you could see your face in its scales.'),
+    say('Old Garrow', 'Then they are still in the lake. Take my ring, as I promised. You get more crowns for every fish you catch while you wear it.'),
     ['give', 'ring:netmender', 'q.sw_catch.reward'],
     ['quest', 'q_sw_catch', 'done'],
   ],
@@ -376,18 +405,18 @@ quest('frostwick', 'q_fw_apprentice', "Oswin's Letter", 'Old Brannoch', {
 });
 
 quest('frostwick', 'q_fw_ice', 'A Frost Pike for Sunniva', 'Sunniva', {
-  fish: 'Catch a Frost Pike at the fishing spot north-west of Frostwick, then tell Sunniva in Frostwick.',
-  done: 'You told Sunniva that the Frost Pike are back. She gave you 100 crowns and a Golden Tonic.',
+  fish: 'Catch a Frost Pike at the fishing spot north-west of Frostwick, then tell Sunniva in Frostwick. The village is waiting to set its nets.',
+  done: 'The Frost Pike are back, and Frostwick is setting its nets. Sunniva gave you 100 crowns and a Golden Tonic.',
 }, {
   offer: [
     say('Sunniva', "Come in and shut the door, please. It's cold out there."),
-    say('Sunniva', 'I need to know if the Frost Pike are back, but my hands are too stiff to fish. Could you catch one and tell me?'),
-    say('Sunniva', "There's a fishing spot north-west of the village. I'll pay you 100 crowns."),
+    say('Sunniva', 'The Frost Pike went away this winter. If they are back, the village can set its nets again. But my hands are too stiff to fish.'),
+    say('Sunniva', "Could you catch one and tell me? There's a fishing spot north-west of the village. I'll pay you 100 crowns."),
     ['quest', 'q_fw_ice', 'fish'],
   ],
   remind: [say('Sunniva', 'Please catch one Frost Pike. Try the fishing spot north-west of the village. You may catch other fish first.')],
   turnin: [
-    say('Sunniva', "You caught a Frost Pike! So they're back. I'll set my nets tomorrow."),
+    say('Sunniva', "You caught a Frost Pike! Then they're back. Mika, run and tell Halvar and Bjarn to mend their nets."),
     say('Sunniva', 'Here are 100 crowns, and a Golden Tonic for the road.'),
     ['give', 'crowns:100', 'q.fw_ice.reward'],
     ['give', 'item:tonic_gold', 'q.fw_ice.reward2'],
@@ -483,18 +512,20 @@ quest('reedbank', 'q_rb_shadows', 'Two Shadows', 'Odalie', {
 });
 
 quest('emberstead', 'q_em_eel', 'A Cinder Eel for Tavin', 'Old Tavin', {
-  fish: 'Catch a Cinder Eel in the hot pool in Emberstead, then visit Old Tavin in his house there.',
-  done: 'You caught a Cinder Eel. Old Tavin paid you 250 crowns.',
+  fish: "Catch a Cinder Eel in the hot pool in Emberstead. Then go to Old Tavin's house there and tell his daughter Mira.",
+  done: 'You caught a Cinder Eel and told Mira. Old Tavin paid you 250 crowns.',
 }, {
   offer: [
     say('Old Tavin', "You're a fisherman, aren't you? I can always tell."),
     say('Old Tavin', "Have you ever fished in a hot pool? There's one right here in Emberstead, and Cinder Eels live in it."),
-    say('Old Tavin', "My daughter says nobody can catch one. Catch one and I'll give you 250 crowns."),
+    say('Old Tavin', "My daughter Mira says nobody can catch one and I should give up. Catch one and tell her so. I'll give you 250 crowns."),
     ['quest', 'q_em_eel', 'fish'],
   ],
   remind: [say('Old Tavin', "Catch a Cinder Eel from the hot pool here in Emberstead. Keep trying. They don't bite every time.")],
   turnin: [
-    say('Old Tavin', "You caught a Cinder Eel! Mira, did you hear that? Here are your 250 crowns."),
+    say('Old Tavin', 'You caught a Cinder Eel! Mira, come here and listen to this.'),
+    say('Mira', "A Cinder Eel? All right, Father, you were right. I'll stop hiding your rods."),
+    say('Old Tavin', 'Did you hear that? I was right! Here are your 250 crowns.'),
     ['give', 'crowns:250', 'q.em_eel.reward'],
     ['quest', 'q_em_eel', 'done'],
   ],
@@ -556,11 +587,12 @@ npc('willowbrook', 'wb_elder', 'maren', {
     { when: 'quest:q_sw_festival=invite,!q.sw_festival.maren', run: R('q_sw_festival', 'maren') },
   ],
   lines: [
-    ['is:finale', 'All eight gateways are closed, {hero}. Only the breach is left. It is at your fishing spot, east of the village.'],
-    ['tiers>=3', 'The last two gateways are in the Shattered Fortress, east of Emberstead, and the Fractured Temple, far to the north-east.'],
-    ['tiers>=2', 'The next gateways are in the Buried Citadel, near Sunwell in the east, and the Hollow Crypt, near Reedbank in the west.'],
-    ['tiers>=1', 'The woods and the lake are safe again. Thank you, {hero}.', 'The next gateways are in the Forgotten Mines, east of Stonehaven, and the Whispering Tower, north of Frostwick.'],
-    ['is:wand', 'Two gateways have opened, {hero}. One is in the Overgrown Sanctuary, north of Leafhollow. Leafhollow is north-west of here.', 'The other is in the Sunken Palace, in the lake by Stillwater. Stillwater is north-east of here. You can close them in either order.'],
+    // Oswin gives the place and the direction. Maren says who to see there.
+    ['is:finale', 'All eight gateways are closed, {hero}. Only the breach by your fishing spot is left. Rest at home before you go through it.'],
+    ['tiers>=3', 'The Shattered Fortress is near Emberstead, so see Forgemaster Valka there. Nobody lives near the Fractured Temple. Take plenty of tonics.'],
+    ['tiers>=2', 'For the Buried Citadel, see Sage Halvenne in Sunwell. She studies the Aetherians. For the Hollow Crypt, see Elder Wenna in Reedbank.'],
+    ['tiers>=1', 'The woods and the lake are safe again. Thank you, {hero}.', 'For the Forgotten Mines, see Warden Brakka in Stonehaven. For the Whispering Tower, see Hilde at the inn in Frostwick.'],
+    ['is:wand', 'Two gateways have opened, {hero}. Go to Leafhollow, north-west of here, and ask Elder Thistlewane about the Overgrown Sanctuary.', 'For the Sunken Palace, go north-east to Stillwater. Brisa at the inn there will let you rest by her fire.'],
     [null, 'Good day, {hero}. I hope the fish are biting today. Is {dog} behaving himself?'],
   ],
 });
@@ -603,8 +635,10 @@ npc('willowbrook', 'wb_boatshop', 'corwin', {
   ],
   talkHooks: [{ when: 'quest:q_wb_boat=timber', run: R('q_wb_boat', 'remind') }],
   lines: [
-    ['quest:q_wb_boat=done', 'The new boat is finished and she handles well. That ironwood keel will last for years. Thank you, {hero}.'],
+    ['quest:q_wb_boat=done,bought.wb_boatshop.0', 'The new boat is finished and she handles well. That ironwood keel will last for years. Thank you, {hero}.', 'I still sell bait and tonics, if you need any.'],
+    ['quest:q_wb_boat=done', 'The new boat is finished and she handles well. That ironwood keel will last for years. Thank you, {hero}.', 'I still sell bait, tonics and a ring that helps you swim.'],
     ['tiers>=1', "The river has been calm lately. It's good weather for launching a boat."],
+    ['bought.wb_boatshop.0', 'I build boats here. I also sell bait and tonics.'],
     [null, 'I build boats here. I also sell bait, tonics and a ring that helps you swim.'],
   ],
 });
@@ -665,6 +699,7 @@ npc('leafhollow', 'lh_shop', 'burrlin', {
   talkHooks: [{ when: 'quest:q_lh_burrow=hunt', run: R('q_lh_burrow', 'remind') }],
   lines: [
     ['restored.d01', 'Everything is growing well now that the sanctuary is safe. I have more food than I can store, so please buy something.'],
+    ['bought.lh_shop.2', 'I sell tonics and bait. The forest gave us less food than usual this year.'],
     [null, 'I sell tonics, bait and a ring that makes you walk a little faster. The forest gave us less food than usual this year.'],
   ],
 });
@@ -714,7 +749,7 @@ npc('stillwater', 'sw_shop', 'quill', {
   lines: [
     ['tiers>=2', 'Trade is good now that the roads to the north are safe. I get iron from Stonehaven every week.'],
     ['restored.d02', 'The boats are going out again, so trade is good. Please have a look at what I have.'],
-    [null, "The boats won't go out on the dirty water, so trade is slow. I still have tonics, bait, a ring and a heart fragment."],
+    ...stock('sw_shop', null, [[2, 'a ring'], [3, 'a heart fragment']], (s) => [`The boats won't go out on the dirty water, so trade is slow. I still have ${s}.`]),
   ],
 });
 npc('stillwater', 'sw_house1', 'garrow', {
@@ -763,7 +798,9 @@ npc('stonehaven', 'sh_forge', 'dorrum', {
 npc('stonehaven', 'sh_shop', 'kessa', {
   name: 'Kessa', look: look('cairn', '#7a5a3d', '#41434a'), shop: 'sh_shop',
   lines: [
+    ['restored.d03,bought.sh_shop.2', 'The miners are back at work and trade is good again. I sell tonics and bait.'],
     ['restored.d03', 'The miners are back at work and trade is good again. I sell tonics and bait, and I have one Farsight Ring.'],
+    ['bought.sh_shop.2', 'Trade is slow while the mines are shut. I still have tonics and bait.'],
     [null, 'Trade is slow while the mines are shut. I still have tonics, bait and a Farsight Ring. The ring makes wand shots fly farther.'],
   ],
 });
@@ -819,6 +856,7 @@ npc('frostwick', 'fw_shop', 'yorick', {
   hooks: [{ when: 'quest:q_em_quench=fetch,!q.em_quench.item', run: R('q_em_quench', 'yorick') }],
   lines: [
     ['restored.d04', 'The wind has dropped since you went up the tower. My hat stays on my head for the first time since autumn!'],
+    ['bought.fw_shop.3', 'Welcome! Stamp the snow off your boots, please. I sell Red Tonics, Golden Tonics and bait.'],
     [null, 'Welcome! Stamp the snow off your boots, please. I sell tonics, bait and a Hearthstone Ring that slowly restores your hearts.'],
   ],
 });
@@ -854,8 +892,8 @@ npc('sunwell', 'su_market', 'zafira', {
   ],
   talkHooks: [{ when: 'quest:q_su_scarab=hunt', run: R('q_su_scarab', 'remind') }],
   lines: [
-    ['restored.d05', 'The ground is still and my caravans arrive on time. I have tonics, bait, a Ring of Fortune and a heart fragment for sale.'],
-    [null, 'Welcome to Sunwell. The ground has been shaking since a gateway opened in the Buried Citadel, north-east of here.', 'I sell tonics, bait, a Ring of Fortune and a heart fragment.'],
+    ...stock('su_market', 'restored.d05', [[3, 'a Ring of Fortune'], [4, 'a heart fragment']], (s) => [`The ground is still and my caravans arrive on time. I have ${s} for sale.`]),
+    ...stock('su_market', null, [[3, 'a Ring of Fortune'], [4, 'a heart fragment']], (s) => ['Welcome to Sunwell. The ground has been shaking since a gateway opened in the Buried Citadel, north-east of here.', `I sell ${s}.`]),
   ],
 });
 npc('sunwell', 'su_market', 'idris', {
@@ -871,7 +909,7 @@ npc('sunwell', 'su_sage', 'halvenne', {
   hooks: [{ when: 'quest:q_fw_apprentice=deliver,item:oswin_letter', run: R('q_fw_apprentice', 'turnin') }],
   lines: [
     ['is:finale', 'Two souls share your dog. When this is over, the wand can separate them or leave them together. I cannot tell you which is kinder.'],
-    ['quest:q_fw_apprentice=done', "The Aetherians broke Vaelkor's world, {hero}. Then they closed the gateways and left his people there.", 'You still have to stop him. I only want you to know the truth.'],
+    ['quest:q_fw_apprentice=done,tiers>=2', "The Aetherians broke Vaelkor's world, {hero}. Then they closed the gateways and left his people there.", 'You still have to stop him. I only want you to know the truth.'],
     ['restored.d05', 'The Buried Citadel took power from the other world to run the gateways. I would like to know what that did to the people there.'],
     [null, 'Welcome. I study the Aetherians. They built eight gateways and later closed each one with an Aetherstone. No record says why.'],
   ],
@@ -908,7 +946,7 @@ npc('reedbank', 'rb_elder', 'wenna', {
     ...giver('q_rb_remedy'),
   ],
   lines: [
-    ['is:finale', 'All the gateways are closed, but the breach is still open. It is at your fishing spot, east of Willowbrook. Be careful.'],
+    ['is:finale', 'All the gateways are closed, and the marsh is dark at night again. I hear the breach is still open. Be careful there.'],
     ['restored.d06', 'The Hollow Crypt is quiet now, and there are far fewer lights on the marsh. We can sleep at night again. Thank you.'],
     [null, 'A gateway has opened in the Hollow Crypt, south-east of here. Lights drift over the marsh at night now. Do not follow them.'],
   ],
@@ -918,6 +956,7 @@ npc('reedbank', 'rb_shop', 'sedge', {
   hooks: [{ when: 'quest:q_su_well=fetch,!q.su_well.item', run: R('q_su_well', 'sedge') }],
   lines: [
     ['restored.d06', 'I count the lights on the marsh every evening. There were three last night. There used to be thirty.'],
+    ['bought.rb_shop.3', 'Welcome. I sell Red Tonics, Golden Tonics and bait.'],
     [null, 'Welcome. I sell Red Tonics, Golden Tonics and bait. I also have a ring that makes it harder for enemies to see you.'],
   ],
 });
@@ -969,6 +1008,7 @@ npc('emberstead', 'em_shop', 'cinda', {
   name: 'Cinda', look: look('human', '#c4693e', '#6b4226', 'cap', '#41434a'), shop: 'em_shop',
   lines: [
     ['restored.d07', 'The ash storms have stopped. I washed the windows and now I can see the mountain! Come and see what I have for sale.'],
+    ['bought.em_shop.3', 'Welcome! I sell tonics and bait. I dust everything twice a day because of the ash storms.'],
     [null, 'Welcome! I sell tonics, bait and a Bulwark Band. I dust everything twice a day because of the ash storms.'],
   ],
 });

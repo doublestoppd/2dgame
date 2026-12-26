@@ -639,7 +639,8 @@ icon('icon:spell_rift', GP, [
 const HEART = ['.kk.kk..', 'kRrkrrk.', 'kRrrrdk.', 'krrrrdk.', '.krrdk..', '..kdk...', '...k....', '........'];
 def('heart', 3, (p, f) => {
   const full: Pal = { k: K, r: '#e0463f', R: '#ffb8a8', d: '#a82a3c' };
-  const empty: Pal = { k: K, r: '#4a4050', R: '#655a70', d: '#3a3142' };
+  // An empty heart is an outline: a pale rim round a dark middle, so it reads on any wall or floor.
+  const empty: Pal = { k: '#b9b3cf', r: '#1b1824', R: '#1b1824', d: '#1b1824' };
   p.stamp(HEART, f === 2 ? empty : full);
   if (f === 1) { const e = new Pix(8, 8); e.stamp(HEART, empty); for (let y = 0; y < 8; y++) for (let x = 4; x < 8; x++) { const c = e.get(x, y); if (c) p.px(x, y, c); } p.px(3, 4, '#a82a3c'); }
 }, 8, 8, false);

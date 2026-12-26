@@ -639,6 +639,14 @@ describe('d01 rooms, read one by one', () => {
     // Chests, signs and lamps never sit on wall or pit cells.
     for (const e of map.entities) {
       if (!['chest', 'torch', 'switch', 'rest', 'relic'].includes(e.type)) continue;
+      // The gateway-key chest appears mid-fight, so it stands on a plinth: a
+      // solid cell with open floor on all four sides (never a wall or a pit).
+      if (e.id === 'chest_bosskey') {
+        const ref = map.layers.objects[e.y * map.width + e.x]!;
+        expect(map.palette[ref - 1], `${e.id} stands on a plinth`).toBe('pillar_base');
+        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) expect(map.collision[(e.y + dy) * map.width + e.x + dx], `${e.id} open at ${dx},${dy}`).toBe(TERRAIN.floor);
+        continue;
+      }
       expect(map.collision[e.y * map.width + e.x], `${e.id} stands on floor`).toBe(TERRAIN.floor);
     }
   });

@@ -398,9 +398,9 @@ describe('d04 Whispering Tower', () => {
     w.step(3);
     unlock(w, 'r0_2_door_n', 'down');
     // Stand in line with the far crystal and throw an Echo Eye's shot back at it.
-    const [hx, hy] = T(F2.echo, 2, 5);
+    const [hx, hy] = T(F2.echo, 2, 10);
     expect(g.terrain(hx, hy)).toBe(TERRAIN.pit);
-    stand(w, T(F2.echo, 5, 11), 'up');
+    stand(w, T(F2.echo, 5, 15), 'up');
     // The wand alone cannot reach it.
     w.press('ranged');
     w.step(60);
@@ -409,7 +409,7 @@ describe('d04 Whispering Tower', () => {
     let thrown = 0;
     for (let i = 0; i < 60 * 40 && !g.flag('d04.echo_bridge'); i++) {
       g.save.hp = 6;
-      w.place(...T(F2.echo, 5, 11));
+      w.place(...T(F2.echo, 5, 15));
       g.p.facing = 'up';
       const cx = g.p.x + PLAYER.hitboxW / 2;
       const cy = g.p.y + PLAYER.hitboxH / 2;
@@ -553,7 +553,7 @@ describe('d04 Whispering Tower', () => {
     use(w, 'd04_key4', 'right');
     expect(keys(w)).toBe(0);
     expect(actor(w, 'r1_2_door_n').solid).toBe(false);
-    const [qx, qy] = T(F2.echo, 2, 5);
+    const [qx, qy] = T(F2.echo, 2, 10);
     expect(g.terrain(qx, qy)).toBe(TERRAIN.floor);
     g.enterMap('d04_f1', 'entrance');
     w.step(5);

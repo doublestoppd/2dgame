@@ -310,9 +310,11 @@ describe('D08 fights', () => {
         // Plain melee is enough once it is spent: no spell is needed to win.
         const hp = a.hp;
         a.inv = 0;
+        // (Once it has lost a quarter of its health in one opening it braces, and the next blows glance off.)
+        const braced = g.bossBraced(a);
         g.hitActor(a, { dmg: 2, kx: 0, ky: 0, spell: null, kind: 'melee' });
-        expect(a.hp).toBe(hp - 2);
-        openHits++;
+        expect(a.hp).toBe(braced ? hp : hp - 2);
+        if (!braced) openHits++;
       }
     }
     expect(openHits).toBeGreaterThan(5);

@@ -1,23 +1,23 @@
 {
   "_comment": "Shop id = the interior map it is in. Prices rise along the journey. once = unique goods.",
   "wb_store": { "name": "Hobb's General Store", "stock": [
-    { "item": "item:potion", "price": 30 }, { "item": "item:bait", "price": 8 }, { "item": "fragment", "price": 90, "once": true } ] },
+    { "item": "item:potion", "price": 30 }, { "item": "item:bait", "price": 4 }, { "item": "fragment", "price": 90, "once": true } ] },
   "wb_tackle": { "name": "Marta's Tackle", "stock": [
-    { "item": "item:bait", "price": 6 }, { "item": "item:potion", "price": 30 } ] },
+    { "item": "item:bait", "price": 3 }, { "item": "item:potion", "price": 30 } ] },
   "wb_boatshop": { "name": "Corwin's Boatyard", "stock": [
-    { "item": "ring:brook", "price": 60, "once": true }, { "item": "item:bait", "price": 8 }, { "item": "item:potion", "price": 30 } ] },
+    { "item": "ring:brook", "price": 60, "once": true }, { "item": "item:bait", "price": 4 }, { "item": "item:potion", "price": 30 } ] },
   "lh_shop": { "name": "Burrlin's Root Cellar", "stock": [
-    { "item": "item:potion", "price": 30 }, { "item": "item:bait", "price": 8 }, { "item": "ring:stride", "price": 80, "once": true } ] },
+    { "item": "item:potion", "price": 30 }, { "item": "item:bait", "price": 4 }, { "item": "ring:stride", "price": 80, "once": true } ] },
   "sw_shop": { "name": "Quill's Lakeside Trade", "stock": [
-    { "item": "item:potion", "price": 32 }, { "item": "item:bait", "price": 8 }, { "item": "ring:lodestone", "price": 120, "once": true }, { "item": "fragment", "price": 150, "once": true } ] },
+    { "item": "item:potion", "price": 32 }, { "item": "item:bait", "price": 4 }, { "item": "ring:lodestone", "price": 120, "once": true }, { "item": "fragment", "price": 150, "once": true } ] },
   "sh_shop": { "name": "Kessa's Stoneworks", "stock": [
-    { "item": "item:potion", "price": 35 }, { "item": "item:bait", "price": 10 }, { "item": "ring:reach", "price": 200, "once": true } ] },
+    { "item": "item:potion", "price": 35 }, { "item": "item:bait", "price": 4 }, { "item": "ring:reach", "price": 200, "once": true } ] },
   "fw_shop": { "name": "Yorick's Winter Stores", "stock": [
-    { "item": "item:potion", "price": 35 }, { "item": "item:bait", "price": 10 }, { "item": "item:tonic_gold", "price": 75 }, { "item": "ring:hearth", "price": 180, "once": true } ] },
+    { "item": "item:potion", "price": 35 }, { "item": "item:bait", "price": 4 }, { "item": "item:tonic_gold", "price": 75 }, { "item": "ring:hearth", "price": 180, "once": true } ] },
   "su_market": { "name": "Zafira's Market Stall", "stock": [
-    { "item": "item:potion", "price": 40 }, { "item": "item:tonic_gold", "price": 80 }, { "item": "item:bait", "price": 12 }, { "item": "ring:fortune", "price": 400, "once": true }, { "item": "fragment", "price": 280, "once": true } ] },
+    { "item": "item:potion", "price": 40 }, { "item": "item:tonic_gold", "price": 80 }, { "item": "item:bait", "price": 4 }, { "item": "ring:fortune", "price": 400, "once": true }, { "item": "fragment", "price": 280, "once": true } ] },
   "rb_shop": { "name": "Sedge's Stilt Store", "stock": [
-    { "item": "item:potion", "price": 40 }, { "item": "item:tonic_gold", "price": 80 }, { "item": "item:bait", "price": 12 }, { "item": "ring:dusk", "price": 220, "once": true } ] },
+    { "item": "item:potion", "price": 40 }, { "item": "item:tonic_gold", "price": 80 }, { "item": "item:bait", "price": 4 }, { "item": "ring:dusk", "price": 220, "once": true } ] },
   "em_shop": { "name": "Cinda's Cinder Goods", "stock": [
-    { "item": "item:potion", "price": 45 }, { "item": "item:tonic_gold", "price": 85 }, { "item": "item:bait", "price": 14 }, { "item": "ring:bulwark", "price": 300, "once": true } ] }
+    { "item": "item:potion", "price": 45 }, { "item": "item:tonic_gold", "price": 85 }, { "item": "item:bait", "price": 4 }, { "item": "ring:bulwark", "price": 300, "once": true } ] }
 }

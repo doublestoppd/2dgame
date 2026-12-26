@@ -160,12 +160,13 @@ function floor1(): GameMap {
           '..oooo.K',
           '..oo#o..',
           '..oooo..',
-          '..####..',
+          'S.####..',
           '..oooo..',
         ],
         legend: {
           T: ['turbine', { id: 'd04_dock_fan', flag: 'd04.dock_bridge', timer: 0 }],
           K: ['chest', { id: 'd04_key3', item: 'key' }],
+          S: ['sign', { id: 'd04_sign_dock', text: 'Stand on the raft and cast Gale. The raft moves the way you face and carries you over the pit. You cannot cross without riding it.' }],
         },
       },
     ],
@@ -296,20 +297,20 @@ function floor2(): GameMap {
         name: 'Echo Gallery',
         rows: [
           'U.......',
-          '....eXe.',
+          '........',
           'K.......',
-          'oooooooo',
-          'oooooooo',
-          'oooooooo',
-          'oooooooo',
-          'oooooooo',
-          'oooooooo',
-          'oooooooo',
-          'oooooooo',
+          '........',
+          '.#....#.',
           '........',
           '........',
-          '..#..#..',
           '........',
+          '....eXe.',
+          'oooooooo',
+          'oooooooo',
+          'oooooooo',
+          'oooooooo',
+          'oooooooo',
+          '.....o..',
           'S.......',
         ],
         legend: {
@@ -325,7 +326,10 @@ function floor2(): GameMap {
   patch(b, F2.bellows, 2, 1, 2, 1, '!t.bellows', 'bridge', 'd04_bellows_a');
   patch(b, F2.bellows, 2, 5, 2, 1, 't.bellows', 'bridge', 'd04_bellows_b');
   patch(b, F2.engine, 2, 3, 2, 1, 't.engine_fan|d04.windlock', 'bridge', 'd04_engine_bridge');
-  patch(b, F2.echo, 2, 3, 1, 8, 'd04.echo_bridge', 'bridge_v', 'd04_echo_bridge');
+  // The crystal (row 8) and the only cell in line with it (5, 15) are seven
+  // rows apart: both fit on the screen once the camera rests on the south
+  // wall, and a plain wand shot (about 5.5 tiles) still falls short.
+  patch(b, F2.echo, 2, 9, 1, 5, 'd04.echo_bridge', 'bridge_v', 'd04_echo_bridge');
   signPosts(b);
   return dressDungeon(b.done(), 'd04');
 }
@@ -366,7 +370,7 @@ function floor3(): GameMap {
         name: 'Beacon Loft',
         doors: { n: 'key' },
         rows: [
-          '........',
+          'S.......',
           '.T....T.',
           '........',
           '........',
@@ -375,6 +379,7 @@ function floor3(): GameMap {
           't..T#o.G',
         ],
         legend: {
+          S: ['sign', { id: 'd04_sign_loft', text: 'Cast Flame at all three torches. Each torch goes out after 8 seconds. Cast Gale at the turbine to reach the third torch.' }],
           T: ['torch', { flag: 'd04.beacons', timer: 8 }],
           t: ['turbine', { id: 'd04_loft_fan', flag: 't.loft_fan', timer: 6 }],
           G: ['chest', { id: 'd04_bosskey', item: 'bosskey', big: true }],

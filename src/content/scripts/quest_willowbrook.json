@@ -3,7 +3,7 @@
   "quest_wb_pie_offer": [
     ["say","Odette","Hello, {hero}. I baked a pie for Elder Maren, but I can't leave the oven. I have bread baking."],
     ["say","Odette","Could you take it to her while it's warm? Her house is in the north-west corner of the village."],
-    ["give","item:warm_pie","q.wb_pie.item"],
+    ["give","item:warm_pie","q.wb_pie.item","Odette"],
     ["quest","q_wb_pie","deliver"]
   ],
   "quest_wb_pie_remind": [
@@ -13,7 +13,7 @@
     ["say","Elder Maren","Is that one of Odette's pies? How kind of her. Thank you for bringing it, {hero}."],
     ["take","warm_pie",1],
     ["say","Elder Maren","Please take these crowns for your trouble."],
-    ["give","crowns:25","q.wb_pie.reward"],
+    ["give","crowns:25","q.wb_pie.reward","Elder Maren"],
     ["quest","q_wb_pie","done"]
   ],
   "quest_wb_lure_offer": [
@@ -27,7 +27,7 @@
   "quest_wb_lure_turnin": [
     ["say","Marta","That's five fish. Well done, {hero}."],
     ["say","Marta","This ring was my father's. The fish stay on the line longer when you wear it, and you'll find more rare ones."],
-    ["give","ring:angler","q.wb_lure.reward"],
+    ["give","ring:angler","q.wb_lure.reward","Marta"],
     ["quest","q_wb_lure","done"]
   ],
   "quest_wb_dog_offer": [
@@ -46,13 +46,13 @@
     ["say","Nell","He ate it in one bite. So he is still a dog."],
     ["say","{dog}","Thank you. That was very kind."],
     ["say","Nell","Did he just speak? I think I need to sit down. Here, {hero}. I found this in your garden."],
-    ["give","fragment","q.wb_dog.reward"],
+    ["give","fragment","q.wb_dog.reward","Nell"],
     ["quest","q_wb_dog","done"]
   ],
   "quest_wb_dog_tobin": [
     ["say","Tobin","You want a smoked lakefish for a dog? This is the best fish on the lake."],
     ["say","Tobin","Oh, Nell from Willowbrook sent you. She mended my coats all last winter, so this one is free."],
-    ["give","item:smoked_fish","q.wb_dog.item"]
+    ["give","item:smoked_fish","q.wb_dog.item","Tobin"]
   ],
   "quest_wb_boat_offer": [
     ["say","Corwin","I can't finish this boat, {hero}. The ironwood for the keel never arrived."],
@@ -65,12 +65,12 @@
   "quest_wb_boat_turnin": [
     ["say","Corwin","That's good ironwood. It will make a strong keel. Thank you, {hero}. Here's your pay."],
     ["take","ironwood",1],
-    ["give","crowns:60","q.wb_boat.reward"],
+    ["give","crowns:60","q.wb_boat.reward","Corwin"],
     ["quest","q_wb_boat","done"]
   ],
   "quest_wb_boat_burrlin": [
     ["say","Burrlin","Corwin the boat builder wants ironwood? I cut a plank for him three years ago, and nobody came for it."],
     ["say","Burrlin","Please take it to him. There is no charge."],
-    ["give","item:ironwood","q.wb_boat.item"]
+    ["give","item:ironwood","q.wb_boat.item","Burrlin"]
   ]
 }

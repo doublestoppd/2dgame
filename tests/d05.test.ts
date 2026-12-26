@@ -236,6 +236,11 @@ describe('d05 Buried Citadel', () => {
     expect(mini.state).not.toBe('sleep');
     expect(actor(s, 'r1_0_door_e').solid).toBe(true);
     for (let round = 0; round < 12 && !mini.dead; round++) {
+      // One vent is worth a quarter of its health at most: after that it braces until the vent is over.
+      for (let i = 0; i < 240 && g.bossBraced(mini); i++) {
+        g.save.hp = 6;
+        s.step(1);
+      }
       mini.inv = 0;
       const before = mini.hp;
       if (mini.state !== 'vent') {

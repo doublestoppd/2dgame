@@ -142,6 +142,7 @@ registerBoss(ID, {
   w: 20,
   h: 20,
   hp: 56,
+  ownCap: true,
   init(a) {
     a.d.ph = 'b';
     a.d.mark = a.hp;

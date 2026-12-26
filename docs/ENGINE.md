@@ -189,3 +189,16 @@ must therefore not have their tile layers edited while the game runs: use
 `g.patch` / patch entities as before. While the touch deck is on screen the
 HUD leaves out its spell slot (`setDeckShowsSpell`): the deck's SPELL button
 shows the same icon and cooldown.
+
+## Added after the playtest round
+
+- **Enemy `slam`** (`EnemyDef`): damage of a heavy enemy's slam; defaults to `dmg`.
+- **Boss `ownCap`** (`BossDef`): `true` for a boss that limits its own damage per opening; the engine's limit (`BOSS_TUNE` in `game.ts`, `Game.bossCap()`, `Game.bossBraced()`) then leaves it alone.
+- **Boss `leave`** (`BossDef`): called when the hero leaves the boss's room alive; Vaelkor uses it to reset the fight.
+- **Fish `quest`** (`fish.json`): the quest id that wants this fish; see `src/game/fishing.ts` for the bad-luck cap. The fishing screen in `ui.ts` only shows what `biteDelay()` and `landFish()` decide.
+- **Script `give`** takes an optional fourth entry, the giver's name: `["give", "crowns:25", "flag", "Elder Maren"]` announces "Elder Maren gave you 25 crowns." (`Game.grant(spec, flag, giver)`). The towns generator adds it for every gift that follows a villager's line.
+- **Script `choice`** takes an optional fourth entry, the name shown on the name plate: `["choice", "What will it be?", [["Buy", "buy"], ["Talk", "talk"]], "Marta"]`.
+- **`Game.dropSpot(x, y)`** moves an enemy's drop to the nearest floor when it would land in water, a pit or lava.
+- **`Game.noSpells()`** shows "You have no spells yet." when the wheel or Cast is pressed before the first spell.
+- **Town banner**: `src/platform/place.ts` decides which place name the HUD shows (settlement names within 9 tiles of a town marker; no repeat of the name last announced). `g.banner` still receives the area name on every map entry.
+- **Settings** are also stored outside the save under `eoa.settings.v1`.

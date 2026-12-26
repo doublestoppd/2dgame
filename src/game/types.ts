@@ -30,6 +30,8 @@ export interface EnemyDef {
   immune?: string[];
   size?: [number, number];
   kbResist?: boolean;
+  /** Damage of a "heavy" enemy's slam (half-hearts); its touch still does `dmg`. Defaults to `dmg`. */
+  slam?: number;
   crowns?: number;
 }
 
@@ -83,6 +85,8 @@ export interface FishDef {
   name: string;
   weight: number;
   crowns: number;
+  /** Quest that asks for this fish: while it is at stage "fish", the fish is certain after a run of other catches. */
+  quest?: string;
 }
 
 /** One cutscene / dialogue instruction: [op, ...args]. See script.ts. */
@@ -159,6 +163,10 @@ export interface BossDef extends Behavior {
   hp: number;
   /** Music track id while fighting. */
   music?: string;
+  /** The boss limits the damage of one opening itself (and ends the opening); the engine's cap is not applied. */
+  ownCap?: boolean;
+  /** The hero walked out of the boss's room while it was alive. */
+  leave?(a: Actor, g: Game): void;
 }
 
 export interface Shot {

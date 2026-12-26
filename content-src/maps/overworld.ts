@@ -746,8 +746,21 @@ export default function overworld(): GameMap {
         flag[i] = (flag[i]! & ~WALL) | GATE | LOCK | RESV | ROAD;
         O[i] = null;
         FG[i] = null;
-        if (gate === 'current') G[i] = 'current';
-        else if (gate === 'reveal') {
+        if (gate === 'current') {
+          G[i] = 'current';
+          // A washed-out crossing is a stretch of river, not a one-tile notch:
+          // the fast water also runs through the wall on both sides of the road
+          // (up to three cells each way). Only wall cells change, so the one
+          // way across still needs Frost.
+          for (const side of horiz ? [-W, W] : [-1, 1]) {
+            for (let n = 1, j = i + side; n <= 3 && j >= 0 && j < N && flag[j]! & WALL && !(flag[j]! & GATE) && (horiz || Math.floor(j / W) === Math.floor(i / W)); n++, j += side) {
+              flag[j] = (flag[j]! & ~WALL) | LOCK | RESV | WET;
+              G[j] = 'current';
+              O[j] = null;
+              FG[j] = null;
+            }
+          }
+        } else if (gate === 'reveal') {
           G[i] = 'void';
           ent('patch', i % W, Math.floor(i / W), { cond: 'is:revealed', terrain: 0, tile: horiz ? 'bridge' : 'bridge_v' });
         } else G[i] = PATH[reg[i]!]!;
@@ -827,6 +840,22 @@ export default function overworld(): GameMap {
       const dy = Math.floor(b / W) - Math.floor(a / W);
       return DIRS[(Math.round(Math.atan2(dx, -dy) / (Math.PI / 4)) + 8) % 8]!;
     };
+    /**
+     * A road may set off well to one side of the place it leads to (the road
+     * from Fisherman's Crossing runs west before it turns north to the
+     * crossroads). When the road's heading is a quarter turn or more away from
+     * the straight line to the place, the post names the direction between
+     * the two, so it is never a quarter turn wrong about where the place is.
+     */
+    const toward = (dir: string, x: number, y: number, node: string): string => {
+      const dest = nodes.get(node);
+      if (!dest) return dir;
+      const a = DIRS.indexOf(dir);
+      const b = (Math.round(Math.atan2(dest[0] - x, -(dest[1] - y)) / (Math.PI / 4)) + 8) % 8;
+      const turn = ((b - a + 12) % 8) - 4; // -4..3 eighths from the road to the place
+      if (Math.abs(turn) < 2) return dir;
+      return DIRS[(a + Math.sign(turn) * Math.floor(Math.abs(turn) / 2) + 8) % 8]!;
+    };
     const posts: { x: number; y: number; ways: Map<string, Set<string>>; head: string }[] = [];
     const add = (x: number, y: number, head: string, dir: string, name: string): void => {
       let p = posts.find((q) => q.x === x && q.y === y);
@@ -837,7 +866,7 @@ export default function overworld(): GameMap {
       for (const [node, k, step, other] of [[r.from, 0, 1, r.to], [r.to, r.path.length - 1, -1, r.from]] as const) {
         if (!node.includes('.')) continue; // dungeon fronts and the breach have their own signs
         const [x, y] = nodes.get(node)!;
-        if (placeName(node) !== placeName(other)) add(x, y, node.startsWith('ws.') ? `${placeName(node)}. ` : '', heading(r.path, k, step, 30), placeName(other));
+        if (placeName(node) !== placeName(other)) add(x, y, node.startsWith('ws.') ? `${placeName(node)}. ` : '', toward(heading(r.path, k, step, 30), x, y, other), placeName(other));
       }
     }
     const nodePosts = posts.length;

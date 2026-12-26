@@ -13,7 +13,7 @@
     ["say","Dorrum","That is my starmetal ore. It is as heavy as I remember."],
     ["take","starmetal",1],
     ["say","Dorrum","Thank you. Here are your 120 crowns."],
-    ["give","crowns:120","q.sh_ore.reward"],
+    ["give","crowns:120","q.sh_ore.reward","Dorrum"],
     ["quest","q_sh_ore","done"]
   ],
   "quest_sh_warden_offer": [
@@ -27,14 +27,14 @@
   ],
   "quest_sh_warden_turnin": [
     ["say","Warden Brakka","The Cragback is gone and the miners can use the high paths again. Stonehaven thanks you. Here are 150 crowns."],
-    ["give","crowns:150","q.sh_warden.reward"],
+    ["give","crowns:150","q.sh_warden.reward","Warden Brakka"],
     ["quest","q_sh_warden","done"]
   ],
   "quest_sh_stove_offer": [
     ["say","Dorrum","The mines are open again. This is the first iron we have made in a year."],
     ["say","Dorrum","I made a stove plate for Hilde, who keeps the inn in Frostwick. She fed my crew through a hard winter once."],
     ["say","Dorrum","Will you take it to her? Frostwick is west of here, in the snow."],
-    ["give","item:stove_plate","q.sh_stove.item"],
+    ["give","item:stove_plate","q.sh_stove.item","Dorrum"],
     ["quest","q_sh_stove","deliver"]
   ],
   "quest_sh_stove_remind": [
@@ -44,7 +44,7 @@
     ["say","Hilde","Is that a new stove plate? Did Dorrum make it for me?"],
     ["take","stove_plate",1],
     ["say","Hilde","That's so kind of him. A traveller left this ring here and never came back for it. I'd like you to have it."],
-    ["give","ring:recovery","q.sh_stove.reward"],
+    ["give","ring:recovery","q.sh_stove.reward","Hilde"],
     ["quest","q_sh_stove","done"]
   ]
 }

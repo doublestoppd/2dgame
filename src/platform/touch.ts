@@ -299,7 +299,7 @@ export class TouchInput implements InputSource {
       const b = this.sys.get(s.id);
       if (!b) continue;
       box(b.el, s.x, s.y, s.w, s.h);
-      const k = ipx(s.w, ICON_SIZE, this.settings.captions && L.kind === 'portrait' ? 0.5 : 0.56);
+      const k = ipx(s.w, ICON_SIZE, this.settings.captions ? 0.5 : 0.56);
       b.icon.style.width = b.icon.style.height = `${k * ICON_SIZE}px`;
     }
     for (const c of L.buttons) {
@@ -606,6 +606,8 @@ export class TouchInput implements InputSource {
     for (const p of this.pointers.values()) if (p.kind === 'button' && p.id && !this.specs.some((s) => s.id === p.id)) p.id = null;
   }
 
+  private noWheel = false;
+
   private setCooldown(id: ButtonId, left: number): void {
     const b = this.buttons.get(id);
     if (!b) return;
@@ -648,6 +650,12 @@ export class TouchInput implements InputSource {
       this.root.classList.toggle('no-game', view.mode !== 'play' && view.mode !== 'menu');
       this.specs = deckButtons(view);
       this.applySpecs();
+    }
+    // The wheel has nothing to show before the first spell: its icon says so.
+    const noWheel = g.save.progress.spells.length === 0;
+    if (noWheel !== this.noWheel) {
+      this.noWheel = noWheel;
+      this.root.classList.toggle('no-wheel', noWheel);
     }
     if (this.mode === 'play') {
       this.setCooldown('spell', view.spell ? (g.p.cd[view.spell] ?? 0) : 0);

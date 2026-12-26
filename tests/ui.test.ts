@@ -426,7 +426,16 @@ describe('title screen', () => {
     const s = world();
     const stored = s.g.snapshot();
     const t = atTitle(stored);
+    // With a save present, importing asks first (the file would replace it); "no" is the default.
     t.pick('IMPORT SAVE FILE');
+    expect(t.g.ui.screen).toBe('confirm');
+    expect(t.g.ui.selected).toBe(0);
+    expect(t.g.ui.rows[0]!.info).toMatch(/replace your saved game/);
+    expectTidy(t.g, 'confirm import');
+    t.press('interact');
+    expect(t.g.ui.screen).toBe('title');
+    t.pick('IMPORT SAVE FILE');
+    t.pick('YES, CHOOSE A FILE');
     await Promise.resolve();
     await Promise.resolve();
     t.step(1);

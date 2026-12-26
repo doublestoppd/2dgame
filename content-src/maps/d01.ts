@@ -390,6 +390,10 @@ export default function d01(): GameMap {
   // burning them (from either side) opens a loop back to the hub.
   b.ent('obstacle', 4 * CELL_W + 5, 3 * CELL_H - 1, ROOTS, 'shortcut_roots');
 
+  // Canopy Vault: the gateway-key chest appears on a plinth, a solid cell, so
+  // it can never appear on top of the hero.
+  b.set('objects', ...at(0, 1, 3, 3), 'pillar_base');
+
   // A sign entity is an invisible body: give each one its post.
   for (const e of b.map.entities) if (e.type === 'sign') b.set('objects', e.x, e.y, 'sign_post');
 

@@ -424,7 +424,7 @@ function floor2(): GameMap {
           g: ['door', { lock: 'cond', cond: 't.d05_ta,t.d05_tb|t.d05_tin', text: 'This gate opens while both relays have power.', id: 'gate_twin' }],
           x: ['plate', { flag: 't.d05_tin', latch: true }],
           R: ['chest', { item: 'ring:vigor', id: 'chest_ring' }],
-          S: ['sign', { text: 'Cast Lightning at both relays. Each one keeps its power for only 3 seconds.' }],
+          S: ['sign', { text: 'Cast Lightning at both relays. Each one keeps its power for only 3.5 seconds.' }],
         },
         rows: [
           '.S......',

@@ -1,7 +1,7 @@
 // Browser save storage. The previous save is kept as a backup before every
 // write, so an interrupted write can never destroy progress.
 
-import { loadSave, type SaveData } from '../game/save';
+import { loadSave, normalizeSettings, type SaveData, type Settings } from '../game/save';
 
 const KEY = 'eoa.save.v1';
 const BACKUP = 'eoa.save.v1.bak';
@@ -16,6 +16,27 @@ export function readSave(): SaveData | null {
     }
   }
   return null;
+}
+
+const SETTINGS = 'eoa.settings.v1';
+
+/** Settings kept apart from the save, so they hold before a game is saved and across a new game. */
+export function readSettings(): Settings | null {
+  try {
+    const text = localStorage.getItem(SETTINGS);
+    return text === null ? null : normalizeSettings(JSON.parse(text));
+  } catch {
+    return null;
+  }
+}
+
+export function writeSettings(s: Settings): boolean {
+  try {
+    localStorage.setItem(SETTINGS, JSON.stringify(s));
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 export function writeSave(s: SaveData): boolean {

@@ -694,7 +694,7 @@ BEHAVIORS.enemy = {
             g.shake = Math.max(g.shake, 0.25);
             g.sfx.push('slam');
             for (let i = 0; i < 10; i++) g.pop(cx, cy, 'puff', '#c9bca1');
-            if (aim(a, g).dist < 26) g.hurt(def.dmg + 1, cx, cy);
+            if (aim(a, g).dist < 26) g.hurt(def.slam ?? def.dmg, cx, cy);
             set('rest');
           }
         } else if (a.state === 'rest') {

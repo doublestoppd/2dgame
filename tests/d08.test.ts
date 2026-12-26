@@ -94,8 +94,9 @@ describe('D08 Fractured Temple', () => {
     for (const k of mine) {
       expect(ENEMIES[k]!.hp).toBeGreaterThanOrEqual(5);
       expect(ENEMIES[k]!.hp).toBeLessThanOrEqual(12);
-      expect(ENEMIES[k]!.dmg).toBeGreaterThanOrEqual(2);
-      expect(ENEMIES[k]!.dmg).toBeLessThanOrEqual(3);
+      // Half a heart by touch or shot; only a heavy slam costs a full heart.
+      expect(ENEMIES[k]!.dmg).toBe(1);
+      expect(ENEMIES[k]!.slam ?? 1).toBeLessThanOrEqual(2);
     }
     expect(SCRIPTS.boss_down_d08).toBeDefined();
     expect(SCRIPTS.relic_d08).toBeDefined();
@@ -481,8 +482,11 @@ describe('D08 Fractured Temple', () => {
       if (walker.state === 'tired') {
         walker.inv = 0;
         const before = walker.hp;
+        // (Once it has lost a quarter of its health in one opening it braces, and the next blows glance off.)
+        const braced = g.bossBraced(walker);
         g.hitActor(walker, MELEE);
-        expect(walker.hp).toBeLessThan(before);
+        if (braced) expect(walker.hp).toBe(before);
+        else expect(walker.hp).toBeLessThan(before);
         s.step(25);
       } else s.step(1);
     }

@@ -37,13 +37,16 @@
     ["end"]
   ],
   "town_sw_shop_quill": [
-    ["choice","Quill: What will it be?",[["Buy","buy"],["Talk","talk"]]],
+    ["choice","What will it be?",[["Buy","buy"],["Talk","talk"]],"Quill"],
     ["label","buy"],
     ["shop","sw_shop"],
     ["end"],
     ["label","talk"],
     ["if","tiers>=2","c0"],
     ["if","restored.d02","c1"],
+    ["if","bought.sw_shop.2,bought.sw_shop.3","c2"],
+    ["if","bought.sw_shop.3","c3"],
+    ["if","bought.sw_shop.2","c4"],
     ["say","Quill","The boats won't go out on the dirty water, so trade is slow. I still have tonics, bait, a ring and a heart fragment."],
     ["end"],
     ["label","c0"],
@@ -51,6 +54,15 @@
     ["end"],
     ["label","c1"],
     ["say","Quill","The boats are going out again, so trade is good. Please have a look at what I have."],
+    ["end"],
+    ["label","c2"],
+    ["say","Quill","The boats won't go out on the dirty water, so trade is slow. I still have tonics and bait."],
+    ["end"],
+    ["label","c3"],
+    ["say","Quill","The boats won't go out on the dirty water, so trade is slow. I still have tonics, bait and a ring."],
+    ["end"],
+    ["label","c4"],
+    ["say","Quill","The boats won't go out on the dirty water, so trade is slow. I still have tonics, bait and a heart fragment."],
     ["end"]
   ],
   "town_sw_house1_garrow": [

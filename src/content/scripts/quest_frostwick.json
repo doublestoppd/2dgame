@@ -4,7 +4,7 @@
     ["say","Old Brannoch","Come and sit down. I know that wand. It belonged to Oswin. He stayed here one winter, years ago."],
     ["say","Old Brannoch","He wrote a letter to his old apprentice, Halvenne, but he never sent it. I have kept it for him ever since."],
     ["say","Old Brannoch","She is a sage in Sunwell now, in the desert east of Stillwater. Will you take it to her?"],
-    ["give","item:oswin_letter","q.fw_apprentice.item"],
+    ["give","item:oswin_letter","q.fw_apprentice.item","Old Brannoch"],
     ["quest","q_fw_apprentice","deliver"]
   ],
   "quest_fw_apprentice_remind": [
@@ -18,23 +18,23 @@
     ["say","Sage Halvenne","Your dog will not look at me. Master, I know it is you in there."],
     ["say","{dog}","Hello, Halvenne. I am sorry. I should have sent that letter years ago."],
     ["say","Sage Halvenne","I forgive you. {hero}, there is a real dog in there too. Please look after them both. Take this."],
-    ["give","fragment","q.fw_apprentice.reward"],
+    ["give","fragment","q.fw_apprentice.reward","Sage Halvenne"],
     ["quest","q_fw_apprentice","done"]
   ],
   "quest_fw_ice_offer": [
     ["say","Sunniva","Come in and shut the door, please. It's cold out there."],
-    ["say","Sunniva","I need to know if the Frost Pike are back, but my hands are too stiff to fish. Could you catch one and tell me?"],
-    ["say","Sunniva","There's a fishing spot north-west of the village. I'll pay you 100 crowns."],
+    ["say","Sunniva","The Frost Pike went away this winter. If they are back, the village can set its nets again. But my hands are too stiff to fish."],
+    ["say","Sunniva","Could you catch one and tell me? There's a fishing spot north-west of the village. I'll pay you 100 crowns."],
     ["quest","q_fw_ice","fish"]
   ],
   "quest_fw_ice_remind": [
     ["say","Sunniva","Please catch one Frost Pike. Try the fishing spot north-west of the village. You may catch other fish first."]
   ],
   "quest_fw_ice_turnin": [
-    ["say","Sunniva","You caught a Frost Pike! So they're back. I'll set my nets tomorrow."],
+    ["say","Sunniva","You caught a Frost Pike! Then they're back. Mika, run and tell Halvar and Bjarn to mend their nets."],
     ["say","Sunniva","Here are 100 crowns, and a Golden Tonic for the road."],
-    ["give","crowns:100","q.fw_ice.reward"],
-    ["give","item:tonic_gold","q.fw_ice.reward2"],
+    ["give","crowns:100","q.fw_ice.reward","Sunniva"],
+    ["give","item:tonic_gold","q.fw_ice.reward2","Sunniva"],
     ["quest","q_fw_ice","done"]
   ]
 }

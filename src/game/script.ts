@@ -12,8 +12,9 @@
 //   Any tx,ty pair may instead be "@entityId" or "@entityId:dx:dy", 0
 //   (a named mark on the map, e.g. a spawn), so scripts survive map edits.
 //   ["sfx", id] ["music", id] ["shop", id] ["run", scriptId] ["ending", id]
-// Pressing Pause during a cutscene skips ahead to the next choice or the
-// end, still applying every state change, so skipping is always safe.
+// Pressing Pause twice during a cutscene (the first press asks) skips ahead to
+// the next choice or the end, still applying every state change, so skipping
+// is always safe.
 
 import { PLAYER, TILE } from '../core/config';
 import type { Facing } from '../core/movement';
@@ -108,6 +109,9 @@ export function dialogPages(text: string, named: boolean): string[][] {
 
 const isDir = (v: unknown): v is Facing => v === 'up' || v === 'down' || v === 'left' || v === 'right';
 
+/** How long the "press again to skip" prompt stays up, in seconds. */
+export const SKIP_ASK_TIME = 3;
+
 export class ScriptRunner {
   active = false;
   dialog: Dialog | null = null;
@@ -119,11 +123,27 @@ export class ScriptRunner {
   private waitT = 0;
   private mover: { id: string; x: number; y: number; speed: number } | null = null;
   private skipping = false;
+  /** Seconds left in which a second Pause skips the scene (the HUD shows the prompt while above 0). */
+  skipAsk = 0;
   private stack: { steps: ScriptStep[]; pc: number }[] = [];
   private fadeHeld = false;
   /** 0..1 darkness held by ["fade","out"] until ["fade","in"]. */
   dark = 0;
   private darkDir = 0;
+
+  /**
+   * Pause was pressed in a scene. The first press only asks (one reflex key press must not lose a
+   * scene); a second press while the prompt is up skips. Returns true when the scene should skip.
+   */
+  private askSkip(g: Game): boolean {
+    if (this.skipAsk > 0) {
+      this.skipAsk = 0;
+      return true;
+    }
+    this.skipAsk = SKIP_ASK_TIME;
+    g.sfx.push('tick');
+    return false;
+  }
 
   start(g: Game, steps: ScriptStep[]): void {
     if (this.active) this.stack.push({ steps: this.steps, pc: this.pc });
@@ -131,6 +151,7 @@ export class ScriptRunner {
     this.pc = 0;
     this.active = true;
     this.skipping = false;
+    this.skipAsk = 0;
     g.p.moving = false;
     // A swing or cast in progress must not stay drawn for the whole scene.
     g.p.attackT = 0;
@@ -207,7 +228,9 @@ export class ScriptRunner {
         case 'choice': {
           this.skipping = false;
           const opts = (b as unknown as [string, string][]) ?? [];
-          this.dialog = { speaker: '', pages: [wrapUiText(this.text(g, a), dialogTextWidth(false)).slice(0, 2)], page: 0, options: opts.map((o) => this.text(g, o[0])), targets: opts.map((o) => String(o[1])), index: 0, shown: 999 };
+          // An optional fourth entry names who is asking, shown on the name plate.
+          const asker = typeof c === 'string' ? this.text(g, c) : '';
+          this.dialog = { speaker: asker, pages: [wrapUiText(this.text(g, a), dialogTextWidth(asker !== '')).slice(0, 2)], page: 0, options: opts.map((o) => this.text(g, o[0])), targets: opts.map((o) => String(o[1])), index: 0, shown: 999 };
           return;
         }
         case 'label': break;
@@ -217,7 +240,8 @@ export class ScriptRunner {
         case 'set': g.setFlag(String(a)); break;
         case 'clear': g.setFlag(String(a), false); break;
         case 'give': {
-          const text = g.grant(String(a), typeof b === 'string' ? b : '');
+          // An optional fourth entry names the giver: "Marta gave you ..." instead of "You found ...".
+          const text = g.grant(String(a), typeof b === 'string' ? b : '', typeof c === 'string' ? this.text(g, c) : '');
           if (text && !this.skipping) {
             this.steps = [...this.steps.slice(0, this.pc), ['say', '', text], ...this.steps.slice(this.pc)];
           }
@@ -346,6 +370,7 @@ export class ScriptRunner {
       }
       return;
     }
+    this.skipAsk = Math.max(0, this.skipAsk - dt);
     const d = this.dialog;
     if (d) {
       const page = d.pages[d.page] ?? [];
@@ -362,14 +387,14 @@ export class ScriptRunner {
         }
         if (input.wasPressed('interact')) this.choose(g, d.index);
       } else if (input.wasPressed('interact') || input.wasPressed('melee')) this.next(g);
-      else if (input.wasPressed('pause')) {
+      else if (input.wasPressed('pause') && this.askSkip(g)) {
         this.skipping = true;
         this.dialog = null;
         this.advance(g);
       }
       return;
     }
-    if (input.wasPressed('pause')) this.skipping = true;
+    if (input.wasPressed('pause') && this.askSkip(g)) this.skipping = true;
     if (this.waitT > 0) {
       this.waitT -= dt;
       if (this.waitT <= 0 || this.skipping) {

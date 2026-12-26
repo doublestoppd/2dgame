@@ -60,6 +60,7 @@ export interface PlayerState {
   pushT: number;
   kx: number;
   ky: number;
+  /** Seconds since the last poison tick; negative while not standing in poison water. */
   poisonT: number;
   regenT: number;
   splashT: number;
@@ -72,7 +73,7 @@ export interface PlayerState {
 export function newPlayer(): PlayerState {
   return {
     x: 0, y: 0, facing: 'down', moving: false, anim: 0, inv: 0, swim: false, dodgeT: 0, dodgeCd: 0, dx: 0, dy: 0, cd: {}, attackT: 0, castT: 0,
-    safeX: 0, safeY: 0, fallT: 0, fallDmg: 0, fallFree: false, invFall: false, stunT: 0, grace: 0, raftId: '', pushT: 0, kx: 0, ky: 0, poisonT: 0, regenT: 0, splashT: 0, dead: false, hold: false, hidden: false,
+    safeX: 0, safeY: 0, fallT: 0, fallDmg: 0, fallFree: false, invFall: false, stunT: 0, grace: 0, raftId: '', pushT: 0, kx: 0, ky: 0, poisonT: -1, regenT: 0, splashT: 0, dead: false, hold: false, hidden: false,
   };
 }
 
@@ -209,14 +210,17 @@ export function updatePlayer(g: Game, dt: number): void {
     return;
   }
   if (hazard === TERRAIN.poison && g.ring('antidote') === 0) {
-    p.poisonT += dt;
-    if (p.poisonT >= TUNE.poisonEvery) {
+    // The first tick lands on stepping in (unless a hit a moment ago still protects the hero), then one every second.
+    const entering = p.poisonT < 0;
+    if (entering) p.poisonT = 0;
+    else p.poisonT += dt;
+    if (entering ? p.inv <= 0 : p.poisonT >= TUNE.poisonEvery) {
       p.poisonT = 0;
       p.inv = 0;
       g.hurt(1, cx, cy);
       p.kx = p.ky = 0;
     }
-  } else p.poisonT = 0;
+  } else p.poisonT = -1;
   if ((hazard === TERRAIN.shallow || hazard === TERRAIN.deep) && p.moving) {
     p.splashT -= dt;
     if (p.splashT <= 0) {
@@ -242,8 +246,8 @@ export function updatePlayer(g: Game, dt: number): void {
 
   // Actions.
   if (input.wasPressed('interact')) {
-    const a = g.facingActor();
-    if (a && BEHAVIORS[a.type]?.interact?.(a, g)) return;
+    // The best candidate first; one with nothing to say (an opened chest) passes the press on to the next.
+    for (const a of g.facingActors()) if (BEHAVIORS[a.type]?.interact?.(a, g)) return;
     if (g.dog && interactDog(g, g.dog)) return;
   }
   if (input.wasPressed('dodge') && p.dodgeCd <= 0 && !p.swim && p.dodgeT <= 0) {
@@ -281,7 +285,8 @@ export function updatePlayer(g: Game, dt: number): void {
     g.sfx.push('shoot');
   } else if (input.wasPressed('spell')) {
     const id = g.save.spell;
-    if (!id) g.sfx.push('deny');
+    if (!id && g.save.progress.spells.length === 0 && g.flag('has_wand')) g.noSpells();
+    else if (!id) g.sfx.push('deny');
     else if ((p.cd[id] ?? 0) <= 0) castSpell(g, id);
     else g.sfx.push('deny');
   }

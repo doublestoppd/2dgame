@@ -3,15 +3,17 @@
   "quest_em_eel_offer": [
     ["say","Old Tavin","You're a fisherman, aren't you? I can always tell."],
     ["say","Old Tavin","Have you ever fished in a hot pool? There's one right here in Emberstead, and Cinder Eels live in it."],
-    ["say","Old Tavin","My daughter says nobody can catch one. Catch one and I'll give you 250 crowns."],
+    ["say","Old Tavin","My daughter Mira says nobody can catch one and I should give up. Catch one and tell her so. I'll give you 250 crowns."],
     ["quest","q_em_eel","fish"]
   ],
   "quest_em_eel_remind": [
     ["say","Old Tavin","Catch a Cinder Eel from the hot pool here in Emberstead. Keep trying. They don't bite every time."]
   ],
   "quest_em_eel_turnin": [
-    ["say","Old Tavin","You caught a Cinder Eel! Mira, did you hear that? Here are your 250 crowns."],
-    ["give","crowns:250","q.em_eel.reward"],
+    ["say","Old Tavin","You caught a Cinder Eel! Mira, come here and listen to this."],
+    ["say","Mira","A Cinder Eel? All right, Father, you were right. I'll stop hiding your rods."],
+    ["say","Old Tavin","Did you hear that? I was right! Here are your 250 crowns."],
+    ["give","crowns:250","q.em_eel.reward","Old Tavin"],
     ["quest","q_em_eel","done"]
   ],
   "quest_em_quench_offer": [
@@ -29,12 +31,12 @@
     ["sfx","freeze"],
     ["fx","flash"],
     ["say","Forgemaster Valka","The blade is cooled, and there is not one crack in it. Take this. I found it in the slag, and it was too pretty to melt."],
-    ["give","fragment","q.em_quench.reward"],
+    ["give","fragment","q.em_quench.reward","Forgemaster Valka"],
     ["quest","q_em_quench","done"]
   ],
   "quest_em_quench_yorick": [
     ["say","Yorick","You need a glacier shard for the forge in Emberstead? I have one in the back. Wait here by the stove."],
     ["say","Yorick","Here it is. This ice won't melt, even in Emberstead. You can have it for nothing."],
-    ["give","item:glacier_shard","q.em_quench.item"]
+    ["give","item:glacier_shard","q.em_quench.item","Yorick"]
   ]
 }

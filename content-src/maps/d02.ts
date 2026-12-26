@@ -96,7 +96,7 @@ export default () => {
         name: 'Barnacle Hall',
         doors: { e: 'shutter', w: 'open' },
         rows: [
-          '.=....e.',
+          '.=s...e.',
           '.=.#....',
           '.=....#.',
           '.=......',
@@ -104,7 +104,11 @@ export default () => {
           '.=.c....',
           '.=k...e.',
         ],
-        legend: { ...COMMON, k: ['chest', { item: 'key', id: 'chest_key_a' }] },
+        legend: {
+          ...COMMON,
+          k: ['chest', { item: 'key', id: 'chest_key_a' }],
+          s: ['sign', { text: "Fast water blocks the way west to the Tidecaller's Shrine. The Frost spell can freeze it.", id: 'sign_shrine_way' }],
+        },
       },
       {
         at: [3, 2],
@@ -202,11 +206,13 @@ export default () => {
       },
       {
         at: [3, 0],
+        // The Reef Spitter sits in the north-west corner behind a wall stub: its
+        // shots cannot reach the west door or the landing below the stub.
         name: 'Rapids',
         doors: { e: 'open' },
         rows: [
-          '.t==#.=#',
-          '..==..=#',
+          't.==#.=#',
+          '#.==..=#',
           '..==#.=.',
           '..==#.=.',
           '..==#.=.',

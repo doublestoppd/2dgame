@@ -184,6 +184,7 @@ registerBoss(ID, {
   w: 28,
   h: 26,
   hp: 32,
+  ownCap: true,
   init(a) {
     a.solid = true;
     a.d.layers = 1;

@@ -64,8 +64,8 @@ describe('spell wheel with single taps', () => {
       s.step(1, { x: Math.cos(a), y: Math.sin(a) });
       expect(s.g.save.progress.spells).toContain(at(s));
     }
-    // Straight up is Flame, the first slot.
-    s.step(1, { x: 0, y: -1 });
+    // A stick pushed up (never exactly on the axis) points at Flame, the first slot. A plain Up key steps instead.
+    s.step(1, { x: 0.05, y: -1 });
     expect(at(s)).toBe('flame');
   });
 

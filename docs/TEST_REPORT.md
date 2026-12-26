@@ -7,10 +7,10 @@ headless Chromium through Playwright. **No human has played the game by hand
 and no real phone, physical gamepad, Safari or Firefox was available**, so
 feel, difficulty and real-device behaviour are not verified.
 
-Automated suite at the time of writing: **45 test files, 630 tests, all
-passing** (`npm test`, about 100 seconds). Type check and production build:
+Automated suite at the time of writing: **51 test files, 721 tests, all
+passing** (`npm test`, about 95 seconds). Type check and production build:
 passing. `npm run build:maps`: 59 maps, 0 errors, 0 warnings. Browser smoke
-run after the playtest fixes (see the last section): no page errors.
+run after the last round of fixes (see the last section): no page errors.
 
 | Criterion | Result | Method and limits |
 |---|---|---|
@@ -95,3 +95,66 @@ editor opening on the overworld. No page errors. Limits of that retest:
 - Vaelkor was removed through the engine, not beaten by play.
 - The pit, doorway, Blink, plate, raft, door-safety and placement fixes were not replayed in the browser; they are covered by headless tests on the shipped maps.
 - The banner fix and the parcel icon were not looked at again.
+
+## Second playtest round and the deferred list
+
+A second automated playtest covered the two slices the first round missed:
+the phone (touch) and the menus / saves / editor. Then the findings left
+over from the first round (`docs/KNOWN_ISSUES.md` at the time) were worked
+through in four batches (engine, screen, maps, text), followed by a final
+check that joined the pieces which crossed file ownership. **No person
+played.** Tuning numbers with before and after are in
+`docs/DECISIONS.md`, section 13.
+
+| Fixed | How it was checked |
+|---|---|
+| Enemies in dungeons 5 to 8 took a full heart per touch; golems hit for one more than listed | Tests on the enemy tables and the heavy AI; in the browser smoke a Static Mite, Dune Skitter, Spark Wisp and Sandstone Golem each took half a heart per hit |
+| Bosses fell in 1 to 4 openings | Headless test over 19 bosses with a stand-in of each boss's health: guardians 5 to 7 openings, minibosses and cave bosses 3 to 4. Browser smoke with a bot on the real bosses: see below |
+| Fishing paid about 140 crowns a minute; Fine Bait was not worth it; rare-fish quests had no bad-luck limit | Tests on the tables and on `landFish`; a test drives the fishing screen with bait and with a quest at its limit; four casts in the browser smoke |
+| Vaelkor could be left and found wounded; copies ignored hits; telegraphs off screen | Headless tests |
+| Interact picked the last of two overlapping things | Headless tests |
+| Poison water had no tick on entry; Rimefang hurt while resting; Abyssal Maw phase 1 had safe spots | Headless tests |
+| The dog stood over a pit after a bridge faded or a Blink | Headless test |
+| The debug jump queued skipped story talks and started late dungeons at 3 hearts | Headless tests; the browser smoke arrived in the Buried Citadel with 5 hearts and no queued talk |
+| Wall decoration under the hearts, unreadable empty heart, boss bar without a strip | Pixel and layout tests; the strips were seen in the browser smoke screenshots |
+| The waystone menu opened with nowhere to go | Test |
+| Town names never showed; "Aldermere" again on leaving a house | Tests for all 8 towns |
+| "The gateway closes" showed nothing | Test only; not looked at in a browser |
+| Wheel hint hard to read; Up and Down did not step | Tests; the wheel was used in the browser smoke by keyboard and on the emulated phone |
+| No message from the wheel or Cast before the first spell | Tests; the notice was seen in the browser on desktop and on the emulated phone |
+| Missing hint signs (Windlass Dock, Beacon Loft, the Shrine current, the Warded Cell); wrong time on the Twin Relay sign | Map tests |
+| D06 mill gate off screen from its switch; D04 Echo Gallery crystal off screen; D02 Rapids Spitter firing at the door; Canopy Vault chest appearing on the player | Map tests, the D01, D02, D04 and D06 walkthroughs and solvers |
+| Emberstead lava pool had no rim; the Frostwick crossing was a one-tile notch; a signpost pointed the wrong way | Map tests |
+| A crown could drop into a water channel | Test of `dropSpot` over deep water, pit, lava, poison and current |
+| Shopkeepers offered goods already sold; Oswin's two-gateway hints were long; the three fishing quests read alike; Vaelkor's surrender line; Maren repeated Oswin's directions | Text tests |
+| Gifts from villagers said "You found ..." | Test: every gift in the quest scripts names its giver, and the item card still shows |
+| The shop prompt put the name in the text | Test over every shop script: the name is on the name plate |
+| Sage Halvenne could give away the Aetherian twist at tier 1 | Her line now also needs two finished tiers; the generated script was read, there is no test of its own |
+| Pause skipped a scene at once | Story test: one press only asks |
+| Settings changed on the title screen were lost; Import overwrote a save without asking; imported values were not limited | Tests |
+| Menus forgot the cursor row; map legend lacked the white markers; editor status line, sign picture, checkbox size, playtest "Save and quit"; editor reopened on the overworld | Tests where the logic is in the simulation or the editor operations; the CSS parts by reading only |
+| Phone: WHEEL before the first spell, touch wording on the fishing and wheel prompts, Controls page, landscape captions, one-tap buying, settings sheet leaving pause open, rotating in a fight | Tests for the wording, the notice and two-tap buying; the dimmed WHEEL icon, the notice and the touch wording on the wheel were seen in the emulated phone session. Landscape captions and rotation were not exercised in a browser |
+
+Tests that encoded the old behaviour were updated, none was weakened: the
+enemy damage assertions in the D06, D07 and D08 tests; "every hit in an
+opening hurts" in D05 and D08 now allows for a braced boss; the D07 Rift
+Knight loop pins the hero; the D01 solver allows the one chest that stands
+on a plinth; the story test expects two presses to skip; the import test
+follows the confirm screen; the wheel helper leans the stick instead of
+pointing exactly up. New test files: `fix_engine_batch_b`, `ui_playtest`,
+`fix_maps_hints`, `fix_text_voice`, `fix_playtest2`, `fix_final_check`.
+
+Browser smoke of the built game after these fixes (headless Chromium, the
+build served from `dist` under `/2dgame/`). No page errors.
+- Keyboard, 960 x 640: New Game, both naming screens, the whole intro read through to free movement (76 presses); the wheel pressed with no spell (notice shown); the wheel with three spells (Down steps, Right, confirm); four fishing casts, two of them with bait (Brook Perch 2, Golden Chub 20, Brook Perch 2, River Minnow 1; bait 2 to 0).
+- Debug menu to the Buried Citadel (tier 3): arrived with 5 hearts. Standing against each kind of enemy in the first room for 6 s cost half a heart per hit, 5 or 6 hits each (one a second, the invulnerable time). A Static Mite fell to two Strike presses. The golem's slam was not seen.
+- Debug menu to bosses, with a bot that stands by the boss and strikes without pause through the engine's hit path (not by keys), topping the hero up when low: Crystal Colossus 7 openings in 22 s, 1 hit taken; Tempest Wyrm 6 openings and 2 health left when the run was stopped at 40 s, 5 hits taken; Cragback 4 openings in 10 s, 5 hits taken. The bot ignores the real approach, the dodging and the spell set-ups, so the times are a floor, not what a player will see. Living Engine and Severed Titan took no damage from that bot in 40 s (they need their spell mechanics), so their length in a browser was not measured.
+- Emulated phone, 390 x 844 portrait: the deck appears, the stick moves the hero, WHEEL is dimmed and shows the notice before the first spell, the wheel opens with touch wording once spells are known, the five action buttons are 62 to 69 px, MENU opens the pause menu. The game was started through the engine in this session, not by tapping through the title and naming screens.
+- The editor opens on the overworld (240 x 216, 704 entities). The only failed request was the browser's own `/favicon.ico`.
+
+Not verified in a browser this round: the gateway closing effect, town
+banners, the new signs and map changes, Vaelkor's changes, the Abyssal Maw
+lob, poison water, drops, gifts and the shop name plate, the skip prompt,
+import confirm and settings hand-off, every editor change, landscape and
+rotation on the phone. These rest on headless tests, or on reading the
+code where the change is CSS.

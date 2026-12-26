@@ -159,6 +159,7 @@ const DOCK_TABS: { id: DockTab; label: string; icon: IconName; title: string }[]
   { id: 'more', label: 'More', icon: 'more', title: 'New map, import, export, help...' },
 ];
 const KEY_RECENT_TILES = 'eoa.editor.recentTiles.v1';
+const KEY_LAST_MAP = 'eoa.editor.lastMap.v1';
 const INKS: { id: Ink; label: string; title: string }[] = [
   { id: 'tile', label: 'Tile', title: 'Paint the tile selected in the Tiles tab' },
   { id: 'erase', label: 'Eraser (E)', title: 'Remove tiles from the active layer' },
@@ -397,7 +398,23 @@ function changed(tilesKnown = false): void {
   scheduleIssues();
   scheduleMinimap();
   refreshButtons();
+  // The readout under the pointer describes the tile as it is now, not as it was before the edit.
+  showHoverInfo();
   dirty = true;
+}
+
+/** Describe the tile under the pointer in the status line. */
+function showHoverInfo(): void {
+  const m = map();
+  const cell = hover;
+  if (!cell || !inBounds(m, cell.x, cell.y)) return;
+  const thing = entityAt(m, cell.x, cell.y);
+  const terrain = TERRAIN_NAMES[m.collision[cellIndex(m, cell.x, cell.y)]!] ?? '?';
+  if (isCompact()) setInfo(`${cell.x}, ${cell.y} \u00B7 ${terrain}${thing ? ` \u00B7 ${thing.id}` : ''}`);
+  else {
+    const tiles = LAYER_NAMES.map((n) => getTileId(m, n, cell.x, cell.y) ?? '-').join(' / ');
+    setInfo(`Tile ${cell.x}, ${cell.y}  |  ${tiles}  |  terrain: ${terrain}${thing ? `  |  ${ENTITY_TYPE_BY_ID.get(thing.type)?.label ?? thing.type} "${thing.id}"` : ''}  |  zoom ${view.zoom}x`);
+  }
 }
 
 // ---------------------------------------------------------------- toolbar
@@ -1111,6 +1128,7 @@ function switchMap(id: string, focus?: Cell): void {
   scheduleIssues();
   rebuildMinimap();
   dirty = true;
+  if (ready) saveJson(KEY_LAST_MAP, id);
   setStatus(`Editing "${doc().map.name}" (${id}).`);
 }
 
@@ -1958,7 +1976,7 @@ function sy(mapPx: number): number {
 // ---------------------------------------------------------------- drawing
 /** Draw the game's sprite for an entity. False when there is none. */
 function drawEntitySprite(e: MapEntity, x: number, y: number): boolean {
-  const id = entitySpriteId(e);
+  const id = entitySpriteId(e, map());
   if (!art || id === null || badSprites.has(id) || view.zoom < 1) return false;
   let ok = false;
   ctx.save();
@@ -2466,16 +2484,7 @@ canvas.addEventListener('pointermove', (e) => {
   if (!hover || hover.x !== cell.x || hover.y !== cell.y) {
     hover = cell;
     dirty = true;
-    const m = map();
-    if (inBounds(m, cell.x, cell.y) && (!drag || drag.kind === 'rect')) {
-      const thing = entityAt(m, cell.x, cell.y);
-      const terrain = TERRAIN_NAMES[m.collision[cellIndex(m, cell.x, cell.y)]!] ?? '?';
-      if (isCompact()) setInfo(`${cell.x}, ${cell.y} \u00B7 ${terrain}${thing ? ` \u00B7 ${thing.id}` : ''}`);
-      else {
-        const tiles = LAYER_NAMES.map((n) => getTileId(m, n, cell.x, cell.y) ?? '-').join(' / ');
-        setInfo(`Tile ${cell.x}, ${cell.y}  |  ${tiles}  |  terrain: ${terrain}${thing ? `  |  ${ENTITY_TYPE_BY_ID.get(thing.type)?.label ?? thing.type} "${thing.id}"` : ''}  |  zoom ${view.zoom}x`);
-      }
-    }
+    if (!drag || drag.kind === 'rect') showHoverInfo();
   }
   if (!drag) return;
   const m = map();
@@ -2806,7 +2815,9 @@ async function boot(): Promise<void> {
     docs.set(m.id, newDoc(m));
   }
   resizeCanvas();
-  switchMap(docs.has(startMap) ? startMap : [...docs.keys()].sort()[0]!);
+  // Reopen the map that was being edited last, if it still exists.
+  const lastMap = loadJson<unknown>(KEY_LAST_MAP);
+  switchMap(typeof lastMap === 'string' && docs.has(lastMap) ? lastMap : docs.has(startMap) ? startMap : [...docs.keys()].sort()[0]!);
   ready = true;
   document.body.classList.add('ready');
   setStatus(

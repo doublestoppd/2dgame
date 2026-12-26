@@ -126,13 +126,13 @@ Fish tables: common (4 kinds), lake (4 kinds), marsh (4 kinds), north (4 kinds),
 | Dungeon | Tier | Floors | Rooms | Compact range | Draft rooms | Rooms met? | Small keys | Key doors | Chests | Enemies | Enemy kinds | Signs |
 | --- | ---: | ---: | ---: | --- | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | D01 Overgrown Sanctuary | 1 | 1 | 15 | 10-16 | 20 | yes (compact) | 3 | 3 | 9 | 17 | 6 | 6 |
-| D02 Sunken Palace | 1 | 1 | 14 | 10-16 | 20 | yes (compact) | 3 | 3 | 8 | 18 | 6 | 12 |
+| D02 Sunken Palace | 1 | 1 | 14 | 10-16 | 20 | yes (compact) | 3 | 3 | 8 | 18 | 6 | 13 |
 | D03 Forgotten Mines | 2 | 2 | 17 | 12-20 | 26 | yes (compact) | 4 | 4 | 8 | 18 | 6 | 6 |
-| D04 Whispering Tower | 2 | 3 | 18 | 12-20 | 26 | yes (compact) | 4 | 4 | 11 | 17 | 6 | 8 |
+| D04 Whispering Tower | 2 | 3 | 18 | 12-20 | 26 | yes (compact) | 4 | 4 | 11 | 17 | 6 | 10 |
 | D05 Buried Citadel | 3 | 2 | 22 | 14-24 | 32 | yes (compact) | 5 | 5 | 13 | 19 | 6 | 19 |
 | D06 Hollow Crypt | 3 | 2 | 20 | 14-24 | 32 | yes (compact) | 5 | 5 | 11 | 20 | 5 | 16 |
 | D07 Shattered Fortress | 4 | 3 | 25 | 16-30 | 40 | yes (compact) | 6 | 6 | 13 | 28 | 6 | 13 |
-| D08 Fractured Temple | 4 | 3 | 25 | 16-30 | 40 | yes (compact) | 6 | 6 | 11 | 24 | 6 | 6 |
+| D08 Fractured Temple | 4 | 3 | 25 | 16-30 | 40 | yes (compact) | 6 | 6 | 11 | 24 | 6 | 7 |
 
 Totals: 17 floors, 156 rooms, 36 small keys, 36 key doors, 84 chests, 161 enemies placed.
 
@@ -150,7 +150,7 @@ Totals: 17 floors, 156 rooms, 36 small keys, 36 key doors, 84 chests, 161 enemie
 - Spell: Frost - dropped by the miniboss (d02_sentinel).
 - Miniboss: `d02_sentinel`. Boss: `d02_abyssal_maw`.
 - Small keys 3 / key doors 3; gateway (boss) doors 1; gateway key yes; map yes; compass yes; relic pedestals 1; rest points 1.
-- Chests 8, signs and inscriptions 12, enemies placed 18 of 6 kinds: Drift Jelly, Brine Slime, Shellback, Snapjaw, Reef Spitter, Tide Crawler.
+- Chests 8, signs and inscriptions 13, enemies placed 18 of 6 kinds: Drift Jelly, Brine Slime, Shellback, Snapjaw, Reef Spitter, Tide Crawler.
 
 ### D03 - Forgotten Mines (tier 2)
 
@@ -166,7 +166,7 @@ Totals: 17 floors, 156 rooms, 36 small keys, 36 key doors, 84 chests, 161 enemie
 - Spell: Gale - big chest past the miniboss.
 - Miniboss: `d04_storm_sentinel`. Boss: `d04_tempest_wyrm`.
 - Small keys 4 / key doors 4; gateway (boss) doors 1; gateway key yes; map yes; compass yes; relic pedestals 1; rest points 1.
-- Chests 11, signs and inscriptions 8, enemies placed 17 of 6 kinds: Echo Eye, Gust Mite, Hailer, Rime Crawler, Squall Bat, Storm Husk.
+- Chests 11, signs and inscriptions 10, enemies placed 17 of 6 kinds: Echo Eye, Gust Mite, Hailer, Rime Crawler, Squall Bat, Storm Husk.
 
 ### D05 - Buried Citadel (tier 3)
 
@@ -198,7 +198,7 @@ Totals: 17 floors, 156 rooms, 36 small keys, 36 key doors, 84 chests, 161 enemie
 - Spell: Rift - dropped by the miniboss (d08_betweenwalker).
 - Miniboss: `d08_betweenwalker`. Boss: `d08_veilkeeper`.
 - Small keys 6 / key doors 6; gateway (boss) doors 1; gateway key yes; map yes; compass yes; relic pedestals 1; rest points 1.
-- Chests 11, signs and inscriptions 6, enemies placed 24 of 6 kinds: Echo Wisp, Fracture Golem, Gloom Eye, Phase Mite, Riftbound Sentinel, Veil Acolyte.
+- Chests 11, signs and inscriptions 7, enemies placed 24 of 6 kinds: Echo Wisp, Fracture Golem, Gloom Eye, Phase Mite, Riftbound Sentinel, Veil Acolyte.
 
 ## Spells
 
@@ -321,16 +321,16 @@ No main dungeon boss gives a heart or a fragment (checked above: fragments from 
 
 | Shop | Map | Stock |
 | --- | --- | --- |
-| Hobb's General Store | `wb_store` | Red Tonic 30c, Fine Bait 8c, heart fragment 90c (once) |
-| Marta's Tackle | `wb_tackle` | Fine Bait 6c, Red Tonic 30c |
-| Corwin's Boatyard | `wb_boatshop` | Brook Ring 60c (once), Fine Bait 8c, Red Tonic 30c |
-| Burrlin's Root Cellar | `lh_shop` | Red Tonic 30c, Fine Bait 8c, Strider's Band 80c (once) |
-| Quill's Lakeside Trade | `sw_shop` | Red Tonic 32c, Fine Bait 8c, Lodestone Band 120c (once), heart fragment 150c (once) |
-| Kessa's Stoneworks | `sh_shop` | Red Tonic 35c, Fine Bait 10c, Farsight Ring 200c (once) |
-| Yorick's Winter Stores | `fw_shop` | Red Tonic 35c, Fine Bait 10c, Golden Tonic 75c, Hearthstone Ring 180c (once) |
-| Zafira's Market Stall | `su_market` | Red Tonic 40c, Golden Tonic 80c, Fine Bait 12c, Ring of Fortune 400c (once), heart fragment 280c (once) |
-| Sedge's Stilt Store | `rb_shop` | Red Tonic 40c, Golden Tonic 80c, Fine Bait 12c, Dusk Band 220c (once) |
-| Cinda's Cinder Goods | `em_shop` | Red Tonic 45c, Golden Tonic 85c, Fine Bait 14c, Bulwark Band 300c (once) |
+| Hobb's General Store | `wb_store` | Red Tonic 30c, Fine Bait 4c, heart fragment 90c (once) |
+| Marta's Tackle | `wb_tackle` | Fine Bait 3c, Red Tonic 30c |
+| Corwin's Boatyard | `wb_boatshop` | Brook Ring 60c (once), Fine Bait 4c, Red Tonic 30c |
+| Burrlin's Root Cellar | `lh_shop` | Red Tonic 30c, Fine Bait 4c, Strider's Band 80c (once) |
+| Quill's Lakeside Trade | `sw_shop` | Red Tonic 32c, Fine Bait 4c, Lodestone Band 120c (once), heart fragment 150c (once) |
+| Kessa's Stoneworks | `sh_shop` | Red Tonic 35c, Fine Bait 4c, Farsight Ring 200c (once) |
+| Yorick's Winter Stores | `fw_shop` | Red Tonic 35c, Fine Bait 4c, Golden Tonic 75c, Hearthstone Ring 180c (once) |
+| Zafira's Market Stall | `su_market` | Red Tonic 40c, Golden Tonic 80c, Fine Bait 4c, Ring of Fortune 400c (once), heart fragment 280c (once) |
+| Sedge's Stilt Store | `rb_shop` | Red Tonic 40c, Golden Tonic 80c, Fine Bait 4c, Dusk Band 220c (once) |
+| Cinda's Cinder Goods | `em_shop` | Red Tonic 45c, Golden Tonic 85c, Fine Bait 4c, Bulwark Band 300c (once) |
 
 ## Characters, scripts and enemies
 

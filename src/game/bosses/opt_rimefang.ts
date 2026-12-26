@@ -85,7 +85,8 @@ registerBoss(ID, {
         // rest
         if (a.t > 1) go(a, 'idle');
     }
-    if (a.state !== 'sleep') touch(g, a.x + 2, a.y + 2, a.w - 4, a.h - 4, a.state === 'dash' ? 2 : 1);
+    // Spent after a dash (or thawed by Flame) it is harmless: that is the moment to close in.
+    if (a.state !== 'sleep' && a.state !== 'rest') touch(g, a.x + 2, a.y + 2, a.w - 4, a.h - 4, a.state === 'dash' ? 2 : 1);
   },
   hit(a) {
     return a.state === 'sleep';

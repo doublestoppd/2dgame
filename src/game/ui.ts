@@ -8,11 +8,12 @@ import { TILE, VIEW_H, VIEW_W } from '../core/config';
 import type { GameMap } from '../core/mapFormat';
 import { isDungeonComplete, isRelicAvailable } from '../core/progression';
 import { measureText, UI_LINE, wrapUiText } from '../platform/pixelFont';
-import { dungeonName, FISH, ITEMS, QUESTS, RINGS, SHOPS, SPELL_ORDER, SPELLS, TEXT } from './data';
+import { dungeonName, ITEMS, QUESTS, RINGS, SHOPS, SPELL_ORDER, SPELLS, TEXT } from './data';
 import { bossSpots, completeDungeon, giveAllRings, giveAllSpells, gotoBoss, gotoDungeon, gotoPlace, places, wakeAllWaystones } from './debug';
 import { DUNGEONS } from './data';
+import { biteDelay, landFish } from './fishing';
 import type { Game } from './game';
-import { FOG_H, FOG_W, loadSave, maxHp, type SaveData } from './save';
+import { FOG_H, FOG_W, loadSave, maxHp, NAME_MAX, type SaveData, type Settings } from './save';
 import type { Draw } from './types';
 import { centerText, dialogLayout, fitText, icon, panel, plate, rightText, THEME as T, well } from './uikit';
 
@@ -26,6 +27,10 @@ export interface Host {
   openEditor(): void;
   /** Write the save right now (used before leaving to the title screen). */
   saveNow?(): void;
+  /** Store the settings on their own (they must hold even before a game is saved). */
+  saveSettings?(s: Settings): void;
+  /** Editor playtest only: start the playtest again (replaces Save and quit in the pause menu). */
+  restartPlaytest?(): void;
 }
 
 interface Item {
@@ -71,7 +76,7 @@ const TAB_ALIAS: Record<string, { tab: string; icon: string; name: string }> = {
   rings: { tab: 'items', icon: 'ring', name: 'Rings' },
   debug: { tab: 'pause', icon: 'bug', name: 'Debug' },
 };
-const PAUSE_ICONS: Record<string, string> = { RESUME: 'play', 'ITEMS AND RINGS': 'bag', 'QUEST LOG': 'scroll', 'DUNGEON MAP': 'map', 'WORLD MAP': 'map', SETTINGS: 'sliders', CONTROLS: 'pad', DEBUG: 'bug', 'SAVE AND QUIT TO TITLE': 'exit' };
+const PAUSE_ICONS: Record<string, string> = { RESUME: 'play', 'ITEMS AND RINGS': 'bag', 'QUEST LOG': 'scroll', 'DUNGEON MAP': 'map', 'WORLD MAP': 'map', SETTINGS: 'sliders', CONTROLS: 'pad', DEBUG: 'bug', 'SAVE AND QUIT TO TITLE': 'exit', 'RESTART PLAYTEST': 'exit' };
 const TITLE_ICONS: Record<string, string> = { CONTINUE: 'play', 'NEW GAME': 'star', 'IMPORT SAVE FILE': 'save', SETTINGS: 'sliders', CONTROLS: 'pad', 'MAP EDITOR': 'map' };
 
 /** Panel that frames the menu screens, and where its rows begin. */
@@ -84,8 +89,7 @@ const FOOT_W = PW - 12;
 
 type ScreenId = 'title' | 'name' | 'confirm' | 'help' | 'pause' | 'items' | 'quests' | 'map' | 'wheel' | 'settings' | 'shop' | 'waystone' | 'fishing' | 'gameover' | 'credits' | 'debug' | 'none';
 
-/** Longest hero / dog name, in letters. */
-export const NAME_MAX = 8;
+export { NAME_MAX };
 export const DEFAULT_NAMES = ['FINN', 'BISCUIT'] as const;
 const NAME_COLS = 9;
 const KEY_DEL = 26;
@@ -115,6 +119,10 @@ const MAX_PINS = 24;
 
 export class UI {
   host: Host | null = null;
+  /** True while the touch deck is on screen: prompts then name its buttons instead of keys. */
+  touch = false;
+  /** Cursor row of each parent menu, so coming back from a sub-screen lands where the player left. */
+  private memo = new Map<string, number>();
   screen: ScreenId = 'title';
   private arg = '';
   private index = 0;
@@ -178,6 +186,16 @@ export class UI {
   }
 
   private enter(g: Game, screen: ScreenId, arg: string): void {
+    if (screen === 'waystone' && this.awakeStones(g) < 2) {
+      // Nowhere to travel to yet: one line instead of a list that only says HERE.
+      this.enter(g, 'none', '');
+      g.say('', 'No other waystone is awake yet. Wake a second one to travel between them.');
+      return;
+    }
+    const from = this.screen;
+    // Leaving play, the game-over screen or a finished game starts every menu at the top again.
+    if (from === 'none' || from === 'gameover' || from === 'credits' || (screen === 'title' && from === 'pause')) this.memo.clear();
+    else this.memo.set(`${from}:${this.arg}`, this.index);
     this.screen = screen;
     this.arg = arg;
     this.index = 0;
@@ -185,6 +203,7 @@ export class UI {
     this.message = '';
     this.messageT = 0;
     if (screen === 'none') {
+      this.memo.clear();
       g.mode = 'play';
       return;
     }
@@ -201,11 +220,15 @@ export class UI {
       this.zoom = 1;
       this.floor = g.map?.id ?? '';
     }
-    if (screen === 'fishing') this.fish = { state: 'wait', t: 0, bite: 1.5 + g.rand() * 3 * ((g.save.items.bait ?? 0) > 0 ? 0.5 : 1), text: '' };
+    if (screen === 'fishing') this.fish = { state: 'wait', t: 0, bite: biteDelay(g), text: '' };
     if (screen === 'credits') this.creditT = 0;
     if (screen === 'wheel') this.index = Math.max(0, SPELL_ORDER.indexOf((g.save.spell ?? 'flame') as 'flame'));
-    if (screen === 'help') this.page = 0;
+    // The controls help opens on the page for the device in use.
+    if (screen === 'help') this.page = this.touch ? Math.max(0, HELP_PAGES.findIndex((p) => p.title === 'TOUCH')) : 0;
     this.build(g);
+    // Back in a parent menu (pause, title, the debug root): the cursor returns to the row it was left on.
+    const kept = screen === 'pause' || screen === 'title' || (screen === 'debug' && arg === '') ? this.memo.get(`${screen}:${arg}`) : undefined;
+    if (kept !== undefined) this.index = Math.min(kept, Math.max(0, this.items.length - 1));
     if (screen === 'confirm') this.index = 0;
     if (screen === 'items' && arg === 'rings') {
       // The Rings tab: the same list, opened at the first ring.
@@ -222,12 +245,27 @@ export class UI {
   /** A setting changed: rebuild the rows and store it (in a running game). */
   private changed(g: Game): void {
     if (this.arg !== 'title') g.requestSave();
+    // Settings are also kept on their own, so they hold before a game is ever saved.
+    this.host?.saveSettings?.(g.save.settings);
     this.build(g);
   }
 
   private say(text: string): void {
     this.message = text;
     this.messageT = 2.5;
+  }
+
+  /** Let the player pick a save file; a file that is not a save changes nothing and says so. */
+  private importSave(g: Game): void {
+    const r = this.host?.importSave();
+    if (!r) return;
+    void r.then((res) => {
+      if (this.screen !== 'title') return;
+      if (res === 'bad') {
+        this.say('That file is not a save file. Nothing was changed.');
+        g.sfx.push('deny');
+      }
+    });
   }
 
   /** Rebuild the rows of the current list screen from live game state. */
@@ -253,20 +291,8 @@ export class UI {
           });
         }
         items.push({ label: 'NEW GAME', act: go(this.host?.hasSave() ? 'confirm' : 'name') });
-        items.push({
-          label: 'IMPORT SAVE FILE',
-          act: () => {
-            const r = this.host?.importSave();
-            if (!r) return;
-            void r.then((res) => {
-              if (this.screen !== 'title') return;
-              if (res === 'bad') {
-                this.say('That file is not a save file. Nothing was changed.');
-                g.sfx.push('deny');
-              }
-            });
-          },
-        });
+        // With a saved game present, importing asks first: the file replaces it.
+        items.push({ label: 'IMPORT SAVE FILE', act: this.host?.hasSave() ? go('confirm', 'import') : () => this.importSave(g) });
         items.push({ label: 'SETTINGS', act: go('settings', 'title') });
         items.push({ label: 'CONTROLS', act: go('help', 'title') });
         if (!g.opts.playtest) items.push({ label: 'MAP EDITOR', act: () => this.host?.openEditor() });
@@ -274,6 +300,13 @@ export class UI {
         this.summary = this.host?.hasSave() ? loadSave(this.host.loadSave()) : null;
         break;
       case 'confirm':
+        if (this.arg === 'import') {
+          this.title = 'IMPORT A SAVE FILE?';
+          const info = 'The save file you choose will replace your saved game.';
+          items.push({ label: 'NO, KEEP MY SAVE', icon: 'back', info, act: go('title') });
+          items.push({ label: 'YES, CHOOSE A FILE', icon: 'star', info, act: () => { this.enter(g, 'title', ''); this.importSave(g); } });
+          break;
+        }
         this.title = 'START A NEW GAME?';
         items.push({ label: 'NO, KEEP MY SAVE', icon: 'back', info: 'A new game will replace your saved game.', act: go('title') });
         items.push({ label: 'YES, START OVER', icon: 'star', info: 'A new game will replace your saved game.', act: go('name') });
@@ -287,7 +320,9 @@ export class UI {
         items.push({ label: 'SETTINGS', act: go('settings') });
         items.push({ label: 'CONTROLS', act: go('help') });
         items.push({ label: 'DEBUG', info: 'TESTING TOOLS: TELEPORT, BOSSES, CHEATS', act: go('debug') });
-        items.push({
+        // An editor playtest has no title screen worth going to: it starts over instead.
+        if (this.host?.restartPlaytest) items.push({ label: 'RESTART PLAYTEST', act: () => this.host?.restartPlaytest?.() });
+        else items.push({
           label: 'SAVE AND QUIT TO TITLE',
           act: () => {
             // The autosave loop does not run on the title screen: save first.
@@ -680,6 +715,13 @@ export class UI {
     g.requestSave();
   }
 
+  /** How many waystones the hero has woken. */
+  private awakeStones(g: Game): number {
+    let n = 0;
+    for (const m of g.maps.values()) for (const e of m.entities) if (e.type === 'waystone' && g.flags.has(`ws.${e.id}`)) n++;
+    return n;
+  }
+
   // ------------------------------------------------------------ wheel
   /** Slots of the wheel that hold a learned spell, in wheel order. */
   private knownSlots(g: Game): number[] {
@@ -692,12 +734,14 @@ export class UI {
     const known = this.knownSlots(g);
     // The cursor only ever rests on a learned spell.
     let to = this.index;
-    if (mv.y === 0 && Math.abs(mv.x) === 1) {
-      // A plain Left / Right (keys, d-pad): one step round the learned spells for each tap.
+    if ((mv.y === 0 && Math.abs(mv.x) === 1) || (mv.x === 0 && Math.abs(mv.y) === 1)) {
+      // A plain Left / Right or Up / Down (keys, d-pad): one step round the learned spells for each tap
+      // (Right and Down go clockwise, Left and Up the other way).
       const at = known.indexOf(this.index);
-      if (input.menuX() !== 0 && known.length > 0) to = known[(at + input.menuX() + known.length) % known.length]!;
+      const by = input.menuX() || input.menuY();
+      if (by !== 0 && known.length > 0) to = known[(Math.max(0, at) + by + known.length) % known.length]!;
     } else if (Math.hypot(mv.x, mv.y) > 0.6) {
-      // Any other direction (stick, drag, Up / Down, diagonals) points at the wheel: the nearest learned spell to it.
+      // Any other direction (stick, drag, diagonals) points at the wheel: the nearest learned spell to it.
       const want = ((Math.atan2(mv.y, mv.x) + Math.PI / 2) / (Math.PI / 4) + 8) % 8;
       const off = (i: number): number => Math.min(Math.abs(i - want), 8 - Math.abs(i - want));
       for (const i of known) if (!known.includes(to) || off(i) < off(to) - 1e-6) to = i;
@@ -748,25 +792,10 @@ export class UI {
     } else if (f.state === 'bite') {
       const window = 0.6 + g.ring('angler');
       if (press) {
-        const table = FISH[this.arg] ?? FISH.common ?? [];
-        const total = table.reduce((n, x) => n + x.weight * (x.crowns >= 20 ? 1 + g.ring('angler') * 4 : 1), 0);
-        let r = g.rand() * total;
-        let got = table[0];
-        for (const x of table) {
-          r -= x.weight * (x.crowns >= 20 ? 1 + g.ring('angler') * 4 : 1);
-          if (r <= 0) {
-            got = x;
-            break;
-          }
-        }
-        if ((g.save.items.bait ?? 0) > 0) g.save.items.bait! -= 1;
+        const got = landFish(g, this.arg);
         if (got) {
-          const pay = got.crowns + Math.round(got.crowns * g.ring('fishmonger'));
-          g.save.crowns += pay;
-          g.save.items.fish_caught = (g.save.items.fish_caught ?? 0) + 1;
-          g.setFlag(`fish.${got.name.toLowerCase().replace(/\W+/g, '_')}`);
-          f.text = `You caught ${/^[AEIOU]/.test(got.name) ? 'an' : 'a'} ${got.name}! You sold it for ${pay} ${pay === 1 ? 'crown' : 'crowns'}.`;
-          g.requestSave();
+          const { fish, pay } = got;
+          f.text = `You caught ${/^[AEIOU]/.test(fish.name) ? 'an' : 'a'} ${fish.name}! You sold it for ${pay} ${pay === 1 ? 'crown' : 'crowns'}.`;
           g.sfx.push('item');
         }
         f.state = 'done';
@@ -840,6 +869,11 @@ export class UI {
           this.cursor = h.i;
           g.sfx.push('tick');
         }
+      } else if (this.screen === 'shop' && this.index !== h.i && this.items[h.i]?.kind === 'price') {
+        // Wares: the first tap chooses the row and shows what it is; a second tap on it buys.
+        this.index = h.i;
+        this.messageT = 0;
+        g.sfx.push('tick');
       } else {
         this.index = h.i;
         g.sfx.push('select');
@@ -1362,7 +1396,11 @@ export class UI {
     centerText(d, has ? fitText(SPELLS[id]!.name, 62, { bold: true }) : 'Not yet learned', cx, cy - 6, has ? T.gold : T.dim, { bold: has });
     centerText(d, !has ? 'Locked' : id === g.save.spell ? 'Selected' : 'Select', cx, cy + 3, !has ? T.faint : id === g.save.spell ? T.ok : T.teal);
     const lines = wrapUiText(has ? SPELLS[id]!.desc : 'You have not found this spell yet.', VIEW_W - 20).slice(0, 3);
-    centerText(d, 'Left/Right: choose   Interact: ready', cx, 115, T.faint);
+    // The hint sits on its own dark strip: the dimmed ground behind the wheel can still be bright.
+    const hint = this.touch ? 'Tap a spell, or point and press OK' : 'Left/Right: choose   Interact: ready';
+    const hw = measureText(hint) + 8;
+    plate(d, cx - hw / 2, 112.5, hw, 8, T.ink, 0.85);
+    centerText(d, hint, cx, 114.5, T.dim);
     const py = 121;
     panel(d, PX, py, PW, VIEW_H - PY - py);
     const ty = py + (VIEW_H - PY - py - lines.length * UI_LINE) / 2 + 1;
@@ -1400,7 +1438,7 @@ export class UI {
       centerText(d, 'Wait for a bite.', VIEW_W / 2, ty + 9, T.dim);
     } else if (bite) {
       centerText(d, '!', fx + 9, wy + 3, T.bad, { bold: true, size: 2 });
-      centerText(d, 'Press Interact now!', VIEW_W / 2, ty + 3, T.gold, { bold: true });
+      centerText(d, this.touch ? 'Tap REEL now!' : 'Press Interact now!', VIEW_W / 2, ty + 3, T.gold, { bold: true });
     } else wrapUiText(nice(f.text), w - 16).slice(0, 2).forEach((l, i) => centerText(d, l, VIEW_W / 2, ty + i * UI_LINE, T.text));
     // Two buttons, also for thumbs: cast / strike, and stop.
     const by = y + h - 18;
@@ -1556,9 +1594,9 @@ export class UI {
       this.hot.push({ x: bx, y: oy - 1, w: half + (k ? 3 : 0), h: 15, i: -5, act: () => this.setZoom(g, to) });
     });
     centerText(d, 'Zoom', cx + cw / 2, oy + 16, T.faint);
-    const legend: [string, string][] = [[T.gold, 'You'], [T.ok, 'Stone'], [T.bad, 'Open'], [T.blue, 'Closed'], ['#ff66cc', 'Pin']];
+    const legend: [string, string][] = [[T.gold, 'You'], [T.ok, 'Stone'], [T.white, 'Place'], [T.bad, 'Open'], [T.blue, 'Closed'], ['#ff66cc', 'Pin']];
     legend.forEach(([color, name], i) => {
-      const y = oy + 27 + i * 8;
+      const y = oy + 26 + i * 7;
       plate(d, cx + 1, y, 4, 4, T.ink);
       d.rect(cx + 2, y + 1, 2, 2, color);
       d.text(name, cx + 8, y, T.dim);

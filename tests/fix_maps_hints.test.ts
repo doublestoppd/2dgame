@@ -1,0 +1,233 @@
+// Map fixes from the playtest's deferred list: hint signs where a room needs
+// one, puzzle pieces that share a screen, safe entries, and tidy overworld
+// spots. Everything is read from the shipped maps (npm run build:maps).
+
+import { describe, expect, it } from 'vitest';
+import { SIM_DT, TILE, VIEW_H, VIEW_W } from '../src/core/config';
+import type { GameMap, MapEntity } from '../src/core/mapFormat';
+import { shippedMaps, sim } from './helpers';
+
+const maps = shippedMaps();
+const map = (id: string): GameMap => {
+  const m = maps.get(id);
+  if (!m) throw new Error(`missing map ${id} (run npm run build:maps)`);
+  return m;
+};
+const ent = (m: GameMap, id: string): MapEntity => {
+  const e = m.entities.find((o) => o.id === id);
+  if (!e) throw new Error(`${m.id}: no entity ${id}`);
+  return e;
+};
+const roomAt = (m: GameMap, x: number, y: number): MapEntity => {
+  const r = m.entities.find((o) => o.type === 'room' && x >= o.x && x < o.x + o.w && y >= o.y && y < o.y + o.h);
+  if (!r) throw new Error(`${m.id}: no room at ${x},${y}`);
+  return r;
+};
+const room = (m: GameMap, name: string): MapEntity => {
+  const r = m.entities.find((o) => o.type === 'room' && o.props.name === name);
+  if (!r) throw new Error(`${m.id}: no room ${name}`);
+  return r;
+};
+const tile = (m: GameMap, layer: 'ground' | 'objects', x: number, y: number): string | null => {
+  const ref = m.layers[layer][y * m.width + x]!;
+  return ref ? m.palette[ref - 1]! : null;
+};
+const SECOND = Math.round(1 / SIM_DT);
+
+describe('hint signs', () => {
+  const SIGNS: [string, string, string, RegExp[]][] = [
+    ['d04_f1', 'd04_sign_dock', 'Windlass Dock', [/raft/, /Gale/, /rid/]],
+    ['d04_f3', 'd04_sign_loft', 'Beacon Loft', [/Flame/, /torch/, /8 seconds/]],
+    ['d02_f1', 'sign_shrine_way', 'Barnacle Hall', [/Frost/, /Tidecaller's Shrine/, /[Ff]ast water/]],
+    ['d08_f2', 'teach_ward', 'Warded Cell', [/Rift/, /other world/]],
+  ];
+  it.each(SIGNS)('%s %s stands in the %s and names what to do', (mapId, id, roomName, words) => {
+    const m = map(mapId);
+    const s = ent(m, id);
+    expect(s.type).toBe('sign');
+    expect(roomAt(m, s.x, s.y).props.name).toBe(roomName);
+    const text = String(s.props.text);
+    for (const w of words) expect(text).toMatch(w);
+    // One dialogue box, and none of the punctuation the writing guide bans.
+    expect(text.length).toBeLessThanOrEqual(141);
+    expect(text).not.toMatch(/[;\u2013\u2014]| - |\.\.\./);
+  });
+
+  it('the Beacon Loft sign gives the real torch timer', () => {
+    const m = map('d04_f3');
+    const loft = room(m, 'Beacon Loft');
+    const torches = m.entities.filter((e) => e.type === 'torch' && roomAt(m, e.x, e.y) === loft);
+    expect(torches).toHaveLength(3);
+    for (const t of torches) expect(String(ent(m, 'd04_sign_loft').props.text)).toContain(`${String(t.props.timer)} seconds`);
+  });
+
+  it('the Twin Relay Cache sign gives the real relay timer', () => {
+    const m = map('d05_f2');
+    const cache = room(m, 'Twin Relay Cache');
+    const inCache = (e: MapEntity): boolean => roomAt(m, e.x, e.y) === cache;
+    const relays = m.entities.filter((e) => e.type === 'conduit' && inCache(e));
+    const sign = m.entities.find((e) => e.type === 'sign' && inCache(e));
+    expect(relays).toHaveLength(2);
+    for (const r of relays) expect(String(sign?.props.text)).toContain(`only ${String(r.props.timer)} seconds`);
+  });
+
+  it('the signs do not stand in a doorway line or on a puzzle cell', () => {
+    for (const [mapId, id] of SIGNS) {
+      const m = map(mapId);
+      const s = ent(m, id);
+      const r = roomAt(m, s.x, s.y);
+      expect(s.x === r.x + 5 || s.y === r.y + 4, `${id} in a door line`).toBe(false);
+      expect(m.entities.filter((e) => e !== s && e.type !== 'room' && e.x === s.x && e.y === s.y)).toEqual([]);
+    }
+  });
+});
+
+describe('puzzle pieces share a screen', () => {
+  it('D04 Echo Gallery: the crystal and both Echo Eyes are on screen from the firing cell', () => {
+    const m = map('d04_f2');
+    const crystal = ent(m, 'd04_echo_switch');
+    const r = roomAt(m, crystal.x, crystal.y);
+    expect(r.props.name).toBe('Echo Gallery');
+    const eyes = m.entities.filter((e) => e.type === 'enemy' && e.props.kind === 'd04_echo_eye');
+    expect(eyes).toHaveLength(2);
+    // The only floor in line with the crystal on the near bank.
+    const W = m.width;
+    const line: number[] = [];
+    for (let y = crystal.y + 1; y < r.y + r.h - 1; y++) if (m.collision[y * W + crystal.x] === 0) line.push(y);
+    expect(line).toHaveLength(1);
+    const s = sim(maps, 'd04_f2', 'f2_down');
+    s.place(crystal.x, line[0]!);
+    s.step(SECOND);
+    const cam = s.g.cam;
+    for (const e of [crystal, ...eyes]) {
+      expect(e.x * TILE, `${e.id} left`).toBeGreaterThanOrEqual(cam.x);
+      expect((e.x + 1) * TILE, `${e.id} right`).toBeLessThanOrEqual(cam.x + VIEW_W);
+      expect(e.y * TILE, `${e.id} top`).toBeGreaterThanOrEqual(cam.y);
+      expect((e.y + 1) * TILE, `${e.id} bottom`).toBeLessThanOrEqual(cam.y + VIEW_H);
+    }
+    // Still too far for a plain wand shot.
+    s.g.p.facing = 'up';
+    s.press('ranged');
+    s.step(SECOND);
+    expect(s.g.flag('d04.echo_bridge')).toBe(false);
+  });
+
+  it('D06 Whispering Descent: the doorway beside the crystal is walled up on this screen until the crystal is struck', () => {
+    const m = map('d06_f1');
+    const sw = ent(m, 'mill_switch');
+    const bars = ent(m, 'mill_bars');
+    const gate = ent(m, 'r2_1_door_e');
+    expect(roomAt(m, sw.x, sw.y).props.name).toBe('Whispering Descent');
+    expect(roomAt(m, bars.x, bars.y)).toBe(roomAt(m, sw.x, sw.y));
+    expect([bars.type, bars.props.cond, bars.props.terrain]).toEqual(['patch', String(sw.props.flag), 0]);
+    expect(tile(m, 'ground', bars.x, bars.y)).toBe('d06_wall');
+    expect(m.collision[bars.y * m.width + bars.x]).toBe(1);
+    expect([bars.x, bars.y]).toEqual([gate.x + 1, gate.y]);
+    expect(Math.max(Math.abs(bars.x - sw.x), Math.abs(bars.y - sw.y))).toBeLessThanOrEqual(3);
+    const s = sim(maps, 'd06_f1', 'f1_down');
+    s.step(3);
+    expect(s.g.terrain(bars.x, bars.y)).toBe(1);
+    s.g.setFlag('d06.mill_gate');
+    s.step(3);
+    expect(s.g.terrain(bars.x, bars.y)).toBe(0);
+  });
+});
+
+describe('safe entries', () => {
+  it('D02 Rapids: the Reef Spitter cannot hit the hero in the west door or on the landing inside it', () => {
+    const m = map('d02_f1');
+    const r = room(m, 'Rapids');
+    const spitter = m.entities.find((e) => e.type === 'enemy' && e.props.kind === 'd02_spitter' && roomAt(m, e.x, e.y) === r);
+    if (!spitter) throw new Error('no spitter in the Rapids');
+    const doorCell: [number, number] = [r.x, r.y + 4];
+    expect(m.collision[doorCell[1] * m.width + doorCell[0]]).toBe(0);
+    for (const [x, y] of [doorCell, [r.x + 1, r.y + 4], [r.x + 2, r.y + 4], [r.x + 1, r.y + 6]] as [number, number][]) {
+      const s = sim(maps, 'd02_f1', 'entrance');
+      s.place(x, y);
+      s.step(5);
+      const hp = s.g.save.hp;
+      let shots = 0;
+      for (let i = 0; i < 12 * SECOND; i++) {
+        s.place(x, y);
+        s.step(1);
+        shots = Math.max(shots, s.g.shots.filter((q) => q.team === 'enemy').length);
+      }
+      expect(s.g.save.hp, `standing at ${x},${y}`).toBe(hp);
+      // It is in range and does fire: the wall stub is what stops the shots.
+      if (Math.hypot(spitter.x - x, spitter.y - y) * TILE < 76) expect(shots, `shots seen from ${x},${y}`).toBeGreaterThan(0);
+    }
+  });
+
+  it('D01 Canopy Vault: the gateway-key chest appears on a plinth nobody can stand on', () => {
+    const m = map('d01_f1');
+    const chest = ent(m, 'chest_bosskey');
+    expect(chest.props.cond).toBe('d01.husk1,d01.husk2');
+    expect(tile(m, 'objects', chest.x, chest.y)).toBe('pillar_base');
+    expect(m.collision[chest.y * m.width + chest.x]).toBe(1);
+    // It can still be opened from all four sides.
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) expect(m.collision[(chest.y + dy) * m.width + chest.x + dx]).toBe(0);
+  });
+});
+
+describe('overworld spots', () => {
+  const m = map('overworld');
+  const W = m.width;
+  const NEXT = [[1, 0], [-1, 0], [0, 1], [0, -1]] as const;
+
+  it("the signpost at Fisherman's Crossing does not send the hero west for the crossroads", () => {
+    const post = m.entities.find((e) => e.type === 'sign' && String(e.props.text).startsWith("Fisherman's Crossing."));
+    if (!post) throw new Error('no signpost');
+    const cross = m.entities.find((e) => e.type === 'poi' && e.props.name === 'Ancient Crossroads');
+    if (!cross) throw new Error('no crossroads');
+    // The crossroads is far to the north and a little west.
+    expect(cross.y).toBeLessThan(post.y - 40);
+    expect(Math.abs(cross.x - post.x)).toBeLessThan(20);
+    expect(String(post.props.text)).not.toMatch(/(^|\. )(West|South-west|South|South-east|East): [^.]*Ancient Crossroads/);
+    expect(String(post.props.text)).toMatch(/North-west: Ancient Crossroads\./);
+  });
+
+  it('the Emberstead lava pool has a rim, open only at the fishing bank', () => {
+    const spot = m.entities.find((e) => e.type === 'fishing' && e.props.table === 'lava');
+    if (!spot) throw new Error('no lava fishing spot');
+    const pool = [[spot.x, spot.y]];
+    const seen = new Set([spot.y * W + spot.x]);
+    for (let q = 0; q < pool.length; q++) {
+      for (const [dx, dy] of NEXT) {
+        const [x, y] = [pool[q]![0]! + dx, pool[q]![1]! + dy];
+        if (tile(m, 'ground', x, y) === 'lava' && !seen.has(y * W + x)) {
+          seen.add(y * W + x);
+          pool.push([x, y]);
+        }
+      }
+    }
+    expect(pool.length).toBeLessThan(40);
+    const open = new Set<number>();
+    for (const [px, py] of pool) for (const [dx, dy] of NEXT) {
+      const i = (py! + dy) * W + px! + dx;
+      if (!seen.has(i) && m.collision[i] === 0) open.add(i);
+    }
+    // The bank the hero fishes from, and one cell beside it.
+    expect(open.has((spot.y - 1) * W + spot.x)).toBe(true);
+    expect(open.size).toBeLessThanOrEqual(2);
+  });
+
+  it('the washed-out crossing south of Frostwick is a stretch of river, not a notch', () => {
+    const signs = m.entities.filter((e) => e.type === 'sign' && /too fast to swim/.test(String(e.props.text)) && e.y < 100);
+    expect(signs).toHaveLength(2);
+    const [top, bottom] = [Math.min(...signs.map((s) => s.y)), Math.max(...signs.map((s) => s.y))];
+    let rows = 0;
+    for (let y = top; y <= bottom; y++) {
+      let best = 0;
+      let run = 0;
+      for (let x = signs[0]!.x - 8; x <= signs[0]!.x + 8; x++) {
+        run = tile(m, 'ground', x, y) === 'current' && tile(m, 'objects', x, y) === null ? run + 1 : 0;
+        best = Math.max(best, run);
+      }
+      if (best > 0) {
+        rows++;
+        expect(best, `river width in row ${y}`).toBeGreaterThanOrEqual(4);
+      }
+    }
+    expect(rows).toBeGreaterThanOrEqual(2);
+  });
+});

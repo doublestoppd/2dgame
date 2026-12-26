@@ -14,8 +14,8 @@
     ["say","Elder Thistlewane","You found it. It is still warm, so it is still alive."],
     ["take","heartseed",1],
     ["say","Elder Thistlewane","I will plant it near the sanctuary. Thank you. Please take these crowns and this tonic."],
-    ["give","crowns:70","q.lh_seed.reward"],
-    ["give","item:potion","q.lh_seed.reward2"],
+    ["give","crowns:70","q.lh_seed.reward","Elder Thistlewane"],
+    ["give","item:potion","q.lh_seed.reward2","Elder Thistlewane"],
     ["quest","q_lh_seed","done"]
   ],
   "quest_lh_burrow_offer": [
@@ -28,8 +28,8 @@
   ],
   "quest_lh_burrow_turnin": [
     ["say","Burrlin","No roots came through the floor last night. You beat the Rootmaw! Thank you. This is from all of us."],
-    ["give","crowns:80","q.lh_burrow.reward"],
-    ["give","item:potion","q.lh_burrow.reward2"],
+    ["give","crowns:80","q.lh_burrow.reward","Burrlin"],
+    ["give","item:potion","q.lh_burrow.reward2","Burrlin"],
     ["quest","q_lh_burrow","done"]
   ]
 }

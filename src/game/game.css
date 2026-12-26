@@ -93,8 +93,8 @@ body.desktop #touch { display: none; }
 .sys-icon, .tb-icon, .tb-lock { display: block; flex: none; image-rendering: pixelated; image-rendering: crisp-edges; image-rendering: pixelated; }
 .sys.down { transform: translateY(2px) scale(0.95); background: rgba(244, 201, 93, 0.28); box-shadow: inset 0 0 0 1px rgba(244, 201, 93, 0.7), 0 0 14px rgba(244, 201, 93, 0.35); }
 body.landscape .sys { background: rgba(23, 19, 31, 0.6); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1); opacity: calc(var(--op) * 0.9); }
-body.landscape .sys-cap, #touch.no-caps .sys-cap { display: none; }
-#touch.no-game .sys-pause, #touch.no-game .sys-map, #touch.no-game .sys-inventory, #touch.no-game .sys-wheel { opacity: calc(var(--op) * 0.32); }
+#touch.no-caps .sys-cap { display: none; }
+#touch.no-game .sys-pause, #touch.no-game .sys-map, #touch.no-game .sys-inventory, #touch.no-game .sys-wheel, #touch.no-wheel .sys-wheel { opacity: calc(var(--op) * 0.32); }
 
 /* Action buttons: keycaps with a coloured rim; they sink and glow when pressed. */
 .tb {

@@ -103,7 +103,7 @@ Spelling is British: traveller, colour, favourite, harbour, synthesised.
 | Who | Notes |
 |---|---|
 | **Nell** (in the hero's house) | An older neighbour who looks after the house and the herbs. Motherly, practical, a little worried about {hero} and {dog}. Gives the "smoked lakefish" quest. |
-| **Elder Maren** | The village elder. Calm, kind, a little formal. She gives clear directions to the next gateways. Has bad knees. |
+| **Elder Maren** | The village elder. Calm, kind, a little formal. She knows the other towns and says who to see there about each gateway (Oswin gives the exact directions). Has bad knees. |
 | **Hobb** (general store) | Cheerful shopkeeper. Talks about his stock. |
 | **Dell** (in Hobb's store) | A fisherman and a regular. Friendly, grumbles a little about small things. |
 | **Marta** (tackle shop) | An older fishing expert. Brisk but fond of {hero}. Her lines teach fishing: wait for the bite, then press the button. |
@@ -413,6 +413,10 @@ signs or one-line NPC texts: write "your dog" there.
 - Shopkeepers' "Talk" lines should mention what they sell or something useful
   nearby. The choice prompt stays "<Name>: What will it be?" with "Buy" and
   "Talk".
+- A shopkeeper who names a one-off (a ring or a heart fragment) needs a second
+  line without it for when it is sold. The flag is `bought.<shop>.<stock
+  index>`. In `content-src/towns/gen.ts` use `stock(...)` when the line lists
+  the goods, or put a `bought.` line just above the line it replaces.
 
 ### Hints (Oswin, elders, journal)
 
@@ -421,7 +425,11 @@ Pattern: what to do, the place name, the direction from a known town.
 Always use the exact place names: tests look for them in Oswin's hints
 ("Overgrown Sanctuary", "Sunken Palace", "Forgotten Mines", "Buried Citadel",
 "Shattered Fortress", and "breach" for the last hint). When two gateways are
-open, name both in one line each and say they can be done in either order.
+open, name both in one speech of at most two boxes (about 180 letters) and say
+once that either can be first. The four such hints must not open the same way.
+Directions are Oswin's job. Other people who talk about the gateways add
+something of their own: Elder Maren names who to see in each town, and a
+villager says what the gateway has done to the town.
 When the guardian is beaten but the Aetherstone was left behind, say so:
 "You beat the guardian but left the Aetherstone. Go back into the ... for it."
 
@@ -484,6 +492,10 @@ When the guardian is beaten but the Aetherstone was left behind, say so:
   one full sentence. The thanks line is short and names what they give.
 - Rewards, prices and counts in the text must match the script (the dump shows
   every give and take under the lines).
+- Quests of the same kind should not end the same way. The three rare-fish
+  quests differ in what the giver does with the news: Old Garrow asks what
+  the fish looked like, Sunniva sends word for the village to set its nets,
+  and Old Tavin wins an argument with Mira.
 
 ### System messages, toasts, menus
 

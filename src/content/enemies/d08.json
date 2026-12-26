@@ -1,9 +1,9 @@
 {
   "_comment": "Creatures of the Fractured Temple (D08, tier 4). riftShield = can only be hurt while the floor is shifted to the far world (phase B).",
-  "d08_phase_mite": { "name": "Phase Mite", "body": "mite", "colors": ["#74538e", "#443052", "#65b7bc"], "hp": 5, "dmg": 2, "speed": 42, "ai": "erratic", "crowns": 4 },
-  "d08_veil_acolyte": { "name": "Veil Acolyte", "body": "shade", "colors": ["#5a4a7a", "#1f1a24", "#c77dff"], "hp": 7, "dmg": 2, "speed": 22, "ai": "shoot", "sight": 96, "weak": ["lightning"], "shot": { "speed": 68, "dmg": 2, "kind": "orb", "reflect": true }, "crowns": 7 },
-  "d08_riftbound_sentinel": { "name": "Riftbound Sentinel", "body": "knight", "colors": ["#65b7bc", "#2f4a5c", "#e8e4d8"], "hp": 10, "dmg": 2, "speed": 24, "ai": "lunge", "sight": 84, "riftShield": true, "kbResist": true, "crowns": 9 },
-  "d08_echo_wisp": { "name": "Echo Wisp", "body": "wisp", "colors": ["#c77dff", "#443052", "#ffffff"], "hp": 6, "dmg": 2, "speed": 30, "ai": "chase", "sight": 90, "flying": true, "riftShield": true, "weak": ["rift"], "crowns": 6 },
-  "d08_fracture_golem": { "name": "Fracture Golem", "body": "golem", "colors": ["#8a7fa3", "#3a3348", "#65b7bc"], "hp": 12, "dmg": 2, "speed": 14, "ai": "heavy", "armor": "lightning", "kbResist": true, "size": [14, 14], "crowns": 10 },
-  "d08_gloom_eye": { "name": "Gloom Eye", "body": "eye", "colors": ["#443052", "#1f1a24", "#ffe066"], "hp": 6, "dmg": 2, "speed": 0, "ai": "turret", "sight": 100, "shot": { "speed": 64, "dmg": 2, "kind": "orb", "reflect": true }, "crowns": 5 }
+  "d08_phase_mite": { "name": "Phase Mite", "body": "mite", "colors": ["#74538e", "#443052", "#65b7bc"], "hp": 5, "dmg": 1, "speed": 42, "ai": "erratic", "crowns": 4 },
+  "d08_veil_acolyte": { "name": "Veil Acolyte", "body": "shade", "colors": ["#5a4a7a", "#1f1a24", "#c77dff"], "hp": 7, "dmg": 1, "speed": 22, "ai": "shoot", "sight": 96, "weak": ["lightning"], "shot": { "speed": 68, "dmg": 1, "kind": "orb", "reflect": true }, "crowns": 7 },
+  "d08_riftbound_sentinel": { "name": "Riftbound Sentinel", "body": "knight", "colors": ["#65b7bc", "#2f4a5c", "#e8e4d8"], "hp": 10, "dmg": 1, "speed": 24, "ai": "lunge", "sight": 84, "riftShield": true, "kbResist": true, "crowns": 9 },
+  "d08_echo_wisp": { "name": "Echo Wisp", "body": "wisp", "colors": ["#c77dff", "#443052", "#ffffff"], "hp": 6, "dmg": 1, "speed": 30, "ai": "chase", "sight": 90, "flying": true, "riftShield": true, "weak": ["rift"], "crowns": 6 },
+  "d08_fracture_golem": { "name": "Fracture Golem", "body": "golem", "colors": ["#8a7fa3", "#3a3348", "#65b7bc"], "hp": 12, "dmg": 1, "slam": 2, "speed": 14, "ai": "heavy", "armor": "lightning", "kbResist": true, "size": [14, 14], "crowns": 10 },
+  "d08_gloom_eye": { "name": "Gloom Eye", "body": "eye", "colors": ["#443052", "#1f1a24", "#ffe066"], "hp": 6, "dmg": 1, "speed": 0, "ai": "turret", "sight": 100, "shot": { "speed": 64, "dmg": 1, "kind": "orb", "reflect": true }, "crowns": 5 }
 }

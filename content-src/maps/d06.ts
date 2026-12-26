@@ -250,6 +250,14 @@ function floor1(): GameMap {
   // Bone Mill: two grinding blades guard the key alcove. Frost stops each for 6 s.
   b.ent('mechanism', ...at(2, 1, 6, 4), { kind: 'blade', damage: 2 }, 'mill_blade1', 1, 1);
   b.ent('mechanism', ...at(2, 1, 3, 5), { kind: 'blade', damage: 2 }, 'mill_blade2', 1, 2);
+  // Whispering Descent: the mill gate itself stands one column outside this
+  // room (in the Bone Mill it closes), so the doorway cell on this side is
+  // walled up as well and opens with the gate when the crystal is struck.
+  // That shows on this screen what the crystal did. (The wall is painted on
+  // the ground layer so the opened floor can be drawn over it, and the
+  // condition is not negated, so the solver's gating stays monotone.)
+  b.set('ground', 3 * CELL_W, CELL_H + 4, 'd06_wall');
+  b.ent('patch', 3 * CELL_W, CELL_H + 4, { cond: 'd06.mill_gate', terrain: 0, tile: 'd06_floor2' }, 'mill_bars');
   // Seeing Shrine: the first hidden walkway (straight, two cells, between the floor marks).
   b.ent('patch', ...at(3, 0, 4, 4), { cond: 'is:revealed', terrain: 0, tile: 'bridge_v' }, 'shrine_bridge', 1, 2);
   return dressDungeon(b.done(), 'd06');

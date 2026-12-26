@@ -9,6 +9,7 @@ import { cellIndex, entityContains, inBounds, TERRAIN, type GameMap, type MapEnt
 import type { Facing } from '../core/movement';
 import { acquireSpell, collectRelic, completedTiers, defeatBoss, hasSpell, isDungeonComplete, isFinaleUnlocked, isTierUnlocked, relicCount } from '../core/progression';
 import { BEHAVIORS, resetRaft } from './behaviors';
+import { BOSSES } from './bossapi';
 import { evalCond, type CondContext } from './cond';
 import { DUNGEONS, dungeonName, ITEMS, RINGS, SCRIPTS, SPELLS } from './data';
 import { newDog, placeDog, updateDog, type DogState } from './dog';
@@ -30,6 +31,25 @@ export interface GameOptions {
   playtest?: boolean;
 }
 
+/**
+ * How long boss fights last. A boss that has lost its share of health in one
+ * opening braces ("GUARD") for a few seconds, so Strike growing with the
+ * relics cannot end a fight in one or two openings.
+ */
+export const BOSS_TUNE = {
+  /** A dungeon guardian loses at most 1/7 of its health per opening (5 to 7 openings). */
+  mainOpenings: 7,
+  /** Minibosses and cave bosses lose at most 1/4 (3 to 4 openings). */
+  miniOpenings: 4,
+  /** A braced boss stays so until its next move begins: at least guardMin seconds, at most guardMax. */
+  guardMin: 1.2,
+  guardMax: 3,
+  /** Seconds without a hit after which the count starts again. */
+  lull: 2,
+};
+
+/** Notice shown when the spell wheel is asked for before any spell is known. */
+export const NO_SPELLS = 'You have no spells yet.';
 const overlap = (ax: number, ay: number, aw: number, ah: number, bx: number, by: number, bw: number, bh: number): boolean =>
   ax < bx + bw && ax + aw > bx && ay < by + bh && ay + ah > by;
 
@@ -196,7 +216,7 @@ export class Game {
    * chest or reward can never pay out twice, whatever happens around saves.
    * Returns the announcement text, or null when it was already granted.
    */
-  grant(spec: string, flag = ''): string | null {
+  grant(spec: string, flag = '', giver = ''): string | null {
     if (flag !== '' && this.flags.has(flag)) return null;
     const [kind, id = '', n = ''] = spec.split(':');
     const s = this.save;
@@ -256,8 +276,41 @@ export class Game {
     this.flagVer++;
     this.sfx.push(kind === 'crowns' || kind === 'heal' ? 'coin' : 'item');
     this.requestSave();
+    if (giver !== '') text = text.replace(/^You (found|got) /, `${giver} gave you `);
     if (text !== '') this.lastGrant = { spec, text };
     return text;
+  }
+
+  /** The wheel or Cast was pressed with no spell learned: say so instead of ignoring the button. */
+  noSpells(): void {
+    if (!this.script.toasts.includes(NO_SPELLS)) this.script.toasts.push(NO_SPELLS);
+    this.sfx.push('deny');
+  }
+
+  /**
+   * Where a drop from something that died at (x, y) should lie: on the spot,
+   * or on the nearest plain floor when the spot is water, a pit or lava.
+   */
+  dropSpot(x: number, y: number): { x: number; y: number } {
+    const tx = Math.floor((x + 4) / TILE);
+    const ty = Math.floor((y + 4) / TILE);
+    const ok = (cx: number, cy: number): boolean => inBounds(this.map, cx, cy) && [TERRAIN.floor, TERRAIN.shallow, TERRAIN.ice].some((k) => k === this.terrain(cx, cy));
+    if (ok(tx, ty)) return { x, y };
+    let best: { x: number; y: number } | null = null;
+    let bestD = Infinity;
+    for (let dy = -3; dy <= 3; dy++) {
+      for (let dx = -3; dx <= 3; dx++) {
+        if (!ok(tx + dx, ty + dy)) continue;
+        const px = (tx + dx) * TILE + TILE / 2 - 4;
+        const py = (ty + dy) * TILE + TILE / 2 - 4;
+        const d = Math.hypot(px - x, py - y);
+        if (d < bestD) {
+          bestD = d;
+          best = { x: px, y: py };
+        }
+      }
+    }
+    return best ?? { x, y };
   }
 
   // ----------------------------------------------------------------- maps
@@ -532,7 +585,10 @@ export class Game {
   damage(a: Actor, dmg: number, kx = 0, ky = 0): void {
     if (dmg <= 0 || a.dead) return;
     if (this.cheats.oneHit) dmg = 9999;
-    a.hp -= dmg * (a.frozen > 0 ? 1.5 : 1);
+    else if (a.type === 'boss' && this.bossGuarded(a)) return;
+    const dealt = dmg * (a.frozen > 0 ? 1.5 : 1);
+    a.hp -= dealt;
+    if (a.type === 'boss' && a.hp > 0) this.bossBurst(a, dealt);
     a.inv = 0.25;
     a.flash = 0.15;
     if (!a.def?.kbResist && a.type !== 'boss') {
@@ -542,6 +598,54 @@ export class Game {
     this.sfx.push('hit');
     this.pop(a.x + a.w / 2, a.y, 'spark', '#ffffff');
     if (a.hp <= 0) this.kill(a);
+  }
+
+  /** Damage each boss has taken in the opening under way, and its guard once that reaches the cap. */
+  private bursts = new WeakMap<Actor, { dmg: number; last: number; from: number; state: string; t: number }>();
+
+  /** The most one opening can take off a boss: a seventh of a guardian's health, a quarter of a lesser boss's. */
+  bossCap(a: Actor): number {
+    return a.maxHp / (String(a.props.dungeon ?? '') !== '' ? BOSS_TUNE.mainOpenings : BOSS_TUNE.miniOpenings);
+  }
+
+  /**
+   * True while a boss is braced after a full opening's worth of damage. The
+   * guard ends when the boss moves on to its next move (but lasts at least
+   * guardMin seconds), or after guardMax seconds at the latest.
+   */
+  bossBraced(a: Actor): boolean {
+    const b = this.bursts.get(a);
+    if (!b || b.from < 0) return false;
+    const t = this.time - b.from;
+    // Has it left the state it was braced in (or begun that state again)?
+    if (a.state !== b.state || a.t < b.t) b.state = '\u0000';
+    b.t = a.t;
+    if (t < BOSS_TUNE.guardMin || (t < BOSS_TUNE.guardMax && a.state === b.state)) return true;
+    b.from = -1;
+    return false;
+  }
+
+  /** A blow on a braced boss glances off. */
+  private bossGuarded(a: Actor): boolean {
+    if (BOSSES[String(a.props.boss ?? '')]?.ownCap === true || !this.bossBraced(a)) return false;
+    this.sfx.push('clang');
+    this.pop(a.x + a.w / 2, a.y, 'spark', '#9fd3e6');
+    return true;
+  }
+
+  private bossBurst(a: Actor, dealt: number): void {
+    if (BOSSES[String(a.props.boss ?? '')]?.ownCap === true) return;
+    let b = this.bursts.get(a);
+    if (!b || this.time - b.last > BOSS_TUNE.lull) this.bursts.set(a, (b = { dmg: 0, last: 0, from: -1, state: '', t: 0 }));
+    b.dmg += dealt;
+    b.last = this.time;
+    if (b.dmg < this.bossCap(a) - 0.001) return;
+    // It has taken all one opening allows: it braces until this opening is over.
+    b.dmg = 0;
+    b.from = this.time;
+    b.state = a.state;
+    b.t = a.t;
+    this.pop(a.x + a.w / 2, a.y - 8, 'text', '#9fd3e6', 'GUARD');
   }
 
   kill(a: Actor): void {
@@ -559,8 +663,7 @@ export class Game {
     if (typeof a.props.flag === 'string' && a.props.flag !== '') this.setFlag(a.props.flag);
     // Drops: crowns and the occasional heart.
     const r = this.rand();
-    const cx = a.x + a.w / 2 - 4;
-    const cy = a.y + a.h / 2 - 4;
+    const { x: cx, y: cy } = this.dropSpot(a.x + a.w / 2 - 4, a.y + a.h / 2 - 4);
     if (r < 0.25 && this.save.hp < maxHp(this.save)) this.spawn('drop', cx, cy, { item: 'heal:2' });
     else if (r < 0.75) this.spawn('drop', cx, cy, { item: `crowns:${(a.def?.crowns ?? 1) * (this.ring('fortune') > 0 ? 2 : 1)}` });
   }
@@ -725,7 +828,11 @@ export class Game {
     if (input.wasPressed('pause')) return this.ui.open('pause');
     if (input.wasPressed('inventory')) return this.ui.open('items');
     if (input.wasPressed('map')) return this.ui.open('map');
-    if (input.wasPressed('wheel') && this.save.progress.spells.length > 0) return this.ui.open('wheel');
+    if (input.wasPressed('wheel')) {
+      if (this.save.progress.spells.length > 0) return this.ui.open('wheel');
+      // Nothing to choose from yet: say so instead of ignoring the button.
+      this.noSpells();
+    }
 
     // Timed world state.
     if (this.revealT > 0) {
@@ -746,6 +853,8 @@ export class Game {
       a.t += dt;
       a.inv = Math.max(0, a.inv - dt);
       BEHAVIORS[a.type]?.update?.(a, this, dt);
+      // (Watched every frame so the end of a braced boss's opening is never missed.)
+      if (a.type === 'boss') this.bossBraced(a);
     }
     this.updateShots(dt);
     this.updateFx(dt);
@@ -825,6 +934,7 @@ export class Game {
     this.shots = [];
     // Walking out of a boss room ends the encounter display until re-entry.
     if (this.boss && this.boss.room !== r.id) {
+      if (!this.boss.dead) BOSSES[String(this.boss.props.boss ?? '')]?.leave?.(this.boss, this);
       this.boss = null;
       this.music = String(this.map.properties.music ?? (this.dungeonId ? 'dungeon' : 'field'));
     }
@@ -918,16 +1028,31 @@ export class Game {
 
   /** The actor the player is facing, for the interact button. */
   facingActor(): Actor | null {
+    return this.facingActors()[0] ?? null;
+  }
+
+  /** Everything within reach of the interact button, best first: the most squarely ahead of the hero, then the nearest. */
+  facingActors(): Actor[] {
     const p = this.p;
     const d = FACE[p.facing];
-    const cx = p.x + PLAYER.hitboxW / 2 + d.x * 10;
-    const cy = p.y + PLAYER.hitboxH / 2 + d.y * 10;
-    let best: Actor | null = null;
+    const hx = p.x + PLAYER.hitboxW / 2;
+    const hy = p.y + PLAYER.hitboxH / 2;
+    const cx = hx + d.x * 10;
+    const cy = hy + d.y * 10;
+    const found: { a: Actor; score: number }[] = [];
     for (const a of this.actors) {
       if (a.off || a.remove || (a.dead && a.type !== 'boss') || !BEHAVIORS[a.type]?.interact) continue;
-      if (overlap(cx - 5, cy - 5, 10, 10, a.x, a.y, a.w, a.h)) best = a;
+      if (!overlap(cx - 5, cy - 5, 10, 10, a.x, a.y, a.w, a.h)) continue;
+      // From the hero's centre to the nearest point of the actor, split along and across his facing.
+      // Something off to one side counts three times as far as something straight ahead.
+      const nx = Math.max(a.x, Math.min(hx, a.x + a.w)) - hx;
+      const ny = Math.max(a.y, Math.min(hy, a.y + a.h)) - hy;
+      const across = Math.abs(nx * d.y) + Math.abs(ny * d.x);
+      const along = Math.abs(nx * d.x) + Math.abs(ny * d.y);
+      // Something wholly to one side (not ahead at all) comes after anything that is ahead.
+      found.push({ a, score: across * 3 + along + (along === 0 && across > 0 ? 100 : 0) });
     }
-    return best;
+    return found.sort((m, n) => m.score - n.score).map((f) => f.a);
   }
 }
 

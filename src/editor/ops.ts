@@ -286,7 +286,7 @@ export function resizeEntity(map: GameMap, e: MapEntity, w: number, h: number): 
 }
 
 /** Sprite id the game would draw for an entity (the editor's map markers). */
-export function entitySpriteId(e: MapEntity): string | null {
+export function entitySpriteId(e: MapEntity, map?: GameMap): string | null {
   const s = (k: string, d = ''): string => {
     const v = e.props[k];
     return typeof v === 'string' && v !== '' ? v : d;
@@ -309,6 +309,8 @@ export function entitySpriteId(e: MapEntity): string | null {
     case 'waystone': return 'waystone';
     case 'fishing': return 'fishing';
     case 'rest': return 'rest';
+    // As in the game: a sign on bare floor gets a post, one on an object tile (plaque, statue) uses that.
+    case 'sign': return map && e.props.hidden !== true && getTileId(map, 'objects', e.x, e.y) === null ? 'sign_post' : null;
     case 'enemy': return s('kind') === '' ? null : `en:${s('kind')}`;
     // Bosses draw themselves in the game; the editor shows the plain box.
     default: return null;

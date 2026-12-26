@@ -13,7 +13,7 @@
     ["say","Elder Wenna","This is a good Frostcap, and it is still cold. I can make the medicine today. Thank you."],
     ["take","frostcap",1],
     ["say","Elder Wenna","This ring was my mother's. Poisoned water cannot hurt you while you wear it."],
-    ["give","ring:antidote","q.rb_remedy.reward"],
+    ["give","ring:antidote","q.rb_remedy.reward","Elder Wenna"],
     ["quest","q_rb_remedy","done"]
   ],
   "quest_rb_shadows_offer": [
@@ -32,8 +32,8 @@
     ["say","Odalie","Now I can see them. There is an old man, and he is holding on tightly. There is a dog too, lying next to him."],
     ["say","{dog}","He is still here? I was afraid I had pushed him out. Good boy. Good boy."],
     ["say","Odalie","They can stay together or be separated. One day you will have to choose for them. Please take these for your journey."],
-    ["give","crowns:150","q.rb_shadows.reward"],
-    ["give","item:tonic_gold","q.rb_shadows.reward2"],
+    ["give","crowns:150","q.rb_shadows.reward","Odalie"],
+    ["give","item:tonic_gold","q.rb_shadows.reward2","Odalie"],
     ["quest","q_rb_shadows","done"]
   ]
 }

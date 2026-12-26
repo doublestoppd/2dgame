@@ -33,16 +33,24 @@
     ["end"]
   ],
   "town_sh_shop_kessa": [
-    ["choice","Kessa: What will it be?",[["Buy","buy"],["Talk","talk"]]],
+    ["choice","What will it be?",[["Buy","buy"],["Talk","talk"]],"Kessa"],
     ["label","buy"],
     ["shop","sh_shop"],
     ["end"],
     ["label","talk"],
-    ["if","restored.d03","c0"],
+    ["if","restored.d03,bought.sh_shop.2","c0"],
+    ["if","restored.d03","c1"],
+    ["if","bought.sh_shop.2","c2"],
     ["say","Kessa","Trade is slow while the mines are shut. I still have tonics, bait and a Farsight Ring. The ring makes wand shots fly farther."],
     ["end"],
     ["label","c0"],
+    ["say","Kessa","The miners are back at work and trade is good again. I sell tonics and bait."],
+    ["end"],
+    ["label","c1"],
     ["say","Kessa","The miners are back at work and trade is good again. I sell tonics and bait, and I have one Farsight Ring."],
+    ["end"],
+    ["label","c2"],
+    ["say","Kessa","Trade is slow while the mines are shut. I still have tonics and bait."],
     ["end"]
   ],
   "town_sh_hall_brakka": [

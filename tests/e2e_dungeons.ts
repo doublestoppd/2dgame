@@ -282,7 +282,9 @@ function d03(r: Run): void {
       if (Number(b.d.plates) > 0 && b.state !== 'sleep' && (g.p.cd.telekinesis ?? 0) <= 0) {
         const before = Number(b.d.plates);
         g.p.x = b.x + b.w / 2 - 5;
-        g.p.y = b.y + b.h + 40;
+        // Below it, but never past the south wall into the next room (the fight is long enough now for it to wander that far down).
+        const room = g.rooms.find((q) => q.id === b.room)!;
+        g.p.y = Math.min(b.y + b.h + 40, room.y + room.h - 2 * 16 - 8);
         g.p.facing = 'up';
         g.p.kx = g.p.ky = 0;
         r.cast('telekinesis');
@@ -361,11 +363,11 @@ function d04(r: Run): void {
   r.castAt('gale', T(F2.bellows, 4, 1), 'up');
   r.unlock('r0_2_door_n');
   expect(r.keys()).toBe(0);
-  r.go(T(F2.echo, 5, 11), 'up', 10);
+  r.go(T(F2.echo, 5, 15), 'up', 10);
   expect(selectSpell(r.s, 'gale')).toBe(true);
   for (let i = 0; i < 60 * 60 && !r.g.flag('d04.echo_bridge'); i++) {
     const g = r.g;
-    r.s.place(...(T(F2.echo, 5, 11) as [number, number]));
+    r.s.place(...(T(F2.echo, 5, 15) as [number, number]));
     g.p.facing = 'up';
     const cx = g.p.x + 5;
     const cy = g.p.y + 4;

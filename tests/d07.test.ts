@@ -222,12 +222,17 @@ describe('D07 Shattered Fortress', () => {
     g.hitActor(knight, { dmg: 4, kx: 0, ky: 0, spell: 'lightning', kind: 'spell' });
     expect(knight.hp).toBe(k0);
     let seenSlash = false;
+    const stood = { x: g.p.x, y: g.p.y };
     for (let i = 0; i < 6000 && !knight.dead; i++) {
       w.step(1);
       g.save.hp = 6;
       if (g.mode !== 'play') throw new Error('died to the knight');
       if (knight.state === 'slash') seenSlash = true;
       if (knight.state === 'recover' && knight.inv <= 0) g.hitActor(knight, MELEE);
+      // The fight is four openings long now: keep the hero where he stood, or the knockback of that many cuts walks him out of the room.
+      g.p.x = stood.x;
+      g.p.y = stood.y;
+      g.p.kx = g.p.ky = 0;
     }
     expect(seenSlash).toBe(true);
     expect(knight.dead).toBe(true);

@@ -3,6 +3,7 @@
 // on dungeon maps). Talking to him runs the "dog_talk" script.
 
 import { PLAYER } from '../core/config';
+import { TERRAIN } from '../core/mapFormat';
 import type { Facing } from '../core/movement';
 import { SCRIPTS } from './data';
 import { FACE, type Game } from './game';
@@ -45,8 +46,9 @@ export function updateDog(g: Game, d: DogState, dt: number): void {
   if (d.trail.length > 400) d.trail.shift();
   const dist = Math.hypot(p.x - d.x, p.y - d.y);
   d.moving = false;
-  if (dist > 160) {
-    // Left far behind (teleport, fall): catch up at once.
+  // Left far behind (teleport, fall), or standing over a drop (a bridge faded under him, the hero Blinked across a gap): he is at the hero's side at once.
+  const under = g.terrainAtPx(d.x + 6, d.y + 4);
+  if (dist > 160 || under === TERRAIN.pit || under === TERRAIN.lava) {
     placeDog(g, d);
     return;
   }

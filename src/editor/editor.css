@@ -426,7 +426,8 @@ body.compact #sheet.paint #sheet-title { display: none; }
 #sheet-body .props .prop-row > :nth-child(2) { grid-area: type; }
 #sheet-body .props .prop-row > :nth-child(3) { grid-area: value; }
 #sheet-body .props .prop-row > :nth-child(4) { grid-area: del; padding: 0; }
-#sheet-body .props .prop-row input[type="checkbox"] { width: 24px; }
+#sheet-body .props .prop-row input[type="checkbox"] { width: 24px; position: relative; margin: 10px 0; }
+#sheet-body .props .prop-row input[type="checkbox"]::after { content: ""; position: absolute; inset: -10px; }
 #sheet-body .props .prop-row.add { grid-template-columns: minmax(0, 1fr) 110px 72px; grid-template-areas: none; background: transparent; padding: 0; }
 #sheet-body .props .prop-row.add > * { grid-area: auto; font-weight: 400; }
 #sheet-body .props .prop-row input, #sheet-body .props .prop-row select { padding: 4px 8px; }

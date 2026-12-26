@@ -323,7 +323,9 @@ export function selectSpell(s: Sim, id: string): boolean {
   }
   if (g.ui.screen !== 'wheel') return false;
   const ang = (i * Math.PI) / 4;
-  const move = { x: Math.sin(ang), y: -Math.cos(ang) };
+  // A stick pointed at the slot. (An exact Up / Down / Left / Right is a d-pad tap, which steps round the
+  // wheel instead of pointing, so straight up is given the smallest lean.)
+  const move = { x: Math.sin(ang) || 1e-9, y: -Math.cos(ang) };
   s.step(2, move);
   s.step(1, move, ['interact']);
   s.step(2);

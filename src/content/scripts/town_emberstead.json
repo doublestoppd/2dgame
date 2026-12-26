@@ -33,16 +33,20 @@
     ["end"]
   ],
   "town_em_shop_cinda": [
-    ["choice","Cinda: What will it be?",[["Buy","buy"],["Talk","talk"]]],
+    ["choice","What will it be?",[["Buy","buy"],["Talk","talk"]],"Cinda"],
     ["label","buy"],
     ["shop","em_shop"],
     ["end"],
     ["label","talk"],
     ["if","restored.d07","c0"],
+    ["if","bought.em_shop.3","c1"],
     ["say","Cinda","Welcome! I sell tonics, bait and a Bulwark Band. I dust everything twice a day because of the ash storms."],
     ["end"],
     ["label","c0"],
     ["say","Cinda","The ash storms have stopped. I washed the windows and now I can see the mountain! Come and see what I have for sale."],
+    ["end"],
+    ["label","c1"],
+    ["say","Cinda","Welcome! I sell tonics and bait. I dust everything twice a day because of the ash storms."],
     ["end"]
   ],
   "town_em_house1_tavin": [

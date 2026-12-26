@@ -159,7 +159,7 @@
     {"id":"r0_1_block_1","type":"block","x":2,"y":15,"w":1,"h":1,"props":{"heavy":true}},
     {"id":"r0_1_plate_2","type":"plate","x":7,"y":15,"w":1,"h":1,"props":{"flag":"t.d05_cplate"}},
     {"id":"r0_2","type":"room","x":0,"y":18,"w":10,"h":9,"props":{"dark":false,"name":"Twin Relay Cache"}},
-    {"id":"r0_2_sign_6","type":"sign","x":2,"y":19,"w":1,"h":1,"props":{"text":"Cast Lightning at both relays. Each one keeps its power for only 3 seconds."}},
+    {"id":"r0_2_sign_6","type":"sign","x":2,"y":19,"w":1,"h":1,"props":{"text":"Cast Lightning at both relays. Each one keeps its power for only 3.5 seconds."}},
     {"id":"r0_2_conduit_4","type":"conduit","x":1,"y":20,"w":1,"h":1,"props":{"flag":"t.d05_ta","timer":3.5}},
     {"id":"r0_2_conduit_5","type":"conduit","x":8,"y":20,"w":1,"h":1,"props":{"flag":"t.d05_tb","timer":3.5}},
     {"id":"gate_twin","type":"door","x":5,"y":22,"w":1,"h":1,"props":{"cond":"t.d05_ta,t.d05_tb|t.d05_tin","lock":"cond","text":"This gate opens while both relays have power."}},

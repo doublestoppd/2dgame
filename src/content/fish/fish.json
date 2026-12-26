@@ -1,33 +1,33 @@
 {
-  "_comment": "Fishing tables: FishDef[] per table id. weight = relative chance, crowns = sale price. Fish worth 20+ count as rare (Angler's Ring favours them). Catching one sets flag fish.<name in lower_snake_case> and adds 1 to the item counter fish_caught.",
+  "_comment": "Fishing tables: FishDef[] per table id. weight = relative chance, crowns = sale price. Fish worth 20+ count as rare (Angler's Ring and Fine Bait favour them). Catching one sets flag fish.<name in lower_snake_case> and adds 1 to the item counter fish_caught. quest = the quest that asks for this fish: while that quest is at stage 'fish' the fish is certain by the 8th catch in that water. Tuned for about 50 to 60 crowns a minute at about 15 catches a minute (src/game/fishing.ts).",
   "common": [
-    { "name": "River Minnow", "weight": 45, "crowns": 3 },
-    { "name": "Brook Perch", "weight": 30, "crowns": 6 },
-    { "name": "Silver Trout", "weight": 18, "crowns": 12 },
-    { "name": "Golden Chub", "weight": 7, "crowns": 30 }
+    { "name": "River Minnow", "weight": 45, "crowns": 1 },
+    { "name": "Brook Perch", "weight": 30, "crowns": 2 },
+    { "name": "Silver Trout", "weight": 18, "crowns": 5 },
+    { "name": "Golden Chub", "weight": 7, "crowns": 20 }
   ],
   "lake": [
-    { "name": "Lake Bream", "weight": 40, "crowns": 5 },
-    { "name": "Blue Roach", "weight": 28, "crowns": 9 },
-    { "name": "Whiskered Catfish", "weight": 17, "crowns": 16 },
-    { "name": "Mirror Carp", "weight": 15, "crowns": 40 }
+    { "name": "Lake Bream", "weight": 44, "crowns": 1 },
+    { "name": "Blue Roach", "weight": 30, "crowns": 2 },
+    { "name": "Whiskered Catfish", "weight": 18, "crowns": 5 },
+    { "name": "Mirror Carp", "weight": 8, "crowns": 22, "quest": "q_sw_catch" }
   ],
   "marsh": [
-    { "name": "Mud Loach", "weight": 42, "crowns": 4 },
-    { "name": "Reed Eel", "weight": 30, "crowns": 10 },
-    { "name": "Bog Pike", "weight": 18, "crowns": 18 },
-    { "name": "Lantern Gar", "weight": 10, "crowns": 45 }
+    { "name": "Mud Loach", "weight": 44, "crowns": 1 },
+    { "name": "Reed Eel", "weight": 30, "crowns": 2 },
+    { "name": "Bog Pike", "weight": 18, "crowns": 6 },
+    { "name": "Lantern Gar", "weight": 8, "crowns": 22 }
   ],
   "north": [
-    { "name": "Snow Smelt", "weight": 42, "crowns": 6 },
-    { "name": "Ice Char", "weight": 30, "crowns": 12 },
-    { "name": "Frost Pike", "weight": 16, "crowns": 35 },
-    { "name": "Glacier Sturgeon", "weight": 12, "crowns": 55 }
+    { "name": "Snow Smelt", "weight": 53, "crowns": 1 },
+    { "name": "Ice Char", "weight": 32, "crowns": 2 },
+    { "name": "Frost Pike", "weight": 10, "crowns": 12, "quest": "q_fw_ice" },
+    { "name": "Glacier Sturgeon", "weight": 5, "crowns": 26 }
   ],
   "lava": [
-    { "name": "Ash Guppy", "weight": 42, "crowns": 8 },
-    { "name": "Magma Snapper", "weight": 30, "crowns": 15 },
-    { "name": "Cinder Eel", "weight": 18, "crowns": 50 },
-    { "name": "Obsidian Koi", "weight": 10, "crowns": 80 }
+    { "name": "Ash Guppy", "weight": 53, "crowns": 1 },
+    { "name": "Magma Snapper", "weight": 32, "crowns": 2 },
+    { "name": "Cinder Eel", "weight": 10, "crowns": 12, "quest": "q_em_eel" },
+    { "name": "Obsidian Koi", "weight": 5, "crowns": 28 }
   ]
 }

@@ -573,7 +573,7 @@ describe('Hollow Crypt (d06) static solver', () => {
       expect(def, k).toBeDefined();
       expect(def!.hp, k).toBeGreaterThanOrEqual(4);
       expect(def!.hp, k).toBeLessThanOrEqual(9);
-      expect(def!.dmg, k).toBe(2);
+      expect(def!.dmg, k).toBe(1); // half a heart by touch since the late-game damage pass
     }
     expect(used.size).toBeGreaterThanOrEqual(4);
     expect(kinds.filter(([, d]) => d.ghost === true || d.armor === THIS).length).toBeGreaterThanOrEqual(2);

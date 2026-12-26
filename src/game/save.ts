@@ -45,6 +45,11 @@ export interface SaveData {
 
 export const BASE_HP = 6;
 export const FRAGMENTS_PER_HEART = 4;
+/** Limits a loaded save is held to: 20 hearts, a purse the HUD can show, names that fit the screen. */
+export const MAX_FRAGMENTS = (20 - BASE_HP / 2) * FRAGMENTS_PER_HEART;
+export const MAX_CROWNS = 99999;
+export const MAX_COUNT = 999;
+export const NAME_MAX = 8;
 
 export function newSave(hero: string, dog: string, map: string, spawn: string): SaveData {
   return {
@@ -61,10 +66,28 @@ export function maxHp(s: SaveData): number {
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const strArr = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);
 const num = (v: unknown, d: number): number => (typeof v === 'number' && Number.isFinite(v) ? v : d);
+/** Counts (items, keys): whole numbers from 0 to MAX_COUNT; fractions are cut, negatives dropped. */
 function numRec(v: unknown): Record<string, number> {
   const out: Record<string, number> = {};
-  if (isObj(v)) for (const [k, x] of Object.entries(v)) if (typeof x === 'number' && Number.isFinite(x)) out[k] = x;
+  if (isObj(v)) {
+    for (const [k, x] of Object.entries(v)) {
+      if (typeof x !== 'number' || !Number.isFinite(x)) continue;
+      const n = Math.min(MAX_COUNT, Math.floor(x));
+      if (n >= 0) out[k] = n;
+    }
+  }
   return out;
+}
+/** A hero or dog name: plain letters, digits and spaces, at most NAME_MAX long. */
+function cleanName(v: string, fallback: string): string {
+  const name = v.replace(/[^\p{L}\p{N} '-]/gu, '').trim().slice(0, NAME_MAX).trim();
+  return name === '' ? fallback : name;
+}
+
+export function normalizeSettings(v: unknown): Settings {
+  const s = isObj(v) ? v : {};
+  const vol = (x: unknown, d: number): number => Math.max(0, Math.min(10, Math.round(num(x, d))));
+  return { music: vol(s.music, 6), sfx: vol(s.sfx, 8), reduceFlash: s.reduceFlash === true };
 }
 
 /**
@@ -85,7 +108,7 @@ export function loadSave(input: unknown): SaveData | null {
   if (!isObj(raw) || typeof raw.v !== 'number' || raw.v > SAVE_VERSION || raw.v < 1) return null;
   if (typeof raw.hero !== 'string' || typeof raw.map !== 'string') return null;
   // (future migrations: if (raw.v === 1) { ...; raw.v = 2 })
-  const base = newSave(raw.hero, typeof raw.dog === 'string' ? raw.dog : 'Dog', raw.map, typeof raw.spawn === 'string' ? raw.spawn : '');
+  const base = newSave(cleanName(raw.hero, 'Hero'), cleanName(typeof raw.dog === 'string' ? raw.dog : '', 'Dog'), raw.map, typeof raw.spawn === 'string' ? raw.spawn : '');
   const progress = createProgress();
   if (isObj(raw.progress)) {
     progress.spells = strArr(raw.progress.spells).sort();
@@ -97,12 +120,11 @@ export function loadSave(input: unknown): SaveData | null {
   }
   const quests: Record<string, string> = {};
   if (isObj(raw.quests)) for (const [k, x] of Object.entries(raw.quests)) if (typeof x === 'string') quests[k] = x;
-  const settings = isObj(raw.settings) ? raw.settings : {};
   const rings = [...new Set(strArr(raw.rings))];
   const s: SaveData = {
     ...base,
-    fragments: Math.max(0, Math.floor(num(raw.fragments, 0))),
-    crowns: Math.max(0, Math.floor(num(raw.crowns, 0))),
+    fragments: Math.max(0, Math.min(MAX_FRAGMENTS, Math.floor(num(raw.fragments, 0)))),
+    crowns: Math.max(0, Math.min(MAX_CROWNS, Math.floor(num(raw.crowns, 0)))),
     rings,
     equipped: strArr(raw.equipped).filter((r) => rings.includes(r)).slice(0, 2),
     spell: typeof raw.spell === 'string' && progress.spells.includes(raw.spell) ? raw.spell : (progress.spells[0] ?? null),
@@ -113,8 +135,8 @@ export function loadSave(input: unknown): SaveData | null {
     quests,
     fog: typeof raw.fog === 'string' && raw.fog.length === FOG_W * FOG_H ? raw.fog : base.fog,
     pins: Array.isArray(raw.pins) ? raw.pins.filter((p): p is number => Number.isInteger(p)) : [],
-    playtime: num(raw.playtime, 0),
-    settings: { music: Math.max(0, Math.min(10, num(settings.music, 6))), sfx: Math.max(0, Math.min(10, num(settings.sfx, 8))), reduceFlash: settings.reduceFlash === true },
+    playtime: Math.max(0, num(raw.playtime, 0)),
+    settings: normalizeSettings(raw.settings),
   };
   s.hp = Math.max(1, Math.min(maxHp(s), Math.floor(num(raw.hp, maxHp(s)))));
   return s;

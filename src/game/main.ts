@@ -10,7 +10,7 @@ import { loadPlaytestWorld, loadShippedWorld } from '../platform/mapSource';
 import { drawText, textWidth, wrapText } from '../platform/pixelFont';
 import { renderGame } from '../platform/render';
 import { setDeckShowsSpell } from '../platform/hud';
-import { downloadSave, pickSaveFile, readSave, writeSave } from '../platform/saves';
+import { downloadSave, pickSaveFile, readSave, readSettings, writeSave, writeSettings } from '../platform/saves';
 import { TouchInput } from '../platform/touch';
 import './bosses/index';
 import { Game } from './game';
@@ -41,6 +41,8 @@ window.addEventListener('resize', fitCanvas);
 window.addEventListener('orientationchange', () => {
   // Every control moves under the fingers: let go of all of them rather than keep a stale hold.
   for (const s of sources) s.reset();
+  // Every button has just moved: a running fight waits while the player finds them again.
+  if (game && touch.isActive && game.mode === 'play' && !game.script.active && game.ui.screen === 'none' && !game.ui.hasPending) game.ui.open('pause');
   fitCanvas();
   // Some phones report the old size during the rotation: measure again once it has settled.
   setTimeout(fitCanvas, 250);
@@ -67,8 +69,17 @@ for (const ev of ['keydown', 'pointerdown', 'touchstart'] as const) window.addEv
 
 let game: Game | null = null;
 // Opening the touch settings pauses a running game.
+let sheetPaused = false;
 touch.onSheet = (open) => {
-  if (open && game && game.mode === 'play' && !game.script.active && game.ui.screen === 'none') game.ui.open('pause');
+  if (!game) return;
+  if (open) {
+    sheetPaused = game.mode === 'play' && !game.script.active && game.ui.screen === 'none';
+    if (sheetPaused) game.ui.open('pause');
+  } else {
+    // The sheet paused the game by itself: closing it goes straight back to play.
+    if (sheetPaused && game.ui.screen === 'pause') game.ui.open('none');
+    sheetPaused = false;
+  }
 };
 let errorText = '';
 const isPlaytest = params.get('playtest') === '1';
@@ -107,10 +118,16 @@ async function boot(): Promise<void> {
         if (!isPlaytest && !g.p.dead) writeSave(g.snapshot());
         g.saveDirty = false;
       },
+      ...(isPlaytest ? { restartPlaytest: () => location.reload() } : {}),
+      saveSettings: (s) => {
+        if (!isPlaytest) writeSettings(s);
+      },
     };
     // The title screen (music volume, settings menu) uses the stored settings.
     const stored = isPlaytest ? null : readSave();
-    if (stored) g.save.settings = { ...stored.settings };
+    // Settings stored on their own win: they also hold what was changed on the title screen.
+    const settings = isPlaytest ? null : (readSettings() ?? stored?.settings ?? null);
+    if (settings) g.save.settings = { ...settings };
     if (isPlaytest) {
       // Editor playtest: straight into the map with a throwaway test save.
       const test = world.testSave ? loadSave(world.testSave) : null;
@@ -151,6 +168,7 @@ function frame(now: number): void {
       audio.sfx(id);
       touch.sfx(id); // haptics
     }
+    g.ui.touch = touch.isActive;
     touch.sync(g);
     setDeckShowsSpell(touch.isActive);
     g.sfx.length = 0;

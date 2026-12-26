@@ -66,7 +66,7 @@ in the game under CONTROLS (title screen and pause menu).
 |---|---|---|---|
 | Move (8 directions) | W A S D or arrow keys | Left stick or D-pad | Round stick, bottom left |
 | Interact / talk / confirm | E or Enter | A | ACT |
-| Strike (close wand attack) | J | X | HIT |
+| Strike (close wand attack) | J | X | STRIKE |
 | Wand shot (ranged attack) | K | B | SHOT |
 | Cast the selected spell | L | RT (right trigger) | SPELL |
 | Dodge roll | Space | RB (right bumper) | DODGE |
@@ -82,8 +82,8 @@ Good to know:
 - **Spell wheel:** push a direction to point at a spell and press Interact (or Cast) to
   choose it. Pressing the wheel button again while it is open steps to the next spell you know.
 - **Map:** move the cursor with the direction keys; Interact drops or removes a pin (up to 24).
-- **Cutscenes:** Interact (or Strike) advances the text. Pause skips to the next choice or the end;
-  nothing is lost by skipping.
+- **Cutscenes:** Interact (or Strike) advances the text. Press Pause twice to skip to the next choice or
+  the end (the first press asks, so a slip does not lose the scene); nothing is lost by skipping.
 - **Naming screen:** on a keyboard you can simply type; Backspace deletes; names have up to
   8 letters. Leaving a name empty uses FINN and BISCUIT.
 - **Swimming:** walk into deep water. You cannot attack, cast or dodge while swimming.

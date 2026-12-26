@@ -1,6 +1,6 @@
 {
   "potion": { "name": "Red Tonic", "desc": "Restores three hearts.", "heal": 6, "price": 30 },
-  "bait": { "name": "Fine Bait", "desc": "Fish bite sooner. Each catch uses one.", "price": 8 },
+  "bait": { "name": "Fine Bait", "desc": "Fish bite sooner and the better fish bite more often. Each catch uses one.", "price": 4 },
   "tonic_gold": { "name": "Golden Tonic", "desc": "Restores six hearts.", "heal": 12, "price": 70 },
 
   "warm_pie": { "name": "Warm Pie", "desc": "A pie from Odette for Elder Maren." },

@@ -4,11 +4,11 @@
 
 import { PLAYER, TILE } from '../core/config';
 import { TERRAIN } from '../core/mapFormat';
-import { acquireSpell, collectRelic, defeatBoss, isDungeonComplete } from '../core/progression';
+import { acquireSpell, collectRelic, completedTiers, defeatBoss, isDungeonComplete } from '../core/progression';
 import { BOSSES } from './bossapi';
 import { DUNGEONS, RINGS, SPELL_ORDER } from './data';
 import type { Game } from './game';
-import { maxHp } from './save';
+import { BASE_HP, FRAGMENTS_PER_HEART, maxHp } from './save';
 
 export interface BossSpot {
   /** Boss id (key of BOSSES). */
@@ -57,6 +57,16 @@ export function completeDungeon(g: Game, id: string): void {
 export function grantUpToTier(g: Game, tier: number): void {
   g.setFlag('has_wand');
   for (const d of DUNGEONS) if (d.tier < tier && !isDungeonComplete(g.save.progress, d.id)) completeDungeon(g, d.id);
+  // The talks that follow each finished tier count as heard, or they would play one by one on leaving later dungeons.
+  const done = completedTiers(DUNGEONS, g.save.progress);
+  for (let t = 1; t <= done; t++) g.setFlag(`seen.story_tier_${t}`);
+  // A hero this far along has found hearts on the way: 3 plus one for each finished tier (never fewer than the save already has).
+  g.save.fragments = Math.max(g.save.fragments, heartsForTiers(done) * FRAGMENTS_PER_HEART - (BASE_HP / 2) * FRAGMENTS_PER_HEART);
+}
+
+/** Hearts a debug jump starts with after `tiers` finished tiers: 3, 4, 5, 6, 7. */
+export function heartsForTiers(tiers: number): number {
+  return BASE_HP / 2 + Math.max(0, tiers);
 }
 
 export function giveSpell(g: Game, spell: string): void {

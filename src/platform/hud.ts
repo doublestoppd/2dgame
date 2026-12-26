@@ -10,6 +10,7 @@ import { maxHp } from '../game/save';
 import type { Actor, Draw } from '../game/types';
 import { centerText, dialogLayout, fitText, icon, panel, plate, THEME as T, well } from '../game/uikit';
 import { drawSprite } from './art';
+import { newPlace, placeBanner } from './place';
 import { drawText, drawTextOutlined, drawUiText, measureText, textWidth, UI_LINE } from './pixelFont';
 
 const S = UI_SCALE;
@@ -89,6 +90,18 @@ const pictures = new Map<string, { canvas: HTMLCanvasElement; key: string | null
 const HEART_COLS = 8;
 const EDGE = T.margin + 2;
 
+/** How dark the backing strips of the hearts and the boss bar are. */
+const STRIP_ALPHA = 0.5;
+/** The backing strip of each heart row (the last row may be shorter). */
+export function heartStrips(hearts: number): { x: number; y: number; w: number; h: number }[] {
+  const out: { x: number; y: number; w: number; h: number }[] = [];
+  for (let row = 0; row * HEART_COLS < hearts; row++) {
+    const n = Math.min(HEART_COLS, hearts - row * HEART_COLS);
+    out.push({ x: EDGE - 2, y: row === 0 ? EDGE - 2 : EDGE + row * 8, w: n * 8 + 3, h: row === 0 ? 10 : 8 });
+  }
+  return out;
+}
+
 /** What the HUD showed last frame, so that changes can be animated. */
 const hud = {
   hp: -1, lostFrom: 0, hurtAt: -9,
@@ -121,6 +134,8 @@ export function drawHud(g: Game, d: Draw): void {
   }
   const hurt = now - hud.hurtAt;
   const low = s.hp > 0 && s.hp <= 2 && max > 1;
+  // A soft dark strip behind the rows, so wall decoration does not show between the hearts.
+  for (const r of heartStrips(max)) plate(d, r.x, r.y, r.w, r.h, T.ink, STRIP_ALPHA);
   for (let i = 0; i < max; i++) {
     const v = s.hp - i * 2;
     const frame = v >= 2 ? 0 : v === 1 ? 1 : 2;
@@ -199,6 +214,8 @@ export function drawHud(g: Game, d: Draw): void {
     const w = VIEW_W - EDGE - x - 1;
     const y = VIEW_H - EDGE - 6;
     const part = (hp: number): number => Math.max(0, Math.min(w, Math.round((w * 2 * hp) / boss.maxHp) / 2));
+    // The name, the pips and the bar share one soft dark strip.
+    plate(d, x - 3, y - 10, w + 6, 17.5, T.ink, STRIP_ALPHA);
     plate(d, x - 1, y - 1, w + 2, 7, T.ink);
     d.rect(x, y, w, 5, '#2b1422');
     d.rect(x, y, part(hud.bossHp), 5, '#ffe3ea');
@@ -232,26 +249,41 @@ function bannerY(g: Game, x: number, w: number): number {
   const boss = g.boss && !g.boss.dead && !g.boss.off ? g.boss : null;
   const onBoss = (y: number): boolean => boss !== null && hits(y, boss.x - g.cam.x - 8, boss.y - g.cam.y - 16, boss.w + 16, boss.h + 24);
   const onHero = (y: number): boolean => hits(y, g.p.x - g.cam.x - 4, g.p.y - g.cam.y - 12, 18, 22);
-  if (banner.text === g.banner && !onBoss(banner.y) && !onHero(banner.y)) return banner.y;
+  if (banner.text === shown.text && !onBoss(banner.y) && !onHero(banner.y)) return banner.y;
   const rowsToTry = [top, VIEW_H - 40, top + 16, 56, 76];
   const y = rowsToTry.find((r) => !onBoss(r) && !onHero(r)) ?? rowsToTry.find((r) => !onBoss(r)) ?? top;
   banner.y = y;
   return y;
 }
 
-/** Area and boss names, call-outs: a ribbon that eases in and out. */
+/** The banner of this frame: an area, settlement or boss name, or a call-out. */
+const place = newPlace();
+let shown = { text: '', t: 0 };
+/** Work out this frame's banner; false when there is none. Call once per frame during play. */
+export function stepBanner(g: Game): boolean {
+  shown = placeBanner(g, place) ?? { text: '', t: 0 };
+  return shown.t > 0;
+}
+
+/** Back on the title screen: the next game announces its places afresh. */
+export function resetBanner(): void {
+  Object.assign(place, newPlace());
+  shown = { text: '', t: 0 };
+}
+
+/** Area, settlement and boss names, call-outs: a ribbon that eases in and out. */
 export function drawBanner(ctx: CanvasRenderingContext2D, g: Game, d: Draw): void {
   const now = d.time;
-  const bold = measureText(g.banner, { bold: true }) + 22 <= VIEW_W - 8;
-  const text = fitText(g.banner, VIEW_W - 30, { bold });
+  const bold = measureText(shown.text, { bold: true }) + 22 <= VIEW_W - 8;
+  const text = fitText(shown.text, VIEW_W - 30, { bold });
   const w = Math.min(VIEW_W - 8, measureText(text, { bold }) + 22);
   const x = Math.floor((VIEW_W - w) / 2);
   const y0 = bannerY(g, x, w);
-  if (banner.text !== g.banner || g.bannerT > banner.lastT + 0.2) banner.at = now;
-  banner.text = g.banner;
-  banner.lastT = g.bannerT;
+  if (banner.text !== shown.text || shown.t > banner.lastT + 0.2) banner.at = now;
+  banner.text = shown.text;
+  banner.lastT = shown.t;
   const tin = Math.min(1, (now - banner.at) / 0.22);
-  const tout = Math.min(1, g.bannerT / 0.35);
+  const tout = Math.min(1, shown.t / 0.35);
   const ease = 1 - (1 - tin) * (1 - tin) * (1 - tin);
   const y = y0 - (1 - ease) * 5 - (1 - tout) * 3;
   const prev = ctx.globalAlpha;
@@ -291,7 +323,7 @@ export function drawToast(ctx: CanvasRenderingContext2D, g: Game, d: Draw): void
     toast.at = now;
   }
   const t = now - toast.at;
-  if (t > TOAST_TIME || toast.text === '' || g.bannerT > 0) return;
+  if (t > TOAST_TIME || toast.text === '' || shown.t > 0) return;
   const text = fitText(toast.text, VIEW_W - 34);
   const w = measureText(text) + 18;
   const x = Math.floor((VIEW_W - w) / 2);
@@ -345,6 +377,20 @@ function cardOf(spec: string): { icon: string; title: string } {
     case 'item': return { icon: 'icon:item', title: ITEMS[id]?.name ?? 'Item' };
     default: return { icon: 'icon:item', title: '' };
   }
+}
+
+/** What the skip prompt says, for the input in use. */
+export function skipPromptText(touch: boolean): string {
+  return touch ? 'Tap SKIP again to skip' : 'Press Pause again to skip';
+}
+
+/** After a first Pause in a scene: say that a second one skips it. */
+export function drawSkipPrompt(g: Game, d: Draw): void {
+  if (!g.script.active || g.script.skipAsk <= 0 || g.mode !== 'play') return;
+  const text = skipPromptText(g.ui.touch);
+  const w = measureText(text, { bold: true }) + 10;
+  plate(d, (VIEW_W - w) / 2, 3, w, 11, T.ink, 0.9);
+  centerText(d, text, VIEW_W / 2, 6, T.gold, { bold: true });
 }
 
 export function drawDialog(g: Game, d: Draw): void {

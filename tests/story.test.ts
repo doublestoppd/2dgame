@@ -145,7 +145,13 @@ describe('intro', () => {
     expect(said.join(' ')).toMatch(/overgrown sanctuary/);
     expect(said.join(' ')).toMatch(/sunken palace/);
 
+    // One Pause only asks; a second one while the prompt is up skips.
     const skipped = start();
+    skipped.press('pause');
+    skipped.step(5);
+    expect(skipped.g.script.active).toBe(true);
+    expect(skipped.g.script.skipAsk).toBeGreaterThan(0);
+    expect(skipped.g.flag('has_wand')).toBe(false);
     skipped.press('pause');
     skipped.step(5);
 

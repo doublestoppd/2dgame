@@ -597,8 +597,9 @@ describe('Shattered Fortress (d07) static solver', () => {
       expect(k.startsWith('d07_'), k).toBe(true);
       expect(def.hp, k).toBeGreaterThanOrEqual(5);
       expect(def.hp, k).toBeLessThanOrEqual(12);
-      expect(def.dmg, k).toBeGreaterThanOrEqual(2);
-      expect(def.dmg, k).toBeLessThanOrEqual(3);
+      // Half a heart by touch or shot; only a heavy slam costs a full heart.
+      expect(def.dmg, k).toBe(1);
+      expect((def as { slam?: number }).slam ?? 1, k).toBeLessThanOrEqual(2);
       for (const s of [...(def.weak ?? []), ...(def.immune ?? [])]) expect(BASE.concat(THIS), `${k} ${s}`).toContain(s);
     }
     const used = new Map<string, number>();

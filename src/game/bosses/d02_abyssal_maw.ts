@@ -315,6 +315,24 @@ function raise(a: Actor, g: Game): void {
   });
 }
 
+/** Ink lobbed at a hero who keeps clear of every pool edge: first after this long, with this warning, then this often; it lands on a patch this far across each way. */
+const SPIT_FIRST = 1.6;
+const SPIT_WIND = 0.7;
+const SPIT_EVERY = 2.4;
+const SPIT_R = 10;
+
+/** True when the hero stands on floor that no tentacle slam in the room could ever reach. */
+function outOfReach(a: Actor, g: Game): boolean {
+  const px = g.p.x + PLAYER.hitboxW / 2;
+  const py = g.p.y + PLAYER.hitboxH / 2;
+  const k = g.terrainAtPx(px, py);
+  if (k === TERRAIN.deep || k === TERRAIN.ice) return false;
+  return !slots(a, g).some((s) => {
+    const z = zoneOf(s);
+    return px >= z.x && px < z.x + z.w && py >= z.y && py < z.y + z.h;
+  });
+}
+
 registerBoss('d02_abyssal_maw', {
   name: 'Abyssal Maw',
   w: 30,
@@ -337,10 +355,30 @@ registerBoss('d02_abyssal_maw', {
       case 'lurk':
         if (a.t > (ph === 1 ? 1.2 : ph === 2 ? 1.0 : 0.8)) {
           raise(a, g);
+          a.d.spit = false;
+          a.d.spitAt = SPIT_FIRST;
           go(a, 'reach');
         }
         break;
       case 'reach': {
+        // Standing back from every pool is no shelter: it lobs ink onto a hero no tentacle can reach.
+        if (a.d.spit === true) {
+          if (a.t >= Number(a.d.spitAt)) {
+            const x = Number(a.d.spitX);
+            const y = Number(a.d.spitY);
+            touch(g, x - SPIT_R, y - SPIT_R, SPIT_R * 2, SPIT_R * 2, 1);
+            for (let i = 0; i < 8; i++) g.pop(x + (g.rand() - 0.5) * SPIT_R * 2, y + (g.rand() - 0.5) * SPIT_R * 2, 'splash', '#2c2438');
+            g.sfx.push('slam');
+            a.d.spit = false;
+            a.d.spitAt = a.t + SPIT_EVERY;
+          }
+        } else if (a.t >= Number(a.d.spitAt ?? 0) && outOfReach(a, g)) {
+          a.d.spit = true;
+          a.d.spitAt = a.t + SPIT_WIND;
+          a.d.spitX = g.p.x + PLAYER.hitboxW / 2;
+          a.d.spitY = g.p.y + PLAYER.hitboxH / 2;
+          g.sfx.push('power');
+        }
         const frozen = arms.filter((t) => t.frozen > 0).length;
         const need = ph === 1 ? 1 : 2;
         if (frozen >= need) {
@@ -399,13 +437,21 @@ registerBoss('d02_abyssal_maw', {
       if (t.state === 'windup') d.rect(z.x + 1, z.y + 1, z.w - 2, z.h - 2, '#e4572e', Math.floor(g.time * 10) % 2 === 0 ? 0.42 : 0.2);
       else if (t.state === 'slam') d.rect(z.x + 1, z.y + 1, z.w - 2, z.h - 2, '#ffffff', 0.45);
     }
+    if (a.state === 'reach' && a.d.spit === true) {
+      // Where the ink will land.
+      const x = Number(a.d.spitX);
+      const y = Number(a.d.spitY);
+      d.rect(x - SPIT_R, y - SPIT_R, SPIT_R * 2, SPIT_R * 2, '#e4572e', Math.floor(g.time * 10) % 2 === 0 ? 0.42 : 0.2);
+    }
     const sx = a.x + a.w / 2 - 16;
     const sy = a.y + a.h / 2 - 12;
     if (a.state === 'exposed' || a.state === 'sink') {
       const warn = a.state === 'sink' && Math.floor(g.time * 14) % 2 === 0;
       d.sprite(BODY, a.frame, sx, sy, { flash: a.flash > 0 || warn });
     } else {
-      d.sprite(BODY, 0, sx + Math.round(Math.sin(g.time * 2) * 2), sy, { alpha: 0.7 });
+      // About to spit: it shows through the water and flashes.
+      const spit = a.state === 'reach' && a.d.spit === true;
+      d.sprite(BODY, 0, sx + Math.round(Math.sin(g.time * 2) * 2), sy, { alpha: spit ? 1 : 0.7, flash: spit && Math.floor(g.time * 12) % 2 === 0 });
     }
   },
 });

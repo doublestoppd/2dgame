@@ -202,9 +202,12 @@ export const TOWNS: readonly TownPlan[] = [
     buildings: [['forge', 8, 0, 7, 5], ['shop', 1, 1, 5, 4], ['house1', 16, 1, 5, 4]],
     deco: [
       ['anvil', 7, 4], ['anvil', 13, 7], ['machine', 14, 7 + 1], ['forge_fire', 6, 4], ['lava_rock', 0, 12], ['lava_rock', 21, 12], ['lava_vent', 20, 9], ['weapon_rack', 15, 4], ['lantern_post', 9, 12], ['lantern_post', 12, 12], ['lava_rock', 0, 1],
+      // A rim of rocks round the lava pool. It is open only at the fishing bank (4, 8) and the cell east of it.
+      ['lava_rock', 2, 8], ['lava_rock', 3, 8], ['lava_rock', 6, 8], ['lava_rock', 7, 8], ['lava_rock', 1, 9], ['lava_rock', 1, 10], ['lava_rock', 8, 9], ['lava_rock', 8, 10],
+      ['lava_rock', 2, 11], ['lava_rock', 3, 11], ['lava_rock', 4, 11], ['lava_rock', 5, 11], ['lava_rock', 6, 11], ['lava_rock', 7, 11],
     ],
     waystone: [16, 10], sign: [12, 7],
-    extras: [['floor', 'ember_bloom', 1, 8], ['floor', 'ember_bloom', 6, 8], ['floor', 'ember_bloom', 8, 11], ['floor', 'ember_bloom', 1, 11], ['floor', 'floor_scorch', 8, 5]],
+    extras: [['floor', 'ember_bloom', 1, 8], ['floor', 'ember_bloom', 8, 8], ['floor', 'ember_bloom', 8, 11], ['floor', 'ember_bloom', 1, 11], ['floor', 'floor_scorch', 8, 5]],
     exits: { w: [0, 5], e: [21, 5], s: [10, 13] },
     npcs: [
       ['Smith Ulla', 'cairn_smith', 9, 7, 'We heat our forges with the volcano. The Great Forge is the big building at the north end of town.', false],

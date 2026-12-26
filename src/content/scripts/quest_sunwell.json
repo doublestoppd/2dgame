@@ -11,7 +11,7 @@
   ],
   "quest_su_scarab_turnin": [
     ["say","Zafira","The Glass Scarab is gone? Thank you. My caravans are safe now. Here are your 200 crowns."],
-    ["give","crowns:200","q.su_scarab.reward"],
+    ["give","crowns:200","q.su_scarab.reward","Zafira"],
     ["quest","q_su_scarab","done"]
   ],
   "quest_su_well_offer": [
@@ -27,12 +27,12 @@
     ["say","Nadim","You brought the reed filter. Thank you. I'll put it in the well right away."],
     ["take","reed_filter",1],
     ["say","Nadim","The water is clean again. I found this in the well when I was cleaning it. Please take it."],
-    ["give","fragment","q.su_well.reward"],
+    ["give","fragment","q.su_well.reward","Nadim"],
     ["quest","q_su_well","done"]
   ],
   "quest_su_well_sedge": [
     ["say","Sedge","You need a reed filter for the well in Sunwell? Yes, I have one here."],
     ["say","Sedge","You don't need to pay for it. Everyone should have clean water."],
-    ["give","item:reed_filter","q.su_well.item"]
+    ["give","item:reed_filter","q.su_well.item","Sedge"]
   ]
 }

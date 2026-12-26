@@ -330,9 +330,10 @@ function f2(): GameMap {
           '........',
           '...w....',
           '.#....#.',
-          '........',
+          '.......s',
         ],
         legend: {
+          s: sign('The wardens in this room cannot be hurt in this world. Cast Rift, then strike them in the other world.', 'teach_ward'),
           S: enemy('d08_riftbound_sentinel', { flag: 'd08.ward1', id: 'ward1' }),
           T: enemy('d08_riftbound_sentinel', { flag: 'd08.ward2', id: 'ward2' }),
           w: enemy('d08_echo_wisp', { flag: 'd08.ward3', id: 'ward3' }),

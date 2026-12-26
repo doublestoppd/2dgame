@@ -15,10 +15,10 @@
 // again every few seconds while the ward is up. Every attack is telegraphed
 // for at least 0.7 s. On defeat the script "veil_finale" runs.
 
-import { PLAYER, TILE } from '../../core/config';
+import { PLAYER, TILE, VIEW_H, VIEW_W } from '../../core/config';
 import { aim, go, registerBoss, ringShots, touch } from '../bossapi';
 import { SCRIPTS } from '../data';
-import type { Game } from '../game';
+import { FACE, type Game } from '../game';
 import { defineSprite } from '../sprites';
 import type { Actor, Hit } from '../types';
 
@@ -159,9 +159,21 @@ function setPhase(a: Actor, g: Game, ph: number): void {
   }
 }
 
+/** Can the hero see him (the whole body, so the flash that warns of an attack is not missed)? */
+export function vaelkorSeen(a: Actor, g: Game): boolean {
+  return a.x >= g.cam.x && a.x + a.w <= g.cam.x + VIEW_W && a.y + a.h - 24 >= g.cam.y && a.y + a.h <= g.cam.y + VIEW_H;
+}
+
 function warp(a: Actor, g: Game): void {
   const cur = n(a, 'anchor');
+  // He arrives where the hero can see him whenever one of his places is in view.
+  const seen = ANCHORS.map((_, i) => i).filter((i) => {
+    const x = a.homeX + ANCHORS[i]![0] * TILE;
+    const y = a.homeY + ANCHORS[i]![1] * TILE;
+    return i !== cur && x >= g.cam.x && x + a.w <= g.cam.x + VIEW_W && y + a.h - 24 >= g.cam.y && y + a.h <= g.cam.y + VIEW_H && Math.hypot(x - g.p.x, y - g.p.y) > 28;
+  });
   let pick = cur;
+  if (seen.length > 0) pick = seen[Math.floor(g.rand() * seen.length)]!;
   for (let i = 0; i < 8 && pick === cur; i++) pick = Math.floor(g.rand() * ANCHORS.length);
   if (pick === cur) pick = (cur + 1) % ANCHORS.length;
   a.d.anchor = pick;
@@ -174,9 +186,31 @@ function warp(a: Actor, g: Game): void {
   a.d.d1y = a.homeY + ANCHORS[d1]![1] * TILE;
   a.d.d2x = a.homeX + ANCHORS[d2]![0] * TILE;
   a.d.d2y = a.homeY + ANCHORS[d2]![1] * TILE;
+  a.d.d1gone = 0;
+  a.d.d2gone = 0;
 }
 
-function pickAttack(a: Actor, g: Game): string {
+/** Seconds a false image stays scattered after the hero strikes it. */
+const COPY_GONE = 2.5;
+
+/** A wand strike or a bolt that lands on a false image scatters it for a moment. Returns how many were hit. */
+function hitCopies(a: Actor, g: Game, x: number, y: number, w: number, h: number): number {
+  let hits = 0;
+  for (const k of ['d1', 'd2']) {
+    if (n(a, `${k}gone`) > g.time) continue;
+    const cx = n(a, `${k}x`);
+    const cy = n(a, `${k}y`);
+    if (!(x < cx + a.w && x + w > cx && y < cy + a.h && y + h > cy)) continue;
+    a.d[`${k}gone`] = g.time + COPY_GONE;
+    for (let i = 0; i < 8; i++) g.pop(cx + a.w / 2, cy + a.h / 2, 'puff', i % 2 ? '#c77dff' : '#65b7bc');
+    g.pop(cx + a.w / 2, cy - 14, 'text', '#c77dff', 'A COPY');
+    g.sfx.push('deny');
+    hits++;
+  }
+  return hits;
+}
+
+function pickAttack(a: Actor, g: Game, unseen = false): string {
   const i = n(a, 'atk');
   a.d.atk = i + 1;
   const tables: readonly (readonly string[])[] = [
@@ -186,7 +220,9 @@ function pickAttack(a: Actor, g: Game): string {
     ['cage', 'cross', 'fan', 'cage', 'ring'],
   ];
   const t = tables[vaelkorPhase(a) - 1]!;
-  const kind = t[i % t.length]!;
+  let kind = t[i % t.length]!;
+  // Out of the hero's sight he only uses attacks whose warning appears around the hero.
+  if (unseen && kind !== 'erupt' && kind !== 'cage') kind = 'erupt';
   const p = pmid(g);
   if (kind === 'erupt') {
     // Three marked spots: under the player and two nearby.
@@ -282,6 +318,17 @@ registerBoss('vaelkor', {
     }
 
     const hidden = ph === 3 && !isOpen;
+    if (hidden && a.state !== 'warp_out' && a.state !== 'warp_in') {
+      // The false images are only light, but they do break up when struck.
+      const f = FACE[g.p.facing];
+      const p = pmid(g);
+      const swing = g.p.attackT > n(a, 'atkT');
+      if (swing) hitCopies(a, g, p.x + f.x * 12 - 9, p.y + f.y * 12 - 11, 18, 18);
+      for (const s of g.shots) {
+        if (s.team === 'player' && !s.dead && hitCopies(a, g, s.x - s.r, s.y - s.r, s.r * 2, s.r * 2) > 0) s.dead = true;
+      }
+    }
+    a.d.atkT = g.p.attackT;
     if (!isOpen && !hidden && a.state !== 'warp_out' && a.state !== 'warp_in') {
       touch(g, a.x, a.y, a.w, a.h, 1);
       if (ph === 2) {
@@ -311,9 +358,15 @@ registerBoss('vaelkor', {
           if (n(a, 'atk') > 0 && n(a, 'atk') % 3 === 0 && !a.d.warped) {
             a.d.warped = true;
             go(a, 'warp_out');
+          } else if (!vaelkorSeen(a, g) && !a.d.cameBack) {
+            // Never wind up an attack out of sight: he comes to the hero first.
+            a.d.cameBack = true;
+            go(a, 'warp_out');
           } else {
+            const unseen = !vaelkorSeen(a, g);
+            a.d.cameBack = false;
             a.d.warped = false;
-            a.d.kind = pickAttack(a, g);
+            a.d.kind = pickAttack(a, g, unseen);
             go(a, 'tele');
             g.sfx.push('power');
           }
@@ -388,6 +441,17 @@ registerBoss('vaelkor', {
       default:
         go(a, 'idle');
     }
+  },
+
+  leave(a, g) {
+    // Walking out ends the fight: he is whole again, back on his throne, when the hero returns.
+    removePylons(g);
+    a.hp = a.maxHp;
+    a.x = a.homeX;
+    a.y = a.homeY;
+    a.frozen = a.stun = a.inv = 0;
+    a.d = { ph: 1, anchor: 0, open: 0, lock: 0, cdB: 0 };
+    go(a, 'sleep');
   },
 
   spell(a, g, spell) {
@@ -465,8 +529,8 @@ registerBoss('vaelkor', {
     if (hidden) {
       // The true body and two copies look exactly alike.
       const ghost = Math.min(alpha, 0.6 + 0.1 * Math.sin(g.time * 6));
-      d.sprite(SPR, a.frame, n(a, 'd1x') + a.w / 2 - 10, n(a, 'd1y') + a.h - 24, { alpha: ghost, flash: tele && blink });
-      d.sprite(SPR, a.frame, n(a, 'd2x') + a.w / 2 - 10, n(a, 'd2y') + a.h - 24, { alpha: ghost, flash: tele && blink });
+      if (n(a, 'd1gone') <= g.time) d.sprite(SPR, a.frame, n(a, 'd1x') + a.w / 2 - 10, n(a, 'd1y') + a.h - 24, { alpha: ghost, flash: tele && blink });
+      if (n(a, 'd2gone') <= g.time) d.sprite(SPR, a.frame, n(a, 'd2x') + a.w / 2 - 10, n(a, 'd2y') + a.h - 24, { alpha: ghost, flash: tele && blink });
       alpha = ghost;
     }
     if (ph === 4 && !isOpen && a.state !== 'shift') alpha = Math.min(alpha, 0.55);

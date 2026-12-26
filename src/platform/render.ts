@@ -10,7 +10,8 @@ import { FACE, type Game } from '../game/game';
 import type { Actor, Draw } from '../game/types';
 import { THEME as T } from '../game/uikit';
 import { drawSprite, spriteSize } from './art';
-import { clearBanner, drawBanner, drawDialog, drawHud, drawScreens, drawToast, makeUiDraw } from './hud';
+import { clearBanner, drawBanner, drawDialog, drawHud, drawScreens, drawSkipPrompt, drawToast, makeUiDraw, resetBanner, stepBanner } from './hud';
+import { newGate, stepGate } from './place';
 import { drawText, drawTextOutlined, textWidth } from './pixelFont';
 import type { GameMap, LayerName } from '../core/mapFormat';
 import { drawLayer, drawTile } from './renderer';
@@ -299,6 +300,9 @@ export function drawLayerCached(ctx: CanvasRenderingContext2D, map: GameMap, lay
   ctx.drawImage(c.canvas, Math.round(tx * TILE - cx), Math.round(ty * TILE - cy));
 }
 
+/** The gateway of the dungeon being cleared, for its closing. */
+const gate = newGate();
+
 // Reused every frame, so sorting the scene makes no garbage.
 const floorList: Actor[] = [];
 const mainList: Actor[] = [];
@@ -318,6 +322,7 @@ export function renderGame(out: CanvasRenderingContext2D, g: Game, wallTime: num
     out.fillStyle = '#000';
     out.fillRect(0, 0, out.canvas.width, out.canvas.height);
     drawScreens(out, g, wallTime);
+    resetBanner();
     return;
   }
   // ---- world pass: native resolution, off screen
@@ -339,13 +344,15 @@ export function renderGame(out: CanvasRenderingContext2D, g: Game, wallTime: num
   }
   // ---- compose, then the interface pass on the hi-res grid
   out.drawImage(worldCanvas, 0, 0, VIEW_W * UI_SCALE, VIEW_H * UI_SCALE);
-  if (g.bannerT > 0 && g.mode === 'play' && !g.script.active) drawBanner(out, g, ui);
+  const named = stepBanner(g);
+  if (named && g.mode === 'play' && !g.script.active) drawBanner(out, g, ui);
   else clearBanner();
   // The HUD goes over the banner, so a long call-out never hides hearts or timers.
   if (!g.script.active || g.script.dialog) drawHud(g, ui);
   if (g.mode === 'play' && !g.script.active) drawToast(out, g, ui);
   if (g.opts.playtest) ui.text('PLAYTEST', VIEW_W - T.margin - 2, 24, '#ffb347', { font: 'tiny', outline: true, align: 'right' });
   drawDialog(g, ui);
+  drawSkipPrompt(g, ui);
   drawScreens(out, g, wallTime);
   if (g.fade) {
     const t = g.fade.out ? g.fade.t : 1 - g.fade.t;
@@ -417,6 +424,23 @@ function paintWorld(worldCanvas: HTMLCanvasElement, g: Game, cx: number, cy: num
   for (const s of g.shots) d.sprite(`shot:${s.kind}`, Math.floor(g.time * 10) % 2, s.x - 4, s.y - 4);
   drawLayerCached(ctx, map, 'foreground', cx, cy, g.time);
   for (const a of overList) drawActor(g, a, d);
+  const closing = stepGate(g, gate);
+  if (closing >= 0) {
+    // "The gateway closes": a violet oval where the guardian stood draws shut, after a short flash.
+    const r = 15 * (1 - closing) * (1 - closing);
+    const wob = closing < 0.7 ? Math.sin(g.time * 30) : 0;
+    for (let dy = -Math.ceil(r); dy <= Math.ceil(r); dy++) {
+      const half = Math.sqrt(Math.max(0, r * r - dy * dy)) * 0.65;
+      if (half < 0.5) continue;
+      d.rect(gate.x - half - 1 + wob, gate.y + dy, half * 2 + 2, 1, '#c77dff', 0.85);
+      if (half > 2) d.rect(gate.x - half + 1 + wob, gate.y + dy, half * 2 - 2, 1, '#2a1245', 0.9);
+    }
+    if (r < 2) d.rect(gate.x - 1, gate.y - 1, 2, 2, '#ffffff', 1 - closing);
+    if (closing < 0.12 && !g.save.settings.reduceFlash) {
+      ctx.fillStyle = `rgba(224,194,255,${(0.45 * (1 - closing / 0.12)).toFixed(2)})`;
+      ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+    }
+  }
   for (const f of g.fx) {
     const k = 1 - f.t / f.life;
     if (f.kind === 'text') {

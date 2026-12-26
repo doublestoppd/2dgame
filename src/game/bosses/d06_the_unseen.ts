@@ -158,6 +158,7 @@ registerBoss(ID, {
   w: 16,
   h: 16,
   hp: 48,
+  ownCap: true,
   init(a) {
     a.d = { open: 0, mark: 0, rv: 0, n: 0, casts: 0, dx: 0, dy: 0, tele: false, did: false };
   },
