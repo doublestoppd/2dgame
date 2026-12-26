@@ -91,7 +91,7 @@ function floor1(): GameMap {
           '........',
         ],
         legend: {
-          S: ['sign', { id: 'd04_sign_door', text: 'Whispering Tower. The Aetherians studied the weather of both worlds here. The east door opens when the Squall Engine upstairs is running.' }],
+          S: ['sign', { id: 'd04_sign_door', text: "Day 12. We've piped the wind from the other world all the way down through the tower. It smells of rain and cut grass!" }],
         },
       },
       {
@@ -115,9 +115,9 @@ function floor1(): GameMap {
         doors: { w: 'cond:t.vane_a,t.vane_b', e: 'key' },
         rows: [
           '........',
-          '.a....b.',
-          '..#..#..',
-          '...BB...',
+          '.a,,,,b.',
+          '.,#..#..',
+          ',,.BB...',
           '..#..#..',
           '........',
           '........',
@@ -133,7 +133,7 @@ function floor1(): GameMap {
         rows: [
           '........',
           '.##..##.',
-          '.#.MS.#.',
+          '.#.M..#.',
           '........',
           '.#....#.',
           '.##..##.',
@@ -141,7 +141,6 @@ function floor1(): GameMap {
         ],
         legend: {
           M: ['chest', { id: 'd04_map', item: 'map' }],
-          S: ['sign', { id: 'd04_sign_log1', text: 'Log 1. The gateway at the top of this tower opened onto the sky of the other world. We pulled its air down the tower to study its weather.' }],
         },
       },
       {
@@ -162,18 +161,17 @@ function floor1(): GameMap {
         at: F1.dock,
         name: 'Windlass Dock',
         rows: [
-          '.#oooo.T',
-          '.#oooo..',
-          '..oooo.K',
-          '..oo#o..',
-          '..oooo..',
-          'S.####..',
-          '..oooo..',
+          '.#oooo,T',
+          '.#oooo,.',
+          '..oooo,K',
+          '..oo#o,.',
+          '..oooo,.',
+          '..####,.',
+          '..oooo,.',
         ],
         legend: {
           T: ['turbine', { id: 'd04_dock_fan', flag: 'd04.dock_bridge', timer: 0 }],
           K: ['chest', { id: 'd04_key3', item: 'key' }],
-          S: ['sign', { id: 'd04_sign_dock', text: 'Stand on the raft and cast Gale. The raft moves the way you face and carries you over the pit. You cannot cross without riding it.' }],
         },
       },
     ],
@@ -185,7 +183,7 @@ function floor1(): GameMap {
   const [cx, cy] = at(F1.dock, 3, 0);
   b.ent('chest', cx, cy, { item: 'fragment' }, 'd04_fragment');
   patch(b, F1.dock, 2, 6, 4, 1, 'd04.dock_bridge', 'bridge', 'd04_dock_bridge');
-  doorText(b, 'r1_1_door_e', 'This door is shut. A turbine in the Squall Engine room, one floor up, opens it. Cast Gale at the turbine.');
+  doorText(b, 'r1_1_door_e', "It won't open.");
   signPosts(b);
   return dressDungeon(b.done(), 'd04');
 }
@@ -218,7 +216,7 @@ function floor2(): GameMap {
         legend: {
           ...FOES,
           D: ['link', { id: 'f2_down', map: 'd04_f1', spawn: 'f1_up', tile: 'stairs_down', out: 'e' }],
-          S: ['sign', { id: 'd04_sign_log2', text: "Log 2. The more air we took, the thinner the other world's sky became. Its storms started in the year we arrived." }],
+          S: ['sign', { id: 'd04_sign_log2', text: "Day 90. The wind doesn't smell of anything now. We have to run the engines all night just to get a breeze." }],
         },
       },
       {
@@ -227,7 +225,7 @@ function floor2(): GameMap {
         doors: { n: 'key' },
         rows: [
           'C.oof...',
-          's.oo....',
+          's,oo....',
           '##oo..v.',
           '##oo....',
           '##oo..#.',
@@ -263,18 +261,20 @@ function floor2(): GameMap {
         doors: { s: 'cond:d04.vault_fan' },
         rows: [
           '........',
-          '...G..S.',
-          '........',
+          '...G....',
+          '...s.e..',
           '........',
           'ffffffff',
-          '......t.',
-          '........',
+          '....,,t.',
+          '....,...',
         ],
         legend: {
           f: FOG,
           G: ['chest', { id: 'd04_spell', item: 'spell:gale', big: true }],
+          // The new spell clears this one bank of fog by itself; the wall of it below is the hero's.
+          e: ['obstacle', { kind: 'fog', weak: 'gale', id: 'd04_lesson_fog' }],
+          s: ['lesson', { spell: 'gale', facing: 'right' }],
           t: ['turbine', { id: 'd04_vault_fan', flag: 'd04.vault_fan', timer: 0 }],
-          S: ['sign', { id: 'd04_sign_vault', text: 'Cast Gale at fog to blow it away. Cast Gale at a turbine to make it spin. The turbine in this room opens the south door.' }],
         },
       },
       {
@@ -284,11 +284,11 @@ function floor2(): GameMap {
         rows: [
           'C.oo.f..',
           '..oo.f.t',
-          '..oo.f..',
-          '..oo.f..',
-          '..oo.fff',
-          '.#oov...',
-          'W#oo..Sv',
+          '..oo.f.,',
+          ',.oo,f,,',
+          ',.oo.fff',
+          ',#oov...',
+          'W#oo...v',
         ],
         legend: {
           ...FOES,
@@ -296,7 +296,6 @@ function floor2(): GameMap {
           C: ['chest', { id: 'd04_crowns', item: 'crowns:40' }],
           t: ['turbine', { id: 'd04_engine_fan', flag: 't.engine_fan', timer: 4 }],
           W: ['turbine', { id: 'd04_windlock_fan', flag: 'd04.windlock', timer: 0 }],
-          S: ['sign', { id: 'd04_sign_log3', text: 'Log 3. The engines ran day and night. We told each other that the other world was too big to miss a little wind.' }],
         },
       },
       {
@@ -319,22 +318,21 @@ function floor2(): GameMap {
           'oooooooo',
           'oooooooo',
           '.....o..',
-          'S.......',
+          '.....,..',
         ],
         legend: {
           U: ['link', { id: 'f2_up', map: 'd04_f3', spawn: 'f3_down', tile: 'stairs', out: 'e' }],
           e: foe('d04_echo_eye'),
           X: ['switch', { id: 'd04_echo_switch', flag: 'd04.echo_bridge', once: true }],
           K: ['chest', { id: 'd04_key4', item: 'key' }],
-          S: ['sign', { id: 'd04_sign_echo', text: 'You cannot walk to the crystal across the gap. The Echo Eyes beside it shoot at you. Cast Gale at a shot to send it back at the crystal.' }],
         },
       },
     ],
   });
-  doorText(b, 'r1_1_door_e', 'This door will not open until the Storm Sentinel in this room is beaten.');
+  doorText(b, 'r1_1_door_e', "It won't open.");
   // Both leaves of the way between the Landing and the engine: the fan stands on the engine's side.
-  doorText(b, 'r1_2_door_e', 'This door is shut. A turbine in the Squall Engine room, on the other side, opens it. Cast Gale at the turbine.');
-  doorText(b, 'r2_2_door_w', 'This door is shut. Cast Gale at the turbine in the south-west corner of this room to open it.');
+  doorText(b, 'r1_2_door_e', "It won't open from this side.");
+  doorText(b, 'r2_2_door_w', "It won't open.");
   patch(b, F2.bellows, 2, 1, 2, 1, '!t.bellows', 'bridge', 'd04_bellows_a');
   patch(b, F2.bellows, 2, 5, 2, 1, 't.bellows', 'bridge', 'd04_bellows_b');
   patch(b, F2.engine, 2, 3, 2, 1, 't.engine_fan|d04.windlock', 'bridge', 'd04_engine_bridge');
@@ -374,7 +372,7 @@ function floor3(): GameMap {
         legend: {
           ...FOES,
           D: ['link', { id: 'f3_down', map: 'd04_f2', spawn: 'f2_up', tile: 'stairs_down', out: 'e' }],
-          S: ['sign', { id: 'd04_sign_log4', text: 'Log 4. Their fields turned to dust and their rivers dried up. Then their storms came through the gateway and blew around this tower.' }],
+          S: ['sign', { id: 'd04_sign_log4', text: 'Day 201. I looked through the gateway today. The grass has gone. A woman was sweeping dust out of her house, and it kept blowing back in.' }],
         },
       },
       {
@@ -382,7 +380,7 @@ function floor3(): GameMap {
         name: 'Beacon Loft',
         doors: { n: 'key' },
         rows: [
-          'S.......',
+          '........',
           '.T....T.',
           '........',
           '........',
@@ -391,7 +389,6 @@ function floor3(): GameMap {
           't..T#o.G',
         ],
         legend: {
-          S: ['sign', { id: 'd04_sign_loft', text: 'Cast Flame at all three torches. Each torch goes out after 8 seconds. Cast Gale at the turbine to reach the third torch.' }],
           T: ['torch', { flag: 'd04.beacons', timer: 8 }],
           t: ['turbine', { id: 'd04_loft_fan', flag: 't.loft_fan', timer: 6 }],
           G: ['chest', { id: 'd04_bosskey', item: 'bosskey', big: true }],
@@ -402,7 +399,7 @@ function floor3(): GameMap {
         name: 'Rime Works',
         doors: { n: 'cond:d04.rime_gate' },
         rows: [
-          '........',
+          '....,,,,',
           '..k....t',
           '.....h..',
           '#..#####',
@@ -431,7 +428,7 @@ function floor3(): GameMap {
         ],
         legend: {
           R: ['rest', { id: 'd04_rest' }],
-          S: ['sign', { id: 'd04_sign_log5', text: 'Last log. We closed the gateway with an Aetherstone. The people on the other side were left alone in the world we broke.' }],
+          S: ['sign', { id: 'd04_sign_log5', text: "Last day. Their weather has gone bad, and a storm came and took the roof off. We've closed the gateway, but the storm's still in here." }],
         },
       },
       {

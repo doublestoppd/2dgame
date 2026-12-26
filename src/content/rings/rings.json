@@ -2,9 +2,9 @@
   "_comment": "24 rings. effect is read by Game.ring(effect); two rings with the same effect add up. Engine meanings: embers = lava damage reduced by value (min 1); tides = swim speed x(1+v); haste = walk speed x(1+v); stability = any value stops knockback; vigor = +v seconds of mercy time after a hit; shadows = enemy sight x(1-v); nimble = dodge cooldown x(1-v); protection = hits of 2+ lose 1; angler = +v s bite window and rare fish weight x(1+4v); fortune = enemy crown drops doubled; magnet = +v px drop pull; recovery = half a heart every 30/v s; might = +v melee damage; reach = wand bolt range x(1+v); focus = spell cooldown x(1-v), capped at half; antidote = poison water does no harm; fishmonger = fish sell for x(1+v); feather = pit fall damage reduced by v.",
   "ember": { "name": "Ember Ring", "desc": "Lava hurts you less.", "effect": "embers", "value": 1 },
   "tides": { "name": "Ring of Tides", "desc": "You swim much faster.", "effect": "tides", "value": 0.5 },
-  "stability": { "name": "Ring of Stability", "desc": "Hits do not knock you back.", "effect": "stability", "value": 1 },
+  "stability": { "name": "Ring of Stability", "desc": "Hits don't knock you back.", "effect": "stability", "value": 1 },
   "haste": { "name": "Ring of Haste", "desc": "You walk faster.", "effect": "haste", "value": 0.2 },
-  "vigor": { "name": "Ring of Vigor", "desc": "You stay safe for longer after you are hit.", "effect": "vigor", "value": 0.6 },
+  "vigor": { "name": "Ring of Vigor", "desc": "You stay safe for longer after you're hit.", "effect": "vigor", "value": 0.6 },
   "shadows": { "name": "Ring of Shadows", "desc": "Enemies must be much closer to see you.", "effect": "shadows", "value": 0.5 },
   "nimble": { "name": "Nimble Ring", "desc": "You can dodge again sooner.", "effect": "nimble", "value": 0.4 },
   "protection": { "name": "Ring of Protection", "desc": "Strong hits hurt you less.", "effect": "protection", "value": 1 },
@@ -19,10 +19,10 @@
   "might": { "name": "Cragback Ring", "desc": "Your Strike does more damage.", "effect": "might", "value": 1 },
   "reach": { "name": "Farsight Ring", "desc": "Your wand shots fly farther.", "effect": "reach", "value": 0.5 },
   "focus": { "name": "Glasswing Ring", "desc": "You can cast spells again sooner.", "effect": "focus", "value": 0.25 },
-  "antidote": { "name": "Marshward Ring", "desc": "Poisoned water does not hurt you.", "effect": "antidote", "value": 1 },
-  "feather": { "name": "Feather Ring", "desc": "Falling into pits does not hurt you.", "effect": "feather", "value": 1 },
+  "antidote": { "name": "Marshward Ring", "desc": "Poisoned water doesn't hurt you.", "effect": "antidote", "value": 1 },
+  "feather": { "name": "Feather Ring", "desc": "Falling into pits doesn't hurt you.", "effect": "feather", "value": 1 },
   "brook": { "name": "Brook Ring", "desc": "You swim a little faster.", "effect": "tides", "value": 0.25 },
   "stride": { "name": "Strider's Band", "desc": "You walk a little faster.", "effect": "haste", "value": 0.1 },
   "dusk": { "name": "Dusk Band", "desc": "Enemies must be a little closer to see you.", "effect": "shadows", "value": 0.25 },
-  "bulwark": { "name": "Bulwark Band", "desc": "You stay safe a little longer after you are hit.", "effect": "vigor", "value": 0.3 }
+  "bulwark": { "name": "Bulwark Band", "desc": "You stay safe a little longer after you're hit.", "effect": "vigor", "value": 0.3 }
 }

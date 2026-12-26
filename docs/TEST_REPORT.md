@@ -7,8 +7,10 @@ headless Chromium through Playwright. **No human has played the game by hand
 and no real phone, physical gamepad, Safari or Firefox was available**, so
 feel, difficulty and real-device behaviour are not verified.
 
-Automated suite at the time of writing: **59 test files, 836 tests, all
-passing** (`npm test`, about 95 seconds). Type check and production build:
+Automated suite at the time of writing: **65 test files, 919 tests, all
+passing** (`npm test`). In two later full runs, on a machine busy with other
+work, one and two tests of `d03_solver` timed out; that file passed when run
+by itself on the same code. No other test failed. Type check and production build:
 passing. `npm run build:maps`: 59 maps, 0 errors, 0 warnings. Browser
 checks after the fourth round of fixes (see the last section): no page errors.
 
@@ -20,7 +22,7 @@ checks after the fourth round of fixes (see the last section): no page errors.
 | Partial completion (spell without relic, boss down but relic not taken) | **Pass (headless)** | Engine and per-dungeon tests assert the relic cannot be taken early, appears after the boss, and is granted once. |
 | Dungeon integrity: reachability, floors, keys in every spend order, boss-key gating, escape and re-entry, no sibling-spell requirement | **Pass (static solver + headless)** | Every dungeon has a tile-level solver test (`tests/d0N_solver.test.ts`) that explores every order of opening key doors and proves the spell is obtainable without it, the boss needs it, the sibling spell is never needed, all chests are reachable and no state traps the player. Limits: solvers do not model timing, combat or exact block pushing; those are covered only by each dungeon's scripted walkthrough. d03's solver does not search two blocks dragged out of their rooms at once. |
 | Bosses require their spell, have telegraphs, are winnable with 3 hearts | **Pass (headless, scripted player)** | Fight tests for d01-d05, d07, d08 and the final boss drive a scripted player with real inputs at 6 HP and no relics; non-spell damage is asserted to do nothing. d06's bosses are covered by its walkthrough and a stand-still test rather than a full scripted fight. Several bosses look easy for a perfect bot; human difficulty is untested. |
-| Persistence: save, load, export, import, damaged saves | **Pass (headless + browser)** | Round-trip, damaged-field repair, newer-version rejection, backup fallback, export and import of a file, garbage import refused. No older save versions exist yet, so migration is untested beyond the version check. |
+| Persistence: save, load, export, import, damaged saves | **Pass (headless + browser)** | Round-trip, damaged-field repair, rejection of newer and older versions, backup fallback, export and import of a file, garbage import refused. Older saves are recognised and not loaded; there is no migration. |
 | Death keeps items, keys, flags; respawn point | **Pass (headless)** | `tests/engine.test.ts`, `tests/e2e_deaths.test.ts` (including after a rest point and in a boss fight). |
 | No duplicate rewards (chests, relics, quest rewards, shop once-items, boss drops) | **Pass (headless)** | Asserted in engine, dungeon, towns and end-to-end tests on re-entry and repeat interaction. |
 | Interruption after boss defeat, before the relic | **Pass (headless + browser)**. In the browser the page was reloaded right after Vaelkor fell and again at the ending choice; both went on to the ending. The halls' puzzles were marked as solved before the walk back. |
@@ -254,3 +256,30 @@ or console errors.
 Tests changed: one word in `fix_text_voice` (Mika is now Eskil), and
 `dieAndContinue` in `e2e_run.ts` clears drops first, because the helper
 holds the hero on top of the boss and he picked up a crown.
+
+## The opening and the first-time players
+
+Four automated players who knew nothing of the game (desktop, phone, two in
+dungeons) played the build. What they ran into, and what now guards it:
+
+| Found | Guard |
+|---|---|
+| A defeat at the first dungeon door sent the hero back to the lake | `fix_first_players`: last waystone or dungeon door, also on Continue |
+| Closed doors were bare walls from the far side | `fix_first_players`: every doorway of every dungeon map; key and look from behind |
+| Coil doors and half-powered doors gave no sign | `fix_first_players`: flicker, lamps |
+| Blows into deep water; currents like walls | `fix_first_players` |
+| The first fight on a phone: back to the water, creature out of the picture | `fix_first_players`: start place, 300 frames in view |
+| No direction to the lake | `fix_first_players`: the dog stays in the picture and ends at the spot |
+
+Then the whole opening was played through with real key presses and with
+emulated touch (390 x 844) on the built game, from the bed to the free world:
+no page or console errors, fight won at the first try on both. That run found
+one more: walking up to the fishing spot put the hero in the water. He now
+stops at the edge. Skipping one scene and the whole opening was also done by
+keyboard.
+
+Tests changed because they encoded the old behaviour or wording: `e2e`,
+`e2e_deaths` (place of return; door twins), `opening` ("Stick", words after a
+skip), `fix_playtest2` (skip prompt names the real key; wheel hint),
+`ui_playtest` (strip opacity read from the code), `world_qa` (one crack under
+the breach, not four), `story` (new op `calm`).

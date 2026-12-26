@@ -17,7 +17,7 @@ So docs/design is no longer the authority on story or wording. A stranger's firs
 - One goal at a time. Never hand the player two unknown places in one box. When two gateways are open, Oswin names one and says why; the other comes after.
 
 ## A. Knowledge
-1. The player knows only what has been shown or said on EVERY route to this line. Dungeons in a pair can be done in either order, towns in any order, side
+1. The player knows only what has been shown or said on EVERY route to this line. Overgrown Sanctuary, cork vest and Sunken Palace come in this order; dungeons in a later pair can be done in either order, towns in any order, side
    talk can be missed. If a line needs something that could have been missed, it says it in passing.
 2. The first time a word appears it is explained in the same breath, in ordinary words, by someone with a reason to say it:
    "Go to Leafhollow, the village in the woods." After that the bare name is fine for that speaker, but a first meeting elsewhere explains it again.

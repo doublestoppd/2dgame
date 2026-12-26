@@ -163,6 +163,7 @@ export class TouchInput implements InputSource {
       drawIcon(icon, id, SYS_INK);
       label(SYS_LABEL[id][1], '#a79dba', 'sys-cap', b);
       this.sys.set(id, { id, el: b, icon });
+      if (id === 'pause') this.menuCap = b.querySelector('canvas.sys-cap');
     }
     for (const id of BUTTON_IDS) {
       const b = el('div', `tb tb-${id}`, this.root);
@@ -607,6 +608,9 @@ export class TouchInput implements InputSource {
   }
 
   private noWheel = false;
+  /** The words under the menu button: in a scene it skips, so it says so. */
+  private menuCap: HTMLCanvasElement | null = null;
+  private menuSkips = false;
 
   private setCooldown(id: ButtonId, left: number): void {
     const b = this.buttons.get(id);
@@ -626,10 +630,10 @@ export class TouchInput implements InputSource {
     // Looking for the thing in front of the hero walks every actor: a few times a second is plenty.
     if (this.frameNo++ % 6 === 0) {
       let facing = '';
-      if (playing) {
+      if (playing && g.first === null) {
         const a = g.facingActor();
         if (a) {
-          facing = a.type;
+          facing = a.twin?.type ?? a.type;
           if ((a.type === 'chest' && a.frame === 1) || (a.type === 'door' && !a.solid) || (a.type === 'relic' && a.d.shown !== true)) facing = '';
           else if (a.type === 'waystone' && !g.flags.has(`ws.${a.id}`)) facing = 'wake';
         }
@@ -645,6 +649,13 @@ export class TouchInput implements InputSource {
     const key = `${view.mode}|${view.script}|${view.dialog}|${view.choice}|${view.cancel}|${view.screen}|${view.hasWand}|${view.spell}|${view.facing}|${view.swimming}`;
     if (key !== this.viewKey) {
       this.viewKey = key;
+      const skips = view.mode === 'play' && view.script && !view.choice;
+      if (skips !== this.menuSkips && this.menuCap) {
+        this.menuSkips = skips;
+        paintLabel(this.menuCap, skips ? 'SKIP' : SYS_LABEL.pause[1], '#a79dba');
+        const m = this.sys.get('pause');
+        if (m) drawIcon(m.icon, skips ? 'skip' : 'pause', SYS_INK);
+      }
       this.mode = deckMode(view);
       // Outside a running game the map, items and wheel have nothing to open: show them as unavailable.
       this.root.classList.toggle('no-game', view.mode !== 'play' && view.mode !== 'menu');

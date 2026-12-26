@@ -34,10 +34,10 @@ export function playToFinale(plan: Plan, r = new Run()): Run {
   const breach = r.ent('to_veil');
   r.walk([breach.x, breach.y + 1], 'to the breach');
   r.refused('veil', false);
-  // Tier 1 can be walked to from the start; nothing later can.
+  // The first dungeon can be walked to from the start; nothing later can, the palace in the lake included.
   for (const d of DUNGEONS) {
     const door = r.ent(`to_${d.id}`);
-    expect(r.canWalk([door.x, door.y + 1]), `${d.id} reachable on foot at the start`).toBe(d.tier === 1);
+    expect(r.canWalk([door.x, door.y + 1]), `${d.id} reachable on foot at the start`).toBe(d.id === 'd01');
   }
 
   order.forEach((id, n) => {
@@ -65,11 +65,15 @@ export function playToFinale(plan: Plan, r = new Run()): Run {
       // The milestone scene plays as the hero steps outside, and says where to go next.
       expect(said.length, `story_tier_${tier} plays`).toBeGreaterThan(3);
       const text = said.join(' ');
-      if (tier < 4) for (const next of DUNGEONS.filter((d) => d.tier === tier + 1)) expect(text).toContain(next.name.toLowerCase());
+      // One goal at a time: the first gateway of the next pair; the other is given when that one is closed.
+      if (tier < 4) expect(text).toContain(DUNGEONS.find((d) => d.tier === tier + 1)!.name.toLowerCase());
       else expect(text).toContain('breach');
       expect(g.flag(scene)).toBe(true);
     } else {
-      expect(said).toEqual([]);
+      // Half a pair: the dog comes running, says what changed and names the gateway that is left.
+      expect(said.length, `after_${id} plays`).toBeGreaterThan(3);
+      expect(said.join(' ')).toContain(DUNGEONS.find((d) => d.tier === tier && d.id !== id)!.name.toLowerCase());
+      expect(g.flag(`seen.after_${id}`)).toBe(true);
       expect(g.flag(scene)).toBe(false);
     }
     for (let t = tier + 1; t <= 4; t++) expect(g.flag(`seen.story_tier_${t}`)).toBe(false);
@@ -95,6 +99,7 @@ export function playToFinale(plan: Plan, r = new Run()): Run {
       expect(r.g.relics).toBe(n + 1);
       expect(r.g.save.crowns).toBe(crowns);
     }
+    if (id === 'd01') r.fetchVest();
     plan.after?.(r, n, id);
   });
 

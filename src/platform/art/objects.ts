@@ -5,7 +5,9 @@
 // as translucent pixels so that they never thicken a silhouette.
 
 import { groundShadow, rim } from './creatures';
-import { K, Pix, type Pal, type SpriteDef, darken, hash, lighten, mix } from './draw';
+import { registerPoses } from './poses';
+import { registerSpellArt } from './spellart';
+import { K, Pix, type Pal, type SpriteDef, darken, lighten } from './draw';
 
 export const OBJECTS: Record<string, SpriteDef> = {};
 type Paint = (p: Pix, f: number) => void;
@@ -148,67 +150,19 @@ def('door:shutter', 2, (p, f) => {
   for (let x = 1; x < 16; x += 3) { p.rect(x, 2, 2, 12, IRON); p.rect(x, 2, 1, 12, IRONL); p.px(x, 14, IRON); p.px(x + 1, 14, IROND); p.px(x, 15, IROND); }
   for (const y of [6, 11]) { p.rect(0, y, 16, 1, IRONL); p.rect(0, y + 1, 16, 1, IROND); for (let x = 1; x < 16; x += 3) { p.px(x, y, '#e8e8f0'); p.px(x + 1, y + 1, IRON); } }
 }, 16, 16, false);
-def('door:cond', 2, (p, f) => {
-  if (f) return doorFrame(p, '#56698a');
-  // a sealed slab: a watching rune that waits for some condition to be met
-  const b = '#56698a', bd = '#394f70', bl = '#8fa3b8';
-  p.rect(0, 0, 16, 16, b); p.rect(0, 0, 16, 1, '#a6c8db'); p.rect(0, 0, 1, 16, bl); p.rect(15, 0, 1, 16, bd); p.rect(0, 14, 16, 2, bd); p.rect(1, 13, 14, 1, '#4d5f80');
-  p.speckle('#4d5f80', 0.08, 100, true);
-  p.rect(2, 2, 12, 1, bd); p.rect(2, 2, 1, 11, bd); p.rect(13, 3, 1, 10, bl); p.rect(3, 12, 11, 1, bl);
-  p.ell(8, 7.5, 4.6, 4.6, CYD); p.ell(8, 7.5, 3.5, 3.5, '#2f3f5c');
-  // eye rune
-  p.rect(5, 7, 6, 1, CY); p.rect(6, 6, 4, 1, CY); p.rect(6, 8, 4, 1, CY); p.rect(7, 6, 2, 3, CYL); p.px(7, 7, '#ffffff'); p.px(8, 7, '#2f3f5c');
-  p.px(8, 4, CY); p.px(8, 10, CY); p.px(7, 11, CYD);
-  for (const [x, y] of [[3, 3], [12, 3], [3, 11], [12, 11]] as const) p.px(x, y, CY);
-}, 16, 16, false);
-
-// ---------------------------------------------------------------- switches, blocks, torch
-def('switch', 2, (p, f) => {
-  const c = f ? '#f1a64e' : '#4a7fb5';
-  p.rect(3, 12, 10, 2, S); p.rect(3, 12, 10, 1, SL); p.rect(11, 12, 2, 2, SD); p.rect(3, 14, 10, 1, SD); p.px(3, 12, '#e6dcc4');
-  p.rect(5, 10, 6, 2, SD); p.rect(5, 10, 5, 1, S); p.px(5, 10, SL);
-  gem(p, 8, 5, c, 5);
-  if (!f) { p.px(9, 6, darken(c, 0.5)); p.px(8, 8, darken(c, 0.5)); }
-}, 16, 16, true, (p, f) => {
-  groundShadow(p, 8, 6);
-  if (!f) return;
-  halo(p, 8, 5.5, 6, '249,215,122', 0.34);
-  twinkle(p, 3, 3, '#f9d77a', true); twinkle(p, 13, 7, '#f9d77a'); twinkle(p, 12, 1, '#f1a64e');
-});
-def('plate', 2, (p, f) => {
-  if (f) {
-    // pressed flush with the floor, its eye lit
-    p.rect(2, 3, 12, 11, SD); p.rect(3, 4, 10, 9, '#8a867c'); p.rect(2, 3, 12, 1, SDD); p.rect(2, 3, 1, 11, SDD); p.rect(3, 13, 11, 1, S); p.rect(13, 4, 1, 9, S);
-    p.rect(6, 7, 4, 3, SDD); p.rect(7, 8, 2, 1, '#f9d77a'); p.px(6, 8, '#f1a64e'); p.px(9, 8, '#f1a64e');
-  } else {
-    // raised: bright top, a dark step below it
-    p.rect(2, 2, 12, 10, SL); p.rect(3, 3, 10, 8, S); p.rect(2, 2, 12, 1, '#e6dcc4'); p.rect(2, 2, 1, 10, '#e6dcc4'); p.rect(13, 3, 1, 9, SD); p.rect(3, 11, 11, 1, SD);
-    p.rect(2, 12, 12, 2, SD); p.rect(2, 13, 12, 1, SDD); p.rect(3, 14, 12, 1, 'rgba(21,15,31,0.3)');
-    p.rect(6, 5, 4, 4, SD); p.rect(6, 5, 4, 1, SDD); p.rect(7, 6, 2, 2, '#4a7fb5'); p.px(7, 6, '#abdcd8');
-    for (const [x, y] of [[4, 4], [11, 4], [4, 9], [11, 9]] as const) p.px(x, y, SD);
-  }
-}, 16, 16, false);
-function block(p: Pix, base: string, heavy: boolean): void {
+// ---------------------------------------------------------------- push block, fire (what spells work on is in spellart.ts)
+function block(p: Pix, base: string): void {
   const l = lighten(base, 0.3), ll = lighten(base, 0.55), d = darken(base, 0.3), dd = darken(base, 0.55);
   // top face, then the front face below it
   p.rect(1, 1, 14, 9, l); p.rect(2, 2, 12, 7, base); p.rect(1, 1, 14, 1, ll); p.rect(1, 1, 1, 9, ll); p.rect(14, 2, 1, 8, base);
   p.rect(1, 10, 14, 5, d); p.rect(1, 10, 14, 1, dd); p.rect(1, 14, 14, 1, dd); p.rect(1, 11, 1, 3, base); p.rect(14, 11, 1, 4, dd);
   p.speckle(d, 0.05, 101, true);
-  if (heavy) {
-    // iron corner plates with rivets, a deep rune, and a banded front: this one will not budge by hand
-    for (const [x, y] of [[1, 1], [11, 1], [1, 6], [11, 6]] as const) { p.rect(x, y, 4, 4, IRON); p.rect(x, y, 4, 1, IRONL); p.rect(x, y + 3, 4, 1, IROND); p.px(x + 1, y + 1, '#e8e8f0'); p.px(x + 2, y + 2, IROND); }
-    p.rect(6, 3, 4, 5, dd); p.rect(7, 3, 2, 5, CY); p.rect(6, 5, 4, 1, CY); p.px(7, 3, CYL); p.px(7, 5, '#ffffff'); p.px(8, 7, CYD);
-    for (const x of [2, 7, 12]) { p.rect(x, 10, 2, 5, IRON); p.rect(x, 10, 1, 5, IRONL); p.px(x, 12, '#e8e8f0'); p.px(x + 1, 14, IROND); }
-    p.rect(1, 13, 14, 1, IROND);
-  } else {
-    // a bevelled panel with a carved diamond
-    p.rect(3, 3, 10, 1, d); p.rect(3, 3, 1, 5, d); p.rect(3, 7, 10, 1, ll); p.rect(12, 3, 1, 5, ll);
-    p.px(7, 4, d); p.px(8, 4, d); p.px(6, 5, d); p.px(9, 5, l); p.px(7, 6, l); p.px(8, 6, l); p.px(7, 5, dd); p.px(8, 5, dd);
-    p.px(4, 12, l); p.px(11, 12, l); p.px(6, 13, dd); p.px(9, 11, dd); p.px(10, 12, dd);
-  }
+  // a plain quarried stone, square and pale: chipped corners, scuffs along the foot
+  p.rect(2, 2, 12, 7, base); p.line(4, 7, 11, 7, l); p.line(12, 3, 12, 6, l);
+  p.px(1, 1, base); p.px(14, 9, d); p.rect(4, 4, 2, 1, d); p.px(9, 5, d); p.px(5, 5, ll);
+  p.rect(2, 13, 3, 1, base); p.rect(9, 13, 4, 1, base); p.px(6, 12, dd); p.px(11, 11, dd);
 }
-def('block', 1, (p) => block(p, '#99958b', false));
-def('block_heavy', 1, (p) => block(p, '#4d4760', true));
+def('block', 1, (p) => block(p, '#99958b'));
 function flame(p: Pix, cx: number, by: number, f: number, s = 1): void {
   const t = f % 2 ? 1 : -1;
   p.poly([cx - 3 * s, by, cx - 2.6 * s, by - 3 * s, cx + t, by - 7.4 * s, cx + 2.6 * s, by - 3 * s, cx + 3 * s, by], '#c4493e');
@@ -217,64 +171,26 @@ function flame(p: Pix, cx: number, by: number, f: number, s = 1): void {
   p.px(cx - (t > 0 ? 1 : 0), by - 1, '#fff8e0');
   p.px(cx - t * 2 - (t > 0 ? 1 : 0), by - 6 * s, '#f1a64e');
 }
-def('torch', 3, (p, f) => {
-  // an iron brazier on a foot
-  p.rect(7, 10, 2, 4, IRON); p.rect(7, 10, 1, 4, IRONL); p.rect(5, 14, 6, 1, IROND); p.rect(6, 13, 4, 1, IRON); p.px(6, 13, IRONL);
-  p.rect(4, 7, 8, 2, IRON); p.rect(4, 7, 8, 1, IRONL); p.rect(10, 8, 2, 1, IROND); p.rect(5, 9, 6, 1, IROND); p.px(4, 7, '#e8e8f0'); p.rect(3, 6, 10, 1, IRON); p.px(3, 6, IRONL);
-  if (f) { flame(p, 8, 6, f); p.px(5, 6, '#c4493e'); p.px(10, 6, '#f1a64e'); }
-  else { p.rect(5, 5, 6, 1, '#3a3440'); p.px(6, 4, '#5e5866'); p.px(9, 5, '#5e5866'); p.px(8, 4, '#3a3440'); }
-}, 16, 16, true, (p, f) => {
-  groundShadow(p, 8, 5);
-  if (!f) return;
-  halo(p, 8, 3.5, 6.5, '249,190,90', 0.3);
-  p.px(f === 1 ? 4 : 12, f === 1 ? 1 : 2, '#f9d77a');
-});
-
 // ---------------------------------------------------------------- obstacles
-def('obstacle:roots', 1, (p) => {
-  // a dry tangle of roots and thorns: tinder for a flame
-  const r = '#7a5433', rl = '#b08455', rd = '#4a321f';
-  p.rect(1, 13, 14, 2, rd); p.rect(2, 13, 11, 1, r);
-  for (const [x0, y0, x1, y1, x2, y2] of [[1, 14, 4, 6, 8, 1], [5, 14, 9, 8, 13, 2], [10, 14, 12, 10, 14, 6], [14, 14, 7, 10, 1, 4], [8, 14, 6, 11, 2, 11]] as const) {
-    p.line(x0, y0, x1, y1, r); p.line(x1, y1, x2, y2, r); p.line(x0 + 1, y0, x1 + 1, y1, rd); p.line(x1 + 1, y1, x2 + 1, y2, rd); p.line(x0, y0 - 1, x1, y1 - 1, rl); p.line(x1, y1 - 1, x2, y2 - 1 < 1 ? 1 : y2 - 1, rl);
+// (It drips: ice that is thinking about being water. Under a flame it sinks into its own puddle.)
+def('obstacle:ice', 5, (p, f) => {
+  if (f >= 2) {
+    const top = [0, 0, 4, 8, 12][f]!;
+    p.ell(8, 14, 5 + f * 0.6, 1.8, '#75b8cd');
+    if (f < 4) {
+      p.poly([4, top + 1, 11, top, 13, top + 3, 14, 15, 2, 15, 2, top + 4], ICE);
+      p.poly([4, top + 1, 11, top, 12, top + 3, 3, top + 4], ICEL);
+      p.line(3, top + 4, 12, top + 3, '#ffffff');
+      p.rect(2, 14, 12, 1, ICED);
+    }
+    p.px(5, 14, '#ffffff'); p.px(11, 14, ICEL);
+    return;
   }
-  // thorns and the last dry leaves
-  for (const [x, y] of [[3, 8], [11, 5], [6, 3], [13, 11]] as const) p.px(x, y, '#e6d5a1');
-  for (const [x, y] of [[4, 4], [12, 3], [9, 10], [2, 9]] as const) { p.px(x, y, '#c98f4e'); p.px(x + 1, y - 1, '#e0b060'); }
-});
-def('obstacle:ice', 1, (p) => {
   p.poly([3, 1, 12, 0, 15, 4, 15, 15, 1, 15, 1, 5], ICE); p.poly([3, 1, 12, 0, 13, 4, 2, 5], ICEL); p.poly([13, 4, 15, 4, 15, 15, 12, 15], ICED);
   p.line(2, 5, 13, 4, '#ffffff'); p.line(4, 7, 7, 12, '#ffffff'); p.line(5, 7, 8, 12, ICEL); p.line(10, 6, 11, 10, ICEL); p.rect(1, 14, 14, 1, ICED);
   p.rect(2, 6, 1, 7, ICEL); p.px(4, 2, '#ffffff'); p.px(5, 2, '#ffffff'); p.px(9, 13, ICED); p.px(10, 12, ICED); p.px(6, 9, '#ffffff');
+  if (f === 1) { p.rect(13, 9, 1, 3, '#ffffff'); p.rect(4, 11, 1, 2, '#ffffff'); p.px(13, 12, '#75b8cd'); } else { p.rect(13, 5, 1, 2, '#ffffff'); }
 }, 16, 16, true, (p) => { twinkle(p, 12, 2, '#ffffff'); });
-def('obstacle:fog', 1, (p) => {
-  // rolling banks of mist with curling edges: something a wind could scatter
-  const a = 'rgba(232,238,244,0.9)', b = 'rgba(190,202,216,0.85)', c = 'rgba(150,166,188,0.6)';
-  for (const [cx, cy, rx, ry] of [[5, 11, 5, 3.4], [11, 10.5, 4.6, 3.6], [8, 6, 5.4, 3.8], [3.6, 6, 3, 2.4], [12.6, 4.6, 2.8, 2.2]] as const) {
-    p.ell(cx + 0.6, cy + 0.8, rx, ry, c); p.ell(cx, cy, rx, ry, b); p.ell(cx - 0.5, cy - 0.7, rx - 1, ry - 1, a);
-  }
-  // curls
-  for (const [x, y] of [[6, 7], [7, 8], [8, 8], [9, 7], [9, 6], [3, 11], [4, 12], [5, 12], [11, 11], [12, 12], [13, 11]] as const) p.px(x, y, b);
-  p.px(8, 6, c); p.px(4, 11, c); p.px(12, 11, c);
-  p.map((x, y, col) => (col === c && (x + y) % 2 === 0 ? null : undefined));
-  // a cool shadow under each bank, so the mist still shows on snow and pale stone
-  const src = p.d.slice();
-  for (let y = 1; y < 16; y++) for (let x = 1; x < 16; x++) if (src[y * 16 + x] == null && (src[(y - 1) * 16 + x] != null || src[y * 16 + x - 1] != null)) p.px(x, y, 'rgba(70,90,125,0.5)');
-}, 16, 16, false);
-def('obstacle:rubble', 1, (p) => {
-  for (const [x, y, rx, ry, c] of [[5, 11, 4, 3.4, S], [11, 11.5, 3.6, 3, '#8a867c'], [8, 7, 3.8, 3.2, SL], [3.5, 6.5, 2, 1.8, '#8a867c'], [12.5, 6, 1.8, 1.6, S]] as const)
-    p.ball(x, y, rx, ry, c, darken(c, 0.35), lighten(c, 0.3));
-  p.px(7, 13, SDD); p.px(9, 10, SDD); p.px(2, 13, SD); p.line(7, 5, 9, 8, SD); p.px(6, 6, '#e6dcc4'); p.px(3, 10, '#e6dcc4'); p.rect(1, 14, 14, 1, SDD);
-}, 16, 16, true, (p) => { p.px(1, 3, '#b07fd0'); p.px(14, 2, '#b07fd0'); p.px(8, 1, '#e3c8f4'); });
-def('obstacle:web', 1, (p) => {
-  const w = '#f2f5f8', d = '#b4c0cc';
-  for (const [x, y] of [[0, 0], [15, 0], [0, 15], [15, 15], [8, 0], [8, 15], [0, 8], [15, 8]] as const) p.line(8, 8, x, y, w);
-  for (const r of [3, 6]) { const pts: [number, number][] = [[8, 8 - r], [8 + r, 8 - r + 1], [8 + r, 8], [8 + r - 1, 8 + r], [8, 8 + r], [8 - r, 8 + r - 1], [8 - r, 8], [8 - r + 1, 8 - r]]; for (let i = 0; i < 8; i++) p.line(pts[i]![0], pts[i]![1], pts[(i + 1) % 8]![0], pts[(i + 1) % 8]![1], d); }
-  p.px(8, 8, '#ffffff'); p.px(5, 5, '#ffffff'); p.px(12, 9, CYL); p.px(4, 11, CYL);
-  // a faint dark backing keeps the threads readable on pale floors
-  const src = p.d.slice();
-  for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) if (src[y * 16 + x] == null && (src[y * 16 + x - 1] != null || src[y * 16 + x + 1] != null || src[(y - 1) * 16 + x] != null || src[(y + 1) * 16 + x] != null)) p.px(x, y, 'rgba(31,26,36,0.4)');
-}, 16, 16, false);
 def('obstacle:barrier', 1, (p) => {
   // violet crystal from the far side of the rift
   const a = '#74538e', l = '#b07fd0', d = '#443052';
@@ -287,67 +203,7 @@ def('obstacle:barrier', 1, (p) => {
 });
 
 // ---------------------------------------------------------------- machinery
-def('turbine', 3, (p, f) => {
-  p.ell(8, 8, 7, 7, IRON); p.ell(8, 8, 6, 6, IROND); p.ell(8, 8, 5.4, 5.4, '#26242e');
-  for (let i = 0; i < 16; i++) { const a = (i / 16) * Math.PI * 2; if (Math.sin(a) + Math.cos(a) < -0.6) p.px(8 + Math.cos(a) * 6.6, 8 + Math.sin(a) * 6.6, IRONL); }
-  const bl = '#b8862f', bll = '#f1d69b';
-  if (f % 2 === 0) { p.poly([7, 2, 10, 3, 9, 8, 7, 8], bl); p.poly([14, 7, 13, 10, 8, 9, 8, 7], bl); p.poly([9, 14, 6, 13, 7, 8, 9, 8], bl); p.poly([2, 9, 3, 6, 8, 7, 8, 9], bl); p.line(7, 3, 7, 7, bll); p.line(13, 7, 9, 7, bll); p.line(3, 7, 6, 7, bll); }
-  else { p.poly([11, 2, 13, 5, 9, 8, 7, 7], bl); p.poly([14, 11, 11, 13, 8, 9, 9, 7], bl); p.poly([5, 14, 3, 11, 7, 8, 9, 9], bl); p.poly([2, 5, 5, 3, 8, 7, 7, 9], bl); p.line(11, 3, 8, 7, bll); p.line(13, 11, 9, 8, bll); p.line(3, 5, 7, 7, bll); }
-  if (f === 2) { p.px(3, 3, CYL); p.px(12, 12, CYL); p.px(12, 3, IRONL); p.px(3, 12, IRONL); }
-  p.ell(8, 8, 1.6, 1.6, IRONL); p.px(8, 8, IROND); p.px(7, 7, '#ffffff');
-});
-def('conduit', 3, (p, f) => {
-  const g = f === 0 ? '#2f4f5a' : f === 1 ? CY : CYL;
-  p.rect(2, 3, 12, 11, IRON); p.rect(2, 3, 12, 1, IRONL); p.rect(2, 3, 1, 10, IRONL); p.rect(2, 13, 12, 1, IROND); p.rect(12, 4, 2, 9, '#45434f');
-  p.rect(0, 7, 2, 3, '#b8862f'); p.px(0, 7, '#f1d69b'); p.rect(14, 7, 2, 3, '#7a5522'); p.rect(7, 1, 3, 2, '#b8862f'); p.px(7, 1, '#f1d69b');
-  p.rect(5, 5, 6, 7, K); gem(p, 8, 8, f === 0 ? '#2f4f5a' : CYD); if (f) { p.rect(7, 6, 2, 5, g); p.px(8, 8, '#ffffff'); }
-  for (const [x, y] of [[3, 4], [12, 4], [3, 12], [12, 12]] as const) p.px(x, y, f ? g : IRONL);
-  if (f === 2) { p.px(4, 8, CY); p.px(11, 7, CY); }
-}, 16, 16, true, (p, f) => { if (f === 2) { p.px(8, 0, CYL); p.px(4, 1, CY); p.px(12, 2, CY); } });
-function frost(p: Pix): void {
-  p.map((x, y, c) => (c === K ? undefined : hash(x, y, 103) < 0.07 ? '#ffffff' : mix(c, (x + y) % 7 < 2 ? ICEL : ICE, 0.72)));
-  p.line(3, 12, 6, 9, '#ffffff'); p.px(11, 4, '#ffffff');
-}
-def('mech:jet', 4, (p, f) => {
-  p.rect(1, 1, 14, 14, IRON); p.rect(1, 1, 14, 1, IRONL); p.rect(1, 14, 14, 1, IROND); p.rect(1, 1, 1, 14, IRONL); p.rect(14, 1, 1, 14, IROND);
-  p.ell(8, 8, 5, 5, IROND); p.ell(8, 8, 4, 4, '#17141b');
-  for (const [x, y] of [[2, 2], [13, 2], [2, 13], [13, 13]] as const) p.px(x, y, '#b8862f');
-  if (f === 1 || f === 2) {
-    p.ell(8, 8, 4.4, 4.4, '#c4493e'); p.ell(8, 8, 3.2 - (f - 1) * 0.6, 3.2 - (f - 1) * 0.6, '#f1a64e'); p.ell(8, 8, 1.6, 1.6, '#f9d77a'); p.px(7, 7, '#fff8e0');
-    for (let i = 0; i < 6; i++) { const a = i * 1.047 + f * 0.5; p.px(8 + Math.cos(a) * 5.4, 8 + Math.sin(a) * 5.4, '#f1a64e'); }
-  } else { p.rect(6, 7, 5, 1, IRON); p.rect(7, 5, 1, 6, IRON); p.rect(9, 5, 1, 6, IRON); p.px(6, 5, IRON); }
-  if (f === 3) frost(p);
-}, 16, 16, false);
-def('mech:blade', 4, (p, f) => {
-  const n = 8, a0 = f === 2 ? Math.PI / 8 : 0;
-  const pts: number[] = [];
-  for (let i = 0; i < n * 2; i++) { const a = a0 + (i * Math.PI) / n, r = i % 2 ? 5 : 7.4; pts.push(8 + Math.cos(a) * r, 8 + Math.sin(a) * r); }
-  p.poly(pts, IRONL); p.ell(8, 8, 5.2, 5.2, IRON); p.ell(8, 8, 4, 4, '#8e8c9a'); p.ell(8, 8, 2, 2, IROND); p.px(8, 8, GOLD); p.px(7, 7, GOLD);
-  p.line(5, 5, 6, 4, '#ffffff'); p.px(4, 6, '#ffffff'); p.px(10, 11, IROND); p.px(11, 10, IROND);
-  if (f === 1 || f === 2) { p.px(f === 1 ? 11 : 10, f === 1 ? 5 : 11, '#ffffff'); p.px(f === 1 ? 5 : 11, f === 1 ? 10 : 5, IRONL); }
-  if (f === 3) frost(p);
-});
-def('mech:crusher', 4, (p, f) => {
-  const dy = f === 2 ? 1 : 0;
-  p.rect(1, 1 + dy, 14, 11, IRON); p.rect(1, 1 + dy, 14, 1, IRONL); p.rect(1, 1 + dy, 1, 11, IRONL); p.rect(13, 2 + dy, 2, 10, '#45434f'); p.rect(1, 11 + dy, 14, 1, IROND);
-  p.rect(3, 3 + dy, 10, 6, IROND); p.rect(4, 4 + dy, 8, 4, '#26242e');
-  const eye = f === 0 ? IRON : f === 3 ? ICEL : '#e05050';
-  p.rect(5, 5 + dy, 2, 2, eye); p.rect(9, 5 + dy, 2, 2, eye); if (f === 1 || f === 2) { p.px(5, 5 + dy, '#ffb0a0'); p.px(9, 5 + dy, '#ffb0a0'); p.rect(4, 4 + dy, 3, 1, IROND); p.rect(9, 4 + dy, 3, 1, IROND); }
-  for (let x = 1; x < 15; x += 3) p.poly([x, 12 + dy, x + 3, 12 + dy, x + 1.5, 15 + dy], IRONL);
-  for (let x = 2; x < 15; x += 3) p.px(x + 1, 12 + dy, IROND);
-  for (const [x, y] of [[2, 2], [13, 2]] as const) p.px(x, y + dy, '#b8862f');
-  if (f === 3) frost(p);
-});
-
 // ---------------------------------------------------------------- world objects
-def('raft', 1, (p) => {
-  for (let i = 0; i < 4; i++) {
-    const y = 2 + i * 3;
-    p.rect(0, y, 16, 3, i % 2 ? '#a57a52' : W); p.rect(0, y, 16, 1, WL); p.rect(0, y + 2, 16, 1, WDD);
-    p.rect(0, y + 1, 1, 1, '#e6d5a1'); p.rect(15, y + 1, 1, 1, WD); p.px(5 + i * 2, y + 1, WD); p.px(10 - i, y + 1, WD);
-  }
-  for (const x of [3, 12]) { p.rect(x, 2, 1, 12, '#e6d5a1'); p.rect(x + 1, 2, 1, 12, '#b9a570'); for (let y = 3; y < 14; y += 3) p.px(x, y, '#b9a570'); }
-});
 def('waystone', 2, (p, f) => {
   const g = f ? '#7be08a' : '#4f8a6a', gl = f ? '#d8ffd0' : '#8fd0a0';
   p.poly([5, 1, 11, 1, 13, 4, 13, 14, 3, 14, 3, 4], f ? '#a3a89a' : S); p.poly([5, 1, 8, 1, 8, 14, 3, 14, 3, 4], f ? '#b8beae' : '#a8a499'); p.rect(12, 4, 1, 10, SD);
@@ -554,6 +410,121 @@ icon('icon:item_warm_pie', QP, [
   '.nNNNNNNn.',
   '..nnnnnn..',
 ]);
+// The treasures of the great landmarks.
+icon('icon:item_spyglass', QP, [
+  '......dgg.',
+  '....nndgg.',
+  '...nNNndg.',
+  '...nNNNn..',
+  '..nnNNn...',
+  '.dgnnn....',
+  '.dlgn.....',
+  'dlgg......',
+  'cBgd......',
+  '.cc.......',
+]);
+icon('icon:item_acorn_whistle', QP, [
+  '....n.....',
+  '...nn..pp.',
+  '.nNNNNn..p',
+  'nNnNnNnn.p',
+  'nnNnNnnn.p',
+  '.yyooood.p',
+  '.yooood.p.',
+  '.oookkdp..',
+  '..oood....',
+  '...dd.....',
+]);
+icon('icon:item_cork_float', QP, [
+  '....i.....',
+  '....i.....',
+  '...rrr....',
+  '..rRrrD...',
+  '..rrrrD...',
+  '..wwwwp...',
+  '..NNNNn...',
+  '...NNn....',
+  '....i.....',
+  '....i.....',
+]);
+icon('icon:item_seal_boots', QP, [
+  '.ZzZ......',
+  '.zSz......',
+  '.zSz.ZzZ..',
+  '.zsz.zSz..',
+  '.zssZzSz..',
+  'zsssZzsz..',
+  'ZZZZZzssZ.',
+  '....zsssZ.',
+  '....ZZZZZ.',
+]);
+icon('icon:item_owl_feather', QP, [
+  '.......Nn.',
+  '......NNn.',
+  '.....Npnn.',
+  '....NNwn..',
+  '...NnwNn..',
+  '...NwNn...',
+  '..NwnN....',
+  '..wNn.....',
+  '.w........',
+  'w.........',
+]);
+icon('icon:item_weathervane', QP, [
+  '...gg.....',
+  '..ggggg.g.',
+  '.lgg.gggg.',
+  '..gg.ggg..',
+  '...gggg...',
+  '....ii....',
+  '.r..ii....',
+  'rrrriiiii.',
+  '.r..ii....',
+  '....ii....',
+]);
+icon('icon:item_oak_heart', QP, [
+  '..nn.nn...',
+  '.nNNnNNn..',
+  'nNnnNnnNn.',
+  'nNnNNNnNn.',
+  'nNnnNnnNn.',
+  '.nNnnnNn.G',
+  '..nNNNn.GH',
+  '...nNnGGH.',
+  '....n.G...',
+]);
+icon('icon:item_farm_quilt', QP, [
+  'rrwwbbyyrr',
+  'rrwwbbyyrr',
+  'wwbbyyrrww',
+  'wwbbyyrrww',
+  'bbyyrrwwbb',
+  'bbyyrrwwbb',
+  'yyrrwwbbyy',
+  'yyrrwwbbyy',
+  '.w.w.w.w.w',
+]);
+icon('icon:item_miner_helmet', QP, [
+  '...yy.....',
+  '...lw.....',
+  '..dggdo...',
+  '.oyoooood.',
+  '.oyoooodd.',
+  'oyooooookd',
+  'ooooookood',
+  'ddddddddDD',
+]);
+icon('icon:item_glow_jar', QP, [
+  '..nnnn....',
+  '..NNNn....',
+  '.ccccCC...',
+  'cv.y..vC..',
+  'c.y.H.yC..',
+  'cH.ly..C..',
+  'c.yly.HC..',
+  'c..y.y.C..',
+  '.cCCCCC...',
+]);
 icon('icon:item_smoked_fish', QP, [
   '..oooo...n',
   '.oyyooo.nn',
@@ -716,110 +687,6 @@ icon('icon:locked', GP, [
   'lgggkggd',
   '.dddddd.',
 ]);
-icon('icon:spell_flame', GP, [
-  '.....r....',
-  '....rr....',
-  '...rror...',
-  '..rroor.r.',
-  '.rrooorrr.',
-  '.rooyoorr.',
-  'rrooyyoor.',
-  'rooyyyoor.',
-  'rooywyoor.',
-  '.rooyoor..',
-  '..rrrrr...',
-]);
-icon('icon:spell_frost', GP, [
-  '.....w.....',
-  '...B.w.B...',
-  '.B..BwB..B.',
-  '..B..w..B..',
-  '...BBwBB...',
-  'wwwwwcwwwww',
-  '...BBwBB...',
-  '..B..w..B..',
-  '.B..BwB..B.',
-  '...B.w.B...',
-  '.....w.....',
-]);
-icon('icon:spell_telekinesis', GP, [
-  '....SSSSSSS...',
-  '.V..SsssssZ...',
-  'VVV.SszzssZ.V.',
-  '.V..SszSssZVVV',
-  '.V..SsssssZ.V.',
-  '....SsssssZ.V.',
-  '....ZZZZZZZ...',
-  '..............',
-  '.....W...W....',
-  '......W.W.....',
-  '....mmmmmmm...',
-  '.....mmmmm....',
-]);
-icon('icon:spell_gale', GP, [
-  '...BBBB.....',
-  '..B....B....',
-  '.......B....',
-  'wwwwwwB.....',
-  '............',
-  'BBBBBBBBB...',
-  '.........B..',
-  'wwwww....B..',
-  '.....w..B...',
-  '.....w......',
-  '....w.......',
-]);
-icon('icon:spell_lightning', GP, [
-  '.....yyy.',
-  '....yyo..',
-  '...yyo...',
-  '..yyo....',
-  '.yyyyyy..',
-  '...yyo...',
-  '..yyo....',
-  '.yyo.....',
-  '.yo......',
-  'yo.......',
-]);
-icon('icon:spell_revelation', GP, [
-  '.....y......',
-  '..y..y..y...',
-  '............',
-  '...pppppp...',
-  '.ppwcCCcpp..',
-  'ppwcCkkCcpp.',
-  '.ppcCkkCpp..',
-  '...pppppp...',
-  '............',
-  '..y..y..y...',
-]);
-icon('icon:spell_blink', GP, [
-  '.........w...',
-  '.........w...',
-  '........cwc..',
-  '......wwwwwww',
-  '........cwc..',
-  '.....c...w...',
-  '....c....w...',
-  '.C.C.........',
-  'C...C.c......',
-  '.....c.......',
-  'C...C........',
-  '.C.C.........',
-]);
-icon('icon:spell_rift', GP, [
-  '....vv....',
-  '...vxxv...',
-  '..vxkxv...',
-  '..vxkkxv..',
-  '.vxkkkxv.c',
-  '.vxkkkxv..',
-  'c.vxkkxv..',
-  '..vxkxv...',
-  '...vxxv...',
-  '....vv....',
-], 1, (p) => { p.px(3, 4, CY); p.px(12, 11, CY); p.px(8, 7, '#ffd0f0'); });
-
 // ---------------------------------------------------------------- HUD (8x8)
 const HEART = ['.kk.kk..', 'kRrkrrk.', 'kRrrrdk.', 'krrrrdk.', '.krrdk..', '..kdk...', '...k....', '........'];
 def('heart', 3, (p, f) => {
@@ -857,7 +724,6 @@ function shot(id: string, core: string, mid: string, rimC: string, edge: string,
 }
 shot('shot:bolt', '#ffffff', CYL, CY, '#1f6f86', 'star');
 shot('shot:orb', '#ffe0e8', '#e0668a', '#a83a62', '#4a1830', 'orb');
-shot('shot:frost', '#ffffff', ICEL, '#75a0cd', '#35527a', 'star');
 // Enemy ice (Frost Wisp, Hailer): a pale lump, unlike the hero's star-shaped Frost bolt.
 shot('shot:ice', '#ffffff', '#bfe9ee', '#6fb7c9', '#2f5f73', 'rock');
 shot('shot:spore', '#e6f4a0', '#8cc070', '#4a8a55', '#23452f', 'puff');
@@ -955,5 +821,8 @@ def('title_logo', 1, (p) => {
   p.px(120, 16, '#ffffff'); p.px(119, 16, CY); p.px(121, 16, CY); p.px(120, 15, CY); p.px(120, 17, CY);
   p.px(4, 20, CY); p.px(124, 23, CYL); p.px(124, 10, CY);
 }, 128, 32, false);
+
+registerPoses(OBJECTS);
+registerSpellArt(OBJECTS); // everything a spell works on
 
 export const OBJECT_IDS = Object.keys(OBJECTS);

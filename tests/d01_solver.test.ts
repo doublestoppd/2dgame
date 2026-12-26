@@ -609,7 +609,7 @@ describe('d01 rooms, read one by one', () => {
 
   it('signs can be seen and read: a post under each, 36-column lines, only letters the font has', () => {
     const signs = map.entities.filter((e) => e.type === 'sign');
-    expect(signs.length).toBeGreaterThanOrEqual(6);
+    expect(signs.length).toBe(3);
     for (const s of signs) {
       // A sign entity draws nothing by itself.
       expect(getTileId(map, 'objects', s.x, s.y), `${s.id} has its post`).toBe('sign_post');

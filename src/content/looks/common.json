@@ -6,7 +6,7 @@
   "villager3": { "species": "human", "skin": "#f0c8a0", "hair": "#c9a24e", "coat": "#a04a5a", "legs": "#3d3a4a" },
   "elder": { "species": "human", "skin": "#e0b090", "hair": "#d8d8d8", "coat": "#6a4a7a", "legs": "#3d3a4a" },
   "shopkeeper": { "species": "human", "skin": "#c99670", "hair": "#6b4226", "coat": "#c4963e", "legs": "#4a3b2a", "hat": "cap", "hatColor": "#7a3d3d" },
-  "fisher": { "species": "human", "skin": "#e8b88a", "hair": "#8a8a8a", "coat": "#3d5a8c", "legs": "#4a3b2a", "hat": "straw", "hatColor": "#d8c690" },
+  "fisher": { "species": "human", "skin": "#e8b88a", "hair": "#d8d8d8", "coat": "#c4963e", "legs": "#3d3a4a", "hat": "cap", "hatColor": "#3d4a5c" },
   "child": { "species": "human", "skin": "#f0c8a0", "hair": "#a0522d", "coat": "#d08a4a", "legs": "#3d5a8c" },
   "sylvan": { "species": "sylvan", "skin": "#8fbf6a", "hair": "#37694a", "coat": "#a7bd72", "legs": "#5a4a2a" },
   "sylvan_elder": { "species": "sylvan", "skin": "#7aa85a", "hair": "#e6d5a1", "coat": "#6a8a4a", "legs": "#5a4a2a" },

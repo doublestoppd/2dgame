@@ -20,7 +20,7 @@
 import { TERRAIN } from '../../core/terrain';
 import { TILE_BY_ID } from '../../core/tileset';
 import { Pix, darken, hash, lighten, mix } from './draw';
-import { CLIFF_E, CLIFF_N, CLIFF_S, CLIFF_W, GROUND_BASE, JOINED, TILE_PAINTERS, TILE_TOPS, TILE_VARIANTS } from './tiles';
+import { CLIFF_E, CLIFF_N, CLIFF_S, CLIFF_TOP, CLIFF_W, cliffTop, GROUND_BASE, JOINED, TILE_PAINTERS, TILE_TOPS, TILE_VARIANTS } from './tiles';
 
 export type Img = HTMLCanvasElement;
 
@@ -93,6 +93,8 @@ family('void', 1, 'liquid', 'pit');
 family('pit', 2, 'liquid', 'pit');
 family('lava', 3, 'liquid', 'lava');
 family('poison', 4, 'liquid', 'poison');
+family('quagmire', 4.2, 'liquid', 'poison');
+family('blackwater', 4.4, 'liquid', 'water');
 family('water', 5, 'liquid', 'water');
 family('current', 6, 'liquid', 'water');
 family('shallows', 7, 'liquid', 'water');
@@ -100,6 +102,9 @@ family('ice', 8, 'grain', 'ice', { rim: '#f4fffb', wet: '#8fbcd4', lip: true });
 const HARD_PRI = 10; // paved and built floors: every such id is its own family at this priority
 family('obsidian', 11, 'grain', 'land', { rim: '#1f1b26', wet: '#17141b', lip: true });
 family('farm', 12, 'grain', 'land', { rim: '#74502f', wet: '#5a3d27' });
+family(['sky', ...Array.from({ length: 40 }, (_, i) => `vista_${i % 10}${Math.floor(i / 10)}`)].join(' '), 22.5, 'hard', 'ice', { rim: '#9fc6dd', wet: '#9fc6dd' });
+family('thaw', 12.5, 'grain', 'land', { rim: '#5f4a3e', wet: '#4a3a33' });
+family('hollow', 9, 'grain', 'land', { rim: '#39465f', wet: '#2b3650' });
 family('snow_path', 13, 'grain', 'land', { rim: '#a6c8db', wet: '#7fa9c7' });
 family('dirt_path', 14, 'grain', 'land', { rim: '#cdb682', wet: '#a8935f' });
 family('sand dune', 15, 'grain', 'land', { rim: '#cc9c58', wet: '#b3874c' });
@@ -109,6 +114,7 @@ family('veil_ground veil_grass', 18, 'grain', 'land', { rim: '#4a3360', wet: '#3
 family('marsh marsh_grass', 19, 'veg', 'land', { rim: '#5d7658', wet: '#4a5f4a', soft: true });
 family('plains', 20, 'veg', 'land', { rim: '#9aa860', wet: '#7a6a3f' });
 family('grass grass_flowers', 21, 'veg', 'land', { rim: '#7fae58', wet: '#7a6a3f' });
+family('moss', 20.5, 'veg', 'land', { rim: '#587f48', wet: '#5a5a3a' });
 family('tallgrass', 22, 'veg', 'land', { rim: '#5a964c', wet: '#6b5d38' });
 family('snow', 23, 'grain', 'land', { rim: '#bcd6e2', wet: '#8fb4cc', lip: true });
 
@@ -226,7 +232,8 @@ export function variantImage(id: string, v: number): { image: Img; frames: numbe
     const pix: Pix[] = [];
     for (let f = 0; f < frames; f++) {
       const p = new Pix(16, 16);
-      paint(p, f, v);
+      if (v & CLIFF_TOP) cliffTop(p, id, v);
+      else paint(p, f, v);
       pix.push(p);
     }
     const image = toCanvas(pix);
@@ -466,5 +473,5 @@ export function cliffLip(o: Family, look: number): Img | null {
   return r;
 }
 
-export { CLIFF_E, CLIFF_N, CLIFF_S, CLIFF_W, JOINED };
+export { CLIFF_E, CLIFF_N, CLIFF_S, CLIFF_TOP, CLIFF_W, JOINED };
 export type { Family };

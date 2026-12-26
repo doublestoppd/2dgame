@@ -22,9 +22,11 @@ describe('debug tools', () => {
       expect(gotoDungeon(w.g, d.id)).toBe(true);
       expect(w.g.map.id).toBe(`${d.id}_f1`);
       expect(w.g.flag('has_wand')).toBe(true);
-      const want = DUNGEONS.filter((x) => x.tier < d.tier).map((x) => x.spell).sort();
+      // The Sunken Palace also has the Sanctuary behind it: that is where the way to the cork vest begins.
+      const earlier = (x: { id: string; tier: number }): boolean => x.tier < d.tier || (d.id === 'd02' && x.id === 'd01');
+      const want = DUNGEONS.filter(earlier).map((x) => x.spell).sort();
       expect([...w.g.save.progress.spells].sort()).toEqual(want);
-      for (const x of DUNGEONS) expect(isDungeonComplete(w.g.save.progress, x.id)).toBe(x.tier < d.tier);
+      for (const x of DUNGEONS) expect(isDungeonComplete(w.g.save.progress, x.id)).toBe(earlier(x));
       w.step(30);
     }
   });

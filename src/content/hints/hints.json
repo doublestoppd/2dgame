@@ -1,0 +1,222 @@
+{
+  "_comment": "Optional help for the Hint row of the pause menu. map id -> room id (the id of the room entity; \"0\" on a map without rooms) -> [nudge, plain answer]. The nudge points at something to notice and never names a spell. Nothing here is shown unless the player asks. tests/hints.test.ts checks that every room with a puzzle, a gate or a boss has an entry.",
+  "d01_f1": {
+    "r2_4": ["There's a line on the floor from the crystal to the door.", "Strike the crystal. The north door opens."],
+    "r2_3": ["Two of the doors have a keyhole. There's a chest right here.", "The chest has a small key. There's another one east, past the Stone Cellar. Each opens either door."],
+    "r3_3": ["Follow the line on the floor from the east door.", "Push a block onto the plate in the south-east corner. The door opens."],
+    "r4_3": ["Look in the south-west corner.", "The chest there has a small key. The roots in the north doorway burn, once you have Flame."],
+    "r1_3": ["There's room for a chest here, but no chest yet.", "Beat all three thorncrawlers and a chest with a small key appears. It opens the north door."],
+    "r0_3": ["The crystal is out of reach, but it isn't far.", "Use a wand shot on the crystal. A plank appears and you can walk to the chest."],
+    "r2_2": ["Follow the line on the floor from the edge of the gap.", "Stand on the bottom row and use a wand shot on the crystal. A bridge appears. The big door needs the gateway key, from the Canopy Vault."],
+    "r3_1": ["Watch what happens when it charges into a wall.", "Step aside when it charges. It's dazed after it hits a wall, so strike it then."],
+    "r4_2": ["One torch by the door is lit. The other isn't.", "Cast Flame at the roots, then at the dark torch. The north door opens. The roots in the south doorway burn too."],
+    "r4_1": ["The torches don't burn for long.", "Light one torch with Flame, run to the other and light it before the first goes out. A bridge appears."],
+    "r1_2": ["These roots are as dry as the last ones.", "Burn a way through with Flame. The crystal in the north-east corner opens the east door, which is a short cut."],
+    "r0_2": ["Something has to hold that plate down while you're away.", "Burn the roots and push the block west onto the plate. Cross the plank, then light both torches with Flame before either goes out."],
+    "r0_1": ["Their bark looks as dry as the roots did.", "Cast Flame at a husk to burn its bark off, then strike it. Beat both and the gateway key appears."],
+    "r1_0": ["The leaves around its heart are dry, except when they've just grown back.", "Cast Flame at the growth around the middle of the flower. Strike it while it's open."]
+  },
+  "d02_f1": {
+    "r2_2": ["Two of the doors have a keyhole. The west one hasn't.", "Go west for a small key. It opens the north or the east door, and you can start with either."],
+    "r1_2": ["The door shut when you came in, and you're not alone.", "Beat everything in the room and the door opens. The fast water can be frozen later, once you have Frost."],
+    "r3_2": ["The line on the floor runs from the crystal into the water.", "Use a wand shot on the crystal. The channel drains and you can walk across."],
+    "r3_1": ["The steam stops for a moment between puffs.", "Swim across, wait for the steam to stop and go past. The fast water in the corner needs Frost."],
+    "r4_2": ["Watch both channels when you strike a crystal.", "Strike the north crystal and walk over the first channel. Then strike the one in the middle and swim across the second."],
+    "r2_1": ["Its trident gets stuck.", "Step aside when it charges. While its trident is stuck its guard is down, so strike it then."],
+    "r2_0": ["It's far too fast to swim. But it's still only water.", "Cast Frost at the fast water and walk over the ice before it melts."],
+    "r3_0": ["Before you step on the ice, look for the next bit of dry floor.", "Freeze one stretch of fast water at a time with Frost. Freeze the creature with the shell too, then strike it."],
+    "r4_0": ["There's a dry spot around the big chest.", "Freeze a path to the chest with Frost. It has the gateway key. The crystal in the corner opens the south door."],
+    "r1_1": ["The bars shake when the pump comes down.", "Cast Frost at the pump in the south-east corner. While it's frozen, freeze the blades as well and walk through."],
+    "r0_2": ["Something is swimming around the island.", "Swim to the island for the ring. Frost stops the fish for a while."],
+    "r0_1": ["The big door needs a big key.", "The gateway key is in the Gateway Vault, in the north-east corner of the palace."],
+    "r0_0": ["It stays under for as long as its arms are free.", "Cast Frost at its arms when they rise. Freeze enough of them and it comes up. Strike it then."]
+  },
+  "d03_f1": {
+    "r1_3": ["The east door opens from the other side.", "Go round. A crystal in the Flooded Cut, behind that door, opens it. You get there by the stairs up from the Miners' Rest."],
+    "r1_2": ["Only one door here has a keyhole.", "The small key for the north door is in the Cart Shed, to the west."],
+    "r0_2": ["There's a line on the floor from the gap to the plate.", "Push the block up onto the plate. A plank covers the gap."],
+    "r1_1": ["One torch still burns. The other three don't.", "Cast Flame at the three dark torches. The east door opens. The small key for the north door is behind it."],
+    "r2_1": ["The door shut when you came in, and you're not alone.", "Beat everything in the room and the door opens. The chest has a small key."],
+    "r0_0": ["Keep an eye on the dust.", "It comes up where the dust stops. Step away from there, then strike it while it's above ground."],
+    "r0_1": ["The dark blocks don't quite touch the floor.", "Cast Telekinesis at the block in your way. Then stand east of the plate, face the other block across the pit and cast again to pull it over."],
+    "r2_2": ["The block fills the only gap in the wall.", "Cast Telekinesis at the block from close by to push it through the gap."],
+    "r2_3": ["Follow the line on the floor from the west door.", "Strike the crystal to open the west door for good. Cast Frost at the fast water to cross."]
+  },
+  "d03_f2": {
+    "r2_2": ["The heart fragment is out of reach, but it's small.", "Stand in line with the heart fragment and cast Telekinesis. It flies over to you."],
+    "r1_2": ["The big door needs a big key.", "The gateway key is in the Assay Vault, in the far west. The west door here opens from the other side."],
+    "r2_3": ["Follow the line on the floor from the edge of the pit.", "Stand north of the plate, face the heavy block across the pit and cast Telekinesis. It lands on the plate and a bridge appears."],
+    "r1_3": ["Their plates look like the heavy blocks.", "Cast Telekinesis at the armoured ones to pull off their plates, then strike them. The door opens when all are beaten."],
+    "r0_3": ["One block, two plates, two bridges.", "Pull the block west with Telekinesis for the bridge to the key. Then pull it east for the bridge to the north door."],
+    "r0_2": ["The lines on the floor join two torches, a plate and the edge of the pit.", "Light both torches and burn the roots with Flame. Then stand east of the plate and pull the heavy block onto it with Telekinesis."],
+    "r0_1": ["Their plates look like the heavy blocks.", "Cast Telekinesis at the armoured ones, then strike them. The big chest has the gateway key."],
+    "r1_0": ["Its armour is made of loose pieces.", "Each Telekinesis tears off one plate. When the last one is gone it kneels. Strike it then."]
+  },
+  "d04_f1": {
+    "r1_1": ["Nothing in this room opens the east door.", "A turbine in the Squall Engine room, one floor up, opens it."],
+    "r0_1": ["The door shut when you came in, and you're not alone.", "Beat everything in the room and the door opens. The chest has a small key."],
+    "r1_0": ["There are two plates and two blocks.", "Push one block onto each plate and the west door opens. The small key for the east door is in the Gauge Room."],
+    "r2_1": ["The raft has a sail.", "Stand on the raft, face the way you want to go and cast Gale. The turbine on the far side brings out a bridge."]
+  },
+  "d04_f2": {
+    "r1_2": ["Only the north door has a keyhole.", "The small key is in the Bellows Hall, to the west. The east door opens from the other side."],
+    "r0_2": ["When one bridge goes, the other comes.", "Stand on the east side and use a wand shot along the north bridge to hit the crystal. Then cross by the south bridge to the key."],
+    "r1_1": ["The wind around it drops when it hits a wall.", "Step aside when it rushes at you. It's dazed after it hits a wall, so strike it then."],
+    "r2_1": ["The fog drifts about, and the wheel creaks a little.", "Cast Gale at the fog, then at the turbine. The south door opens."],
+    "r2_2": ["The bridge is only there while the wheel turns.", "Clear the fog with Gale and cast it at the east turbine. Cross quickly, then cast Gale at the turbine in the south-west corner. The doors stay open."],
+    "r0_0": ["Your wand shots fall short. Theirs don't.", "Stand on the mark below the crystal. When a shot comes at you, cast Gale to blow it back at the crystal."]
+  },
+  "d04_f3": {
+    "r2_2": ["There's a third torch, behind the wall.", "Cast Gale at the turbine for a bridge to the third torch. Light all three with Flame before the first goes out."],
+    "r2_1": ["The way past is only open while the blades are still.", "Cast Frost at the blades and walk through. On the other side, cast Gale at the turbine. The north door opens."],
+    "r2_0": ["The big door needs a big key.", "The gateway key is in the Beacon Loft, in the big chest across the gap."],
+    "r0_0": ["You can't reach it while it's in the air.", "When it hangs still before a dive, face it and cast Gale. Strike it once it's on the ground."],
+    "r0_2": ["There's a raft on the other side of the fog.", "Clear the fog with Gale. Stand on the raft and cast Gale the way you want to go. The ring is in the north-west corner."]
+  },
+  "d05_f1": {
+    "r2_2": ["Only the north door has a keyhole.", "There's a small key past the room to the west, and another past the room to the east."],
+    "r1_2": ["The block can only go one way.", "Push the block west onto the plate. The west gate stays open while it's there."],
+    "r3_2": ["The door shut when you came in, and you're not alone.", "Beat everything in the room and the door opens."],
+    "r2_1": ["Lines on the floor join each wheel to the pit.", "Cast Gale at the turbine and cross the bridge before the wheel stops."],
+    "r1_1": ["The machines are wet, and they never stop.", "Cast Frost at the crusher and walk under it to the north door. Frost stops the steam as well."],
+    "r0_1": ["It's too fast to swim. But it's only water.", "Cast Frost at the fast water and walk over the ice before it melts."],
+    "r1_0": ["It gets hot, and it has to cool down.", "Dodge until it opens up to let out the heat. Strike it then."],
+    "r2_0": ["A line on the floor runs from the copper coil to the door.", "Cast Lightning at the coil across the pit. The east door opens."],
+    "r3_0": ["A line on the floor runs from the copper coil to the lift.", "Cast Lightning at the coil and the lift runs. Lightning breaks the barrier to the south too."]
+  },
+  "d05_f2": {
+    "r3_1": ["Their shells are copper.", "Cast Lightning at a copper shell, then strike the creature before it recovers."],
+    "r2_1": ["Lines on the floor join each coil to the pit.", "Cast Lightning at the coil and cross the bridge before the power runs out. There's another coil on the far side."],
+    "r2_2": ["Two lines meet at the gate. One comes from the blade.", "Cast Frost at the spinning blade. While it's still, cast Lightning at the coil. The gate opens."],
+    "r1_1": ["Two lines on the floor run to the north gate, one from the west door and one from the south door.", "There's a coil behind each of those doors. Give both of them power with Lightning and the north gate opens."],
+    "r0_1": ["There's a plate at the end of the row the heavy block stands in.", "Stand right next to the block, on its west side, and cast Telekinesis. It slides onto the plate. Then cast Lightning at the coil behind the gate."],
+    "r0_2": ["Both coils feed the gate, and neither holds its power for long.", "Stand between them. Cast Lightning at one coil, turn round and cast it at the other as soon as you can."],
+    "r1_2": ["The bridge goes when the wheel stops. A second line starts on the far side.", "Cast Gale at the turbine and cross. Then cast Lightning at the coil in the corner, and the bridge stays."],
+    "r1_0": ["One door has a small keyhole and one has a big one.", "The west door needs the small key from the Storm Turbine room. The gateway key for the big door is behind it."],
+    "r0_0": ["The big chest isn't locked. The guards are the problem.", "Cast Lightning at the copper shell, then strike it. The big chest has the gateway key."],
+    "r2_0": ["It feeds on what comes from the four corners.", "Hitting it with Lightning does nothing. Give power to two of the corner coils at once and it bursts open. Later it takes three, then four."]
+  },
+  "d06_f1": {
+    "r2_2": ["There are two plates and two blocks.", "Push one block onto each plate. The east door opens."],
+    "r1_1": ["Two of the doors have a keyhole. North is the way on.", "There are small keys in the Outer Graves, in the room past the Ossuary, and in the Bone Mill to the east."],
+    "r0_1": ["One torch still burns. The other three don't.", "Cast Flame at the three dark torches. The north door opens."],
+    "r0_0": ["Part of that wall isn't quite there.", "Stand next to the odd piece of wall and cast Revelation. It disappears."],
+    "r1_0": ["The fog is thin enough to drift.", "Cast Gale at the fog and walk through."],
+    "r2_0": ["It's worn out after it rushes at nothing.", "Step aside when it rushes, then strike it while it stands still. When it fades, move away from where it's about to appear."],
+    "r3_0": ["There's a mark on the floor on each side of the pit.", "Cast Revelation. A bridge appears between the two marks. Cross it before the spell ends."],
+    "r3_1": ["Follow the line on the floor to the west wall.", "Strike the crystal. The west wall opens, which is a short cut back to the Bone Mill."],
+    "r2_1": ["Blades can't turn if they're frozen.", "Cast Frost at the blades and walk past while they're still. The chest has a small key."]
+  },
+  "d06_f2": {
+    "r1_0": ["There are marks at the edge of the pit and on the island.", "Cast Revelation and cross from the east mark to the island. Take the key and wait until you can cast it again, then go on west."],
+    "r0_0": ["Part of the wall in the north-east isn't quite there.", "Stand next to the odd piece of wall and cast Revelation. The chest behind it has a ring."],
+    "r0_1": ["You can't strike what you can't see.", "Cast Revelation. You can hurt the wraiths while it lasts. The door opens when they're beaten."],
+    "r1_1": ["There's a mark on the floor on both sides of the wall.", "Stand on the mark and cast Revelation. That piece of wall disappears. The two doors need small keys, from the Veiled Bridge and the Phantom Ward."],
+    "r2_1": ["Look for the marks on the floor. And two of the torches are out.", "Blow the fog away with Gale. Cast Revelation and cross the pit between the marks. Light both torches with Flame and the chest appears."],
+    "r1_2": ["The big door needs a big key.", "The gateway key is in the Mist Reliquary, the dark room behind the Hall of False Faces."],
+    "r2_2": ["The ones you can see aren't really there.", "Cast Revelation. The false ones burn away and the real one appears. Strike it before it hides again."]
+  },
+  "d07_f1": {
+    "r1_1": ["Two of the doors have a keyhole. The west one hasn't.", "There are two small keys to the west, in the Barracks and in the Armoury. North is the way on."],
+    "r0_1": ["The door shut when you came in, and you're not alone.", "Beat everything in the room and the door opens."],
+    "r0_0": ["Follow the line on the floor from the gate.", "Push the block west once, then south twice, onto the plate. The gate opens."],
+    "r0_2": ["You can stand level with the crystal.", "Stand between the two pools of lava, face west and use a wand shot on the crystal. The gate opens."],
+    "r2_1": ["The steam stops for a moment between puffs.", "Wait for the steam to stop, then go through. The ledge to the east can only be reached with Blink."],
+    "r3_1": ["The gap is two steps wide, all the way round.", "Stand on the mark at the west side, face the island and cast Blink."]
+  },
+  "d07_f2": {
+    "r1_2": ["Only the north door has a keyhole.", "The small key is in the Counterweight Vault, to the west."],
+    "r0_2": ["The heavy block, the pit and the plate are all in one row.", "Stand west of the plate, face the block and cast Telekinesis. It comes over the pit and lands on the plate."],
+    "r2_2": ["The door shut when you came in, and you're not alone.", "Beat everything in the room and the west door opens. The north door opens from the other side."],
+    "r1_1": ["It's slow to recover after a big swing.", "It appears behind you before it swings. Walk away from it, then strike it while it recovers."],
+    "r0_1": ["There's a mark on the floor on each side of the pit.", "Stand on the mark, face the other one and cast Blink."],
+    "r0_0": ["Look for the marks at the edge of each gap.", "Stand on a mark, face the mark across the gap and cast Blink. Do it once going north and once going west."],
+    "r1_0": ["The barrier shows you on the other side of it. After that, watch the copper coil.", "Walk up to the barrier and cast Blink. Cast Lightning at the coil and a platform appears. Blink onto it, then Blink again to the far side."],
+    "r2_1": ["There's more in this room than you can see.", "Strike the crystal to open the south door. Cast Revelation to see a hidden chest on the east side. Cast Blink at the guards to break their armour."],
+    "r3_0": ["The steam stops for a moment between puffs.", "Wait for the steam to stop, or freeze it with Frost, and go up the stairs."]
+  },
+  "d07_f3": {
+    "r1_3": ["The north door opens from the other side.", "Go east and round. A crystal in the Hall of the Severed opens it."],
+    "r2_3": ["The platform is only there while a wheel turns.", "Cast Gale at the turbine. Stand on the mark and Blink onto the platform, then face north and Blink to the ledge."],
+    "r2_2": ["There's a ledge past the lava, and nothing on it is burning.", "Stand on the mark, face north and Blink over the lava. Light both torches with Flame. The west door opens."],
+    "r1_2": ["The big door needs a big key.", "The gateway key is in the Warden's Vault, to the north-west. Strike the crystal to open the south door for good."],
+    "r0_2": ["The place where you'd land is where the blade is.", "Cast Frost at the blade across the lava. While it's still, cast Blink from the mark. The chest has the small key for the north door."],
+    "r0_1": ["The crusher is wet, and it runs right across the room.", "Cast Frost at the crusher and walk past, or Blink over it. The big chest has the gateway key."],
+    "r1_0": ["There's no armour on its back.", "Cast Blink straight through it to land behind it, then strike its back."]
+  },
+  "d08_f1": {
+    "r1_1": ["Only the east door has a keyhole.", "The small key is in the Split Gallery, to the west."],
+    "r0_1": ["Follow the line on the floor from the gap.", "Push the block south twice, onto the plate. A bridge appears."],
+    "r0_2": ["It's too fast to swim. But it's only water.", "Cast Frost at the fast water and walk over the ice before it melts."],
+    "r2_1": ["Only the north door has a keyhole.", "The small key is in the Storm Vault, to the east."],
+    "r3_1": ["A line on the floor runs from the copper coil to the pit.", "Stand level with the coil and cast Lightning at it across the pit. A bridge appears."]
+  },
+  "d08_f2": {
+    "r0_1": ["The heavy block, the pit and the plate are all in one row.", "Stand west of the plate, face the block and cast Telekinesis. It lands on the plate and a bridge appears."],
+    "r1_2": ["The big one has copper on it.", "Cast Lightning at the golem to break its armour, then strike it. The small key for the north door is in the Weighing Room."],
+    "r1_1": ["You can see where it's going to step out.", "Move away from the spot where it appears. After it lunges it's worn out, so strike it then. The east door opens for the spell it leaves."],
+    "r3_1": ["Look at the gap for a while. A bridge comes and goes there.", "Cast Rift and the bridge is whole. If the spell won't work, take a step and try again."],
+    "r3_0": ["Each wall is only there in one of the worlds. So is the chest.", "Cast Rift to pass the first wall. Cast it again to pass the second. Cast it once more and the chest is there."],
+    "r2_0": ["Your blows go straight through them here.", "Cast Rift, then strike them in the other world. The west door needs the small key from the Twin Hall."],
+    "r3_2": ["The wall on the south side isn't the same in the other world.", "Cast Rift, then burn the roots in the gap with Flame."]
+  },
+  "d08_f3": {
+    "r0_1": ["Something is missing from this room. It isn't missing in the other world.", "Cast Rift and a heavy block appears. Stand south of the plate, face north and pull the block over with Telekinesis. Cast Rift again and cross the bridge."],
+    "r1_2": ["Your blows only land in the other world.", "Cast Rift to hurt the guards, and watch out for the holes. The small key for the north door is in the Hall of Weights."],
+    "r1_1": ["The copper coil is behind a wall, but only in this world.", "Cast Rift and the wall is gone. Cast Lightning at the coil. The bridge to the east stays for good."],
+    "r1_0": ["In the other world there's a gap in the far wall. The water is only in this one.", "Freeze the water on the east side with Frost and step onto the ice in front of the gap. Cast Rift while you stand there and walk through."],
+    "r2_1": ["Only the north door has a keyhole.", "The small key is in the Frozen Moment, north of the Crossing of Storms."],
+    "r2_0": ["The big chest isn't the only one in here.", "The big chest has the gateway key. For the other one, cast Rift and then Revelation, and look in the north-west corner."],
+    "r2_2": ["The big door needs a big key.", "The gateway key is in the Keeper's Vault, two rooms north of here."],
+    "r3_1": ["It's only ever in one of the two worlds.", "If you can't hurt it, cast Rift to go to the world it's in. Then strike it. Do it again each time it changes over."]
+  },
+  "veil_citadel": {
+    "r1_4": ["Fast water, then something dry.", "Cast Frost at the water and cross the ice. Cast Flame at the roots in the doorway."],
+    "r1_3": ["There are two things to do here before the door opens.", "Stand right next to the heavy block, on its west side, and cast Telekinesis to push it onto the plate. Clear the fog with Gale and cast it again at the turbine."],
+    "r0_3": ["There's one copper coil here, and something else you can't quite see.", "Cast Lightning at the coil across the pit. Cast Revelation and strike the hidden crystal in the north-west."],
+    "r0_2": ["There are marks at the edge of the pit. The door isn't the same in both worlds.", "Cast Blink from the mark to cross the pit. Then cast Rift and the east door is open."],
+    "r1_2": ["One guard can't be seen. One can't be hurt here.", "Cast Revelation to see and strike the ghost. Cast Rift to hurt the knight. The door opens when all three are beaten."],
+    "r1_0": ["What protects him changes as he gets weaker.", "Thorns or fire: Flame or Frost. Rubble: Telekinesis or Gale. Copies of him: Revelation or Lightning. Half gone: Rift or Blink. Then strike."]
+  },
+  "cave_01": {
+    "0": ["Roots hide something in the south-east corner.", "Cast Flame at the roots. There's a chest behind them."]
+  },
+  "cave_02": {
+    "r1_0": ["It can't move from where it stands.", "Keep moving so the roots miss you. Strike it a few times, then step back before it snaps."]
+  },
+  "cave_03": {
+    "r0_0": ["There are two plates and two blocks.", "Push one block onto each plate. The east gate opens."],
+    "r1_0": ["It's too fast to swim. But it's only water.", "Cast Frost at the fast water and walk over the ice before it melts."]
+  },
+  "cave_04": {
+    "r1_0": ["It has to land some time.", "Step aside when it swoops. It rests on the ground for a moment after that. Strike it then."]
+  },
+  "cave_05": {
+    "r1_0": ["There's a way through, but it isn't a straight line.", "Follow the floor between the holes. Go slowly and stop at each corner."]
+  },
+  "cave_06": {
+    "r0_0": ["The dark block in the west doesn't quite touch the floor.", "Stand right below the heavy block, face north and cast Telekinesis. It slides up the passage and you can reach the chest."],
+    "r1_0": ["Its shell is hard while it walks.", "Step out of the ring when it slams the ground. It's soft for a moment after that. Strike it then."]
+  },
+  "cave_07": {
+    "r1_0": ["There's a wheel right by the gate.", "Cast Gale at the turbine. The gate opens."]
+  },
+  "cave_08": {
+    "r1_0": ["It rests after each dash.", "Step out of its line when it coils up. Dodge the ice it spits, then strike it while it rests."]
+  },
+  "cave_09": {
+    "r1_0": ["There's a copper coil next to the glass door.", "Cast Lightning at the coil and the glass door opens."],
+    "r2_0": ["Its shell throws wand shots back.", "Get close and strike it. Move off its straight lines when it plants its legs."]
+  },
+  "cave_10": {
+    "r1_0": ["There's more in this room than you can see.", "Cast Revelation on the south side of the room. There's a hidden chest."]
+  },
+  "cave_11": {
+    "r0_0": ["Neither of the torches is lit.", "Cast Flame at both torches. The gate opens."],
+    "r1_0": ["The gap is two steps wide.", "Stand at the edge, face the chest and cast Blink."]
+  },
+  "cave_12": {
+    "r1_0": ["This hall isn't quite the same in the other world.", "Cast Rift. There's a chest between the pillars."],
+    "r2_0": ["Watch the floor, and count the crawlers.", "Beat the crawlers it calls, then strike it. Frost stops it for two seconds."]
+  }
+}

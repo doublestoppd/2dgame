@@ -338,7 +338,16 @@ the game reads:
 | `world` | yes / no | Only for the overworld: this is the map whose exploration fills in the world map. |
 
 (The overworld also carries `minimap` and `minimapColors`, long generated texts for the
-world-map picture. Leave them alone.)
+world-map picture, and `screens`, `towns` and `townScreens`, which say which screen belongs to
+which region and town. Leave them alone.)
+
+**The overworld is a sheet of screens**, 16 across and 12 down, each 10 x 9 tiles: exactly what
+the player sees at once. The game holds the picture on one screen and slides to the next. So keep
+in mind: a screen's border is at every tenth column and ninth row; whatever is open on one side of
+a border must be open on the other; nothing hostile should stand in the first two tiles behind an
+opening. Deep water stops the hero until he has the cork vest. If you mean to change more than a
+few tiles, change the screen's text in `content-src/world/regions/` instead (see the README
+there): the builder then checks all of this for you.
 
 ### Test and publish
 

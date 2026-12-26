@@ -531,6 +531,8 @@ describe('Hollow Crypt (d06) static solver', () => {
       if (k.startsWith('_') || !Array.isArray(v)) continue;
       for (const op of v as unknown[][]) if (op[0] === 'say') texts.push(String(op[1]), String(op[2]));
     }
+    // Few signs, so the room names (shown on the map) are checked with them.
+    for (const f of floors.values()) for (const r of f.rooms) texts.push(String(r.props.name ?? ''));
     expect(texts.length).toBeGreaterThan(30);
     for (const t of texts) {
       const plain = t.replace(/\{hero\}|\{dog\}/g, 'Name');

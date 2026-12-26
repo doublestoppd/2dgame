@@ -1,5 +1,5 @@
 // Voice pass after the playtest round: shopkeepers stop offering goods that
-// are sold, the dog's two-gateway hints are short, Elder Maren says who to see
+// are sold, the dog's hints are short and name one gateway each, Elder Maren says who to see
 // instead of repeating the dog, and the three fishing quests end differently.
 
 import { describe, expect, it } from 'vitest';
@@ -7,6 +7,9 @@ import quests from '../src/content/quests/quests.json';
 import shops from '../src/content/shops/shops.json';
 import story from '../src/content/scripts/story.json';
 import veil from '../src/content/scripts/veil.json';
+import { acquireSpell, collectRelic, defeatBoss } from '../src/core/progression';
+import { DUNGEONS } from '../src/game/data';
+import { mainGoal } from '../src/game/goals';
 import { dialogPages } from '../src/game/script';
 import { readScene, shippedMaps, sim, type Sim } from './helpers';
 
@@ -46,20 +49,20 @@ describe('shop talk', () => {
       expect(once.length).toBe(k.words.length);
       const fresh = (flags: string[]): Sim => {
         const s = sim(maps, k.shop, 'door');
+        s.g.setFlag('met.wb_store_hobb'); // (first he wants to hear about the light)
         for (const q of k.quests) s.g.save.quests[q] = 'done';
         for (const f of flags) s.g.setFlag(f);
         return s;
       };
-      // Before anything is bought the first talk names every one-off.
-      // (Corwin's stock line plays with his plank reminder instead; tests/fix_text_names.test.ts covers it.)
+      // The shop window shows the goods, so only the first shop of the game also names its one-off.
+      // Nobody recites the stock ("I've got tonics, bait and ...").
       const before = talk(fresh([]), k.script);
-      if (k.shop !== 'wb_boatshop') for (const w of k.words) expect(before).toMatch(w);
-      // Each one-off drops out of the talk when it is bought, and the others stay.
+      expect(before.length).toBeGreaterThan(20);
+      if (k.shop === 'wb_store') for (const w of k.words) expect(before).toMatch(w);
+      else for (const w of [...k.words, /tonics(,| and) (golden tonics and )?bait/, /bait(,| and) tonics/]) expect(before, before).not.toMatch(w);
       once.forEach((index, n) => {
         const after = talk(fresh([`bought.${k.shop}.${index}`]), k.script);
         expect(after, after).not.toMatch(k.words[n]!);
-        if (k.shop !== 'wb_boatshop') expect(after).toMatch(/tonics/);
-        k.words.forEach((w, m) => { if (m !== n) expect(after).toMatch(w); });
       });
       // With everything bought, no state of the town brings a sold one-off back.
       const all = once.map((i) => `bought.${k.shop}.${i}`);
@@ -79,34 +82,56 @@ describe('directions', () => {
     return String(dog.slice(at).find((s) => s[0] === 'say')![2]);
   };
 
-  it('the two-gateway hints fit two boxes, name both places and do not share an opening', () => {
-    const pairs: [string, RegExp, RegExp][] = [
-      ['h1', /Overgrown Sanctuary.*north of Leafhollow/, /Sunken Palace.*Stillwater/],
-      ['h2', /Forgotten Mines.*east of the town/, /Whispering Tower.*north of it/],
-      ['h3', /Buried Citadel is north-east of Sunwell/, /Hollow Crypt is south-east of Reedbank/],
-      ['h4', /Shattered Fortress is east of Emberstead/, /Fractured Temple.*Veil's Edge waystone/],
+  it('each hint names one gateway and the town it is by in two boxes, and the quest log has the exact way', () => {
+    const all = ['Overgrown Sanctuary', 'Sunken Palace', 'Forgotten Mines', 'Whispering Tower', 'Buried Citadel', 'Hollow Crypt', 'Shattered Fortress', 'Fractured Temple'];
+    // Oswin is not a signpost: the compass bearings are in the quest log.
+    const goals: [string, string, RegExp, string, RegExp][] = [
+      ['h1', 'Overgrown Sanctuary', /Leafhollow/, 'd01', /just north-east of Leafhollow/], ['h1_b', 'Sunken Palace', /Stillwater/, 'd02', /in the lake by Stillwater/],
+      ['h2', 'Forgotten Mines', /Stonehaven/, 'd03', /just east of Stonehaven/], ['h2_b', 'Whispering Tower', /Frostwick/, 'd04', /just north of Frostwick/],
+      ['h3', 'Buried Citadel', /Sunwell/, 'd05', /just north-east of Sunwell/], ['h3_b', 'Hollow Crypt', /Reedbank/, 'd06', /just south-east of Reedbank/],
+      ['h4', 'Shattered Fortress', /Emberstead/, 'd07', /just east of Emberstead/], ['h4_b', 'Fractured Temple', /as far east as you can go/i, 'd08', /in the far east/],
     ];
-    const openings = new Set<string>();
-    for (const [label, a, b] of pairs) {
+    for (const [label, place, where, id, exact] of goals) {
       const h = hintAt(label);
-      expect(h).toMatch(a);
-      expect(h).toMatch(b);
-      expect(h).toMatch(/either|\bOr\b/);
-      expect(h.length, h).toBeLessThanOrEqual(180);
+      expect(all.filter((p) => h.includes(p)), h).toEqual([place]);
+      expect(h).toMatch(where);
+      expect(h, 'a bearing from a town belongs in the log').not.toMatch(/(north|south|east|west) of [A-Z]/);
+      const s = sim(maps, 'overworld', 'start');
+      let pr = s.g.save.progress;
+      for (const d of DUNGEONS.filter((o) => Number(o.id.slice(1)) < Number(id.slice(1)))) pr = collectRelic(defeatBoss(acquireSpell(pr, d.spell), d.id), d.id);
+      s.g.save.progress = pr;
+      s.g.flagVer++;
+      expect(mainGoal(s.g).text).toContain(place);
+      expect(mainGoal(s.g).text).toMatch(exact);
       expect(dialogPages(h, true).length, h).toBeLessThanOrEqual(2);
-      openings.add(h.split(' ').slice(0, 3).join(' '));
     }
-    expect(openings.size).toBe(4);
   });
 
   it('Elder Maren names who to see, and does not repeat the dog word for word', () => {
-    const s = sim(maps, 'wb_elder', 'door');
-    const first = talk(s, 'town_wb_elder_maren');
-    expect(first).toMatch(/elder thistlewane/);
-    expect(first).toMatch(/brisa/);
-    expect(first).toMatch(/overgrown sanctuary/);
-    expect(first).toMatch(/sunken palace/);
-    expect(first).not.toMatch(/either order/);
+    const places = [/leafhollow/, /stillwater/, /stonehaven/, /frostwick/, /sunwell/, /reedbank/, /emberstead/];
+    // Aetherstones collected, who she sends the hero to, and where that person lives. One place at a time.
+    const visits: [relics: number, who: RegExp, where: RegExp, also: RegExp[]][] = [
+      [0, /elder thistlewane/, /leafhollow/, []],
+      [1, /harbourmaster/, /stillwater/, []],
+      [2, /brakka/, /stonehaven/, [/stillwater/]], // north of Stillwater, where he has just been
+      [3, /hilde/, /frostwick/, []],
+      [4, /halvenne/, /sunwell/, [/stillwater/]],
+      [5, /elder wenna/, /reedbank/, []],
+      [6, /dagny/, /emberstead/, []],
+    ];
+    for (const [count, who, where, also] of visits) {
+      const s = sim(maps, 'wb_elder', 'door');
+      let pr = s.g.save.progress;
+      for (const d of DUNGEONS.slice(0, count)) pr = collectRelic(defeatBoss(acquireSpell(pr, d.spell), d.id), d.id);
+      s.g.save.progress = pr;
+      s.g.flagVer++;
+      const said = talk(s, 'town_wb_elder_maren');
+      expect(said).toMatch(who);
+      expect(said).toMatch(where);
+      const others = places.filter((p) => String(p) !== String(where) && !also.some((a) => String(a) === String(p)));
+      for (const p of others) expect(said, said).not.toMatch(p);
+      expect(said).not.toMatch(/either order/);
+    }
   });
 });
 
@@ -116,11 +141,12 @@ describe('fishing quests', () => {
   it('each giver does something different with the news', () => {
     const cases: [map: string, keeper: string, quest: string, fish: string, heard: RegExp][] = [
       ['sw_house1', 'town_sw_house1_garrow', 'q_sw_catch', 'mirror_carp', /you tell old garrow about the fish/],
-      ['fw_house1', 'town_fw_house1_sunniva', 'q_fw_ice', 'frost_pike', /eskil, run and tell halvar and bjarn/],
+      ['fw_house1', 'town_fw_house1_sunniva', 'q_fw_ice', 'frost_pike', /eskil, run and tell torsten and bjarn/],
       ['em_house1', 'town_em_house1_tavin', 'q_em_eel', 'cinder_eel', /Mira: a cinder eel\? all right, father/],
     ];
     for (const [map, keeper, quest, fish, heard] of cases) {
       const s = sim(maps, map, 'door');
+      s.g.setFlag('restored.d02'); // nobody fishes the black lake
       const offer = talk(s, keeper);
       expect(s.g.save.quests[quest]).toBe('fish');
       expect(offer.length).toBeGreaterThan(40);
@@ -139,6 +165,6 @@ describe('the last scene', () => {
   it('has Vaelkor say plainly that he is beaten', () => {
     const lines = says((veil as unknown as Record<string, Steps>).veil_finale);
     expect(lines.join(' ')).not.toMatch(/Finish it, then|may as well end it|meet as friends/);
-    expect(lines).toContain("I can't get up. Kill me, if that is what you came here for.");
+    expect(lines).toContain("Go on, then. It's what you came for.");
   });
 });

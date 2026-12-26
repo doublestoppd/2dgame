@@ -436,8 +436,8 @@ const THEMES: Record<string, DT> = {
       grain(p, base, '#74538e', '#e6daf2', 172, 0.03);
       slabs(p, LAY_C, '#6b4d88', '#e6daf2');
       p.rect(2, 2, 11, 1, '#8a66a8'); p.rect(2, 12, 11, 1, '#8a66a8'); p.rect(2, 2, 1, 11, '#8a66a8'); p.rect(12, 2, 1, 11, '#8a66a8');
-      // an open lozenge cut into the slab (flat inlay, no jewel: it must not read as a pressure plate)
-      diamond(p, 7, 7, 3, '#8a66a8'); diamond(p, 7, 7, 2, base); p.px(7, 7, v === 1 ? '#8a66a8' : '#e6daf2');
+      // a cross cut into the slab (never a diamond, which means Blink; no jewel, or it reads as a plate)
+      p.rect(7, 4, 1, 7, '#8a66a8'); p.rect(4, 7, 7, 1, '#8a66a8'); p.px(7, 7, v === 1 ? '#8a66a8' : '#e6daf2');
     },
     face(p, v, t, f) {
       brickFace(p, t, 6, true, 8, 0.1);
@@ -467,12 +467,9 @@ const THEMES: Record<string, DT> = {
     floor2(p, v, t) {
       grain(p, mix(t.f, t.fd, 0.5), t.fd, t.fl, 182, 0.03);
       slabs(p, LAY_C, mix(t.fd, K, 0.4), mix(t.f, t.fl, 0.5));
-      // glowing hex circuit
-      const pts = [[7, 2], [12, 5], [12, 10], [7, 13], [3, 10], [3, 5], [7, 2]];
-      crack(p, pts, TEALD);
-      for (const [x, y] of pts) p.px(x!, y!, TEAL);
-      p.px(7, 7, v === 0 ? TEALL : TEAL); p.px(8, 7, TEALD); p.px(7, 8, TEALD);
-      if (v === 0) { p.px(7, 6, TEAL); p.px(6, 7, TEAL); }
+      // a hexagon cut into the slab, unlit: a glowing blue mark on the floor means Blink
+      crack(p, [[7, 2], [12, 5], [12, 10], [7, 13], [3, 10], [3, 5], [7, 2]], mix(t.fd, K, 0.3));
+      crack(p, [[7, 3], [12, 6]], mix(t.f, t.fl, 0.5)); if (v === 0) p.rect(7, 7, 2, 1, mix(t.fd, K, 0.3));
     },
     face(p, v, t, f) {
       // crystal-stone facets
@@ -749,7 +746,7 @@ DECOR.floor_drain = (p) => {
   p.rect(6, 13, 5, 1, DK3);
 };
 DECOR.puddle = (p) => {
-  const w = 'rgba(70,130,185,0.50)', wl = 'rgba(190,230,245,0.75)', wd = 'rgba(30,60,110,0.45)';
+  const w = 'rgba(58,124,176,0.74)', wl = 'rgba(214,240,250,0.9)', wd = 'rgba(30,60,110,0.6)';
   p.ell(7.5, 9, 6, 3.6, w); p.ell(11, 6.5, 2.6, 1.6, w);
   for (let x = 2; x < 14; x++) if (p.get(x, 12) === w) p.px(x, 12, wd);
   p.px(12, 8, wd); p.rect(4, 8, 4, 1, wl); p.px(5, 7, wl); p.px(10, 6, wl); p.px(9, 10, wl);
@@ -1038,8 +1035,8 @@ const WALL_DECOR: Record<string, WallDecor> = {
     if (!face) return;
     p.rect(4, 6, 8, 8, K); p.rect(5, 5, 6, 1, K); p.rect(5, 6, 6, 8, '#15111c'); p.rect(6, 6, 4, 1, '#0c0a11');
     p.rect(4, 14, 8, 1, mix(t.w, t.wl, 0.6)); p.rect(5, 13, 6, 1, mix(t.w, t.wd, 0.3));
-    // a small offering urn
-    p.rect(7, 9, 3, 4, '#b0714a'); p.rect(7, 9, 1, 4, '#dda076'); p.px(9, 12, '#74432f'); p.rect(7, 8, 3, 1, '#74432f'); p.px(8, 10, '#f1d69b');
+    // a small offering urn, of the same stone as the wall: nothing glows in here and nothing opens
+    p.rect(7, 9, 3, 4, '#8a8578'); p.rect(7, 9, 1, 4, '#b5ae9c'); p.px(9, 12, '#55524a'); p.rect(7, 8, 3, 1, '#55524a');
   },
   wall_window_slit(p, f, face, t) {
     if (!face) return;

@@ -87,12 +87,14 @@ describe('end to end: atlas order, with five saves on the way', () => {
           run.walk(road[Math.floor(road.length / 2)]!, 'half way');
           const fog = run.g.save.fog;
           const gates = run.g.snapshot().flags.filter((f) => f.startsWith('gone.overworld.'));
+          const back = run.g.save.spawn;
           run.reload();
           const g = run.g;
-          // Back at the last door used; the ground explored and the gates opened on the way are kept.
+          // Back at the last dungeon door or waystone he passed; the ground explored and the gates opened on the way are kept.
           expect(g.map.id).toBe('overworld');
-          expect(g.save.spawn).toBe('from_d04');
-          expect(run.tile()).toEqual([run.ent('from_d04').x, run.ent('from_d04').y]);
+          expect(back).toMatch(/^(from_d\d\d|at_\w+)$/);
+          expect(g.save.spawn).toBe(back);
+          expect(run.tile()).toEqual([run.ent(back).x, run.ent(back).y]);
           expect(g.save.fog).toBe(fog);
           expect([...g.save.fog].filter((c) => c === '1').length).toBeGreaterThan(100);
           for (const f of gates) expect(g.flag(f)).toBe(true);

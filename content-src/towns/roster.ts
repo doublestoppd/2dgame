@@ -230,7 +230,7 @@ export const ROSTER: Record<string, Record<string, { name: string; look: string;
   },
   "em_forge": {
     "valka": {
-      "name": "Forgemaster Valka",
+      "name": "Forgemaster Dagny",
       "look": "em_forge_valka",
       "script": "town_em_forge_valka"
     },

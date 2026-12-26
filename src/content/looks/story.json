@@ -1,5 +1,6 @@
 {
-  "_comment": "Looks for the people of the Shattered Veil.",
+  "_comment": "Looks for the people of the Shattered Veil, and for the builders of the gateways seen in the memories.",
+  "aetherian": { "species": "human", "skin": "#f3dcc6", "hair": "#f4f1e6", "coat": "#e8dcb0", "legs": "#b8904a", "hat": "hood", "hatColor": "#d9b45a" },
   "veil_elder": { "species": "veil", "skin": "#8a78b0", "hair": "#e0f7fa", "coat": "#5b4a6e", "legs": "#2c2438", "hat": "hood", "hatColor": "#443052" },
   "veil_child": { "species": "veil", "skin": "#a898d0", "hair": "#65b7bc", "coat": "#65b7bc", "legs": "#443052" },
   "veil_keeper": { "species": "veil", "skin": "#9a86c0", "hair": "#c77dff", "coat": "#2c5a66", "legs": "#2c2438", "hat": "cap", "hatColor": "#65b7bc" },

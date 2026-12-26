@@ -126,7 +126,7 @@ describe('the finale', () => {
       const { w } = fall(dx, dy);
       const g = w.g;
       const v = g.actor('vaelkor_yield')!;
-      expect(g.script.dialog?.pages.flat().join(' ')).toMatch(/one knee/);
+      expect(g.script.dialog?.pages.flat().join(' ')).toMatch(/what you came for/);
       expect(g.p.facing).toBe('up');
       expect(g.p.y).toBeGreaterThan(v.y + v.h);
       expect(g.p.y - v.y).toBeLessThan(3 * TILE);
@@ -153,7 +153,7 @@ describe('the finale', () => {
     throw new Error(`never said ${String(line)}`);
   };
 
-  it('the blue light rises out of the dog while the text says so, and both endings close at the water', () => {
+  it('the blue light hangs over the dog while the hero says goodbye, and both endings close at the water', () => {
     for (const pick of [0, 1]) {
       const w = sim(maps, 'overworld', 'from_veil');
       const g = w.g;
@@ -162,13 +162,13 @@ describe('the finale', () => {
       w.step(5);
       g.run('veil_choice');
       if (pick === 0) {
-        until(w, /blue light rises/, pick);
-        w.step(60); // a second into the line it is still there
+        until(w, /Goodbye, Oswin/, pick);
+        w.step(60); // a second into the goodbye it is still there
         const light = g.fx.filter((f) => f.kind === 'light');
         expect(light.length).toBeGreaterThan(5);
         for (const f of light) expect(Math.hypot(f.x - g.dog!.x - 6, f.y - g.dog!.y)).toBeLessThan(24);
       }
-      until(w, /cast your line/, pick);
+      until(w, pick === 0 ? /One more cast/ : /got a bite/, pick);
       const water = g.map.entities.find((e) => e.id === 'fishing_breach')!;
       expect(Math.hypot(g.p.x + 5 - water.x * TILE - 8, g.p.y + 4 - water.y * TILE - 8)).toBeLessThan(2 * TILE);
       expect(g.p.facing).toBe('up');

@@ -33,6 +33,8 @@ export interface EnemyDef {
   /** Damage of a "heavy" enemy's slam (half-hearts); its touch still does `dmg`. Defaults to `dmg`. */
   slam?: number;
   crowns?: number;
+  /** Seconds a "charger" gathers itself before it runs (default 0.5). */
+  windup?: number;
 }
 
 export interface LookDef {
@@ -59,6 +61,9 @@ export interface ItemDef {
   desc: string;
   heal?: number;
   price?: number;
+  /** A treasure that helps as long as it is carried: the same keys as a ring's effect (see Game.ring), and `spyglass`, `nose`, `glow`. */
+  effect?: string;
+  value?: number;
 }
 
 export interface RingDef {
@@ -78,7 +83,8 @@ export interface QuestDef {
 
 export interface ShopDef {
   name: string;
-  stock: { item: string; price: number; once?: boolean }[];
+  /** `cond`: on sale only while it holds (such goods come last, so that a row keeps its number). */
+  stock: { item: string; price: number; once?: boolean; cond?: string }[];
 }
 
 export interface FishDef {
@@ -134,6 +140,10 @@ export interface Actor {
   def: EnemyDef | null;
   /** Behaviour-private scratch data. */
   d: Record<string, number | string | boolean>;
+  /** A `doorback`: the door or obstacle whose other side this is (see doorbacks in game.ts). */
+  twin?: Actor;
+  /** A door or obstacle in such a doorway: where its other side is, in pixels. */
+  back?: { x: number; y: number };
 }
 
 export interface Hit {
@@ -200,7 +210,10 @@ export interface Fx {
   vx: number;
   vy: number;
   color: string;
+  /** kind 'text': words on the screen, or the name of a sign the renderer draws instead (SIGNS in render.ts). */
   text?: string;
+  /** kind 'sprite': a small animation played once, centred on (x, y). */
+  sprite?: string;
 }
 
 export interface Room {

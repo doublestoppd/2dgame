@@ -10,7 +10,7 @@ import { loadPlaytestWorld, loadShippedWorld } from '../platform/mapSource';
 import { drawText, textWidth, wrapText } from '../platform/pixelFont';
 import { renderGame } from '../platform/render';
 import { setDeckShowsSpell } from '../platform/hud';
-import { downloadSave, pickSaveFile, readSave, readSettings, writeSave, writeSettings } from '../platform/saves';
+import { downloadSave, hasOlderSave, pickSaveFile, readSave, readSettings, writeSave, writeSettings } from '../platform/saves';
 import { TouchInput } from '../platform/touch';
 import './bosses/index';
 import { Game } from './game';
@@ -103,6 +103,7 @@ async function boot(): Promise<void> {
     const g = new Game(world.maps, { startMap: world.manifest.startMap, startSpawn: world.manifest.startSpawn, playtest: isPlaytest });
     g.ui.host = {
       hasSave: () => !isPlaytest && readSave() !== null,
+      hasOlderSave: () => !isPlaytest && hasOlderSave(),
       loadSave: () => readSave(),
       exportSave: () => downloadSave(g.snapshot()),
       importSave: async () => {
@@ -161,6 +162,10 @@ function frame(now: number): void {
       const samples = sources.map((s) => s.poll());
       // Keys or a pad in use: the key hint has done its job, and an idle touch deck steps aside.
       if (samples[0]!.held.size > 0 || samples[1]!.held.size > 0 || samples[0]!.move.x !== 0 || samples[0]!.move.y !== 0 || samples[1]!.move.x !== 0 || samples[1]!.move.y !== 0) touch.noteOtherInput(now);
+      // Prompts name the button of whatever was used last.
+      const busy = samples.findIndex((s) => s.held.size > 0 || s.move.x !== 0 || s.move.y !== 0);
+      if (busy >= 0) g.ui.device = (['keys', 'pad', 'touch'] as const)[busy]!;
+      else if (touch.isActive) g.ui.device = 'touch';
       input.update(combineSamples(samples));
       g.update(SIM_DT, input);
       acc -= SIM_DT;

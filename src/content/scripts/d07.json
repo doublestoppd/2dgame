@@ -1,14 +1,26 @@
 {
-  "_comment": "Shattered Fortress (D07) story beats.",
+  "_comment": "Shattered Fortress (d07): the guardian falls, the gateway closes and the camera shows the stone it leaves; then the stone is picked up. What it changed outside is told by the dog (story.json: news_d07, story_tier_N).",
   "boss_down_d07": [
-    ["fx", "shake"],
-    ["say", "", "The Severed Titan falls. The gateway behind it closes."],
-    ["fx", "flash"],
-    ["say", "", "The fortress stops shaking. An Aetherstone appears in the south-east corner of the room."]
+    ["fx","shake"],
+    ["wait",0.9],
+    ["sfx","shut"],
+    ["fx","flash"],
+    ["say","","The gateway closes."],
+    ["pan","@d07_relic:-1:-1",0,0.5],
+    ["wait",0.7],
+    ["sfx","relic"],
+    ["fx","light","@d07_relic",0,"#ffe9a8"],
+    ["wait",1.2],
+    ["pan"],
+    ["wait",0.8]
   ],
   "relic_d07": [
-    ["say", "", "You got an Aetherstone! It makes the wand stronger."],
-    ["say", "", "The signs in the fortress said to close all eight gateways, then take the wand to the Nexus in the other world."],
+    ["if","relics>=2","more"],
+    ["say","","An Aetherstone! It was holding the gateway open. The wand is stronger now."],
+    ["goto","told"],
+    ["label","more"],
+    ["say","","An Aetherstone! The wand is stronger now."],
+    ["label","told"],
     ["save"]
   ]
 }

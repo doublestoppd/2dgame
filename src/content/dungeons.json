@@ -11,6 +11,7 @@
       "id": "d02",
       "name": "Sunken Palace",
       "tier": 1,
+      "after": "d01",
       "spell": "frost"
     },
     {

@@ -8,6 +8,7 @@ import { acquireSpell, collectRelic, completedTiers, defeatBoss, isDungeonComple
 import { BOSSES } from './bossapi';
 import { DUNGEONS, RINGS, SPELL_ORDER } from './data';
 import type { Game } from './game';
+import { dropOpening } from './opening';
 import type { Room } from './types';
 import { BASE_HP, FRAGMENTS_PER_HEART, maxHp } from './save';
 
@@ -57,10 +58,12 @@ export function completeDungeon(g: Game, id: string): void {
 /** Give the wand and finish every dungeon of the tiers before `tier`. */
 export function grantUpToTier(g: Game, tier: number): void {
   g.setFlag('has_wand');
+  if (isDungeonComplete(g.save.progress, 'd01') || tier > 1) giveVest(g);
   for (const d of DUNGEONS) if (d.tier < tier && !isDungeonComplete(g.save.progress, d.id)) completeDungeon(g, d.id);
   // The talks that follow each finished tier count as heard, or they would play one by one on leaving later dungeons.
   const done = completedTiers(DUNGEONS, g.save.progress);
   for (let t = 1; t <= done; t++) g.setFlag(`seen.story_tier_${t}`);
+  for (const d of DUNGEONS) if (isDungeonComplete(g.save.progress, d.id)) g.setFlag(`seen.after_${d.id}`);
   // A hero this far along has found hearts on the way: 3 plus one for each finished tier (never fewer than the save already has).
   g.save.fragments = Math.max(g.save.fragments, heartsForTiers(done) * FRAGMENTS_PER_HEART - (BASE_HP / 2) * FRAGMENTS_PER_HEART);
 }
@@ -70,6 +73,12 @@ export function heartsForTiers(tiers: number): number {
   return BASE_HP / 2 + Math.max(0, tiers);
 }
 
+/** The cork vest: whatever lies past dungeon 1 may need swimming. */
+export function giveVest(g: Game): void {
+  g.save.items.cork_vest = 1;
+  g.setFlag('has_vest');
+}
+
 export function giveSpell(g: Game, spell: string): void {
   g.save.progress = acquireSpell(g.save.progress, spell);
   if (!g.save.spell) g.save.spell = spell;
@@ -77,8 +86,8 @@ export function giveSpell(g: Game, spell: string): void {
 
 function arrive(g: Game, map: string, spawn: string): boolean {
   if (!g.maps.has(map)) return false;
-  g.script.active = false;
-  g.script.dialog = null;
+  dropOpening(g);
+  g.script.abort(g);
   g.fade = null;
   g.save.hp = maxHp(g.save);
   g.enterMap(map, spawn);
@@ -91,6 +100,8 @@ export function gotoDungeon(g: Game, id: string): boolean {
   const def = DUNGEONS.find((d) => d.id === id);
   if (!def) return false;
   grantUpToTier(g, def.tier);
+  if (id === 'd02') completeDungeon(g, 'd01');
+  if (id !== 'd01') giveVest(g);
   return arrive(g, `${id}_f1`, 'entrance');
 }
 
@@ -123,9 +134,12 @@ function sceneEdge(g: Game, spot: BossSpot, room: Room | null): [number, number]
 export function gotoBoss(g: Game, spot: BossSpot): boolean {
   const def = DUNGEONS.find((d) => d.id === spot.dungeon);
   if (spot.kind === 'final') grantUpToTier(g, 99);
-  else if (spot.kind === 'optional') g.setFlag('has_wand');
-  else if (def) {
+  else if (spot.kind === 'optional') {
+    g.setFlag('has_wand');
+    giveVest(g);
+  } else if (def) {
     grantUpToTier(g, def.tier);
+    if (def.id !== 'd01') giveVest(g);
     if (spot.kind === 'boss') {
       giveSpell(g, def.spell);
       g.save.spell = def.spell;
@@ -199,5 +213,6 @@ export function places(g: Game): { name: string; map: string; spawn: string }[] 
 
 export function gotoPlace(g: Game, map: string, spawn: string): boolean {
   g.setFlag('has_wand');
+  if (spawn !== g.opts.startSpawn) giveVest(g);
   return arrive(g, map, spawn);
 }

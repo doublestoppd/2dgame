@@ -1,0 +1,165 @@
+{
+ "_comment": "Small belongings from the other world. `kind` names the picture (keep:<kind>).",
+ "keepsakes": {
+  "keep_01": {
+   "kind": "spoon",
+   "name": "Carved spoon",
+   "text": "A wooden spoon with a bird carved on the handle, worn flat on one side."
+  },
+  "keep_02": {
+   "kind": "bracelet",
+   "name": "Reed bracelet",
+   "text": "A bracelet plaited for a wrist much smaller than yours."
+  },
+  "keep_03": {
+   "kind": "cup",
+   "name": "Cracked cup",
+   "text": "A blue cup, cracked and glued, and cracked again beside the glue."
+  },
+  "keep_04": {
+   "kind": "top",
+   "name": "Spinning top",
+   "text": "A painted top that still hums when you spin it."
+  },
+  "keep_05": {
+   "kind": "kite_tail",
+   "name": "Kite tail",
+   "text": "A long tail of coloured rags, each from a different shirt."
+  },
+  "keep_06": {
+   "kind": "comb",
+   "name": "Bone comb",
+   "text": "A comb with three teeth gone and one grey hair in it."
+  },
+  "keep_07": {
+   "kind": "boot",
+   "name": "Lucky boot",
+   "text": "One rubber boot with a coin sewn inside the top."
+  },
+  "keep_08": {
+   "kind": "half_kite",
+   "name": "Half a kite",
+   "text": "Half of a yellow kite, with half of a smiling face on it."
+  },
+  "keep_09": {
+   "kind": "fish_wheels",
+   "name": "Wooden fish on wheels",
+   "text": "A pull-along fish. The string has been chewed."
+  },
+  "keep_10": {
+   "kind": "key",
+   "name": "House key",
+   "text": "A door key with a red ribbon, so it would not get lost."
+  },
+  "keep_11": {
+   "kind": "mitten",
+   "name": "Small mitten",
+   "text": "One green mitten. A name was stitched in it, but the wool has run."
+  },
+  "keep_12": {
+   "kind": "mirror",
+   "name": "Hand mirror",
+   "text": "A little round mirror with a dent where a thumb goes."
+  },
+  "keep_13": {
+   "kind": "nightcap",
+   "name": "Nightcap",
+   "text": "A striped nightcap, folded neatly."
+  },
+  "keep_14": {
+   "kind": "marble",
+   "name": "Glass marble",
+   "text": "A marble with a tiny green leaf inside."
+  },
+  "keep_15": {
+   "kind": "thimble",
+   "name": "Thimble",
+   "text": "A tin thimble on a loop of thread."
+  },
+  "keep_16": {
+   "kind": "doll",
+   "name": "Rag doll",
+   "text": "A doll with button eyes, one mended with a bigger button."
+  },
+  "keep_17": {
+   "kind": "shoe",
+   "name": "Child's shoe",
+   "text": "One child's shoe, its lace tied in a double bow."
+  },
+  "keep_18": {
+   "kind": "letter_blocks",
+   "name": "Two letter blocks",
+   "text": "Two wooden blocks with letters in an alphabet you do not know."
+  },
+  "keep_19": {
+   "kind": "whistle",
+   "name": "Shepherd's whistle",
+   "text": "A bone whistle. The dog sits down when you blow it."
+  },
+  "keep_20": {
+   "kind": "sunhat",
+   "name": "Sun hat",
+   "text": "A straw hat with a bite out of the brim. Something with big teeth."
+  },
+  "keep_21": {
+   "kind": "candle",
+   "name": "Birthday candle",
+   "text": "A stub of pink candle, burnt for a very short time."
+  },
+  "keep_22": {
+   "kind": "spectacles",
+   "name": "Spectacles",
+   "text": "A pair of spectacles held together with string."
+  },
+  "keep_23": {
+   "kind": "dice",
+   "name": "Three dice",
+   "text": "Three dice that only have small numbers on them."
+  },
+  "keep_24": {
+   "kind": "song_sheet",
+   "name": "Song sheet",
+   "text": "A page of music with a second tune pencilled in above the first."
+  },
+  "keep_25": {
+   "kind": "seed_packet",
+   "name": "Seed packet",
+   "text": "A packet of seeds with a drawing of a flower nobody grows here."
+  },
+  "keep_26": {
+   "kind": "bath_boat",
+   "name": "Bath boat",
+   "text": "A tin boat with a tin man rowing it."
+  },
+  "keep_27": {
+   "kind": "lunch_tin",
+   "name": "Lunch tin",
+   "text": "A lunch tin with a note inside: two circles and a heart."
+  },
+  "keep_28": {
+   "kind": "door_bell",
+   "name": "Doorbell",
+   "text": "A small brass bell on a spring."
+  },
+  "keep_29": {
+   "kind": "sand_picture",
+   "name": "Sand picture",
+   "text": "A little frame of coloured sand, still in its layers."
+  },
+  "keep_30": {
+   "kind": "height_stick",
+   "name": "Height stick",
+   "text": "A strip of door frame with seven pencil marks, each a bit higher."
+  },
+  "keep_31": {
+   "kind": "medal",
+   "name": "Tin medal",
+   "text": "A medal cut from a tin lid. It was given for something."
+  },
+  "keep_32": {
+   "kind": "family_picture",
+   "name": "Family picture",
+   "text": "A small painting of five people and a dog, squinting into the sun."
+  }
+ }
+}
