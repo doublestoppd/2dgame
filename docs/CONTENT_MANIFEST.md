@@ -20,7 +20,7 @@
 | Side quests | 32 (compact 16-32) | 16 | 20 | yes (compact minimum) |
 | Fishing locations | 12 (compact 8-12) | 8 | 11 | yes (compact minimum) |
 | Optional boss encounters | 8 (compact 4-8) | 4 | 6 | yes (compact minimum) |
-| Dungeon rooms, all dungeons | 236 (draft) | - | 156 | below the draft (see note) |
+| Dungeon rooms, all dungeons | 236 (draft) | - | 158 | below the draft (see note) |
 | Dungeon floors, all dungeons | 17 (draft) | - | 17 | yes (full target) |
 | Small keys, all dungeons | 36 (draft) | - | 36 | yes (full target) |
 
@@ -125,24 +125,24 @@ Fish tables: common (4 kinds), lake (4 kinds), marsh (4 kinds), north (4 kinds),
 
 | Dungeon | Tier | Floors | Rooms | Compact range | Draft rooms | Rooms met? | Small keys | Key doors | Chests | Enemies | Enemy kinds | Signs |
 | --- | ---: | ---: | ---: | --- | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| D01 Overgrown Sanctuary | 1 | 1 | 15 | 10-16 | 20 | yes (compact) | 3 | 3 | 9 | 17 | 6 | 3 |
-| D02 Sunken Palace | 1 | 1 | 14 | 10-16 | 20 | yes (compact) | 3 | 3 | 8 | 18 | 6 | 4 |
-| D03 Forgotten Mines | 2 | 2 | 17 | 12-20 | 26 | yes (compact) | 4 | 4 | 8 | 18 | 6 | 4 |
+| D01 Overgrown Sanctuary | 1 | 1 | 17 | 10-16 | 20 | yes (compact) | 3 | 3 | 9 | 16 | 6 | 3 |
+| D02 Sunken Palace | 1 | 1 | 14 | 10-16 | 20 | yes (compact) | 3 | 3 | 8 | 17 | 6 | 4 |
+| D03 Forgotten Mines | 2 | 2 | 17 | 12-20 | 26 | yes (compact) | 4 | 4 | 8 | 17 | 6 | 4 |
 | D04 Whispering Tower | 2 | 3 | 18 | 12-20 | 26 | yes (compact) | 4 | 4 | 11 | 17 | 6 | 4 |
 | D05 Buried Citadel | 3 | 2 | 22 | 14-24 | 32 | yes (compact) | 5 | 5 | 13 | 19 | 6 | 4 |
 | D06 Hollow Crypt | 3 | 2 | 20 | 14-24 | 32 | yes (compact) | 5 | 5 | 11 | 20 | 5 | 4 |
-| D07 Shattered Fortress | 4 | 3 | 25 | 16-30 | 40 | yes (compact) | 6 | 6 | 13 | 28 | 6 | 4 |
+| D07 Shattered Fortress | 4 | 3 | 25 | 16-30 | 40 | yes (compact) | 6 | 6 | 13 | 25 | 6 | 4 |
 | D08 Fractured Temple | 4 | 3 | 25 | 16-30 | 40 | yes (compact) | 6 | 6 | 11 | 24 | 6 | 4 |
 
-Totals: 17 floors, 156 rooms, 36 small keys, 36 key doors, 84 chests, 161 enemies placed.
+Totals: 17 floors, 158 rooms, 36 small keys, 36 key doors, 84 chests, 155 enemies placed.
 
 ### D01 - Overgrown Sanctuary (tier 1)
 
-- Floors: 1 (`d01_f1` 50 x 54 tiles, 15 rooms). Design draft: 1 floor(s), 20 rooms, 3 small keys.
+- Floors: 1 (`d01_f1` 50 x 54 tiles, 17 rooms). Design draft: 1 floor(s), 20 rooms, 3 small keys.
 - Spell: Flame - dropped by the miniboss (d01_warden).
 - Miniboss: `d01_warden`. Boss: `d01_hollow_bloom`.
 - Small keys 3 / key doors 3; gateway (boss) doors 1; gateway key yes; map yes; compass yes; relic pedestals 1; rest points 1.
-- Chests 9, signs and inscriptions 3, enemies placed 17 of 6 kinds: Husk Sentinel, Mossling, Rift Mite, Sporeling, Thorncrawler, Vine Stalker.
+- Chests 9, signs and inscriptions 3, enemies placed 16 of 6 kinds: Husk Sentinel, Mossling, Rift Mite, Sporeling, Thorncrawler, Vine Stalker.
 
 ### D02 - Sunken Palace (tier 1)
 
@@ -150,7 +150,7 @@ Totals: 17 floors, 156 rooms, 36 small keys, 36 key doors, 84 chests, 161 enemie
 - Spell: Frost - dropped by the miniboss (d02_sentinel).
 - Miniboss: `d02_sentinel`. Boss: `d02_abyssal_maw`.
 - Small keys 3 / key doors 3; gateway (boss) doors 1; gateway key yes; map yes; compass yes; relic pedestals 1; rest points 1.
-- Chests 8, signs and inscriptions 4, enemies placed 18 of 6 kinds: Drift Jelly, Brine Slime, Shellback, Snapjaw, Reef Spitter, Tide Crawler.
+- Chests 8, signs and inscriptions 4, enemies placed 17 of 6 kinds: Drift Jelly, Brine Slime, Shellback, Snapjaw, Reef Spitter, Tide Crawler.
 
 ### D03 - Forgotten Mines (tier 2)
 
@@ -158,7 +158,7 @@ Totals: 17 floors, 156 rooms, 36 small keys, 36 key doors, 84 chests, 161 enemie
 - Spell: Telekinesis - dropped by the miniboss (d03_burrower).
 - Miniboss: `d03_burrower`. Boss: `d03_crystal_colossus`.
 - Small keys 4 / key doors 4; gateway (boss) doors 1; gateway key yes; map yes; compass yes; relic pedestals 1; rest points 1.
-- Chests 8, signs and inscriptions 4, enemies placed 18 of 6 kinds: Drift Eye, Gloom Bat, Ore Beetle, Plateback, Shardling, Tunnel Mite.
+- Chests 8, signs and inscriptions 4, enemies placed 17 of 6 kinds: Drift Eye, Gloom Bat, Ore Beetle, Plateback, Shardling, Tunnel Mite.
 
 ### D04 - Whispering Tower (tier 2)
 
@@ -190,7 +190,7 @@ Totals: 17 floors, 156 rooms, 36 small keys, 36 key doors, 84 chests, 161 enemie
 - Spell: Blink - big chest past the miniboss.
 - Miniboss: `d07_rift_knight`. Boss: `d07_severed_titan`.
 - Small keys 6 / key doors 6; gateway (boss) doors 1; gateway key yes; map yes; compass yes; relic pedestals 1; rest points 1.
-- Chests 13, signs and inscriptions 4, enemies placed 28 of 6 kinds: Bastion Guard, Cinder Bat, Magma Golem, Rift Eye, Seam Mite, Slag Crawler.
+- Chests 13, signs and inscriptions 4, enemies placed 25 of 6 kinds: Bastion Guard, Cinder Bat, Magma Golem, Rift Eye, Seam Mite, Slag Crawler.
 
 ### D08 - Fractured Temple (tier 4)
 
@@ -337,7 +337,7 @@ No main dungeon boss gives a heart or a fragment (checked above: fragments from 
 - Characters placed on maps: 83 (83 different names). 37 stand outdoors on the overworld, 41 indoors, 5 in the Shattered Veil. Cutscenes add more at run time.
 - Scripts (dialogue and cutscenes): 208 in 27 files under `src/content/scripts/`.
 - Character looks: 63. Carryable items: 27. Ending and credit texts: 3.
-- Enemy kinds defined: 80 (in 12 files under `src/content/enemies/`); 75 of them are placed on maps; 426 enemies placed in all.
+- Enemy kinds defined: 80 (in 12 files under `src/content/enemies/`); 75 of them are placed on maps; 420 enemies placed in all.
 
 Defined but not placed on any map (bosses may still summon them): breach_drifter, breach_mite, breach_ram, d06_false_copy, spore_puff.
 
@@ -359,5 +359,5 @@ Defined but not placed on any map (bosses may still summon them): breach_drifter
 ## Music and sound
 
 - Music tracks: 17 (title, field, town, cave, dungeon, d01, d02, d03, d04, d05, d06, d07, d08, boss, finalboss, veil, ending). 11 alternative names point at these. Maps ask for: cave, d01, d02, d03, d04, d05, d06, d07, d08, field, town, veil.
-- Sound effects: 60 (blip, charge, menu, move, tick, select, deny, error, swing, hit, hurt, die, death, bite, shoot, enemy_shot, dodge, clang, slam, burst, burn, ignite, freeze, fall, emerge, splash, thunder, rumble, wind, step, push, door, open, shut, switch, unlock, bark, baa, honk, whine, ribbit, chirp, portal, item, chest, coin, heal, power, quest, relic, fanfare, magic, cast_flame, cast_frost, cast_telekinesis, cast_gale, cast_lightning, cast_revelation, cast_blink, cast_rift).
+- Sound effects: 79 (blip, charge, menu, move, tick, select, deny, error, swing, hit, hurt, die, death, bite, shoot, enemy_shot, dodge, clang, slam, burst, burn, ignite, freeze, fall, emerge, splash, thunder, rumble, wind, step, push, lean, scrape, settle, stuck, stuck_heavy, sink, plate_down, plate_up, plate_light, rattle, rattle_big, barred, chime, tink, whir, crackle, creak, hush, hum, door, open, shut, switch, unlock, bark, baa, honk, whine, ribbit, chirp, portal, item, chest, coin, heal, power, quest, relic, fanfare, magic, cast_flame, cast_frost, cast_telekinesis, cast_gale, cast_lightning, cast_revelation, cast_blink, cast_rift).
 - All of it is synthesised by the code in `src/platform/audio.ts` from the note data in `src/platform/audio/songs.ts`; there are no audio files.

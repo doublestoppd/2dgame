@@ -47,6 +47,8 @@ export const THEMES = ['d01', 'd02', 'd03', 'd04', 'd05', 'd06', 'd07', 'd08', '
 for (const t of THEMES) {
   add('themes', 'ground', F, `${t}_floor ${t}_floor2`);
   add('themes', 'objects', S, `${t}_wall`);
+  // A puddle on that floor: he can stand in it, a block cannot rest in it.
+  add('themes', 'ground', TERRAIN.shallow, `${t}_pond`);
 }
 
 // --- nature objects

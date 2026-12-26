@@ -159,6 +159,8 @@ export interface Behavior {
   update?(a: Actor, g: Game, dt: number): void;
   /** Player pressed interact while facing the actor. Return true if handled. */
   interact?(a: Actor, g: Game): boolean;
+  /** The hero's hands or shoulder are on it: a sound at once, and it shivers (see `feel` in behaviors.ts). */
+  touch?(a: Actor, g: Game): string | void;
   /** Return true to cancel the default damage handling. */
   hit?(a: Actor, g: Game, hit: Hit): boolean | void;
   /** A spell effect touched the actor (in addition to any damage). */

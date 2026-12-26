@@ -5,7 +5,7 @@
 //
 // Built-in characters (override or extend per room with `legend`):
 //   .  floor        ,  accent floor     #  wall
-//   ~  deep water   =  strong current   _  shallows   p  poison water
+//   ~  deep water   =  strong current   _  shallows (a puddle where it is dry)   p  poison water
 //   o  pit          L  lava
 //   B  pushable block      H  heavy block (Telekinesis only)
 //   T  torch               r  roots (burn with Flame)
@@ -106,7 +106,7 @@ export function buildFloor(spec: FloorSpec): MapBuilder {
           case '#': b.set('objects', x, y, wall); break;
           case '~': b.set('ground', x, y, 'water'); break;
           case '=': b.set('ground', x, y, 'current'); break;
-          case '_': b.set('ground', x, y, 'shallows'); break;
+          case '_': b.set('ground', x, y, spec.theme === 'd02' ? 'shallows' : `${spec.theme}_pond`); break;
           case 'p': b.set('ground', x, y, 'poison'); break;
           case 'o': b.set('ground', x, y, 'pit'); break;
           case 'L': b.set('ground', x, y, 'lava'); break;
@@ -154,5 +154,5 @@ export function buildFloor(spec: FloorSpec): MapBuilder {
 }
 
 function tileLayer(tile: string): 'ground' | 'objects' {
-  return /floor|water|current|lava|pit|void|ice|poison|shallows|carpet|grass|sand|snow|ash|obsidian|cobble|veil_ground/.test(tile) ? 'ground' : 'objects';
+  return /floor|water|current|lava|pit|void|ice|poison|shallows|pond|carpet|grass|sand|snow|ash|obsidian|cobble|veil_ground/.test(tile) ? 'ground' : 'objects';
 }

@@ -309,7 +309,7 @@ on('kill', (e: FxEvent, fx, g) => {
 /** Tiles (or half tiles) a frame that the power runs: the same as WIRE_SPEED in game/wires.ts. */
 const RUN = (20 * 16) / 60;
 on('wire', (e, fx) => {
-  if (!e.path || e.kind === 'chain') return;
+  if (!e.path || e.kind === 'chain' || e.kind === 'line') return;
   // Every point hangs on the nearest one before it, so a wire that forks runs both ways.
   const p = e.path;
   const legs: { x0: number; y0: number; x1: number; y1: number; at: number; end: number; last: boolean }[] = [];

@@ -206,6 +206,14 @@ on('appear', (e, fx, g) => {
   const a = e.actor;
   // (What Revelation or Rift shows belongs to them, and a falling bridge makes its own noise.)
   if (!a || seen(a) || g.revealT > 0 || a.props.falls === true || /phase:|is:revealed/.test(String(a.props.cond ?? ''))) return;
+  if (e.kind === 'chest' && g.map.entities.some((o) => o.type === 'bound' && o.props.for === a.id)) {
+    // It stood there all along, held by chains: they fall away in dust, and it shines.
+    for (const s of [-6, 6]) fx.spray(DUST, 5, e.x + s, e.y + 7, s, 0);
+    fx.ring(e.x, e.y + 6, 5, 24, 14, RAMPS.gold, { thick: 2, flat: 0.6, layer: 'floor' });
+    fx.light(e.x, e.y, 36, 14, '#ffe9a8', 30, { hold: 0.4 });
+    fx.play('find:glint', e.x + 5, e.y - 5, { every: 3, layer: 'over' });
+    return;
+  }
   if (e.kind === 'chest') {
     // It drops out of the air, bounces once, and shines: well done.
     const SIGN = 7;
@@ -252,6 +260,12 @@ on('appear', (e, fx, g) => {
     return;
   }
   if (e.kind === 'patch') return rise(fx, g, a);
+  if (e.kind === 'enemy') {
+    // Another one has been waiting for this: dust bursts from the spot, and there it stands.
+    fx.spray(DUST, 12, e.x, a.y + a.h);
+    fx.ring(e.x, a.y + a.h, 3, 20, 12, RAMPS.dust, { thick: 2, flat: 0.6, layer: 'floor' });
+    return;
+  }
   if (e.kind === 'pickup' || e.kind === 'keepsake') {
     // A small sibling of the chest: a short drop, one bounce, a glint.
     const H = [[6, 0], [7, 3]] as const;

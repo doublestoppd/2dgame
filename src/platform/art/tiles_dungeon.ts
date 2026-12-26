@@ -105,13 +105,14 @@ function framed(p: Pix, v: number, t: DT, base: string, seed: number): void {
   const dark = mix(base, t.fd, 0.7), light = mix(base, '#ffffff', 0.35);
   grain(p, base, t.fd, t.fl, seed, 0.04);
   slabs(p, LAY_C, dark, light);
-  const fr = mix(base, t.a, 0.55);
-  p.rect(2, 2, 11, 1, fr); p.rect(2, 12, 11, 1, fr); p.rect(2, 2, 1, 11, fr); p.rect(12, 2, 1, 11, fr);
-  p.px(2, 2, dark); p.px(12, 2, dark); p.px(2, 12, dark); p.px(12, 12, dark);
-  // Flat inlay only: a paver must never look like a pressure plate, so no raised frame and no jewel in the middle.
-  if (v === 0 || v === 3) { p.line(4, 4, 10, 10, fr); p.line(10, 4, 4, 10, fr); p.px(7, 7, light); }
-  else if (v === 1) { p.px(5, 7, fr); p.px(9, 7, fr); p.px(7, 5, fr); p.px(7, 9, fr); p.px(5, 5, fr); p.px(9, 9, fr); p.px(9, 5, fr); p.px(5, 9, fr); }
-  else { p.rect(5, 5, 5, 1, fr); p.rect(5, 9, 5, 1, fr); p.rect(5, 5, 1, 5, fr); p.rect(9, 5, 1, 5, fr); }
+  const fr = mix(base, t.fd, 0.32);
+  // Laid stone and nothing more: a square inside a square is what a pressure plate looks like, so there is none here.
+  // It is worn hollow by feet, and most of them are broken across.
+  p.px(1, 1, dark); p.px(13, 1, dark); p.px(1, 13, dark); p.px(13, 13, dark);
+  if (v === 0) crack(p, [[0, 5], [4, 7], [6, 6], [10, 9], [14, 8]], fr);
+  else if (v === 1) { p.rect(7, 1, 1, 13, fr); p.px(8, 1, light); p.rect(8, 7, 6, 1, fr); }
+  else if (v === 2) { crack(p, [[5, 0], [6, 4], [4, 8], [6, 14]], fr); p.px(10, 10, fr); p.px(11, 4, fr); }
+  else { p.rect(1, 7, 13, 1, fr); p.rect(1, 8, 13, 1, light); crack(p, [[9, 1], [11, 3], [11, 6]], fr); }
 }
 
 // --- wall face building blocks
@@ -182,7 +183,7 @@ const THEMES: Record<string, DT> = {
       if (v === 3) { p.px(11, 3, VEIN); p.px(12, 4, VEIN); p.px(12, 5, VEINL); p.px(13, 6, VEIN); p.px(3, 13, MOSS); }
     },
     floor2(p, v, t) {
-      framed(p, v, t, mix(t.f, '#c9c7a4', 0.6), 103);
+      framed(p, v, t, mix(t.f, '#c9c7a4', 0.32), 103);
       if (v === 2) { p.px(1, 14, MOSS); p.px(2, 14, MOSSL); p.px(1, 13, MOSS); }
     },
     face(p, v, t) {
@@ -287,9 +288,8 @@ const THEMES: Record<string, DT> = {
       if (v === 2) { p.line(8, 4, 11, 3, g); p.line(11, 3, 13, 4, g); p.px(12, 5, gl); p.line(2, 6, 5, 5, g); }
     },
     floor2(p, v, t) {
-      framed(p, v, t, mix(t.f, '#e8eef2', 0.55), 132);
-      for (const [x, y] of [[2, 2], [12, 2], [2, 12], [12, 12]] as const) { p.px(x, y, BRONZE); }
-      p.px(2, 2, BRONZEL);
+      framed(p, v, t, mix(t.f, '#e8eef2', 0.3), 132);
+      if (v === 1) { p.px(2, 2, BRONZE); p.px(12, 12, BRONZE); }
     },
     face(p, v, t) {
       brickFace(p, t, 2, true, 16, 0.1);
@@ -435,7 +435,6 @@ const THEMES: Record<string, DT> = {
       const base = '#b9a2d4';
       grain(p, base, '#74538e', '#e6daf2', 172, 0.03);
       slabs(p, LAY_C, '#6b4d88', '#e6daf2');
-      p.rect(2, 2, 11, 1, '#8a66a8'); p.rect(2, 12, 11, 1, '#8a66a8'); p.rect(2, 2, 1, 11, '#8a66a8'); p.rect(12, 2, 1, 11, '#8a66a8');
       // a cross cut into the slab (never a diamond, which means Blink; no jewel, or it reads as a plate)
       p.rect(7, 4, 1, 7, '#8a66a8'); p.rect(4, 7, 7, 1, '#8a66a8'); p.px(7, 7, v === 1 ? '#8a66a8' : '#e6daf2');
     },
@@ -590,11 +589,23 @@ function floorShadow(p: Pix, s: number): void {
   if (s === 2 || s === 3) { sh(p, 0, s === 3 ? 2 : 0, 2, s === 3 ? 14 : 16, 0.26); sh(p, 2, s === 3 ? 3 : 0, 1, 16, 0.22, 1); }
   if (s === 4) { sh(p, 0, 0, 2, 1, 0.3); sh(p, 0, 1, 1, 1, 0.3); }
 }
+/** Standing water in a hollow of the floor: a few fingers deep, dull, the colour of what is under it. */
+function pond(p: Pix, v: number, t: DT): void {
+  const deep = mix(mix(t.f, t.fd, 0.6), '#3f6f86', 0.45), shine = mix(deep, '#cfe8ee', 0.3), wet = mix(t.f, t.fd, 0.65);
+  const r = (a: number): number => 6.1 + Math.sin(a * 2 + v) * 0.7 + Math.sin(a * 3 + v * 2.1) * 0.6;
+  for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+    const dx = x - 7.5, dy = (y - 8) * 1.12, d = Math.hypot(dx, dy) - r(Math.atan2(dy, dx));
+    if (d < 0) p.px(x, y, d > -1.2 && dy < 0 ? mix(deep, K, 0.25) : deep);
+    else if (d < 1.2) p.px(x, y, wet);
+  }
+  p.rect(4, 9, 4, 1, shine); p.rect(9, 7, 2, 1, shine); p.px(6, 11, shine); p.px(10, 10, mix(shine, '#ffffff', 0.4));
+}
 function floorPainter(id: string): ((p: Pix, v: number) => void) | null {
   if (GENERIC[id]) return GENERIC[id]!;
-  const m = /^(.+)_(floor2?)$/.exec(id);
+  const m = /^(.+)_(floor2?|pond)$/.exec(id);
   const t = m ? THEMES[m[1]!] : undefined;
   if (!t || !m) return null;
+  if (m[2] === 'pond') return (p, v) => { t.floor(p, 0, t); pond(p, v, t); };
   return m[2] === 'floor' ? (p, v) => t.floor(p, v, t) : (p, v) => t.floor2(p, v, t);
 }
 
@@ -966,14 +977,15 @@ DECOR.floor_leaves = (p) => {
 };
 DECOR.mushroom_glow = (p, f) => {
   const q = new Pix(16, 16);
-  const cap = f ? TEALL : TEAL, capd = f ? TEAL : TEALD;
-  for (const [x, y, w] of [[2, 8, 5], [8, 4, 5], [10, 11, 4]] as const) {
-    q.rect(x, y, w, 2, capd); q.rect(x + 1, y - 1, w - 2, 1, cap); q.rect(x, y, w - 1, 1, cap); q.px(x + 1, y - 1, '#ffffff'); q.px(x + w - 2, y + 1, cap);
-    q.rect(x + (w >> 1), y + 2, 1, 2, '#e6dfc8'); q.px(x + (w >> 1), y + 3, '#a89f8a');
+  // Toadstools, seen to grow: a stem as tall as the cap is wide, a round dull cap with pale spots, gills that glow a little.
+  const cap = mix(TEALD, '#5a5a4e', 0.35), capl = mix(TEAL, '#8a8468', 0.4), gill = f ? mix(TEALL, TEAL, 0.5) : TEAL;
+  for (const [x, y, w, s] of [[1, 5, 7, 6], [9, 8, 5, 4]] as const) {
+    const m = x + (w >> 1);
+    q.rect(m - 1, y + 3, 2, s, '#cfc6a6'); q.rect(m, y + 3, 1, s, '#9c927a'); q.px(m - 2, y + 2 + s, '#9c927a');
+    q.rect(x + 1, y - 1, w - 2, 1, capl); q.rect(x, y, w, 2, cap); q.rect(x + 1, y, w - 3, 1, capl); q.rect(x + 1, y + 2, w - 2, 1, gill);
+    q.px(x + 2, y, '#d8d2b4'); q.px(x + w - 2, y + 1, '#d8d2b4');
   }
   q.outline('#1b2a33');
-  if (f) for (const [x, y] of [[2, 5], [8, 3], [13, 8], [1, 11], [14, 4], [7, 12]] as const) p.px(x, y, 'rgba(101,183,188,0.45)');
-  else for (const [x, y] of [[3, 5], [12, 3], [14, 10]] as const) p.px(x, y, 'rgba(101,183,188,0.3)');
   for (let i = 0; i < 256; i++) if (q.d[i]) p.d[i] = q.d[i]!;
   p.rect(4, 14, 9, 1, DK3);
 };
@@ -1248,9 +1260,11 @@ export function registerDungeonTiles(T: Record<string, TP>): void {
     const wall = `${id}_wall`;
     T[`${id}_floor`] = (p) => t.floor(p, 0, t);
     T[`${id}_floor2`] = (p) => t.floor2(p, 0, t);
+    T[`${id}_pond`] = (p) => floorPainter(`${id}_pond`)!(p, 0);
     T[wall] = (p) => paintWall(p, t, WALL_ALONE, 0, 0);
     HANDLERS.set(`${id}_floor`, floorHandler(floorPainter(`${id}_floor`)!, seed++, t.pickFloor));
     HANDLERS.set(`${id}_floor2`, floorHandler(floorPainter(`${id}_floor2`)!, seed++));
+    HANDLERS.set(`${id}_pond`, floorHandler(floorPainter(`${id}_pond`)!, seed++));
     HANDLERS.set(wall, wallHandler(t));
     WALLISH.add(wall);
   }

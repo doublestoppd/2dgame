@@ -226,10 +226,10 @@ function floor2(): GameMap {
         rows: [
           'C.oof...',
           's,oo....',
-          '##oo..v.',
+          '##oo..b.',
           '##oo....',
           '##oo..#.',
-          '..oo.v..',
+          '..oo.b..',
           'K.oo....',
         ],
         legend: {
@@ -238,6 +238,8 @@ function floor2(): GameMap {
           C: ['chest', { id: 'd04_compass', item: 'compass' }],
           K: ['chest', { id: 'd04_key2', item: 'key' }],
           s: ['switch', { id: 'd04_bellows_switch', flag: 't.bellows' }],
+          // (Not before he has seen what the crystal does.)
+          b: ['enemy', { kind: 'd04_squall_bat', cond: 't.bellows' }],
         },
       },
       {
@@ -287,8 +289,8 @@ function floor2(): GameMap {
           '..oo.f.,',
           ',.oo,f,,',
           ',.oo.fff',
-          ',#oov...',
-          'W#oo...v',
+          ',#oob...',
+          'W#oo...b',
         ],
         legend: {
           ...FOES,
@@ -296,6 +298,8 @@ function floor2(): GameMap {
           C: ['chest', { id: 'd04_crowns', item: 'crowns:40' }],
           t: ['turbine', { id: 'd04_engine_fan', flag: 't.engine_fan', timer: 4 }],
           W: ['turbine', { id: 'd04_windlock_fan', flag: 'd04.windlock', timer: 0 }],
+          // The first bridge that does not wait is crossed in peace. The great wheel brings them.
+          b: ['enemy', { kind: 'd04_squall_bat', cond: 'd04.windlock' }],
         },
       },
       {
@@ -311,7 +315,7 @@ function floor2(): GameMap {
           '........',
           '........',
           '........',
-          '....eXe.',
+          '....eXz.',
           'oooooooo',
           'oooooooo',
           'oooooooo',
@@ -322,7 +326,9 @@ function floor2(): GameMap {
         ],
         legend: {
           U: ['link', { id: 'f2_up', map: 'd04_f3', spawn: 'f3_down', tile: 'stairs', out: 'e' }],
+          // One eye alone, until its shot has been thrown back. Then the other one opens.
           e: foe('d04_echo_eye'),
+          z: ['enemy', { kind: 'd04_echo_eye', cond: 'd04.echo_bridge' }],
           X: ['switch', { id: 'd04_echo_switch', flag: 'd04.echo_bridge', once: true }],
           K: ['chest', { id: 'd04_key4', item: 'key' }],
         },
@@ -337,8 +343,9 @@ function floor2(): GameMap {
   patch(b, F2.bellows, 2, 5, 2, 1, 't.bellows', 'bridge', 'd04_bellows_b');
   patch(b, F2.engine, 2, 3, 2, 1, 't.engine_fan|d04.windlock', 'bridge', 'd04_engine_bridge');
   // The crystal (row 8) and the only cell in line with it (5, 15) are seven
-  // rows apart: both fit on the screen once the camera rests on the south
-  // wall, and a plain wand shot (about 5.5 tiles) still falls short.
+  // rows apart, the most the picture holds: both are in it once the camera
+  // rests on the south wall, with the eye beside it, and a plain wand shot
+  // (about 5.5 tiles) falls short. (One row less and it does not.)
   patch(b, F2.echo, 2, 9, 1, 5, 'd04.echo_bridge', 'bridge_v', 'd04_echo_bridge');
   signPosts(b);
   return dressDungeon(b.done(), 'd04');
@@ -486,7 +493,9 @@ function floor3(): GameMap {
   // and can then be frozen from either side.
   const [mx, my] = at(F3.rime, 1, 3);
   b.ent('mechanism', mx, my, { kind: 'blade', damage: 1, flag: 't.rime_still' }, 'd04_rime_blades', 2, 1);
-  patch(b, F3.rime, 1, 2, 2, 1, '!t.rime_still,!d04.rime_gate', 'd04_wall', 'd04_rime_shutter', 1);
+  patch(b, F3.rime, 1, 2, 2, 1, '!t.rime_still,!d04.rime_gate', '', 'd04_rime_shutter', 1);
+  // (Bars that the saw keeps up, not a wall: the floor behind them is seen, and they jump with every turn of it.)
+  b.map.entities[b.map.entities.length - 1]!.props.look = 'grate';
   // Weathercock Nook: raft and the ring islet (patch cells).
   const [rx, ry] = at(F3.nook, 5, 3);
   b.ent('raft', rx, ry, {}, 'd04_nook_raft');

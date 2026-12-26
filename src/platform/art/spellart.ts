@@ -32,7 +32,9 @@ type SpellId = keyof typeof SPELL_INK;
 const IRON = '#5e5c6a', IROND = '#33313b', IRONL = '#a8a6b4';
 const COP = '#c4743a', COPD = '#7a4322', COPL = '#f0b078';
 const S = '#99958b', SD = '#7f7b72', SDD = '#41434a', SL = '#c9bca1', SLL = '#e6dcc4';
-const SH = 'rgba(21,15,31,0.42)', SH2 = 'rgba(21,15,31,0.26)';
+const SH = 'rgba(21,15,31,0.42)';
+/** The light of a pressure plate, its line and its door: warm white, no spell's colour. */
+const GLOW = '#fff3d2', GLOWD = '#e8c9a0';
 const STRAW = '#d8b25c', STRAWD = '#9a7234', STRAWL = '#f4e2a0', CHAR = '#2c2024';
 type Paint = (p: Pix, f: number) => void;
 
@@ -230,11 +232,38 @@ export function registerSpellArt(reg: Record<string, SpriteDef>): void {
     for (const x of [2, 7, 12]) { p.rect(x - 1, 13, 3, 1, HOT[1]); p.px(x - 1 + ((f + x) % 3), 13, HOT[2]); }
   };
   def('obstacle:steam', 6, (p, f) => { pan(p, f, true); if (f >= 4) { p.rect(5, f === 4 ? 3 : 5, 6, f === 4 ? 6 : 3, '#d3eef5'); frosted(p, false); } }, true, (p, f) => { groundShadow(p, 8, 7); if (f < 4) plume(p, f); });
-  def('mech:jet', 7, (p, f) => { pan(p, f > 4 ? f - 2 : f, f !== 0); if (f === 3 || f === 4) { p.rect(4, 5, 4, 3, '#d3eef5'); p.rect(9, 4, 3, 4, '#ffffff'); frosted(p, f === 4); } }, true, (p, f) => {
-    if (f === 3 || f === 4) return;
-    if (f !== 0) return plume(p, [0, 0, 1, 0, 0, 2, 3][f]!, 6);
-    for (const [x, y] of [[5, 5], [6, 4], [10, 4], [9, 3], [10, 2]] as const) { p.px(x, y, '#fbf4ee'); p.px(x + 1, y, 'rgba(98,84,96,0.5)'); }
-  });
+  // A pipe that comes up through the floor under a round iron grate, the stone round it scalded and split. No water
+  // lies on it: what comes out is steam, in a column taller than he is (the picture is 32 high, drawn at y - 16).
+  // 0 still, a wisp in the grate; 1, 2, 5, 6 it blows; 3, 4 capped with ice; 7, 8 it is about to: the grate rattles, spits and glows.
+  def('mech:jet', 9, (p, f) => {
+    const ice = f === 3 || f === 4, soon = f >= 7, blows = f > 0 && !ice && !soon, k = [0, 0, 1, 0, 0, 2, 3, 0, 1][f]!;
+    // scalded stone, and the cracks that run out from it
+    p.ell(8, 25, 7.6, 5.8, 'rgba(40,24,28,0.45)'); p.ell(8, 25, 6.4, 4.8, '#4a3638');
+    for (const [x, y, c, d] of [[1, 20, 3, 22], [15, 21, 13, 23], [2, 30, 4, 28], [14, 30, 12, 28]] as const) p.line(x, y, c, d, '#2a1c22');
+    const o = soon ? (f === 8 ? -1 : 0) : 0;
+    p.ell(8, 25 + o, 5.2, 4, '#17121d'); p.ell(8, 24.6 + o, 5, 3.6, IRON); p.ell(8, 24.4 + o, 4, 2.7, soon || blows ? HOT[0] : '#17121d');
+    if (soon || blows) p.ell(8, 24.4 + o, 2.6, 1.6, HOT[1]);
+    for (const x of [5, 7, 9, 11]) { p.rect(x - (x > 8 ? 1 : 0), 22 + o, 1, 5, IRONL); p.px(x - (x > 8 ? 1 : 0), 26 + o, IRON); }
+    p.rect(4, 21 + o, 8, 1, IRONL); p.px(3, 24 + o, IRONL); p.px(12, 26 + o, IROND);
+    if (ice) {
+      for (let y = 17; y < 30; y++) for (let x = 2; x < 14; x++) { const d = Math.hypot(x - 7.5, (y - 23.5) * 1.1); if (d < 6 - (y < 20 ? 1 : 0)) p.px(x, y, d > 4.8 ? '#8fc4dc' : (x + y) % 7 < 2 ? '#ffffff' : '#c9e9f2'); }
+      p.line(5, 21, 8, 18, '#ffffff'); p.line(6, 22, 9, 19, '#ffffff');
+      if (f === 4) { p.line(3, 22, 8, 25, '#2f5f86'); p.line(8, 25, 6, 29, '#2f5f86'); p.line(8, 25, 13, 20, '#2f5f86'); }
+      return;
+    }
+    if (!blows) {
+      // a wisp, or spits of it
+      for (const [x, y] of (soon ? [[4, 19], [11, 18], [7, 16], [12, 21], [3, 22]] : [[7, 19], [8, 18], [8, 17]]) as [number, number][]) { p.px(x + (f === 8 ? 1 : 0), y - (f === 8 ? 1 : 0), '#fbf4ee'); if (soon) p.px(x + (f === 8 ? 2 : 1), y, '#d8ccd4'); }
+      return;
+    }
+    // the column: hard and narrow at the mouth, rolling over at the top
+    for (let i = 5; i >= 0; i--) {
+      const h = (i + k / 4) / 6, y = 23 - h * 21, r = 2.2 + h * 4.6, x = 8 + Math.sin(i * 2.4 + k) * h * 1.6;
+      p.ell(x + 0.6, y + 0.8, r, r * 0.8, '#8d7f8c'); p.ell(x, y, r - 0.4, r * 0.72, i % 2 ? '#fbf4ee' : '#e6dce4');
+    }
+    p.rect(7, 14, 2, 9, '#ffffff'); p.rect(6, 19, 1, 4, '#d3eef5'); p.rect(9, 19, 1, 4, '#d3eef5');
+    drop(p, [2, 1, 3, 2][k]!, [16, 13, 19, 10][k]!); drop(p, [12, 13, 11, 13][k]!, [12, 18, 15, 9][k]!);
+  }, false, undefined, 16, 32);
   // The machines are driven by water: each stands in the same racing stream that `current` is
   // made of, so what stills the stream stills them. `k` runs 0..3, four pixels a step.
   const race = (p: Pix, y0: number, k: number): void => {
@@ -267,8 +296,22 @@ export function registerSpellArt(reg: Record<string, SpriteDef>): void {
     const k = run(f);
     drop(p, [1, 0, 1, 2][k]!, [6, 3, 0, 2][k]!); drop(p, [13, 14, 13, 12][k]!, [1, 4, 7, 0][k]!);
   });
-  def('mech:crusher', 7, (p, f) => {
+  for (const press of [false, true]) def(press ? 'mech:crusher:press' : 'mech:crusher', 7, (p, f) => {
     const k = run(f), ice = f === 3 || f === 4, dy = ice ? 1 : [0, 1, 4, 3][k]!;
+    if (press) {
+      // Where he has to pass under it, it is a press and nothing else: an iron slab with teeth between two posts, over a
+      // floor beaten hollow and smeared dark. Its shadow swells as it comes down. (A thin stream at each post drives it.)
+      const y = ice ? 1 : [0, 1, 7, 4][k]!;
+      p.rect(0, 0, 16, 16, '#3a2c2e'); p.rect(2, 12, 12, 3, '#241a20'); for (const [x, w] of [[3, 3], [8, 2], [11, 2]] as const) p.rect(x, 15, w, 1, '#5a2430');
+      const s = [3, 3, 6, 5][k]!; p.ell(8, 13, ice ? 4 : s, ice ? 1.4 : [1, 1.2, 2.2, 1.8][k]!, '#0e0a12');
+      for (const x of [0, 14]) { p.rect(x, 0, 2, 16, IROND); p.rect(x, 0, 1, 16, IRON); p.rect(x, (k * 4) % 16, 1, 4, '#a9dcef'); p.rect(x, (k * 4 + 8) % 16, 1, 3, '#ffffff'); }
+      p.rect(6, 0, 4, y + 1, IRONL); p.rect(8, 0, 2, y + 1, IRON);
+      p.rect(2, y, 12, 6, K); p.rect(2, y, 12, 5, IRON); p.rect(2, y, 12, 1, IRONL); p.rect(2, y + 4, 12, 1, IROND); p.px(4, y + 2, '#e8e8f0'); p.px(11, y + 2, '#e8e8f0');
+      for (let x = 2; x < 14; x += 3) { p.rect(x, y + 5, 3, 1, IRONL); p.rect(x + 1, y + 6, 1, 1, '#ffffff'); p.px(x, y + 6, K); p.px(x + 2, y + 6, K); }
+      if (k === 2 && !ice) for (const x of [1, 3, 12, 14]) p.px(x, 13 - (x % 2), '#f4e6cc');
+      if (ice) frosted(p, f === 4);
+      return;
+    }
     // two posts, a heavy block between them, a stream below that it pounds
     race(p, 9, k);
     p.rect(0, 0, 2, 13, IROND); p.rect(0, 0, 1, 13, IRON); p.rect(14, 0, 2, 13, IROND); p.rect(14, 0, 1, 13, IRON);
@@ -281,7 +324,7 @@ export function registerSpellArt(reg: Record<string, SpriteDef>): void {
     // it lands: foam heaped to both sides
     if (dy >= 3) { for (let x = 1; x < 15; x++) if ((x + k) % 4) p.px(x, 11 + (x % 2), '#ffffff'); }
   }, false, (p, f) => {
-    if (f === 3 || f === 4 || f === 0) return;
+    if (press || f === 3 || f === 4 || f === 0) return;
     const k = run(f);
     if (k === 2) { drop(p, 0, 6); drop(p, 14, 5); } else if (k === 3) { drop(p, 0, 3); drop(p, 14, 2); }
   });
@@ -412,6 +455,31 @@ export function registerSpellArt(reg: Record<string, SpriteDef>): void {
     }
     if (mask === 1 || mask === 2 || mask === 4 || mask === 8) { p.ell(8, 8, 3.4, 3.4, IROND); p.ell(8, 8, 2.4, 2.4, on ? (dim ? '#a8842f' : '#f6d72f') : COP); p.px(7, 7, on ? '#ffffff' : COPL); }
   }, false);
+  // The line of a plate (`line`), a crystal, a torch or a wind wheel: a groove cut in the floor. 0 empty, 1-4 full of light, a
+  // brighter bead running along it. The light has the colour of the thing it comes from, which is also on the door.
+  for (const [id, core, edge, halo] of [['line', GLOW, GLOWD, 'rgba(255,236,196,0.3)'], ['line_switch', '#ff8a7a', '#c4303a', 'rgba(255,90,90,0.28)'], ['line_torch', '#ffd27a', '#e4762e', 'rgba(241,134,58,0.3)'], ['line_turbine', '#d9ffe4', '#5fbf86', 'rgba(169,230,188,0.3)']] as const) for (let mask = 1; mask < 16; mask++) def(`${id}:${mask}`, 5, (p, f) => {
+    const arms = [[1, 0, -1], [2, 1, 0], [4, 0, 1], [8, -1, 0]] as const;
+    const cut = (r: number, c: string, o = 0): void => { p.rect(8 - r, 8 - r + o, r * 2, r * 2, c); for (const [b, dx, dy] of arms) if (mask & b) { if (dx) p.rect(dx > 0 ? 8 : 0, 8 - r + o, 8, r * 2, c); else p.rect(8 - r, dy > 0 ? 8 : 0, r * 2, 8, c); } };
+    if (f === 0) { cut(2, 'rgba(255,250,235,0.28)', 1); cut(2, 'rgba(24,18,30,0.55)'); cut(1, 'rgba(24,18,30,0.6)'); return; }
+    cut(3, halo); cut(2, edge); cut(1, f === 1 ? '#ffffff' : core);
+  }, false);
+  // Where a line or a wire has to cross a pit, lava or water: a narrow iron rail on two feet, too thin to walk on.
+  for (let mask = 1; mask < 16; mask++) def(`rail:${mask}`, 1, (p) => {
+    const lay = (o: number, r: number, c: string): void => { p.rect(8 - r, 8 - r + o, r * 2, r * 2, c); for (const [b, dx, dy] of [[1, 0, -1], [2, 1, 0], [4, 0, 1], [8, -1, 0]] as const) if (mask & b) { if (dx) p.rect(dx > 0 ? 8 : 0, 8 - r + o, 8, r * 2, c); else p.rect(8 - r, dy > 0 ? 8 + o : 0, r * 2, 8 - (dy > 0 ? o : 0), c); } };
+    lay(3, 2, 'rgba(12,8,16,0.55)'); lay(1, 4, IROND); lay(0, 4, IRON); lay(0, 3, '#47454f');
+    for (const [b, x, y, w, h] of [[8, 1, 4, 2, 8], [2, 13, 4, 2, 8], [1, 4, 1, 8, 2], [4, 4, 13, 8, 2]] as const) if (mask & b) p.rect(x, y, w, h, IRONL);
+  }, false);
+  // Where a stone has been pushed again and again: two worn tracks. 0 goes on, 1 and 2 thin out to the right or down, to the left or up.
+  for (const way of ['h', 'v'] as const) def(`scuff:${way}`, 3, (p, f) => {
+    for (let i = 0; i < 16; i++) {
+      const far = f === 0 ? 0 : f === 1 ? i / 16 : 1 - i / 16;
+      for (const [at, c] of [[3, 'rgba(26,18,30,0.34)'], [4, 'rgba(26,18,30,0.2)'], [5, 'rgba(255,248,226,0.26)'], [11, 'rgba(26,18,30,0.34)'], [12, 'rgba(26,18,30,0.2)'], [13, 'rgba(255,248,226,0.26)']] as const) {
+        if (hash(i, at, 7) < far * 1.25 || hash(i, at, 9) < 0.1) continue;
+        if (way === 'h') p.px(i, at, c); else p.px(at, i, c);
+      }
+      if (hash(i, 3, 11) > 0.72 + far * 0.2) { if (way === 'h') p.px(i, 8, 'rgba(26,18,30,0.22)'); else p.px(8, i, 'rgba(26,18,30,0.22)'); }
+    }
+  }, false);
   // A drive chain on the floor, from a saw or a press to the door it keeps shut. `chain:<mask>` as for the wire.
   // 0-3 it runs (one strand out, one strand back), 4 stopped under frost, 5 the frost cracks.
   // It keeps to the left of its cells, so that a wire can run into the same door beside it.
@@ -494,6 +562,8 @@ export function registerSpellArt(reg: Record<string, SpriteDef>): void {
   def('hidden:spot', 3, (p, f) => { if (f === 0) return; dotted(p, 1, 1, 14, 14, f, RW, RM); sparkle(p, f === 1 ? 13 : 2, f === 1 ? 2 : 13, 2); }, false);
   /** Prints that stop dead at the edge of a gap (walking up). */
   def('hidden:steps', 1, (p) => steps(p, 5, 2, 15), false);
+  // (The same, going right or left.)
+  for (const way of ['right', 'left'] as const) def(`hidden:steps:${way}`, 1, (p) => { const q = new Pix(16, 16); steps(q, 5, 2, 15); for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const c = q.get(x, y); if (c) p.px(way === 'right' ? 15 - y : y, x, c); } }, false);
 
   // ================================================================ BLINK
   const mark = (p: Pix, f: number): void => {
@@ -536,6 +606,40 @@ export function registerSpellArt(reg: Record<string, SpriteDef>): void {
     ghosts(p, w, [1, 2, 3][f]!, 0.8);
     for (let x = 2; x < 14; x++) { const h = [4, 5, 3, 2, 3, 5, 6, 4, 2, 3, 4, 3][x - 2]!; for (let y = 14 - h; y < 14; y++) p.px(x, y, y === 14 - h ? '#c9c0dc' : w.get(x, y)); }
   }, false, (p, f) => { if (f === 3) rim(p); p.rect(2, 14, 12, 1, SH); });
+  // Laid over a wall that the other world has not: it is torn from top to bottom, and through the tear lies open floor.
+  def('rift:seam', 3, (p, f) => {
+    for (let y = 0; y < 16; y++) {
+      const at = 8 + [0, 1, 2, 2, 1, 0, -1, -2, -2, -1, 0, 1, 1, 0, -1, -1][y]!;
+      const half = [1.5, 2.5, 3.5][f]! * (0.6 + 0.4 * Math.abs(Math.sin(y * 0.7)));
+      const x0 = Math.round(at - half), x1 = Math.round(at + half);
+      p.px(x0 - 2, y, 'rgba(208,56,154,0.5)'); p.px(x0 - 1, y, M);
+      for (let x = x0; x <= x1; x++) p.px(x, y, (x + y) % 5 === 0 ? '#c9c0dc' : '#8d83a8');
+      p.px(x1 + 1, y, T); p.px(x1 + 2, y, 'rgba(31,176,160,0.5)');
+      if ((y + f) % 5 === 0) { p.px(x0 - 1, y, '#ffffff'); p.px(x1 + 1, y, '#ffffff'); }
+    }
+  }, false);
+  // Iron bars that rise out of the floor, worked by the saw in front of them. 0-3 they jump with every turn, 4 they are down.
+  def('grate', 5, (p, f) => {
+    p.rect(0, 12, 16, 3, '#241d2c'); p.rect(0, 12, 16, 1, IRONL);
+    if (f === 4) { for (const x of [2, 7, 12]) p.rect(x, 11, 2, 2, '#d3eef5'); return; }
+    const up = [0, 1, 3, 1][f]!;
+    for (const x of [1, 6, 11]) { p.rect(x, up, 4, 13 - up, IROND); p.rect(x + 1, up, 2, 13 - up, IRON); p.rect(x + 1, up, 1, 13 - up, IRONL); p.px(x + 1, up, '#ffffff'); }
+    p.rect(0, 5 + up, 16, 2, IRON); p.rect(0, 5 + up, 16, 1, IRONL); p.rect(0, 7 + up, 16, 1, 'rgba(21,15,31,0.4)');
+  }, false);
+  // Iron chains round a chest, one to a picture (20 x 20, drawn at -2, -2), each with its own lock. 0 holds, 1 and 2 broken and falling.
+  const STRANDS = [[[0, 11], [5, 13], [10, 13], [15, 13], [19, 11]], [[1, 3], [6, 8], [13, 14], [18, 18]], [[18, 3], [13, 8], [6, 14], [1, 18]]] as const;
+  STRANDS.forEach((pts, n) => def(`bind:${n}`, 3, (p, f) => {
+    const cells: [number, number][] = [];
+    pts.slice(1).forEach(([x, y], i) => { const [a, b] = pts[i]!, m = Math.max(Math.abs(x - a), Math.abs(y - b)); for (let k = i ? 1 : 0; k <= m; k++) cells.push([Math.round(a + ((x - a) * k) / m), Math.round(b + ((y - b) * k) / m)]); });
+    // (Broken: a gap in the middle that grows, and the ends hang.)
+    const gap = [0, 3, 6][f]!, mid = cells.length / 2;
+    const left = cells.filter((_, k) => Math.abs(k - mid) >= gap);
+    // Links seen flat and edge on by turns, with the chest showing between them.
+    left.forEach(([x, y], k) => { if (k % 4 < 2) { p.rect(x, y - 1, 1, 3, '#241d2c'); p.px(x, y, '#d8d8e4'); } else if (k % 4 === 2) { p.px(x, y, IRONL); p.px(x, y + 1, '#241d2c'); } else { p.px(x, y, IRON); p.px(x, y + 1, '#241d2c'); } });
+    if (f > 0) return;
+    const [lx, ly] = cells[Math.round(cells.length * [0.5, 0.25, 0.25][n]!)]!;
+    p.rect(lx - 2, ly - 1, 5, 6, '#17121d'); p.rect(lx - 1, ly, 3, 1, IRONL); p.rect(lx - 1, ly + 1, 3, 3, IRON); p.px(lx, ly + 2, '#17121d'); p.px(lx - 1, ly + 1, IRONL);
+  }, false, undefined, 20, 20));
   def('rift:ghost_wall', 3, (p, f) => ghosts(p, brick(), [1, 2, 3][f]!, 0.7), false);
   def('rift:ghost_floor', 3, (p, f) => {
     const q = new Pix(16, 16); q.rect(0, 0, 16, 16, '#a89fc0'); q.rect(0, 0, 16, 1, '#e4dcf4'); q.rect(0, 0, 1, 16, '#e4dcf4'); q.rect(0, 15, 16, 1, '#3a3348'); q.rect(15, 0, 1, 16, '#3a3348'); q.line(4, 11, 10, 6, '#6a6080'); ghosts(p, q, [1, 2, 3][f]!, 0.5);
@@ -574,6 +678,12 @@ export function registerSpellArt(reg: Record<string, SpriteDef>): void {
     p.rect(0, 0, 16, 16, DB); p.rect(0, 0, 16, 1, '#a8a4aa'); p.rect(0, 0, 1, 16, '#928e96'); p.rect(15, 0, 1, 16, '#46434c'); p.rect(0, 14, 16, 2, '#46434c'); p.rect(7, 13, 2, 3, '#2f2c36'); p.speckle('#625e68', 0.08, 100, true);
     p.rect(2, 1, 12, 12, '#524e58'); p.rect(3, 2, 11, 11, '#7c7882'); p.rect(3, 2, 10, 10, '#5a5660');
   };
+  // The side of a door that nothing here opens: rough planks held by two iron braces, no emblem, no lock, no line leading to it.
+  def('door:back', 1, (p) => {
+    p.rect(0, 0, 16, 16, '#5a4a40'); for (const x of [0, 4, 8, 12]) { p.rect(x, 0, 3, 16, x % 8 ? '#6b594c' : '#75624f'); p.rect(x, 0, 1, 16, '#87735e'); }
+    for (const y of [3, 10]) { p.rect(0, y, 16, 3, IROND); p.rect(0, y, 16, 1, IRONL); for (const x of [2, 7, 13]) p.px(x, y + 1, '#e8e8f0'); }
+    p.rect(0, 0, 16, 1, '#a08a72'); p.rect(0, 15, 16, 1, '#2f2620'); p.rect(15, 0, 1, 16, '#3a2f28');
+  }, false);
   const condDoor = (kind: string, frames: number, emblem: Paint): void => def(`door:cond${kind}`, frames, (p, f) => { if (f === 1) return jambs(p, DB); slabDoor(p); emblem(p, f); }, false);
   const RUBY = (lit: boolean): [string, string, string] => (lit ? ['#ff5a5a', '#ffd0c0', '#c4303a'] : ['#6b2a38', '#9a5560', '#3d1822']);
   const ruby = (p: Pix, cx: number, cy: number, r: number, lit: boolean): void => {
@@ -583,7 +693,7 @@ export function registerSpellArt(reg: Record<string, SpriteDef>): void {
   condDoor('', 2, (p) => { p.ell(8, 7, 3.6, 3.6, '#2f2c36'); p.ell(8, 7, 2.4, 2.4, '#46434c'); });
   condDoor(':switch', 3, (p, f) => { p.ell(8, 7, 5, 5, '#2f2c36'); ruby(p, 8, 7, 3, f === 2); if (f === 2) for (const [x, y] of [[4, 3], [12, 4], [11, 11]] as const) p.px(x, y, '#ffd0c0'); });
   // the plate's own square, with the weight that belongs on it hanging above
-  condDoor(':plate', 3, (p, f) => { p.rect(4, 8, 8, 3, SL); p.rect(4, 8, 8, 1, SLL); p.rect(4, 11, 8, 1, '#2f2c36'); const y = f === 2 ? 4 : 2; p.rect(6, y, 4, 4, S); p.rect(6, y, 4, 1, SLL); p.rect(9, y + 1, 1, 3, SD); });
+  condDoor(':plate', 3, (p, f) => { p.rect(4, 8, 8, 3, SL); p.rect(4, 8, 8, 1, SLL); p.rect(4, 11, 8, 1, '#2f2c36'); const y = f === 2 ? 4 : 2; if (f === 2) { p.rect(3, 3, 10, 9, GLOWD); p.rect(4, 4, 8, 8, GLOW); p.rect(4, 8, 8, 3, SL); } p.rect(6, y, 4, 4, S); p.rect(6, y, 4, 1, SLL); p.rect(9, y + 1, 1, 3, SD); });
   // a brazier in relief: frames 0, 2, 3, 4, 5 = none, a quarter, a half, three quarters, all of them lit
   condDoor(':torch', 6, (p, f) => {
     const n = f < 2 ? 0 : f - 1;
@@ -608,19 +718,29 @@ export function registerSpellArt(reg: Record<string, SpriteDef>): void {
   });
 
   // The crystal in the floor switch is the crystal in the door.
-  def('switch', 2, (p, f) => {
+  // 0 waiting, 1 lit, 2 rung by a touch: a glint runs over it and is gone.
+  def('switch', 3, (p, f) => {
     p.rect(3, 12, 10, 2, S); p.rect(3, 12, 10, 1, SL); p.rect(11, 12, 2, 2, SD); p.rect(3, 14, 10, 1, SD); p.rect(5, 10, 6, 2, SD); p.rect(5, 10, 5, 1, S);
     ruby(p, 8, 5, 4, f === 1);
-  }, true, (p, f) => { groundShadow(p, 8, 6); if (f) for (const [x, y] of [[2, 2], [14, 5], [13, 0], [3, 8]] as const) p.px(x, y, '#ffd0c0'); });
+    if (f === 2) { p.line(5, 6, 9, 2, '#ffffff'); p.line(6, 7, 10, 3, '#ffd0c0'); }
+  }, true, (p, f) => { groundShadow(p, 8, 6); if (f === 1) for (const [x, y] of [[2, 2], [14, 5], [13, 0], [3, 8]] as const) p.px(x, y, '#ffd0c0'); });
+  // 0 up, a slab standing clear of its hole; 1 down, light in the gap round it; 2 it has given a little under too little weight, 3 the moment he steps on it.
   const plate = (p: Pix, f: number, block: boolean): void => {
-    const o = f ? 1 : 0;
-    p.rect(2, 2 + o, 12, 10, f ? SD : SL); p.rect(3, 3 + o, 10, 8, f ? '#8a867c' : S); p.rect(2, 2 + o, 12, 1, f ? SDD : SLL); p.rect(2, 2 + o, 1, 10, f ? SDD : SLL);
-    if (!f) { p.rect(13, 3, 1, 9, SD); p.rect(3, 11, 11, 1, SD); p.rect(2, 12, 12, 2, SD); p.rect(2, 13, 12, 1, SDD); p.rect(3, 14, 12, 1, SH2); } else p.rect(2, 12, 12, 1, S);
-    if (block) { p.rect(4, 4 + o, 8, 6, SDD); p.rect(5, 5 + o, 6, 4, f ? SL : '#6a665f'); p.px(7, 6 + o, SDD); p.px(8, 6 + o, SDD); p.px(7, 7 + o, SDD); p.px(8, 7 + o, SDD); } // the shape of the block's own foot
-    else { p.rect(5, 5 + o, 6, 1, SD); p.rect(5, 8 + o, 6, 1, SD); p.px(5, 6 + o, SD); p.px(5, 7 + o, SD); p.px(10, 6 + o, SD); p.px(10, 7 + o, SD); }
+    const o = [0, 2, 1, 2][f]!, on = f === 1;
+    // It lies in the floor, not on it (a block stands on it): an iron frame let into the stone, a dark gap, and in the gap the slab.
+    p.rect(1, 1, 14, 14, IROND); p.rect(1, 1, 14, 1, '#1b1822'); p.rect(1, 1, 1, 14, '#1b1822'); p.rect(1, 14, 14, 1, IRONL); p.rect(14, 1, 1, 14, IRON);
+    for (const [x, y] of [[1, 1], [14, 1], [1, 14], [14, 14]] as const) p.px(x, y, IRON);
+    // the gap, full of light once it is down; the further down, the more of its shadow lies on the slab
+    p.rect(2, 2, 12, 12, on ? GLOW : '#17121d');
+    if (on) { p.rect(2, 2, 12, 1, GLOWD); p.rect(2, 13, 12, 1, GLOWD); }
+    const y0 = 3 + o, h = 10 - o;
+    p.rect(3, y0, 10, h, on ? SL : SLL); p.rect(3, y0 + 1, 9, h - 1, on ? S : SL); p.rect(3, 12, 10, 1, on ? S : SD); p.rect(12, y0, 1, h, on ? S : SD);
+    if (o && !on) p.rect(3, y0, 10, 1, SD);
+    if (block) { p.rect(5, 5 + o, 6, 6 - o, SDD); p.rect(6, 6 + o, 4, 4 - o, on ? SL : '#6a665f'); } // the shape of the block's own foot
+    else { p.rect(6, 6 + o, 4, 3, on ? GLOW : S); p.rect(6, 6 + o, 4, 1, on ? '#ffffff' : SD); }
   };
-  def('plate', 2, (p, f) => plate(p, f, false), false);
-  def('plate:block', 2, (p, f) => plate(p, f, true), false);
+  def('plate', 4, (p, f) => plate(p, f, false), false);
+  def('plate:block', 4, (p, f) => plate(p, f, true), false);
 
   // ================================================================ PEDESTALS (16x24, drawn at y - 8)
   // 0-3 the spell floats above its stone, 4 the empty stone. The relief on the front is the icon's shape.

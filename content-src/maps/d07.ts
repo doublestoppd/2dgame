@@ -368,8 +368,6 @@ function floor2(): GameMap {
     ],
   });
   b.ent('patch', ...at(1, 0, 10, 2), { cond: 't.f2_pa|t.f2_pb', terrain: 0, tile: 'bridge' }, 'f2_span_platform', 2, 3);
-  b.ent('enemy', ...at(1, 0, 9, 0), { kind: 'd07_cinder_bat' }, 'f2_span_bat_a');
-  b.ent('enemy', ...at(1, 0, 12, 6), { kind: 'd07_cinder_bat' }, 'f2_span_bat_b');
   b.ent('mechanism', ...at(3, 0, 0, 2), { kind: 'jet', damage: 2 }, 'f2_landing_jets', 8, 1);
   b.gaps([[5, 13, 5, 11], [4, 15, 7, 15], [6, 7, 6, 4], [6, 2, 3, 2], [12, 4, 14, 4]]);
   b.ent('mark', 17, 4, { sprite: 'blink:mark', far: true });
@@ -516,7 +514,6 @@ function floor3(): GameMap {
   const tb = b.map.entities.find((e) => e.type === 'turbine' && e.x === at(2, 3, 3, 0)[0] && e.y === at(2, 3, 3, 0)[1]);
   if (tb) tb.props.flag = 't.f3_tb';
   b.ent('patch', ...at(2, 3, 4, 3), { cond: 't.f3_ta|t.f3_tb', terrain: 0, tile: 'bridge' }, 'f3_lift', 2, 1);
-  b.ent('enemy', ...at(2, 3, 6, 2), { kind: 'd07_cinder_bat' }, 'f3_gallery_bat');
   b.ent('mechanism', ...at(0, 2, 1, 0), { kind: 'blade', damage: 2 }, 'f3_blade', 1, 2);
   b.ent('mechanism', ...at(0, 2, 5, 2), { kind: 'jet', damage: 2 }, 'f3_blade_jets', 2, 1);
   b.ent('mechanism', ...at(0, 1, 0, 2), { kind: 'crusher', damage: 2 }, 'f3_vault_crusher', 8, 1);

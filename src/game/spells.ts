@@ -34,6 +34,32 @@ function lineTarget(g: Game, range: number, want: (a: Actor) => boolean): { acto
   return { actor: null, x, y };
 }
 
+/**
+ * Which way a shot thrown back by the wind flies: the way he faces; but where a crystal that is not lit stands near that line,
+ * in the open, straight for it. (He caught the shot in the right lane: the last few pixels are not his to aim.)
+ */
+function homeward(g: Game, x: number, y: number, f: { x: number; y: number }): { x: number; y: number } {
+  let best = { x: f.x, y: f.y };
+  let near = LANE;
+  for (const a of g.actors) {
+    if (a.type !== 'switch' || a.off || a.remove || a.frame === 1) continue;
+    const dx = a.x + a.w / 2 - x;
+    const dy = a.y + a.h / 2 - y;
+    const along = dx * f.x + dy * f.y;
+    const aside = Math.abs(dx * f.y) + Math.abs(dy * f.x);
+    if (along < TILE || along > 150 || aside >= near) continue;
+    const far = Math.hypot(dx, dy);
+    let clear = true;
+    for (let d = 4; d < far - 10 && clear; d += 4) clear = g.terrainAtPx(x + (dx / far) * d, y + (dy / far) * d) !== TERRAIN.solid;
+    if (!clear) continue;
+    near = aside;
+    best = { x: dx / far, y: dy / far };
+  }
+  return best;
+}
+/** How far to the side of his aim a crystal may stand, in pixels. */
+const LANE = 26;
+
 export function castSpell(g: Game, id: string): void {
   const def = SPELLS[id];
   const p = g.p;
@@ -84,8 +110,9 @@ export function castSpell(g: Game, id: string): void {
         // Measured along the cast only, so standing a little to one side changes nothing. A pull runs
         // until the block meets the hero's own box (slideBlock stops there), wherever in his tile he is.
         const along = Math.abs((a.x + a.w / 2 - c.x) * f.x + (a.y + a.h / 2 - c.y) * f.y);
-        if (along < 22) slideBlock(g, a, f.x, f.y, 6, true);
-        else slideBlock(g, a, -f.x, -f.y, Math.ceil(along / TILE), true);
+        ok = along < 22 ? slideBlock(g, a, f.x, f.y, 6, true) : slideBlock(g, a, -f.x, -f.y, Math.ceil(along / TILE), true);
+        // It has nowhere to go: it jolts where it stands, and the spell comes to nothing.
+        if (!ok) a.d.wob = g.time;
       } else if (a.team === 'enemy') {
         g.hitActor(a, { ...hit(power(g, id), dist < 30 ? 220 : -180) });
         if (a.def?.tk !== false) a.stun = Math.max(a.stun, 1.5);
@@ -108,8 +135,9 @@ export function castSpell(g: Game, id: string): void {
         for (const s of g.shots) {
           if (s.team === 'enemy' && Math.abs(s.x - x) < 12 && Math.abs(s.y - y) < 12) {
             s.team = 'player';
-            s.vx = f.x * 160;
-            s.vy = f.y * 160;
+            const to = homeward(g, s.x, s.y, f);
+            s.vx = to.x * 160;
+            s.vy = to.y * 160;
             s.dmg = Math.max(s.dmg, 2);
             s.life = 1;
             g.emit('parry', s.x, s.y, { kind: s.kind, dx: f.x, dy: f.y, who: 'hero' });

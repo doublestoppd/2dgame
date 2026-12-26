@@ -28,8 +28,9 @@ export const SPELL_ANIM: Readonly<Record<string, SpellAnim>> = {
   torch: { idle: [0, 3, 4, 5], fps: 4, on: [1, 2], onFps: 6, warn: [6, 1], warnFps: 6 },
   // ---- Frost
   'obstacle:steam': { idle: [0, 1, 2, 3], fps: 7, hit: [4, 5], hitFps: 5 },
-  'mech:jet': { idle: [1, 2, 5, 6], fps: 8, on: [3], onFps: 1, warn: [4, 3], warnFps: 6 },
+  'mech:jet': { idle: [1, 2, 5, 6], fps: 10, on: [3], onFps: 1, warn: [4, 3], warnFps: 6 },
   'mech:blade': { idle: [1, 2, 5, 6], fps: 12, on: [3], onFps: 1, warn: [4, 3], warnFps: 6 },
+  'mech:crusher:press': { idle: [1, 1, 1, 1, 1, 1, 2, 2, 6, 5], fps: 8, on: [3], onFps: 1, warn: [4, 3], warnFps: 6 },
   'mech:crusher': { idle: [1, 2, 5, 6], fps: 6, on: [3], onFps: 1, warn: [4, 3], warnFps: 6 },
   ice_sheet: { idle: [2], fps: 1, hit: [0, 1, 2], hitFps: 10, warn: [3, 4], warnFps: 5 },
   // ---- Telekinesis
@@ -55,6 +56,7 @@ export const SPELL_ANIM: Readonly<Record<string, SpellAnim>> = {
   'obstacle:barrier:blink': { idle: [0, 1, 2, 3], fps: 4, hit: [4, 5, 6], hitFps: 9 },
   // ---- Rift
   'rift:wall': { idle: [0, 1, 2, 1], fps: 5, on: [3], onFps: 1, warn: [3, 0], warnFps: 6 },
+  'rift:seam': { idle: [0, 0, 0, 0, 1, 2, 1, 0, 0, 1], fps: 6 },
   'rift:ghost_wall': { idle: [0, 1, 2, 1], fps: 5 },
   'rift:ghost_floor': { idle: [0, 1, 2, 1], fps: 5 },
   'rift:door_ghost': { idle: [0, 1, 2, 1], fps: 5 },

@@ -568,7 +568,8 @@ export class Run {
   pushUntil(from: Tile, dir: Dir, flag: string): void {
     this.go(from, dir, 4);
     for (let i = 0; i < 500 && !this.g.flag(flag); i++) this.step(1, DIR_VEC[dir]);
-    this.step(20);
+    // (The door waits for the light to run to it from the plate.)
+    this.step(45);
     expect(this.g.flag(flag), flag).toBe(true);
   }
 

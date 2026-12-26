@@ -5,9 +5,9 @@
 import { PLAYER, TILE, UI_SCALE, VIEW_H, VIEW_W } from '../core/config';
 import type { Facing } from '../core/movement';
 import { BOSSES } from '../game/bossapi';
-import { BEHAVIORS } from '../game/behaviors';
+import { BEHAVIORS, WITHER } from '../game/behaviors';
 import { FACE, type Game } from '../game/game';
-import { DOOR_LIT, doorLamps, flagLeft, lookOf, patchWarns, WARN } from '../game/looks';
+import { DOOR_LIT, doorLamps, flagLeft, fromBehind, lookOf, LIGHT, patchWarns, shiver, WARN, WOBBLE } from '../game/looks';
 import { breachSize, openingActive } from '../game/opening';
 import { dogPicture } from '../game/dog';
 import { leapHeight } from '../game/dogwalk';
@@ -15,7 +15,7 @@ import { growlBeat, poseBeat } from '../game/script';
 import { defineSprite } from '../game/sprites';
 import type { Actor, Draw } from '../game/types';
 import { THEME as T } from '../game/uikit';
-import { WIRE_SPEED } from '../game/wires';
+import { covered, lineLit, lineWarns, type Wire, wireLive } from '../game/wires';
 import { GLOW_TIME } from '../game/cues';
 import { drawSprite, spriteSize } from './art';
 import { effects } from './fx/hooks';
@@ -115,7 +115,7 @@ function drawStatus(g: Game, a: Actor, d: Draw, cx: number, top: number): void {
   }
 }
 
-function drawActor(g: Game, a: Actor, d: WorldDraw): void {
+function drawActor(g: Game, a: Actor, d: WorldDraw, behind?: string | null): void {
   if (effects.hides(g, a)) return;
   const b = BEHAVIORS[a.type];
   // A boss with its own draw() hook draws itself; others use the sprite.
@@ -130,7 +130,7 @@ function drawActor(g: Game, a: Actor, d: WorldDraw): void {
     const { x, y } = t;
     t.x = a.x;
     t.y = a.y;
-    drawActor(g, t, d);
+    drawActor(g, t, d, a.room);
     t.x = x;
     t.y = y;
     return;
@@ -143,12 +143,22 @@ function drawActor(g: Game, a: Actor, d: WorldDraw): void {
   if (pose) return d.sprite(pose.id, pose.frame, a.x + a.w / 2 - 8, a.y + a.h - 16);
   if (a.type === 'relic' && !a.d.shown) return d.sprite(a.sprite, 0, a.x, a.y);
   if (a.type === 'obstacle' || a.type === 'spent') return drawBarrier(g, a, d);
+  if (a.type === 'bound') {
+    d.sprite(a.sprite, 0, a.x, a.y);
+    const shake = shiver(a, g.time) < WOBBLE ? (Math.floor(g.time * 30) % 2 === 0 ? 1 : -1) : 0;
+    const age = (g.time - Number(a.d.fellAt ?? -9)) / WITHER;
+    const down = Number(a.d.down ?? 0);
+    for (let i = down - (age < 1 ? 1 : 0); i < Number(a.d.all ?? 0); i++) d.sprite(`bind:${i % 3}`, i < down ? (age < 0.4 ? 1 : 2) : 0, a.x - 2 + shake, a.y - 2 + (i < down ? Math.floor(age * 5) : 0));
+    return;
+  }
   if (a.type === 'mark' && !a.ent) return drawRemains(a, d);
   const look = lookOf(a, g);
   if (a.type === 'mechanism' && look) {
-    for (let y = a.y; y < a.y + a.h; y += TILE) for (let x = a.x; x < a.x + a.w; x += TILE) d.sprite(look.id, look.frame, x + look.dx, y);
+    for (let y = a.y; y < a.y + a.h; y += TILE) for (let x = a.x; x < a.x + a.w; x += TILE) d.sprite(look.id, look.frame, x + look.dx, y + look.dy);
     return;
   }
+  // The back of a door whose lock is worked from the other side: no emblem, only its braces. Nothing in this room opens it.
+  if (a.type === 'door' && a.solid && fromBehind(a, g, behind ?? a.room)) return d.sprite('door:back', 0, a.x + (look?.dx ?? 0), a.y);
   // The two halves of a torn door swing out of their frame.
   if (a.type === 'door' && a.solid && look?.id === 'obstacle:barrier:rift') d.sprite('rift:door_ghost', spellFrame('rift:door_ghost', g.time), a.x - 10, a.y - 1);
   if (look && a.type !== 'enemy') {
@@ -183,7 +193,7 @@ function drawActor(g: Game, a: Actor, d: WorldDraw): void {
   if (a.type === 'boat') return d.sprite(a.sprite, frame, a.x - 1, a.y - 4 + Math.round(Math.sin(g.time * 2)), { flip: a.facing === 'left' });
   if (a.type === 'enemy') {
     flip = a.facing === 'left';
-    if (a.def?.ghost && g.revealT <= 0) alpha = 0.12 + 0.06 * Math.sin(g.time * 5);
+    if (a.def?.ghost && g.revealT <= 0) alpha = 0.14 + 0.4 * Math.max(0, Math.sin(g.time * 2.6 + a.homeX)) ** 8; // (Next to nothing, and now and then it shows through for an instant.)
   }
   // Sprites stand with their feet at the bottom-centre of the hitbox.
   const big = a.type === 'enemy' && a.def?.size && (a.def.size[0] > 16 || a.def.size[1] > 16) ? 24 : 16;
@@ -252,6 +262,10 @@ function drawPlayer(g: Game, d: Draw): void {
     const rf = DIR[p.facing] * 2 + (Math.floor(p.dodgeT * 16) % 2);
     d.sprite('hero:roll', rf ^ 1, x - f.x * 5, y - f.y * 5, { alpha: 0.3 });
     d.sprite('hero:roll', rf, x, y);
+  } else if (p.push && p.moving && p.castT <= 0 && p.attackT <= 0) {
+    // Both hands on the stone, his feet working against the floor.
+    // (Seen from the front the stone begins a little lower than his feet: he bends down to it.)
+    d.sprite('hero:push', DIR[p.facing] * 2 + (Math.floor(p.push.t * 7) % 2), x, y + (p.facing === 'down' ? 3 : 0), effects.hero(g));
   } else if (p.castT > 0 || p.attackT > 0) d.sprite('hero:cast', DIR[p.facing] * 2 + (Math.floor(g.time * 14) % 2), x, y);
   else d.sprite('hum:hero', frame, x, y, effects.hero(g));
   if (p.attackT > 0 && !effects.on) {
@@ -615,12 +629,23 @@ function drawGhost(g: Game, a: Actor, d: Draw, cx: number, cy: number): void {
 
 /** Wires along the floor: dead, or with the power running from the coil to what it feeds. */
 function drawWires(g: Game, d: Draw): void {
+  const seen = (x: number, y: number): boolean => x * TILE >= g.cam.x - TILE && x * TILE <= g.cam.x + VIEW_W && y * TILE >= g.cam.y - TILE && y * TILE <= g.cam.y + VIEW_H;
+  // What blocks have worn into the floor.
+  for (const s of g.scuffs) if (seen(s.x, s.y)) d.sprite(`scuff:${s.dx !== 0 ? 'h' : 'v'}`, s.whole ? 0 : s.dx + s.dy > 0 ? 1 : 2, s.x * TILE, s.y * TILE);
+  // Over a pit, lava or water everything runs on a rail.
+  for (const w of [...g.lines, ...g.wires]) for (const c of w.cells) if (c.over && !covered(g, c) && seen(c.x, c.y)) d.sprite(`rail:${c.mask}`, 0, c.x * TILE, c.y * TILE);
+  // The lines of plates, crystals, torches and wheels: a groove, or full of light.
+  // (The dark ones first: where two plates share a groove, one light is enough to fill it.)
+  const dim = Math.floor(g.time * 7) % 2 === 0;
+  // (Too little weight on a plate: its light stutters a little way out, and dies.)
+  const spark = (w: Wire, n: number): boolean => w.at === -1 && w.coil.type === 'plate' && g.time - Number(w.coil.d.lightAt ?? -9) < LIGHT.spark && n <= LIGHT.cells && Math.floor(g.time * 14) % 2 === 0;
+  for (const lit of [false, true]) for (const w of g.lines) for (const c of w.cells) if ((lineLit(g, w, c) || spark(w, c.n)) === lit && !covered(g, c) && seen(c.x, c.y)) d.sprite(`${w.coil.type === 'plate' ? 'line' : `line_${w.coil.type}`}:${c.mask}`, lit && !(dim && lineWarns(w)) ? 1 + ((Math.floor(g.time * 8) + 64 - (c.n % 4)) % 4) : 0, c.x * TILE, c.y * TILE);
   for (const [kind, w] of [...g.chains.map((c) => ['chain', c] as const), ...g.wires.map((c) => ['wire', c] as const)]) {
     const on = w.at !== -1;
     const left = on ? flagLeft(g, w.flag) : 0;
     for (const c of w.cells) {
-      if (c.x * TILE < g.cam.x - TILE || c.x * TILE > g.cam.x + VIEW_W || c.y * TILE < g.cam.y - TILE || c.y * TILE > g.cam.y + VIEW_H) continue;
-      const live = on && g.time - w.at >= c.n / WIRE_SPEED;
+      if (c.x * TILE < g.cam.x - TILE || c.x * TILE > g.cam.x + VIEW_W || c.y * TILE < g.cam.y - TILE || c.y * TILE > g.cam.y + VIEW_H || (kind === 'wire' && covered(g, c))) continue;
+      const live = wireLive(g, w, c);
       const id = `${kind}:${c.mask}`;
       d.sprite(id, live ? spellFrame(id, g.time, left < WARN ? 'warn' : 'on') : spellFrame(id, g.time), c.x * TILE, c.y * TILE);
     }
@@ -677,9 +702,21 @@ export function paintWorld(worldCanvas: HTMLCanvasElement, g: Game, cx: number, 
       d.sprite(id, spellFrame(id, g.time, patchWarns(g, p.by) ? 'warn' : 'on'), x, y);
       continue;
     }
-    // Ground that is about to go blinks first.
-    if (p.tile !== '' && !(patchWarns(g, p.by) && Math.floor(g.time * 7) % 2 === 0)) drawTile(ctx, p.tile, 0, x - cx, y - cy, TILE);
+    if (p.by.props.look === 'grate') {
+      d.sprite('grate', spellFrame('mech:blade', g.time) % 4, x, y);
+      continue;
+    }
+    // Ground that is about to go shakes and darkens first; it is there to be seen for as long as it carries him.
+    if (p.tile !== '') {
+      const goes = patchWarns(g, p.by);
+      const beat = Math.floor(g.time * 14);
+      const at = goes ? ((beat + x / TILE + y / TILE) % 3) - 1 : 0;
+      drawTile(ctx, p.tile, 0, x - cx, y - cy + (p.terrain === TERRAIN.floor ? at : 0), TILE);
+      if (goes) d.rect(x, y, TILE, TILE, '#120f17', beat % 4 < 2 ? 0.5 : 0.2);
+    }
     // A hole here that is whole in the other world.
+    // A wall that only this world has: it is split from top to bottom, and the floor of the other shows through.
+    if (p.terrain === TERRAIN.solid && (cond.includes('phase:') || p.by.props.phase !== undefined)) d.sprite('rift:seam', spellFrame('rift:seam', g.time, 'idle', (x + y) / TILE), x, y);
     if (p.terrain === TERRAIN.pit && cond.includes('phase:')) d.sprite('rift:ghost_floor', spellFrame('rift:ghost_floor', g.time), x, y);
   }
   for (const [i, until] of g.ice) {
@@ -697,6 +734,7 @@ export function paintWorld(worldCanvas: HTMLCanvasElement, g: Game, cx: number, 
         for (let y = a.ent.y; y < a.ent.y + a.ent.h; y++) for (let x = a.ent.x; x < a.ent.x + a.ent.w; x++) drawTile(ctx, a.props.offTile, 0, x * TILE - cx, y * TILE - cy, TILE);
       }
       if (!a.d.on && a.ent) drawGhost(g, a, d, cx, cy);
+      if (!a.d.on && a.ent && a.props.look === 'grate') for (let x = a.x; x < a.x + a.w; x += TILE) d.sprite('grate', 4, x, a.y);
       // A bridge on its way down: the deck swings over from the side it is hinged on.
       if (a.d.fall !== undefined && a.ent) {
         const k = Math.min(1, (g.time - Number(a.d.fall)) / 0.35);

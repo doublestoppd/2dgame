@@ -170,6 +170,8 @@ describe('d05 Buried Citadel', () => {
     expect(g.flag('t.d05_cw')).toBe(true);
     s.step(20);
     expect(g.flag('t.d05_cw')).toBe(true);
+    // (The door waits for the light to run to it from the plate.)
+    s.step(45);
     expect(actor(s, 'r1_2_door_w').solid).toBe(false);
     use(s, cell(0, 2, 2, 4), 'up');
     expect(keys(s)).toBe(1);

@@ -187,15 +187,17 @@ export default () => {
         name: 'Frozen Font',
         doors: { e: 'open' },
         rows: [
-          'l....=..',
-          '.....=..',
-          '.~~..=..',
-          '.~~..=..',
-          '.....=..',
-          '.....=..',
-          '.....=..',
+          'l....=.#',
+          '.....=.#',
+          '.~~..=.#',
+          '.~~..=.b',
+          '.....=.#',
+          '.....=.#',
+          '.....=.#',
         ],
         legend: {
+          // One saw in the way out, and nothing else: what stops water stops this too. (The Blade Gallery adds the pump.)
+          b: ['mechanism', { kind: 'blade', damage: 1, id: 'font_blade' }],
           l: ['sign', { text: "They closed the gateway this morning. By noon the lake was coming in under the doors. We're leaving tonight.", id: 'lore_font' }],
         },
       },
@@ -243,16 +245,18 @@ export default () => {
         name: 'Blade Gallery',
         doors: { w: 'key' },
         rows: [
-          '##.##b..',
+          '##.##j..',
           '##.##...',
           '.#.##...',
           'p....,,,',
           '.#.##..,',
           '##.##..,',
-          '##$##b.P',
+          '##$##..P',
         ],
         legend: {
           ...COMMON,
+          // The saws and the pump are his alone; it comes up behind him once he has passed them.
+          j: ['enemy', { kind: 'd02_jelly', cond: 't.d02_gate_w' }],
           $: ['chest', { item: 'crowns:30', id: 'chest_crowns' }],
           p: ['plate', { flag: 't.d02_gate_w', latch: true, id: 'plate_gate' }],
           P: ['mechanism', { kind: 'crusher', flag: 't.d02_valve', damage: 1, id: 'pump' }],
@@ -335,7 +339,7 @@ export default () => {
   // Blade Gallery: a two-tile wall of blades, and the inner gate held by the frozen pump (or,
   // from the far side, by the latching plate the hero cannot avoid stepping on).
   b.ent('mechanism', ...at(1, 1, 3, 3), { kind: 'blade', damage: 1 }, 'blades', 2, 1);
-  b.ent('door', ...at(1, 1, 1, 3), { lock: 'cond', cond: 't.d02_valve|t.d02_gate_w', text: 'Iron bars. They shake every time the pump comes down.' }, 'gate_inner');
+  b.ent('door', ...at(1, 1, 1, 3), { lock: 'cond', cond: 't.d02_valve|t.d02_gate_w' }, 'gate_inner');
 
   // Friendlier texts on the special doors.
   for (const e of b.map.entities) {

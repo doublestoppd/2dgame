@@ -35,7 +35,7 @@ on('step', (e, fx) => {
   fx.bits.spray(small, 2, e.x, e.y, e.dx, e.dy);
 });
 // He stands in it, not on it: the water closes over his soles, with a bright line around his shins.
-const WADE: Record<string, readonly [string, string, string]> = { shallows: ['#75b8cd', '#5a9cba', '#e3ffff'], blackwater: ['#2c3a3a', '#1f2a2c', '#8fa89a'], poison: ['#7a4a90', '#5a3468', '#e8c8f0'], foam: ['#9fd0de', '#75b8cd', '#ffffff'], current: ['#5f9fc4', '#4a82ad', '#e3ffff'] };
+const WADE: Record<string, readonly [string, string, string]> = { pond: ['#4c6472', '#37505e', '#a8c4cc'], shallows: ['#75b8cd', '#5a9cba', '#e3ffff'], blackwater: ['#2c3a3a', '#1f2a2c', '#8fa89a'], poison: ['#7a4a90', '#5a3468', '#e8c8f0'], foam: ['#9fd0de', '#75b8cd', '#ffffff'], current: ['#5f9fc4', '#4a82ad', '#e3ffff'] };
 for (const [id, [body, dark, light]] of Object.entries(WADE)) defineFx(`world:wade_${id}`, 14, 5, 2, (p, f) => {
   p.rect(2, 1, 10, 3, body);
   p.rect(3, 4, 8, 1, dark);
@@ -50,7 +50,8 @@ paint('mid', (ctx, cx, cy, fx, g) => {
   if (p.hidden || p.dead || p.swim || p.hop || p.fallT > 0 || p.dodgeT > 0) return;
   const k = g.terrainAtPx(p.x + 5, p.y + 6);
   if (k !== TERRAIN.shallow && k !== TERRAIN.poison && k !== TERRAIN.current) return;
-  const id = k === TERRAIN.poison ? 'poison' : k === TERRAIN.current ? 'current' : getTileId(g.map, 'ground', Math.floor((p.x + 5) / TILE), Math.floor((p.y + 6) / TILE)) ?? '';
+  const under = getTileId(g.map, 'ground', Math.floor((p.x + 5) / TILE), Math.floor((p.y + 6) / TILE)) ?? '';
+  const id = k === TERRAIN.poison ? 'poison' : k === TERRAIN.current ? 'current' : under.endsWith('_pond') ? 'pond' : under;
   fx.cell(ctx, `world:wade_${WADE[id] ? id : 'shallows'}`, (fx.now >> 4) & 1, p.x + 5, p.y + 6.5, 0, 0, cx, cy);
 });
 /** In with a splash: a crown of drops, then two rings. */

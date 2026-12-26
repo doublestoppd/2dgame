@@ -139,13 +139,15 @@ function f1(): GameMap {
         // only while the plate is weighed down. Key 1 is across the pit.
         // A pillar and a strip of shallows stand before each doorway so the
         // block can never be pushed (or pulled by Telekinesis) out of the room.
+        // A pillar to its left as well: he comes at it from the right, and that push
+        // must not take it away from the plate.
         // The pillar on the far bank blocks the line to the plate, so the
         // block cannot be pulled off it from the side the bridge leads to.
         at: [0, 1], name: 'Split Gallery', doors: { s: 'open' },
         rows: [
           'k..o....',
           '...o....',
-          '...o.B..',
+          '...o#B..',
           '...x,.#_',
           '..#o,P..',
           '...o#...',
@@ -333,8 +335,9 @@ function f2(): GameMap {
         ],
         legend: {
           S: enemy('d08_riftbound_sentinel', { flag: 'd08.ward1', id: 'ward1' }),
-          T: enemy('d08_riftbound_sentinel', { flag: 'd08.ward2', id: 'ward2' }),
-          w: enemy('d08_echo_wisp', { flag: 'd08.ward3', id: 'ward3' }),
+          // (One alone first: he has to find out in which world it can be hurt.)
+          T: enemy('d08_riftbound_sentinel', { flag: 'd08.ward2', id: 'ward2', cond: 'd08.ward1' }),
+          w: enemy('d08_echo_wisp', { flag: 'd08.ward3', id: 'ward3', cond: 'd08.ward1' }),
         },
       },
       {

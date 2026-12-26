@@ -114,7 +114,9 @@ function buildModel(map: GameMap): Model {
     if (!KNOWN_TYPES.has(e.type)) throw new Error(`${map.id}: the solver does not model entity type "${e.type}" (${e.id})`);
     const phase = str(e, 'phase');
     const hidden = e.props.hidden === true;
-    if (e.type !== 'patch' && e.type !== 'door' && e.type !== 'transition' && str(e, 'cond') !== '') throw new Error(`${map.id}: cond on ${e.type} ${e.id} is not modelled`);
+    // A second wave is part of the same fight: it waits for one foe of its own room, who waits for nothing.
+    const wave = e.type === 'enemy' && map.entities.some((o) => o.type === 'enemy' && str(o, 'flag') !== '' && str(o, 'flag') === str(e, 'cond') && str(o, 'cond') === '' && roomOf(at(o)) === roomOf(at(e)));
+    if (!wave && e.type !== 'patch' && e.type !== 'door' && e.type !== 'transition' && str(e, 'cond') !== '') throw new Error(`${map.id}: cond on ${e.type} ${e.id} is not modelled`);
     switch (e.type) {
       case 'patch': {
         const cells: number[] = [];

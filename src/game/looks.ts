@@ -17,6 +17,8 @@ export interface Look {
   flip: boolean;
 }
 
+/** Seconds a machine stands still under the frost. */
+export const FROZEN = 6;
 /** A timer shows its end this many seconds before it. */
 export const WARN = 2;
 /** How long a wrong blow makes a thing shiver. */
@@ -76,10 +78,23 @@ export function doorLamps(a: Actor, g: Game): boolean[] {
   return all.length < 2 ? [] : all.map((f) => g.flag(f));
 }
 
+/**
+ * Is this side of a door the wrong one, seen from `room`? Everything that opens it stands in the room on its
+ * other side. (Where the thing stands in a third room, the picture on the door is still worth showing.)
+ */
+export function fromBehind(a: Actor, g: Game, room: string | null): boolean {
+  if (prop(a, 'lock') !== 'cond' || g.rooms.length === 0) return false;
+  const rooms = new Set(flagsOf(a.props.cond).flatMap((f) => settersOf(g, f)).filter((s) => DEVICES.has(s.type)).map((s) => s.room));
+  if (rooms.size !== 1 || rooms.has(room)) return false;
+  const sides = [a.room, g.actors.find((o) => o.twin === a)?.room ?? null];
+  return sides.includes([...rooms][0]!);
+}
+
 /** Seconds a timed device still has (Infinity when it has no timer, 0 when it is not running). */
 export function timeLeft(a: Actor): number {
   if (a.type === 'mechanism') return a.frozen;
   if (a.type === 'torch' ? !a.d.lit : !a.d.mine) return 0;
+  if (a.d.kept === true) return Infinity;
   return Number(a.props.timer ?? 0) > 0 && a.props.lit !== true ? Number(a.d.left ?? 0) : Infinity;
 }
 
@@ -123,12 +138,45 @@ export const SHAVINGS: Readonly<Record<string, readonly [string, string]>> = {
   'obstacle:brush:hollow': ['#8a7f74', '#f1ede0'],
 };
 
+/** Seconds the knock of a block that will not go is seen. */
+const KNOCKED = 0.07;
+
+/** A pushable block: at rest (0), holding a plate down (1), or going down into the floor and coming up out of it (2 to 5). */
+function stoneLook(a: Actor, g: Game): Look {
+  const at = (frame: number, dx = 0, dy = 0): Look => ({ id: 'block', frame, dx, dy, flip: false });
+  if (a.d.back !== undefined) {
+    // (It is where it is seen: comeBack in behaviors.ts moves it while it is down.)
+    const t = Number(a.d.back) - BACK.wait;
+    if (t < 0) return at(0);
+    if (t < BACK.sink) return at(2 + Math.min(3, Math.floor((t / BACK.sink) * 4)));
+    const up = t - BACK.sink - BACK.away;
+    return up < 0 ? at(5) : at(5 - Math.min(3, Math.floor((up / BACK.rise) * 4)));
+  }
+  if (!a.d.moving && g.actors.some((o) => o.type === 'plate' && !o.off && Math.abs(a.x - o.x) < 6 && Math.abs(a.y - o.y) < 6)) return at(1);
+  // Hands on it: it has given a pixel already. One that cannot go gives it for a moment and knocks back.
+  if (g.time - Number(a.d.leanAt ?? -9) < 0.03 && !a.d.moving) return at(0, Number(a.d.leanX), Number(a.d.leanY));
+  if (g.time - Number(a.d.knockAt ?? -9) < KNOCKED) return at(0, Number(a.d.knockX), Number(a.d.knockY));
+  return at(0);
+}
+
+/** A stone on its way home (see behaviors.ts): seconds it waits, so that he sees it where he left it, sinks, is away and rises. */
+export const BACK = { wait: 0.25, sink: 0.35, away: 0.1, rise: 0.35 };
+
+/** The hero on a plate that wants more than his weight: it goes down for `dip` seconds, comes up again, and the light only stutters for `spark` seconds, over the first `cells` of its line. */
+export const LIGHT = { dip: 0.14, spark: 0.55, cells: 4 };
+
+/** Seconds since a wrong blow landed on it, or he leaned on it. */
+export const shiver = (a: Actor, t: number): number => t - Math.max(Number(a.d.wob ?? -9), Number(a.d.felt ?? -9));
+/** How long a wheel goes on turning, or a coil goes on spitting, after he has touched it. */
+const STIR = 0.45;
+
 /** How to draw an actor right now, or null when its own sprite and frame will do. */
 export function lookOf(a: Actor, g: Game): Look | null {
   const t = g.time;
   const look = (id: string, frame: number, more: Partial<Look> = {}): Look => ({ id, frame, dx: 0, dy: 0, flip: false, ...more });
-  // A blow that did nothing: it shivers for a moment. (A plain wall never does.)
-  const w = t - Number(a.d.wob ?? -9);
+  // A blow that did nothing, or a hand on it: it shivers for a moment. (A plain wall never does.)
+  const felt = t - Number(a.d.felt ?? -9);
+  const w = shiver(a, t);
   const dx = w >= 0 && w < WOBBLE ? (Math.floor(w * 30) % 2 === 0 ? 1 : -1) : 0;
   const state = (left: number): 'idle' | 'on' | 'warn' => (left <= 0 ? 'idle' : left < WARN ? 'warn' : 'on');
   switch (a.type) {
@@ -140,21 +188,30 @@ export function lookOf(a: Actor, g: Game): Look | null {
     case 'turbine':
     case 'conduit': {
       // (Two devices may keep one flag up: both run, on the time of the one that was hit.)
+      // A hand on it: the wheel turns a little, the coil spits a spark or two. That is all hands can do.
+      if (felt < STIR && !g.flag(prop(a, 'flag'))) return look(a.type, a.type === 'turbine' ? [3, 0, 4, 0][Math.floor(felt * 9) % 4]! : [3, 4, 0][Math.floor(felt * 14) % 3]!, { dx });
       return look(a.type, spellFrame(a.type, t, state(flagLeft(g, prop(a, 'flag'))), seed(a)), { dx });
     }
     case 'mechanism': {
       const id = a.sprite;
-      if (a.frozen > 0) return look(id, spellFrame(id, t, state(a.frozen)), { dx });
-      return look(id, a.d.on === false ? 0 : spellFrame(id, t, 'idle', seed(a)), { dx });
+      if (a.frozen > 0) return look(id, spellFrame(id, t, state(a.frozen)), { dx, dy: id === 'mech:jet' ? -TILE : 0 });
+      // (The picture of a jet is two tiles high. Just before it blows its grate rattles and spits.)
+      if (id === 'mech:jet' && a.d.on === false) return look(id, a.d.soon === true ? 7 + (Math.floor(t * 12) % 2) : 0, { dx, dy: -TILE });
+      return look(id, a.d.on === false ? 0 : spellFrame(id, t, 'idle', seed(a)), { dx, dy: id === 'mech:jet' ? -TILE : 0 });
     }
     case 'block': {
-      if (a.props.heavy !== true) return dx === 0 ? null : look(a.sprite, a.frame, { dx });
+      if (a.props.heavy !== true) return stoneLook(a, g);
       if (a.d.moving) return look('block_heavy', spellFrame('block_heavy', t, 'on'));
       const thump = spellHitFrame('block_heavy', t - Number(a.d.landed ?? -9));
       return look('block_heavy', thump >= 0 ? thump : spellFrame('block_heavy', t, 'idle', seed(a)), { dx });
     }
     case 'plate':
-      return a.props.blockOnly === true ? look('plate:block', a.frame) : null;
+      return look(a.props.blockOnly === true ? 'plate:block' : 'plate', a.frame === 0 && a.d.light === true ? (t - Number(a.d.lightAt ?? -9) < LIGHT.dip ? 3 : 2) : a.frame);
+    case 'switch':
+      return look('switch', a.frame === 0 && felt < 0.12 ? 2 : a.frame, { dx });
+    case 'raft':
+      // It goes down a pixel under his weight.
+      return t - Number(a.d.boardAt ?? -9) < 0.16 ? look(a.sprite, a.frame, { dy: 1 }) : null;
     case 'mark':
       return look(a.sprite, spellFrame(a.sprite, t, a.props.far === true ? 'on' : 'idle'));
     case 'chest': {
@@ -179,7 +236,9 @@ export function lookOf(a: Actor, g: Game): Look | null {
         const live = up('conduit');
         return look(id, ice && live ? 2 : ice ? 3 : live ? 4 : 0, { dx });
       }
-      if (!all) return look(id, 0, { dx });
+      // Held shut by a machine that pounds: at every beat it comes down, the chain tugs and the door jumps in its frame.
+      const tug = g.chains.some((w) => w.at === -1 && w.coil.sprite === 'mech:crusher' && w.ends.some((e) => e.id === a.id) && spellFrame(w.coil.sprite, t, 'idle', seed(w.coil)) === 5);
+      if (!all) return look(id, 0, { dx, dy: tug ? 1 : 0 });
       // The torch relief fills up as the torches are lit.
       const torches = flagsOf(a.props.cond).flatMap((f) => settersOf(g, f)).filter((o) => o.type === 'torch');
       const lit = torches.filter((o) => o.d.lit).length / Math.max(1, torches.length);

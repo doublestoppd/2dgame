@@ -8,7 +8,7 @@
   "tileSize": 16,
   "tileset": "aldermere-v1",
   "properties": {"dungeon":"d08","music":"d08"},
-  "palette": ["d08_floor","d08_wall","stairs_down","d08_floor2","pit","shallows","current","wall_torch_bracket","wall_niche","floor_rubble","wall_crystal","wall_rift_seam","candle_cluster","floor_crack2","ice_pillar","wall_icicles","wall_crack","floor_frost","rift_shard","floor_crack","wall_banner","floor_rune"],
+  "palette": ["d08_floor","d08_wall","stairs_down","d08_floor2","pit","d08_pond","current","wall_torch_bracket","wall_niche","floor_rubble","wall_crystal","wall_rift_seam","candle_cluster","floor_crack2","ice_pillar","wall_icicles","wall_crack","floor_frost","rift_shard","floor_crack","wall_banner","floor_rune"],
   "layers": {
     "ground": [
       1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,

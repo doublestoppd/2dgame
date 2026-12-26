@@ -28,7 +28,7 @@ export type FxName =
   // creatures and guardians
   | 'act' | 'slam' | 'wake' | 'phase' | 'cue' | 'bossdown'
   // puzzle pieces
-  | 'ignite' | 'douse' | 'power' | 'unpower' | 'press' | 'release' | 'open' | 'shut' | 'unlock' | 'clear' | 'lift' | 'thump' | 'appear' | 'vanish'
+  | 'ignite' | 'douse' | 'power' | 'unpower' | 'press' | 'release' | 'open' | 'shut' | 'unlock' | 'clear' | 'lift' | 'thump' | 'sink' | 'feel' | 'appear' | 'vanish'
   // finds and places
   | 'gateway' | 'breach' | 'heal' | 'dig' | 'rustle' | 'splash' | 'hop' | 'hopland' | 'crash' | 'wire' | 'took' | 'wrong' | 'lure' | 'bare' | 'parry' | 'deny' | 'choose' | 'crowns'
   | 'chest' | 'drop' | 'pickup' | 'grant' | 'relic' | 'waystone' | 'enter' | 'room';

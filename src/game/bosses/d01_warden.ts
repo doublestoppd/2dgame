@@ -20,6 +20,8 @@ const SPRITE = `boss:${ID}`;
 const SLAM_RADIUS = 30;
 const SLAM_WIND = 0.7;
 const CHARGE_WIND = 0.6;
+/** The very first one takes this long, so that he sees what lowered horns mean before he pays for it. */
+const FIRST_WIND = 1.3;
 const CHARGE_SPEED = 130;
 const WALK_SPEED = 20;
 /** Pace while the hero is too far up or down the court to see it. */
@@ -158,7 +160,10 @@ registerBoss(ID, {
         break;
       case 'chargeWind':
         a.d.tele = true;
-        if (a.t >= (fast ? 0.5 : CHARGE_WIND)) go(a, 'charge');
+        if (a.t >= (a.d.charged !== true ? FIRST_WIND : fast ? 0.5 : CHARGE_WIND)) {
+          a.d.charged = true;
+          go(a, 'charge');
+        }
         break;
       case 'charge': {
         const r = g.move(a, Number(a.d.vx) * CHARGE_SPEED * dt, Number(a.d.vy) * CHARGE_SPEED * dt, 'ground', a);
