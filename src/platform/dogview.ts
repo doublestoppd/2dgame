@@ -9,6 +9,7 @@ import { dogPicture, type DogState } from '../game/dog';
 import { leapHeight } from '../game/dogwalk';
 import type { Game } from '../game/game';
 import { growlBeat, poseBeat } from '../game/script';
+import { PLAYER } from '../core/config';
 import { DOG_FRAME, DOG_STEP } from './art/dog';
 import { OBJECTS } from './art/objects';
 
@@ -30,7 +31,7 @@ export function between(from: string, to: string): string {
   return a === 'lie' || b === 'lie' ? 'lying' : a === 'nose' || b === 'nose' ? 'bow' : 'sitting';
 }
 
-interface Shown { pic: string; facing: Facing; half: string; via: Facing | null; until: number; time: number }
+interface Shown { pic: string; facing: Facing; half: string; via: Facing | null; until: number; time: number; x: number; back: number }
 const shown = new WeakMap<DogState, Shown>();
 
 /** The pose he is in, its beat, and whether his legs carry him. */
@@ -61,6 +62,21 @@ function pose(g: Game, d: DogState): { pic: string; beat: number } {
 
 const PER: Record<string, number> = { trot: 8, run: 8, leap: 1, sitting: 1, lying: 1, bow: 1 };
 
+/** The most he is drawn back from his place, and how fast that comes and goes (pixels, pixels a second). */
+export const DOG_ROOM = { most: 4, rate: 24 } as const;
+/**
+ * He stands still with his nose at the hero's side: how far back he is drawn, so that a line of ground stays between the
+ * two. (To the rules his place is that of his body, and the nose is longer than that.) Positive is to the right.
+ */
+function room(g: Game, d: DogState, x: number): number {
+  if (d.moving || d.leap || (d.facing !== 'left' && d.facing !== 'right') || Math.abs(g.p.y - d.y) > 8) return 0;
+  // The hero with his outline takes columns 2 to 13 of his picture; the dog all 24 of his.
+  const hero = Math.round(g.p.x) - PLAYER.hitboxOffsetX;
+  if (Math.sign(d.x - g.p.x) !== (d.facing === 'left' ? 1 : -1)) return 0;
+  const lacks = d.facing === 'left' ? hero + 13 + 2 - x : x + DOG_FRAME.w - 1 + 2 - (hero + 2);
+  return Math.max(0, Math.min(DOG_ROOM.most, lacks)) * (d.facing === 'left' ? 1 : -1);
+}
+
 /** The dog as he is to be drawn now. Asked twice in one moment it says the same twice. */
 export function dogView(g: Game): DogView | null {
   const d = g.dog;
@@ -72,7 +88,12 @@ export function dogView(g: Game): DogView | null {
   let facing = d.facing;
   const t = g.time;
   let s = shown.get(d);
-  if (!s || t < s.time || t - s.time > 0.25) shown.set(d, (s = { pic, facing, half: '', via: null, until: 0, time: t }));
+  const back = room(g, d, x);
+  // (Set down somewhere else he is there at once.)
+  if (!s || t < s.time || t - s.time > 0.25 || Math.abs(x - s.x) > 10) shown.set(d, (s = { pic, facing, half: '', via: null, until: 0, time: t, x, back }));
+  const most = (t - s.time) * DOG_ROOM.rate;
+  s.back += Math.max(-most, Math.min(most, back - s.back));
+  s.x = x;
   if (s.pic !== pic) {
     s.half = between(s.pic, pic);
     s.until = t + (d.moving ? HALF.go : HALF.pose);
@@ -91,5 +112,5 @@ export function dogView(g: Game): DogView | null {
   } else { s.half = ''; s.via = null; }
   const how = pic === 'leap' ? 'leap' : pic === 'swim' ? 'swim' : 'land';
   const per = PER[pic] ?? 2;
-  return { id: `dog:${pic}`, frame: DIR[facing] * per + (beat % per), x, y: y + (how === 'leap' ? -leapHeight(d) : how === 'swim' ? 4 : 0), how };
+  return { id: `dog:${pic}`, frame: DIR[facing] * per + (beat % per), x: x + Math.round(s.back), y: y + (how === 'leap' ? -leapHeight(d) : how === 'swim' ? 4 : 0), how };
 }

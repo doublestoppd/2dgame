@@ -99,6 +99,8 @@ function lying(p: Sheet, f: number): void {
   p.lay(t);
 }
 
+/** So much lower than where he was first drawn, so that he has the short neck of a dog that sits. */
+const LOW = 10;
 /** The dog, from the side, looking down into the light. f 0 curious, 1 ears up, lit; 2 the light is in him; 3 eyes shut; 4 eyes shut, lit by what has left him; 5, 6 it has just gone in: his eye still dark, then a dim ring; 7 (evening) awake, brown, looking after it. */
 function dog(p: Sheet, drawing: number, k: Look): void {
   const f = drawing === 5 || drawing === 6 ? 2 : drawing === 7 ? 0 : drawing, glow = drawing === 2 ? 2 : drawing === 6 ? 1 : 0;
@@ -107,15 +109,17 @@ function dog(p: Sheet, drawing: number, k: Look): void {
   const dark = k.release === true ? '#2a1a26' : '#060a18';
   // Drawn level, as in b6, then made smaller and turned nose down.
   const a = -0.36, z = 0.62, ca = Math.cos(a) * z, sa = Math.sin(a) * z;
-  const T = (...pts: number[]): number[] => { const out: number[] = []; for (let i = 0; i < pts.length; i += 2) { const x = pts[i]! - 66, y = pts[i + 1]! - 76; out.push(100 + x * ca - y * sa + X, 58 + x * sa + y * ca + Y); } return out; };
+  const T = (...pts: number[]): number[] => { const out: number[] = []; for (let i = 0; i < pts.length; i += 2) { const x = pts[i]! - 66, y = pts[i + 1]! - 76; out.push(100 + x * ca - y * sa + X, 58 + LOW + x * sa + y * ca + Y); } return out; };
   const t = new Sheet(W, H);
   piece(t, (q) => {
-    // Neck, chest and the slope of the back, going off to the right.
-    q.blob(o(118, 44, 134, 28, 152, 24, 180, 34, 184, 120, 126, 120, 122, 96, 117, 76, 116, 58), tn[2]!);
-    area(q, o(134, 40, 186, 26, 186, 124, 146, 124, 140, 80), () => tn[1]); area(q, o(154, 40, 190, 40, 190, 124, 162, 124), () => tn[0]);
-    q.blob(o(115, 72, 126, 74, 134, 90, 136, 124, 122, 124, 119, 98), cr[1]!); area(q, o(112, 70, 122, 74, 126, 96, 126, 124, 116, 124), () => cr[2]);
-    q.stroke(o(116, 62, 124, 69, 137, 68, 150, 58), [6, 7, 7, 6], rd[1]!); q.stroke(o(117, 64, 125, 71, 138, 70.5, 151, 60), [2, 2, 2, 2], rd[0]!);
-    q.ell(X + 121, Y + 73, 3.4, 3.4, graded('#a8842f', gradeOf(k))); q.ell(X + 120.6, Y + 72.6, 2.6, 2.6, graded('#f6d76a', gradeOf(k)));
+    // A short neck, the chest swelling forward under the collar, the shoulder, and the back going off to the right.
+    q.blob(o(120, 54, 136, 38, 154, 36, 190, 58, 192, 160, 104, 160, 102, 124, 101, 108, 104, 95, 111, 86, 117, 78, 118, 66), tn[2]!);
+    area(q, o(136, 50, 190, 40, 196, 160, 150, 160, 141, 128, 139, 104, 134, 90), () => tn[1]); area(q, o(158, 60, 196, 50, 196, 160, 168, 160, 158, 100), () => tn[0]);
+    // The shoulder catches the light once more.
+    area(q, o(126, 100, 134, 90, 146, 90, 152, 100, 148, 116, 132, 122, 125, 112), () => tn[2]);
+    q.blob(o(113, 86, 122, 84, 127, 96, 126, 112, 122, 160, 98, 160, 99, 112, 103, 96), cr[1]!); area(q, o(108, 86, 116, 86, 119, 98, 116, 118, 113, 160, 92, 160, 96, 104), () => cr[2]);
+    q.stroke(o(113, 73, 122, 80.5, 137, 79.5, 152, 68), [6, 7, 7, 6], rd[1]!); q.stroke(o(114, 75.4, 123, 83, 138, 82, 153, 70), [2, 2, 2, 2], rd[0]!);
+    q.ell(X + 118, Y + 85, 3.4, 3.4, graded('#a8842f', gradeOf(k))); q.ell(X + 117.6, Y + 84.6, 2.6, 2.6, graded('#f6d76a', gradeOf(k)));
   }, dark);
   // His other ear, the tan one, stands up on the far side; it stretches when he listens.
   const st = f === 1 || f === 2 ? 4 : 0;
@@ -151,7 +155,7 @@ function dog(p: Sheet, drawing: number, k: Look): void {
     area(q, u ? o(144, 14, 164, 24, 166, 56, 148, 58, 150, 38) : o(146, 22, 162, 36, 164, 70, 148, 72, 149, 48), () => er[1]);
     for (let i = 0; i < 7; i++) { const x = 137 + i * 3; q.curve(u ? o(x, 24 + i, x + 3, 36, x + 2, 48 - Math.abs(i - 3)) : o(x, 30 + i * 2, x + 3, 46, x + 3, 60 - Math.abs(i - 3)), i % 2 ? er[1]! : i < 3 ? er[3]! : er[0]!); }
   }, dark);
-  t.lay(ear, 0, glow === 2 ? -4 : 0);
+  t.lay(ear, 0, LOW + (glow === 2 ? -4 : 0));
   if (f === 1) lightFrom(t, X + 78, Y + 58, 86, S[4], S[3]);
   // Once it is in him it goes on shining a little, on his nose and his breast.
   if (f === 2) lightFrom(t, X + 90, Y + 60, 70, S[3], S[2], 0.5);

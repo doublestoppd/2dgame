@@ -3,11 +3,12 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { HERO_LOOK, paintHumanoid } from '../src/platform/art/creatures';
 import { darken, K, Pix } from '../src/platform/art/draw';
 import { DOG_FOAM, DOG_FRAME, DOG_PAL, DOG_STEP } from '../src/platform/art/dog';
 import { DOG_MOODS, dogFace, OSWIN_EYES } from '../src/platform/art/dogface';
 import { OBJECTS } from '../src/platform/art/objects';
-import { between, dogView } from '../src/platform/dogview';
+import { between, DOG_ROOM, dogView } from '../src/platform/dogview';
 import { openMap, sim } from './helpers';
 
 const { w: W, h: H } = DOG_FRAME;
@@ -90,12 +91,22 @@ describe('the dog', () => {
 });
 
 describe('his face beside the words', () => {
-  it('shows six moods, and Oswin by his eyes', () => {
+  it('shows every mood, and Oswin by his eyes', () => {
     expect(new Set(frames('dog:face').map((f) => draw('dog:face', f).d.join())).size).toBe(DOG_MOODS.length);
     const blue = (f: number): boolean => draw('dog:face', f).d.includes(OSWIN_EYES.deep);
     expect(blue(dogFace(true))).toBe(true);
     for (const pose of ['', 'growl', 'paw', 'away', 'still']) expect(blue(dogFace(false, pose)), pose).toBe(false);
     expect(dogFace(false, 'growl')).not.toBe(dogFace(false));
+    // He barks for joy as well: that is not the face he growls with.
+    expect(DOG_MOODS[dogFace(false, 'bark')]).toBe('glad');
+  });
+  it('has one eye of each when the two are one: the blue one on the left of the picture, as in d5_eyes', () => {
+    const f = dogFace(false, 'paws', true), p = draw('dog:face', f), blue: number[] = [];
+    expect(DOG_MOODS[f]).toBe('both');
+    p.d.forEach((c, i) => { if (c === OSWIN_EYES.deep) blue.push(i % p.w); });
+    expect(blue.length).toBeGreaterThan(2);
+    for (const x of blue) expect(x).toBeLessThan(8);
+    expect(dogFace(true, '', true)).toBe(dogFace(true));
   });
 });
 
@@ -118,9 +129,43 @@ describe('the picture shown', () => {
       expect(dogView(g)).toEqual(v);
       expect(JSON.stringify(g.dog)).toBe(before);
       expect(v.frame, v.id).toBeLessThan(OBJECTS[v.id]!.frames);
-      if (v.how === 'land') expect([v.x - DOG_FRAME.x, v.y - DOG_FRAME.y].every((n, k) => Math.abs(n - [g.dog!.x, g.dog!.y][k]!) < 3.5)).toBe(true);
+      if (v.how === 'land') {
+        // (Beside the hero he is drawn a little further back, see `room` in dogview.ts.)
+        expect(Math.abs(v.y - DOG_FRAME.y - g.dog!.y)).toBeLessThan(3.5);
+        expect(Math.abs(v.x - DOG_FRAME.x - g.dog!.x)).toBeLessThan(3.5 + (g.dog!.speed < 1 ? DOG_ROOM.most : 1));
+      }
       seen.add(v.id);
     }
     for (const id of ['dog:trot', 'dog:stand', 'dog:sit', 'dog:sitting']) expect(seen, id).toContain(id);
+  });
+  it('leaves ground between his nose and the hero when he stands beside him, and does not jump there', () => {
+    for (const [dx, facing] of [[16, 'left'], [-16, 'right'], [17, 'left'], [-17, 'right']] as const) {
+      const g = sim(openMap()).g, d = g.dog!;
+      const put = (x: number, y = g.p.y): void => { d.x = d.px = x; d.y = d.py = y; d.moving = false; d.leap = null; d.facing = facing; d.act = null; };
+      g.p.x = Math.round(g.p.x); g.p.y = Math.round(g.p.y);
+      // Both as they are drawn, outlines and all: at least one column of ground between them at the height of his nose.
+      const him = Array.from({ length: 16 }, (_, y) => y), hero = new Pix(16, 16);
+      paintHumanoid(hero, HERO_LOOK, facing === 'left' ? 6 : 4);
+      const gap = (): number => {
+        const v = dogView(g)!, p = draw(v.id, v.frame), hx = g.p.x - 3, hy = g.p.y - 8;
+        let least = 99;
+        for (const y of him) {
+          const row = hy + y - v.y, mine = [...Array(W).keys()].filter((x) => row >= 0 && row < H && p.get(x, row)?.startsWith('#')).map((x) => x + v.x);
+          const his = [...Array(16).keys()].filter((x) => hero.get(x, y)?.startsWith('#')).map((x) => x + hx);
+          if (mine.length && his.length) least = Math.min(least, dx > 0 ? Math.min(...mine) - Math.max(...his) : Math.min(...his) - Math.max(...mine));
+        }
+        return least - 1;
+      };
+      put(g.p.x + dx);
+      expect(gap(), `${dx}`).toBeGreaterThanOrEqual(1);
+      // He turns to it: no more than a pixel a frame, and never further than allowed.
+      put(g.p.x + dx); d.facing = 'down'; g.time += 1;
+      let last = dogView(g)!.x;
+      const from = last;
+      d.facing = facing;
+      for (let i = 0; i < 30; i++) { g.time += 1 / 60; const x = dogView(g)!.x; expect(Math.abs(x - last)).toBeLessThanOrEqual(1); last = x; }
+      expect(Math.abs(last - from)).toBeLessThanOrEqual(DOG_ROOM.most);
+      expect(gap()).toBeGreaterThanOrEqual(1);
+    }
   });
 });

@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { DOG_PAL } from '../src/platform/art/dog';
 import { OSWIN_EYES } from '../src/platform/art/dogface';
 import { DAY, dogHead, type DogLook } from '../src/platform/art/shots/d_dog';
+import { TAN as EYES_TAN } from '../src/platform/art/shots/d_eyes';
 import { SHOTS } from '../src/platform/art/shots/index';
 import { RAMPS, Sheet } from '../src/platform/art/shots/kit';
 import { isLive, type Layer } from '../src/platform/art/shots/shot';
@@ -56,5 +57,16 @@ describe('the dog in the large pictures', () => {
     const p = paint('c7_bowl', 'dog');
     const sum = (x0: number, x1: number): number => { let n = 0, t = 0; for (let y = 50; y < 85; y++) for (let x = x0; x < x1; x++) { const c = p.get(x, y)!; t += parseInt(c.slice(1, 3), 16); n++; } return t / n; };
     expect(sum(116, 122)).toBeLessThan(sum(62, 68));
+  });
+  it('is the same coat so close that only his eyes are to be seen, and has no spots over them', () => {
+    const p = paint('d5_eyes', 'fur');
+    const rgb = (c: string): number[] => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
+    const off = (a: string, b: string): number => Math.max(...rgb(a).map((v, i) => Math.abs(v - rgb(b)[i]!)));
+    [DOG_PAL.D, DOG_PAL.d, DOG_PAL.t, DOG_PAL.T].forEach((c, i) => expect(off(EYES_TAN[i]!, c), c).toBeLessThan(18));
+    // Forehead and brows: his tan and its shade, nothing paler. (The layer lies 8 and 4 pixels outside the picture.)
+    const n = new Map<string, number>();
+    for (let y = 14; y < 44; y++) for (let x = 48; x < 130; x++) { const c = p.get(x, y)!; n.set(c, (n.get(c) ?? 0) + 1); }
+    expect(n.get(EYES_TAN[2]!)! / (30 * 82)).toBeGreaterThan(0.6);
+    expect(n.get(EYES_TAN[3]!) ?? 0).toBeLessThan(60);
   });
 });

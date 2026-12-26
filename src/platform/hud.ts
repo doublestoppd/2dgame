@@ -472,7 +472,7 @@ function faceOf(g: Game, speaker: string): Face | null {
   // Story characters who are not a townsperson on this map (Vaelkor is a boss in his throne room).
   const look = STORY_FACES[key];
   if (look) return { id: `hum:${look}`, frame: 0, crop: HUMAN_FACE };
-  if (speaker === g.save.dog || speaker === 'Oswin') return { id: 'dog:face', frame: dogFace(speaker === 'Oswin', g.script.poses.get('dog')?.name) };
+  if (speaker === g.save.dog || speaker === 'Oswin') return { id: 'dog:face', frame: dogFace(speaker === 'Oswin', g.script.poses.get('dog')?.name, g.cinema.id === 'ending_union' || g.flag('ending.union')) };
   return null;
 }
 
