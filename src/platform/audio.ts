@@ -1,47 +1,54 @@
-// Audio adapter (Web Audio). Everything is synthesised: a small tracker plays
-// the original soundtrack described in ./audio/songs.ts and sound effects are
-// built from oscillators, one shared noise buffer and envelopes. No audio
-// files. Before unlock(), or where Web Audio is unavailable, every call is a
-// silent no-op, and nothing here ever throws.
+// Audio adapter (Web Audio). Everything is synthesised: the music is played by
+// ./audio/engine.ts from scores (./audio/pieces and the original soundtrack in
+// ./audio/songs.ts), and sound effects are built here from oscillators, one
+// shared noise buffer and envelopes. No audio files. Before unlock(), or where
+// Web Audio is unavailable, every call is a silent no-op, and nothing here
+// ever throws.
 
-import {
-  compileTrack,
-  pulseCoefficients,
-  resolveSfx,
-  resolveTrackId,
-  sfxDuration,
-  type CompiledNote,
-  type CompiledTrack,
-  type Inst,
-  type SfxLayer,
-  type Wave,
-} from './audio/songs';
+import { MusicEngine, type CueOptions, type MusicState } from './audio/engine';
+import { findPiece } from './audio/library';
+import { pulseCoefficients, resolveSfx, resolveSfxId, sfxDuration, type SfxLayer, type Wave } from './audio/songs';
+import { makeNoise, silentGain } from './audio/synth';
+
+export type { CueOptions, MusicState } from './audio/engine';
 
 export interface AudioOut {
   /** Must be called from a user gesture before anything can play. */
   unlock(): void;
   sfx(id: string): void;
+  /** Play this piece, as it is (all layers). '' = silence. */
   music(id: string): void;
   volumes(music: number, sfx: number): void;
+  /** What the game is doing now (see game/musicDirector.ts). Only what is named changes; call it as often as you like. */
+  state(s: Partial<MusicState>): void;
+  /** A scene takes the music over until release(). */
+  cue(id: string, opts?: CueOptions): void;
+  /** Real silence until the next cue() or release(). `fade` in seconds, 0 to cut. */
+  silence(fade?: number): void;
+  release(): void;
+  /** A short fanfare in the key of the music. `stop` silences the music under it. */
+  sting(id: string, opts?: { stop?: boolean }): void;
+  /** For tests and debugging: what sounds now, or null before the first touch. */
+  now(): { id: string; section: string; form: string; resting: boolean; state: MusicState; voices: number } | null;
 }
 
-const LOOKAHEAD = 0.25; // seconds of music scheduled ahead of the clock
+const LOOKAHEAD = 0.3; // seconds of music scheduled ahead of the clock
 const TICK_MS = 40;
-const FADE_OUT = 0.35;
 const MUSIC_LEVEL = 0.8;
 const SFX_LEVEL = 0.9;
 const MAX_SAME_SFX = 3;
 const MAX_SFX = 14;
 const SAME_SFX_GAP = 0.03;
+const HIDE_FADE = 0.06;
+const MASTER = 0.9;
 
-interface Player {
-  track: CompiledTrack;
-  out: GainNode;
-  lfo: OscillatorNode;
-  nodes: AudioNode[];
-  step: number;
-  next: number;
-}
+/** A fanfare replaces the plain effect of the same moment. */
+const COVERED = new Set(['item', 'relic', 'fanfare', 'quest', 'secret', 'swap']);
+
+/** Trims of single effects against the music, as factors. A warning must be heard in a fight; a slam need not drown it. */
+const TRIM: Record<string, number> = {
+  enemy_shot: 3, swing: 1.7, dodge: 1.4, shoot: 1.3, bite: 1.3, bark: 1.4, item: 1.7, ignite: 1.4, burn: 1.4, cast_flame: 2, cast_gale: 1.8, slam: 0.85, thunder: 0.85,
+};
 
 type Ctor = new () => AudioContext;
 
@@ -60,10 +67,12 @@ export function createAudio(): AudioOut {
   let sfxBus: GainNode | null = null;
   let noise: AudioBuffer | null = null;
   const waves = new Map<string, PeriodicWave>();
-  const compiled = new Map<string, CompiledTrack | null>();
 
-  let wanted = ''; // resolved id of the track that should be playing
-  let player: Player | null = null;
+  let engine: MusicEngine | null = null;
+  /** Everything asked for before the first touch, handed to the engine when it exists. */
+  let asked: Partial<MusicState> = {};
+  let scene: { id: string; opts: CueOptions } | null = null;
+  let covered = -1;
   let timer: ReturnType<typeof setInterval> | null = null;
   let musicVol = 0.7;
   let sfxVol = 0.7;
@@ -102,7 +111,7 @@ export function createAudio(): AudioOut {
       comp.release.value = 0.2;
       comp.connect(c.destination);
       master = c.createGain();
-      master.gain.value = 0.9;
+      master.gain.value = MASTER;
       master.connect(comp);
       musicBus = c.createGain();
       musicBus.gain.value = musicVol * musicVol * MUSIC_LEVEL;
@@ -110,15 +119,11 @@ export function createAudio(): AudioOut {
       sfxBus = c.createGain();
       sfxBus.gain.value = sfxVol * sfxVol * SFX_LEVEL;
       sfxBus.connect(master);
-      // One second of white noise, rendered once and shared by everything.
-      const len = Math.floor(c.sampleRate);
-      noise = c.createBuffer(1, len, c.sampleRate);
-      const data = noise.getChannelData(0);
-      let seed = 0x2f6e2b1;
-      for (let i = 0; i < len; i++) {
-        seed = (Math.imul(seed, 1664525) + 1013904223) | 0;
-        data[i] = (seed >>> 8) / 8388608 - 1;
-      }
+      noise = makeNoise(c);
+      engine = new MusicEngine(c, musicBus, sfxBus, noise);
+      engine.silent = musicVol <= 0;
+      engine.set(asked);
+      if (scene) engine.cue(scene.id, scene.opts);
       ctx = c;
     } catch {
       failed = true;
@@ -136,13 +141,24 @@ export function createAudio(): AudioOut {
   function onVisibility(): void {
     guard(() => {
       hidden = document.hidden === true;
-      if (!ctx) return;
+      const c = ctx;
+      if (!c || !master) return;
+      const g = master.gain;
+      const now = c.currentTime;
+      g.cancelScheduledValues(now);
       if (hidden) {
+        // Down first, then stop the clock: stopping it in the middle of a wave clicks.
         stopTimer();
-        void ctx.suspend().catch(() => {});
+        g.setValueAtTime(g.value, now);
+        g.linearRampToValueAtTime(0, now + HIDE_FADE);
+        setTimeout(() => {
+          if (hidden) void c.suspend().catch(() => {});
+        }, HIDE_FADE * 1000 + 40);
       } else {
-        void ctx.resume().catch(() => {});
-        if (player) startTimer();
+        g.setValueAtTime(0, now);
+        g.linearRampToValueAtTime(MASTER, now + 0.25);
+        void c.resume().catch(() => {});
+        startTimer();
       }
     });
   }
@@ -183,154 +199,10 @@ export function createAudio(): AudioOut {
 
   // --- music ---------------------------------------------------------------
 
-  function getTrack(id: string): CompiledTrack | null {
-    let t = compiled.get(id);
-    if (t === undefined) {
-      try {
-        t = compileTrack(id);
-      } catch {
-        t = null;
-      }
-      compiled.set(id, t);
-    }
-    return t;
-  }
-
-  function playNote(c: AudioContext, p: Player, inst: Inst, note: CompiledNote, t: number): void {
-    const dur = note.len * p.track.stepDur;
-    const osc = c.createOscillator();
-    setWave(c, osc, inst.w);
-    osc.frequency.setValueAtTime(note.freq, t);
-    const g = c.createGain();
-    const v = inst.v;
-    let end: number;
-    g.gain.setValueAtTime(0, t);
-    if (inst.env === 'pluck') {
-      end = t + Math.max(0.12, dur) + 0.08;
-      g.gain.linearRampToValueAtTime(v, t + 0.004);
-      g.gain.setTargetAtTime(0, t + 0.004, Math.max(0.05, Math.min(0.3, dur * 0.4)));
-      g.gain.setValueAtTime(v * 0.02, end - 0.02);
-      g.gain.linearRampToValueAtTime(0, end);
-    } else if (inst.env === 'soft') {
-      const a = Math.min(0.07, dur * 0.4);
-      const hold = t + Math.max(a, dur - 0.02);
-      end = hold + 0.14;
-      g.gain.linearRampToValueAtTime(v, t + a);
-      g.gain.setValueAtTime(v, hold);
-      g.gain.linearRampToValueAtTime(0, end);
-    } else {
-      const hold = t + Math.max(0.03, dur * 0.88);
-      end = hold + 0.04;
-      g.gain.linearRampToValueAtTime(v, t + 0.006);
-      g.gain.linearRampToValueAtTime(v * 0.72, Math.min(hold, t + 0.09));
-      g.gain.setValueAtTime(v * 0.72, hold);
-      g.gain.linearRampToValueAtTime(0, end);
-    }
-    if (inst.vib) {
-      const depth = c.createGain();
-      depth.gain.value = inst.vib;
-      p.lfo.connect(depth);
-      depth.connect(osc.detune);
-      release(osc, g, depth);
-    } else {
-      release(osc, g);
-    }
-    osc.connect(g);
-    g.connect(p.out);
-    osc.start(t);
-    osc.stop(end + 0.01);
-  }
-
-  function drumNoise(c: AudioContext, p: Player, t: number, type: BiquadFilterType, freq: number, v: number, dur: number, q = 0.7): void {
-    const src = noiseSource(c, t, dur + 0.02);
-    if (!src) return;
-    const f = c.createBiquadFilter();
-    f.type = type;
-    f.frequency.value = freq;
-    f.Q.value = q;
-    const g = c.createGain();
-    g.gain.setValueAtTime(v, t);
-    g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-    src.connect(f);
-    f.connect(g);
-    g.connect(p.out);
-    release(src, f, g);
-  }
-
-  function drumTone(c: AudioContext, p: Player, t: number, w: OscillatorType, f0: number, f1: number, v: number, dur: number): void {
-    const osc = c.createOscillator();
-    osc.type = w;
-    osc.frequency.setValueAtTime(f0, t);
-    osc.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
-    const g = c.createGain();
-    g.gain.setValueAtTime(v, t);
-    g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-    osc.connect(g);
-    g.connect(p.out);
-    release(osc, g);
-    osc.start(t);
-    osc.stop(t + dur + 0.02);
-  }
-
-  function playDrum(c: AudioContext, p: Player, tok: string, t: number): void {
-    switch (tok) {
-      case 'k':
-        drumTone(c, p, t, 'sine', 150, 42, 0.5, 0.15);
-        break;
-      case 's':
-        drumNoise(c, p, t, 'bandpass', 1900, 0.2, 0.12);
-        drumTone(c, p, t, 'triangle', 210, 130, 0.14, 0.07);
-        break;
-      case 'h':
-        drumNoise(c, p, t, 'highpass', 7500, 0.07, 0.035);
-        break;
-      case 'o':
-        drumNoise(c, p, t, 'highpass', 6500, 0.07, 0.2);
-        break;
-      case 't':
-        drumTone(c, p, t, 'sine', 330, 190, 0.22, 0.09);
-        drumNoise(c, p, t, 'bandpass', 900, 0.05, 0.02, 2);
-        break;
-      case 'm':
-        drumTone(c, p, t, 'square', 1480, 1470, 0.035, 0.14);
-        drumTone(c, p, t, 'square', 2217, 2200, 0.025, 0.1);
-        drumNoise(c, p, t, 'highpass', 6000, 0.05, 0.02);
-        break;
-      case 'c':
-        drumNoise(c, p, t, 'highpass', 4500, 0.1, 0.6);
-        break;
-      default:
-        break;
-    }
-  }
-
-  function scheduleStep(c: AudioContext, p: Player, t: number): void {
-    const tr = p.track;
-    const i = p.step;
-    const l = tr.l[i];
-    const h = tr.h[i];
-    const b = tr.b[i];
-    const d = tr.d[i];
-    if (l) playNote(c, p, tr.inst.l, l, t);
-    if (h) playNote(c, p, tr.inst.h, h, t);
-    if (b) playNote(c, p, tr.inst.b, b, t);
-    if (d) playDrum(c, p, d, t);
-  }
-
   function tick(): void {
     guard(() => {
-      const c = ctx;
-      const p = player;
-      if (!c || !p || c.state !== 'running') return;
-      // Muted music costs nothing: the clock keeps running but no voices are made.
-      const silent = musicVol <= 0;
-      const now = c.currentTime;
-      if (p.next < now) p.next = now + 0.03; // timers were throttled: skip, do not burst
-      while (p.next < now + LOOKAHEAD) {
-        if (!silent) scheduleStep(c, p, p.next);
-        p.step = (p.step + 1) % p.track.total;
-        p.next += p.track.stepDur;
-      }
+      if (!ctx || !engine || ctx.state !== 'running' || hidden) return;
+      engine.pump(ctx.currentTime, ctx.currentTime + LOOKAHEAD);
     });
   }
 
@@ -345,85 +217,13 @@ export function createAudio(): AudioOut {
     }
   }
 
-  function stopPlayer(): void {
-    const c = ctx;
-    const p = player;
-    player = null;
-    if (!c || !p) return;
-    guard(() => {
-      const now = c.currentTime;
-      p.out.gain.cancelScheduledValues(now);
-      p.out.gain.setValueAtTime(p.out.gain.value, now);
-      p.out.gain.linearRampToValueAtTime(0, now + FADE_OUT);
-      p.lfo.stop(now + FADE_OUT + LOOKAHEAD + 1);
-    });
-    setTimeout(() => {
-      guard(() => {
-        p.out.disconnect();
-        p.lfo.disconnect();
-        for (const nd of p.nodes) nd.disconnect();
-      });
-    }, (FADE_OUT + LOOKAHEAD + 1.2) * 1000);
-  }
-
-  function startMusic(): void {
-    const c = ctx;
-    if (!c || !musicBus) return;
-    if (player && player.track.id === wanted) return;
-    const hadPlayer = player !== null;
-    stopPlayer();
-    const track = wanted ? getTrack(wanted) : null;
-    if (!track || track.total === 0) {
-      stopTimer();
-      return;
-    }
-    const bus = musicBus;
-    guard(() => {
-      const now = c.currentTime;
-      const startAt = now + (hadPlayer ? 0.2 : 0.06);
-      const out = c.createGain();
-      out.gain.setValueAtTime(0, now);
-      out.gain.setValueAtTime(0, startAt - 0.02);
-      out.gain.linearRampToValueAtTime(1, startAt + 0.03);
-      out.connect(bus);
-      const nodes: AudioNode[] = [];
-      if (track.echo > 0) {
-        const send = c.createGain();
-        send.gain.value = track.echo * 0.5;
-        const delay = c.createDelay(1);
-        delay.delayTime.value = Math.min(0.95, track.stepDur * 3);
-        const fb = c.createGain();
-        fb.gain.value = 0.32;
-        const damp = c.createBiquadFilter();
-        damp.type = 'lowpass';
-        damp.frequency.value = 2600;
-        out.connect(send);
-        send.connect(delay);
-        delay.connect(damp);
-        damp.connect(fb);
-        fb.connect(delay);
-        damp.connect(bus);
-        nodes.push(send, delay, fb, damp);
-        // Let the echo tail die with the track instead of ringing on.
-        send.gain.setValueAtTime(send.gain.value, now);
-      }
-      const lfo = c.createOscillator();
-      lfo.type = 'sine';
-      lfo.frequency.value = 5.2;
-      lfo.start(now);
-      player = { track, out, lfo, nodes, step: 0, next: startAt };
-      startTimer();
-      tick();
-    });
-  }
-
   // --- sound effects -------------------------------------------------------
 
   function playLayer(c: AudioContext, bus: GainNode, l: SfxLayer, t0: number): void {
     const t = t0 + (l.at ?? 0);
     const end = t + l.d;
     const a = Math.min(l.a ?? 0.004, l.d * 0.5);
-    const g = c.createGain();
+    const g = silentGain(c);
     g.gain.setValueAtTime(0, t);
     g.gain.linearRampToValueAtTime(l.v, t + a);
     if (l.hold) {
@@ -476,6 +276,7 @@ export function createAudio(): AudioOut {
     const bus = sfxBus;
     if (!c || !bus || c.state !== 'running' || sfxVol <= 0 || hidden) return;
     const now = c.currentTime;
+    if (now < covered && COVERED.has(id)) return;
     // Rate limiting: a few voices per id, a short gap between repeats, a global cap.
     const last = sfxLast.get(id);
     if (last !== undefined && now - last < SAME_SFX_GAP) return;
@@ -494,7 +295,8 @@ export function createAudio(): AudioOut {
     sfxActive.push(end);
     sfxLast.set(id, now);
     const t0 = now + 0.005;
-    for (const l of layers) playLayer(c, bus, l, t0);
+    const trim = TRIM[resolveSfxId(id)] ?? 1;
+    for (const l of layers) playLayer(c, bus, trim === 1 ? l : { ...l, v: l.v * trim }, t0);
   }
 
   // --- volumes -------------------------------------------------------------
@@ -512,7 +314,7 @@ export function createAudio(): AudioOut {
 
   // --- public API ----------------------------------------------------------
 
-  return {
+  const api: AudioOut = {
     unlock() {
       guard(() => {
         if (ctx && ctx.state === 'running') return;
@@ -521,22 +323,60 @@ export function createAudio(): AudioOut {
           const c = ctx;
           void c
             .resume()
-            .then(() => guard(startMusic))
+            .then(tick)
             .catch(() => {});
         }
-        startMusic();
+        startTimer();
+        tick();
       });
     },
     sfx(id: string) {
       guard(() => playSfx(String(id)));
     },
     music(id: string) {
+      api.state({ piece: typeof id === 'string' ? id : '' });
+    },
+    state(st: Partial<MusicState>) {
       guard(() => {
-        const next = resolveTrackId(typeof id === 'string' ? id : '');
-        if (next === wanted) return;
-        wanted = next;
-        if (ctx) startMusic();
+        const moved = st.piece !== undefined && st.piece !== asked.piece;
+        asked = { ...asked, ...st };
+        engine?.set(st);
+        if (moved) tick();
       });
+    },
+    cue(id: string, opts: CueOptions = {}) {
+      guard(() => {
+        scene = { id: String(id), opts };
+        engine?.cue(scene.id, opts);
+        tick();
+      });
+    },
+    silence(fade = 0.6) {
+      guard(() => {
+        scene = { id: '', opts: {} };
+        engine?.silence(fade);
+        tick();
+      });
+    },
+    release() {
+      guard(() => {
+        scene = null;
+        engine?.release();
+        tick();
+      });
+    },
+    sting(id: string, opts: { stop?: boolean } = {}) {
+      guard(() => {
+        // Not written yet, or the music is off: the plain effect of the moment does the job.
+        if (!engine || !ctx || musicVol <= 0 || !findPiece(id)) return;
+        if (engine.sting(id, opts)) covered = ctx.currentTime + 0.25;
+        tick();
+      });
+    },
+    now() {
+      if (!engine || !ctx) return null;
+      const p = engine.playing;
+      return { id: p?.id ?? '', section: p?.section ?? '', form: p?.form ?? '', resting: p?.resting ?? false, state: { ...engine.state }, voices: engine.synth.sounding(ctx.currentTime) };
     },
     volumes(music: number, sfx: number) {
       guard(() => {
@@ -544,6 +384,7 @@ export function createAudio(): AudioOut {
         const s = clamp01(sfx);
         if (m !== musicVol) {
           musicVol = m;
+          if (engine) engine.silent = m <= 0;
           ramp(musicBus, m * m * MUSIC_LEVEL);
         }
         if (s !== sfxVol) {
@@ -553,4 +394,5 @@ export function createAudio(): AudioOut {
       });
     },
   };
+  return api;
 }

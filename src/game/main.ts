@@ -14,6 +14,7 @@ import { downloadSave, pickSaveFile, readSave, readSettings, writeSave, writeSet
 import { TouchInput } from '../platform/touch';
 import './bosses/index';
 import { Game } from './game';
+import { musicDirector } from './musicDirector';
 import { loadSave } from './save';
 
 const params = new URLSearchParams(location.search);
@@ -21,6 +22,7 @@ const canvas = document.getElementById('game') as HTMLCanvasElement;
 const ctx = canvas.getContext('2d')!;
 const touchRoot = document.getElementById('touch') as HTMLElement;
 const audio = createAudio();
+const director = musicDirector();
 // The shell (screen frame, control deck, settings sheet) is laid out by the
 // touch layer: see src/platform/touch.ts and touchLayout.ts.
 const touch = new TouchInput({
@@ -148,10 +150,10 @@ async function boot(): Promise<void> {
 
 let last = performance.now();
 let acc = 0;
-let musicNow = '';
 function frame(now: number): void {
   // Clamp long gaps (tab switch) so the simulation never jumps.
-  acc += Math.min(0.1, (now - last) / 1000);
+  const passed = Math.min(0.1, (now - last) / 1000);
+  acc += passed;
   last = now;
   const g = game;
   if (g) {
@@ -164,6 +166,10 @@ function frame(now: number): void {
       acc -= SIM_DT;
     }
     keyboard.textMode = g.ui.wantsText;
+    // The music hears about this frame's effects before they are played and cleared.
+    const score = director.step(g, passed);
+    audio.state(score.state);
+    for (const id of score.stings) audio.sting(id);
     for (const id of g.sfx) {
       audio.sfx(id);
       touch.sfx(id); // haptics
@@ -172,10 +178,6 @@ function frame(now: number): void {
     touch.sync(g);
     setDeckShowsSpell(touch.isActive);
     g.sfx.length = 0;
-    if (g.music !== musicNow) {
-      musicNow = g.music;
-      audio.music(musicNow);
-    }
     audio.volumes(g.save.settings.music / 10, g.save.settings.sfx / 10);
     if (g.saveDirty && g.mode !== 'title') {
       g.saveDirty = false;
@@ -198,7 +200,7 @@ function frame(now: number): void {
 }
 
 // Handle for automated tests and console debugging (not needed for play).
-Object.assign(window, { __eoa: { get game() { return game; }, input } });
+Object.assign(window, { __eoa: { get game() { return game; }, input, audio } });
 
 void boot();
 requestAnimationFrame(frame);
