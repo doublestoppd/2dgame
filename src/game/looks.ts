@@ -52,16 +52,19 @@ export function settersOf(g: Game, flag: string): Actor[] {
 /** The picture of a `cond` door: it carries the likeness of whatever opens it. */
 export function doorSprite(a: Actor, g: Game): string {
   if (/(^|[,|])\s*phase:/.test(prop(a, 'cond'))) return 'obstacle:barrier:rift';
-  const kinds = new Set(flagsOf(a.props.cond).flatMap((f) => settersOf(g, f)).map((s) => s.type));
+  // (What shuts it, when it is open unless something is done.)
+  const named = flagsOf(a.props.cond);
+  const flags = named.length > 0 ? named : flagsOf(prop(a, 'cond').replaceAll('!', ''));
+  const kinds = new Set(flags.flatMap((f) => settersOf(g, f)).map((s) => s.type));
   if (kinds.has('mechanism') && kinds.has('conduit')) return 'door:cond:mechanism+conduit';
-  for (const f of flagsOf(a.props.cond)) {
+  for (const f of flags) {
     for (const s of settersOf(g, f)) {
       if (DEVICES.has(s.type)) return `door:cond:${s.type}`;
       if (s.type === 'enemy' || s.type === 'boss') return 'door:shutter';
     }
   }
   // The device may stand on another floor.
-  for (const f of flagsOf(a.props.cond)) {
+  for (const f of flags) {
     for (const m of g.maps.values()) {
       const far = m.entities.find((e) => flagSet(e) === f && DEVICES.has(e.type));
       if (far) return `door:cond:${far.type}`;

@@ -32,6 +32,8 @@ export function buildWires(g: Game, source: 'conduit' | 'mechanism' | 'bell' = '
   const soft = new Set<number>();
   for (const e of map.entities) {
     if (e.type === 'patch' || e.type === 'mechanism') for (let y = e.y; y < e.y + e.h; y++) for (let x = e.x; x < e.x + e.w; x++) soft.add(cellIndex(map, x, y));
+    // (The painted line of a bell runs on under a door that only waits for something: the threshold is painted too.)
+    else if (source === 'bell' && e.type === 'door' && e.props.lock === 'cond') continue;
     else if (['chest', 'sign', 'torch', 'turbine', 'conduit', 'switch', 'obstacle', 'rest', 'relic', 'block', 'plate', 'door', 'transition', 'bell'].includes(e.type)) solid.add(cellIndex(map, e.x, e.y));
   }
   const out: Wire[] = [];

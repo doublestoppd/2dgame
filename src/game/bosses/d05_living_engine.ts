@@ -14,6 +14,7 @@
 //   ring  - (last phase) a ring of bolts, and static mites crawl out
 
 import { aim, go, registerBoss, ringShots, touch } from '../bossapi';
+import { mark } from '../echo';
 import type { Game } from '../game';
 import { defineSprite } from '../sprites';
 import type { Actor } from '../types';
@@ -128,8 +129,9 @@ registerBoss('d05_living_engine', {
           const menu = phase === 1 ? ['aim'] : phase === 2 ? ['aim', 'surge'] : ['aim', 'surge', 'ring'];
           const next = menu[cycle % menu.length] ?? 'aim';
           if (next === 'surge') {
-            a.d.sx = g.p.x + 5;
-            a.d.sy = g.p.y + 4;
+            const m = mark(a, g);
+            a.d.sx = m.x;
+            a.d.sy = m.y;
           }
           g.sfx.push('charge');
           go(a, next);

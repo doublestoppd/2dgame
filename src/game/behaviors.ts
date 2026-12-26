@@ -17,7 +17,7 @@ import { doorSprite, flagsOf, obstacleSprite, SHAVINGS } from './looks';
 import { openingActive, openingStage, talkOswin } from './opening';
 import { SPELL_ANIM } from '../platform/art/spellanim';
 import { maxHp } from './save';
-import { shielded, shieldHit, turnShield } from './shield';
+import { plunging, ranIn, shielded, shieldHit, turnShield } from './shield';
 import { guardPresses, STONEGUARD } from './stoneguard';
 import type { Actor, Behavior, Hit } from './types';
 import { WIRE_SPEED } from './wires';
@@ -793,6 +793,15 @@ function timedFlag(spellId: string, sprite: string): Behavior {
 BEHAVIORS.turbine = timedFlag('gale', 'turbine');
 BEHAVIORS.conduit = timedFlag('lightning', 'conduit');
 
+/** Pixels a second at which a saw (kind "saw") runs up and down its stream. */
+const SAW_SPEED = 104;
+/** Left edge of the wheel of a saw. */
+export function sawAt(a: Actor): number {
+  const far = Math.max(1, a.w - TILE);
+  const way = Number(a.d.way ?? 0) % (2 * far);
+  return a.x + (way > far ? 2 * far - way : way);
+}
+
 BEHAVIORS.mechanism = {
   init(a) {
     a.sprite = `mech:${str(a, 'kind') || 'jet'}`;
@@ -806,7 +815,9 @@ BEHAVIORS.mechanism = {
     const on = a.frozen <= 0 && (!jet || (g.time + (a.homeX + a.homeY) * 0.01) % 3 < 1.8);
     a.d.on = on;
     a.frame = a.frozen > 0 ? 3 : on ? 1 + (Math.floor(g.time * 8) % 2) : 0;
-    if (on && overlap(a.x + 2, a.y + 2, a.w - 4, a.h - 4, g.p.x, g.p.y, PLAYER.hitboxW, PLAYER.hitboxH)) g.hurt(num(a, 'damage', 2), a.x + a.w / 2, a.y + a.h / 2);
+    const saw = str(a, 'kind') === 'saw';
+    if (saw && on) a.d.way = Number(a.d.way ?? 0) + SAW_SPEED * dt;
+    if (on && overlap((saw ? sawAt(a) : a.x) + 2, a.y + 2, (saw ? TILE : a.w) - 4, a.h - 4, g.p.x, g.p.y, PLAYER.hitboxW, PLAYER.hitboxH)) g.hurt(num(a, 'damage', 2), saw ? sawAt(a) + TILE / 2 : a.x + a.w / 2, a.y + a.h / 2);
   },
   spell(a, g, spell) {
     if (spell === 'frost') {
@@ -979,7 +990,7 @@ const onScreen = (a: Actor, g: Game): boolean => a.x + a.w > g.cam.x + 2 && a.x 
 function enemyHit(a: Actor, g: Game, hit: Hit): boolean {
   const def = a.def;
   if (!def) return false;
-  if (a.d.hid) return true;
+  if (a.d.hid || a.d.plunge !== undefined) return true;
   if (def.ghost && g.revealT <= 0) return true;
   const clang = (): boolean => {
     g.sfx.push('clang');
@@ -1048,6 +1059,7 @@ BEHAVIORS.enemy = {
   update(a, g, dt) {
     const def = a.def;
     if (!def) return;
+    if (plunging(a, g)) return;
     const mover = def.flying ? 'fly' : def.swims ? 'swim' : 'ground';
     if (a.kx !== 0 || a.ky !== 0) {
       g.move(a, a.kx * dt, a.ky * dt, mover, a);
@@ -1086,7 +1098,7 @@ BEHAVIORS.enemy = {
         // (It turns its shield in its own time.)
       } else if (Math.abs(vx) > Math.abs(vy)) a.facing = vx < 0 ? 'left' : 'right';
       else if (vy !== 0) a.facing = vy < 0 ? 'up' : 'down';
-      return g.move(a, vx * speed * dt, vy * speed * dt, mover, a);
+      return g.move(a, vx * speed * dt, vy * speed * dt, def.fallsIn === true && a.state === 'lunge' ? 'fly' : mover, a);
     };
     const wander = (speed: number): void => {
       if (a.t > Number(a.d.next ?? 0)) {
@@ -1147,11 +1159,16 @@ BEHAVIORS.enemy = {
           }
         } else if (a.state === 'lunge') {
           const r = walk(Number(a.d.lx), Number(a.d.ly), def.speed * 3.2);
+          if (ranIn(a, g)) return;
           if (a.t > 0.3 || r.hitX || r.hitY) set('rest');
         } else if (a.state === 'rest') {
           if (a.t > 0.7) set('idle');
         } else if (sees && to.dist < 44) set('windup');
-        else if (sees) walk(to.x, to.y, def.speed);
+        else if (sees) {
+          // (With a hole between them it does not go round: it runs for it. So a lunge can end in the hole.)
+          const r = walk(to.x, to.y, def.speed);
+          if (def.fallsIn === true && to.dist < 72 && (r.hitX || r.hitY)) set('windup');
+        }
         else wander(def.speed * 0.5);
         break;
       case 'charger':

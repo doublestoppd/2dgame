@@ -423,15 +423,21 @@ the white corner).
 |---|---|
 | **Door** | A door inside a map. **Lock**: `key` (uses up one small key, stays open for good), `boss` (needs the gateway key), `shutter` (shut while the room has living enemies), `cond` (open while **Open when (cond lock)** is true). **Text when locked**. |
 | **Crystal switch (hit to toggle)** | Hit it with a strike, a wand shot or a spell to flip **Flag**. **Stays on**: can only be switched on. |
-| **Pressure plate** | Sets **Flag** while the hero or a block stands on it. **Stays down**: stays set after the first press. |
+| **Pressure plate** | Sets **Flag** while the hero, his echo, a stone guard or a block stands on it. **Stays down**: stays set after the first press. |
 | **Pushable block** | Pushed by walking against it. **Telekinesis only**: too heavy to push, moved with the spell. |
 | **Torch (Flame)** | Lit with Flame. **Group flag when all lit** is set while every torch sharing that flag name burns. **Starts lit**. **Burn seconds** (0 = forever) for timed puzzles. |
 | **Spell obstacle** | Blocks the way until hit with the right spell. **Kind** is the picture (`roots`, `ice`, `fog`, `rubble`, `web`, `barrier`), **Removed by spell** the spell. Gone for good unless **Returns on re-entry**. |
 | **Turbine (Gale)** | Gale sets **Flag**; **Seconds** (0 = forever). |
 | **Conduit (Lightning)** | Lightning sets **Flag**; **Seconds** (0 = forever). |
 | **Mechanism (Frost stops it)** (sized) | A hazard (`jet`, `blade` or `crusher`) that hurts for **Damage** half-hearts. Frost freezes it for 6 seconds and sets **Flag while frozen** meanwhile. |
-| **Conditional terrain (bridge, drained water...)** (sized) | While **Active when** is true, the covered squares change to **Terrain when active** (a number: 0 floor, 1 wall, 2 deep water, 3 shallow water, 4 pit, 5 lava, 6 poison water, 7 current, 8 ice) and show **Tile when active**. **Tile when inactive** is shown otherwise. Used for bridges that appear, water that drains, platforms that exist only in one Rift phase. |
+| **Conditional terrain (bridge, drained water...)** (sized) | While **Active when** is true, the covered squares change to **Terrain when active** (a number: 0 floor, 1 wall, 2 deep water, 3 shallow water, 4 pit, 5 lava, 6 poison water, 7 current, 8 ice) and show **Tile when active**. **Tile when inactive** is shown otherwise. Used for bridges that appear, water that drains. |
+| **Bell** | All bells with the same **Set** must be struck in one strike, by the hero and his echo. That sets the flag, for good unless it starts with `t.`. **Under a hood unless**: a condition; until it is true the bell cannot be struck. |
+| **Stone guard on a rail** (sized) | A statue that slides along its rail to stay level with whoever it watches: the echo if there is one, else the hero. It is solid and holds plates down. |
 | **Wind raft (Gale)** | Stand on it and cast Gale to sail across water or pits. |
+
+A door or a piece of conditional terrain whose condition names a `t.` flag stays open for good
+once the hero has walked through it while his echo stood. Tick **Stays open once open** to keep it
+as soon as it opens.
 
 ### Enemies
 
@@ -449,12 +455,10 @@ the white corner).
 | **Fishing spot** | Interact to fish. **Fish table id**: `common`, `lake`, `marsh`, `north` or `lava` (see `src/content/fish/fish.json`). |
 | **Rest point (heal + checkpoint)** | A campfire. Resting refills the hearts; if the hero falls on this map afterwards, he returns here. |
 
-Three settings appear on many things:
+Two settings appear on many things:
 
 - **Exists when** - a condition (part 6). Empty means always.
 - **Needs Revelation** - the thing only exists while the Revelation spell is active.
-- **Rift phase** - `a` or `b`: the thing only exists in that phase. Every map starts in
-  phase a; casting Rift switches between a and b.
 
 **Extra properties** at the bottom of the panel holds settings the list does not cover.
 You rarely need it.
@@ -470,7 +474,7 @@ condition written in a tiny language. Empty always means "always".
 |---|---|
 | `flag:gate_open` or just `gate_open` | the flag `gate_open` is set (part 8) |
 | `!gate_open` | the flag is NOT set (`!` in front of anything means "not") |
-| `spell:flame` | the hero knows that spell (`flame`, `frost`, `telekinesis`, `gale`, `lightning`, `revelation`, `blink`, `rift`) |
+| `spell:flame` | the hero knows that spell (`flame`, `frost`, `telekinesis`, `gale`, `lightning`, `revelation`, `blink`, `echo`) |
 | `boss:d01` | the boss of dungeon d01 is defeated |
 | `dungeon:d01` | dungeon d01 is complete (boss defeated and relic collected) |
 | `tier:2` | tier 2 is open, that is, both tier-1 dungeons are complete (`tier:1` is always true) |
@@ -483,7 +487,6 @@ condition written in a tiny language. Empty always means "always".
 | `fish_caught>=5` | any counted item by its id: at least 5 |
 | `quest:q_wb_pie=deliver` | that quest is at that stage (`=done` when finished) |
 | `quest:q_wb_pie` | that quest has been started |
-| `phase:b` | the map is in Rift phase b |
 | `is:revealed` | Revelation is active right now |
 | `is:wand` | the hero has the wand |
 | `is:finale` | all eight dungeons are complete |
@@ -503,7 +506,6 @@ Examples
 - A cave sealed until the hero has Frost: **Usable when** `spell:frost`, **Text when
   locked** `The water is too wild to cross.`
 - A dungeon entrance: **Usable when** `tier:2,is:wand`
-- A chest that only exists in the other world: **Rift phase** `b` (no condition needed)
 
 **Careful - the reminder inside the editor has one mistake.** The fold-out **How to write a
 condition** lists `revealed`. On its own that word is read as a flag called "revealed" and

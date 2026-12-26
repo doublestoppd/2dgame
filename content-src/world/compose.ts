@@ -77,7 +77,7 @@ const W = COLS * SCREEN_W;
 const H = ROWS * SCREEN_H;
 
 /** Entity types that stand in the way. */
-const SOLID = new Set(['sign', 'npc', 'chest', 'waystone', 'rest', 'block', 'door', 'torch', 'turbine', 'conduit', 'switch', 'obstacle']);
+const SOLID = new Set(['sign', 'npc', 'chest', 'waystone', 'rest', 'block', 'door', 'torch', 'turbine', 'conduit', 'switch', 'bell', 'obstacle']);
 const CANOPY: Record<string, string> = { tree: 'tree_canopy', pine: 'pine_canopy', snow_pine: 'snow_canopy', veil_tree: 'veil_canopy', swamp_tree: 'swamp_canopy', palm: 'palm_canopy', dead_tree: 'dead_canopy', mangrove: 'mangrove_canopy' };
 /** Rock a crown may stand out against. */
 const ROCK = /^(cliff|cliff_(snow|sand|dark|bluff)|icecave_wall)$/;
@@ -332,7 +332,7 @@ export function composeWorld(regions: readonly Region[]): World {
       if (e.type === 'enemy' && k === TERRAIN.solid) say(id, `${e.id} at ${local} is inside ${tile ?? G[at(e.x, e.y)]}`);
       if (e.type === 'fishing' && ![TERRAIN.deep, TERRAIN.shallow, TERRAIN.current, TERRAIN.lava].some((q) => q === k)) say(id, `${e.id} at ${local} is not on water`);
       if (e.type === 'patch' && !/_scar_/.test(e.id) && Number(e.props.terrain) === 0 && k === TERRAIN.floor) say(id, `${e.id} at ${local} covers floor that is there anyway`, true);
-      if (!SOLID.has(e.type) || e.props.phase === 'b') continue;
+      if (!SOLID.has(e.type)) continue;
       for (let y = e.y; y < e.y + e.h; y++) for (let x = e.x; x < e.x + e.w; x++) {
         const was = bodies.get(at(x, y));
         // (Two people may share a place when their conditions never hold together.)
@@ -390,7 +390,7 @@ export function composeWorld(regions: readonly Region[]): World {
     for (const gate of a.gates) {
       for (const what of gate.guards ?? []) {
         const e = mine.find((q) => q.id === what || q.id === `to_${what}`);
-        if (!e || e.props.hidden === true || e.props.phase === 'b') continue;
+        if (!e || e.props.hidden === true) continue;
         const [x, y] = [e.x - o.x, e.y - o.y];
         const near = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => x + dx! >= 0 && x + dx! < SCREEN_W && y + dy! >= 0 && y + dy! < SCREEN_H && everywhere[(y + dy!) * SCREEN_W + x + dx!] === 1);
         if (near) say(id, `${what} can be reached on foot, but ${gate.tool ?? 'something'} should guard it`, true);

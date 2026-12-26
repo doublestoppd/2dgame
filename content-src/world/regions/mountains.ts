@@ -220,7 +220,7 @@ export default defineRegion({
       foes: [['dusk_bat', 4, 3], ['dusk_bat', 5, 3]],
     },
 
-    // The road ends in broken planks. A tile beside them hangs the ghost of another bridge.
+    // The road ends in broken planks. The bridge is there while somebody stands on a plate.
     N3: {
       plain: true,
       legend: { x: 'void', b: { g: 'veil_grass', o: 'bridge' }, c: { g: 'dirt_path', o: 'bridge' }, g: 'grass', '[': { g: 'void', o: 'bridge_tip_w', t: 4 }, ']': { g: 'void', o: 'bridge_tip_e', t: 4 } },
@@ -235,8 +235,9 @@ export default defineRegion({
         '11##rxxx##',
         '11###xxx11',
       ],
-      stamps: [spread('mine_beam', [2, 3]), spread('rift_crack', [3, 5], [7, 5]), spread('veil_bloom', [8, 3], [7, 2]), spread('pebbles', [1, 5], [2, 6])],
-      add: [['patch', 'ghost_span', 4, 5, { cond: 'phase:b', terrain: 0, tile: 'bridge' }, 3, 1]],
+      stamps: [spread('mine_beam', [2, 3]), spread('veil_bloom', [8, 3], [7, 2]), spread('pebbles', [1, 5], [2, 6])],
+      put: [['gate_echo_n3', 4, 4, { w: 3 }]],
+      add: [['plate', 'plate_w', 2, 5, { flag: 't.n3_w' }], ['plate', 'plate_e', 8, 5, { flag: 't.n3_e' }]],
       foes: [['veil_shade', 8, 6]],
     },
 

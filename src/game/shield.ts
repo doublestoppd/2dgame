@@ -2,6 +2,7 @@
 // the enemy lists): a blow lands only from behind. It turns slowly, so he can
 // let it lunge past and strike before it has turned; or it follows an echo.
 
+import { TERRAIN } from '../core/mapFormat';
 import type { Facing } from '../core/movement';
 import { angerAt } from './echo';
 import { FACE, type Game } from './game';
@@ -40,4 +41,23 @@ export function shieldHit(a: Actor, g: Game, hit: Hit): void {
   if (hit.spell === 'lightning') a.stun = Math.max(a.stun, 1.2);
   if (hit.by !== 'echo' && hit.dmg > 0) angerAt(a, g);
   g.sfx.push('shield_clang');
+}
+
+/** Seconds from the edge to the bottom. */
+export const PLUNGE = 0.45;
+
+/** It lunges without looking where it runs (`fallsIn`): has it run out over a pit? Then down it goes. */
+export function ranIn(a: Actor, g: Game): boolean {
+  if (a.def?.fallsIn !== true || ![a.h / 2, a.h - 2].some((y) => g.terrainAtPx(a.x + a.w / 2, a.y + y) === TERRAIN.pit)) return false;
+  a.d.plunge = g.time;
+  a.d.tele = false;
+  g.sfx.push('fall');
+  return true;
+}
+
+/** On its way down: it hurts nobody and nothing hurts it any more. True while (and after) it falls. */
+export function plunging(a: Actor, g: Game): boolean {
+  if (a.d.plunge === undefined) return false;
+  if (g.time - Number(a.d.plunge) >= PLUNGE) g.kill(a);
+  return true;
 }

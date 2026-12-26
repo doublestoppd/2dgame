@@ -20,7 +20,7 @@
 | Side quests | 32 (compact 16-32) | 16 | 20 | yes (compact minimum) |
 | Fishing locations | 12 (compact 8-12) | 8 | 11 | yes (compact minimum) |
 | Optional boss encounters | 8 (compact 4-8) | 4 | 6 | yes (compact minimum) |
-| Dungeon rooms, all dungeons | 236 (draft) | - | 156 | below the draft (see note) |
+| Dungeon rooms, all dungeons | 236 (draft) | - | 158 | below the draft (see note) |
 | Dungeon floors, all dungeons | 17 (draft) | - | 17 | yes (full target) |
 | Small keys, all dungeons | 36 (draft) | - | 36 | yes (full target) |
 
@@ -105,7 +105,7 @@ Fish tables: common (4 kinds), lake (4 kinds), marsh (4 kinds), north (4 kinds),
 | Rootmaw Burrow | `cave_02` | 2 | 0 | 2 | opt_rootmaw | heart fragment |
 | Dripping Grotto | `cave_03` | 2 | 2 | 2 | - | Glowworm Jar |
 | Gloomwing Roost | `cave_04` | 2 | 0 | 3 | opt_gloomwing | Lodestar Ring |
-| Echo Pit | `cave_05` | 2 | 2 | 3 | - | Starmetal Ore, Feather Ring |
+| Windy Pit | `cave_05` | 2 | 2 | 3 | - | Starmetal Ore, Feather Ring |
 | Cragback Den | `cave_06` | 2 | 1 | 2 | opt_cragback | Cragback Ring |
 | Frostcap Grotto | `cave_07` | 2 | 3 | 3 | - | Frostcap |
 | Rimefang Lair | `cave_08` | 2 | 0 | 3 | opt_rimefang | heart fragment |
@@ -128,13 +128,13 @@ Fish tables: common (4 kinds), lake (4 kinds), marsh (4 kinds), north (4 kinds),
 | D01 Overgrown Sanctuary | 1 | 1 | 15 | 10-16 | 20 | yes (compact) | 3 | 3 | 9 | 17 | 6 | 3 |
 | D02 Sunken Palace | 1 | 1 | 14 | 10-16 | 20 | yes (compact) | 3 | 3 | 8 | 18 | 6 | 4 |
 | D03 Forgotten Mines | 2 | 2 | 17 | 12-20 | 26 | yes (compact) | 4 | 4 | 8 | 18 | 6 | 4 |
-| D04 Whispering Tower | 2 | 3 | 18 | 12-20 | 26 | yes (compact) | 4 | 4 | 11 | 17 | 6 | 4 |
+| D04 Whispering Tower | 2 | 3 | 18 | 12-20 | 26 | yes (compact) | 4 | 4 | 12 | 17 | 6 | 4 |
 | D05 Buried Citadel | 3 | 2 | 22 | 14-24 | 32 | yes (compact) | 5 | 5 | 13 | 19 | 6 | 4 |
-| D06 Hollow Crypt | 3 | 2 | 20 | 14-24 | 32 | yes (compact) | 5 | 5 | 11 | 20 | 5 | 4 |
+| D06 Hollow Crypt | 3 | 2 | 20 | 14-24 | 32 | yes (compact) | 5 | 5 | 12 | 20 | 5 | 4 |
 | D07 Shattered Fortress | 4 | 3 | 25 | 16-30 | 40 | yes (compact) | 6 | 6 | 13 | 28 | 6 | 4 |
-| D08 Fractured Temple | 4 | 3 | 25 | 16-30 | 40 | yes (compact) | 6 | 6 | 11 | 24 | 6 | 4 |
+| D08 Fractured Temple | 4 | 3 | 27 | 16-30 | 40 | yes (compact) | 6 | 6 | 11 | 19 | 6 | 4 |
 
-Totals: 17 floors, 156 rooms, 36 small keys, 36 key doors, 84 chests, 161 enemies placed.
+Totals: 17 floors, 158 rooms, 36 small keys, 36 key doors, 86 chests, 156 enemies placed.
 
 ### D01 - Overgrown Sanctuary (tier 1)
 
@@ -166,7 +166,7 @@ Totals: 17 floors, 156 rooms, 36 small keys, 36 key doors, 84 chests, 161 enemie
 - Spell: Gale - big chest past the miniboss.
 - Miniboss: `d04_storm_sentinel`. Boss: `d04_tempest_wyrm`.
 - Small keys 4 / key doors 4; gateway (boss) doors 1; gateway key yes; map yes; compass yes; relic pedestals 1; rest points 1.
-- Chests 11, signs and inscriptions 4, enemies placed 17 of 6 kinds: Echo Eye, Gust Mite, Hailer, Rime Crawler, Squall Bat, Storm Husk.
+- Chests 12, signs and inscriptions 4, enemies placed 17 of 6 kinds: Storm Eye, Gust Mite, Hailer, Rime Crawler, Squall Bat, Storm Husk.
 
 ### D05 - Buried Citadel (tier 3)
 
@@ -182,7 +182,7 @@ Totals: 17 floors, 156 rooms, 36 small keys, 36 key doors, 84 chests, 161 enemie
 - Spell: Revelation - big chest past the miniboss.
 - Miniboss: `d06_faceless_keeper`. Boss: `d06_the_unseen`.
 - Small keys 5 / key doors 5; gateway (boss) doors 1; gateway key yes; map yes; compass yes; relic pedestals 1; rest points 1.
-- Chests 11, signs and inscriptions 4, enemies placed 20 of 5 kinds: Bone Warden, Crypt Eye, Grave Mite, Mist Veil, Wraith.
+- Chests 12, signs and inscriptions 4, enemies placed 20 of 5 kinds: Bone Warden, Crypt Eye, Grave Mite, Mist Veil, Wraith.
 
 ### D07 - Shattered Fortress (tier 4)
 
@@ -194,11 +194,11 @@ Totals: 17 floors, 156 rooms, 36 small keys, 36 key doors, 84 chests, 161 enemie
 
 ### D08 - Fractured Temple (tier 4)
 
-- Floors: 3 (`d08_f1` 40 x 27 tiles, 7 rooms; `d08_f2` 40 x 27 tiles, 9 rooms; `d08_f3` 40 x 27 tiles, 9 rooms). Design draft: 3 floor(s), 40 rooms, 6 small keys.
-- Spell: Rift - dropped by the miniboss (d08_betweenwalker).
-- Miniboss: `d08_betweenwalker`. Boss: `d08_veilkeeper`.
+- Floors: 3 (`d08_f1` 40 x 27 tiles, 8 rooms; `d08_f2` 40 x 27 tiles, 9 rooms; `d08_f3` 40 x 27 tiles, 10 rooms). Design draft: 3 floor(s), 40 rooms, 6 small keys.
+- Spell: Echo - dropped by the miniboss (d08_choirmaster).
+- Miniboss: `d08_choirmaster`. Boss: `d08_veilkeeper`.
 - Small keys 6 / key doors 6; gateway (boss) doors 1; gateway key yes; map yes; compass yes; relic pedestals 1; rest points 1.
-- Chests 11, signs and inscriptions 4, enemies placed 24 of 6 kinds: Echo Wisp, Fracture Golem, Gloom Eye, Phase Mite, Riftbound Sentinel, Veil Acolyte.
+- Chests 11, signs and inscriptions 4, enemies placed 19 of 6 kinds: Fracture Golem, Gloom Eye, Hum Mite, Shield Sentinel, Veil Acolyte, Choir Wisp.
 
 ## Spells
 
@@ -211,14 +211,14 @@ Totals: 17 floors, 156 rooms, 36 small keys, 36 key doors, 84 chests, 161 enemie
 | Lightning | D05 Buried Citadel | 3 | 1.5 | big chest past the miniboss |
 | Revelation | D06 Hollow Crypt | 3 | 8 | big chest past the miniboss |
 | Blink | D07 Shattered Fortress | 4 | 1.2 | big chest past the miniboss |
-| Rift | D08 Fractured Temple | 4 | 2 | dropped by the miniboss (d08_betweenwalker) |
+| Echo | D08 Fractured Temple | 4 | 1 | dropped by the miniboss (d08_choirmaster) |
 
 ## Bosses
 
 | Group | Count | Boss ids |
 | --- | ---: | --- |
-| Dungeon bosses (close a rift, leave a relic) | 8 | `d01_hollow_bloom`, `d02_abyssal_maw`, `d03_crystal_colossus`, `d04_tempest_wyrm`, `d05_living_engine`, `d06_the_unseen`, `d07_severed_titan`, `d08_veilkeeper` |
-| Dungeon minibosses | 8 | `d01_warden`, `d02_sentinel`, `d03_burrower`, `d04_storm_sentinel`, `d05_arc_sentinel`, `d06_faceless_keeper`, `d07_rift_knight`, `d08_betweenwalker` |
+| Dungeon bosses (close a gateway, leave a relic) | 8 | `d01_hollow_bloom`, `d02_abyssal_maw`, `d03_crystal_colossus`, `d04_tempest_wyrm`, `d05_living_engine`, `d06_the_unseen`, `d07_severed_titan`, `d08_veilkeeper` |
+| Dungeon minibosses | 8 | `d01_warden`, `d02_sentinel`, `d03_burrower`, `d04_storm_sentinel`, `d05_arc_sentinel`, `d06_faceless_keeper`, `d07_rift_knight`, `d08_choirmaster` |
 | Optional bosses (caves) | 6 | `opt_rootmaw` in Rootmaw Burrow, `opt_gloomwing` in Gloomwing Roost, `opt_cragback` in Cragback Den, `opt_rimefang` in Rimefang Lair, `opt_glass_scarab` in Glass Warren, `opt_cinderlord` in Cinder Throne |
 | Final boss | 1 | `vaelkor` in Vaelkor's Citadel |
 | **Total placed** | 23 | 23 boss programs in `src/game/bosses/` |
@@ -272,7 +272,7 @@ No main dungeon boss gives a heart or a fragment (checked above: fragments from 
 | Ring of Vigor | `vigor` | You stay safe for longer after you're hit. | Citadel Deep Works (d05_f2) - chest |
 | Ring of Shadows | `shadows` | Enemies must be much closer to see you. | Hollow Crypt - Deep Halls (d06_f2) - chest |
 | Nimble Ring | `nimble` | You can dodge again sooner. | Shattered Fortress - Ramparts (d07_f2) - hidden chest (needs Revelation) |
-| Ring of Protection | `protection` | Strong hits hurt you less. | Fractured Temple - Inner Fracture (d08_f3) - hidden chest (needs Revelation) |
+| Ring of Protection | `protection` | Strong hits hurt you less. | Fractured Temple - Inner Fracture (d08_f3) - chest |
 | Angler's Ring | `angler` | Bites last longer and rare fish bite more often. | quest "Five Fish for Marta" - quest reward from Marta |
 | Netmender's Ring | `netmender` | You get more crowns for each fish. | quest "The Mirror Carp" - quest reward from Old Garrow |
 | Ring of Fortune | `fortune` | Enemies drop twice as many crowns. | Zafira's Market Stall (su_market) - shop, 400 crowns, sold once |
@@ -284,7 +284,7 @@ No main dungeon boss gives a heart or a fragment (checked above: fragments from 
 | Farsight Ring | `reach` | Your wand shots fly farther. | Kessa's Stoneworks (sh_shop) - shop, 200 crowns, sold once |
 | Glasswing Ring | `focus` | You can cast spells again sooner. | Glass Warren (cave_09) - dropped by opt_glass_scarab |
 | Marshward Ring | `antidote` | Poisoned water doesn't hurt you. | quest "Marsh Fever" - quest reward from Elder Wenna |
-| Feather Ring | `feather` | Falling into pits doesn't hurt you. | Echo Pit (cave_05) - chest |
+| Feather Ring | `feather` | Falling into pits doesn't hurt you. | Windy Pit (cave_05) - chest |
 | Brook Ring | `brook` | You swim a little faster. | Corwin's Boatyard (wb_boatshop) - shop, 60 crowns, sold once |
 | Strider's Band | `stride` | You walk a little faster. | Burrlin's Root Cellar (lh_shop) - shop, 80 crowns, sold once |
 | Dusk Band | `dusk` | Enemies must be a little closer to see you. | Sedge's Stilt Store (rb_shop) - shop, 220 crowns, sold once |
@@ -337,7 +337,7 @@ No main dungeon boss gives a heart or a fragment (checked above: fragments from 
 - Characters placed on maps: 83 (83 different names). 37 stand outdoors on the overworld, 41 indoors, 5 in the Shattered Veil. Cutscenes add more at run time.
 - Scripts (dialogue and cutscenes): 208 in 27 files under `src/content/scripts/`.
 - Character looks: 63. Carryable items: 27. Ending and credit texts: 3.
-- Enemy kinds defined: 80 (in 12 files under `src/content/enemies/`); 75 of them are placed on maps; 426 enemies placed in all.
+- Enemy kinds defined: 80 (in 12 files under `src/content/enemies/`); 75 of them are placed on maps; 421 enemies placed in all.
 
 Defined but not placed on any map (bosses may still summon them): breach_drifter, breach_mite, breach_ram, d06_false_copy, spore_puff.
 
@@ -348,16 +348,16 @@ Defined but not placed on any map (bosses may still summon them): breach_drifter
 | `d01.json` | 6 | Mossling, Thorncrawler, Sporeling, Vine Stalker, Rift Mite, Husk Sentinel |
 | `d02.json` | 6 | Brine Slime, Tide Crawler, Snapjaw, Reef Spitter, Shellback, Drift Jelly |
 | `d03.json` | 6 | Tunnel Mite, Gloom Bat, Shardling, Ore Beetle, Plateback, Drift Eye |
-| `d04.json` | 6 | Gust Mite, Rime Crawler, Squall Bat, Hailer, Storm Husk, Echo Eye |
+| `d04.json` | 6 | Gust Mite, Rime Crawler, Squall Bat, Hailer, Storm Husk, Storm Eye |
 | `d05.json` | 6 | Static Mite, Dune Skitter, Spark Wisp, Copper Shellback, Coil Warden, Sandstone Golem |
 | `d06.json` | 6 | Grave Mite, Bone Warden, Crypt Eye, Wraith, Mist Veil, False Image |
 | `d07.json` | 6 | Slag Crawler, Cinder Bat, Rift Eye, Bastion Guard, Magma Golem, Seam Mite |
-| `d08.json` | 6 | Phase Mite, Veil Acolyte, Riftbound Sentinel, Echo Wisp, Fracture Golem, Gloom Eye |
+| `d08.json` | 6 | Hum Mite, Veil Acolyte, Shield Sentinel, Choir Wisp, Fracture Golem, Gloom Eye |
 | `opening.json` | 3 | Breach Mite, Breach Drifter, Breach Ram |
-| `veil.json` | 7 | Drift Mote, Veil Stalker, Nexus Wisp, Shardling, Unmoored One, Rift Warden, Ruin Husk |
+| `veil.json` | 7 | Drift Mote, Veil Stalker, Nexus Wisp, Shardling, Unmoored One, Veil Warden, Ruin Husk |
 
 ## Music and sound
 
 - Music tracks: 17 (title, field, town, cave, dungeon, d01, d02, d03, d04, d05, d06, d07, d08, boss, finalboss, veil, ending). 11 alternative names point at these. Maps ask for: cave, d01, d02, d03, d04, d05, d06, d07, d08, field, town, veil.
-- Sound effects: 60 (blip, charge, menu, move, tick, select, deny, error, swing, hit, hurt, die, death, bite, shoot, enemy_shot, dodge, clang, slam, burst, burn, ignite, freeze, fall, emerge, splash, thunder, rumble, wind, step, push, door, open, shut, switch, unlock, bark, baa, honk, whine, ribbit, chirp, portal, item, chest, coin, heal, power, quest, relic, fanfare, magic, cast_flame, cast_frost, cast_telekinesis, cast_gale, cast_lightning, cast_revelation, cast_blink, cast_rift).
+- Sound effects: 77 (blip, charge, menu, move, tick, select, deny, error, swing, spin_1, spin_2, spin_3, spin_full, spin, hit, hurt, die, death, bite, shoot, enemy_shot, dodge, clang, slam, burst, burn, ignite, freeze, fall, emerge, splash, thunder, rumble, wind, step, push, door, open, shut, switch, unlock, bark, baa, honk, whine, ribbit, chirp, portal, item, chest, coin, heal, power, quest, relic, fanfare, magic, cast_flame, cast_frost, cast_telekinesis, cast_gale, cast_lightning, cast_revelation, cast_blink, cast_echo, echo_strike, echo_gone, echo_streak, bell_a, bell_b, bell_chord, bell_hood, bell_tick, guard_slide, guard_turn, way_kept, shield_clang).
 - All of it is synthesised by the code in `src/platform/audio.ts` from the note data in `src/platform/audio/songs.ts`; there are no audio files.

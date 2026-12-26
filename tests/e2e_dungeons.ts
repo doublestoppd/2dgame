@@ -358,7 +358,7 @@ function d04(r: Run): void {
   r.chest('d04_key3');
   r.castAt('gale', T(F1.dock, 6, 0), 'right');
   expect(r.g.flag('d04.dock_bridge')).toBe(true);
-  // f2 again: clear the fog, door 3, Echo Gallery: throw an Echo Eye's shot back at the far crystal.
+  // f2 again: clear the fog, door 3, Crystal Gallery: throw an Storm Eye's shot back at the far crystal.
   r.stairs('to_f1_up', 'd04_f2', 'f2_down');
   r.castAt('gale', T(F2.bellows, 4, 1), 'up');
   r.unlock('r0_2_door_n');
@@ -776,104 +776,158 @@ function d07(r: Run): void {
 
 // ---------------------------------------------------------------- d08
 function d08(r: Run): void {
-  const shift = (to: 'a' | 'b'): void => {
-    if (r.g.phase === to) return;
-    r.cast('rift');
-    r.step(2);
-    expect(r.g.phase, `rift to ${to} at ${r.tile().join(',')}`).toBe(to);
+  const g = r.g;
+  /** An echo left on a tile, looking some way, with the real button. */
+  const leave = (t: Tile, dir: 'up' | 'down' | 'left' | 'right'): void => {
+    r.castAt('echo', t, dir, 20);
+    expect(g.echo, `an echo stands at ${t.join(',')}`).not.toBeNull();
   };
+  const strike = (t: Tile, dir: 'up' | 'down' | 'left' | 'right'): void => {
+    r.go(t, dir, 4);
+    r.s.press('melee');
+    r.step(30);
+  };
+  const shut = (id: string): boolean => r.actor(id).solid;
   // f1. Split Gallery: push the block onto the plate; key 1; door east.
   r.pushUntil(C(0, 1, 5, 1), 'down', 't.f1_plate');
   r.chest('f1_key_a');
   expect(r.keys()).toBe(1);
   r.at('key');
+  // Hall of Answers: the north door is open only while he stands on the plate.
+  r.go(C(1, 1, 4, 5), 'up', 5);
+  expect(shut('r1_1_door_n')).toBe(false);
+  r.go(C(1, 1, 4, 3), 'up', 5);
+  expect(shut('r1_1_door_n')).toBe(true);
   r.unlock('r1_1_door_e');
-  // Storm Vault: Lightning wakes the conduit and the bridge; key 2; door north; stairs.
+  // Storm Vault: Lightning wakes the conduit and the bridge; key 2; door north.
   r.castAt('lightning', C(3, 1, 3, 3), 'right');
-  expect(r.g.flag('t.f1_storm')).toBe(true);
+  expect(g.flag('t.f1_storm')).toBe(true);
   r.chest('f1_key_b');
   r.unlock('r2_1_door_n');
   expect(r.keys()).toBe(0);
+  // Choirmaster: only to be hurt when its three blows are spent.
+  expect(r.has('echo')).toBe(false);
+  r.fight('miniboss', { home: C(2, 0, 8, 6), wake: 30, frames: 60 * 300, open: (b) => b.state === 'spent' });
+  expect(r.has('echo')).toBe(true);
+  r.at('miniboss');
+  // Back to the Hall of Answers: the echo holds the plate, he walks through, and the door stays open for good.
+  leave(C(1, 1, 4, 5), 'up');
+  r.go(C(1, 1, 4, 2), 'up', 5);
+  expect(shut('r1_1_door_n')).toBe(false);
+  r.step(90, { x: 0, y: -1 });
+  expect(g.room?.id).toBe('r1_0');
+  expect(g.echo).toBeNull();
+  r.step(10);
+  expect(shut('r1_1_door_n')).toBe(false);
   r.stairs('to_f1_up', 'd08_f2', 'f2_down');
-  // f2. Weighing Room: Telekinesis pulls the heavy block onto the plate; key 3; door north.
-  r.castAt('telekinesis', C(0, 1, 1, 3), 'right', 70);
-  expect(r.g.flag('t.f2_weigh')).toBe(true);
+  // f2. The One Across: the statue that follows him stays with his echo; key 3; door north.
+  r.go(C(0, 1, 5, 1), 'right', 120);
+  expect(shut('f2_gate_x')).toBe(true);
+  leave(C(0, 1, 4, 5), 'down');
+  r.go(C(0, 1, 5, 1), 'right', 120);
+  expect(shut('f2_gate_x')).toBe(false);
   r.chest('f2_key_a');
   r.unlock('r1_2_door_n');
-  // Betweenwalker: untouchable between the worlds; strike it when it has lunged and is spent.
-  const seal = r.actor('r1_1_door_e');
-  expect(seal.solid).toBe(true);
-  expect(r.has('rift')).toBe(false);
-  r.fight('miniboss', { home: C(1, 1, 4, 5), wake: 30, frames: 60 * 300, open: (b) => b.state === 'tired' || b.state === 'dash' || b.state === 'burst' });
-  expect(r.has('rift')).toBe(true);
-  r.at('miniboss');
-  expect(r.actor('r1_1_door_e').solid).toBe(false);
-  // First Step: the bridge is whole only in the far world.
-  r.go(C(3, 1, 1, 3), 'right', 5);
-  expect(r.g.terrain(...(C(3, 1, 2, 3) as [number, number]))).toBe(TERRAIN.pit);
-  shift('b');
-  expect(r.g.terrain(...(C(3, 1, 2, 3) as [number, number]))).toBe(TERRAIN.floor);
-  // Twin Hall: key 4 exists only in the far world.
-  r.go(C(3, 0, 1, 0), 'left', 5);
-  shift('a');
-  r.step(2);
-  expect(r.actor('f2_key_b').off).toBe(true);
-  shift('b');
-  r.step(2);
+  // Two Bells: one strike of two.
+  strike(C(1, 1, 6, 2), 'up');
+  expect(g.flag('d08.f2_bells')).toBe(false);
+  leave(C(1, 1, 1, 2), 'up');
+  strike(C(1, 1, 6, 2), 'up');
+  expect(g.flag('d08.f2_bells')).toBe(true);
+  expect(shut('r1_1_door_e')).toBe(false);
+  // Hold and Ring: the echo on the plate looks at the bell; key 4.
+  expect(shut('f2_gate_hold')).toBe(true);
+  leave(C(2, 1, 1, 1), 'left');
+  expect(shut('f2_gate_hold')).toBe(false);
+  strike(C(2, 1, 6, 6), 'up');
+  expect(g.flag('d08.f2_ring')).toBe(true);
   r.chest('f2_key_b');
-  // Warded Cell: the wardens can only be touched in their own world.
-  r.go(C(2, 0, 6, 6), 'up', 60);
-  shift('b');
+  // Warded Cell.
+  r.go(C(2, 0, 4, 6), 'up', 60);
   r.clear();
-  for (const f of ['d08.ward1', 'd08.ward2', 'd08.ward3']) expect(r.g.flag(f)).toBe(true);
+  for (const f of ['d08.ward1', 'd08.ward2', 'd08.ward3']) expect(g.flag(f)).toBe(true);
   r.unlock('r2_0_door_w');
   expect(r.keys()).toBe(0);
   r.stairs('to_f2_up', 'd08_f3', 'f3_down');
-  expect(r.g.phase).toBe('a');
-  // f3. Hall of Weights: the block exists only in the far world; key 5; door north.
-  r.go(C(0, 1, 2, 5), 'up', 5);
-  shift('b');
-  r.cast('telekinesis', 'up');
-  r.step(70);
-  expect(r.g.flag('t.f3_weigh')).toBe(true);
-  shift('a');
+  // f3. The Counterweight: he shoves the stone off its plate, the echo stands in for it, the stone goes to the other one; key 5.
+  expect(shut('f3_gate_stone')).toBe(false);
+  r.castAt('telekinesis', C(0, 1, 1, 0), 'down', 60);
+  expect(shut('f3_gate_stone')).toBe(true);
+  leave(C(0, 1, 1, 1), 'right');
+  expect(shut('f3_gate_stone')).toBe(false);
+  r.castAt('telekinesis', C(0, 1, 5, 2), 'left', 90);
+  expect(g.flag('t.f3_p')).toBe(true);
   r.chest('f3_key_a');
   r.unlock('r1_2_door_n');
-  // Crossing of Storms: the conduit can only be struck from the far world.
-  r.go(C(1, 1, 2, 5), 'up', 5);
-  shift('b');
-  r.cast('lightning', 'up');
+  // The Bearer: the statue is drawn out of the line to the coil.
+  r.go(C(1, 1, 4, 3), 'left', 120);
+  r.cast('lightning', 'left');
   r.step(3);
-  expect(r.g.flag('d08.f3_power')).toBe(true);
-  // Frozen Moment: key 6 (the freeze-and-shift crossing is skipped: teleport). Door north, gateway key.
-  r.go(C(1, 0, 1, 0), 'left', 5);
+  expect(g.flag('d08.f3_power')).toBe(false);
+  leave(C(1, 1, 6, 6), 'down');
+  r.go(C(1, 1, 4, 3), 'left', 120);
+  r.cast('lightning', 'left');
+  r.step(3);
+  expect(g.flag('d08.f3_power')).toBe(true);
+  // Under the Blade: Frost stops the saw for as long as it takes to leave an echo there; key 6.
+  r.castAt('frost', C(1, 0, 3, 6), 'up', 30);
+  leave(C(1, 0, 3, 4), 'up');
+  r.go(C(1, 0, 3, 6), 'up', 60 * 8);
+  expect(g.echo, 'the saw does it no harm').not.toBeNull();
+  expect(shut('f3_gate_blade')).toBe(false);
   r.chest('f3_key_b');
   r.unlock('r2_1_door_n');
   expect(r.keys()).toBe(0);
+  // The Last Choir: one echo is weight, lure and hand; the gateway key.
+  leave(C(2, 0, 4, 5), 'left');
+  r.go(C(2, 0, 6, 1), 'up', 150);
+  strike(C(2, 0, 6, 1), 'up');
+  expect(g.flag('d08.f3_choir')).toBe(true);
   r.chest('f3_bosskey');
   // Last Vigil: rest, boss door.
   r.rest(C(2, 2, 6, 2), 'up');
   r.at('rest');
   r.unlock('r2_2_door_e');
-  // Veilkeeper: only hurt while the temple is shifted to its world; follow it with real Rift casts.
-  let shifts = 0;
+  // Veilkeeper: an echo draws its look, he strikes its back; in the last stage both strike it at once.
+  const home = C(3, 1, 3, 10);
+  let echoes = 0;
   const openings = r.fight('boss', {
-    home: C(3, 1, 0, 12),
-    wake: 120,
+    home,
+    // (A blow turns its look to him for four seconds: prodded all the time it would never look at the echo.)
+    prod: 601,
+    wake: 90,
     frames: 60 * 400,
-    open: (b) => r.g.phase === b.d.ph && b.state !== 'slip' && b.state !== 'sleep',
+    open: (b) => b.state === 'open',
     act: (b) => {
-      const g = r.g;
-      if (b.state !== 'slip' && b.state !== 'sleep' && g.phase !== b.d.ph && (g.p.cd.rift ?? 0) <= 0) {
-        r.cast('rift');
-        shifts++;
+      const p = g.p;
+      if (b.state === 'sleep') return r.step(1);
+      if (!g.echo) {
+        if ((p.cd.echo ?? 0) > 0) return r.step(1);
+        r.cast('echo', 'up');
+        echoes++;
+        return;
+      }
+      // He stands across from his echo, so that it comes between the two.
+      p.y -= 52;
+      p.facing = 'down';
+      const last = b.hp <= b.maxHp / 3;
+      const dx = b.x + b.w / 2 - g.echo.x - 5;
+      const dy = b.y + b.h / 2 - g.echo.y - 4;
+      const now = last ? (b.state === 'hang' || b.state === 'close') && Math.hypot(dx, dy) < 30 : ['seek', 'ring', 'rest', 'line'].includes(b.state) && b.d.who === 1;
+      if (now && b.t > 0.5 && b.inv <= 0 && (p.cd.melee ?? 0) <= 0) {
+        // On the side of it that is turned away from the echo.
+        const side = Math.abs(dx) > Math.abs(dy);
+        p.x = side ? (dx > 0 ? b.x + b.w + 1 : b.x - 11) : b.x + b.w / 2 - 5;
+        p.y = side ? b.y + b.h / 2 - 4 : dy > 0 ? b.y + b.h + 1 : b.y - 9;
+        p.facing = side ? (dx > 0 ? 'left' : 'right') : dy > 0 ? 'up' : 'down';
+        r.s.press('melee');
         return;
       }
       r.step(1);
     },
   });
-  expect(openings).toBeGreaterThanOrEqual(2);
-  expect(shifts).toBeGreaterThanOrEqual(2);
+  expect(openings).toBeGreaterThanOrEqual(3);
+  expect(echoes).toBeGreaterThanOrEqual(1);
   r.relic();
   r.stairs('to_f3_down', 'd08_f2', 'f2_up');
   r.stairs('to_f2_down', 'd08_f1', 'f1_up');

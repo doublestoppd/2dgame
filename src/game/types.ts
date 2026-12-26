@@ -26,6 +26,8 @@ export interface EnemyDef {
   riftShield?: boolean;
   /** Keeps a shield toward the one it goes for: a blow lands only from behind (see shield.ts). */
   faceShield?: boolean;
+  /** Its lunge does not stop at the edge of a pit: it runs in and is gone (see shield.ts). */
+  fallsIn?: boolean;
   /** Takes no damage until struck by this spell (armour drops for a while). */
   armor?: string;
   weak?: string[];
@@ -181,7 +183,7 @@ export interface BossDef extends Behavior {
   ownCap?: boolean;
   /**
    * Is there a body to bump into right now? Leave out for a boss that always has one. Return false
-   * while it is burrowed, airborne, faded or in the other world: the hero is then not pushed out of it.
+   * while it is burrowed, airborne or faded: the hero is then not pushed out of it.
    */
   body?(a: Actor, g: Game): boolean;
   /**
@@ -194,6 +196,8 @@ export interface BossDef extends Behavior {
   bothBlows?: boolean;
   /** It is fixed to its spot: it never backs off from a hero it has pinned against a wall. */
   rooted?: boolean;
+  /** What it draws on the floor, under everybody: warnings, the light of an eye. */
+  floor?(a: Actor, g: Game, d: Draw): void;
   /** The hero walked out of the boss's room while it was alive. */
   leave?(a: Actor, g: Game): void;
 }

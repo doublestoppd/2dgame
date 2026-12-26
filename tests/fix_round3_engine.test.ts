@@ -200,7 +200,7 @@ describe('boss bodies', () => {
     const { w, a } = arena('test_ghost', 40);
     w.step(Math.round(4 / SIM_DT), { x: 1, y: 0 });
     expect(w.g.p.x).toBeGreaterThan(a.x + a.w);
-    for (const id of ['d03_burrower', 'd04_tempest_wyrm', 'd06_the_unseen', 'd06_faceless_keeper', 'd07_rift_knight', 'd08_betweenwalker', 'd08_veilkeeper', 'd02_abyssal_maw', 'opt_gloomwing', 'vaelkor']) {
+    for (const id of ['d03_burrower', 'd04_tempest_wyrm', 'd06_the_unseen', 'd06_faceless_keeper', 'd07_rift_knight', 'd08_choirmaster', 'd08_veilkeeper', 'd02_abyssal_maw', 'opt_gloomwing', 'vaelkor']) {
       expect(typeof BOSSES[id]!.body, id).toBe('function');
     }
   });

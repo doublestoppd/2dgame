@@ -172,7 +172,7 @@ export function standIn(id: string): Screen {
     const eid = gate.id && rest.includes(gate.id) ? gate.id : null;
     const kind = eid ? CATALOG.get(eid)!.type : '';
     const patch = rest.find((e) => /^patch_/.test(e));
-    const char = gate.tool === 'cork vest' ? '~' : gate.tool === 'Frost' ? '}' : kind === 'conduit' || gate.tool === 'Rift' || gate.tool === 'Revelation' ? 'x' : wall;
+    const char = gate.tool === 'cork vest' ? '~' : gate.tool === 'Frost' ? '}' : kind === 'conduit' || gate.tool === 'Revelation' ? 'x' : wall;
     for (const [x, y] of line) {
       g[y]![x] = char;
       take(x, y);
@@ -198,8 +198,7 @@ export function standIn(id: string): Screen {
         put.push([patch, x, y]);
         pull(patch);
       } else add.push(['patch', 'span', x, y, { cond: 'is:revealed', terrain: 0, tile: 'bridge_v' }]);
-    } else if (gate.tool === 'Rift') add.push(['patch', 'span', x, y, { cond: 'phase:b', terrain: 0, tile: 'bridge_v' }]);
-    else if (gate.oneway && gate.tool === null) g[y]![x] = near(x - 1, y) !== near(x + 1, y) ? '<' : '_';
+    } else if (gate.oneway && gate.tool === null) g[y]![x] = near(x - 1, y) !== near(x + 1, y) ? '<' : '_';
   }
 
   return {

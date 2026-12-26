@@ -344,16 +344,28 @@ describe('the Shattered Veil', () => {
     s.step(5);
     expect(solid('r0_3_door_n')).toBe(false);
 
-    // Hall of Step and Shift: Blink over the gap, Rift for the door.
+    // Hall of Two Sides: a bell on either side of the gap. One alone does nothing; an echo at one, Blink to the other.
+    const ring = (tx: number, ty: number, facing: 'up' | 'right'): void => {
+      s.place(tx, ty);
+      g.p.facing = facing;
+      s.step(5);
+      s.press('melee');
+      s.step(30);
+    };
+    ring(6, 25, 'right');
+    ring(2, 21, 'up');
+    expect(g.flag('veil.c4_bells')).toBe(false);
+    cast('echo', 6, 25, 'right');
+    expect(g.echo).not.toBeNull();
     cast('blink', 5, 25, 'up');
     expect(g.p.y).toBeLessThan(23 * TILE);
     s.step(40);
     expect(g.room?.id).toBe('r0_2');
     expect(g.p.y).toBeLessThan(23 * TILE);
     expect(solid('r0_2_door_e')).toBe(true);
-    cast('rift', 7, 22, 'right');
-    s.step(5);
-    expect(g.phase).toBe('b');
+    expect(g.echo).not.toBeNull();
+    ring(2, 21, 'up');
+    expect(g.flag('veil.c4_bells')).toBe(true);
     expect(solid('r0_2_door_e')).toBe(false);
   });
 });
@@ -415,7 +427,34 @@ describe('Vaelkor', () => {
     }
   }
 
+  /** An echo at one hand of light, the hero at the other, and one strike for both. */
+  function bothHands(f: Fight): void {
+    const { s, g } = f;
+    for (let i = 0; i < 90 && !g.actor('vk_hand_b'); i++) {
+      f.boss.t = Math.min(f.boss.t, 0.2);
+      g.p.inv = 30;
+      s.step(1);
+    }
+    const under = (id: string): void => {
+      const h = g.actor(id)!;
+      g.p.x = h.x + 3;
+      g.p.y = h.y + 16;
+      g.p.facing = 'up';
+      g.p.cd = {};
+    };
+    under('vk_hand_a');
+    cast(f, 'echo', 2);
+    expect(g.echo).not.toBeNull();
+    under('vk_hand_b');
+    s.press('melee');
+    s.step(1);
+  }
+
   function opener(f: Fight, id: string): void {
+    if (id === 'echo' && vaelkorPhase(f.boss) === 4) {
+      ready(f, 13);
+      return bothHands(f);
+    }
     ready(f, id === 'blink' ? 46 : 13);
     cast(f, id, id === 'frost' ? 12 : 4);
   }
@@ -448,12 +487,7 @@ describe('Vaelkor', () => {
       s.step(3);
       expect(vaelkorOpen(boss, g), `phase ${phase}: ${id} must not open him`).toBe(false);
       expect(boss.hp, `phase ${phase}: ${id} must not hurt him`).toBe(hp);
-      if (g.phase === 'b') {
-        ready(f);
-        cast(f, 'rift', 2); // put the world back
-      }
     }
-    expect(g.phase).toBe('a');
 
     // Either spell of the pair opens him; then the wand bites.
     for (const id of pair) {
@@ -468,11 +502,6 @@ describe('Vaelkor', () => {
       s.press('melee');
       expect(boss.hp, `phase ${phase}: hurt after ${id}`).toBeLessThan(before);
       expect(before - boss.hp).toBeLessThanOrEqual(VAELKOR.hitCap * 2);
-      if (g.phase === 'b') {
-        g.p.cd = {};
-        g.save.spell = 'rift';
-        s.press('spell');
-      }
     }
   }
 
@@ -592,6 +621,150 @@ describe('Vaelkor', () => {
     s.step(110);
     expect(g.save.hp).toBe(hp);
     expect(vaelkorOpen(boss, g)).toBe(true);
+  });
+
+  /** Straight into the last phase, with a cage about to begin. */
+  function lastPhase(): Fight {
+    const f = enterThrone();
+    f.boss.hp = VAELKOR.phaseHp + 1;
+    f.boss.d.ph = 3;
+    ready(f);
+    f.boss.d.open = f.g.time + 5;
+    f.s.press('melee');
+    expect(vaelkorPhase(f.boss)).toBe(4);
+    ready(f);
+    return f;
+  }
+  /** His walls, from the first sign to the end; the hero keeps out of the way. Returns where they stood. */
+  function cage(f: Fight, x: number, y: number): { x: number; y: number } {
+    const { s, g, boss } = f;
+    boss.state = 'idle';
+    boss.d.open = 0;
+    boss.d.lockMin = 0;
+    boss.d.atk = 0;
+    boss.d.warped = true;
+    boss.t = 5;
+    g.p.x = x;
+    g.p.y = y;
+    s.step(1);
+    // (Out of his sight he comes closer first.)
+    for (let i = 0; i < 300 && boss.state !== 'tele'; i++) {
+      g.p.inv = 30;
+      s.step(1);
+    }
+    expect(boss.state).toBe('tele');
+    expect(boss.d.kind).toBe('cage');
+    const at = { x: Number(boss.d.cgx), y: Number(boss.d.cgy) };
+    for (let i = 0; i < 200 && (boss.state === 'tele' || boss.state === 'cage'); i++) {
+      g.p.inv = 30;
+      s.step(1);
+    }
+    return at;
+  }
+
+  it('walls that close on the echo burst and open him; the next ones go for the hero himself', () => {
+    const f = lastPhase();
+    const { s, g, boss } = f;
+    const by = boss.homeY + 5 * TILE;
+    g.p.x = boss.homeX - 3 * TILE;
+    g.p.y = by;
+    cast(f, 'echo', 2);
+    const echo = { x: g.echo!.x + 5, y: g.echo!.y + 4 };
+    const away = boss.homeX + 4 * TILE;
+    const hp = boss.hp;
+    let at = cage(f, away, by);
+    expect(Math.hypot(at.x - echo.x, at.y - echo.y)).toBeLessThan(2);
+    expect(vaelkorOpen(boss, g)).toBe(true);
+    expect(g.echo, 'spent').toBeNull();
+    expect(boss.hp).toBe(hp);
+
+    // A new echo: he does not fall for it twice running.
+    g.p.x = boss.homeX - 3 * TILE;
+    g.p.y = by;
+    boss.d.open = 0;
+    ready(f);
+    g.p.x = boss.homeX - 3 * TILE;
+    g.p.y = by;
+    cast(f, 'echo', 2);
+    at = cage(f, away, by);
+    expect(Math.hypot(at.x - away - 5, at.y - by - 4)).toBeLessThan(2);
+    expect(vaelkorOpen(boss, g)).toBe(false);
+    expect(g.echo).not.toBeNull();
+    // After that one he does again.
+    at = cage(f, away, by);
+    expect(at.x).toBeLessThan(boss.homeX);
+    expect(vaelkorOpen(boss, g)).toBe(true);
+    s.step(1);
+  });
+
+  it('an echo that was put out before the walls closed opens nothing', () => {
+    const f = lastPhase();
+    const { s, g, boss } = f;
+    g.p.x = boss.homeX - 3 * TILE;
+    g.p.y = boss.homeY + 5 * TILE;
+    cast(f, 'echo', 2);
+    boss.t = 5;
+    boss.d.warped = true;
+    boss.d.atk = 0;
+    g.p.x = boss.homeX + 4 * TILE;
+    for (let i = 0; i < 60 && boss.state !== 'tele'; i++) s.step(1);
+    g.echo = null;
+    for (let i = 0; i < 200 && (boss.state === 'tele' || boss.state === 'cage'); i++) {
+      g.p.inv = 30;
+      s.step(1);
+    }
+    expect(vaelkorOpen(boss, g)).toBe(false);
+  });
+
+  it('one hand of light alone does nothing, however often it is struck, and they go when he is open', () => {
+    const f = lastPhase();
+    const { s, g, boss } = f;
+    for (let i = 0; i < 90 && !g.actor('vk_hand_b'); i++) {
+      boss.t = 0;
+      s.step(1);
+    }
+    // (Not while his ward still settles: that is what `ready` has skipped.)
+    for (let k = 0; k < 12; k++) {
+      const h = g.actor(k % 2 ? 'vk_hand_a' : 'vk_hand_b')!;
+      g.p.x = h.x + 3;
+      g.p.y = h.y + 16;
+      g.p.facing = 'up';
+      g.p.cd = {};
+      g.p.inv = 30;
+      boss.t = 0;
+      s.press('melee');
+      expect(vaelkorOpen(boss, g)).toBe(false);
+      s.step(10);
+    }
+    boss.state = 'idle';
+    boss.t = 0;
+    bothHands(f);
+    expect(vaelkorOpen(boss, g)).toBe(true);
+    s.step(2);
+    expect(g.actor('vk_hand_a')).toBeUndefined();
+    expect(g.actor('vk_hand_b')).toBeUndefined();
+    // Shut again, and nothing hangs there until the ward has settled.
+    boss.d.open = 0;
+    s.step(30);
+    expect(Number(boss.d.lock)).toBeGreaterThan(g.time);
+    expect(g.actor('vk_hand_a')).toBeUndefined();
+  });
+
+  it('the last phase falls to either of its two spells alone', () => {
+    for (const id of ['echo', 'blink']) {
+      const f = lastPhase();
+      for (let i = 0; i < 200 && !f.boss.dead; i++) {
+        if (!vaelkorOpen(f.boss, f.g)) opener(f, id);
+        f.g.p.x = f.boss.x - 13;
+        f.g.p.y = f.boss.y + 4;
+        f.g.p.facing = 'right';
+        f.g.p.inv = 30;
+        f.g.p.cd = {};
+        f.boss.inv = 0;
+        f.s.press('melee');
+      }
+      expect(f.boss.dead, id).toBe(true);
+    }
   });
 
   it('gives fair warning before every attack', () => {

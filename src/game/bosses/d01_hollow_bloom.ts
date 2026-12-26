@@ -11,8 +11,8 @@
 // Phase 2 (below 2/3): three roots per volley, double spore rings, calls
 // mosslings. Phase 3 (below 1/3): faster roots, a spore spiral, less time.
 
-import { PLAYER } from '../../core/config';
 import { go, inView, registerBoss, ringShots, touch } from '../bossapi';
+import { mark } from '../echo';
 import type { Game } from '../game';
 import { defineSprite } from '../sprites';
 import type { Actor } from '../types';
@@ -144,8 +144,7 @@ function addRoot(a: Actor, x: number, y: number): void {
 }
 
 function rootVolley(a: Actor, g: Game): void {
-  const px = g.p.x + PLAYER.hitboxW / 2;
-  const py = g.p.y + PLAYER.hitboxH / 2;
+  const { x: px, y: py } = mark(a, g);
   addRoot(a, px, py);
   if (phaseOf(a) >= 2) {
     // Two more, flanking, so standing still next to the first is not safe.

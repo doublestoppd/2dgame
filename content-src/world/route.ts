@@ -4,7 +4,7 @@
 import { ATLAS, type AtlasScreen, type Side } from './compose';
 
 /** Tool names of the atlas, as the reachability code calls them. */
-export const TOOL: Record<string, string> = { 'wand strike': 'strike', 'cork vest': 'vest', Flame: 'flame', Frost: 'frost', Telekinesis: 'telekinesis', Gale: 'gale', Lightning: 'lightning', Revelation: 'revelation', Blink: 'blink', Rift: 'rift' };
+export const TOOL: Record<string, string> = { 'wand strike': 'strike', 'cork vest': 'vest', Flame: 'flame', Frost: 'frost', Telekinesis: 'telekinesis', Gale: 'gale', Lightning: 'lightning', Revelation: 'revelation', Blink: 'blink', Echo: 'echo' };
 
 const BACK: Record<Side, Side> = { n: 's', s: 'n', e: 'w', w: 'e' };
 

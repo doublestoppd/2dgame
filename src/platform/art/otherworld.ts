@@ -3,7 +3,7 @@
 // piece knows its eight neighbours and its place in a 4 x 4 pattern, so lines
 // run on from tile to tile and nothing starts anew at a border.
 
-import { K, Pix, hash, type SpriteDef } from './draw';
+import { Pix, hash, type SpriteDef } from './draw';
 import { TILE_PAINTERS as T } from './tiles';
 import { paintMasonry } from './tiles_buildings';
 
@@ -199,15 +199,3 @@ export function ghostSprite(reg: Record<string, SpriteDef>, kind: Ghost, m: numb
   reg[id] ??= { w: 16, h: 16, frames: 4, paint: (p, f) => outline(p, kind, m, f) };
   return id;
 }
-
-/** The teal wall of the far side: seen from above where it runs on to the south, its face where it ends. */
-T.wall_teal_top = (p) => {
-  p.fill('#4aa9ae'); p.rect(0, 0, 2, 16, '#a5ece4'); p.rect(2, 0, 1, 16, '#6fc9c9'); p.rect(14, 0, 2, 16, '#24646c'); p.rect(13, 0, 1, 16, '#358a90');
-  p.px(6, 4, '#6fc9c9'); p.px(7, 4, '#6fc9c9'); p.px(9, 11, '#358a90'); p.px(10, 11, '#358a90');
-};
-T.wall_teal = (p) => {
-  p.fill('#3f9da3'); p.rect(0, 0, 16, 5, '#4aa9ae'); p.rect(0, 0, 2, 5, '#a5ece4'); p.rect(14, 0, 2, 5, '#24646c'); p.rect(0, 4, 16, 1, '#a5ece4'); p.rect(0, 5, 16, 1, '#24646c');
-  for (const [x, y, w] of [[0, 6, 6], [7, 6, 9], [0, 10, 10], [11, 10, 5]] as const) { p.rect(x, y, w, 1, '#6fc9c9'); p.rect(x, y + 3, w, 1, '#2b747b'); p.rect(x + w - 1, y, 1, 4, '#2b747b'); }
-  p.rect(0, 14, 16, 1, '#24646c'); p.rect(0, 15, 16, 1, K); p.rect(15, 6, 1, 9, '#24646c');
-};
-T.wall_teal_off = (p) => { p.px(0, 0, TEAL(0.05)); };

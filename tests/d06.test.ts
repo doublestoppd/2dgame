@@ -113,7 +113,6 @@ describe('Hollow Crypt (d06)', () => {
     for (const need of ['map', 'compass', 'bosskey', 'spell:revelation', 'fragment', 'ring:shadows']) expect(items).toContain(need);
     for (const e of ents.filter((o) => o.type === 'chest' && ['key', 'map', 'compass', 'bosskey', 'spell:revelation'].includes(String(o.props.item)))) {
       expect(e.props.hidden, e.id).not.toBe(true);
-      expect(e.props.phase ?? '', e.id).toBe('');
     }
     expect(ents.filter((e) => e.type === 'door' && e.props.lock === 'boss').length).toBe(1);
     expect(ents.filter((e) => e.type === 'rest').length).toBe(1);

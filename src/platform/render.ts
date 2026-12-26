@@ -5,8 +5,9 @@
 import { PLAYER, TILE, UI_SCALE, VIEW_H, VIEW_W } from '../core/config';
 import type { Facing } from '../core/movement';
 import { BOSSES } from '../game/bossapi';
+import { PLUNGE } from '../game/shield';
 import { spinning } from '../game/spin';
-import { BEHAVIORS } from '../game/behaviors';
+import { BEHAVIORS, sawAt } from '../game/behaviors';
 import { FACE, type Game } from '../game/game';
 import { DOOR_LIT, doorLamps, flagLeft, lookOf, patchWarns, WARN } from '../game/looks';
 import { breachSize, openingActive } from '../game/opening';
@@ -218,12 +219,16 @@ function drawActor(g: Game, a: Actor, d: WorldDraw): void {
     flip = a.facing === 'left';
     if (a.def?.ghost && g.revealT <= 0) alpha = 0.12 + 0.06 * Math.sin(g.time * 5);
   }
+  // (It has run over an edge: it drops out of sight like the hero.)
+  const down = a.d.plunge === undefined ? 0 : Math.min(1, (g.time - Number(a.d.plunge)) / PLUNGE);
+  alpha *= 1 - down;
   // What lies there to be picked up lies in the middle of its cell.
   if (a.type === 'pickup') { const n = spriteSize(a.sprite); return d.sprite(a.sprite, a.frame, a.x + a.w / 2 - n.w / 2, a.y + a.h / 2 - n.h / 2); }
   // Sprites stand with their feet at the bottom-centre of the hitbox.
   const big = a.type === 'enemy' && a.def?.size && (a.def.size[0] > 16 || a.def.size[1] > 16) ? 24 : 16;
   let sx = a.type === 'enemy' || a.type === 'npc' ? a.x + a.w / 2 - big / 2 : a.x;
   let sy = a.type === 'enemy' || a.type === 'npc' ? a.y + a.h - big : a.y;
+  if (down > 0) sy += Math.round(down * 9);
   let sw = big;
   if (a.type === 'boss') {
     // A boss without its own draw(): its sprite centred on the hitbox.
@@ -702,6 +707,24 @@ function sailOf(raft: Actor): Actor {
   s.d = raft.d;
   return s;
 }
+/** The wheel of a saw stands up out of its stream: among the standing things, wherever it is just now. */
+function wheelOf(m: Actor): Actor {
+  let s = sails.get(m);
+  if (!s) sails.set(m, (s = { ...m, type: 'wheel', w: TILE }));
+  s.x = sawAt(m);
+  s.frozen = m.frozen;
+  return s;
+}
+function drawWheel(g: Game, s: Actor, d: Draw): void {
+  const y = s.y - 5;
+  const still = s.frozen > 0;
+  d.rect(s.x + 2, s.y + 11, 12, 2, '#1f1a24', 0.35);
+  d.sprite('saw', still ? spellFrame('saw', g.time, s.frozen < WARN ? 'warn' : 'on') : spellFrame('saw', g.time), s.x, y);
+  // Foam where its teeth go through the water.
+  if (still) return;
+  const n = Math.floor(g.time * 12);
+  for (let i = 0; i < 6; i++) d.rect(s.x + 2 + i * 2, s.y + 9 + ((i + n) % 2), 1, 2, (i + n) % 3 ? '#ffffff' : '#a9dcef');
+}
 function drawSail(g: Game, s: Actor, d: Draw): void {
   const vx = Number(s.d.vx ?? 0);
   const moving = vx !== 0 || Number(s.d.vy ?? 0) !== 0;
@@ -779,6 +802,7 @@ export function paintWorld(worldCanvas: HTMLCanvasElement, g: Game, cx: number, 
     if (!roomBoss && (a.x + a.w <= cx - 32 || a.x >= cx + VIEW_W + 32 || a.y + a.h <= cy - 32 || a.y >= cy + VIEW_H + 32)) continue;
     (a.layer === 'floor' ? floorList : a.layer === 'main' ? mainList : overList).push(a);
     if (a.type === 'raft') mainList.push(sailOf(a));
+    if (a.type === 'mechanism' && a.props.kind === 'saw') mainList.push(wheelOf(a));
   }
   drawGhosts(g, d);
   drawKept(g, d);
@@ -799,6 +823,7 @@ export function paintWorld(worldCanvas: HTMLCanvasElement, g: Game, cx: number, 
   }
   falling.length = 0;
   for (const a of floorList) drawActor(g, a, d);
+  if (g.boss && !g.boss.dead && !g.boss.off) BOSSES[String(g.boss.props.boss)]?.floor?.(g.boss, g, d);
   // Something hidden here: for an instant every few seconds it is almost seen.
   for (const a of veiled) {
     const f = spellFrame('hidden:spot', g.time);
@@ -824,10 +849,11 @@ export function paintWorld(worldCanvas: HTMLCanvasElement, g: Game, cx: number, 
     else if (it === 'dog') drawDog(g, d);
     else if (it === 'echo') drawEcho(g, d);
     else if (it.type === 'sail') drawSail(g, it, d);
+    else if (it.type === 'wheel') drawWheel(g, it, d);
     else drawActor(g, it, d);
   }
   effects.mid(ctx, g, cx, cy);
-  if (!effects.on) for (const s of g.shots) d.sprite(`shot:${s.kind}`, Math.floor(g.time * 10) % 2, s.x - 4, s.y - 4);
+  if (!effects.on) for (const s of g.shots) d.sprite(`shot:${s.kind}`, Math.floor(g.time * 10) % 2, s.x - spriteSize(`shot:${s.kind}`).w / 2, s.y - spriteSize(`shot:${s.kind}`).h / 2);
   keepBehind(worldCanvas, g, mainList, cx, cy);
   drawLayerCached(ctx, map, 'foreground', cx, cy, g.time);
   showBehind(ctx, (a) => drawActor(g, a, d));

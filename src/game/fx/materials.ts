@@ -23,13 +23,13 @@ const BODY: Record<string, Material> = {
 const KIND: Record<string, Material> = {
   d01_husk: 'bark', cinder_imp: 'flame', frost_wisp: 'ice', d04_hailer: 'ice', ember_crawler: 'ember', d07_slag_crawler: 'ember', d07_magma_golem: 'ember', ice_mite: 'ice', d04_rime_crawler: 'ice',
   breach_mite: 'rift', breach_drifter: 'rift', breach_ram: 'shell',
-  rift_mite: 'rift', d01_rift_mite: 'rift', d07_seam_mite: 'rift', d08_phase_mite: 'rift', d08_hum_mite: 'shell', d08_wisp: 'spark', veil_mote: 'rift', veil_wisp: 'rift', d08_echo_wisp: 'rift', d06_mist_veil: 'ghost',
+  rift_mite: 'rift', d01_rift_mite: 'rift', d07_seam_mite: 'rift', d08_hum_mite: 'shell', d08_wisp: 'spark', veil_mote: 'rift', veil_wisp: 'rift', d06_mist_veil: 'ghost',
   d06_grave_mite: 'bone', d06_bone_warden: 'bone', veil_husk: 'metal', d02_spitter: 'jelly', d04_echo_eye: 'stone',
 };
 const BOSS: Record<string, Material> = {
   d01_hollow_bloom: 'plant', d01_warden: 'bark', d02_abyssal_maw: 'scale', d02_sentinel: 'metal', d03_burrower: 'shell', d03_crystal_colossus: 'crystal', d04_storm_sentinel: 'metal',
   d04_tempest_wyrm: 'scale', d05_arc_sentinel: 'metal', d05_living_engine: 'metal', d06_faceless_keeper: 'bone', d06_the_unseen: 'ghost', d07_rift_knight: 'metal', d07_severed_titan: 'stone',
-  d08_betweenwalker: 'ghost', d08_choirmaster: 'ghost', d08_veilkeeper: 'rift', opt_cinderlord: 'ember', opt_cragback: 'stone', opt_glass_scarab: 'crystal', opt_gloomwing: 'fur', opt_rimefang: 'ice', opt_rootmaw: 'bark', vaelkor: 'rift',
+  d08_choirmaster: 'ghost', d08_veilkeeper: 'rift', opt_cinderlord: 'ember', opt_cragback: 'stone', opt_glass_scarab: 'crystal', opt_gloomwing: 'fur', opt_rimefang: 'ice', opt_rootmaw: 'bark', vaelkor: 'rift',
 };
 const OBJECT: Record<string, Material> = {
   chest: 'wood', door: 'wood', switch: 'crystal', plate: 'stone', block: 'stone', torch: 'metal', turbine: 'metal', conduit: 'metal', mechanism: 'metal', raft: 'wood', waystone: 'stone', sign: 'wood',

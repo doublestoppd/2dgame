@@ -7,6 +7,9 @@ headless Chromium through Playwright. **No human has played the game by hand
 and no real phone, physical gamepad, Safari or Firefox was available**, so
 feel, difficulty and real-device behaviour are not verified.
 
+(This report is older than the Echo spell. Whatever it says of Rift, the Betweenwalker and
+the Veilkeeper's fight is about parts that have since been replaced.)
+
 Automated suite at the time of writing: **65 test files, 919 tests, all
 passing** (`npm test`). In two later full runs, on a machine busy with other
 work, one and two tests of `d03_solver` timed out; that file passed when run
@@ -125,7 +128,7 @@ played.** Tuning numbers with before and after are in
 | Wheel hint hard to read; Up and Down did not step | Tests; the wheel was used in the browser smoke by keyboard and on the emulated phone |
 | No message from the wheel or Cast before the first spell | Tests; the notice was seen in the browser on desktop and on the emulated phone |
 | Missing hint signs (Windlass Dock, Beacon Loft, the Shrine current, the Warded Cell); wrong time on the Twin Relay sign | Map tests |
-| D06 mill gate off screen from its switch; D04 Echo Gallery crystal off screen; D02 Rapids Spitter firing at the door; Canopy Vault chest appearing on the player | Map tests, the D01, D02, D04 and D06 walkthroughs and solvers |
+| D06 mill gate off screen from its switch; D04 Crystal Gallery crystal off screen; D02 Rapids Spitter firing at the door; Canopy Vault chest appearing on the player | Map tests, the D01, D02, D04 and D06 walkthroughs and solvers |
 | Emberstead lava pool had no rim; the Frostwick crossing was a one-tile notch; a signpost pointed the wrong way | Map tests |
 | A crown could drop into a water channel | Test of `dropSpot` over deep water, pit, lava, poison and current |
 | Shopkeepers offered goods already sold; Oswin's two-gateway hints were long; the three fishing quests read alike; Vaelkor's surrender line; Maren repeated Oswin's directions | Text tests |
@@ -172,7 +175,7 @@ runs. **No person played and no real phone was used.**
 Seen working, keyboard:
 - Town banners in all 8 towns; the town name, not "Aldermere", on leaving a house; the closing gateway (three guardians); the two-press skip prompt in a real new game.
 - "Marta gave you the Angler's Ring!" on its card; 13 quest items and Fine Bait each with their own picture; Back on shop choices and on the ending's second question.
-- D06 mill gate and D04 Echo Gallery, each on one screen with its switch; five hint signs.
+- D06 mill gate and D04 Crystal Gallery, each on one screen with its switch; five hint signs.
 - The throne scene from its real trigger; Vaelkor back at full health after leaving; 33 of his wind-ups with the hero in far corners, 32 with him in view (the other is drawn around the hero).
 - GUARD readable on six bosses; all 23 bosses walked into without the hero getting stuck; hero and villager draw order.
 

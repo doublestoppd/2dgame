@@ -173,9 +173,9 @@ const TRACE: Record<Trace, (p: Pix, f: number, c: [string, string, string]) => v
     let y = 5;
     for (let x = 1; x < 23; x++) {
       if (x % 4 === 0) y += (x * 7 + f * 5) % 3 - 1;
-      p.px(x, y, '#9a4a86');
+      p.px(x, y, '#c77dff');
       p.px(x, y + 1, '#2c1430');
-      p.px(x, y + 2, '#3f8a86');
+      p.px(x, y + 2, '#74538e');
     }
   },
   rubble(p, f, [a, b, c]) {

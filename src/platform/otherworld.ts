@@ -81,7 +81,6 @@ export function patchTile(g: Game, tile: string, x: number, y: number): string {
     const is = (dx: number, dy: number): boolean => shown.get((y + dy) * width + x + dx) === tile;
     return `ironspan_${is(-1, 0) ? (is(1, 0) ? 1 : 2) : 0}${is(0, -1) ? (is(0, 1) ? 1 : 2) : 0}`;
   }
-  if (tile === 'wall_teal') return shown.get((y + 1) * width + x) === 'wall_teal' ? 'wall_teal_top' : tile;
   if (JOINS.test(tile)) { const map = mapWithWalls(g.map); return buildingVariantAt(dungeonVariant(tile, { map, layer: 'objects', x, y }), map, 'objects', x, y); }
   return tile;
 }

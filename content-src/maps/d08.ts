@@ -1,88 +1,89 @@
-// D08 - Fractured Temple (tier 4, spell: Rift). Three floors, 25 rooms.
+// D08 - Fractured Temple (tier 4, spell: Echo). Three floors, 27 rooms.
 //
-// The temple stands in two worlds at once. Rift flips the whole floor between
-// phase A (our world, every floor starts here) and phase B (the far world).
-// Safety rules used by every phase puzzle here:
-//   * Rift fizzles if the caster would end up in a wall or over a pit, and it
-//     can always be cast again on the same spot, so a shift can be undone
-//     wherever it was made. Nothing in phase B closes behind the player.
+// The temple of two choirs: one sang, the other answered from across the gap.
+// One side has fallen silent. Every room is about doing something in two
+// places at once, and no trick comes twice:
+//   F1  Hall of Answers  weight: a door that is open only while the plate is down
+//   F2  The One Across   lure: what follows you has to be left behind
+//       Two Bells        hands: one strike, two bells
+//       Hold and Ring    one spot is weight and hand
+//       The Ferry        (optional) hands sent where he cannot go (Gale)
+//       Two Minds        (optional) two watchers, one for the echo, one for him
+//   F3  The Counterweight  the echo takes the place of a stone (Telekinesis)
+//       The Bearer         a living shield drawn out of the line (Lightning)
+//       Under the Blade    weight where nobody can stay (Frost)
+//       The Last Choir     weight, lure and hand from one spot
+//       The Silent Room    (optional) hands at something unseen (Revelation)
+//
+// Safety rules (tests/d08_solver.test.ts searches every state for traps):
+//   * A way he has walked while an echo stood stays open for good, so nothing
+//     closes behind him (section 3 of the rules, src/game/echo.ts).
 //   * Footing made by a patch is "soft": falling there costs nothing.
 //   * Blocks cannot leave their rooms: a doorway of a block room has a puddle
-//     in front of it (a block cannot rest in shallows) and, where a block
-//     could otherwise be slid along the door's line, a pillar. No plate that
-//     holds a bridge can have its block pulled away from the far bank.
-//     (tests/d08_solver.test.ts searches every state for traps.)
-//   * Puzzle flags are `t.` (reset on entry) except the one shortcut
-//     `d08.f3_power` (storm bridge on floor 3) and the three wardens of the
-//     Warded Cell (`d08.ward1..3`), which stay defeated.
+//     in front of it (a block cannot rest in shallows).
+//   * Puzzle flags are `t.` (reset on entry) except what stays done:
+//     d08.f2_bells, d08.f2_ring, d08.f2_ferry, d08.f3_power, d08.f3_choir,
+//     d08.f3_silent and the three wardens of the Warded Cell (d08.ward1..3).
 //
-// KEY GRAPH (6 small keys, strictly linear: only ONE locked small-key door is
+// KEY GRAPH (6 small keys, strictly in a row: only ONE locked small-key door is
 // ever reachable at a time, and its key is always found in front of it):
-//   F1  key 1  Split Gallery (block on plate)    -> door 1  Hall of Echoes, east
-//       key 2  Storm Vault (behind door 1)       -> door 2  Lantern Court, north (behind door 1)
-//   F2  key 3  Weighing Room (no doors)          -> door 3  Chapel of Echoes, north (to the miniboss)
-//       key 4  Twin Hall (behind door 3, Rift)   -> door 4  Warded Cell, west (behind door 3)
-//   F3  key 5  Hall of Weights (no doors)        -> door 5  Sundered Nave, north
-//       key 6  Frozen Moment (behind door 5)     -> door 6  Gallery of Halves, north (behind door 5)
-//   Gateway key: Keeper's Vault (behind door 6) -> boss door in the Last Vigil.
-// Stairs to floor 2 are behind door 2 and stairs to floor 3 behind door 4, so
-// a key can never be spent on a "later" door.
+//   F1  key 1  Split Gallery (block on plate)  -> door 1  Hall of Answers, east
+//       key 2  Storm Vault (behind door 1)     -> door 2  Lantern Court, north (the Choirmaster)
+//   F2  key 3  The One Across                  -> door 3  Chapel, north
+//       key 4  Hold and Ring (behind door 3)   -> door 4  Warded Cell, west
+//   F3  key 5  The Counterweight               -> door 5  Nave, north
+//       key 6  Under the Blade (behind door 5) -> door 6  Gallery, north
+//   Gateway key: The Last Choir (behind door 6) -> boss door in the Last Vigil.
+// The stairs to floor 2 stand behind the north door of the Hall of Answers,
+// which nobody passes without Echo; the stairs to floor 3 behind door 4.
 //
-// Spells: Rift is won from the Betweenwalker (floor 2). Earlier spells are
-// combined in: Drowned Cell (Frost), Storm Vault (Lightning), Chapel (golem
-// armour: Lightning), Weighing Room (Telekinesis), Sealed Reliquary (Rift +
-// Flame), Hall of Weights (Rift + Telekinesis), Crossing of Storms (Rift +
-// Lightning), Frozen Moment (Rift + Frost), Keeper's Vault ring (Rift +
-// Revelation, optional). Blink is never needed.
+// Blink is never needed.
 
 import type { GameMap } from '../../src/core/mapFormat';
 import type { MapBuilder, Props } from '../lib/builder';
 import { buildFloor, CELL_H, CELL_W, type FloorSpec, type Legend, type RoomSpec } from '../lib/dungeon';
 import { dressDungeon } from '../lib/decor';
 
-/** A cell whose terrain changes while a condition holds. */
-interface PatchCell {
-  /** Built-in character drawn underneath ('.' floor, 'o' pit, '=' current). */
+/** A cell with something of its own under a thing, or a ground that changes while a condition holds. */
+interface Cell {
+  /** Built-in character drawn underneath ('.' floor, 'o' pit, '=' current, 'g' the rail of a stone guard). */
   base: string;
   /** One or more patches; later ones win when several are active. */
-  on: { cond: string; terrain: number; tile: string }[];
-  /** Optional extra entity on the same cell. */
-  ent?: [string, Props];
+  on?: { cond: string; terrain: number; tile: string }[];
+  ent?: [string, Props][];
 }
+/** A thing that covers more than one cell: [type, column, row, width, height, props]. */
+type Wide = [string, number, number, number, number, Props];
 
-const WALL = 'd08_wall';
-/** Phase characters available in every room of this dungeon. */
-const PHASE: Record<string, PatchCell> = {
-  b: { base: 'o', on: [{ cond: 'phase:b', terrain: 0, tile: 'bridge' }] }, // bridge whole only in the far world
-  A: { base: '.', on: [{ cond: 'phase:a', terrain: 1, tile: WALL }] }, // wall only in our world
-  Z: { base: '.', on: [{ cond: 'phase:b', terrain: 1, tile: WALL }] }, // wall only in the far world
-  v: { base: '.', on: [{ cond: 'phase:b', terrain: 4, tile: 'void' }] }, // floor missing in the far world
-};
-
-type Room = RoomSpec & { px?: Record<string, PatchCell> };
+type Room = RoomSpec & { px?: Record<string, Cell>; wide?: Wide[] };
 
 function floor(spec: Omit<FloorSpec, 'rooms' | 'dungeon' | 'theme' | 'music'> & { rooms: Room[] }): GameMap {
   const jobs: ((b: MapBuilder) => void)[] = [];
   const rooms: RoomSpec[] = spec.rooms.map((room) => {
-    const { px, ...rest } = room;
-    const table = { ...PHASE, ...(px ?? {}) };
+    const { px = {}, wide = [], ...rest } = room;
     const legend: Legend = rest.legend ?? {};
+    const rid = `r${rest.at[0]}_${rest.at[1]}`;
+    const x0 = rest.at[0] * CELL_W + 1;
+    const y0 = rest.at[1] * CELL_H + 1;
+    const put = (b: MapBuilder, type: string, x: number, y: number, all: Props, w = 1, h = 1): void => {
+      const { id, ...props } = all;
+      b.ent(type, x, y, props, typeof id === 'string' ? id : `${rid}_${b.uid(type)}`, w, h);
+    };
+    // (What is wide lies underneath: a plate in the stream of a saw is drawn on top of it.)
+    jobs.push((b) => { for (const [type, rx, ry, w, h, props] of wide) put(b, type, x0 + rx, y0 + ry, props, w, h); });
     const rows = (rest.rows ?? []).map((line, ry) =>
       [...line]
         .map((ch, rx) => {
-          const cell = legend[ch] ? undefined : table[ch];
+          const cell = legend[ch] ? undefined : (px[ch] ?? (ch === 'g' ? { base: 'g' } : undefined));
           if (!cell) return ch;
-          const x = rest.at[0] * CELL_W + 1 + rx;
-          const y = rest.at[1] * CELL_H + 1 + ry;
-          const rid = `r${rest.at[0]}_${rest.at[1]}`;
+          const x = x0 + rx;
+          const y = y0 + ry;
           jobs.push((b) => {
-            for (const p of cell.on) b.ent('patch', x, y, { cond: p.cond, terrain: p.terrain, tile: p.tile }, `${rid}_${b.uid('patch')}`);
-            if (cell.ent) {
-              const { id, ...props } = cell.ent[1];
-              b.ent(cell.ent[0], x, y, props, typeof id === 'string' ? id : `${rid}_${b.uid(cell.ent[0])}`);
-            }
+            if (cell.base === 'g') b.set('ground', x, y, 'rail_groove');
+            for (const p of cell.on ?? []) put(b, 'patch', x, y, { cond: p.cond, terrain: p.terrain, tile: p.tile });
+            for (const [type, props] of cell.ent ?? []) put(b, type, x, y, props);
           });
-          return cell.base;
+          return cell.base === 'g' ? '.' : cell.base;
         })
         .join(''),
     );
@@ -96,11 +97,19 @@ function floor(spec: Omit<FloorSpec, 'rooms' | 'dungeon' | 'theme' | 'music'> & 
 const enemy = (kind: string, extra: Props = {}): [string, Props] => ['enemy', { kind, ...extra }];
 const chest = (item: string, id: string, extra: Props = {}): [string, Props] => ['chest', { item, id, ...extra }];
 const sign = (text: string, id: string): [string, Props] => ['sign', { text, id }];
+/** A door inside a room: open while its condition holds. */
+const gate = (cond: string, id: string): Cell => ({ base: '.', ent: [['door', { lock: 'cond', cond, id }]] });
+const plate = (flag: string, id: string, extra: Props = {}): [string, Props] => ['plate', { flag, id, ...extra }];
+const bell = (set: string, id: string, extra: Props = {}): [string, Props] => ['bell', { set, id, ...extra }];
+/** A plate on the rail of a stone guard: only the guard gets there. */
+const railPlate = (flag: string, id: string): Cell => ({ base: 'g', ent: [plate(flag, id)] });
+const guard = (id: string, x: number, y: number, h: number): Wide => ['stoneguard', x, y, 1, h, { id }];
+const bridge = (cond: string): Cell => ({ base: 'o', on: [{ cond, terrain: 0, tile: 'bridge' }] });
 
 // ------------------------------------------------------------------ floor 1
-// Grid 4 x 3.   . . S .      S Rising Stair (up)      H Hall of Echoes (hub)
-//               G H L V      G Split Gallery           L Lantern Court
-//               D T . .      D Drowned Cell            V Storm Vault   T Threshold
+// Grid 4 x 3.   . U C C      U Rising Stair (up)      C Choir Hall (Choirmaster)
+//               S H L V      S Split Gallery          H Hall of Answers (hub)   L Lantern Court   V Storm Vault
+//               D T . .      D Drowned Cell           T Threshold
 function f1(): GameMap {
   return floor({
     id: 'd08_f1',
@@ -118,21 +127,24 @@ function f1(): GameMap {
           '#......#',
           '...,,...',
         ],
-        legend: { s: sign('We built this temple with the people of the other world, and it stands in both. When they sing over there, you can hear it in here.', 'lore_1') },
+        legend: { s: sign('There were two choirs. One sang from this side, and the other sang it back. After a while nobody could say who had started.', 'lore_1') },
       },
       {
-        // Hub. West is free, east is small-key door 1.
-        at: [1, 1], name: 'Hall of Echoes', doors: { w: 'open', e: 'key' },
+        // The wish. The plate lies on his way in: the north door flies open in
+        // front of his eyes and drops as he steps off. Six tiles are too far for
+        // a run, a roll and a Blink. When he comes back with Echo it is the first
+        // thing he can do with it: one plate, one door, nothing to get wrong.
+        at: [1, 1], name: 'Hall of Answers', doors: { w: 'open', e: 'key', n: 'cond:t.f1_hub' },
         rows: [
+          '....,...',
+          '.#..,.#.',
+          '...m,...',
+          '....,...',
+          '....,...',
+          '.#..P.#.',
           '........',
-          '.#....#.',
-          '...m....',
-          '..,..,..',
-          '....m...',
-          '.#....#.',
-          '...e....',
         ],
-        legend: { m: enemy('d08_phase_mite'), e: enemy('d08_veil_acolyte') },
+        legend: { P: plate('t.f1_hub', 'f1_hub'), m: enemy('d08_hum_mite') },
       },
       {
         // Push the block two cells down onto the plate: the bridge holds
@@ -151,8 +163,8 @@ function f1(): GameMap {
           '...o#...',
           '...o_...',
         ],
-        legend: { k: chest('key', 'f1_key_a'), P: ['plate', { flag: 't.f1_plate', id: 'f1_plate' }] },
-        px: { x: { base: 'o', on: [{ cond: 't.f1_plate', terrain: 0, tile: 'bridge' }] } },
+        legend: { k: chest('key', 'f1_key_a'), P: plate('t.f1_plate', 'f1_plate') },
+        px: { x: bridge('t.f1_plate') },
       },
       {
         // Earlier spell: Frost makes a path over the racing channel.
@@ -169,7 +181,7 @@ function f1(): GameMap {
         legend: { M: chest('map', 'f1_map') },
       },
       {
-        // Behind door 1. North is small-key door 2 (to the stairs).
+        // Behind door 1. North is small-key door 2 (to the Choirmaster).
         at: [2, 1], name: 'Lantern Court', doors: { e: 'open', n: 'key' },
         rows: [
           'C......#',
@@ -180,7 +192,7 @@ function f1(): GameMap {
           '.m....m.',
           '#......#',
         ],
-        legend: { C: chest('compass', 'f1_compass'), e: enemy('d08_veil_acolyte'), m: enemy('d08_phase_mite') },
+        legend: { C: chest('compass', 'f1_compass'), e: enemy('d08_veil_acolyte'), m: enemy('d08_hum_mite') },
       },
       {
         // Earlier spell: Lightning wakes the conduit, which holds a bridge.
@@ -195,10 +207,25 @@ function f1(): GameMap {
           '....ooe.',
         ],
         legend: { k: chest('key', 'f1_key_b'), c: ['conduit', { flag: 't.f1_storm', timer: 0, id: 'f1_conduit' }], e: enemy('d08_gloom_eye') },
-        px: { y: { base: 'o', on: [{ cond: 't.f1_storm', terrain: 0, tile: 'bridge' }] } },
+        px: { y: bridge('t.f1_storm') },
       },
       {
-        at: [2, 0], name: 'Rising Stair',
+        // The Choirmaster. It carries the spell and shows what it is.
+        at: [2, 0], span: [2, 1], name: 'Choir Hall',
+        rows: [
+          '..................',
+          '..#............#..',
+          '..................',
+          '........X.........',
+          '..................',
+          '..#............#..',
+          '..................',
+        ],
+        legend: { X: ['boss', { boss: 'd08_choirmaster', flag: 'd08.miniboss', drop: 'spell:echo', id: 'miniboss' }] },
+        wide: [['lesson', 7, 3, 1, 1, { spell: 'echo', facing: 'right', id: 'f1_lesson' }]],
+      },
+      {
+        at: [1, 0], name: 'Rising Stair',
         rows: [
           '........',
           '..#..#..',
@@ -210,7 +237,7 @@ function f1(): GameMap {
         ],
         legend: {
           U: ['link', { id: 'f1_up', map: 'd08_f2', spawn: 'f2_down', tile: 'stairs', out: 's' }],
-          s: sign("They don't sing much these days. Every engine we run puts another crack in their sky, and they know it's us.", 'lore_2'),
+          s: sign("The other side stopped answering in spring. It was the engines, I think. We still leave a gap after each line, in case.", 'lore_2'),
         },
       },
     ],
@@ -218,9 +245,9 @@ function f1(): GameMap {
 }
 
 // ------------------------------------------------------------------ floor 2
-// Grid 4 x 3.   . E W T      E Echo Stair (up)   W Warded Cell   T Twin Hall
-//               K B B F      K Weighing Room     B Hall Between (miniboss)   F First Step
-//               L C . R      L Upper Landing     C Chapel of Echoes          R Sealed Reliquary
+// Grid 4 x 3.   . E W .      E Echo Stair (up)    W Warded Cell
+//               A B H F      A The One Across     B Two Bells    H Hold and Ring   F The Ferry
+//               L C . T      L Upper Landing      C Chapel       T Two Minds
 function f2(): GameMap {
   return floor({
     id: 'd08_f2',
@@ -241,87 +268,73 @@ function f2(): GameMap {
         legend: { D: ['link', { id: 'f2_down', map: 'd08_f1', spawn: 'f1_up', tile: 'stairs_down', out: 'e' }] },
       },
       {
-        // Earlier spell: Telekinesis pulls the heavy block over the pit onto
-        // the plate. The bridge to key 3 holds while the plate is weighed.
-        // The block cannot be moved from the far side, so nobody is stranded.
-        // The puddle before the door is no resting place for a block, so the
-        // block can never leave the room through the doorway.
-        at: [0, 1], name: 'Weighing Room',
+        // The statue goes where he goes. At the top it stands on its plate and
+        // the grate drops in front of him; one step back and it lifts. Whoever
+        // it follows has to stay behind, so he leaves his echo in the south.
+        at: [0, 1], name: 'The One Across',
         rows: [
-          '...ooo..',
-          '...ooo.k',
-          '...ooo..',
-          '#.PoooH#',
-          '..,ooo..',
-          '..,xxx..',
-          '...._###',
+          '########',
+          'Xo....Gk',
+          'go.#####',
+          'go......',
+          'go......',
+          'go......',
+          'go......',
         ],
-        legend: { k: chest('key', 'f2_key_a'), P: ['plate', { flag: 't.f2_weigh', id: 'f2_plate' }] },
-        px: { x: { base: 'o', on: [{ cond: 't.f2_weigh', terrain: 0, tile: 'bridge' }] } },
+        legend: { k: chest('key', 'f2_key_a') },
+        px: { X: railPlate('t.f2_x', 'f2_plate_x'), G: gate('!t.f2_x', 'f2_gate_x') },
+        wide: [guard('f2_guard', 0, 1, 6)],
       },
       {
-        // Combat. The golem's armour only drops to Lightning. North: door 3.
-        at: [1, 2], name: 'Chapel of Echoes', doors: { n: 'key' },
+        // The lure in a fight: the shield always points at whoever its bearer
+        // goes for. North: door 3.
+        at: [1, 2], name: 'Chapel', doors: { n: 'key' },
         rows: [
           '........',
           '.##..##.',
           '........',
           '...g....',
-          '.e....e.',
+          '.S....e.',
           '.##..##.',
           '........',
         ],
-        legend: {
-          g: enemy('d08_fracture_golem'), e: enemy('d08_veil_acolyte'),
-        },
+        legend: { S: enemy('d08_shield_sentinel'), g: enemy('d08_fracture_golem'), e: enemy('d08_veil_acolyte') },
       },
       {
-        // Miniboss. The east seal opens for anyone who carries Rift.
-        at: [1, 1], span: [2, 1], name: 'Hall Between', doors: { e: 'cond:spell:echo' },
+        // One strike, two bells.
+        at: [1, 1], name: 'Two Bells', doors: { e: 'cond:d08.f2_bells' },
         rows: [
-          '..................',
-          '..#............#..',
-          '..................',
-          '........X.........',
-          '..................',
-          '..#............#..',
-          '..................',
-        ],
-        legend: { X: ['boss', { boss: 'd08_betweenwalker', flag: 'd08.miniboss', drop: 'spell:echo', id: 'miniboss' }] },
-      },
-      {
-        // Safe teaching room: the bridge is whole only in the far world.
-        at: [3, 1], name: 'First Step', doors: { n: 'open', s: 'open' },
-        rows: [
-          '..oo....',
-          '...o....',
-          '..oo....',
-          '..bb....',
-          '..oo....',
-          '...o....',
-          '..oo....',
-        ],
-        legend: { },
-      },
-      {
-        // Practice 1: a wall of our world, then a wall of the far world.
-        // Key 4 sits in a chest that exists only in the far world.
-        at: [3, 0], name: 'Twin Hall',
-        rows: [
-          'k.......',
-          'ZZZ##ZZZ',
           '........',
-          '...,,...',
-          'AAA##AAA',
+          '.a....b.',
+          '.,....,.',
+          '.,,,,,,,',
           '........',
+          '.#....#.',
           '........',
         ],
-        legend: { k: chest('key', 'f2_key_b', { phase: 'b' }) },
+        legend: { a: bell('d08.f2_bells', 'f2_bell_a'), b: bell('d08.f2_bells', 'f2_bell_b') },
       },
       {
-        // Practice 2: wardens that can only be hurt in the far world. They
-        // stay defeated. East shuts during the fight; west is door 4.
-        at: [2, 0], name: 'Warded Cell', doors: { e: 'shutter', w: 'key' },
+        // The plate that opens the way to the second bell lies in front of the
+        // first. One echo holds it down and strikes, if it was left facing the
+        // bell. The gate stays open once he has gone through.
+        at: [2, 1], name: 'Hold and Ring', doors: { e: 'open' },
+        rows: [
+          '........',
+          'aP......',
+          '........',
+          '........',
+          '#####G##',
+          'k.K...b.',
+          '####...#',
+        ],
+        legend: { k: chest('key', 'f2_key_b'), P: plate('t.f2_hold', 'f2_plate_hold'), a: bell('d08.f2_ring', 'f2_bell_c'), b: bell('d08.f2_ring', 'f2_bell_d') },
+        px: { G: gate('t.f2_hold', 'f2_gate_hold'), K: gate('d08.f2_ring', 'f2_gate_ring') },
+      },
+      {
+        // The lesson of the Chapel, twice at once. They stay beaten. South
+        // shuts during the fight; west is door 4.
+        at: [2, 0], name: 'Warded Cell', doors: { s: 'shutter', w: 'key' },
         rows: [
           '........',
           '.#....#.',
@@ -332,9 +345,9 @@ function f2(): GameMap {
           '........',
         ],
         legend: {
-          S: enemy('d08_riftbound_sentinel', { flag: 'd08.ward1', id: 'ward1' }),
-          T: enemy('d08_riftbound_sentinel', { flag: 'd08.ward2', id: 'ward2' }),
-          w: enemy('d08_echo_wisp', { flag: 'd08.ward3', id: 'ward3' }),
+          S: enemy('d08_shield_sentinel', { flag: 'd08.ward1', id: 'ward1' }),
+          T: enemy('d08_shield_sentinel', { flag: 'd08.ward2', id: 'ward2' }),
+          w: enemy('d08_wisp', { flag: 'd08.ward3', id: 'ward3' }),
         },
       },
       {
@@ -350,163 +363,191 @@ function f2(): GameMap {
         ],
         legend: {
           U: ['link', { id: 'f2_up', map: 'd08_f3', spawn: 'f3_down', tile: 'stairs', out: 'e' }],
-          s: sign("One light, the Nexus, holds their whole world together, and it's going out. A wand with all eight Aetherstones could mend it.", 'lore_4'),
+          s: sign("One light, the Nexus, holds the other side together, and it's going out. A wand with all eight Aetherstones could mend it.", 'lore_4'),
         },
       },
       {
-        // Optional (Rift + Flame): the alcove wall is gone in the far world,
-        // where old roots fill the gap instead. Burn them there.
-        at: [3, 2], name: 'Sealed Reliquary',
+        // Optional (Echo + Gale): the blades over the gap let nobody across who
+        // can be hurt. The echo stands on the raft, the wind takes it over.
+        at: [3, 1], name: 'The Ferry', doors: { s: 'cond:d08.f2_ferry' },
         rows: [
+          '..Rooooa',
+          '..######',
+          '..oooooo',
           '........',
-          '.....w..',
-          '.######.',
-          '.#...F#.',
-          '.#....#.',
-          '.##G###.',
+          '........',
+          '.b....#.',
           '........',
         ],
-        legend: { F: chest('fragment', 'f2_fragment'), w: enemy('d08_echo_wisp') },
-        px: { G: { base: '.', on: [{ cond: 'phase:a', terrain: 1, tile: WALL }], ent: ['obstacle', { kind: 'roots', weak: 'flame', phase: 'b', id: 'f2_roots' }] } },
+        legend: { a: bell('d08.f2_ferry', 'f2_bell_e'), b: bell('d08.f2_ferry', 'f2_bell_f') },
+        px: { R: { base: 'o', ent: [['raft', { id: 'f2_raft' }]] } },
+        wide: [['mechanism', 3, 0, 2, 1, { kind: 'blade', damage: 2, id: 'f2_ferry_blades' }]],
+      },
+      {
+        // Optional. One statue has to stand at the top while the other stands
+        // at the bottom, and both follow the same one. A bolt turns a head.
+        at: [3, 2], name: 'Two Minds',
+        rows: [
+          'Xo.....g',
+          'go....og',
+          'go....og',
+          'go....og',
+          'go....oY',
+          '###G####',
+          '#F.....#',
+        ],
+        legend: { F: chest('fragment', 'f2_fragment') },
+        px: { X: railPlate('t.f2_x2', 'f2_plate_x2'), Y: railPlate('t.f2_y2', 'f2_plate_y2'), G: gate('t.f2_x2,t.f2_y2', 'f2_gate_minds') },
+        wide: [guard('f2_guard_w', 0, 0, 5), guard('f2_guard_e', 7, 0, 5)],
       },
     ],
   });
 }
 
 // ------------------------------------------------------------------ floor 3
-// Grid 4 x 3.   . M K .      M Frozen Moment     K Keeper's Vault
-//               W X G V      W Hall of Weights   X Crossing of Storms   G Gallery of Halves
-//               L N R V      L Fracture Stair    N Sundered Nave        R Last Vigil   V Hall of Voices (boss)
+// Grid 4 x 3.   . U Q R      U Under the Blade    Q The Last Choir   R The Silent Room
+//               W B G V      W The Counterweight  B The Bearer       G Gallery       V Hall of Voices (boss)
+//               S N L V      S Fracture Stair     N Nave             L Last Vigil
 function f3(): GameMap {
-  // Racing water in our world, open void in the far world.
-  const channel = { cond: 'phase:b', terrain: 4, tile: 'void' };
   return floor({
     id: 'd08_f3',
     name: 'Fractured Temple - Inner Fracture',
     grid: [4, 3],
     rooms: [
       {
-        // Arrival room. The floor is whole here; the far world has holes in it.
         at: [0, 2], name: 'Fracture Stair', doors: { n: 'open', e: 'open' },
         rows: [
           '#......#',
-          '..v..v..',
+          '........',
           '........',
           '..D.....',
           '....,,..',
-          '..v..v..',
+          '........',
           '#......#',
         ],
         legend: { D: ['link', { id: 'f3_down', map: 'd08_f2', spawn: 'f2_up', tile: 'stairs_down', out: 'e' }] },
       },
       {
-        // Rift + Telekinesis: the heavy block exists only in the far world.
-        // Pull it over the pit onto the latching plate (bridge appears), then
-        // return to our world, where the far-world wall no longer bars the
-        // end of the bridge. Key 5. The pillar and puddle before the door
-        // keep the block inside this room.
-        at: [0, 1], name: 'Hall of Weights',
+        // Echo + Telekinesis. The stone stands on the plate that holds the gate
+        // open, and it is wanted on the other plate, whose row is only reached
+        // through that gate. So he pushes it off, and his echo stands in for it.
+        // The puddles keep the stone in this room.
+        at: [0, 1], name: 'The Counterweight',
         rows: [
-          'k.#.....',
-          '..h..ZZZ',
-          'oooooo+o',
-          'oooooo+o',
-          '..P,,,,.',
-          '....#...',
-          '..#._...',
+          '...##k##',
+          '.S.##K##',
+          '..o.P...',
+          '_#####_#',
+          '_####G_#',
+          '_.....##',
+          '#..._...',
         ],
-        legend: {
-          k: chest('key', 'f3_key_a'),
-          h: ['block', { heavy: true, phase: 'b', id: 'f3_block' }],
-          P: ['plate', { flag: 't.f3_weigh', latch: true, id: 'f3_plate' }],
+        legend: { k: chest('key', 'f3_key_a'), P: plate('t.f3_p', 'f3_plate_stone', { blockOnly: true, latch: true }) },
+        px: {
+          S: { base: '.', ent: [plate('t.f3_a', 'f3_plate_a'), ['block', { heavy: true, id: 'f3_block' }]] },
+          G: gate('t.f3_a|t.f3_p', 'f3_gate_stone'),
+          K: gate('t.f3_p', 'f3_gate_key'),
         },
-        px: { '+': { base: 'o', on: [{ cond: 't.f3_weigh', terrain: 0, tile: 'bridge' }] } },
       },
       {
-        // Combat with far-world pits. North: door 5.
-        at: [1, 2], name: 'Sundered Nave', doors: { n: 'key' },
+        // A fight with real holes: a sentinel that charges does not look where
+        // it is running. North: door 5.
+        at: [1, 2], name: 'Nave', doors: { n: 'key' },
         rows: [
           '........',
-          '.v....v.',
+          '.oo..oo.',
           '..S.....',
           '....e...',
           '.....S..',
-          '.v....v.',
+          '.oo..oo.',
           'w.......',
         ],
-        legend: { S: enemy('d08_riftbound_sentinel'), e: enemy('d08_veil_acolyte'), w: enemy('d08_echo_wisp') },
+        legend: { S: enemy('d08_shield_sentinel'), e: enemy('d08_veil_acolyte'), w: enemy('d08_wisp') },
       },
       {
-        // Rift + Lightning: the conduit is walled in, but only in our world.
-        // Powering it raises the east bridge for good (d08.f3_power).
-        at: [1, 1], name: 'Crossing of Storms', doors: { n: 'open', e: 'open' },
+        // Echo + Lightning. The statue is always level with him, so it always
+        // stands in the line to the coil.
+        at: [1, 1], name: 'The Bearer', doors: { n: 'open', e: 'cond:d08.f3_power' },
         rows: [
-          '.....oo.',
-          '.AAA.oo.',
-          '.AcA.oo.',
-          '.AAA,++.',
-          '.....oo.',
-          '.....oo.',
-          '.....oo.',
+          '#ogo....',
+          '#ogo....',
+          '#ogo....',
+          'cogo....',
+          '#ogo....',
+          '#ogo....',
+          '#ogo....',
         ],
         legend: { c: ['conduit', { flag: 'd08.f3_power', timer: 0, id: 'f3_conduit' }] },
-        px: { '+': { base: 'o', on: [{ cond: 'd08.f3_power', terrain: 0, tile: 'bridge' }] } },
+        wide: [guard('f3_guard', 2, 0, 7)],
       },
       {
-        // Rift + Frost: the channel can be frozen only in our world, and the
-        // far wall has a gap only in the far world (look there first). Freeze
-        // the channel below the gap, step onto the ice, shift while standing
-        // on it, walk through. The gap opens straight onto a plate that
-        // latches a plain bridge for the way back, so the return path cannot
-        // be missed.
-        at: [1, 0], name: 'Frozen Moment',
+        // Echo + Frost. A saw runs up and down its stream, right over the plate.
+        // It can be stopped for as long as it takes to step there and leave an
+        // echo, but nobody of flesh can stay. The way round its two ends is free.
+        at: [1, 0], name: 'Under the Blade',
         rows: [
-          'k.....P.',
-          '######A#',
-          'QQQQQQRQ',
-          'QQQQQQRQ',
+          '#k######',
+          '#G######',
           '........',
+          '........',
+          '...P....',
+          '........',
+          '........',
+        ],
+        legend: { k: chest('key', 'f3_key_b') },
+        px: { P: { base: '.', ent: [plate('t.f3_blade', 'f3_plate_blade')] }, G: gate('t.f3_blade', 'f3_gate_blade') },
+        wide: [['mechanism', 1, 4, 6, 1, { kind: 'saw', damage: 2, id: 'f3_blade' }]],
+      },
+      {
+        // The way between. North: door 6. South: the Vigil.
+        at: [2, 1], name: 'Gallery', doors: { n: 'key', s: 'open' },
+        rows: [
+          '........',
+          '.#....#.',
+          '..m.....',
+          '...g..S.',
+          '.....m..',
           '.#....#.',
           '........',
         ],
-        legend: { k: chest('key', 'f3_key_b'), P: ['plate', { flag: 't.f3_thaw', latch: true, id: 'f3_plate_b' }] },
-        px: {
-          Q: { base: '=', on: [channel] },
-          R: { base: '=', on: [channel, { cond: 't.f3_thaw', terrain: 0, tile: 'bridge' }] },
-        },
+        legend: { g: enemy('d08_fracture_golem'), m: enemy('d08_hum_mite'), S: enemy('d08_shield_sentinel') },
       },
       {
-        // Combat among half-real pillars. North: door 6. South: the Vigil.
-        at: [2, 1], name: 'Gallery of Halves', doors: { n: 'key', s: 'open' },
+        // The finale. The north bell is under a hood unless the plate is down
+        // and the statue is off its two plates in the north. One echo on the
+        // plate, facing the near bell, is weight, lure and hand.
+        at: [2, 0], name: 'The Last Choir', doors: { e: 'open' },
         rows: [
-          '........',
-          '.A....Z.',
-          '..m.....',
-          '...g....',
-          '.....m..',
-          '.Z....A.',
-          '........',
-        ],
-        legend: { g: enemy('d08_fracture_golem'), m: enemy('d08_phase_mite') },
-      },
-      {
-        // Gateway key in plain sight. Optional (Rift + Revelation): a chest
-        // that is both hidden and only in the far world holds the ring.
-        at: [2, 0], name: "Keeper's Vault",
-        rows: [
-          'r......#',
-          '........',
-          '..S..S..',
-          '...K....',
-          '....w...',
-          '........',
-          '#......#',
+          '#o#K#.b.',
+          'Xo#V#...',
+          'Yo......',
+          'go......',
+          'go......',
+          'go.aW...',
+          '#o......',
         ],
         legend: {
-          r: chest('ring:protection', 'f3_ring', { hidden: true, phase: 'b' }),
           K: chest('bosskey', 'f3_bosskey', { big: true }),
-          S: enemy('d08_riftbound_sentinel'), w: enemy('d08_echo_wisp'),
+          a: bell('d08.f3_choir', 'f3_bell_a'), b: bell('d08.f3_choir', 'f3_bell_b', { cover: 't.f3_w,!t.f3_x1,!t.f3_x2' }),
+          W: plate('t.f3_w', 'f3_plate_w'),
         },
+        px: { X: railPlate('t.f3_x1', 'f3_plate_x1'), Y: railPlate('t.f3_x2', 'f3_plate_x2'), V: gate('d08.f3_choir', 'f3_gate_choir') },
+        wide: [guard('f3_guard_choir', 0, 1, 5)],
+      },
+      {
+        // Optional (Echo + Revelation): one painted line ends at bare floor.
+        at: [3, 0], name: 'The Silent Room',
+        rows: [
+          '###R####',
+          '###V####',
+          '........',
+          '........',
+          '........',
+          '.b....h.',
+          '........',
+        ],
+        legend: { R: chest('ring:protection', 'f3_ring'), b: bell('d08.f3_silent', 'f3_bell_c'), h: bell('d08.f3_silent', 'f3_bell_d', { hidden: true }) },
+        px: { V: gate('d08.f3_silent', 'f3_gate_silent') },
       },
       {
         at: [2, 2], name: 'Last Vigil', doors: { e: 'boss' },
@@ -525,22 +566,21 @@ function f3(): GameMap {
         },
       },
       {
-        // Boss arena, a dead end. Pillars stand only in our world; holes
-        // open only in the far world. The relic waits at the south end.
+        // Boss arena, a dead end. The relic waits at the south end.
         at: [3, 1], span: [1, 2], name: 'Hall of Voices',
         rows: [
           '........',
           '........',
-          '..v..v..',
+          '........',
           '....X...',
-          '.A....A.',
-          '........',
-          '...vv...',
+          '.#....#.',
           '........',
           '........',
-          '.A....A.',
           '........',
-          '..v..v..',
+          '........',
+          '.#....#.',
+          '........',
+          '........',
           '........',
           '........',
           '...*....',

@@ -31,7 +31,7 @@ export interface Echo {
 }
 export type Gone = 'recast' | 'left' | 'ground' | 'gate' | 'stare' | 'spent';
 
-/** How long a creature he has hurt comes for him, whatever stands about. */
+/** How long a creature he has hurt comes for him, whatever stands about (or until he casts a new echo). */
 export const ANGER = 4;
 /** An echo draws a guardian for `time` seconds, then until its move is over (`finish` at most). Then it sees through every echo for `wary`. */
 export const BOSS_LURE = { time: 3, finish: 2, wary: 10 };
@@ -65,6 +65,8 @@ export function castEcho(g: Game): boolean {
   dropEcho(g, 'recast');
   g.echo = { x: p.x, y: p.y, facing: p.facing, room: g.room?.id ?? null, t: 0, raft, raftX: raft?.x ?? 0, raftY: raft?.y ?? 0, swing: 0 };
   if (raft) aboard.set(g.echo, { x: p.x - raft.x, y: p.y - raft.y });
+  // Whoever was after him looks at what is new: the last thing done is the one that counts. (Guardians have a rule of their own.)
+  for (const a of g.actors) if (a.type !== 'boss' && a.room === g.echo.room) a.d.angry = 0;
   const f = FACE[p.facing];
   g.emit('echo_cast', c.x, c.y, { kind: p.facing, dx: f.x, dy: f.y, who: 'hero' });
   return true;

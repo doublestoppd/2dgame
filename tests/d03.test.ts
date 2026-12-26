@@ -102,7 +102,7 @@ describe('D03 Forgotten Mines', () => {
     // Nothing here may lean on the sibling spell or a later one.
     for (const e of all) {
       expect(['gale', 'lightning', 'revelation', 'blink', 'echo']).not.toContain(String(e.props.weak ?? ''));
-      expect(e.props.hidden === true || e.props.phase === 'b').toBe(false);
+      expect(e.props.hidden === true).toBe(false);
       expect(['turbine', 'conduit', 'raft']).not.toContain(e.type);
     }
   });

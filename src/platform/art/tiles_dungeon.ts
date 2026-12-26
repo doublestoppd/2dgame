@@ -1143,6 +1143,13 @@ const WALL_DECOR: Record<string, WallDecor> = {
     p.px(pts[1]![0]! + 1, pts[1]![1]!, g); p.px(pts[2]![0]! + 1, pts[2]![1]!, g); p.px(pts[3]![0]! + 1, pts[3]![1]!, c2);
     p.px(4, 7 + f, c2); p.px(12, 11 - f, c1); p.px(11, 5 + f * 2, 'rgba(192,143,224,0.6)');
   },
+  // A break in the stone of the temple, with the dark behind it: what the machines have done.
+  wall_seam(p, _f, face) {
+    const pts = face ? [[8, 3], [6, 6], [9, 9], [7, 12], [8, 15]] : [[8, 0], [6, 4], [9, 8], [7, 12], [8, 15]];
+    crack(p, pts.map(([x, y]) => [x! + 1, y!]), '#dccbee'); crack(p, pts, '#17141b');
+    p.px(pts[1]![0]! + 1, pts[1]![1]!, '#17141b'); p.px(pts[2]![0]! - 1, pts[2]![1]!, '#17141b');
+    p.px(pts[2]![0]! + 1, pts[2]![1]! + 1, '#3a2848'); p.px(4, 9, '#5d4a72'); p.px(12, 13, '#5d4a72');
+  },
 };
 const WALL_DECOR_IDS = Object.keys(WALL_DECOR);
 

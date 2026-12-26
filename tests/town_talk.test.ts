@@ -64,7 +64,7 @@ describe('villagers outdoors', () => {
   });
 
   it('nobody explains how to get past a thing or how to beat it', () => {
-    const spells = /\b(Flame|Frost|Telekinesis|Gale|Lightning|Revelation|Blink|Rift|Echo(?! Pit))\b(?! Pike)/;
+    const spells = /\b(Flame|Frost|Telekinesis|Gale|Lightning|Revelation|Blink|Rift|Echo)\b(?! Pike)/;
     for (const [id, steps] of Object.entries(SCRIPTS)) {
       if (!/^(town|quest)_/.test(id)) continue;
       for (const s of steps) if (s[0] === 'say') expect(String(s[2]), id).not.toMatch(spells);

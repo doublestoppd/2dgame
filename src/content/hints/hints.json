@@ -145,38 +145,40 @@
     "r1_0": ["There's no armour on its back.", "Cast Blink straight through it to land behind it, then strike its back."]
   },
   "d08_f1": {
-    "r1_1": ["Only the east door has a keyhole.", "The small key is in the Split Gallery, to the west."],
+    "r1_1": ["The north door is only open while somebody stands on the plate.", "You'll need the spell from the Choir Hall. Then stand on the plate, cast Echo and walk through the door."],
     "r0_1": ["Follow the line on the floor from the gap.", "Push the block south twice, onto the plate. A bridge appears."],
     "r0_2": ["It's too fast to swim. But it's only water.", "Cast Frost at the fast water and walk over the ice before it melts."],
-    "r2_1": ["Only the north door has a keyhole.", "The small key is in the Storm Vault, to the east."],
-    "r3_1": ["A line on the floor runs from the copper coil to the pit.", "Stand level with the coil and cast Lightning at it across the pit. A bridge appears."]
+    "r2_1": ["Only the north door has a keyhole.", "The small key is in the Storm Vault, one room east."],
+    "r3_1": ["A line on the floor runs from the copper coil to the pit.", "Stand level with the coil and cast Lightning at it across the pit. A bridge appears."],
+    "r2_0": ["They all strike when it does. Then it has to rest.", "Keep out of the way of the raised arms. When it leans on its baton, strike it."]
   },
   "d08_f2": {
-    "r0_1": ["The heavy block, the pit and the plate are all in one row.", "Stand west of the plate, face the block and cast Telekinesis. It lands on the plate and a bridge appears."],
-    "r1_2": ["The big one has copper on it.", "Cast Lightning at the golem to break its armour, then strike it. The small key for the north door is in the Weighing Room."],
-    "r1_1": ["You can see where it's going to step out.", "Move away from the spot where it appears. After it lunges it's worn out, so strike it then. The east door opens for the spell it leaves."],
-    "r3_1": ["Look at the gap for a while. A bridge comes and goes there.", "Cast Rift and the bridge is whole. If the spell won't work, take a step and try again."],
-    "r3_0": ["Each wall is only there in one of the worlds. So is the chest.", "Cast Rift to pass the first wall. Cast it again to pass the second. Cast it once more and the chest is there."],
-    "r2_0": ["Your blows go straight through them here.", "Cast Rift, then strike them in the other world. The west door needs the small key from the Twin Hall."],
-    "r3_2": ["The wall on the south side isn't the same in the other world.", "Cast Rift, then burn the roots in the gap with Flame."]
+    "r0_1": ["Watch the statue while you walk north.", "Cast Echo in the south of the room and walk up alone. The statue stays with your echo and the gate stays open."],
+    "r1_2": ["The one with the shield always turns it to whoever it's after.", "Cast Echo and strike it from behind. Lightning breaks the big one's armour. The small key is in the room north of the stairs."],
+    "r1_1": ["One bell isn't enough.", "Stand at one bell, face it and cast Echo. Go to the other bell and strike."],
+    "r3_1": ["The blades don't hurt your echo.", "Stand on the raft, face east and cast Echo. Step off, blow the raft across with Gale and strike the bell on this side."],
+    "r2_0": ["Their shields always point at whoever they're after.", "Cast Echo and strike them from behind. The west door needs the small key from the room south of here."],
+    "r3_2": ["One statue has to be at the top and one at the bottom.", "Cast Echo at the top. Shoot the statue on the right and walk down. It comes with you."],
+    "r2_1": ["The plate is right next to a bell.", "Stand on the plate, face the bell and cast Echo. Go through the gate and strike the other bell."]
   },
   "d08_f3": {
-    "r0_1": ["Something is missing from this room. It isn't missing in the other world.", "Cast Rift and a heavy block appears. Stand south of the plate, face north and pull the block over with Telekinesis. Cast Rift again and cross the bridge."],
-    "r1_2": ["Your blows only land in the other world.", "Cast Rift to hurt the guards, and watch out for the holes. The small key for the north door is in the Hall of Weights."],
-    "r1_1": ["The copper coil is behind a wall, but only in this world.", "Cast Rift and the wall is gone. Cast Lightning at the coil. The bridge to the east stays for good."],
-    "r1_0": ["In the other world there's a gap in the far wall. The water is only in this one.", "Freeze the water on the east side with Frost and step onto the ice in front of the gap. Cast Rift while you stand there and walk through."],
-    "r2_1": ["Only the north door has a keyhole.", "The small key is in the Frozen Moment, north of the Crossing of Storms."],
-    "r2_0": ["The big chest isn't the only one in here.", "The big chest has the gateway key. For the other one, cast Rift and then Revelation, and look in the north-west corner."],
-    "r2_2": ["The big door needs a big key.", "The gateway key is in the Keeper's Vault, two rooms north of here."],
-    "r3_1": ["It's only ever in one of the two worlds.", "If you can't hurt it, cast Rift to go to the world it's in. Then strike it. Do it again each time it changes over."]
+    "r0_1": ["The stone is holding the gate open.", "Push the stone south from above. Stand on its plate and cast Echo. Go through the gate and pull the stone onto the other plate with Telekinesis."],
+    "r1_2": ["The holes are real. They don't look where they're running.", "Cast Echo beside a hole, or strike them from behind. The small key is in the room north of the stairs."],
+    "r1_1": ["It always stands between you and the coil.", "Cast Echo at one end of the room. Then stand level with the coil and cast Lightning."],
+    "r1_0": ["Your echo doesn't mind the blade.", "Stop the blade with Frost, stand on the plate, cast Echo and step away."],
+    "r2_1": ["Only the north door has a keyhole.", "The small key is past the statue's room, to the north of it."],
+    "r2_0": ["The bell is covered unless the plate is down and the statue is in the south.", "Stand on the plate, face the bell next to it and cast Echo. Then strike the bell in the north."],
+    "r2_2": ["The big door needs a big key.", "The gateway key is two rooms north of here."],
+    "r3_1": ["Whoever it looks at can't hurt it.", "Cast Echo and strike it from behind. When it looks both ways, get it between you and your echo, then strike."],
+    "r3_0": ["One of the lines on the floor goes to nothing.", "Cast Echo at the bell. Cast Revelation and strike the other bell."]
   },
   "veil_citadel": {
     "r1_4": ["Fast water, then something dry.", "Cast Frost at the water and cross the ice. Cast Flame at the roots in the doorway."],
     "r1_3": ["There are two things to do here before the door opens.", "Stand right next to the heavy block, on its west side, and cast Telekinesis to push it onto the plate. Clear the fog with Gale and cast it again at the turbine."],
     "r0_3": ["There's one copper coil here, and something else you can't quite see.", "Cast Lightning at the coil across the pit. Cast Revelation and strike the hidden crystal in the north-west."],
-    "r0_2": ["There are marks at the edge of the pit. The door isn't the same in both worlds.", "Cast Blink from the mark to cross the pit. Then cast Rift and the east door is open."],
-    "r1_2": ["One guard can't be seen. One can't be hurt here.", "Cast Revelation to see and strike the ghost. Cast Rift to hurt the knight. The door opens when all three are beaten."],
-    "r1_0": ["What protects him changes as he gets weaker.", "Thorns or fire: Flame or Frost. Rubble: Telekinesis or Gale. Copies of him: Revelation or Lightning. Half gone: Rift or Blink. Then strike."]
+    "r0_2": ["There's a bell on each side of the pit.", "Stand at the near bell, face it and cast Echo. Blink across and strike the far one."],
+    "r1_2": ["One guard can't be seen. One keeps its shield up.", "Cast Revelation to see the ghost. Cast Echo and strike the knight from behind."],
+    "r1_0": ["What protects him changes as he gets weaker.", "Thorns or fire: Flame or Frost. Rubble: Telekinesis or Gale. Copies of him: Revelation or Lightning. Two hands: strike both at once with Echo, or Blink to him. Then strike."]
   },
   "cave_01": {
     "0": ["Roots hide something in the south-east corner.", "Cast Flame at the roots. There's a chest behind them."]
@@ -216,7 +218,7 @@
     "r1_0": ["The gap is two steps wide.", "Stand at the edge, face the chest and cast Blink."]
   },
   "cave_12": {
-    "r1_0": ["This hall isn't quite the same in the other world.", "Cast Rift. There's a chest between the pillars."],
+    "r1_0": ["The crystal swaps the two gates.", "Face the crystal and cast Echo. Stand between the gates and strike."],
     "r2_0": ["Watch the floor, and count the crawlers.", "Beat the crawlers it calls, then strike it. Frost stops it for two seconds."]
   }
 }

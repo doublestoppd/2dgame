@@ -16,6 +16,7 @@ import { roar } from './pen';
 import { changeRoom } from './room';
 import { enter } from './entrances';
 import { EIGHT, stone } from './figures';
+import './choir';
 import './kills';
 
 const midX = (a: Actor): number => a.x + a.w / 2;

@@ -4,8 +4,8 @@
 // It guards the chamber where the wand learns Blink, so the fight must be
 // winnable WITHOUT Blink: watch the mark, walk away from it, punish.
 
-import { PLAYER } from '../../core/config';
 import { aim, go, registerBoss, ringShots, touch } from '../bossapi';
+import { mark } from '../echo';
 import type { Game } from '../game';
 import { defineSprite } from '../sprites';
 import type { Actor } from '../types';
@@ -89,9 +89,8 @@ function inRoom(a: Actor, g: Game, x: number, y: number): boolean {
 
 /** Where the knight will step out: behind the player if it can. */
 function pickTarget(a: Actor, g: Game): void {
-  const px = g.p.x + PLAYER.hitboxW / 2;
-  const py = g.p.y + PLAYER.hitboxH / 2;
-  const back = DIRS[g.p.facing] ?? [0, 1];
+  const { x: px, y: py, echo } = mark(a, g);
+  const back = DIRS[echo && g.echo ? g.echo.facing : g.p.facing] ?? [0, 1];
   const order: [number, number][] = [[-back[0], -back[1]], [back[1], back[0]], [-back[1], -back[0]], [back[0], back[1]]];
   const r = g.rooms.find((o) => o.id === a.room);
   a.d.tx = a.x;

@@ -995,8 +995,13 @@ export class Game {
       // (Slow time and silence first: the words come once the last blow has been seen.)
       const words: ScriptStep[] = SCRIPTS[`boss_down_${d}`] ? [['run', `boss_down_${d}`]] : [['say', '', "The purple light goes out. The gateway's closed, and there's a stone lying where it was."]];
       // The camera leans over to a guardian that fell near the edge, or its gateway would close unseen.
-      const far = Math.abs(a.x + a.w / 2 - this.cam.x - VIEW_W / 2) > 44 || Math.abs(a.y + a.h / 2 - this.cam.y - VIEW_H / 2) > 36;
-      this.run([...(far ? [['pan', `@${a.id}`, 0, 0.7] as ScriptStep] : []), ['wait', FEEL.bossDown.hush], ...words]);
+      // (Never past the walls: beyond them there is nothing to see.)
+      const [mx, my] = [a.x + a.w / 2, a.y + a.h / 2];
+      const r = this.rooms.find((o) => o.id === a.room);
+      const c = r ? cameraFor(mx - r.x, my - r.y, VIEW_W, VIEW_H, r.w, r.h) : { x: mx - VIEW_W / 2, y: my - VIEW_H / 2 };
+      const to = r ? { x: c.x + r.x, y: c.y + r.y } : c;
+      const far = Math.abs(to.x - this.cam.x) > 44 || Math.abs(to.y - this.cam.y) > 36;
+      this.run([...(far ? [['pan', (to.x + 72) / TILE, (to.y + 64) / TILE, 0.7] as ScriptStep] : []), ['wait', FEEL.bossDown.hush], ...words]);
     } else if (typeof a.props.drop === 'string' && a.props.drop !== '') {
       const text = this.grant(a.props.drop, `got.${this.map.id}.${a.id}`);
       if (text) this.announce(a.props.drop, text, FEEL.bossDown.find);

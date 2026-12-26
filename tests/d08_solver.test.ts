@@ -1,27 +1,33 @@
 // D08 Fractured Temple: an independent STATIC solver over the built map JSON.
-// It never runs the game. It searches the exact puzzle state of each floor:
-//   (player cell, rift phase, "standing on ice carried across a shift",
-//    position of the floor's block, latched / conduit flags, opened doors,
-//    whether Rift is known)
-// and links the floors through their stairs. Rules mirror the engine:
-//   * pits, lava and solid cells are never walkable; `current` only with Frost
-//     (the frozen cell stays ice through a shift for a few steps);
-//   * `patch` entities change terrain while their condition holds;
-//   * chests, signs, conduits, rest points, closed doors and blocks are solid;
-//   * Rift fizzles when the caster would stand in something solid or over a
-//     pit (unless standing on ice);
-//   * a plain block is pushed one cell onto floor; any block is pulled /
-//     shoved by Telekinesis along a clear line (floats over gaps, rests on
-//     floor); heavy blocks move ONLY that way;
-//   * plates are held by the player or a present block (latch = stays);
-//   * conduits need Lightning along a clear line of at most 6 cells;
-//   * obstacles need their `weak` spell, hidden things need Revelation;
-//   * phase-b things exist only after a shift; shutters need every enemy of
-//     the room to be killable (riftShield = Rift, armour = its spell);
-//   * Blink is modelled (jump up to 3 cells over gaps) but only used to show
-//     that it is never needed.
-// Not modelled: enemies as obstacles, timing, falls (a fall puts the player
-// back on ground they already stood on) and death (respawn at the entry).
+// It never runs the game. Every room is searched for itself, over the exact
+// state of its puzzle:
+//   (hero cell, echo cell and facing, block, raft, flags that stay,
+//    ways kept open, statues whose head is turned)
+// (He can turn on the spot, so his own facing is tried at every step and not kept.)
+// and the rooms are joined through their doorways and stairs. That is enough
+// because nothing in this dungeon waits for a thing in another room (checked
+// while loading) and because the echo goes when the hero leaves the room.
+// Rules mirror the engine (src/game/echo.ts, bells.ts, stoneguard.ts):
+//   * pits and solid cells are never walkable; `current` only with Frost;
+//   * plates are pressed by the hero, his echo, a statue on its rail or a block
+//     (`blockOnly`: by a block alone; `latch`: they stay down);
+//   * a door or patch with a `t.` flag in its condition stays open for good
+//     once he stands in it while an echo stands; a gate that shuts on the echo
+//     puts it out;
+//   * a statue is level with the echo if there is one, else with the hero; a
+//     bolt or a blow of his turns its head to him for a while;
+//   * bells of a set ring in one strike, and it takes both hands;
+//   * a plain block is pushed one cell; any block is pulled or shoved by
+//     Telekinesis along a clear line; an echo or a statue stops it;
+//   * Lightning needs a clear line of at most 6 cells to the coil;
+//   * Gale blows the raft he stands on, or the one that carries only the echo.
+// Two readings of the rules are used. `loose` gives every doubt to the hero
+// (a strike reaches a cell to either side and two cells up, a saw can be run
+// past): what cannot be done even so cannot be done. `strict` gives him only
+// what is plain: what can be done so can be done by anybody. Traps are looked
+// for in every state of the loose reading, with ways out from the strict one.
+// Not modelled: creatures as obstacles, falls (a fall puts him back where he
+// stood), death, and time. (tests/d08.test.ts plays every room in the engine.)
 // Run `npm run build:maps` first (reads public/maps).
 
 import { readFileSync } from 'node:fs';
@@ -33,700 +39,624 @@ import { ENEMIES } from '../src/game/data';
 
 const FLOORS = ['d08_f1', 'd08_f2', 'd08_f3'] as const;
 const EARLIER = ['flame', 'frost', 'telekinesis', 'gale', 'lightning', 'revelation'];
-const THIS = 'rift';
+const THIS = 'echo';
 const SIBLING = 'blink';
-const CARRY = 4; // carry 3 = just shifted on ice, two more ice steps allowed
-const NB = 64; // distinct block positions per floor the search may see
-const REACH = 6; // cells a Telekinesis / Lightning line reaches (96 px)
-const DX = [1, -1, 0, 0];
-const DY = [0, 0, 1, -1];
+/** Cells a line of Telekinesis or Lightning, a bolt, and a gust reach. */
+const REACH = { line: 6, bolt: 6, gust: 4 };
+const DX = [0, 1, 0, -1]; // up, right, down, left
+const DY = [-1, 0, 1, 0];
+const NONE = 255;
 
-const SOLID_TYPES = new Set(['chest', 'sign', 'conduit', 'rest']);
-const KNOWN_TYPES = new Set([...SOLID_TYPES, 'room', 'spawn', 'enemy', 'boss', 'relic', 'patch', 'plate', 'block', 'door', 'obstacle', 'transition']);
+const SOLID_TYPES = new Set(['chest', 'sign', 'conduit', 'rest', 'bell']);
+const KNOWN_TYPES = new Set([...SOLID_TYPES, 'room', 'spawn', 'enemy', 'boss', 'relic', 'patch', 'plate', 'block', 'door', 'transition', 'mechanism', 'raft', 'stoneguard', 'lesson']);
 
-interface Door { id: string; cell: number; lock: string; cond: string; bit: number; room: string }
-interface Model {
-  id: string;
-  map: GameMap;
-  W: number;
-  H: number;
-  N: number;
-  /** Compressed index of every cell that is not solid rock in every configuration. */
-  pcOf: Int32Array;
-  cellOf: number[];
-  patches: { cells: number[]; cond: string; terrain: number }[];
-  solids: { cell: number; phase: string; hidden: boolean }[];
-  obstacles: { cell: number; phase: string; weak: string }[];
-  doors: Door[];
-  doorAt: Int32Array;
-  block: { cell: number; heavy: boolean; phase: string } | null;
-  plates: { cell: number; flag: string; latch: boolean; bit: number; derived: number }[];
-  conduits: { cell: number; flag: string; bit: number }[];
-  conduitAt: Int32Array;
-  chests: { id: string; cell: number; item: string; phase: string; hidden: boolean }[];
-  transitions: { id: string; target: string; spawn: string; cond: string }[];
-  transAt: Int32Array;
+interface Way { id: string; cells: number[]; cond: string; terrain: number; /** kept.* bit, or -1 */ kept: number; door: boolean }
+interface Portal { cell: number; key: string; /** map:id of the door that belongs to this room, if one stands here */ door: string; stairs: { map: string; spawn: string } | null }
+interface Room {
+  key: string;
+  map: string;
+  name: string;
+  x0: number; y0: number; W: number; H: number;
+  terrain: number[];
+  solid: Set<number>;
+  ways: Way[];
+  keyDoors: { cell: number; key: string; lock: string }[];
+  shutters: number[];
+  plates: { cell: number; flag: string; blockOnly: boolean; latch: boolean }[];
+  bells: { cell: number; set: string; cover: string; hidden: boolean }[];
+  sets: string[];
+  coils: { cell: number; flag: string }[];
+  guards: { x: number; a: number; b: number }[];
+  blades: Set<number>;
+  block: { cell: number; heavy: boolean } | null;
+  raft: number;
+  /** Flags that stay once set (coils, bells, latched plates), in bit order. */
+  stored: string[];
+  keptN: number;
+  chests: { key: string; cell: number; item: string; hidden: boolean }[];
+  portals: Portal[];
   spawns: Map<string, number>;
-  roomOf: (cell: number) => string;
-  roomNeeds: Map<string, string[]>;
-  minibossRoom: string;
-  bossRoom: string;
-  relicCell: number;
-  /** Per cell: 1 = miniboss room, 2 = boss room, 3 = boss room next to the relic. */
-  zone: Uint8Array;
-  /** Bit layout: stored flags, then key doors, then the boss door, then Rift. */
-  flagNames: string[];
-  riftBit: number;
-  nbits: number;
-  NP: number;
+  needs: string[];
+  boss: 'mini' | 'main' | '';
+  relic: number;
+  /** Does an echo change anything here? */
+  live: boolean;
 }
 
-function loadFloor(id: string): GameMap {
+const loadFloor = (id: string): GameMap => {
   const r = parseMap(readFileSync(resolve(import.meta.dirname, '../public/maps', `${id}.json`), 'utf8'));
   if (!r.map) throw new Error(`${id}: ${r.issues.map((i) => i.message).join(' ')}`);
   return r.map;
-}
+};
+const names = (cond: string): string[] => cond.split(/[,|]/).map((t) => t.trim().replace(/^!/, '')).filter((t) => t !== '');
 
-function buildModel(map: GameMap): Model {
-  const W = map.width;
-  const H = map.height;
-  const N = W * H;
-  const at = (e: MapEntity): number => e.y * W + e.x;
+function buildRoom(map: GameMap, r: MapEntity): Room {
+  const [W, H, x0, y0] = [r.w, r.h, r.x, r.y];
+  const inside = (e: MapEntity): boolean => e.x >= x0 && e.y >= y0 && e.x < x0 + W && e.y < y0 + H;
+  const at = (e: MapEntity): number => (e.y - y0) * W + e.x - x0;
+  const area = (e: MapEntity): number[] => Array.from({ length: e.w * e.h }, (_, i) => at(e) + (i % e.w) + Math.floor(i / e.w) * W);
   const str = (e: MapEntity, k: string): string => String(e.props[k] ?? '');
-  const rooms = map.entities.filter((e) => e.type === 'room');
-  const roomOf = (cell: number): string => {
-    const x = cell % W;
-    const y = Math.floor(cell / W);
-    return rooms.find((r) => x >= r.x && y >= r.y && x < r.x + r.w && y < r.y + r.h)?.id ?? '';
+  const room: Room = {
+    key: `${map.id}:${r.id}`, map: map.id, name: String(r.props.name), x0, y0, W, H, terrain: [], solid: new Set(), ways: [], keyDoors: [], shutters: [], plates: [], bells: [], sets: [], coils: [], guards: [],
+    blades: new Set(), block: null, raft: -1, stored: [], keptN: 0, chests: [], portals: [], spawns: new Map(), needs: [], boss: '', relic: -1, live: false,
   };
-  const m: Model = {
-    id: map.id, map, W, H, N, pcOf: new Int32Array(N).fill(-1), cellOf: [], patches: [], solids: [], obstacles: [], doors: [], doorAt: new Int32Array(N).fill(-1),
-    block: null, plates: [], conduits: [], conduitAt: new Int32Array(N).fill(-1), chests: [], transitions: [], transAt: new Int32Array(N).fill(-1), spawns: new Map(),
-    roomOf, roomNeeds: new Map(), minibossRoom: '', bossRoom: '', relicCell: -1, zone: new Uint8Array(N), flagNames: [], riftBit: 0, nbits: 0, NP: 0,
-  };
-  const flagBit = (name: string): number => {
-    let i = m.flagNames.indexOf(name);
-    if (i < 0) i = m.flagNames.push(name) - 1;
-    return i;
-  };
-  let derived = 0;
-  for (const e of map.entities) {
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) room.terrain.push(map.collision[(y + y0) * map.width + x + x0]!);
+  const store = (f: string): void => { if (!room.stored.includes(f)) room.stored.push(f); };
+  const mine = map.entities.filter((e) => e.type !== 'room' && inside(e));
+  for (const e of mine) {
     if (!KNOWN_TYPES.has(e.type)) throw new Error(`${map.id}: the solver does not model entity type "${e.type}" (${e.id})`);
-    const phase = str(e, 'phase');
-    const hidden = e.props.hidden === true;
-    if (e.type !== 'patch' && e.type !== 'door' && e.type !== 'transition' && str(e, 'cond') !== '') throw new Error(`${map.id}: cond on ${e.type} ${e.id} is not modelled`);
+    if (!['patch', 'door'].includes(e.type) && str(e, 'cond') !== '') throw new Error(`${map.id}: cond on ${e.type} ${e.id} is not modelled`);
+    if (e.props.hidden === true && !['bell', 'chest'].includes(e.type)) throw new Error(`${map.id}: hidden ${e.type} ${e.id} is not modelled`);
+    if (e.props.stays === true || Number(e.props.timer ?? 0) > 0) throw new Error(`${map.id}: ${e.id} is not modelled`);
+    if (SOLID_TYPES.has(e.type) && e.props.hidden !== true) room.solid.add(at(e));
     switch (e.type) {
-      case 'patch': {
-        const cells: number[] = [];
-        for (let y = e.y; y < e.y + e.h; y++) for (let x = e.x; x < e.x + e.w; x++) cells.push(y * W + x);
-        const cond = [str(e, 'cond'), phase ? `phase:${phase}` : ''].filter((s) => s !== '').join(',');
-        m.patches.push({ cells, cond, terrain: Number(e.props.terrain ?? 0) });
-        break;
-      }
-      case 'chest':
-        m.chests.push({ id: e.id, cell: at(e), item: str(e, 'item'), phase, hidden });
-        m.solids.push({ cell: at(e), phase, hidden });
-        break;
-      case 'sign': case 'rest':
-        m.solids.push({ cell: at(e), phase, hidden });
-        break;
-      case 'conduit':
-        if (Number(e.props.timer ?? 0) > 0) throw new Error(`${map.id}: timed conduit ${e.id} is not modelled`);
-        if (phase !== '' || hidden) throw new Error(`${map.id}: phased conduit ${e.id} is not modelled`);
-        m.conduitAt[at(e)] = m.conduits.push({ cell: at(e), flag: str(e, 'flag'), bit: flagBit(str(e, 'flag')) }) - 1;
-        m.solids.push({ cell: at(e), phase, hidden });
-        break;
-      case 'obstacle':
-        if (hidden) throw new Error(`${map.id}: hidden obstacle ${e.id} is not modelled`);
-        m.obstacles.push({ cell: at(e), phase, weak: str(e, 'weak') || 'flame' });
-        break;
+      case 'patch': room.ways.push({ id: e.id, cells: area(e), cond: str(e, 'cond'), terrain: Number(e.props.terrain ?? 0), kept: -1, door: false }); break;
       case 'door':
-        m.doorAt[at(e)] = m.doors.push({ id: e.id, cell: at(e), lock: str(e, 'lock') || 'key', cond: str(e, 'cond'), bit: -1, room: e.id.replace(/_door_.*$/, '') }) - 1;
-        break;
-      case 'block':
-        if (m.block) throw new Error(`${map.id}: the solver models one block per floor`);
-        if (hidden) throw new Error(`${map.id}: hidden block is not modelled`);
-        m.block = { cell: at(e), heavy: e.props.heavy === true, phase };
+        if (str(e, 'lock') === 'cond') room.ways.push({ id: e.id, cells: [at(e)], cond: str(e, 'cond'), terrain: TERRAIN.floor, kept: -1, door: true });
+        else if (str(e, 'lock') === 'shutter') room.shutters.push(at(e));
+        else room.keyDoors.push({ cell: at(e), key: `${map.id}:${e.id}`, lock: str(e, 'lock') || 'key' });
         break;
       case 'plate':
-        if (phase !== '' || hidden) throw new Error(`${map.id}: phased plate ${e.id} is not modelled`);
-        if (e.props.latch === true) m.plates.push({ cell: at(e), flag: str(e, 'flag'), latch: true, bit: flagBit(str(e, 'flag')), derived: -1 });
-        else m.plates.push({ cell: at(e), flag: str(e, 'flag'), latch: false, bit: -1, derived: derived++ });
+        room.plates.push({ cell: at(e), flag: str(e, 'flag'), blockOnly: e.props.blockOnly === true, latch: e.props.latch === true });
+        if (e.props.latch === true) store(str(e, 'flag'));
         break;
+      case 'bell':
+        room.bells.push({ cell: at(e), set: str(e, 'set'), cover: str(e, 'cover'), hidden: e.props.hidden === true });
+        store(str(e, 'set'));
+        if (!room.sets.includes(str(e, 'set'))) room.sets.push(str(e, 'set'));
+        break;
+      case 'conduit': room.coils.push({ cell: at(e), flag: str(e, 'flag') }); store(str(e, 'flag')); break;
+      case 'stoneguard':
+        if (e.w !== 1) throw new Error(`${map.id}: ${e.id}: only upright rails are modelled`);
+        room.guards.push({ x: e.x - x0, a: e.y - y0, b: e.y - y0 + e.h - 1 });
+        for (const c of area(e)) if (room.terrain[c] !== TERRAIN.pit) throw new Error(`${map.id}: ${e.id}: somebody could walk on its rail`);
+        break;
+      case 'mechanism': for (const c of area(e)) room.blades.add(c); break;
+      case 'block':
+        if (room.block) throw new Error(`${map.id}: one block to a room`);
+        room.block = { cell: at(e), heavy: e.props.heavy === true };
+        break;
+      case 'raft': room.raft = at(e); break;
+      case 'chest': room.chests.push({ key: `${map.id}:chest:${e.id}`, cell: at(e), item: str(e, 'item'), hidden: e.props.hidden === true }); break;
       case 'transition':
-        for (let y = e.y; y < e.y + e.h; y++) for (let x = e.x; x < e.x + e.w; x++) m.transAt[y * W + x] = m.transitions.length;
-        m.transitions.push({ id: e.id, target: str(e, 'targetMap'), spawn: str(e, 'targetSpawn'), cond: str(e, 'cond') });
+        if (str(e, 'cond') !== '') throw new Error(`${map.id}: conditional ${e.id}`);
+        room.portals.push({ cell: at(e), key: `${map.id}:${e.id}`, door: '', stairs: { map: str(e, 'targetMap'), spawn: str(e, 'targetSpawn') } });
         break;
-      case 'spawn':
-        m.spawns.set(e.id, at(e));
-        break;
+      case 'spawn': room.spawns.set(e.id, at(e)); break;
       case 'enemy': {
         const def = ENEMIES[str(e, 'kind')];
         if (!def) throw new Error(`${map.id}: unknown enemy kind ${str(e, 'kind')}`);
-        const need = m.roomNeeds.get(roomOf(at(e))) ?? [];
-        if (def.riftShield) need.push(THIS);
-        if (def.armor) need.push(def.armor);
-        if (def.ghost) need.push('revelation');
-        m.roomNeeds.set(roomOf(at(e)), need);
+        // (A shield can be got round without Echo: let its bearer lunge past.)
+        if (def.armor) room.needs.push(def.armor);
+        if (def.ghost) room.needs.push('revelation');
         break;
       }
-      case 'boss':
-        if (str(e, 'dungeon') !== '') m.bossRoom = roomOf(at(e));
-        else if (str(e, 'drop') === `spell:${THIS}`) m.minibossRoom = roomOf(at(e));
-        break;
-      case 'relic':
-        m.relicCell = at(e);
-        break;
+      case 'boss': room.boss = str(e, 'dungeon') !== '' ? 'main' : str(e, 'drop') === `spell:${THIS}` ? 'mini' : ''; break;
+      case 'relic': room.relic = at(e); break;
       default:
     }
   }
-  let bit = m.flagNames.length;
-  for (const d of m.doors) if (d.lock === 'key' || d.lock === 'boss') d.bit = bit++;
-  m.riftBit = bit++;
-  m.nbits = bit;
-  const open = new Uint8Array(N);
-  for (let i = 0; i < N; i++) if (map.collision[i] !== TERRAIN.solid) open[i] = 1;
-  for (const p of m.patches) for (const c of p.cells) open[c] = 1;
-  for (let i = 0; i < N; i++) if (open[i]) m.pcOf[i] = m.cellOf.push(i) - 1;
-  m.NP = m.cellOf.length;
-  for (let i = 0; i < N; i++) {
-    const room = roomOf(i);
-    if (room === '') continue;
-    if (room === m.minibossRoom) m.zone[i] = 1;
-    else if (room === m.bossRoom) m.zone[i] = Math.abs((m.relicCell % W) - (i % W)) + Math.abs(Math.floor(m.relicCell / W) - Math.floor(i / W)) <= 1 ? 3 : 2;
+  // Doorways: gaps in the ring of walls.
+  for (let c = 0; c < W * H; c++) {
+    const [x, y] = [c % W, Math.floor(c / W)];
+    if ((x > 0 && y > 0 && x < W - 1 && y < H - 1) || room.terrain[c] === TERRAIN.solid || room.portals.some((p) => p.cell === c)) continue;
+    const door = mine.find((e) => e.type === 'door' && at(e) === c);
+    room.portals.push({ cell: c, key: `${map.id}:${x + x0},${y + y0}`, door: door ? `${map.id}:${door.id}` : '', stairs: null });
   }
-  return m;
+  // Which ways are kept: neighbouring patches with one condition are one bridge.
+  const known = new Set([...room.stored, ...room.plates.map((p) => p.flag)]);
+  for (const w of room.ways) {
+    for (const f of names(w.cond)) if (!known.has(f)) throw new Error(`${map.id}: ${w.id} waits for ${f}, which is not in its own room`);
+    if (!names(w.cond).some((f) => f.startsWith('t.')) || w.kept >= 0) continue;
+    const all = [w];
+    for (const o of all) for (const b of room.ways) {
+      if (all.includes(b) || b.door || o.door || b.cond !== o.cond) continue;
+      if (b.cells.some((i) => o.cells.some((j) => i - j === 1 || j - i === 1 || Math.abs(i - j) === W))) all.push(b);
+    }
+    for (const b of all) b.kept = room.keptN;
+    room.keptN++;
+  }
+  for (const b of room.bells) for (const f of names(b.cover)) if (!known.has(f)) throw new Error(`${map.id}: a hood waits for ${f}`);
+  room.live = room.plates.length + room.bells.length + room.guards.length > 0 || room.raft >= 0;
+  return room;
 }
 
-interface Opts {
-  spells: Set<string>;
-  /** Trap search: key and boss doors may be opened at any time. */
-  allowOpen: boolean;
-  /** The miniboss hands over Rift. */
-  allowAcquire: boolean;
+const ROOMS = new Map<string, Room>();
+for (const f of FLOORS) {
+  const m = loadFloor(f);
+  for (const r of m.entities.filter((e) => e.type === 'room')) ROOMS.set(`${f}:${r.id}`, buildRoom(m, r));
+}
+const roomNamed = (name: string): Room => {
+  const r = [...ROOMS.values()].find((o) => o.name === name);
+  if (!r) throw new Error(`no room called ${name}`);
+  return r;
+};
+/** Where a doorway leads: the room on the other side and its own doorway cell. */
+function beyond(r: Room, p: Portal): { room: Room; cell: number } | null {
+  if (p.stairs) {
+    const to = [...ROOMS.values()].find((o) => o.map === p.stairs!.map && o.spawns.has(p.stairs!.spawn));
+    return to ? { room: to, cell: to.spawns.get(p.stairs.spawn)! } : null;
+  }
+  const [x, y] = [p.cell % r.W, Math.floor(p.cell / r.W)];
+  const [dx, dy] = y === 0 ? [0, -1] : y === r.H - 1 ? [0, 1] : x === 0 ? [-1, 0] : [1, 0];
+  const [gx, gy] = [r.x0 + x + dx, r.y0 + y + dy];
+  const to = [...ROOMS.values()].find((o) => o.map === r.map && gx >= o.x0 && gy >= o.y0 && gx < o.x0 + o.W && gy < o.y0 + o.H);
+  if (!to) throw new Error(`${p.key} leads into the rock`);
+  return { room: to, cell: (gy - to.y0) * to.W + gx - to.x0 };
 }
 
-interface Exit { trans: string; target: string; spawn: string; rift: boolean; perm: string[]; doorBits: number; back: string; keep: number }
-interface Result {
-  facts: Set<string>;
-  exits: Map<string, Exit>;
-  /** Door-bit combinations seen anywhere (trap search). */
-  doorCombos: Set<number>;
-  count: number;
-  /** States (described) from which no `goal` transition can be reached. */
-  stuck: string[];
-  stuckCount: number;
+// -------------------------------------------------------------- one room
+interface State { h: number; e: number; ef: number; /** where the raft lay when he left the echo on it */ er: number; b: number; r: number; st: number; k: number; tu: number }
+interface Opts { spells: Set<string>; /** key and boss doors that stand open */ open: Set<string> | 'all'; loose: boolean }
+interface Result { facts: Set<string>; portals: Set<number>; count: number; stuck: string[]; lost: string[]; shutOut: string[] }
+
+const memo = new Map<string, Result>();
+/** Can this spell do anything in this room? (Only so that no room is searched twice for nothing.) */
+function matters(R: Room, spell: string): boolean {
+  if (R.needs.includes(spell)) return true;
+  switch (spell) {
+    case 'flame': return false;
+    case 'frost': return R.blades.size > 0 || R.terrain.includes(TERRAIN.current) || R.ways.some((w) => w.terrain === TERRAIN.current);
+    case 'telekinesis': return R.block !== null;
+    case 'gale': return R.raft >= 0;
+    case 'lightning': return R.coils.length > 0;
+    case 'revelation': return R.bells.some((b) => b.hidden) || R.chests.some((c) => c.hidden);
+    default: return true;
+  }
 }
+/**
+ * Every state of a room, entered through `ins` (cells). With `home`: is there a way from every one of them to that
+ * cell, and to everything else that can be had here at all?
+ */
+function explore(R: Room, ins: number[], o: Opts, home = -1): Result {
+  const memoKey = [R.key, ins.join(','), [...o.spells].filter((s) => matters(R, s)).sort().join(','), o.open === 'all' ? 'all' : R.keyDoors.filter((d) => (o.open as Set<string>).has(d.key)).map((d) => d.key).join(','), o.loose, home].join('|');
+  const old = memo.get(memoKey);
+  if (old) return old;
+  const { W, H } = R;
+  const N = W * H;
+  const sp = o.spells;
+  const echo = sp.has(THIS) && R.live;
+  const flagOf = (st: number, held: Set<string>): ((n: string) => boolean) => (n) => held.has(n) || (R.stored.includes(n) && (st & (1 << R.stored.indexOf(n))) !== 0);
+  const evalWith = (cond: string, st: number, held: Set<string>): boolean => evalCond(cond, { flag: flagOf(st, held), value: () => 0, has: () => false, quest: () => '' });
+  const guardsAt = (s: State): number[] => R.guards.map((g, i) => {
+    const w = s.e === NONE || (s.tu & (1 << i)) !== 0 ? s.h : s.e;
+    return Math.max(g.a, Math.min(g.b, Math.floor(w / W))) * W + g.x;
+  });
+  /** What the plates hold up right now. */
+  const heldBy = (s: State, gs: number[]): Set<string> => {
+    const out = new Set<string>();
+    for (const p of R.plates) if (s.b === p.cell || (!p.blockOnly && (s.h === p.cell || s.e === p.cell || gs.includes(p.cell)))) out.add(p.flag);
+    return out;
+  };
+  interface View { gs: number[]; held: Set<string>; terr: (c: number) => number; shut: (c: number) => boolean; taken: (c: number) => boolean }
+  const view = (s: State): View => {
+    const gs = guardsAt(s);
+    const held = heldBy(s, gs);
+    const openWay = new Map<Way, boolean>();
+    const on = (w: Way): boolean => {
+      let v = openWay.get(w);
+      if (v === undefined) openWay.set(w, (v = (w.kept >= 0 && (s.k & (1 << w.kept)) !== 0) || evalWith(w.cond, s.st, held)));
+      return v;
+    };
+    const terr = (c: number): number => {
+      if (c === s.r) return TERRAIN.floor;
+      for (const w of R.ways) if (!w.door && w.cells.includes(c) && on(w)) return w.terrain;
+      return R.terrain[c]!;
+    };
+    const shut = (c: number): boolean => R.ways.some((w) => w.door && w.cells[0] === c && !on(w)) || R.keyDoors.some((d) => d.cell === c && o.open !== 'all' && !o.open.has(d.key)) || (R.shutters.includes(c) && !R.needs.every((n) => sp.has(n)));
+    const taken = (c: number): boolean => R.solid.has(c) || c === s.b || gs.includes(c) || shut(c);
+    return { gs, held, terr, shut, taken };
+  };
+  const dropped = (s: State): State => ({ ...s, e: NONE, ef: 0, er: NONE, tu: 0, r: s.er !== NONE && s.h !== s.r ? s.er : s.r });
+  /** Let everything come to rest: latches, kept ways, an echo with nothing under it or a gate upon it. */
+  const settle = (s0: State): State => {
+    let s = s0;
+    for (let i = 0; i < 6; i++) {
+      const v = view(s);
+      let { st, k } = s;
+      for (const f of v.held) if (R.stored.includes(f)) st |= 1 << R.stored.indexOf(f);
+      if (s.e !== NONE) for (const w of R.ways) if (w.kept >= 0 && w.cells.includes(s.h) && evalWith(w.cond, st, v.held)) k |= 1 << w.kept;
+      let n: State = st === s.st && k === s.k ? s : { ...s, st, k };
+      if (n.e !== NONE) {
+        const w = view(n);
+        const t = w.terr(n.e);
+        if (w.shut(n.e) || (t !== TERRAIN.floor && t !== TERRAIN.shallow && t !== TERRAIN.ice)) n = dropped(n);
+      }
+      if (n === s) break;
+      s = n;
+    }
+    return s;
+  };
+  const RADIX = [N, 256, 4, 256, 256, 256, 1 << R.stored.length, 1 << R.keptN, 1 << R.guards.length];
+  if (RADIX.reduce((a, b) => a * b, 1) > Number.MAX_SAFE_INTEGER) throw new Error(`${R.key}: too many kinds of state`);
+  const pack = (s: State): number => [s.h, s.e, s.ef, s.er, s.b, s.r, s.st, s.k, s.tu].reduce((acc, v, i) => acc * RADIX[i]! + v, 0);
 
-const walk = (t: number): boolean => t === TERRAIN.floor || t === TERRAIN.shallow || t === TERRAIN.deep || t === TERRAIN.ice || t === TERRAIN.poison;
+  const step = (c: number, d: number): number => {
+    const x = (c % W) + DX[d]!;
+    const y = Math.floor(c / W) + DY[d]!;
+    return x < 0 || y < 0 || x >= W || y >= H ? -1 : y * W + x;
+  };
+  const facts = new Set<string>();
+  const portals = new Set<number>();
+  /** Cells one strike touches. */
+  const struck = (c: number, d: number, loose: boolean): Set<number> => {
+    const out = new Set<number>();
+    const q = step(c, d);
+    if (q < 0) return out;
+    out.add(q);
+    if (loose) for (const s of [(d + 1) % 4, (d + 3) % 4]) { out.add(step(q, s)); if (d === 0 && step(q, 0) >= 0) { out.add(step(q, 0)); out.add(step(step(q, 0), s)); } }
+    return out;
+  };
+  type Edge = [State, boolean];
+  const expand = (s: State): Edge[] => {
+    const v = view(s);
+    const out: Edge[] = [];
+    const go = (n: State, plain = true): void => { out.push([settle(n), plain]); };
+    const walkable = (c: number): 0 | 1 | 2 => {
+      if (c < 0 || v.taken(c)) return 0;
+      const t = v.terr(c);
+      if (t === TERRAIN.current) return sp.has('frost') ? 1 : 0;
+      if (t !== TERRAIN.floor && t !== TERRAIN.shallow && t !== TERRAIN.ice) return 0;
+      // (A saw can be run past, with luck or a wound.)
+      return R.blades.has(c) && c !== s.r && !sp.has('frost') ? 2 : 1;
+    };
+    // Walk and turn.
+    for (let d = 0; d < 4; d++) {
+      const n = step(s.h, d);
+      const w = walkable(n);
+      if (w === 1) go({ ...s, h: n });
+      else if (w === 2) go({ ...s, h: n }, false);
+      if (n >= 0 && n === s.b && !R.block!.heavy) {
+        const b = step(n, d);
+        const t = b < 0 ? TERRAIN.solid : v.terr(b);
+        if ((t === TERRAIN.floor || t === TERRAIN.ice) && !v.taken(b) && b !== s.e) go({ ...s, b });
+      }
+    }
+    if (s.tu !== 0) go({ ...s, tu: 0 });
+    for (let face = 0; face < 4; face++) act(s, v, face, go);
+    // Leave, and come back: as it is, or with the whole floor made anew.
+    if (R.portals.some((p) => p.cell === s.h)) {
+      const away = dropped({ ...s, h: s.h });
+      const temp = R.stored.reduce((acc, f, i) => (f.startsWith('t.') ? acc | (1 << i) : acc), 0);
+      for (const h of new Set([...ins, s.h])) for (const fresh of [false, true]) {
+        const back: State = fresh ? { ...away, h, st: s.st & ~temp, b: R.block?.cell ?? NONE, r: R.raft < 0 ? NONE : R.raft } : { ...away, h };
+        if (!view(back).shut(h)) go(back, h === home || ins.includes(h));
+      }
+    }
+    return out;
+  };
+  /** What he can do on the spot, looking one way. */
+  const act = (s: State, v: View, face: number, go: (n: State, plain?: boolean) => void): void => {
+    const ray = (reach: number): number[] => {
+      const cells: number[] = [];
+      for (let k = 0, c = s.h; k < reach; k++) {
+        c = step(c, face);
+        if (c < 0 || v.terr(c) === TERRAIN.solid) break;
+        cells.push(c);
+        if (v.taken(c)) break;
+      }
+      return cells;
+    };
+    // Cast.
+    if (echo && [TERRAIN.floor, TERRAIN.shallow, TERRAIN.ice].some((t) => t === v.terr(s.h))) {
+      const d = dropped(s);
+      go({ ...d, e: s.h, ef: R.sets.length > 0 ? face : 0, er: s.h === d.r ? d.r : NONE });
+    }
+    // A bolt at a statue.
+    if (s.e !== NONE) for (const c of ray(REACH.bolt)) v.gs.forEach((q, i) => { if (q === c && (s.tu & (1 << i)) === 0) go({ ...s, tu: s.tu | (1 << i) }); });
+    // Strike: his hand and that of the echo.
+    for (const set of R.sets) {
+      const bit = 1 << R.stored.indexOf(set);
+      if ((s.st & bit) !== 0 || s.e === NONE) continue;
+      const mine = R.bells.filter((b) => b.set === set);
+      if (mine.some((b) => (b.hidden && !sp.has('revelation')) || (b.cover !== '' && !evalWith(b.cover, s.st, v.held)))) continue;
+      const rings = (loose: boolean): boolean => {
+        const his = struck(s.h, face, loose);
+        const its = struck(s.e, s.ef, loose);
+        return mine.every((b) => his.has(b.cell) || its.has(b.cell)) && mine.some((b) => his.has(b.cell)) && mine.some((b) => its.has(b.cell));
+      };
+      if (rings(false)) go({ ...s, st: s.st | bit });
+      else if (o.loose && rings(true)) go({ ...s, st: s.st | bit }, false);
+    }
+    // Lightning.
+    if (sp.has('lightning')) for (const c of ray(REACH.line)) for (const q of R.coils) if (q.cell === c) go({ ...s, st: s.st | (1 << R.stored.indexOf(q.flag)) });
+    // Telekinesis.
+    const line = s.b !== NONE && sp.has('telekinesis') ? ray(REACH.line) : [];
+    const n = line.indexOf(s.b) + 1;
+    if (n > 0) {
+      const slide = (d: number, cells: number): void => {
+        let rest = s.b;
+        for (let i = 0, c = s.b; i < cells; i++) {
+          c = step(c, d);
+          if (c < 0 || v.terr(c) === TERRAIN.solid || c === s.h || c === s.e || v.taken(c)) break;
+          if (v.terr(c) === TERRAIN.floor || v.terr(c) === TERRAIN.ice) rest = c;
+        }
+        if (rest !== s.b) go({ ...s, b: rest });
+      };
+      if (n === 1) slide(face, 6);
+      else {
+        slide((face + 2) % 4, n - 1);
+        if (n > 2) slide((face + 2) % 4, n - 2);
+      }
+    }
+    // Gale on the raft.
+    if (s.r !== NONE && sp.has('gale') && (s.h === s.r || (s.e === s.r && ray(REACH.gust).includes(s.r)))) {
+      let q = s.r;
+      let bladed = false;
+      for (let c = step(q, face); c >= 0 && R.terrain[c] === TERRAIN.pit; c = step(c, face)) { q = c; bladed ||= R.blades.has(c); }
+      const aboard = s.h === s.r;
+      if (q !== s.r) go({ ...s, r: q, h: aboard ? q : s.h, e: s.e === s.r ? q : s.e }, !(aboard && bladed && !sp.has('frost')));
+    }
+    // Blink.
+    if (sp.has(SIBLING)) {
+      let k = s.k;
+      for (let i = 0, c = s.h; i < 3; i++) {
+        c = step(c, face);
+        if (c < 0 || v.terr(c) === TERRAIN.solid || v.shut(c)) break;
+        if (s.e !== NONE) for (const w of R.ways) if (w.kept >= 0 && w.cells.includes(c) && evalWith(w.cond, s.st, v.held)) k |= 1 << w.kept;
+        const t = v.terr(c);
+        if (!v.taken(c) && (t === TERRAIN.floor || t === TERRAIN.shallow || t === TERRAIN.ice)) go({ ...s, h: c, k });
+      }
+    }
+  };
 
-/** Exhaustive search of one floor from the given packed start states. */
-function explore(m: Model, starts: { spawn: string; bits: number }[], o: Opts, goal: ((target: string) => boolean) | null = null): Result {
-  const { W, H, N, NP } = m;
-  const size = (1 << m.nbits) * NP * 2 * CARRY * NB;
-  if (size > 2 ** 31 - 1) throw new Error(`${m.id}: state space too large`);
-  const seen = new Uint8Array((size >> 3) + 1);
-  let queue = new Int32Array(1 << 16);
-  let qn = 0;
-  const blkCells: number[] = m.block ? [m.block.cell] : [0];
-  const blkIdx = new Map<number, number>([[blkCells[0]!, 0]]);
-  const blockIdx = (cell: number): number => {
-    let i = blkIdx.get(cell);
+  const seen = new Map<number, number>();
+  const list: State[] = [];
+  const back: number[][] = [];
+  const push = (s: State): number => {
+    const key = pack(s);
+    let i = seen.get(key);
     if (i === undefined) {
-      i = blkCells.push(cell) - 1;
-      if (i >= NB) throw new Error(`${m.id}: the block can reach more than ${NB} cells: ${blkCells.map((c) => `${c % W},${Math.floor(c / W)}`).join(' ')}`);
-      blkIdx.set(cell, i);
+      seen.set(key, (i = list.push(s) - 1));
+      back.push([]);
     }
     return i;
   };
-  const frost = o.spells.has('frost');
-  const flagMask = (1 << m.flagNames.length) - 1;
-  const doorMask = ((1 << m.riftBit) - 1) & ~flagMask;
-  const latches = m.plates.filter((p) => p.latch);
-  const loose = m.plates.filter((p) => !p.latch);
-  const blockIn = (ph: number): boolean => m.block !== null && (m.block.phase === '' || m.block.phase === (ph ? 'b' : 'a'));
-  const derivedOf = (cell: number, ph: number, blk: number): number => {
-    let d = 0;
-    for (const p of loose) if (cell === p.cell || (blockIn(ph) && blk === p.cell)) d |= 1 << p.derived;
-    return d;
-  };
-  const hasSpell = (id: string, bits: number): boolean => o.spells.has(id) || (id === THIS && (bits & (1 << m.riftBit)) !== 0);
-
-  interface Cfg { terr: Uint8Array; pass: Uint8Array; occ: Uint8Array }
-  const cfgs = new Map<number, Cfg>();
-  const cfg = (bits: number, ph: number, derived: number): Cfg => {
-    const key = ((bits << loose.length) | derived) * 2 + ph;
-    let c = cfgs.get(key);
-    if (c) return c;
-    const phase = ph ? 'b' : 'a';
-    const ctx = {
-      flag: (n: string): boolean => {
-        const i = m.flagNames.indexOf(n);
-        if (i >= 0) return (bits & (1 << i)) !== 0;
-        const p = loose.find((q) => q.flag === n);
-        return p ? (derived & (1 << p.derived)) !== 0 : false;
-      },
-      value: (): number => 0,
-      has: (kind: string, id: string): boolean => (kind === 'phase' ? id === phase : kind === 'spell' ? hasSpell(id, bits) : false),
-      quest: (): string => '',
-    };
-    const terr = Uint8Array.from(m.map.collision);
-    for (const p of m.patches) if (evalCond(p.cond, ctx)) for (const cell of p.cells) terr[cell] = p.terrain;
-    const pass = new Uint8Array(N).fill(1);
-    const occ = new Uint8Array(N);
-    for (const s of m.solids) {
-      if (s.hidden || (s.phase !== '' && s.phase !== phase)) continue;
-      pass[s.cell] = 0;
-      occ[s.cell] = 1;
-    }
-    for (const ob of m.obstacles) {
-      if (ob.phase !== '' && ob.phase !== phase) continue;
-      occ[ob.cell] = 1;
-      if (!hasSpell(ob.weak, bits)) pass[ob.cell] = 0;
-    }
-    for (const d of m.doors) {
-      let isOpen: boolean;
-      if (d.bit >= 0) isOpen = (bits & (1 << d.bit)) !== 0;
-      else if (d.lock === 'cond') isOpen = evalCond(d.cond, ctx);
-      else isOpen = (m.roomNeeds.get(d.room) ?? []).every((s) => hasSpell(s, bits)); // shutter
-      if (!isOpen) {
-        pass[d.cell] = 0;
-        occ[d.cell] = 1;
-      }
-    }
-    c = { terr, pass, occ };
-    cfgs.set(key, c);
-    return c;
-  };
-
-  // Facts that depend only on where the player stands.
-  const facts = new Set<string>();
-  const factAt: string[][][] = [[], []];
-  for (let ph = 0; ph < 2; ph++) {
-    const phase = ph ? 'b' : 'a';
-    const list: string[][] = (factAt[ph] = Array.from({ length: N }, () => []));
-    const around = (cell: number, fact: string): void => {
-      for (let d = 0; d < 4; d++) {
-        const x = (cell % W) + DX[d]!;
-        const y = Math.floor(cell / W) + DY[d]!;
-        if (x >= 0 && y >= 0 && x < W && y < H) list[y * W + x]!.push(fact);
-      }
-    };
-    for (const c of m.chests) if ((c.phase === '' || c.phase === phase) && (!c.hidden || o.spells.has('revelation'))) around(c.cell, `chest:${c.id}`);
-    for (const d of m.doors) if (d.bit >= 0) around(d.cell, `${d.lock}door:${d.id}`);
+  for (const h of ins) {
+    const s: State = { h, e: NONE, ef: 0, er: NONE, b: R.block?.cell ?? NONE, r: R.raft < 0 ? NONE : R.raft, st: 0, k: 0, tu: 0 };
+    if (!view(s).shut(h)) push(settle(s));
   }
-  const exits = new Map<string, Exit>();
-  const doorCombos = new Set<number>();
-
-  const pack = (bits: number, cell: number, ph: number, carry: number, blk: number): number => (((bits * NP + m.pcOf[cell]!) * 2 + ph) * CARRY + carry) * NB + blockIdx(blk);
-  let out: number[] = [];
-  const emit = (bits: number, cell: number, ph: number, carry: number, blk: number): void => {
-    for (const p of latches) if (cell === p.cell || (blockIn(ph) && blk === p.cell)) bits |= 1 << p.bit;
-    out.push(pack(bits, cell, ph, carry, blk));
-  };
-
-  /** Successors of a state into `out`; returns the transition index when the state is an exit. */
-  const expand = (s: number, record: boolean): number => {
-    out = [];
-    const bi = s % NB;
-    let r = (s - bi) / NB;
-    const carry = r % CARRY;
-    r = (r - carry) / CARRY;
-    const ph = r % 2;
-    r = (r - ph) / 2;
-    const pc = r % NP;
-    const bits = (r - pc) / NP;
-    const cell = m.cellOf[pc]!;
-    const blk = blkCells[bi]!;
-    const x = cell % W;
-    const y = (cell - x) / W;
-    const c = cfg(bits, ph, derivedOf(cell, ph, blk));
-    const rift = hasSpell(THIS, bits);
-    const hasBlock = blockIn(ph);
-    if (record) {
-      doorCombos.add(bits & doorMask);
-      for (const f of factAt[ph]![cell]!) facts.add(f);
-      const zone = m.zone[cell]!;
-      if (zone === 1 && !rift) facts.add('miniboss_without_spell');
-      if (zone >= 2) facts.add('boss_room');
-      // The relic appears when the boss falls, and the boss cannot fall without Rift.
-      if (zone === 3 && rift) facts.add('relic');
-    }
-    const ti = m.transAt[cell]!;
-    if (ti >= 0) {
-      const t = m.transitions[ti]!;
-      if (t.cond !== '') throw new Error(`${m.id}: conditional transition ${t.id} is not modelled`);
-      if (record) {
-        const perm = m.flagNames.filter((n, i) => !n.startsWith('t.') && (bits & (1 << i)) !== 0);
-        const keep = m.flagNames.reduce((acc, n, i) => (n.startsWith('t.') ? acc & ~(1 << i) : acc), bits);
-        const e: Exit = { trans: t.id, target: t.target, spawn: t.spawn, rift, perm, doorBits: bits & doorMask, back: t.id.replace(/^to_/, ''), keep };
-        exits.set(`${t.id}|${rift}|${perm.join(',')}|${e.doorBits}`, e);
-      }
-      return ti;
+  const has = new Map<string, number[]>();
+  const shutOut: string[] = [];
+  const say = (s: State): string => `${R.name}: hero ${s.h % W - 1},${Math.floor(s.h / W) - 1} echo ${s.e === NONE ? '-' : `${s.e % W - 1},${Math.floor(s.e / W) - 1} ${'nesw'[s.ef]}`} block ${s.b === NONE ? '-' : `${s.b % W - 1},${Math.floor(s.b / W) - 1}`} raft ${s.r === NONE ? '-' : s.r % W - 1} flags ${s.st.toString(2)} kept ${s.k.toString(2)}`;
+  for (let i = 0; i < list.length; i++) {
+    const s = list[i]!;
+    const mark = (f: string): void => {
+      facts.add(f);
+      const l = has.get(f);
+      if (l) l.push(i);
+      else has.set(f, [i]);
+    };
+    for (const p of R.portals) if (p.cell === s.h) {
+      mark(`way:${p.key}`);
+      portals.add(p.cell);
+      if (view(dropped(s)).shut(s.h) && shutOut.length < 5) shutOut.push(say(s));
     }
     for (let d = 0; d < 4; d++) {
-      const dx = DX[d]!;
-      const dy = DY[d]!;
-      const nx = x + dx;
-      const ny = y + dy;
-      if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
-      const n = ny * W + nx;
-      const blockHere = hasBlock && blk === n;
-      // Walk.
-      if (!blockHere && c.pass[n]) {
-        const t = c.terr[n]!;
-        if (walk(t) || (t === TERRAIN.current && frost)) emit(bits, n, ph, 0, blk);
-        else if (carry > 1 && t !== TERRAIN.solid && cfg(bits, 1 - ph, derivedOf(n, 1 - ph, blk)).terr[n] === TERRAIN.current) emit(bits, n, ph, carry - 1, blk);
-      }
-      // Push a plain block one cell.
-      if (blockHere && !m.block!.heavy && carry === 0) {
-        const bx = nx + dx;
-        const by = ny + dy;
-        if (bx >= 0 && by >= 0 && bx < W && by < H) {
-          const b = by * W + bx;
-          const t = c.terr[b]!;
-          if ((t === TERRAIN.floor || t === TERRAIN.ice) && !c.occ[b]) emit(bits, cell, ph, carry, b);
-        }
-      }
-      // Open a locked door (trap search only).
-      const di = m.doorAt[n]!;
-      if (o.allowOpen && di >= 0 && m.doors[di]!.bit >= 0 && (bits & (1 << m.doors[di]!.bit)) === 0) emit(bits | (1 << m.doors[di]!.bit), cell, ph, carry, blk);
-      // Lines: Telekinesis on the block, Lightning on a conduit.
-      const tk = hasBlock && o.spells.has('telekinesis');
-      const bolt = m.conduits.length > 0 && o.spells.has('lightning');
-      if (tk || bolt) {
-        let lx = x;
-        let ly = y;
-        for (let k = 1; k <= REACH; k++) {
-          lx += dx;
-          ly += dy;
-          if (lx < 0 || ly < 0 || lx >= W || ly >= H) break;
-          const q = ly * W + lx;
-          if (c.terr[q] === TERRAIN.solid) break;
-          if (hasBlock && blk === q) {
-            if (tk) {
-              const slide = (sx: number, sy: number, cells: number): void => {
-                let tx = lx;
-                let ty = ly;
-                let rest = q;
-                for (let i = 0; i < cells; i++) {
-                  tx += sx;
-                  ty += sy;
-                  if (tx < 0 || ty < 0 || tx >= W || ty >= H) break;
-                  const u = ty * W + tx;
-                  const t = c.terr[u]!;
-                  if (t === TERRAIN.solid || u === cell || c.occ[u]) break;
-                  if (t === TERRAIN.floor || t === TERRAIN.ice) rest = u;
-                }
-                if (rest !== q) emit(bits, cell, ph, carry, rest);
-              };
-              if (k === 1) slide(dx, dy, 6);
-              else {
-                slide(-dx, -dy, k - 1);
-                if (k > 2) slide(-dx, -dy, k - 2);
-              }
-            }
-            break;
-          }
-          const ci = m.conduitAt[q]!;
-          if (ci >= 0) {
-            if (bolt) emit(bits | (1 << m.conduits[ci]!.bit), cell, ph, carry, blk);
-            break;
-          }
-          if (c.occ[q]) break;
-        }
-      }
-      // Blink (sibling spell): only ever enabled to show it changes nothing needed.
-      if (o.spells.has(SIBLING) && carry === 0) {
-        let lx = x;
-        let ly = y;
-        for (let k = 1; k <= 3; k++) {
-          lx += dx;
-          ly += dy;
-          if (lx < 0 || ly < 0 || lx >= W || ly >= H) break;
-          const q = ly * W + lx;
-          if (c.terr[q] === TERRAIN.solid || m.doorAt[q]! >= 0 && c.occ[q] || m.obstacles.some((ob) => ob.cell === q && c.occ[q])) break;
-          if (walk(c.terr[q]!) && c.pass[q] && !c.occ[q] && !(hasBlock && blk === q)) emit(bits, q, ph, 0, blk);
-        }
-      }
+      const c = step(s.h, d);
+      for (const q of R.chests) if (q.cell === c && (!q.hidden || sp.has('revelation'))) mark(q.key);
+      for (const q of R.keyDoors) if (q.cell === c) mark(`${q.lock}door:${q.key}`);
     }
-    // Rift: flip the phase unless the caster would be inside something.
-    if (rift) {
-      const p2 = 1 - ph;
-      const c2 = cfg(bits, p2, derivedOf(cell, p2, blk));
-      const t2 = c2.terr[cell]!;
-      const onIce = carry > 0 || c.terr[cell] === TERRAIN.current;
-      if (!c2.occ[cell] && !(blockIn(p2) && blk === cell)) {
-        if (walk(t2)) emit(bits, cell, p2, 0, blk);
-        else if (onIce) emit(bits, cell, p2, t2 === TERRAIN.current ? 0 : CARRY - 1, blk);
-      }
+    if (R.boss === 'mini') mark('miniboss');
+    if (R.boss === 'main') mark('boss_room');
+    if (R.relic >= 0 && sp.has(THIS) && Math.abs((s.h % W) - (R.relic % W)) + Math.abs(Math.floor(s.h / W) - Math.floor(R.relic / W)) <= 1) mark('relic');
+    for (const [n, plain] of expand(s)) {
+      if (!plain && !o.loose) continue;
+      const j = push(n);
+      if (plain) back[j]!.push(i);
     }
-    // The miniboss carries the spell.
-    if (o.allowAcquire && !rift && m.zone[cell] === 1) emit(bits | (1 << m.riftBit), cell, ph, carry, blk);
-    return -1;
-  };
-
-  const push = (s: number): void => {
-    if (seen[s >> 3]! & (1 << (s & 7))) return;
-    seen[s >> 3]! |= 1 << (s & 7);
-    if (qn === queue.length) {
-      const bigger = new Int32Array(queue.length * 2);
-      bigger.set(queue);
-      queue = bigger;
-    }
-    queue[qn++] = s;
-  };
-  for (const st of starts) {
-    const cell = m.spawns.get(st.spawn);
-    if (cell === undefined) throw new Error(`${m.id}: no spawn ${st.spawn}`);
-    out = [];
-    emit(st.bits, cell, 0, 0, blkCells[0]!);
-    push(out[0]!);
+    if (list.length > 3_000_000) throw new Error(`${R.key}: state space too large`);
   }
-  for (let qi = 0; qi < qn; qi++) {
-    expand(queue[qi]!, true);
-    for (const n of out) push(n);
-  }
-
   const stuck: string[] = [];
-  let stuckCount = 0;
-  if (goal) {
-    // Backward closure by sweeps: a state is good when it is a goal exit or has a good successor.
-    const good = new Uint8Array(seen.length);
-    const isGood = (s: number): boolean => (good[s >> 3]! & (1 << (s & 7))) !== 0;
-    const tempMask = m.flagNames.reduce((acc, n, i) => (n.startsWith('t.') ? acc | (1 << i) : acc), 0);
-    const visit = (s: number): boolean => {
-      if (isGood(s)) return false;
-      const ti = expand(s, false);
-      if (ti >= 0 && !goal(m.transitions[ti]!.target)) {
-        // Stairs away from the exit: the round trip (proved on the other floor)
-        // brings the player back beside these stairs with the floor reset.
-        const back = m.spawns.get(m.transitions[ti]!.id.replace(/^to_/, ''));
-        if (back === undefined) throw new Error(`${m.id}: no return spawn for ${m.transitions[ti]!.id}`);
-        const bits = Math.floor(s / (NB * CARRY * 2 * NP)) & ~tempMask;
-        out = [];
-        emit(bits, back, 0, 0, blkCells[0]!);
-      }
-      if (ti >= 0 && goal(m.transitions[ti]!.target) ? true : out.some(isGood)) {
-        good[s >> 3]! |= 1 << (s & 7);
-        return true;
-      }
-      return false;
+  const lost: string[] = [];
+  if (home >= 0) {
+    const closure = (from: number[]): Uint8Array => {
+      const ok = new Uint8Array(list.length);
+      const q = [...from];
+      for (const i of q) ok[i] = 1;
+      while (q.length > 0) for (const p of back[q.pop()!]!) if (!ok[p]) { ok[p] = 1; q.push(p); }
+      return ok;
     };
-    for (let changed = true, pass = 0; changed; pass++) {
-      changed = false;
-      if (pass % 2 === 0) for (let i = qn - 1; i >= 0; i--) changed = visit(queue[i]!) || changed;
-      else for (let i = 0; i < qn; i++) changed = visit(queue[i]!) || changed;
-    }
-    for (let i = 0; i < qn; i++) {
-      const s = queue[i]!;
-      if (isGood(s)) continue;
-      stuckCount++;
-      if (stuck.length < 12) {
-        const bi = s % NB;
-        let r = (s - bi) / NB;
-        const carry = r % CARRY;
-        r = (r - carry) / CARRY;
-        const ph = r % 2;
-        r = (r - ph) / 2;
-        const pc = r % NP;
-        const bits = (r - pc) / NP;
-        const cell = m.cellOf[pc]!;
-        const b = blkCells[bi]!;
-        stuck.push(`${m.id} player ${cell % W},${Math.floor(cell / W)} (${m.roomOf(cell)}) phase ${ph ? 'b' : 'a'} carry ${carry} block ${b % W},${Math.floor(b / W)} bits ${bits.toString(2)}`);
-      }
+    const out = closure(list.flatMap((s, i) => (s.h === home ? [i] : [])));
+    list.forEach((s, i) => { if (!out[i]) stuck.push(say(s)); });
+    for (const [f, where] of has) {
+      const ok = closure(where);
+      const miss = list.findIndex((_, i) => !ok[i]);
+      if (miss >= 0) lost.push(`${f} from ${say(list[miss]!)}`);
     }
   }
-  return { facts, exits, doorCombos, count: qn, stuck, stuckCount };
-}
-
-// ------------------------------------------------------------ whole dungeon
-const models = new Map<string, Model>();
-const model = (id: string): Model => {
-  let m = models.get(id);
-  if (!m) models.set(id, (m = buildModel(loadFloor(id))));
-  return m;
-};
-const allDoors = (lock: string): string[] => FLOORS.flatMap((f) => model(f).doors.filter((d) => d.lock === lock).map((d) => `${f}:${d.id}`));
-const allChests = (): { key: string; item: string }[] => FLOORS.flatMap((f) => model(f).chests.map((c) => ({ key: `${f}:chest:${c.id}`, item: c.item })));
-
-interface Entry { floor: string; spawn: string; rift: boolean; perm: string[] }
-const entryKey = (e: Entry): string => `${e.floor}|${e.spawn}|${e.rift}|${e.perm.join(',')}`;
-
-function startBits(m: Model, e: Entry, open: (doorKey: string) => boolean): number {
-  let bits = 0;
-  m.flagNames.forEach((n, i) => {
-    if (e.perm.includes(n)) bits |= 1 << i;
-  });
-  for (const d of m.doors) if (d.bit >= 0 && open(`${m.id}:${d.id}`)) bits |= 1 << d.bit;
-  if (e.rift) bits |= 1 << m.riftBit;
-  return bits;
-}
-
-/** Everything reachable with a FIXED set of open doors (floors linked by their stairs). */
-const floorMemo = new Map<string, Result>();
-const reachMemo = new Map<string, { facts: Set<string>; entries: Entry[]; states: number }>();
-function reach(spells: Set<string>, open: Set<string>, acquire: boolean): { facts: Set<string>; entries: Entry[]; states: number } {
-  const memoKey = `${[...spells].sort().join(',')}|${[...open].sort().join(',')}|${acquire}`;
-  const hit = reachMemo.get(memoKey);
-  if (hit) return hit;
-  const facts = new Set<string>();
-  const entries = new Map<string, Entry>();
-  const first: Entry = { floor: 'd08_f1', spawn: 'entrance', rift: spells.has(THIS), perm: [] };
-  entries.set(entryKey(first), first);
-  let states = 0;
-  const done = new Map<string, number>();
-  for (let grew = true; grew; ) {
-    grew = false;
-    for (const f of FLOORS) {
-      const m = model(f);
-      const mine = [...entries.values()].filter((e) => e.floor === f);
-      if (mine.length === 0 || done.get(f) === mine.length) continue;
-      done.set(f, mine.length);
-      // A floor's result depends only on its own starts, so door sets that differ elsewhere share it.
-      const from = mine.map((e) => ({ spawn: e.spawn, bits: startBits(m, e, (k) => open.has(k)) }));
-      const floorKey = `${f}|${[...spells].sort().join(',')}|${acquire}|${from.map((x) => `${x.spawn}:${x.bits}`).sort().join(' ')}`;
-      let r = floorMemo.get(floorKey);
-      if (!r) floorMemo.set(floorKey, (r = explore(m, from, { spells, allowOpen: false, allowAcquire: acquire })));
-      states += r.count;
-      for (const x of r.facts) facts.add(x.includes(':') ? `${f}:${x}` : x);
-      for (const x of r.exits.values()) {
-        // Leaving the temple and coming back in is always possible.
-        const e: Entry = x.target.startsWith('d08_') ? { floor: x.target, spawn: x.spawn, rift: x.rift, perm: x.perm } : { floor: 'd08_f1', spawn: 'entrance', rift: x.rift, perm: x.perm };
-        if (!x.target.startsWith('d08_')) facts.add('left_and_returned');
-        if (!entries.has(entryKey(e))) {
-          entries.set(entryKey(e), e);
-          grew = true;
-        }
-      }
-    }
-  }
-  const res = { facts, entries: [...entries.values()], states };
-  reachMemo.set(memoKey, res);
+  const res = { facts, portals, count: list.length, stuck, lost, shutOut };
+  memo.set(memoKey, res);
   return res;
 }
 
-/** `reach` with the boss door opened as soon as the gateway key can be taken. */
-function reachAll(spells: Set<string>, open: Set<string>, acquire: boolean): ReturnType<typeof reach> {
-  const r = reach(spells, open, acquire);
-  const bosskey = allChests().find((c) => c.item === 'bosskey');
-  if (!bosskey || !r.facts.has(bosskey.key)) return r;
-  const more = reach(spells, new Set([...open, ...allDoors('boss')]), acquire);
-  return { facts: more.facts, entries: [...r.entries, ...more.entries], states: r.states + more.states };
+// ---------------------------------------------------------- whole dungeon
+interface Reach { facts: Set<string>; ins: Map<string, number[]>; /** First doorway of each room: the way back. */ home: Map<string, number>; echo: boolean }
+/** Everything reachable with a FIXED set of open key doors. With `acquire` the Choirmaster hands over Echo. */
+function reach(spells: Set<string>, open: Set<string>, acquire: boolean, loose: boolean): Reach {
+  const first = [...ROOMS.values()].find((r) => r.spawns.has('entrance'))!;
+  const ins = new Map<string, number[]>([[first.key, [first.spawns.get('entrance')!]]]);
+  const home = new Map<string, number>([[first.key, first.portals.find((p) => p.stairs?.map === 'overworld')!.cell]]);
+  let echo = spells.has(THIS);
+  let facts = new Set<string>();
+  for (let grew = true; grew; ) {
+    grew = false;
+    facts = new Set<string>();
+    for (const [key, cells] of [...ins]) {
+      const R = ROOMS.get(key)!;
+      const r = explore(R, cells, { spells: echo ? new Set([...spells, THIS]) : spells, open, loose });
+      for (const f of r.facts) facts.add(f);
+      if (acquire && !echo && r.facts.has('miniboss')) echo = grew = true;
+      for (const p of R.portals) {
+        if (!r.portals.has(p.cell)) continue;
+        const to = beyond(R, p);
+        if (!to) { facts.add('left_and_returned'); continue; }
+        // (A door on the far side that belongs to the other room and is shut: no way in from here.)
+        const lock = to.room.keyDoors.find((d) => d.cell === to.cell);
+        if (lock && !open.has(lock.key)) { facts.add(`${lock.lock}door:${lock.key}`); continue; }
+        const now = ins.get(to.room.key) ?? [];
+        if (now.includes(to.cell)) continue;
+        ins.set(to.room.key, [...now, to.cell].sort((a, b) => a - b));
+        if (!home.has(to.room.key)) home.set(to.room.key, p.stairs ? (to.room.portals.find((q) => q.stairs?.map === R.map)?.cell ?? -1) : to.cell);
+        grew = true;
+      }
+    }
+  }
+  return { facts, ins, home, echo };
 }
 
+const allDoors = (lock: string): string[] => [...ROOMS.values()].flatMap((r) => r.keyDoors.filter((d) => d.lock === lock).map((d) => d.key));
+const allChests = (): { key: string; item: string }[] => [...ROOMS.values()].flatMap((r) => r.chests);
+const chestOf = (item: string): string => allChests().find((c) => c.item === item)!.key;
 const keyChests = (): string[] => allChests().filter((c) => c.item === 'key').map((c) => c.key);
-const touched = (facts: Set<string>, door: string): boolean => {
-  const [floor, id] = door.split(':');
-  return facts.has(`${floor}:keydoor:${id}`);
-};
 
-interface Proof { orders: number; deadEnds: string[]; final: Set<string>; entries: Map<string, { e: Entry; open: Set<string> }> }
+/** `reach` with the boss door opened as soon as the gateway key can be taken. */
+function reachAll(spells: Set<string>, open: Set<string>, acquire: boolean, loose = false): Reach {
+  const r = reach(spells, open, acquire, loose);
+  return r.facts.has(chestOf('bosskey')) ? reach(spells, new Set([...open, ...allDoors('boss')]), acquire, loose) : r;
+}
 
+interface Proof { sets: number; deadEnds: string[]; choices: number; final: Reach }
 /** Try EVERY order of opening key doors; a dead end is a door set with doors left and no usable key. */
-function everyOrder(spells: Set<string>, acquire: boolean): Proof {
+function everyOrder(spells: Set<string>, acquire: boolean, loose = false): Proof {
   const doors = allDoors('key');
-  const memo = new Map<string, Set<string>>();
+  const done = new Set<string>();
   const deadEnds: string[] = [];
-  const entries = new Map<string, { e: Entry; open: Set<string> }>();
-  let final = new Set<string>();
+  let choices = 0;
+  let final: Reach | null = null;
   const visit = (open: Set<string>): void => {
     const key = [...open].sort().join(' ');
-    if (memo.has(key)) return;
-    const r = reachAll(spells, open, acquire);
-    memo.set(key, r.facts);
-    for (const e of r.entries) entries.set(`${entryKey(e)}|${key}`, { e, open });
+    if (done.has(key)) return;
+    done.add(key);
+    const r = reachAll(spells, open, acquire, loose);
     if (open.size === doors.length) {
-      final = r.facts;
+      final = r;
       return;
     }
-    const keysHeld = keyChests().filter((k) => r.facts.has(k)).length - open.size;
-    const next = doors.filter((d) => !open.has(d) && touched(r.facts, d));
-    if (keysHeld <= 0 || next.length === 0) {
-      deadEnds.push(`open [${key}] keys in hand ${keysHeld}, doors in reach [${next.join(' ')}]`);
+    const held = keyChests().filter((k) => r.facts.has(k)).length - open.size;
+    const next = doors.filter((d) => !open.has(d) && r.facts.has(`keydoor:${d}`));
+    choices = Math.max(choices, next.length);
+    if (held <= 0 || next.length === 0) {
+      deadEnds.push(`open [${key}] keys in hand ${held}, doors in reach [${next.join(' ')}]`);
       return;
     }
     for (const d of next) visit(new Set([...open, d]));
   };
   visit(new Set());
-  return { orders: memo.size, deadEnds, final, entries };
+  return { sets: done.size, deadEnds, choices, final: final! };
+}
+/** One play-through that opens whatever can be opened. */
+function greedy(spells: Set<string>, acquire: boolean, loose = false): { facts: Set<string>; open: Set<string>; floors: Set<string> } {
+  const open = new Set<string>();
+  for (;;) {
+    const r = reachAll(spells, open, acquire, loose);
+    const held = keyChests().filter((k) => r.facts.has(k)).length - open.size;
+    const d = allDoors('key').find((x) => !open.has(x) && r.facts.has(`keydoor:${x}`));
+    if (held <= 0 || !d) return { facts: r.facts, open, floors: new Set([...r.ins.keys()].map((k) => k.split(':')[0]!)) };
+    open.add(d);
+  }
 }
 
 const set = (...s: string[]): Set<string> => new Set(s);
 const without = (id: string): Set<string> => new Set(EARLIER.filter((s) => s !== id));
-
-/** One play-through that opens whatever can be opened; the union of everything seen. */
-function greedy(spells: Set<string>, acquire: boolean): { facts: Set<string>; open: Set<string>; floors: Set<string> } {
-  const facts = new Set<string>();
-  const floors = new Set<string>();
-  const open = new Set<string>();
-  for (let grew = true; grew; ) {
-    grew = false;
-    const r = reachAll(spells, open, acquire);
-    for (const f of r.facts) facts.add(f);
-    for (const e of r.entries) floors.add(e.floor);
-    const held = keyChests().filter((k) => r.facts.has(k)).length - open.size;
-    const d = allDoors('key').find((x) => !open.has(x) && touched(r.facts, x));
-    if (held > 0 && d) {
-      open.add(d);
-      grew = true;
-    }
-  }
-  return { facts, open, floors };
-}
-
-const SLOW = 120000;
+const ALL = set(...EARLIER, THIS);
+const SLOW = 240000;
 
 describe('D08 static solver', () => {
   it('finds the expected inventory of locks and treasure', () => {
+    expect(ROOMS.size).toBe(27);
     expect(allDoors('key').length).toBe(6);
     expect(keyChests().length).toBe(6);
     expect(allDoors('boss').length).toBe(1);
     for (const item of ['bosskey', 'map', 'compass', 'fragment', 'ring:protection']) expect(allChests().filter((c) => c.item === item).length, item).toBe(1);
-    expect(FLOORS.map((f) => model(f).minibossRoom).filter((r) => r !== '').length).toBe(1);
-    expect(model('d08_f3').bossRoom).not.toBe('');
-    expect(model('d08_f3').relicCell).toBeGreaterThan(0);
-    // The solver refuses entity types it does not model, so loading is itself a check.
-    for (const f of FLOORS) expect(model(f).NP).toBeGreaterThan(200);
+    expect([...ROOMS.values()].filter((r) => r.boss === 'mini').map((r) => r.key)).toEqual(['d08_f1:r2_0']);
+    expect([...ROOMS.values()].filter((r) => r.boss === 'main').map((r) => r.key)).toEqual(['d08_f3:r3_1']);
+    // Five sets of bells, four watching statues, and every one of them in a room of its own kind.
+    expect([...ROOMS.values()].flatMap((r) => r.sets).length).toBe(5);
+    expect([...ROOMS.values()].flatMap((r) => r.guards).length).toBe(5);
   });
 
-  it('(a) the miniboss is reached without Rift, without Blink; nothing past it opens without Rift', () => {
-    const r = greedy(set(...EARLIER), false);
-    expect(r.facts.has('miniboss_without_spell')).toBe(true);
-    // Without the spell: no third floor, no gateway key, no boss room, no relic, and only three doors open.
-    expect(r.floors.has('d08_f2')).toBe(true);
-    expect(r.floors.has('d08_f3')).toBe(false);
-    expect(r.open.size).toBe(3);
-    expect(r.facts.has('d08_f3:chest:f3_bosskey')).toBe(false);
-    expect(r.facts.has('boss_room')).toBe(false);
-    expect(r.facts.has('relic')).toBe(false);
-    // With no spells at all the miniboss is NOT reachable: the earlier spells are needed on the way.
-    expect(greedy(set(), false).facts.has('miniboss_without_spell')).toBe(false);
+  it('(a) the Choirmaster is reached without Echo, without Blink; nothing past the first floor opens without Echo', () => {
+    for (const spells of [set(...EARLIER), set(...EARLIER, SIBLING)]) {
+      const r = greedy(spells, false, true);
+      expect(r.facts.has('miniboss')).toBe(true);
+      expect(r.floors).toEqual(new Set(['d08_f1']));
+      expect(r.open.size).toBe(2);
+      for (const f of [chestOf('bosskey'), 'boss_room', 'relic']) expect(r.facts.has(f), f).toBe(false);
+    }
+    // And in the plain reading too: no trick is needed to get there.
+    expect(greedy(set(...EARLIER), false).facts.has('miniboss')).toBe(true);
+    // With no spells at all it is NOT reachable: the earlier spells are needed on the way.
+    expect(greedy(set(), false, true).facts.has('miniboss')).toBe(false);
   }, SLOW);
 
-  it('(b)+(c) every order of opening doors works out; boss door, gateway key and relic need no Blink', () => {
-    const p = everyOrder(set(...EARLIER), true);
-    expect(p.deadEnds).toEqual([]);
-    expect(p.orders).toBeGreaterThanOrEqual(7);
-    expect(p.final.has('miniboss_without_spell')).toBe(true);
-    expect(p.final.has('d08_f3:chest:f3_bosskey')).toBe(true);
-    expect(p.final.has('d08_f3:bossdoor:r2_2_door_e')).toBe(true);
-    expect(p.final.has('boss_room')).toBe(true);
-    expect(p.final.has('relic')).toBe(true);
-    expect(p.final.has('left_and_returned')).toBe(true);
-    console.log(`[d08 solver] door sets explored: ${p.orders}, dead ends: ${p.deadEnds.length}`);
+  it('(b)+(c) the keys work out in every order, and strictly one after the other; no Blink needed', () => {
+    for (const loose of [false, true]) {
+      const p = everyOrder(set(...EARLIER), true, loose);
+      expect(p.deadEnds).toEqual([]);
+      // Seven door sets for six doors: at any time exactly one locked door can be reached.
+      expect(p.sets).toBe(7);
+      expect(p.choices).toBe(1);
+      for (const f of ['miniboss', chestOf('bosskey'), 'bossdoor:d08_f3:r2_2_door_e', 'boss_room', 'relic', 'left_and_returned']) expect(p.final.facts.has(f), f).toBe(true);
+      expect(p.final.ins.size, 'every room is entered').toBe(27);
+    }
   }, SLOW);
 
-  it('(d) every chest can be opened (allowed spells + Rift), and Blink changes nothing', () => {
+  it('(d) every chest can be opened, and Blink changes nothing about it', () => {
     const p = everyOrder(set(...EARLIER), true);
-    for (const c of allChests()) expect(p.final.has(c.key), c.key).toBe(true);
-    const q = greedy(set(...EARLIER, SIBLING), true);
-    for (const c of allChests()) expect(q.facts.has(c.key), c.key).toBe(true);
-    expect(q.open.size).toBe(6);
-    // Blink alone (no Rift from the miniboss) still does not get past the Rift seal.
-    const b = greedy(set(...EARLIER, SIBLING), false);
-    expect(b.floors.has('d08_f3')).toBe(false);
-    expect(b.facts.has('relic')).toBe(false);
+    for (const c of allChests()) expect(p.final.facts.has(c.key), c.key).toBe(true);
+    const q = everyOrder(set(...EARLIER, SIBLING), true, true);
+    expect(q.deadEnds).toEqual([]);
+    expect(q.sets).toBe(7);
+    for (const c of allChests()) expect(q.final.facts.has(c.key), c.key).toBe(true);
+  }, SLOW);
+
+  // Room by room: what is won there, whether it takes Echo even with every trick and Blink, and the earlier spell it goes with.
+  const TABLE: [name: string, goal: string, blinkAlone: boolean, partner: string][] = [
+    ['Hall of Answers', 'way:d08_f1:15,9', false, ''],
+    ['The One Across', 'd08_f2:chest:f2_key_a', false, ''],
+    ['Two Bells', 'way:d08_f2:19,13', false, ''],
+    ['Hold and Ring', 'd08_f2:chest:f2_key_b', false, ''],
+    ['The Ferry', 'way:d08_f2:35,17', false, 'gale'],
+    ['Two Minds', 'd08_f2:chest:f2_fragment', false, ''],
+    ['The Counterweight', 'd08_f3:chest:f3_key_a', true, 'telekinesis'],
+    ['The Bearer', 'way:d08_f3:19,13', false, 'lightning'],
+    ['Under the Blade', 'd08_f3:chest:f3_key_b', false, 'frost'],
+    ['The Last Choir', 'd08_f3:chest:f3_bosskey', false, ''],
+    ['The Silent Room', 'd08_f3:chest:f3_ring', false, 'revelation'],
+  ];
+  it.each(TABLE)('%s: solved with Echo, not without', (name, goal, blinkAlone, partner) => {
+    const R = roomNamed(name);
+    const home = everyOrder(set(...EARLIER), true).final.home.get(R.key)!;
+    const won = (spells: Set<string>, loose: boolean): boolean => explore(R, [home], { spells, open: 'all', loose }).facts.has(goal);
+    expect(won(ALL, false), 'with Echo, plainly').toBe(true);
+    expect(won(set(...EARLIER), true), 'without Echo').toBe(false);
+    expect(won(set(...EARLIER, SIBLING), true), 'Blink in its place').toBe(blinkAlone);
+    if (partner !== '') {
+      expect(won(new Set([...ALL].filter((s) => s !== partner)), false), `without ${partner}`).toBe(false);
+      // Nothing but these two.
+      expect(won(set(THIS, partner), false), `${partner} and Echo alone`).toBe(true);
+    } else expect(won(set(THIS), false), 'Echo alone').toBe(true);
   }, SLOW);
 
   it('earlier spells are really used: each one gates something', () => {
@@ -735,70 +665,26 @@ describe('D08 static solver', () => {
       const r = greedy(without(s), true);
       report[s] = { relic: r.facts.has('relic'), missing: allChests().filter((c) => !r.facts.has(c.key)).map((c) => c.key.replace(/^.*:/, '')) };
     }
-    console.log(`[d08 solver] without each earlier spell: ${JSON.stringify(report)}`);
     for (const s of ['frost', 'telekinesis', 'lightning']) expect(report[s]!.relic, `relic without ${s}`).toBe(false);
-    expect(report.flame).toEqual({ relic: true, missing: ['f2_fragment'] });
+    expect(report.gale).toEqual({ relic: true, missing: ['f2_fragment'] });
     expect(report.revelation).toEqual({ relic: true, missing: ['f3_ring'] });
-    expect(report.gale).toEqual({ relic: true, missing: [] });
+    expect(report.flame).toEqual({ relic: true, missing: [] });
   }, SLOW);
 
-  it('(e) no traps: from every reachable state of every floor the way down and out stays open', () => {
-    const spells = set(...EARLIER);
-    // Entries: every arrival the door-order search produced, plus the closure
-    // under "doors may be opened at any time" (a superset of real play).
-    const starts = new Map<string, Map<string, { spawn: string; bits: number }>>(FLOORS.map((f) => [f, new Map()]));
-    const add = (f: string, spawn: string, bits: number): boolean => {
-      const k = `${spawn}|${bits}`;
-      const mine = starts.get(f)!;
-      if (mine.has(k)) return false;
-      mine.set(k, { spawn, bits });
-      return true;
-    };
-    const p = everyOrder(spells, true);
-    for (const { e, open } of p.entries.values()) add(e.floor, e.spawn, startBits(model(e.floor), e, (k) => open.has(k)));
-    const combos = new Map<string, Set<number>>(FLOORS.map((f) => [f, new Set([0])]));
-    const down: Record<string, (t: string) => boolean> = {
-      d08_f1: (t) => !t.startsWith('d08_'),
-      d08_f2: (t) => t === 'd08_f1',
-      d08_f3: (t) => t === 'd08_f2',
-    };
-    const last = new Map<string, { starts: number; count: number; stuck: string[]; stuckCount: number; exits: Exit[] }>();
-    for (let grew = true; grew; ) {
-      grew = false;
-      for (const f of FLOORS) {
-        const m = model(f);
-        const mine = [...starts.get(f)!.values()];
-        if (mine.length === 0) continue;
-        let r = last.get(f);
-        if (!r || r.starts !== mine.length) {
-          const x = explore(m, mine, { spells, allowOpen: true, allowAcquire: true }, down[f]!);
-          for (const c of x.doorCombos) combos.get(f)!.add(c);
-          r = { starts: mine.length, count: x.count, stuck: x.stuck, stuckCount: x.stuckCount, exits: [...x.exits.values()] };
-          last.set(f, r);
-        }
-        for (const x of r.exits) {
-          // Coming back through the same stairs later, with this floor reset.
-          if (m.spawns.has(x.back)) grew = add(f, x.back, x.keep) || grew;
-          const tf = x.target.startsWith('d08_') ? x.target : 'd08_f1';
-          const ts = x.target.startsWith('d08_') ? x.spawn : 'entrance';
-          const tm = model(tf);
-          for (const doorBits of combos.get(tf)!) {
-            let bits = doorBits;
-            tm.flagNames.forEach((n, i) => {
-              if (x.perm.includes(n)) bits |= 1 << i;
-            });
-            if (x.rift) bits |= 1 << tm.riftBit;
-            grew = add(tf, ts, bits) || grew;
-          }
-        }
-      }
+  it.each([['with Echo', [...EARLIER, THIS]], ['with Echo and Blink', [...EARLIER, THIS, SIBLING]], ['before Echo', EARLIER]])('(e) no traps, %s: from every state of every room the way back stays open, and so does everything it holds', (_, spells) => {
+    const p = everyOrder(set(...EARLIER), true).final;
+    let count = 0;
+    for (const [key, ins] of p.ins) {
+      const R = ROOMS.get(key)!;
+      // (Floors 2 and 3 are only ever seen with Echo.)
+      if (!spells.includes(THIS) && R.map !== 'd08_f1') continue;
+      const r = explore(R, ins, { spells: new Set(spells), open: 'all', loose: true }, p.home.get(key)!);
+      count += r.count;
+      expect(r.stuck.slice(0, 3), `${R.name}: no way out (${r.stuck.length})`).toEqual([]);
+      expect(r.lost.slice(0, 3), `${R.name}: something can be lost for good`).toEqual([]);
+      expect(r.shutOut, `${R.name}: a door shuts behind him`).toEqual([]);
     }
-    const per = FLOORS.map((f) => `${f} ${last.get(f)!.count} states / ${last.get(f)!.stuckCount} stuck`);
-    console.log(`[d08 solver] trap search: ${per.join(', ')}`);
-    for (const f of FLOORS) {
-      expect(last.get(f)!.stuck, f).toEqual([]);
-      expect(last.get(f)!.stuckCount, f).toBe(0);
-      expect(last.get(f)!.count, f).toBeGreaterThan(1000);
-    }
+    expect(count).toBeGreaterThan(spells.includes(THIS) ? 50000 : 1000);
+    console.log(`[d08 solver] ${_}: ${count} states`);
   }, SLOW);
 });

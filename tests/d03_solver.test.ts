@@ -107,7 +107,7 @@ const BOSS_ROOM = ((): { fi: number; x: number; y: number; w: number; h: number 
   if (!hit || !room) throw new Error('no boss room');
   return { fi: hit.f.i, x: room.x, y: room.y, w: room.w, h: room.h };
 })();
-type EnemyRow = { armor?: string; ghost?: boolean; riftShield?: boolean };
+type EnemyRow = { armor?: string; ghost?: boolean };
 const ENEMIES = enemies as unknown as Record<string, EnemyRow | string>;
 
 /** Dungeon-level state. */
@@ -208,7 +208,6 @@ class Solver {
       if (!def || typeof def === 'string') return false;
       if (def.armor && !sp.has(def.armor)) return false;
       if (def.ghost && !sp.has('revelation')) return false;
-      if (def.riftShield && !sp.has('echo')) return false;
     }
     return true;
   }
@@ -359,6 +358,8 @@ class Solver {
         }
         // A `blockOnly` plate ignores the hero's weight: only a block latches it.
         if (e.type === 'plate' && e.props.latch === true && ((e.props.blockOnly !== true && region[e.y * W + e.x] === 1) || ms.blocks.includes(e.y * W + e.x))) grew = produce(flag) || grew;
+        // The echo he leaves on a plate holds it down, and the way he goes then stays open.
+        if (e.type === 'plate' && e.props.latch !== true && e.props.blockOnly !== true && sp.has('echo') && region[e.y * W + e.x] === 1) grew = produce(flag) || grew;
         // Melee from the next cell, or a wand shot down a clear line.
         if (e.type === 'switch' && (near(e) || this.inLine(f, g, ms.blocks, region, e.x, e.y, 5))) grew = produce(flag) || grew;
         if (e.type === 'conduit' && sp.has('lightning') && this.inLine(f, g, ms.blocks, region, e.x, e.y, 5)) grew = produce(flag) || grew;
@@ -760,7 +761,7 @@ describe('d03 static solver', () => {
     expect(keyChestsAll.length).toBe(4);
     for (const { f, e } of ALL) {
       expect(KNOWN_TYPES.has(e.type), `${uid(f, e)}: type ${e.type} is not modelled`).toBe(true);
-      expect(e.props.hidden === true || e.props.phase !== undefined, `${uid(f, e)}: hidden / phase things are not modelled`).toBe(false);
+      expect(e.props.hidden === true, `${uid(f, e)}: hidden things are not modelled`).toBe(false);
       if (e.type === 'enemy') expect(Object.keys(ENEMIES), `enemy kind ${String(e.props.kind)}`).toContain(String(e.props.kind));
       if (e.type === 'boss') expect(Object.keys(BOSS_NEEDS)).toContain(String(e.props.boss));
       if (e.type === 'switch') expect(e.props.once, `${uid(f, e)}: toggle switches are not modelled`).toBe(true);
@@ -818,7 +819,7 @@ describe('d03 static solver', () => {
   });
 
   it('(e) no one-way traps: from every situation in every state the entrance can be reached again', { timeout: 300000 }, () => {
-    for (const owned of [EARLIER, [...EARLIER, SIBLING], ['flame']]) {
+    for (const owned of [EARLIER, [...EARLIER, SIBLING], ['flame'], [...EARLIER, SIBLING, 'echo']]) {
       const ex = explore(owned, true, true);
       expect(ex.traps.slice(0, 10), owned.join('+')).toEqual([]);
       expect(ex.microNodes).toBeGreaterThan(200);

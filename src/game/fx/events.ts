@@ -25,7 +25,7 @@ export type FxName =
   // hero and beasts on the move
   | 'step' | 'dodge' | 'dodgeend' | 'fall' | 'land' | 'swim' | 'dry' | 'push'
   // wand, spells and shots
-  | 'cast' | 'fizzle' | 'shoot' | 'shotend' | 'blink' | 'rift' | 'echo_cast' | 'echo_strike' | 'echo_gone' | 'reveal' | 'revealend' | 'freeze' | 'thaw' | 'ice' | 'melt' | 'burn' | 'burnout' | 'stun'
+  | 'cast' | 'fizzle' | 'shoot' | 'shotend' | 'blink' | 'rift' | 'echo_cast' | 'echo_strike' | 'echo_gone' | 'echo_pair' | 'reveal' | 'revealend' | 'freeze' | 'thaw' | 'ice' | 'melt' | 'burn' | 'burnout' | 'stun'
   // creatures and guardians
   | 'act' | 'slam' | 'wake' | 'phase' | 'cue' | 'bossdown'
   // puzzle pieces
@@ -114,6 +114,8 @@ export function struck(g: Game, a: Actor, dealt: number, kx: number, ky: number)
 
 /** An enemy has fallen. Called by Game.kill. */
 export function fell(g: Game, a: Actor): void {
+  // (It ran over an edge: nobody struck it down, and nothing of it is left up here.)
+  if (a.d.plunge !== undefined) return;
   const d = blowDir(g, a, a.kx, a.ky);
   const boss = a.type === 'boss';
   const heavy = a.maxHp >= 8;

@@ -9,6 +9,7 @@
 // Flame makes it recoil (stunned for a moment) but is never required.
 
 import { aim, go, registerBoss, ringShots, touch } from '../bossapi';
+import { aimHero, mark } from '../echo';
 import { defineSprite } from '../sprites';
 import type { Actor } from '../types';
 
@@ -70,8 +71,9 @@ registerBoss(ID, {
         if (a.t < (a.hp <= a.maxHp / 2 ? 1.0 : 1.4)) break;
         a.d.n = Number(a.d.n) + 1;
         if (Number(a.d.n) % 3 === 0) {
-          a.d.rx = g.p.x + 5;
-          a.d.ry = g.p.y + 4;
+          const m = mark(a, g);
+          a.d.rx = m.x;
+          a.d.ry = m.y;
           go(a, 'rootWind');
         } else go(a, 'spitWind');
         break;
@@ -94,7 +96,7 @@ registerBoss(ID, {
         if (a.t >= 0.5) {
           g.sfx.push('slam');
           for (let i = 0; i < 8; i++) g.pop(cx(a), cy(a), 'puff', '#8fc46a');
-          if (to.dist < BITE_R) g.hurt(1, cx(a), cy(a));
+          if (aimHero(a, g).dist < BITE_R) g.hurt(1, cx(a), cy(a));
           go(a, 'idle');
         }
         break;

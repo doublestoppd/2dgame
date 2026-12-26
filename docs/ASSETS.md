@@ -60,7 +60,7 @@ A cell of the overworld is seldom one fixed picture. The renderer (`src/platform
 | `joined.ts` | what runs on from cell to cell: decks, bridges, fences, walls, ledges, stairs, rails, roofs, cloths |
 | `props.ts` | small things, several looks each, matched to the ground they lie on |
 | `openings.ts`, `fronts.ts` | cave mouths and boarded doors; the fronts of the dungeons |
-| `growth.ts`, `otherworld.ts` | hedges, bracken and driftwood that a spell removes; the outlines of the other phase |
+| `growth.ts`, `otherworld.ts` | hedges, bracken and driftwood that a spell removes; the outlines of places not yet restored |
 | `landmarks.ts`, `outdoors.ts`, `overworld.ts` and one or two files per region | the large pictures and the things made for one place |
 | `tiles.ts` | the plain tile of each id: the start for the files above, and what the editor's palette shows |
 

@@ -34,7 +34,7 @@ export const CROWDS: Record<string, Scene> = {
   fight_desert: crowd('sand', 'd05_wall', ['d05_spark_wisp', 'd05_citadel_golem', 'd05_dune_skitter']),
   fight_d01: crowd('d01_floor', 'd01_wall', ['d01_husk', 'd01_thorncrawler', 'd01_sporeling', 'd01_mossling', 'd01_rift_mite']),
   fight_d07: crowd('d07_floor', 'd07_wall', ['d07_magma_golem', 'd07_slag_crawler', 'cinder_imp', 'd07_rift_turret', 'd07_cinder_bat']),
-  fight_d08: crowd('d08_floor', 'd08_wall', ['d08_veil_acolyte', 'd08_riftbound_sentinel', 'd08_phase_mite', 'd08_veil_acolyte']),
+  fight_d08: crowd('d08_floor', 'd08_wall', ['d08_veil_acolyte', 'd08_shield_sentinel', 'd08_hum_mite', 'd08_veil_acolyte']),
 };
 /** Guardians left to fight as they please. */
 for (const [n, id] of [['warden', 'd01_warden'], ['tide', 'd02_sentinel'], ['titan', 'd07_severed_titan'], ['vaelkor', 'vaelkor']] as const) {

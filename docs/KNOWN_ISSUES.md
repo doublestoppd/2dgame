@@ -22,7 +22,7 @@ two playtest rounds are listed in `docs/TEST_REPORT.md`, not here.
 
 ## Gameplay rough edges
 - Abyssal Maw is the hardest fight for its place in the journey, going by scripted players with 3 hearts: 1 win, 2 losses and 1 unfinished run in 4 complete fights of about 80 to 90 s. Most hits came from tentacles rising under a hero who was still in the pool. The bot steers badly around the pool, so the numbers were left alone; a person should try it. After "GUARD" (0.9 s) nothing marks the body as braced.
-- Bosses in rooms larger than one screen: the Maw, Tempest Wyrm, Living Engine, The Unseen, Severed Titan, Betweenwalker and Veilkeeper were not checked for attacks begun off screen. (Hollow Bloom, Crystal Colossus, Burrowing Horror and Vaelkor follow the rule; The Unseen is now always on screen when revealed.)
+- Bosses in rooms larger than one screen: the Maw, Tempest Wyrm, Living Engine, The Unseen and Severed Titan were not checked for attacks begun off screen. (Hollow Bloom, Crystal Colossus, Burrowing Horror and Vaelkor follow the rule; The Unseen is now always on screen when revealed.)
 - Cinderlord: a hero who stays in a corner is still hit about once a second (now for half a heart). The debug menu sends a player there with 3 hearts, too few for a late-game boss. Its ERUPT attack was never seen in a play test.
 - Burrowing Horror: a hero standing in the south doorway is out of its direct reach, so it surfaces in front of him and spits; both can still hit each other.
 - Vaelkor was played with 7 or 10 hearts only. A player who skipped the heart fragments comes with 3, which nobody has tried since he attacks more often.
@@ -48,7 +48,7 @@ The numbers, with before and after, are in `docs/DECISIONS.md` section 13.
 - Fishing: about 50 to 58 crowns a minute without bait. With Fine Bait the net is about 48 to 58 a minute after paying for it (bait is 4 crowns everywhere, the wait gain is smaller). Bait now pays in better fish, not in crowns; whether that feels worth buying is not judged.
 - New in the third round and not played by a person: boss bodies, the engine's door messages, the one-block Counterweight Room, the stuck-block reset.
 
-- Fourth round, played by scripted players only: Vaelkor's two attacks between openings and his single heart per phase, the Veilkeeper's 72 health, Cinderlord's half-heart contact. A scripted 3-heart player without relics beat the Veilkeeper in 24 of 25 random fights.
+- Fourth round, played by scripted players only: Vaelkor's two attacks between openings and his single heart per phase, Cinderlord's half-heart contact.
 
 ## Writing
 - Jasper's script ids and roster key still say `tobin`; only the shown name changed.

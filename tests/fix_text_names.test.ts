@@ -43,7 +43,7 @@ describe('names that were too close', () => {
     const keeper = steps(veil, 'veil_keeper');
     expect(new Set(speakers(keeper))).toEqual(new Set(['Keeper Arlen']));
     expect(says(keeper).join(' ')).toMatch(/lamps/);
-    expect(says(keeper).join(' ')).not.toMatch(/Flame|Frost|Telekinesis|Gale|Lightning|Revelation|Blink|Rift/);
+    expect(says(keeper).join(' ')).not.toMatch(/Flame|Frost|Telekinesis|Gale|Lightning|Revelation|Blink|Echo|Rift/);
   });
 
   it('the fish still reaches the dog: Nell asks, Jasper gives it, Nell rewards', () => {

@@ -79,6 +79,8 @@ function close(fx: Fx, e: FxEvent, life: number): void {
 }
 
 on('echo_gone', (e, fx) => {
+  // (Copies of the Choirmaster are another figure: combat/choir.ts.)
+  if (e.kind === 'copy') return;
   if (e.kind === 'recast') {
     // It runs back to him: a streak of motes, six frames.
     close(fx, e, 8);

@@ -93,7 +93,7 @@ where it should look high.
   the same `rock` wears snow on snow and stands in foam in the shallows.
 - **Big pictures** are cut into cells named `<name>_<column><row>`. Lay them with the stamps of the region files
   (`flat`, `pic`, `lies`, `front`, `spread`), whole, and never use a single cell for something else.
-- **The other phase and places not yet restored** are drawn from the patch: name the picture that is there (`tile`) and the
+- **Places not yet restored** are drawn from the patch: name the picture that is there (`tile`) and the
   one that is there before (`offTile`); the ghost outline is made from them.
 - **Forest floor** (`moss`) and the marsh's dark ground end with their screen in a straight line. Put trees, water or rock there.
 
@@ -113,7 +113,9 @@ The hero shows through a crown or a tall thing he stands behind. On bare ground 
   Simplest: let the barrier stand on the finished planks and block them.
 - **Fast water** (`}`) is at least two tiles wide and long: Frost makes ice of it for a while.
 - **Blink**: a gap of at most three tiles, `['gate_blink_f4', x, y, { to: [x, y] }]` puts the two marks on its sides.
-- **Rift**: a thing with `phase: 'b'` exists only in the other phase; `gate_rift_*` is a bridge there.
+- **Echo**: a door or patch (`gate_echo_*`) that asks for a `t.` flag. Set it with a plate that lifts again (`plate_*`), or with two
+  bells of one set too far apart for one strike. It stays open for good once he has walked through, so the way on has to lead over
+  the patch or through the door. No wires outdoors: the plate and what it moves belong in one look.
 - **Hidden walk**: pit in the map, patch with `cond: 'is:revealed'` over it, on both sides of the border.
 
 A gate must be readable without a word: the thing in the way shows what removes it, and something worth having shows behind it.

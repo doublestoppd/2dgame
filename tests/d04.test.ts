@@ -391,13 +391,13 @@ describe('d04 Whispering Tower', () => {
     w.step(3);
     expect(g.terrain(dx, dy)).toBe(TERRAIN.floor);
 
-    // --- f2 again: clear the fog, door 3, Echo Gallery.
+    // --- f2 again: clear the fog, door 3, Crystal Gallery.
     takeStairs(w, 'to_f1_up', 'd04_f2');
     expect(actor(w, 'r2_2_door_w').solid).toBe(false); // the shortcut stays open
     cast(w, 'gale', T(F2.bellows, 4, 1), 'up');
     w.step(3);
     unlock(w, 'r0_2_door_n', 'down');
-    // Stand in line with the far crystal and throw an Echo Eye's shot back at it.
+    // Stand in line with the far crystal and throw an Storm Eye's shot back at it.
     const [hx, hy] = T(F2.echo, 2, 10);
     expect(g.terrain(hx, hy)).toBe(TERRAIN.pit);
     stand(w, T(F2.echo, 5, 15), 'up');

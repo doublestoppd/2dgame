@@ -10,6 +10,7 @@
 // foes take half again as much damage (optional).
 
 import { aim, go, registerBoss, touch } from '../bossapi';
+import { mark } from '../echo';
 import type { Game } from '../game';
 import { defineSprite } from '../sprites';
 import type { Actor } from '../types';
@@ -71,9 +72,10 @@ registerBoss(ID, {
           if (Number(a.d.n) % 3 !== 0) go(a, 'fanWind');
           else if (crawlers(a, g) < 2) go(a, 'callWind');
           else {
+            const m = mark(a, g);
             for (let i = 0; i < 3; i++) {
-              a.d[`ex${i}`] = g.p.x + 5 + (i - 1) * 22 * -to.y + (g.rand() - 0.5) * 8;
-              a.d[`ey${i}`] = g.p.y + 4 + (i - 1) * 22 * to.x + (g.rand() - 0.5) * 8;
+              a.d[`ex${i}`] = m.x + (i - 1) * 22 * -to.y + (g.rand() - 0.5) * 8;
+              a.d[`ey${i}`] = m.y + (i - 1) * 22 * to.x + (g.rand() - 0.5) * 8;
             }
             go(a, 'eruptWind');
           }

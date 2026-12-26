@@ -152,12 +152,13 @@ Stonehaven; **Telekinesis**) and the Whispering Tower (frozen north past Frostwi
 **Gale**). Tier 3 is the Buried Citadel (desert beyond Sunwell; **Lightning**) and the
 Hollow Crypt (marshes near Reedbank; **Revelation**). Tier 4 is the Shattered Fortress
 (volcanic wastes east of Emberstead; **Blink**) and the Fractured Temple (far north-east,
-past Veil's Edge; **Rift**). Every dungeon works the same way: explore, find small keys for
+past Veil's Edge; **Echo**). Every dungeon works the same way: explore, find small keys for
 locked doors, the map and the compass, beat the miniboss, get the dungeon's spell, use it
 to reach the gateway key, and beat the boss - which can only be hurt with that dungeon's
 spell. Spells have no mana, only a short cooldown, and they also open roads in the
 overworld: Flame burns roots, Frost freezes strong currents, Telekinesis clears rockfalls,
-Gale blows away fog, Lightning opens old wards, Revelation shows hidden bridges. After each
+Gale blows away fog, Lightning opens old wards, Revelation shows hidden bridges, Echo
+holds a plate down or strikes a second bell. After each
 finished pair, step outside for a story scene. With all eight relics the breach at the old
 fishing spot opens into the Shattered Veil; walk through it to Vaelkor's Citadel and win
 the four-part final fight (each part is opened by one of two spells - Oswin calls out

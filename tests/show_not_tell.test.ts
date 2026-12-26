@@ -305,7 +305,6 @@ describe('the wand shows each new spell once', () => {
     expect(g.script.active, 'it ends').toBe(false);
     expect(did.some(Boolean), 'the spell did something').toBe(true);
     expect(g.echo).toBeNull();
-    expect(g.phase).toBe('a');
     expect(g.revealT).toBeLessThanOrEqual(0);
     expect(g.flag('t.lesson')).toBe(false);
     expect(g.p.cd[spell] ?? 0).toBe(0);
@@ -321,7 +320,7 @@ describe('the wand shows each new spell once', () => {
     expect(s.g.script.lesson).toBeNull();
     expect(s.g.script.active).toBe(false);
     expect(s.g.flag('t.lesson')).toBe(false);
-    expect(s.g.phase).toBe('a');
+    expect(s.g.echo).toBeNull();
     expect(s.g.terrainAtPx(s.g.p.x + 5, s.g.p.y + 4)).toBe(0);
   });
 

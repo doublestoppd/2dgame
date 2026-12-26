@@ -44,17 +44,18 @@ A `dark: true` room is only lit near the player and lit torches.
 
 spawn, transition (targetMap, targetSpawn, cond, lockedText), room, sign,
 npc (name, look, script | text, wander, cond), trigger (script, cond, once),
-chest (item, big, hidden, phase, cond), pickup, relic (dungeon),
+chest (item, big, hidden, cond), pickup, relic (dungeon),
 door (lock: key | boss | shutter | cond), switch (flag; hit it with melee,
-wand shot or a spell), plate (flag; player or block holds it; latch; blockOnly = the hero's
+wand shot or a spell), plate (flag; the hero, his echo, a stone guard or a block holds it; latch; blockOnly = the hero's
 weight does not count, only a block),
 block (pushable; heavy = Telekinesis only), torch (flag set while ALL
 torches sharing it are lit; timer), obstacle (kind + `weak` spell that
 removes it; permanent unless respawn), turbine (Gale sets flag; timer),
 conduit (Lightning sets flag; timer), mechanism (jet | blade | crusher hurts;
 Frost freezes it 6 s and sets its flag meanwhile), patch (area whose terrain
-and tile change while `cond` is true: bridges, drained water, phase-b
-platforms...), raft (stand on it and cast Gale to sail across water / pits;
+and tile change while `cond` is true: bridges, drained water...), bell (set;
+all of a set struck in one strike, by two different hands), stoneguard (slides on its rail level with
+the echo, else the hero), raft (stand on it and cast Gale to sail across water / pits;
 it returns to its mooring when the room is entered again, and to where the
 hero boarded it after a fall off it),
 enemy (kind = id in `src/content/enemies`; flag = permanent defeat;
@@ -62,14 +63,18 @@ dimensional = dungeon id, leaves when that region is restored), boss,
 waystone, poi (map marker), fishing (table), rest (heal + checkpoint: dying on that map returns the hero to the rest point).
 
 Common props on most types: `cond` (present only while true), `hidden: true`
-(present only while Revelation is active: 6 s, 8 s cooldown), `phase: 'a' | 'b'` (present
-only in that Rift phase; maps start in phase a; Rift toggles).
+(present only while Revelation is active: 6 s, 8 s cooldown).
+
+**Echo** (`src/game/echo.ts`, one place for its rules): `g.echo` is the one echo he has left; it holds
+plates, strikes with him and draws creatures. **Kept ways**: a `cond` door or patch with a `t.` flag gets
+`kept.<map>.<entity id>` when he walks through it while the echo stands, or as soon as it opens with
+`stays: true`, and is open from then on.
 
 ### Conditions
 
 `flag:name` or bare `name`, `!term`, `spell:flame`, `dungeon:d01` (relic
 collected), `boss:d01` (boss beaten), `tier:2` (tier unlocked), `relics>=3`,
-`tiers>=1`, `crowns>=50`, `ring:id`, `item:id`, `quest:id=stage`, `phase:b`,
+`tiers>=1`, `crowns>=50`, `ring:id`, `item:id`, `quest:id=stage`,
 `is:revealed`, `is:finale`, `is:wand`. `,` = AND, `|` = OR.
 
 ### Flags
@@ -297,7 +302,7 @@ shows the same icon and cooldown.
 ## Added in the third fix round
 
 - **Script `choice`** takes an optional fifth entry that says what Back (Pause, Dodge or Wand shot) does: a label to go to, `"end"` to end the talk, or `false` to forbid it. Without it Back picks the last option whose words plainly decline ("No", "Not now", "Let me think", "Leave", ...); a choice with no such option must be answered (`choiceCancel()` in `src/game/script.ts`; the open dialog carries `cancel`). Shop choices are generated with `"end"`. The touch deck shows BACK while `dialog.cancel` is set (`GameView.cancel`).
-- **Boss bodies**: the hero is pushed out of a boss's core (`BOSS_BODY`, `Game.bossCore()` in `game.ts`). **`BossDef.body(a, g)`** returns false while the boss has nothing to bump into (under water, airborne, hidden, in the other world). Contact damage is separate and unchanged.
+- **Boss bodies**: the hero is pushed out of a boss's core (`BOSS_BODY`, `Game.bossCore()` in `game.ts`). **`BossDef.body(a, g)`** returns false while the boss has nothing to bump into (under water, airborne, hidden). Contact damage is separate and unchanged.
 - **Door words**: a `cond` door says its own `text` (alias `message`) when it has one, otherwise only "It won't open." (`SHUT`). What opens it is on its picture: `doorSprite()` in `looks.ts` finds the device that sets its flag, on this floor or another.
 - **Looks** (`looks.ts`): the frame of every puzzle thing from its state: at rest, working, in its last two seconds (`WARN`), shivering from a wrong blow (`a.d.wob`). Pure, so tests can ask `lookOf(actor, game)`.
 - **Answers**: `answer()` in `behaviors.ts` is what a thing does when the wrong spell or the wand hits it (clank, steam, or a few motes in the colour of the spell it waits for). A plain wall does nothing.
@@ -314,7 +319,7 @@ shows the same icon and cooldown.
 - **Draw order** is the pure `sceneOrder()` in `src/platform/order.ts` (by the bottom of the hitbox).
 - **Item icons**: `itemIcon()` / `ITEM_ART` in `uikit.ts` map an item id to `icon:item_<id>` (art in `src/platform/art/objects.ts`); unknown ids keep the parcel.
 - **Touch sizes**: `TOUCH_ROW` (19 game px) for list rows on touch; `nameKeys()` is the one table for the name keyboard's layout and navigation; `placeMapNames()` places world-map names without overlap.
-- **`rimmed(frame, key, rim)`** in `sprites.ts` gives an outline frame a pale edge (Veilkeeper and Betweenwalker out of phase, now drawn at full alpha).
+- **`rimmed(frame, key, rim)`** in `sprites.ts` gives an outline frame a pale edge.
 - **Name plate on a choice**: `dialogLayout(named, ...)` lifts the options by `NAME_PLATE_RISE` when the choice has a speaker; drawing and tapping must pass the same `named`.
 
 ## Added in the fourth fix round

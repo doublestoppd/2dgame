@@ -77,7 +77,7 @@ add('dungeon decor', 'objects', F, 'floor_frost floor_scorch floor_sand_drift fl
 add('dungeon decor', 'objects', F, 'mushroom_glow', 2);
 add('dungeon props', 'objects', S, 'ore_pile');
 add('dungeon walls', 'objects', S, 'wall_shackles wall_ore_vein wall_skull_shelf wall_icicles');
-add('dungeon walls', 'objects', S, 'wall_magma_crack wall_waterfall wall_conduit_node wall_rift_seam', 2);
+add('dungeon walls', 'objects', S, 'wall_magma_crack wall_waterfall wall_conduit_node wall_rift_seam wall_seam', 2);
 add('foreground', 'foreground', F, 'lantern_hang', 2);
 
 // --- settlement dressing (art in src/platform/art/tiles_buildings.ts)
@@ -211,11 +211,9 @@ add('marsh', 'objects', F, 'reeds_dry purse_lost wet_rubble paving_loose walk_en
 add('marsh', 'objects', F, 'candle_stubs', 2);
 add('far', 'foreground', F, 'wire_torn mangrove_canopy purse_front');
 add('far', 'foreground', F, 'wire_box', 2);
-add('far', 'objects', S, 'lean lean_small wall_teal');
-add('far', 'objects', F, 'sky_stair wall_teal_off');
-add('far', 'objects', F, 'ghost_trunk', 2);
-add('far', 'foreground', F, 'lean_top');
-add('far', 'foreground', F, 'ghost_canopy', 2);
+add('far', 'objects', S, 'lean lean_small');
+add('far', 'objects', F, 'sky_stair cut_trunk');
+add('far', 'foreground', F, 'lean_top cut_crown');
 add('structures', 'objects', S, 'toll_post toll_fork');
 add('structures', 'foreground', F, 'toll_pole_0 toll_pole_1');
 // region 4: the Great Lake (art in src/platform/art/lake.ts). Reefs and rafts of lilies are drawn as heaps over all their cells.

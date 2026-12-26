@@ -667,7 +667,7 @@ export class Run {
    * call `act` (which casts the spells that create the opening).
    * Returns how many separate openings were used.
    */
-  fight(id: string, o: { home?: Tile; open: (b: Actor) => boolean; act?: (b: Actor, r: Run) => void; wake?: number; frames?: number; stay?: boolean }, again = false): number {
+  fight(id: string, o: { home?: Tile; open: (b: Actor) => boolean; act?: (b: Actor, r: Run) => void; wake?: number; frames?: number; stay?: boolean; prod?: number }, again = false): number {
     const g = this.g;
     const b = this.actor(id);
     expect(b.type).toBe('boss');
@@ -698,7 +698,7 @@ export class Run {
         continue;
       }
       // Shut: a swing now and then must do nothing at all.
-      if (++shut % 97 === 0 && b.state !== 'sleep') {
+      if (++shut % (o.prod ?? 97) === 0 && b.state !== 'sleep') {
         const hp = b.hp;
         this.swing(b);
         if (!o.open(b)) expect(b.hp, `${id} cannot be hurt while shut (${b.state})`).toBe(hp);
@@ -805,17 +805,16 @@ export class Run {
 
   /**
    * The citadel's five halls, on foot, each opened by its two spells:
-   * Frost + Flame, Telekinesis + Gale, Lightning + Revelation, Blink + Rift,
+   * Frost + Flame, Telekinesis + Gale, Lightning + Revelation, Blink + Echo,
    * then the last guard. Ends in the throne room with Vaelkor awake.
    * Can be walked again after a reload: what was opened for good stays
-   * open, what belongs to the moment (ice, the far world) is cast again.
+   * open, what belongs to the moment (the ice) is cast again.
    */
   citadelHalls(): void {
     const g = this.g;
     const solid = (id: string): boolean => this.actor(id).solid;
     const first = !g.flag('veil.throne_seen');
     expect(g.map.id).toBe('veil_citadel');
-    expect(g.phase).toBe('a');
     // Hall of Thorn and Tide: the current holds the hero back, Frost bridges it; Flame burns the roots.
     const roots = g.actors.find((a) => a.type === 'obstacle' && a.props.weak === 'flame' && a.room === 'r1_4');
     expect(roots !== undefined).toBe(first);
@@ -864,18 +863,28 @@ export class Run {
       expect(g.flag('veil.c3_seen')).toBe(true);
     }
     expect(solid('r0_3_door_n')).toBe(false);
-    // Hall of Step and Shift: Blink over the gap, Rift for the door that stands in the other world.
-    this.walk([5, 25]);
+    // Hall of Two Sides: an echo at the near bell, Blink over the gap, and one strike rings both.
+    const bells = !g.flag('veil.c4_bells');
+    expect(bells).toBe(first);
+    this.walk([6, 25]);
     expect(g.room?.id).toBe('r0_2');
     expect(this.canWalk([7, 22])).toBe(false);
+    if (bells) {
+      this.cast('echo', 'right');
+      expect(g.echo).not.toBeNull();
+    }
+    this.walk([3, 25]);
     this.cast('blink', 'up');
     expect(g.p.y).toBeLessThan(23 * TILE);
     this.step(20);
-    this.walk([7, 22]);
-    expect(solid('r0_2_door_e')).toBe(true);
-    this.cast('rift', 'right');
-    this.step(5);
-    expect(g.phase).toBe('b');
+    if (bells) {
+      this.walk([2, 21]);
+      expect(solid('r0_2_door_e')).toBe(true);
+      face(this.s, 'up');
+      this.s.press('melee');
+      this.step(30);
+      expect(g.flag('veil.c4_bells')).toBe(true);
+    }
     expect(solid('r0_2_door_e')).toBe(false);
     // Hall of Echoes: the last guard bars the shutter (they are removed, not fought) and stays beaten.
     this.walk([12, 22]);

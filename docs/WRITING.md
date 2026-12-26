@@ -76,10 +76,10 @@ say it, rewrite it.
   thou, "they say", "so they tell me", "mark my words", "little one", "tall
   one", "hush", "friend" as a tic, "folk" as a suffix ("fire folk", "sand
   folk"), "wand carrier", "green-sider", "child" as a form of address.
-  Names that already contain such a word (Whispering Tower, Echo Pit, Hall of
+  Names that already contain such a word (Whispering Tower, Windy Pit, Hall of
   Echoes, Ancient Crossroads, Echo Wisp) stay as they are.
 
-Spelling is British: traveller, colour, favourite, harbour, synthesised.
+Spelling is American: traveler, color, favorite, harbor, gray, synthesized.
 (The old text mixes "traveler" and "travellers".)
 
 ## 2. Cast sheet
@@ -231,8 +231,9 @@ Use these spellings and capitals exactly. One term per thing.
 | Aetherstone | What the hero gets for closing a gateway. Eight in all. Capital A. Not "relic", "seal", "stone" (in a tight UI label "stones" is allowed). |
 | guardian | The creature that keeps a gateway open (the dungeon's last boss). Never "boss" in player text. |
 | the wand | Oswin's wand, which the hero carries. |
-| spell | Never "art", "magic", "craft", "the old arts". Spell names are capitalised: Flame, Frost, Telekinesis, Gale, Lightning, Revelation, Blink, Rift. "Cast Flame", "the Flame spell". |
-| rift, relay | Do not use (Rift is a spell name only). Say "the other side", "creatures from the other side", or what the thing looks like. |
+| spell | Never "art", "magic", "craft", "the old arts". Spell names are capitalised: Flame, Frost, Telekinesis, Gale, Lightning, Revelation, Blink, Echo. "Cast Flame", "the Flame spell". |
+| echo | The spell, capitalised: "cast Echo". The figure it leaves is "your echo" or "the echo". Never as a metaphor, and never in the name of a place that has nothing to do with it. |
+| rift, relay | Do not use. Say "the other side", "creatures from the other side", or what the thing looks like. |
 | waystone | Lower case. The hero **wakes** a waystone by touching it, then can **travel** between woken waystones. |
 | crowns | The money. Lower case. "30 crowns", "1 crown". |
 | heart, heart fragment | Health. "Four heart fragments make one new heart." Not "life", "wounds". |
@@ -275,13 +276,13 @@ Use these spellings and capitals exactly. One term per thing.
   Deep Halls; Shattered Fortress - Bastion / Ramparts / Titan's Keep;
   Fractured Temple - Cloister / Inner Fracture. (The " - " in these map names
   stays.) Room names: as in the dump, unchanged. Tests quote several.
-- Caves: Mossy Hollow, Rootmaw Burrow, Dripping Grotto, Gloomwing Roost, Echo
+- Caves: Mossy Hollow, Rootmaw Burrow, Dripping Grotto, Gloomwing Roost, Windy
   Pit, Cragback Den, Frostcap Grotto, Rimefang Lair, Glass Warren, Whisper
   Vault, Sundered Gallery, Cinder Throne.
 - The Veil: The Shattered Veil (map), Vaelkor's Citadel, the Broken
   Settlement, the Fields of Ruin, the crossing, the Nexus. Citadel halls: Hall
-  of Thorn and Tide, Hall of Weight and Wind, Hall of Storm and Sight, Hall of
-  Step and Shift, Hall of Echoes, Throne of the Veil.
+  of Thorn and Tide, Hall of Weight and Wind, Hall of Storm and Sight, Hall
+  of Two Sides, Hall of Echoes, Throne of the Veil.
 - Buildings: Your House, Elder Maren's House, Hobb's General Store, Marta's
   Tackle, Corwin's Boatyard, Odette's Cottage; Elder Thistlewane's Bower,
   Burrlin's Root Cellar, Mosswick Burrow; The Still Lantern Inn, Quill's
@@ -315,7 +316,7 @@ Use these spellings and capitals exactly. One term per thing.
 | Rootmaw Burrow (Rootmaw) | Just south of Leafhollow. |
 | Dripping Grotto | South-west of Willowbrook. |
 | Gloomwing Roost (Gloomwing) | West of Stillwater. |
-| Echo Pit (starmetal ore) | North-west of Stonehaven, on the way to Frostwick. |
+| Windy Pit (starmetal ore) | North-west of Stonehaven, on the way to Frostwick. |
 | Cragback Den (Cragback) | North-east of Stonehaven, east of Summit Pass. |
 | Frostcap Grotto (Frostcap) | West of Frostwick. |
 | Rimefang Lair (Rimefang) | North-east of Frostwick. |
@@ -358,7 +359,7 @@ Default names: hero Finn, dog Biscuit. In text always use {hero} and {dog}.
   Engine, The Unseen, Severed Titan, Veilkeeper. Final: Vaelkor, Lord of the
   Veil.
 - Mid-dungeon bosses: Rootbound Warden, Drowned Sentinel, Burrowing Horror,
-  Storm Sentinel, Arc Sentinel, Faceless Keeper, Rift Knight, Betweenwalker.
+  Storm Sentinel, Arc Sentinel, Faceless Keeper, Rift Knight, Choirmaster.
 - Cave bosses: Rootmaw, Gloomwing, Cragback, Rimefang, Glass Scarab,
   Cinderlord.
 - Enemy names: as in the dump (src/content/enemies). Leave them.
@@ -489,7 +490,7 @@ When the guardian is beaten but the Aetherstone was left behind, say so:
   the hero sees and nothing more: "It won't open." Never a spell's name.
 - Dungeon signs: at most three or four in a dungeon, all of them story by a
   person who was there, or a plain place name.
-- No sign in the Hollow Crypt may contain "lightning", "blink" or "rift", and
+- No sign in the Hollow Crypt may contain "lightning", "blink" or "echo", and
   how to mend the other world (all eight stones, the wand, the Nexus) is
   written in the Fractured Temple only, never in the Shattered Fortress.
 
@@ -509,7 +510,7 @@ When the guardian is beaten but the Aetherstone was left behind, say so:
 - Title: short and literal (see proposals).
 - Each open stage can be read cold a week later: who asked, what they want,
   where that is, what to do next. "Dorrum, the smith in Stonehaven, lost a lump
-  of starmetal ore in the Echo Pit, the cave north-west of town. Find it and
+  of starmetal ore in the Windy Pit, the cave north-west of town. Find it and
   bring it to his forge."
 - A quest starts only when it can be done: Corwin's plank waits until the hero
   can leave Willowbrook.
@@ -591,7 +592,7 @@ Overgrown Sanctuary first, then Sunken Palace (it lies in the lake, and the cork
 comes in between). Each later pair can be done in either order: Forgotten Mines and
 Whispering Tower; Buried Citadel and Hollow Crypt; Shattered Fortress and
 Fractured Temple. In each dungeon {hero} finds a spell (Flame, Frost,
-Telekinesis, Gale, Lightning, Revelation, Blink, Rift, in that order), beats
+Telekinesis, Gale, Lightning, Revelation, Blink, Echo, in that order), beats
 the guardian that keeps the gateway open, and takes the Aetherstone, which
 makes the wand stronger. After each pair the stones light up and show
 more of the past: first that the gateways were built for exploring, then that the

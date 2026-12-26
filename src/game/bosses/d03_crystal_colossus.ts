@@ -11,7 +11,7 @@
 
 import { PLAYER } from '../../core/config';
 import { aim, go, inView, registerBoss, ringShots, touch } from '../bossapi';
-import { aimHero } from '../echo';
+import { aimHero, mark } from '../echo';
 import type { Game } from '../game';
 import { defineSprite } from '../sprites';
 import type { Actor } from '../types';
@@ -141,9 +141,8 @@ registerBoss('d03_crystal_colossus', {
           a.d.turn = Number(a.d.turn) + 1;
           if (to.dist < SLAM_R + 2) go(a, 'slam');
           else if (ph === 3 && Number(a.d.turn) % 2 === 0) {
-            // Mark where the crystals will fall: on and around the player.
-            const px = g.p.x + PLAYER.hitboxW / 2;
-            const py = g.p.y + PLAYER.hitboxH / 2;
+            // Mark where the crystals will fall: on and around the one it goes for.
+            const { x: px, y: py } = mark(a, g);
             for (let i = 0; i < RAIN_N; i++) {
               const ang = g.rand() * Math.PI * 2;
               const r = i === 0 ? 0 : 18 + g.rand() * 22;

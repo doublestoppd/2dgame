@@ -256,6 +256,15 @@ export function registerSpellArt(reg: Record<string, SpriteDef>): void {
     const k = run(f);
     drop(p, [1, 0, 1, 2][k]!, [6, 3, 0, 2][k]!); drop(p, [13, 14, 13, 12][k]!, [1, 4, 7, 0][k]!);
   });
+  // A saw that runs up and down its stream (kind "saw"): the stream for itself, tile by tile, and the wheel that rolls in it.
+  def('mech:saw', 7, (p, f) => { race(p, 9, run(f)); worn(p); if (f === 3 || f === 4) frosted(p, f === 4); }, false);
+  def('saw', 7, (p, f) => {
+    const ice = f === 3 || f === 4, a0 = (run(f) * Math.PI) / 16, pts: number[] = [];
+    for (let i = 0; i < 16; i++) { const a = a0 + (i * Math.PI) / 8, r = i % 2 ? 5.4 : 7.6; pts.push(8 + Math.cos(a) * r, 8 + Math.sin(a) * r); }
+    p.poly(pts, IRONL); p.ell(8, 8, 5.4, 5.4, IRON); p.ell(8, 8, 4, 4, '#8a8894'); p.ell(8, 8, 1.8, 1.8, IROND); p.px(7, 7, COPL);
+    rim(p);
+    if (ice) frosted(p, f === 4);
+  }, false);
   def('mech:crusher', 7, (p, f) => {
     const k = run(f), ice = f === 3 || f === 4, dy = ice ? 1 : [0, 1, 4, 3][k]!;
     // two posts, a heavy block between them, a stream below that it pounds

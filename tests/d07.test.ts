@@ -85,12 +85,12 @@ describe('D07 Shattered Fortress', () => {
         if ((e.type === 'chest' || e.type === 'pickup') && e.props.item === 'key') keyItems++;
         if (e.type === 'chest') {
           items.push(String(e.props.item));
-          // Key items are never gated by Revelation or Rift.
-          if (['key', 'bosskey', 'map', 'compass', 'spell:blink'].includes(String(e.props.item))) expect(e.props.hidden === true || e.props.phase !== undefined).toBe(false);
+          // Key items are never gated by Revelation.
+          if (['key', 'bosskey', 'map', 'compass', 'spell:blink'].includes(String(e.props.item))) expect(e.props.hidden === true).toBe(false);
         }
         if (e.type === 'enemy') expect(ENEMIES[String(e.props.kind)], String(e.props.kind)).toBeDefined();
         // Nothing here may depend on the sibling spell.
-        expect(JSON.stringify(e.props)).not.toMatch(/(rift|echo)"|phase/);
+        expect(JSON.stringify(e.props)).not.toMatch(/(rift|echo)"/);
       }
     }
     expect(keyDoors).toBe(6);

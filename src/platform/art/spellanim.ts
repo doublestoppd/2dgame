@@ -30,6 +30,8 @@ export const SPELL_ANIM: Readonly<Record<string, SpellAnim>> = {
   'obstacle:steam': { idle: [0, 1, 2, 3], fps: 7, hit: [4, 5], hitFps: 5 },
   'mech:jet': { idle: [1, 2, 5, 6], fps: 8, on: [3], onFps: 1, warn: [4, 3], warnFps: 6 },
   'mech:blade': { idle: [1, 2, 5, 6], fps: 12, on: [3], onFps: 1, warn: [4, 3], warnFps: 6 },
+  'mech:saw': { idle: [1, 2, 5, 6], fps: 12, on: [3], onFps: 1, warn: [4, 3], warnFps: 6 },
+  saw: { idle: [1, 2, 5, 6], fps: 16, on: [3], onFps: 1, warn: [4, 3], warnFps: 6 },
   'mech:crusher': { idle: [1, 2, 5, 6], fps: 6, on: [3], onFps: 1, warn: [4, 3], warnFps: 6 },
   ice_sheet: { idle: [2], fps: 1, hit: [0, 1, 2], hitFps: 10, warn: [3, 4], warnFps: 5 },
   // ---- Telekinesis

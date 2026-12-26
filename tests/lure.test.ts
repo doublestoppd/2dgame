@@ -150,7 +150,7 @@ describe('creatures', () => {
 });
 
 describe('the shield', () => {
-  ENEMIES.test_shield = { ...ENEMIES.d08_riftbound_sentinel!, riftShield: false, faceShield: true, speed: 0, ai: 'chase', sight: 200 };
+  ENEMIES.test_shield = { ...ENEMIES.d08_shield_sentinel!, fallsIn: false, speed: 0, ai: 'chase', sight: 200 };
   const guarded = (): { s: Sim; a: Actor } => {
     const m = openMap();
     const id = put(m, 'enemy', 10, 10, { kind: 'test_shield' });

@@ -5,8 +5,8 @@
 // reached, so keys cannot be spent in a wrong order)
 //   key 1  f1 Gauge Room (combat)          -> door 1: f1 Vane Gallery -> Stairwell
 //   key 2  f2 Bellows Hall (switch puzzle) -> door 2: f2 Landing -> Sentinel's Round
-//   key 3  f1 Windlass Dock (needs Gale)   -> door 3: f2 Bellows Hall -> Echo Gallery
-//   key 4  f2 Echo Gallery (past door 3)   -> door 4: f3 Beacon Loft -> Rime Works
+//   key 3  f1 Windlass Dock (needs Gale)   -> door 3: f2 Bellows Hall -> Crystal Gallery
+//   key 4  f2 Crystal Gallery (past door 3)   -> door 4: f3 Beacon Loft -> Rime Works
 // Door 3 stands in the same room as key 2, so it is sealed behind a fog bank
 // (Gale only): while the player holds key 2 the only door they can reach is
 // door 2. Gale is won right behind door 2. Key 4 lies beyond door 3 and
@@ -211,10 +211,13 @@ function floor2(): GameMap {
           '........',
           '..#..#..',
           '.m....m.',
-          '........',
+          '.b..C.b.',
         ],
         legend: {
           ...FOES,
+          // (Two bells for whoever comes back with an echo. Nobody mentions them.)
+          b: ['bell', { set: 'd04.bells' }],
+          C: ['chest', { id: 'd04_bell_chest', item: 'crowns:200', cond: 'd04.bells' }],
           D: ['link', { id: 'f2_down', map: 'd04_f1', spawn: 'f1_up', tile: 'stairs_down', out: 'e' }],
           S: ['sign', { id: 'd04_sign_log2', text: "Day 90. The wind doesn't smell of anything now. We have to run the engines all night just to get a breeze." }],
         },
@@ -301,7 +304,7 @@ function floor2(): GameMap {
       {
         at: F2.echo,
         span: [1, 2],
-        name: 'Echo Gallery',
+        name: 'Crystal Gallery',
         rows: [
           'U.......',
           '........',

@@ -102,7 +102,7 @@ export function sight(g: Game): Sight {
         if (ground === 'sand' || ground === 'dune') now.sand.push(c);
         if (HARD.test(ground) && top === '') now.hard.push(c);
       }
-      if (ground === 'void' || k === TERRAIN.pit) now.voids.push(c);
+      if (ground === 'void' || (k === TERRAIN.pit && ground !== 'rail_groove')) now.voids.push(c);
       const kind = (ground === 'tallgrass' && k !== TERRAIN.solid && object === '' ? IS.meadow : 0) | ((ground === 'sand' || ground === 'dune') && k === TERRAIN.floor && FLAT.test(object) ? IS.sand : 0) | (k === TERRAIN.floor ? IS.floor : 0) | (/^(tall_reeds|reeds|cattail)$/.test(object) && k !== TERRAIN.solid ? IS.reeds : 0) | (/corruption|quagmire|dirt_path|d03_floor|cobble/.test(ground + object) ? IS.murk : 0);
       if (kind !== 0) now.kinds.set(spot(x, y), kind);
       if (object === 'puddle') now.pools.push(c);
