@@ -1,9 +1,9 @@
 // Behaviours for every placeable entity type. These are the reusable
 // building blocks of puzzles, towns and combat; maps only supply data.
 
+import { RELIC, WAYRING } from './bossend';
 import { PLAYER, TILE, VIEW_H, VIEW_W } from '../core/config';
 import { getTileId, TERRAIN } from '../core/mapFormat';
-import { isRelicAvailable } from '../core/progression';
 import { aim, BOSSES, inView } from './bossapi';
 import { ENEMIES, KEEPSAKES, specIcon } from './data';
 import { cues } from './fx/events';
@@ -350,27 +350,9 @@ BEHAVIORS.drop = {
   },
 };
 
-BEHAVIORS.relic = {
-  init(a, g) {
-    a.sprite = 'relic';
-    // Not even the empty pedestal shows before the guardian falls (`hid`: not drawn).
-    a.d.hid = g.save.progress.dungeons[str(a, 'dungeon')]?.bossDefeated !== true;
-    a.d.shown = isRelicAvailable(g.save.progress, str(a, 'dungeon'));
-    a.frame = a.d.shown ? 1 : 0;
-  },
-  update(a, g) {
-    const d = str(a, 'dungeon');
-    a.d.hid = g.save.progress.dungeons[d]?.bossDefeated !== true;
-    a.d.shown = isRelicAvailable(g.save.progress, d);
-    a.frame = a.d.shown ? 1 : 0;
-    if (a.d.shown && onPlayer(a, g)) g.takeRelic(d);
-  },
-  interact(a, g) {
-    if (!a.d.shown) return false;
-    g.takeRelic(str(a, 'dungeon'));
-    return true;
-  },
-};
+// The Aetherstones and the ring that leads out.
+BEHAVIORS.relic = RELIC;
+BEHAVIORS.wayring = WAYRING;
 
 // ----------------------------------------------------------------- puzzle
 /** What every door says that opens by something other than a key. The picture on it shows by what (see doorSprite in looks.ts). */

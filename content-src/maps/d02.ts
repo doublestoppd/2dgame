@@ -32,6 +32,7 @@
 // can simply cast again from either side.
 
 import { buildFloor, CELL_H, CELL_W, type Legend } from '../lib/dungeon';
+import { bossEnd } from '../lib/bossend';
 import { dressDungeon } from '../lib/decor';
 
 const enemy = (kind: string): [string, { kind: string }] => ['enemy', { kind }];
@@ -301,12 +302,11 @@ export default () => {
           '~~..............~~',
           '~................~',
           '.....~~~~~~~~.....',
-          '.....~~~~~~~~...R.',
+          '.....~~~~~~~~.....',
           '.....~~~~~~~~.....',
           '~................~',
           '~~..............~~',
         ],
-        legend: { R: ['relic', { dungeon: 'd02', id: 'relic' }] },
       },
     ],
   });
@@ -348,5 +348,7 @@ export default () => {
   // The Abyssal Maw waits under the middle of its pool.
   b.ent('boss', ...at(0, 0, 8, 3), { boss: 'd02_abyssal_maw', dungeon: 'd02', flag: 'd02.boss' }, 'maw');
 
+  // The stone hangs on the north wall, straight ahead of the boss door.
+  bossEnd(b, { dungeon: 'd02', room: [0, 0], stone: [5, 2], wall: 'n', ring: [1, 3] });
   return dressDungeon(b.done(), 'd02');
 };

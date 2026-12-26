@@ -104,9 +104,13 @@ Every event has `x, y`, a direction `dx, dy` (0, 0 = none), `power` (1 = ordinar
 | bare | a creature loses its cover | spell id |
 | appear / vanish | things and patches of ground that come and go | actor type, `patch` |
 | crash, dig, rustle | falling floor; the dog digs; leaves move | |
-| drop / pickup / chest / grant / relic | finds | item (relic: dungeon) |
+| drop / pickup / chest / grant | finds | item |
 | crowns / choose | purse changes; another spell in hand | amount with sign; spell id |
-| gateway / breach / waystone | a gateway closes; the breach grows; a waystone wakes | dungeon; stage; |
+| sealed / unseal | the seal of a stone throws the hero back or a shot rings off it (power under 1); it breaks | dungeon |
+| relic | the wand takes the stone in (`tx, ty` = the stone) | dungeon |
+| gateway | a gateway is shut for good: this frame, where its seal hung | dungeon |
+| wayring / wayout / wayin | the ring in the floor wakes; the hero is lifted out; he is set down at the front door | dungeon |
+| breach / waystone | the breach grows; a waystone wakes | stage; |
 | enter / room | another map / room | region id; room id |
 
 Good to know:

@@ -58,7 +58,11 @@ export const ENTITY_TYPES: readonly EntityTypeDef[] = [
   { type: 'pickup', label: 'Loose item', sized: false, color: '#ffd166', group: 'items', fields: [f('item', 'Item', 'item', 'fragment', { required: true }), cond, hidden, phase] },
   { type: 'keepsake', label: 'Keepsake (id keep_01 ... names it)', sized: false, color: '#f1a6b4', group: 'items', fields: [f('kind', 'Kind', 'string', 'spoon', { required: true }), cond, hidden, phase] },
   { type: 'dig', label: 'Buried thing (the dog digs)', sized: false, color: '#8f6a42', group: 'items', fields: [f('item', 'Buried', 'string', 'crowns:10', { required: true, help: 'An item spec, or: crab, heart, fine bait x2, keepsake:keep_07' }), cond] },
-  { type: 'relic', label: 'Relic pedestal', sized: false, color: '#ff66cc', group: 'items', fields: [f('dungeon', 'Dungeon id', 'string', '', { required: true })] },
+  {
+    type: 'relic', label: 'Aetherstone in its seal', sized: false, color: '#ff66cc', group: 'items',
+    fields: [f('dungeon', 'Dungeon id', 'string', '', { required: true }), f('wall', 'Wall it hangs at', 'enum', 'n', { options: ['n', 'e', 'w', 's'] })],
+  },
+  { type: 'wayring', label: 'Ring that leads out (2 x 2)', sized: true, color: '#8ff0d0', group: 'items', fields: [f('dungeon', 'Dungeon id', 'string', '', { required: true })] },
   {
     type: 'door', label: 'Door', sized: false, color: '#b08968', group: 'puzzle',
     fields: [f('lock', 'Lock', 'enum', 'key', { options: ['key', 'boss', 'shutter', 'cond'] }), f('cond', 'Open when (cond lock)', 'cond'), f('text', "Text when locked (empty = It won't open.)", 'text')],

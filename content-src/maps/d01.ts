@@ -44,6 +44,7 @@
 
 import type { GameMap } from '../../src/core/mapFormat';
 import { buildFloor, CELL_H, CELL_W } from '../lib/dungeon';
+import { bossEnd } from '../lib/bossend';
 import { dressDungeon } from '../lib/decor';
 
 const ROOTS = { kind: 'roots', weak: 'flame' };
@@ -346,7 +347,7 @@ export default function d01(): GameMap {
         doors: { s1: 'boss' },
         rows: [
           '##..............##',
-          '#........G.......#',
+          '#................#',
           '..................',
           '..................',
           '..................',
@@ -365,7 +366,6 @@ export default function d01(): GameMap {
         legend: {
           // Rooted where the hero sees it at once from the boss door (the room is four screens).
           Y: ['boss', { boss: 'd01_hollow_bloom', dungeon: 'd01', flag: 'd01.boss', id: 'hollow_bloom' }],
-          G: ['relic', { dungeon: 'd01', id: 'relic' }],
         },
       },
     ],
@@ -396,5 +396,7 @@ export default function d01(): GameMap {
   // A sign entity is an invisible body: give each one its post.
   for (const e of b.map.entities) if (e.type === 'sign') b.set('objects', e.x, e.y, 'sign_post');
 
+  // The stone hangs at the east wall behind the flower: in the picture from the boss door.
+  bossEnd(b, { dungeon: 'd01', room: [1, 0], stone: [18, 12], wall: 'e', ring: [12, 12] });
   return dressDungeon(b.done(), 'd01');
 }

@@ -731,7 +731,7 @@ describe('D08 Fractured Temple', () => {
     expect(shifts).toBeGreaterThanOrEqual(4);
     s.skipText();
     expect(g.flags.has('d08.boss')).toBe(true);
-    expect(g.flags.has('restored.d08')).toBe(true);
+    expect(g.flags.has('restored.d08')).toBe(false); // not before the stone is in the wand
     expect(isDungeonComplete(g.save.progress, 'd08')).toBe(false);
     // The relic, at the far end of the room from the boss's start.
     const relic = actor(s, 'relic');
@@ -740,6 +740,7 @@ describe('D08 Fractured Temple', () => {
     s.step(5);
     s.skipText();
     expect(isDungeonComplete(g.save.progress, 'd08')).toBe(true);
+    expect(g.flags.has('restored.d08')).toBe(true);
     const relics = relicCount(DUNGEONS, g.save.progress);
     expect(relics).toBe(1);
     expect(keys(s)).toBe(0);

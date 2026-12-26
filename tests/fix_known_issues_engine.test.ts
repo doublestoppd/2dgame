@@ -10,6 +10,7 @@ import { defeatBoss } from '../src/core/progression';
 import { inView, registerBoss } from '../src/game/bossapi';
 import '../src/game/bosses';
 import { d01BloomRoots } from '../src/game/bosses/d01_hollow_bloom';
+import { BEHAVIORS } from '../src/game/behaviors';
 import { ITEMS, specIcon } from '../src/game/data';
 import { bossSpots, gotoBoss } from '../src/game/debug';
 import { castSpell } from '../src/game/spells';
@@ -92,6 +93,9 @@ describe('the closing gateway', () => {
     paintWorld(out, g, g.cam.x, g.cam.y);
     g.kill(g.actor('b')!);
     g.script.active = false;
+    paintWorld(out, g, g.cam.x, g.cam.y);
+    // The guardian is down; the gateway shuts when the stone is in the wand.
+    g.setFlag('restored.d01');
     paintWorld(out, g, g.cam.x, g.cam.y);
     g.time += 0.5;
     g.fx = [];
@@ -325,21 +329,27 @@ describe('bosses in rooms larger than the screen', () => {
 });
 
 describe('the relic pedestal', () => {
-  it('is not drawn until the guardian has fallen, and stays after the stone is taken', () => {
+  it('carries the sealed stone until the guardian has fallen, then the free one, and stays after the stone is taken', () => {
     const w = sim(maps, 'd01_f1', 'entrance');
     const g = w.g;
     const relic = g.actor('relic')!;
+    const seen = (): string[] => {
+      const out: string[] = [];
+      BEHAVIORS.relic!.draw!(relic, g, { time: g.time, sprite: (id) => void out.push(id), rect: () => undefined, text: () => undefined });
+      return out;
+    };
     w.step(1);
-    expect(relic.d.hid).toBe(true);
+    expect(relic.d.shown).toBe(false);
+    expect(seen()).toEqual(['sealplate', 'seal:d01', 'aetherstone', 'sealfront:d01']);
     g.save.progress = defeatBoss(g.save.progress, 'd01');
     w.step(1);
-    expect(relic.d.hid).toBe(false);
     expect(relic.d.shown).toBe(true);
+    expect(seen()).toEqual(['sealplate', 'aetherstone']);
     g.takeRelic('d01');
     w.skipText();
     w.step(1);
     expect(relic.d.shown).toBe(false);
-    expect(relic.d.hid).toBe(false);
+    expect(seen()).toEqual(['sealplate']);
   });
 });
 

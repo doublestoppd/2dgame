@@ -233,7 +233,7 @@ describe('scenes and small moments', () => {
     f.play({ granted: 'fragment', sounds: ['item'] });
     f.play({ granted: 'spell:frost' });
     f.play({ granted: 'keepsake:keep_04' });
-    f.play({ granted: 'stone', sounds: ['relic'] });
+    f.play({ granted: 'stone', sounds: ['wand_chord_1'] });
     f.play({ granted: 'crowns:5', sounds: ['coin'] });
     f.play({ granted: 'treasure' });
     f.play({ granted: 'quest', sounds: ['quest'] });

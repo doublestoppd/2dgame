@@ -66,12 +66,13 @@ function clearDungeon(w: Sim, id: string): void {
   w.step(5);
   g.damage(boss, 99);
   w.skipText();
-  expect(g.flag(`restored.${id}`)).toBe(true);
+  expect(g.flag(`restored.${id}`)).toBe(false); // not before the stone is in the wand
   expect(relic.frame).toBeGreaterThanOrEqual(0);
   w.place(8, 2);
   w.step(5);
   w.skipText();
   expect(isDungeonComplete(g.save.progress, id)).toBe(true);
+  expect(g.flag(`restored.${id}`)).toBe(true);
   // Leave through the door.
   w.place(5, 7);
   w.step(2);

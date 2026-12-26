@@ -1881,7 +1881,7 @@ export class UI {
     // What you carry here, as lit or unlit tokens, and how the rift stands.
     const pr = g.save.progress;
     const ty = ay + ah + 3;
-    centerText(d, isDungeonComplete(pr, dn) ? 'The gateway is closed.' : isRelicAvailable(pr, dn) ? 'The gateway is closed. Take the Aetherstone.' : 'The gateway is still open.', VIEW_W / 2, ty, T.blue);
+    centerText(d, isDungeonComplete(pr, dn) ? 'The gateway is closed.' : isRelicAvailable(pr, dn) ? 'The guardian is gone. Take the Aetherstone.' : 'The gateway is still open.', VIEW_W / 2, ty, T.blue);
     const tokens: [string, string, boolean][] = [['icon:key', `Keys ${g.save.keys[dn] ?? 0}`, (g.save.keys[dn] ?? 0) > 0], ['icon:bosskey', 'Gateway key', g.flags.has(`bosskey.${dn}`)], ['icon:map', 'Map', hasMap], ['icon:compass', 'Compass', compass]];
     // A token is named only once it is held, so the row reads as a checklist.
     const widths = tokens.map(([, name, on]) => (on ? 10 + measureText(name) : 14));

@@ -53,10 +53,13 @@ export function playToFinale(plan: Plan, r = new Run()): Run {
 
     r.enterDungeon(id);
     expect(r.keys()).toBe(0);
+    // Out by the ring in the floor in three of the dungeons, on foot in the others.
+    r.ringNext = n === 1 || n === 4 || n === 7;
     DUNGEON[id]!(r);
     expect(r.keys(), `${id}: every key was spent`).toBe(0);
     expect(r.g.dungeonId).toBe(id);
     const said = r.leaveDungeon();
+    r.ringNext = false;
 
     const g = r.g;
     const pairDone = n % 2 === 1;

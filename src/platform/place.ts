@@ -77,7 +77,7 @@ export function placeBanner(g: Game, st: PlaceState): { text: string; t: number 
 }
 
 // ---------------------------------------------------------------- gateway
-/** Seconds the closing gateway is shown after a dungeon's guardian falls. */
+/** Seconds the closing gateway is shown when a dungeon's gateway shuts. */
 export const GATE_TIME = 2;
 
 export interface GateState {
@@ -93,7 +93,7 @@ export interface GateState {
 export const newGate = (): GateState => ({ boss: null, x: 0, y: 0, at: -99, map: '' });
 
 /**
- * Follow the guardian of a dungeon; when it falls and its region is restored,
+ * Follow the guardian of a dungeon; when it has fallen and its region is restored,
  * the gateway closes where it stood. Returns how far the closing has run
  * (0 to 1), or -1 when there is nothing to show.
  */
@@ -105,8 +105,10 @@ export function stepGate(g: Game, st: GateState): number {
     st.y = b.y + b.h / 2;
     st.map = g.map.id;
   } else if (st.boss) {
-    if (g.map.id === st.map && g.flags.has(`restored.${String(st.boss.props.dungeon)}`)) st.at = g.time;
-    st.boss = null;
+    // (It falls first; the gateway shuts a while later, when the stone is in the wand.)
+    const shut = g.map.id === st.map && g.flags.has(`restored.${String(st.boss.props.dungeon)}`);
+    if (shut) st.at = g.time;
+    if (shut || !st.boss.dead || g.map.id !== st.map) st.boss = null;
   }
   const k = (g.time - st.at) / GATE_TIME;
   return g.map.id === st.map && k >= 0 && k < 1 ? k : -1;

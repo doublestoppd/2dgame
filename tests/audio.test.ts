@@ -1,3 +1,4 @@
+import '../src/game/cinema/sound_end';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';

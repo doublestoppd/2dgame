@@ -26,6 +26,7 @@
 // as safe ground, so a fall returns the player to the bank they came from.
 
 import { buildFloor, CELL_H, CELL_W, type Legend } from '../lib/dungeon';
+import { bossEnd } from '../lib/bossend';
 import { dressDungeon } from '../lib/decor';
 import type { MapBuilder } from '../lib/builder';
 import type { GameMap } from '../../src/core/mapFormat';
@@ -444,7 +445,7 @@ function floor3(): GameMap {
           '..................',
           '..................',
           '..................',
-          '..Z...............',
+          '..................',
           '..................',
           '..................',
           '..................',
@@ -455,7 +456,6 @@ function floor3(): GameMap {
         ],
         legend: {
           X: ['boss', { id: 'd04_boss', boss: 'd04_tempest_wyrm', dungeon: 'd04', flag: 'd04.boss' }],
-          Z: ['relic', { id: 'd04_relic', dungeon: 'd04' }],
         },
       },
       {
@@ -494,6 +494,8 @@ function floor3(): GameMap {
   const [cx, cy] = at(F3.nook, 0, 0);
   b.ent('chest', cx, cy, { item: 'ring:haste' }, 'd04_ring');
   signPosts(b);
+  // The stone hangs on the north wall, near the boss door in the east.
+  bossEnd(b, { dungeon: 'd04', room: F3.crown, stone: [16, 2], wall: 'n', ring: [14, 5], id: 'd04_relic' });
   return dressDungeon(b.done(), 'd04');
 }
 

@@ -1,6 +1,7 @@
 // A gateway closed. `gateway_d01_1`: the gateway of dungeon 1, the first stone in the wand; `gateway_d01_2`: the same
 // when it was the second. The first two show what it does to the land outside; the other six are short.
-// Played inside the dungeon, after the stone is picked up and before the item card.
+// Played inside the dungeon, straight after the wand has taken the stone in (src/game/bossend.ts); when the room is back,
+// the gateway shuts there.
 import '../../game/cinema/sound_gates';
 import type { Beat, Cue, SceneDef } from '../../game/cinema/types';
 
@@ -14,11 +15,10 @@ const LAND: Record<number, { shot: string; third: Cue[]; bed: string }> = {
 function gateway(dungeon: number, stones: number): SceneDef {
   const land = LAND[dungeon];
   const beats: Beat[] = [
-    { field: true, for: land ? 1.4 : 0.8, cues: [[0, 'music', 'none'], [0, 'pose', 'player', 'lift', 2], [0, 'light', 'dark', 0.4], [0, 'lamp', 'player', 34]] },
-    { shot: 'c1_drink', for: land ? 4.8 : 4.5, look: { dungeon, stones }, cues: [[0.3, 'sfx', 'gate_drink'], [3.7, 'sfx', 'socket']] },
+    { shot: 'c1_drink', for: 4.4, in: 'white', inFor: 0.3, look: { dungeon, stones }, cues: [[0, 'music', 'none'], [0.3, 'sfx', 'gate_drink'], [3.7, 'sfx', 'socket']] },
   ];
-  if (land) beats.push({ shot: land.shot, for: 8, in: 'dissolve', inFor: 0.7, cues: [[0, 'music', 'cue_green'], [RINGS[0]!, 'bed', land.bed], ...land.third] });
-  beats.push({ field: true, for: 1.2, in: land ? 'iris' : 'cut', inFor: land ? 1.1 : 0, cues: [[0, 'bed', 'off'], [0, 'light', 'day', 0], [0, 'pose', 'player', '']] });
+  if (land) beats.push({ shot: land.shot, for: 6.8, in: 'dissolve', inFor: 0.7, cues: [[0, 'music', 'cue_green'], [RINGS[0]!, 'bed', land.bed], ...land.third] });
+  beats.push({ field: true, for: land ? 0.9 : 0.3, in: land ? 'iris' : 'cut', inFor: land ? 0.8 : 0, cues: [[0, 'bed', 'off']] });
   return { id: `gateway_d0${dungeon}_${stones}`, beats, end: [['music', `d0${dungeon}`]] };
 }
 

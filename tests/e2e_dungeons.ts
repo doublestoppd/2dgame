@@ -297,6 +297,7 @@ function d03(r: Run): void {
   expect(openings).toBeGreaterThanOrEqual(2);
   expect(torn).toBeGreaterThanOrEqual(4);
   r.relic();
+  if (r.ringNext) return;
   r.stairs('to_up_a', 'd03_f1', 'down_a');
 }
 
@@ -425,6 +426,7 @@ function d04(r: Run): void {
   });
   expect(openings).toBeGreaterThanOrEqual(2);
   r.relic('d04_relic');
+  if (r.ringNext) return;
   r.stairs('to_f3_down', 'd04_f2', 'f2_up');
   r.stairs('to_f2_down', 'd04_f1', 'f1_up');
 }
@@ -552,6 +554,7 @@ function d05(r: Run): void {
   });
   expect(openings).toBeGreaterThanOrEqual(3);
   r.relic('relic_d05');
+  if (r.ringNext) return;
   r.stairs('to_f2_lift', 'd05_f1', 'f1_lift');
 }
 
@@ -662,6 +665,7 @@ function d06(r: Run): void {
   });
   expect(openings).toBeGreaterThanOrEqual(2);
   r.relic();
+  if (r.ringNext) return;
   r.stairs('to_f2_up', 'd06_f1', 'f1_down');
 }
 
@@ -770,6 +774,7 @@ function d07(r: Run): void {
   });
   expect(openings).toBeGreaterThanOrEqual(2);
   r.relic('d07_relic');
+  if (r.ringNext) return;
   r.stairs('to_down_b', 'd07_f2', 'up_b');
   r.stairs('to_down_a', 'd07_f1', 'up_a');
 }
@@ -875,6 +880,7 @@ function d08(r: Run): void {
   expect(openings).toBeGreaterThanOrEqual(2);
   expect(shifts).toBeGreaterThanOrEqual(2);
   r.relic();
+  if (r.ringNext) return;
   r.stairs('to_f3_down', 'd08_f2', 'f2_up');
   r.stairs('to_f2_down', 'd08_f1', 'f1_up');
 }

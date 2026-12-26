@@ -359,13 +359,14 @@ describe('d02 Sunken Palace', () => {
     w.skipText();
     w.step(5);
     expect(g.flags.has('d02.boss')).toBe(true);
-    expect(g.flags.has('restored.d02')).toBe(true);
+    expect(g.flags.has('restored.d02')).toBe(false); // not before the stone is in the wand
     expect(g.actors.some((a) => a.type === TENTACLE && !a.remove)).toBe(false);
     expect(isDungeonComplete(g.save.progress, 'd02')).toBe(false);
-    stand(w, at(0, 0, 15, 3), 'right');
+    stand(w, at(0, 0, 3, 1), 'right');
     w.step(30, { x: 1, y: 0 });
     w.skipText();
     expect(isDungeonComplete(g.save.progress, 'd02')).toBe(true);
+    expect(g.flags.has('restored.d02')).toBe(true);
     expect(g.relics).toBe(1);
     expect(keys(w)).toBe(0);
 
@@ -378,7 +379,7 @@ describe('d02 Sunken Palace', () => {
     for (const id of ['chest_key_a', 'chest_key_b', 'chest_key_c', 'chest_map', 'chest_compass', 'chest_bosskey']) expect(actor(w, id).frame, id).toBe(1);
     use(w, at(1, 2, 3, 6), 'left');
     use(w, at(4, 0, 5, 1), 'right');
-    stand(w, at(0, 0, 15, 3), 'right');
+    stand(w, at(0, 0, 3, 1), 'right');
     w.step(30, { x: 1, y: 0 });
     w.skipText();
     expect(keys(w)).toBe(0);

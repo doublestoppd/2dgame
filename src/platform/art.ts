@@ -18,6 +18,7 @@ import { HERO_LOOK, paintDog, paintEnemy, paintHeroPose, paintHumanoid } from '.
 import { Pix, type SpriteDef } from './art/draw';
 import { OBJECTS } from './art/objects';
 import './art/overworld';
+import './art/seal';
 import './art/woods';
 import './art/plains';
 import './art/south';

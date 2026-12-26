@@ -31,7 +31,7 @@ So docs/design is no longer the authority on story or wording. A stranger's firs
    Vaelkor or guardian unless they are a scholar, or the hero has told them. Nobody congratulates the hero for something they couldn't have heard about.
 7. Vaelkor's reason (his people's world is dying and the old builders caused it) is a discovery at relics 5-6. Nothing before that states it.
    Hints that make the player wonder are welcome. Who built the gateways is learned at relics 1-2; the old disaster at 3-4; how to end it at 7-8.
-8. Rewards, items and signs say what a thing is for when the player first gets it ("An Aetherstone! It was powering the gateway. The wand is stronger now.").
+8. Rewards, items and signs say what a thing is for when the player first gets it. An Aetherstone needs no words: the wand is seen to take it in and to shut the gateway; the dog says the rest outside.
 9. Quest log entries can be read cold a week later: who asked, what they want, where that is, what to do next. There is ONE main story entry at the top.
 
 ## B. Ear

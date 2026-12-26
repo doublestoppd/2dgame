@@ -1,28 +1,20 @@
 {
-  "_comment": "Overgrown Sanctuary (d01): the guardian falls, the gateway closes and the camera shows the stone it leaves; then the stone is picked up. What it changed outside is told by the dog (story.json: news_d01, story_tier_N).",
+  "_comment": "Overgrown Sanctuary (d01): the guardian falls and the seal of the stone breaks; the stone is in the wand and the gateway shut, and the ring in the floor wakes (src/game/bossend.ts). What it changed outside is told by the dog (story.json: news_d01, story_tier_N).",
+  "way_out": [
+    ["choice","Leave now?",[["Stay here","stay"],["Go outside","go"]],"","stay"],
+    ["label","stay"],
+    ["end"],
+    ["label","go"],
+    ["bossend","lift"],
+    ["bossend","out"]
+  ],
   "d01_cellar_open": [
     ["sfx","unlock"]
   ],
   "boss_down_d01": [
-    ["fx","shake"],
-    ["wait",0.9],
-    ["sfx","shut"],
-    ["fx","flash"],
-    ["wait",0.75],
-    ["say","","The gateway closes."],
-    ["pan","@relic:0:2",0,0.5],
-    ["wait",0.7],
-    ["sfx","relic"],
-    ["wait",1.2],
-    ["pan"],
-    ["wait",0.8]
+    ["bossend","unseal"]
   ],
   "relic_d01": [
-    ["if","relics>=2","more"],
-    ["say","","An Aetherstone! It was holding the gateway open. The wand is stronger now."],
-    ["goto","told"],
-    ["label","more"],
-    ["say","","An Aetherstone! The wand is stronger now."],
-    ["label","told"]
+    ["bossend","ring"]
   ]
 }

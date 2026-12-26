@@ -44,7 +44,7 @@ A `dark: true` room is only lit near the player and lit torches.
 
 spawn, transition (targetMap, targetSpawn, cond, lockedText), room, sign,
 npc (name, look, script | text, wander, cond), trigger (script, cond, once),
-chest (item, big, hidden, phase, cond), pickup, relic (dungeon),
+chest (item, big, hidden, phase, cond), pickup, relic (dungeon, wall), wayring (dungeon, 2x2),
 door (lock: key | boss | shutter | cond), switch (flag; hit it with melee,
 wand shot or a spell), plate (flag; player or block holds it; latch; blockOnly = the hero's
 weight does not count, only a block),
@@ -97,8 +97,11 @@ miniboss (boss entity WITHOUT `dungeon`, with `flag` and usually
 `drop: 'spell:<id>'`, or guarding the spell chest), the spell chest
 (`item: 'spell:<id>'`, big), the main boss (boss entity with `dungeon: 'd0N'`
 and `flag: 'd0N.boss'`) that cannot be beaten without that spell, and a
-`relic` entity (`dungeon: 'd0N'`) in or just past the boss room (it appears
-when the boss falls). No heart reward from bosses.
+`relic` entity (`dungeon: 'd0N'`, `wall`) and a `wayring` in the boss room, both
+set with `bossEnd()` (content-src/lib/bossend.ts). The stone hangs sealed from the
+start; the seal breaks when the boss falls; the touched stone goes into the wand,
+the gateway shuts (flag `restored.d0N`, event `gateway`) and the ring leads out
+(src/game/bossend.ts). No heart reward from bosses.
 Logic rules: never require the sibling spell of the same tier or any later
 spell; earlier tiers' spells MAY be required; the dungeon must be solvable
 with no rings and 3 hearts; keys must work in any order of door opening (no

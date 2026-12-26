@@ -1,5 +1,5 @@
-// C1, the wand drinks a gateway. `stones` is how many sockets are lit when it is over (the newest comes on last, at
-// LIT seconds); `dungeon` 1 to 8 gives the light of the room.
+// C1, the wand drinks a gateway. `stones` is how many sockets are lit (the newest, the largest, flares at LIT
+// seconds, when the gateway has gone); `dungeon` 1 to 8 gives the light of the room.
 
 import type { Look } from '../../../game/cinema/types';
 import { along, hash, INK, mix, noise, RAMPS, type Ramp, type Sheet } from './kit';
@@ -134,7 +134,7 @@ const sparks: LiveLayer = {
     const click = e.t - LIT;
     if (e.t < EMPTY && e.t > 0.4) b.motes(6, 3, 0.8, (k, d) => { const a = d(1) * 6.28, r = (1 - k) * (22 + d(2) * 14); return { x: TIP.x + Math.cos(a) * r, y: TIP.y + Math.sin(a) * r, color: k > 0.5 ? '#e3ffff' : '#c77dff', size: 2 }; });
     if (click > 0 && click < 0.5) {
-      // The new socket: one large clean star that draws in to the stone.
+      // The newest stone: one large clean star that draws in to it.
       const [jx, jy] = jewel(e.look), x = Math.round(jx), y = Math.round(jy), s = click < 0.1 ? 7 : click < 0.32 ? 10 : 6;
       b.rect(x - s, y, s * 2 + 1, 1, '#e3ffff'); b.rect(x, y - s, 1, s * 2 + 1, '#e3ffff'); b.rect(x - (s >> 1), y - 1, s + 1, 3, '#e3ffff'); b.rect(x - 1, y - (s >> 1), 3, s + 1, '#e3ffff'); b.rect(x - 2, y - 2, 5, 5, '#ffffff');
     }
@@ -161,7 +161,7 @@ export const DRINK: Shot = {
     dashes,
     { name: 'halo', by: [], size: [48, 48], at: [TIP.x - 24, TIP.y - 24], frames: 4, frame: (e: Env) => (e.t >= LIT ? 0 : e.t >= EMPTY ? 1 : e.t < 0.5 ? 0 : e.t < 1.1 ? 1 : e.calm ? 2 : 2 + (Math.floor(e.t * 3) % 2)), paint: halo, push: [3, -2] },
     { name: 'palm', paint: hand, by: ['dungeon', 'stones'], push: [3, -2] },
-    { name: 'wand', by: ['stones'], frames: 2, frame: (e) => (e.t >= LIT ? 1 : 0), paint: (p, f, look) => { const [w0, w1, w2] = RAMPS.wood; cut(p, (s) => { s.poly(L(-24, -4.4, -10, -4.4, -10, 4.4, -24, 4.4), w0); s.poly(L(-24, -4.4, -10, -4.4, -10, 0.6, -24, 0.6), w1); s.poly(L(-24, -4.4, -10, -4.4, -10, -2.6, -24, -2.6), w2); s.poly(L(-25, -4.8, -21, -4.8, -21, 4.8, -25, 4.8), RAMPS.gold[1]); }); wand(p, HAND.x + X - 12, HAND.y + Y + 11, TIP.x + X + 3, TIP.y + Y - 3, 4.6, 0); if (f) glint(p, look); setStones(p, look, stones(look) - 1 + f); }, push: [3, -2] },
+    { name: 'wand', by: ['stones'], paint: (p, _f, look) => { const [w0, w1, w2] = RAMPS.wood; cut(p, (s) => { s.poly(L(-24, -4.4, -10, -4.4, -10, 4.4, -24, 4.4), w0); s.poly(L(-24, -4.4, -10, -4.4, -10, 0.6, -24, 0.6), w1); s.poly(L(-24, -4.4, -10, -4.4, -10, -2.6, -24, -2.6), w2); s.poly(L(-25, -4.8, -21, -4.8, -21, 4.8, -25, 4.8), RAMPS.gold[1]); }); wand(p, HAND.x + X - 12, HAND.y + Y + 11, TIP.x + X + 3, TIP.y + Y - 3, 4.6, 0); glint(p, look); setStones(p, look, stones(look)); }, push: [3, -2] },
     { name: 'fingers', frames: 2, frame: (e) => (e.t >= LIT && e.t < LIT + 0.5 ? 1 : 0), paint: (p, f, look) => cut(p, (t) => fingers(t, f, look), null), by: ['dungeon', 'stones'], push: [3, -2] },
     { ...sparks, push: [3, -2] },
   ],

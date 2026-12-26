@@ -40,6 +40,7 @@
 
 import type { GameMap } from '../../src/core/mapFormat';
 import { buildFloor } from '../lib/dungeon';
+import { bossEnd } from '../lib/bossend';
 import { dressDungeon } from '../lib/decor';
 import type { MapBuilder } from '../lib/builder';
 
@@ -398,7 +399,7 @@ function floor2(): GameMap {
         rows: [
           'c................c',
           '..................',
-          '...............R..',
+          '..................',
           '..................',
           '....c........c....',
           '..................',
@@ -416,7 +417,6 @@ function floor2(): GameMap {
         legend: {
           c: ['tile', 'crystal'],
           X: ['boss', { id: 'colossus', boss: 'd03_crystal_colossus', dungeon: 'd03', flag: 'd03.boss' }],
-          R: ['relic', { id: 'relic', dungeon: 'd03' }],
         },
       },
     ],
@@ -430,6 +430,8 @@ function floor2(): GameMap {
   b.ent('patch', ...at(0, 2, 4, 1), { cond: 't.stope,t.torch_r0_2', terrain: 0, tile: 'bridge_v' }, 'stope_bridge');
   doorText(b, 'r1_2_door_w', "It won't open from this side.");
   signPosts(b);
+  // The stone hangs at the west wall, in the picture from the boss door.
+  bossEnd(b, { dungeon: 'd03', room: [1, 0], stone: [1, 12], wall: 'w', ring: [7, 12] });
   return dressDungeon(b.done(), 'd03');
 }
 

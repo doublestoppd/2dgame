@@ -466,7 +466,6 @@ export function musicReader(): { read(g: Game): MusicContext } {
   let grant: unknown = null;
   let region = '';
   let first = true;
-  let stones = 0;
   return {
     read(g) {
       const later = g as unknown as Later;
@@ -511,9 +510,8 @@ export function musicReader(): { read(g: Game): MusicContext } {
       // Finds that matter for good: maps, compasses, rings, the big key, and things no shop sells.
       const [what, id2 = ''] = granted.split(':') as [string, string?];
       if (/^(map|compass|ring|bosskey)$/.test(what) || (what === 'item' && ITEMS[id2] !== undefined && !ITEMS[id2].heal && ITEMS[id2].price === undefined)) granted = 'treasure';
-      const has = g.relics;
-      if (!first && has > stones) granted = 'stone';
-      stones = has;
+      // (The fanfare of a stone comes with the chord of the wand, not with the touch: bossend.ts.)
+      if (!first && g.sfx.some((id) => id.startsWith('wand_chord'))) granted = 'stone';
       if (granted === '' && g.sfx.includes('quest') && g.script.toasts[g.script.toasts.length - 1]?.startsWith('Quest complete')) granted = 'quest';
       first = false;
       return {

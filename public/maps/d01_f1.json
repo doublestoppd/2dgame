@@ -8,7 +8,7 @@
   "tileSize": 16,
   "tileset": "aldermere-v1",
   "properties": {"dungeon":"d01","music":"d01"},
-  "palette": ["d01_floor","d01_wall","d01_floor2","water","pit","stairs","pillar_base","sign_post","wall_torch_bracket","wall_roots","root_floor","vine_floor","floor_leaves","cobweb_corner_r","mushroom_glow","floor_moss","statue","wall_banner","wall_niche","cobweb_corner","floor_rubble","floor_crack","wall_moss","pillar","floor_rune","wall_crack","floor_scorch","candle_cluster","floor_mosaic_nw","floor_mosaic_ne","floor_mosaic_sw","floor_mosaic_se"],
+  "palette": ["d01_floor","d01_wall","d01_floor2","water","pit","stairs","pillar_base","sign_post","wall_torch_bracket","wall_roots","root_floor","vine_floor","floor_leaves","cobweb_corner_r","mushroom_glow","floor_moss","statue","wall_banner","wall_niche","cobweb_corner","floor_rubble","floor_crack","wall_moss","pillar","floor_rune","wall_crack","floor_scorch","candle_cluster"],
   "layers": {
     "ground": [
       1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,
@@ -75,8 +75,8 @@
       2,2,2,2,2,2,2,2,2,2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,
       2,2,2,2,2,2,2,2,2,2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,
       2,2,2,2,2,2,2,2,2,2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,
-      2,2,2,2,2,2,2,2,2,2,2,0,0,0,0,0,0,0,0,29,30,0,0,0,0,0,0,0,0,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,
-      2,2,9,2,2,19,2,9,2,2,2,0,11,0,0,12,0,0,0,31,32,0,0,0,0,0,0,0,0,2,2,2,9,2,18,2,2,9,2,2,2,2,9,2,2,18,2,9,2,2,
+      2,2,2,2,2,2,2,2,2,2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,
+      2,2,9,2,2,19,2,9,2,2,2,0,11,0,0,12,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,2,9,2,18,2,2,9,2,2,2,2,9,2,2,18,2,9,2,2,
       2,0,0,0,0,0,0,0,0,2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,11,0,2,2,21,0,0,0,0,0,0,0,2,2,0,0,0,0,0,0,0,0,2,
       2,0,24,0,0,0,0,24,0,2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,16,10,0,0,12,0,10,0,2,2,0,0,0,0,0,0,0,27,2,
       2,0,0,0,0,0,0,0,0,2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,0,0,0,0,0,0,0,0,2,2,0,0,0,0,0,0,0,0,2,
@@ -318,7 +318,6 @@
     {"id":"husk2","type":"enemy","x":6,"y":12,"w":1,"h":1,"props":{"flag":"d01.husk2","kind":"d01_husk"}},
     {"id":"chest_bosskey","type":"chest","x":4,"y":13,"w":1,"h":1,"props":{"big":true,"cond":"d01.husk1,d01.husk2","item":"bosskey"}},
     {"id":"r1_0","type":"room","x":10,"y":0,"w":20,"h":18,"props":{"dark":false,"name":"Heart of the Garden"}},
-    {"id":"relic","type":"relic","x":20,"y":2,"w":1,"h":1,"props":{"dungeon":"d01"}},
     {"id":"hollow_bloom","type":"boss","x":24,"y":10,"w":1,"h":1,"props":{"boss":"d01_hollow_bloom","dungeon":"d01","flag":"d01.boss"}},
     {"id":"exit_r2_5","type":"transition","x":25,"y":53,"w":1,"h":1,"props":{"targetMap":"overworld","targetSpawn":"from_d01"}},
     {"id":"entrance","type":"spawn","x":25,"y":52,"w":1,"h":1,"props":{"facing":"up"}},
@@ -338,6 +337,8 @@
     {"id":"ember_bridge","type":"patch","x":45,"y":12,"w":1,"h":2,"props":{"cond":"d01.ember","terrain":0,"tile":"bridge_v"}},
     {"id":"brazier_bridge","type":"patch","x":3,"y":22,"w":1,"h":1,"props":{"cond":"t.brazier_plate","terrain":0,"tile":"bridge"}},
     {"id":"cellar_latch","type":"trigger","x":40,"y":31,"w":1,"h":1,"props":{"once":"d01.cellar","script":"d01_cellar_open"}},
-    {"id":"shortcut_roots","type":"obstacle","x":45,"y":26,"w":1,"h":1,"props":{"kind":"roots","weak":"flame"}}
+    {"id":"shortcut_roots","type":"obstacle","x":45,"y":26,"w":1,"h":1,"props":{"kind":"roots","weak":"flame"}},
+    {"id":"relic","type":"relic","x":28,"y":12,"w":1,"h":1,"props":{"dungeon":"d01","wall":"e"}},
+    {"id":"wayring","type":"wayring","x":22,"y":12,"w":2,"h":2,"props":{"dungeon":"d01"}}
   ]
 }

@@ -134,8 +134,8 @@ function gatewayGoal(g: Game): Goal | null {
     if (g.flags.has('vest_scene') && !g.flags.has('rook_home')) return ROOK;
   }
   // (Still in there with it: the stone is a few steps away.)
-  if (left && p.id === g.dungeonId) return { id: `pick.${p.id}`, title: 'Pick up the stone', text: `The stone that held the gateway open is lying on the floor in ${p.name}. The wand needs it.`, target: '' };
-  if (left) return { id: `left.${p.id}`, title: 'Go back for the stone', text: `The stone that held the gateway open is still lying in ${p.name}, ${p.where}. The wand needs it.`, target: p.target };
+  if (left && p.id === g.dungeonId) return { id: `pick.${p.id}`, title: 'Pick up the stone', text: `The stone that holds the gateway open hangs free in ${p.name}. The wand needs it.`, target: '' };
+  if (left) return { id: `left.${p.id}`, title: 'Go back for the stone', text: `The stone that holds the gateway open is still in ${p.name}, ${p.where}. The wand needs it.`, target: p.target };
   // (The very first one also says what the hero is looking for in there.)
   const first = p.id === 'd01' && g.relics === 0;
   return { id: p.id, title: p.title, text: first ? `Take the stone that holds it open. It is in ${p.name}, an old ruin ${p.where}.` : `It is in ${p.name}, ${p.where}.`, target: p.target };
