@@ -787,6 +787,7 @@ BEHAVIORS.boss = {
       g.banner = def.name;
       g.bannerT = 2.5;
     }
+    if (g.cinema.entrance(g, str(a, 'boss'), def.name)) return;
     a.frozen = Math.max(0, a.frozen - dt);
     a.stun = Math.max(0, a.stun - dt);
     // Words still to be said on the way in: it sleeps on until the hero has walked into them (or into its sight).

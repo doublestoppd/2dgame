@@ -10,6 +10,7 @@ import { FACE, type Game } from '../game/game';
 import type { Actor, Draw } from '../game/types';
 import { THEME as T } from '../game/uikit';
 import { drawSprite, spriteSize } from './art';
+import { filmBackdrop, filmFrame, filmWords } from './art/shots/view';
 import { clearBanner, drawBanner, drawDialog, drawHud, drawScreens, drawSkipPrompt, drawToast, makeUiDraw, resetBanner, stepBanner } from './hud';
 import { sceneOrder, type Standing } from './order';
 import { newGate, stepGate } from './place';
@@ -326,7 +327,10 @@ export function renderGame(out: CanvasRenderingContext2D, g: Game, wallTime: num
   if (g.mode === 'title' || !g.map) {
     out.fillStyle = '#000';
     out.fillRect(0, 0, out.canvas.width, out.canvas.height);
-    drawScreens(out, g, wallTime);
+    // (A scene before the title plays alone; its last picture stays behind whatever the menu leaves open.)
+    filmBackdrop(out, g, wallTime);
+    filmWords(g, ui);
+    if (!g.cinema.front) drawScreens(out, g, wallTime);
     resetBanner();
     return;
   }
@@ -343,17 +347,18 @@ export function renderGame(out: CanvasRenderingContext2D, g: Game, wallTime: num
   // The simulation stands still behind menus and the game-over screen: the
   // world buffer is then reused as it is.
   const key = `${map.id}|${g.time}|${cx}|${cy}|${g.phase}|${g.p.x}|${g.p.y}|${g.p.dead}|${g.actors.length}|${g.script.dark}|${g.mode}`;
-  if (g.mode === 'play' || key !== worldKey) {
+  if (!g.cinema.covers(g) && (g.mode === 'play' || key !== worldKey)) {
     worldKey = key;
     paintWorld(worldCanvas, g, cx, cy);
   }
   // ---- compose, then the interface pass on the hi-res grid
-  out.drawImage(worldCanvas, 0, 0, VIEW_W * UI_SCALE, VIEW_H * UI_SCALE);
+  out.drawImage(filmFrame(worldCanvas, g, cx, cy, wallTime), 0, 0, VIEW_W * UI_SCALE, VIEW_H * UI_SCALE);
   const named = stepBanner(g);
   if (named && g.mode === 'play' && !g.script.active) drawBanner(out, g, ui);
   else clearBanner();
   // The HUD goes over the banner, so a long call-out never hides hearts or timers.
-  if (!g.script.active || g.script.dialog) drawHud(g, ui);
+  if (!g.cinema.bare && (!g.script.active || g.script.dialog)) drawHud(g, ui);
+  filmWords(g, ui);
   if (g.mode === 'play' && !g.script.active) drawToast(out, g, ui);
   if (g.opts.playtest) ui.text('PLAYTEST', VIEW_W - T.margin - 2, 24, '#ffb347', { font: 'tiny', outline: true, align: 'right' });
   drawDialog(g, ui);

@@ -299,21 +299,21 @@ describe('cancelling a choice', () => {
     const choices = SCRIPTS.veil_choice!.filter((s) => s[0] === 'choice');
     expect(choices.length).toBe(3);
     const [main, ...sure] = choices.map((s) => choiceCancel(s[2] as unknown as [string, string][], s[4]));
-    expect(main, 'Release or Leave them together').toBeUndefined();
+    expect(main, 'Let go or Leave them together').toBeUndefined();
     for (const c of sure) expect(c).toEqual({ target: 'ask', index: 1 });
     // Played: Back does nothing at the question, and takes "Let me think" at the confirmation.
     const w = sim(openMap(), 'test', 's');
     const g = w.g;
     g.run('veil_choice');
-    for (let i = 0; i < 400 && !g.script.dialog?.options; i++) w.press('interact');
-    expect(g.script.dialog?.options?.[0]).toBe('Release Oswin');
+    for (let i = 0; i < 900 && !g.script.dialog?.options; i++) w.press('interact');
+    expect(g.script.dialog?.options?.[0]).toBe('Let Oswin go');
     w.press('pause');
     w.press('dodge');
-    expect(g.script.dialog?.options?.[0]).toBe('Release Oswin');
+    expect(g.script.dialog?.options?.[0]).toBe('Let Oswin go');
     w.press('interact');
     expect(g.script.dialog?.options?.[0]).toBe('Yes, release him');
     w.press('pause');
-    expect(g.script.dialog?.options?.[0]).toBe('Release Oswin');
+    expect(g.script.dialog?.options?.[0]).toBe('Let Oswin go');
     expect(g.flag('ending_seen')).toBe(false);
     expect(g.flag('dog_plain')).toBe(false);
   });
@@ -400,10 +400,10 @@ describe('a block shoved into a corner', () => {
   const leaveAndReturn = (w: Sim): void => {
     const g = w.g;
     w.place(8, 5);
-    for (let i = 0; i < 400 && g.room?.id !== 'right'; i++) w.step(1, { x: 1, y: 0 });
+    for (let i = 0; i < 900 && g.room?.id !== 'right'; i++) w.step(1, { x: 1, y: 0 });
     expect(g.room?.id).toBe('right');
     w.step(40);
-    for (let i = 0; i < 400 && g.room?.id !== 'left'; i++) w.step(1, { x: -1, y: 0 });
+    for (let i = 0; i < 900 && g.room?.id !== 'left'; i++) w.step(1, { x: -1, y: 0 });
     expect(g.room?.id).toBe('left');
     w.step(40);
   };

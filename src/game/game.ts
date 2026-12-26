@@ -10,6 +10,8 @@ import type { Facing } from '../core/movement';
 import { acquireSpell, collectRelic, completedTiers, defeatBoss, hasSpell, isDungeonComplete, isFinaleUnlocked, isTierUnlocked, relicCount } from '../core/progression';
 import { BEHAVIORS, resetRaft } from './behaviors';
 import { BOSSES } from './bossapi';
+import { Cinema } from './cinema/cinema';
+import { leaveTitle, titleScene } from './cinema/title';
 import { evalCond, type CondContext } from './cond';
 import { DUNGEONS, dungeonName, ITEMS, RINGS, SCRIPTS, SPELLS } from './data';
 import { newDog, placeDog, updateDog, type DogState } from './dog';
@@ -101,6 +103,8 @@ export class Game {
   input!: InputTracker;
   ui = new UI();
   script = new ScriptRunner();
+  /** Scenes of pictures, and the direction of the field in cutscenes (src/game/cinema). */
+  cinema = new Cinema();
   cam = { x: 0, y: 0 };
   slide: { fx: number; fy: number; t: number } | null = null;
   fade: { t: number; out: boolean; then: (() => void) | null } | null = null;
@@ -718,7 +722,8 @@ export class Game {
     this.sfx.push('relic');
     this.flagVer++;
     this.requestSave();
-    this.run(SCRIPTS[`relic_${d}`] ? `relic_${d}` : [['say', '', `You got an Aetherstone! It makes the wand stronger. You have ${this.relics} of 8.`]]);
+    // The gateway closes in a picture first: which one depends on the dungeon and on how many stones there are now.
+    this.run([['scene', `gateway_${d}_${this.relics}`], ...(SCRIPTS[`relic_${d}`] ?? [['say', '', `You got an Aetherstone! It makes the wand stronger. You have ${this.relics} of 8.`] as ScriptStep])]);
   }
 
   /** Damage the player (half-hearts), with knockback away from a point. */
@@ -816,11 +821,18 @@ export class Game {
       }
       return;
     }
+    // (A scene before the title menu.)
+    if (this.mode !== 'title') leaveTitle(this);
+    else if (titleScene(this, dt)) return;
+    if (this.cinema.front && !this.cinema.stepFront(this, dt)) return;
     // A screen opened during play (pause, shop, credits...) takes over on the next frame.
     if (this.mode !== 'play' || this.ui.hasPending) {
       this.ui.update(this, dt);
       return;
     }
+    const flow = this.cinema.step(this, dt);
+    if (flow === null) return;
+    dt = flow;
     this.save.playtime += dt;
     this.time += dt;
     this.bannerT = Math.max(0, this.bannerT - dt);
@@ -1126,6 +1138,7 @@ export class Game {
   }
 
   private updateCamera(): void {
+    if (this.cinema.stage.frame(this)) return;
     const t = this.script.camTarget ?? this.camTarget();
     if (this.slide) {
       const k = Math.min(1, this.slide.t);

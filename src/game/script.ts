@@ -18,6 +18,10 @@
 //   Any tx,ty pair may instead be "@entityId" or "@entityId:dx:dy", 0
 //   (a named mark on the map, e.g. a spawn), so scripts survive map edits.
 //   ["sfx", id] ["music", id] ["shop", id] ["run", scriptId] ["ending", id]
+//   ["scene", id]                      play a scene of pictures and field beats (src/content/scenes), then go on
+//   ["shot", id, key, value, ...] ["shot"]   put a single picture up behind what follows, and take it down
+//   The field cues of the scenes (bars, camera, close, light, emote, puff, freeze, slow, iris ...) work here as
+//   steps too, and none of them waits: see src/game/cinema/README.md
 // Pressing Pause twice during a cutscene (the first press asks) skips ahead to
 // the next choice or the end, still applying every state change, so skipping
 // is always safe.
@@ -145,6 +149,14 @@ export class ScriptRunner {
   /** Seconds left in which a second Pause skips the scene (the HUD shows the prompt while above 0). */
   skipAsk = 0;
   private stack: { steps: ScriptStep[]; pc: number }[] = [];
+  /** A scene started by ["scene", id] has the screen. */
+  private filming = false;
+
+  /** Is it still running? A skip ends it here; its lines come back here when they have been read. */
+  private stillFilming(g: Game): boolean {
+    if (this.filming && this.skipping) g.cinema.skip(g);
+    return (this.filming = this.filming && g.cinema.active);
+  }
   private fadeHeld = false;
   /** 0..1 darkness held by ["fade","out"] until ["fade","in"]. */
   dark = 0;
@@ -230,6 +242,7 @@ export class ScriptRunner {
 
   /** Run steps until one needs to wait for time or the player. */
   private advance(g: Game): void {
+    if (this.stillFilming(g)) return;
     for (let guard = 0; guard < 500; guard++) {
       const s = this.steps[this.pc++];
       if (!s) return this.finish(g);
@@ -374,7 +387,17 @@ export class ScriptRunner {
           g.p.hold = false;
           g.ui.open('credits', String(a));
           return;
+        case 'scene':
+          if (a === undefined) break;
+          // Its closing steps run after it like the steps of any script.
+          this.stack.push({ steps: this.steps, pc: this.pc });
+          this.steps = g.cinema.endSteps(String(a));
+          this.pc = 0;
+          this.filming = g.cinema.start(g, String(a));
+          if (this.stillFilming(g)) return;
+          break;
         default:
+          g.cinema.op(g, s, this.skipping);
           break;
       }
     }
@@ -423,6 +446,7 @@ export class ScriptRunner {
       return;
     }
     if (input.wasPressed('pause') && this.askSkip(g)) this.skipping = true;
+    if (this.filming) return this.advance(g);
     if (this.waitT > 0) {
       this.waitT -= dt;
       if (this.waitT <= 0 || this.skipping) {

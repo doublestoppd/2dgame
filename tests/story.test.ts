@@ -19,7 +19,7 @@ import type { Actor, ScriptStep } from '../src/game/types';
 import { shippedMaps, sim, type Sim } from './helpers';
 
 const OPS = new Set([
-  'say', 'choice', 'label', 'goto', 'if', 'end', 'set', 'clear', 'give', 'take', 'quest', 'heal', 'save', 'wait', 'fade', 'tp', 'spawn', 'remove', 'face', 'move',
+  'scene', 'shot', 'place', 'pose', 'say', 'choice', 'label', 'goto', 'if', 'end', 'set', 'clear', 'give', 'take', 'quest', 'heal', 'save', 'wait', 'fade', 'tp', 'spawn', 'remove', 'face', 'move',
   'hide', 'show', 'cam', 'fx', 'sfx', 'music', 'shop', 'run', 'ending',
 ]);
 const MINE: Record<string, ScriptStep[]> = {};
@@ -120,7 +120,7 @@ describe('story scripts', () => {
         expect(marks.has(String(step[2]))).toBe(true);
       }
     }
-    expect(used).toBeGreaterThan(5);
+    expect(used).toBeGreaterThan(2); // (the scenes themselves are checked in cinema_opening.test.ts)
   });
 });
 
@@ -142,8 +142,7 @@ describe('intro', () => {
     expect(read.g.script.active).toBe(true);
     const said = play(read);
     expect(said.length).toBeGreaterThan(20);
-    expect(said.join(' ')).toMatch(/overgrown sanctuary/);
-    expect(said.join(' ')).toMatch(/sunken palace/);
+    expect(said.join(' ')).toMatch(/an old ruin by leafhollow/);
 
     // One Pause only asks; a second one while the prompt is up skips.
     const skipped = start();
@@ -723,9 +722,14 @@ describe('Vaelkor', () => {
     for (const f of flags) s.g.setFlag(f);
     s.place(15, 17);
     s.step(30);
-    for (let i = 0; i < 200 && !s.g.script.active; i++) s.step(1, { x: 0, y: -1 });
+    s.g.cinema.live = true; // as on the screen
+    let y = 0;
+    for (let i = 0; i < 200 && !s.g.script.active; i++) {
+      y = s.g.p.y;
+      s.step(1, { x: 0, y: -1 });
+    }
     expect(s.g.script.active).toBe(true);
-    expect(s.g.p.y).toBeGreaterThan(15 * TILE); // it fires on the bottom rows, a screen below the throne
+    expect(y).toBeGreaterThan(15 * TILE); // it fires on the bottom rows, a screen below the throne
     return s;
   }
 
@@ -754,17 +758,20 @@ describe('Vaelkor', () => {
       finishPhase(f);
     }
     expect(f.boss.dead).toBe(true);
+    f.g.cinema.live = true; // as on the screen: where people stand while a line is said
     const yieldAt = (g: Game) => () => g.actor('vaelkor_yield');
-    let seen = framed(f.s, yieldAt(f.g), /you raise the wand/);
-    expect(seen.length).toBe(6);
+    // (The first line is said over a picture of him.)
+    const inRoom = (s: Sim): void => { for (let i = 0; i < 2400 && !/get up/.test(shown(s.g)); i++) s.g.script.dialog ? s.press('interact') : s.step(1); };
+    inRoom(f.s);
+    let seen = framed(f.s, yieldAt(f.g), /want you to see this/);
+    expect(seen.length).toBe(2);
     expect(seen.every(Boolean), seen.join(',')).toBe(true);
-    const k = f.g.actor('vaelkor_yield')!;
-    expect(Math.abs(k.x - f.boss.x) + Math.abs(k.y - TILE - f.boss.y)).toBeLessThan(2 * TILE);
 
     // Resumed after a reload: he kneels by the throne, far from where the hero walks in.
     const s = walkIn(['veil.vaelkor']);
-    seen = framed(s, yieldAt(s.g), /you raise the wand/);
-    expect(seen.length).toBe(6);
+    inRoom(s);
+    seen = framed(s, yieldAt(s.g), /want you to see this/);
+    expect(seen.length).toBe(2);
     expect(seen.every(Boolean), seen.join(',')).toBe(true);
     // The camera is let go before the journey home and the choice.
     const said = play(s, (prompt) => (prompt.includes('what will you do') ? 1 : 0)).join(' ');
@@ -775,7 +782,7 @@ describe('Vaelkor', () => {
   it('asks for a save once the hero is back at the fishing spot, before the choice', () => {
     const steps = MINE.veil_finale!;
     const tp = steps.findIndex((st) => st[0] === 'tp');
-    const set = steps.findIndex((st) => st[0] === 'set' && st[1] === 'veil.stabilised');
+    const set = steps.findIndex((st) => st[0] === 'scene' && st[1] === 'veil_mend'); // (sets veil.stabilised at its end)
     const run = steps.findIndex((st) => st[0] === 'run' && st[1] === 'veil_choice');
     expect(set).toBeGreaterThan(0);
     expect(tp).toBeGreaterThan(set);
@@ -816,30 +823,20 @@ describe('staging and directions', () => {
     const s = sim(stubOverworld(), 'overworld', 'start');
     s.g.setFlag('has_wand', false);
     s.g.run('intro');
-    let hitAt: number | null = null;
-    let shook = false;
-    let sawVaelkorLeave = false;
-    let last: unknown = null;
-    for (let i = 0; i < 9000 && s.g.script.active; i++) {
-      const d = s.g.script.dialog;
-      const o = s.g.actor('oswin');
-      if (d && d !== last) {
-        last = d;
-        if (/does not get up/.test(shown(s.g))) {
-          hitAt = o ? o.x : null;
-          expect(s.g.actor('vaelkor')).toBeDefined();
-        }
-        if (/breach stays open/.test(shown(s.g))) sawVaelkorLeave = s.g.actor('vaelkor') === undefined;
-      }
-      if (o && hitAt === null && s.g.shake > 0 && o.x < 13 * TILE) shook = true;
-      if (d) s.press('interact');
+    s.g.cinema.live = true;
+    let up = -1, down = -1, left = false;
+    for (let i = 0; i < 12000 && s.g.script.active; i++) {
+      const o = s.g.actor('oswin') ?? s.g.actor('body');
+      if (s.g.cinema.screen(s.g).pic.shot === 'b4_through') down = Math.max(down, i);
+      else if (o && down < 0) up = i;
+      if (down > 0 && s.g.cinema.id === 'opening_soul') left ||= !s.g.actor('stranger') && !s.g.actor('vaelkor');
+      if (s.g.script.dialog) s.press('interact');
       else s.step(1);
     }
-    // He was thrown a tile back, away from Vaelkor, before the line that says he stays down.
-    expect(hitAt).not.toBeNull();
-    expect(hitAt!).toBeLessThan(12.5 * TILE);
-    expect(shook).toBe(true);
-    expect(sawVaelkorLeave).toBe(true);
+    // He stands, he is hit, and the stranger has gone before the hero comes to him. Nobody tells it.
+    expect(up).toBeGreaterThan(0);
+    expect(down).toBeGreaterThan(up);
+    expect(left).toBe(true);
     expect(s.g.flag('has_wand')).toBe(true);
   });
 

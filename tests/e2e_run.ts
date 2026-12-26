@@ -204,7 +204,7 @@ export class Run {
     const said: string[] = [];
     let last: unknown = null;
     for (let i = 0; i < 20000 && (g.script.active || g.fade); i++) {
-      for (const id of ['vaelkor', 'oswin']) {
+      for (const id of ['stranger', 'oswin']) {
         const a = g.actor(id);
         if (a) (seen[id] ??= []).push([Math.round((a.x - 2) / TILE), Math.round((a.y - 4) / TILE)]);
       }
@@ -217,13 +217,12 @@ export class Run {
       else s.step(1);
     }
     expect(said.length).toBeGreaterThan(20);
-    // Stage marks: Vaelkor steps out of the breach and walks to his mark, Oswin appears on his.
+    // (Where they stand is checked in cinema_opening.test.ts.)
     const at = (id: string): [number, number] => [mark(id).x, mark(id).y];
-    expect(seen.vaelkor?.[0]).toEqual(at('intro_portal'));
-    expect(seen.vaelkor).toContainEqual(at('intro_vaelkor'));
-    expect(seen.oswin?.[0]).toEqual(at('intro_oswin'));
+    expect(seen.stranger?.length).toBeGreaterThan(0);
+    expect(seen.oswin?.length).toBeGreaterThan(0);
     for (const id of ['intro_fish', 'intro_portal', 'intro_oswin', 'intro_vaelkor', 'from_veil']) expect(tileFree(g, mark(id).x, mark(id).y), id).toBe(true);
-    expect(g.actor('vaelkor')).toBeUndefined();
+    expect(g.actor('stranger')).toBeUndefined();
     expect(g.actor('oswin')).toBeUndefined();
     // The hero: at the fishing spot, wand in hand, free to move, the dog beside them.
     expect(g.map.id).toBe('overworld');

@@ -9,6 +9,7 @@ import story from '../src/content/scripts/story.json';
 import veil from '../src/content/scripts/veil.json';
 import { dialogPages } from '../src/game/script';
 import { readScene, shippedMaps, sim, type Sim } from './helpers';
+import sceneVaelkor from '../src/content/scenes/d_vaelkor';
 
 const maps = shippedMaps();
 type Steps = (string | number | unknown[])[][];
@@ -139,6 +140,6 @@ describe('the last scene', () => {
   it('has Vaelkor say plainly that he is beaten', () => {
     const lines = says((veil as unknown as Record<string, Steps>).veil_finale);
     expect(lines.join(' ')).not.toMatch(/Finish it, then|may as well end it|meet as friends/);
-    expect(lines).toContain("I can't get up. Kill me, if that is what you came here for.");
+    expect(JSON.stringify(sceneVaelkor)).toContain("Go on, then. It's what you came for.");
   });
 });
