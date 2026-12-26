@@ -531,6 +531,8 @@ describe('Shattered Fortress (d07) static solver', () => {
       for (const op of v as unknown[][]) if (op[0] === 'say') texts.push(String(op[1]), String(op[2]));
     }
     for (const [k, v] of Object.entries(ENEMIES)) if (!k.startsWith('_') && typeof v === 'object') texts.push(String((v as unknown as { name: string }).name));
+    // Few signs, so the room names (shown on the map) are checked with them.
+    for (const f of floors.values()) for (const r of f.rooms) texts.push(String(r.props.name ?? ''));
     expect(texts.length).toBeGreaterThan(30);
     for (const t of texts) {
       const plain = t.replace(/\{hero\}|\{dog\}/g, 'Name');
@@ -646,11 +648,16 @@ describe('Shattered Fortress (d07) static solver', () => {
     // Most rooms have an inner shape (walls, pillars, pits or lava), not just furniture.
     expect(shaped).toBeGreaterThanOrEqual(Math.ceil(rooms * 0.7));
     expect(ents.filter(({ e }) => e.type === 'sign').length).toBeGreaterThanOrEqual(3);
-    // Tier 4 lore: close all eight, then mend the nexus with the wand.
+    // Tier 4 lore: here, that they offered to mend it and were refused. How it could be mended
+    // (all eight stones, the wand, the Nexus) is found in the Fractured Temple and not given away here.
     const lore = ents.filter(({ e }) => e.type === 'sign').map(({ e }) => str(e, 'text')).join(' ');
-    expect(lore).toMatch(/all eight/i);
-    expect(lore).toMatch(/nexus/i);
-    expect(lore).toMatch(/wand/i);
+    expect(lore).toMatch(/broke their world.*mend it/i);
+    expect(lore).toMatch(/council said no/i);
+    expect(lore).not.toMatch(/all eight|nexus|wand/i);
+    const temple = [...shippedMaps().values()].filter((m) => m.id.startsWith('d08_')).flatMap((m) => m.entities).filter((e) => e.type === 'sign').map((e) => String(e.props.text)).join(' ');
+    expect(temple).toMatch(/all eight/i);
+    expect(temple).toMatch(/nexus/i);
+    expect(temple).toMatch(/wand/i);
     // Mechanics the brief asks for are all present.
     const kindsOf = (type: string): string[] => ents.filter(({ e }) => e.type === type).map(({ e }) => str(e, 'kind'));
     expect(kindsOf('mechanism')).toEqual(expect.arrayContaining(['jet', 'blade', 'crusher']));

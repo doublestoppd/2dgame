@@ -56,7 +56,7 @@
     1,1,1,1,1,0,1,1,1,1,1,1,1,1
   ],
   "entities": [
-    {"id":"valka","type":"npc","x":2,"y":3,"w":1,"h":1,"props":{"facing":"down","look":"em_forge_valka","name":"Forgemaster Valka","script":"town_em_forge_valka","wander":false}},
+    {"id":"valka","type":"npc","x":2,"y":3,"w":1,"h":1,"props":{"facing":"down","look":"em_forge_valka","name":"Forgemaster Dagny","script":"town_em_forge_valka","wander":false}},
     {"id":"bruno","type":"npc","x":10,"y":3,"w":1,"h":1,"props":{"facing":"down","look":"em_forge_bruno","name":"Bruno","script":"town_em_forge_bruno","wander":false}},
     {"id":"exit","type":"transition","x":5,"y":8,"w":1,"h":1,"props":{"targetMap":"overworld","targetSpawn":"out_em_forge"}},
     {"id":"door","type":"spawn","x":5,"y":7,"w":1,"h":1,"props":{"facing":"up"}}

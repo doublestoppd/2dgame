@@ -7,15 +7,24 @@ import type { Facing } from '../core/movement';
 import { BOSSES } from '../game/bossapi';
 import { BEHAVIORS } from '../game/behaviors';
 import { FACE, type Game } from '../game/game';
+import { DOOR_LIT, doorLamps, flagLeft, lookOf, patchWarns, WARN } from '../game/looks';
+import { breachSize, openingActive } from '../game/opening';
+import { poseBeat } from '../game/script';
+import { defineSprite } from '../game/sprites';
 import type { Actor, Draw } from '../game/types';
 import { THEME as T } from '../game/uikit';
+import { WIRE_SPEED } from '../game/wires';
+import { GLOW_TIME } from '../game/cues';
 import { drawSprite, spriteSize } from './art';
 import { effects } from './fx/hooks';
-import { clearBanner, drawBanner, drawDialog, drawHud, drawScreens, drawSkipPrompt, drawToast, makeUiDraw, resetBanner, stepBanner } from './hud';
+import { OBJECTS } from './art/objects';
+import { spellFrame, spellHitFrame } from './art/spellanim';
+import { clearBanner, drawBanner, drawCaption, drawDialog, drawGoalNote, drawHud, drawScreens, drawTip, drawSkipPrompt, drawToast, makeUiDraw, resetBanner, stepBanner } from './hud';
+import { drawBarrier, drawRemains } from './gates';
 import { sceneOrder, type Standing } from './order';
 import { newGate, stepGate } from './place';
-import { drawText, drawTextOutlined, textWidth } from './pixelFont';
-import type { GameMap, LayerName } from '../core/mapFormat';
+import { drawText } from './pixelFont';
+import { getTileId, TERRAIN, type GameMap, type LayerName, type MapEntity } from '../core/mapFormat';
 import { drawLayer, drawTile } from './renderer';
 
 const DIR: Record<Facing, number> = { down: 0, up: 1, left: 2, right: 3 };
@@ -39,6 +48,38 @@ function makeDraw(ctx: CanvasRenderingContext2D, ox: number, oy: number, time: n
     },
     text: (text, x, y, color) => drawText(ctx, text, Math.round(x - ox), Math.round(y - oy), color),
   };
+}
+
+// Signs over a fight. The rules raise them by name ("GUARD"); the player sees a
+// picture: a shield that turns the blow away, a cracked one, or a cross mark.
+const SIGN_INK = { k: '#1a1422', w: '#ffffff', c: '#9fd3e6', y: '#ffe066', o: '#f1a64e', r: '#e0668a' };
+defineSprite('sign:guard', SIGN_INK, ['.kkkkkkk.', 'kcwwcccck', 'kcwccccck', 'kccccccck', 'kccccccck', '.kccccck.', '..kccck..', '...kck...', '....k....']);
+defineSprite('sign:open', SIGN_INK, ['.kkk.kkk.', 'kyyk.kyyk', 'kywyk.kyk', 'kyyk.kyyk', 'kyyyk.kyk', '.kyk.kyk.', '..kyk.k..', '...k.k...', '.........']);
+defineSprite('sign:no', SIGN_INK, ['.kk...kk.', 'krrk.krrk', 'krrrkrrrk', '.krrrrrk.', '..krrrk..', '.krrrrrk.', 'krrrkrrrk', 'krrk.krrk', '.kk...kk.']);
+const GUARDED = new Set(['GUARD', 'TOO SOON', 'ABSORBED', 'REGROWN', 'OUT OF PHASE', '3 COILS', '4 COILS']);
+const WRONG = new Set(['A COPY', 'TOO WET', 'TOO HIGH']);
+/** The picture for a sign raised in a fight. */
+export const signOf = (word: string): string => (GUARDED.has(word) ? 'sign:guard' : WRONG.has(word) ? 'sign:no' : 'sign:open');
+
+/** Sprite and frame of somebody who holds an acting pose right now, or null (see ["pose"] in script.ts). */
+function posed(g: Game, id: string, sprite: string, facing: Facing): { id: string; frame: number } | null {
+  const pose = g.script.poses.get(id);
+  if (!pose) return null;
+  const key = `${sprite}:${pose.name}`;
+  // (A name nobody has drawn shows the plain figure rather than nothing.)
+  return OBJECTS[key] ? { id: key, frame: DIR[facing] * 2 + poseBeat(pose, g.time) } : null;
+}
+
+/** A ball of light (a soul on its way, a bolt from a hand): "orb:#8ab4ff". */
+function drawOrb(d: Draw, x: number, y: number, color: string, time: number): void {
+  const bob = Math.round(Math.sin(time * 4));
+  const r = 4 + (Math.floor(time * 8) % 2);
+  d.rect(x - r - 2, y - 1 + bob, r * 2 + 4, 2, color, 0.25);
+  d.rect(x - 1, y - r - 2 + bob, 2, r * 2 + 4, color, 0.25);
+  d.rect(x - r + 1, y - r + 1 + bob, r * 2 - 2, r * 2 - 2, color, 0.45);
+  d.rect(x - 3, y - 2 + bob, 6, 4, color);
+  d.rect(x - 2, y - 3 + bob, 4, 6, color);
+  d.rect(x - 1, y - 1 + bob, 2, 2, '#ffffff');
 }
 
 /** Burning / stunned markers over a sprite whose top-centre is (cx, top). */
@@ -73,21 +114,55 @@ function drawActor(g: Game, a: Actor, d: WorldDraw): void {
     b?.draw?.(a, g, d);
     return;
   }
+  if (a.twin) {
+    // The other side of a door: the same picture, in this cell. (Once it is open there is only the doorway.)
+    const t = a.twin;
+    if (!t.solid && g.time - Number(t.d.openAt ?? -9) > DOOR_LIT) return;
+    const { x, y } = t;
+    t.x = a.x;
+    t.y = a.y;
+    drawActor(g, t, d);
+    t.x = x;
+    t.y = y;
+    return;
+  }
   if (a.sprite === '' || a.d.hid) return;
+  if (a.sprite.startsWith('orb:')) return drawOrb(d, a.x + a.w / 2, a.y + a.h / 2, a.sprite.slice(4), g.time);
+  const pose = a.type === 'npc' ? posed(g, a.id, a.sprite, a.facing) : null;
+  if (pose) return d.sprite(pose.id, pose.frame, a.x + a.w / 2 - 8, a.y + a.h - 16);
   if (a.type === 'relic' && !a.d.shown) return d.sprite(a.sprite, 0, a.x, a.y);
-  if (a.type === 'mechanism') {
-    for (let y = a.y; y < a.y + a.h; y += TILE) for (let x = a.x; x < a.x + a.w; x += TILE) d.sprite(a.sprite, a.frame, x, y);
+  if (a.type === 'obstacle' || a.type === 'spent') return drawBarrier(g, a, d);
+  if (a.type === 'mark' && !a.ent) return drawRemains(a, d);
+  const look = lookOf(a, g);
+  if (a.type === 'mechanism' && look) {
+    for (let y = a.y; y < a.y + a.h; y += TILE) for (let x = a.x; x < a.x + a.w; x += TILE) d.sprite(look.id, look.frame, x + look.dx, y);
+    return;
+  }
+  // The two halves of a torn door swing out of their frame.
+  if (a.type === 'door' && a.solid && look?.id === 'obstacle:barrier:rift') d.sprite('rift:door_ghost', spellFrame('rift:door_ghost', g.time), a.x - 10, a.y - 1);
+  if (look && a.type !== 'enemy') {
+    d.sprite(look.id, look.frame, a.x + look.dx, a.y + look.dy, look.flip ? { flip: true } : undefined);
+    // One small lamp for each thing the door waits for.
+    const lamps = a.solid ? doorLamps(a, g) : [];
+    lamps.forEach((on, i) => {
+      const x = a.x + 8 - lamps.length * 2 + i * 4 + look.dx;
+      d.rect(x, a.y - 1, 4, 4, '#1f1a24');
+      d.rect(x + 1, a.y, 2, 2, on ? '#ffe066' : '#5a5660');
+      if (on) d.rect(x + 1, a.y, 1, 1, '#ffffff');
+    });
     return;
   }
   if (a.type === 'door' && !a.solid) return d.sprite(a.sprite, 1, a.x, a.y);
+  // (An enemy whose coat is off is drawn without it.)
+  const sprite = look?.id ?? a.sprite;
   let frame = a.frame;
   let flip = false;
   let alpha = 1;
   if (a.type === 'npc') frame = DIR[a.facing] * 2 + (a.d.step ? Math.floor(g.time * 6) % 2 : 0);
+  if (a.type === 'boat') return d.sprite(a.sprite, frame, a.x - 1, a.y - 4 + Math.round(Math.sin(g.time * 2)), { flip: a.facing === 'left' });
   if (a.type === 'enemy') {
     flip = a.facing === 'left';
     if (a.def?.ghost && g.revealT <= 0) alpha = 0.12 + 0.06 * Math.sin(g.time * 5);
-    if (a.def?.riftShield && g.phase === 'a') alpha = 0.55;
   }
   // Sprites stand with their feet at the bottom-centre of the hitbox.
   const big = a.type === 'enemy' && a.def?.size && (a.def.size[0] > 16 || a.def.size[1] > 16) ? 24 : 16;
@@ -103,14 +178,14 @@ function drawActor(g: Game, a: Actor, d: WorldDraw): void {
   }
   // (Nothing frozen is about to strike, so the wind-up blink stops under the ice.)
   const tele = a.d.tele === true && a.frozen <= 0 && Math.floor(g.time * 12) % 2 === 0;
-  d.sprite(a.sprite, frame, sx, sy, effects.body(g, a, { flip, alpha, flash: a.flash > 0 || tele }));
+  d.sprite(sprite, frame, sx, sy, effects.body(g, a, { flip, alpha, flash: a.flash > 0 || tele }));
   const foe = a.type === 'enemy' || a.type === 'boss';
   // (A boss's own parts, such as the Maw's tentacles, are glazed like any foe.)
   if (!foe && a.frozen <= 0) return;
   if (a.frozen > 0 && alpha > 0.3) {
     // Glazed in ice: a pale wash over the body (blinking as it thaws) and two glints.
     const thaw = a.frozen < 0.8 && Math.floor(g.time * 10) % 2 === 0;
-    if (!(a.flash > 0 || tele)) d.tint(a.sprite, frame, sx, sy, '#c9f1f7', thaw ? 0.3 : 0.6, flip);
+    if (!(a.flash > 0 || tele)) d.tint(sprite, frame, sx, sy, '#c9f1f7', thaw ? 0.3 : 0.6, flip);
     d.rect(sx + 3, sy + 4, 1, 3, '#ffffff', 0.9);
     d.rect(sx + 2, sy + 5, 3, 1, '#ffffff', 0.9);
     d.rect(sx + sw - 5, sy + sw - 6, 1, 1, '#ffffff', 0.9);
@@ -125,15 +200,29 @@ function drawPlayer(g: Game, d: Draw): void {
   if (p.inv > 0 && p.dodgeT <= 0 && Math.floor(g.time * 15) % 2 === 0 && !g.script.active) return;
   const x = Math.round(p.x) - PLAYER.hitboxOffsetX;
   const y = Math.round(p.y) - PLAYER.hitboxOffsetY;
+  const swim = g.canSwim ? 'hero:swimvest' : 'hero:swim';
+  if (p.hop) {
+    // Off the ledge: up a little, then down, his shadow going ahead of him.
+    d.rect(x + 4, y + 14, 8, 2, '#1f1a24', 0.35);
+    d.sprite('hum:hero', DIR[p.facing] * 2 + 1, x, y - Math.round(Math.sin(p.hop.t * Math.PI) * 9));
+    return;
+  }
+  if (p.wet && p.fallT > 0) {
+    // In over his head for a moment, arms going, then he climbs out.
+    if (p.fallT > 0.12) d.sprite('hero:swim', DIR[p.facing] * 2 + (Math.floor(p.fallT * 14) % 2), x, y + 3 + Math.round(Math.sin((0.5 - p.fallT) * 8) * 3));
+    return;
+  }
   if (p.fallT > 0) {
     if (p.fallT > 0.25) d.sprite('hum:hero', DIR[p.facing] * 2, x, y + Math.round((0.5 - p.fallT) * 12), { alpha: p.fallT * 2 });
     return;
   }
+  const pose = posed(g, 'player', 'hero', p.facing);
+  if (pose) return d.sprite(pose.id, pose.frame, x, y);
   const frame = DIR[p.facing] * 2 + (p.moving ? Math.floor(p.anim / PLAYER.animFrameTime) % 2 : 0);
   if (p.swim) {
     // Head and shoulders above the water: the pose carries its own ripples and paddling arms.
     d.sprite('fishing', Math.floor(g.time * 3) % 2, x, y + 6, { alpha: 0.7 });
-    d.sprite('hero:swim', DIR[p.facing] * 2 + (Math.floor(g.time * (p.moving ? 6 : 3)) % 2), x, y + 3);
+    d.sprite(swim, DIR[p.facing] * 2 + (Math.floor(g.time * (p.moving ? 6 : 3)) % 2), x, y + 3);
   } else if (p.dodgeT > 0) {
     // Tucked roll: a faint after-image one step behind, then the ball itself.
     const f = FACE[p.facing];
@@ -151,6 +240,14 @@ function drawPlayer(g: Game, d: Draw): void {
 function drawDog(g: Game, d: Draw): void {
   const dog = g.dog;
   if (!dog) return;
+  const pose = posed(g, 'dog', 'dog', dog.facing);
+  if (pose) return d.sprite(pose.id, pose.frame, Math.round(dog.x) - 3, Math.round(dog.y) - 8);
+  if (g.terrainAtPx(dog.x + 6, dog.y + 4) === TERRAIN.deep) {
+    // Paddling: only his head and back show, with a ring of ripples.
+    d.sprite('fishing', Math.floor(g.time * 3) % 2, Math.round(dog.x) - 3, Math.round(dog.y) - 3, { alpha: 0.6 });
+    d.sprite('dog:swim', DIR[dog.facing] * 2 + (Math.floor(g.time * 5) % 2), Math.round(dog.x) - 3, Math.round(dog.y) - 5);
+    return;
+  }
   const frame = dog.sit && !dog.moving ? 8 : DIR[dog.facing] * 2 + (dog.moving ? Math.floor(dog.anim * 8) % 2 : 0);
   d.sprite('dog', frame, Math.round(dog.x) - 3, Math.round(dog.y) - 8);
 }
@@ -178,6 +275,7 @@ function lightMask(r: number): HTMLCanvasElement {
 }
 
 /** Darkness over the room, with pools of light at the hero and at every burning torch or campfire. */
+const falling: [Actor, number][] = [];
 function drawDarkness(ctx: CanvasRenderingContext2D, g: Game, cx: number, cy: number): void {
   if (!darkCanvas) {
     darkCanvas = document.createElement('canvas');
@@ -194,7 +292,7 @@ function drawDarkness(ctx: CanvasRenderingContext2D, g: Game, cx: number, cy: nu
     const m = lightMask(r);
     c.drawImage(m, Math.round(x - cx) - r - 5, Math.round(y - cy) - r - 5);
   };
-  light(g.p.x + 5, g.p.y + 2, 34);
+  light(g.p.x + 5, g.p.y + 2, 34 + g.ring('glow'));
   const flicker = Math.floor(g.time * 7) % 2;
   for (const a of g.actors) {
     if (a.off || a.remove || a.dead) continue;
@@ -305,6 +403,17 @@ export function drawLayerCached(ctx: CanvasRenderingContext2D, map: GameMap, lay
   ctx.drawImage(c.canvas, Math.round(tx * TILE - cx), Math.round(ty * TILE - cy));
 }
 
+/** The breach on a world map (its place never changes, so it is looked up once). */
+let breachMap: GameMap | null = null;
+let breachEnt: MapEntity | null = null;
+function breachAt(map: GameMap): MapEntity | null {
+  if (breachMap !== map) {
+    breachMap = map;
+    breachEnt = map.entities.find((e) => e.id === 'to_veil') ?? null;
+  }
+  return breachEnt;
+}
+
 /** The gateway of the dungeon being cleared, for its closing. */
 const gate = newGate();
 
@@ -312,6 +421,7 @@ const gate = newGate();
 const floorList: Actor[] = [];
 const mainList: Actor[] = [];
 const overList: Actor[] = [];
+const veiled: Actor[] = [];
 const orderList: Standing[] = [];
 
 export function renderGame(out: CanvasRenderingContext2D, g: Game, wallTime: number): void {
@@ -355,8 +465,14 @@ export function renderGame(out: CanvasRenderingContext2D, g: Game, wallTime: num
   if (named && g.mode === 'play' && !g.script.active) drawBanner(out, g, ui);
   else clearBanner();
   // The HUD goes over the banner, so a long call-out never hides hearts or timers.
-  if (!g.script.active || g.script.dialog) drawHud(g, ui);
-  if (g.mode === 'play' && !g.script.active) drawToast(out, g, ui);
+  // (The scenes of the opening have the picture to themselves, or the hearts would blink in and out with every line.)
+  if (!g.script.active || (g.script.dialog && !g.script.dialog.top && !openingActive(g))) drawHud(g, ui);
+  if (g.mode === 'play' && !g.script.active) {
+    drawToast(out, g, ui);
+    drawGoalNote(out, g, ui);
+    drawTip(g, ui);
+  }
+  drawCaption(out, g, ui);
   if (g.opts.playtest) ui.text('PLAYTEST', VIEW_W - T.margin - 2, 24, '#ffb347', { font: 'tiny', outline: true, align: 'right' });
   drawDialog(g, ui);
   drawSkipPrompt(g, ui);
@@ -382,6 +498,109 @@ function drawGate(d: WorldDraw, x: number, y: number, closing: number, time: num
   if (r < 2) d.rect(x - 1, y - 1, 2, 2, '#ffffff', 1 - closing);
 }
 
+/** The breach by the fishing spot: a tall tear in the air, `size` 0 (none) to 1 (open) and a little more while somebody comes through. */
+function drawBreach(d: WorldDraw, x: number, y: number, size: number, time: number): void {
+  const h = 15 * Math.min(1, size * 4);
+  const w = 7.5 * size;
+  for (let dy = -Math.ceil(h); dy <= Math.ceil(h); dy++) {
+    const k = Math.sqrt(Math.max(0, 1 - (dy * dy) / (h * h || 1)));
+    const wave = Math.sin(time * 3 + dy * 0.55) * Math.min(1, size) * 1.2;
+    const half = w * k + (size > 0.3 ? Math.sin(time * 5 + dy * 1.3) * 0.7 : 0);
+    if (half < 0.4) {
+      if (k > 0) d.rect(x + wave, y + dy, 1, 1, '#e0c2ff');
+      continue;
+    }
+    d.rect(x - half - 2 + wave, y + dy, half * 2 + 4, 1, '#c77dff', 0.35);
+    d.rect(x - half - 1 + wave, y + dy, half * 2 + 2, 1, '#c77dff');
+    if (half > 1.5) d.rect(x - half + 1 + wave, y + dy, half * 2 - 2, 1, '#3b1a63');
+    if (half > 4) d.rect(x - half + 3 + wave, y + dy, half * 2 - 6, 1, '#1b0d33');
+  }
+  // It crackles: now and then a bolt jumps from one of its edges into the grass, never twice the same.
+  if (size > 0.3) {
+    const beat = Math.floor(time * 5);
+    const rnd = (n: number): number => { const v = Math.sin(beat * 12.9898 + n * 78.233) * 43758.5453; return v - Math.floor(v); };
+    if (rnd(1) < 0.55 && time * 5 - beat < 0.7) {
+      const side = rnd(2) < 0.5 ? -1 : 1;
+      let px = x + side * w * 0.9;
+      let py = y - h * 0.6 + rnd(3) * h * 1.2;
+      const legs = 3 + Math.floor(rnd(4) * 3);
+      for (let i = 0; i < legs; i++) {
+        const nx = px + side * (2 + rnd(5 + i) * 3);
+        const ny = py + (rnd(11 + i) - 0.3) * 6;
+        for (let k = 0; k <= 4; k++) d.rect(px + ((nx - px) * k) / 4, py + ((ny - py) * k) / 4, 1, 1, k % 2 ? '#ffffff' : '#e0a0ff');
+        px = nx;
+        py = ny;
+      }
+    }
+  }
+  // Motes drawn into it.
+  if (size > 0.3) {
+    for (let i = 0; i < 6; i++) {
+      const t = (time * 0.6 + i / 6) % 1;
+      const a = i * 2.4 + time * 0.8;
+      const r = (1 - t) * 18;
+      d.rect(x + Math.cos(a) * r, y + Math.sin(a) * r * 0.8, 1, 1, i % 2 ? '#65b7bc' : '#e0c2ff', t);
+    }
+  }
+}
+
+/** The other world showing through where a phase patch is off: a wall that stands there, or a floor over the hole. */
+function drawGhost(g: Game, a: Actor, d: Draw, cx: number, cy: number): void {
+  const e = a.ent!;
+  const cond = String(a.props.cond ?? '');
+  const terrain = Number(a.props.terrain ?? 0);
+  const hidden = cond.includes('is:revealed');
+  if (terrain === TERRAIN.pit || (!hidden && !cond.includes('phase:') && a.props.phase === undefined)) return;
+  const id = hidden ? (a.props.tile === 'bridge_v' ? 'hidden:bridge_v' : 'hidden:bridge') : terrain === TERRAIN.solid ? 'rift:ghost_wall' : 'rift:ghost_floor';
+  for (let y = e.y; y < e.y + e.h; y++) for (let x = e.x; x < e.x + e.w; x++) {
+    if (x * TILE < cx - TILE || x * TILE > cx + VIEW_W || y * TILE < cy - TILE || y * TILE > cy + VIEW_H) continue;
+    d.sprite(id, spellFrame(id, g.time), x * TILE, y * TILE);
+  }
+}
+
+/** Wires along the floor: dead, or with the power running from the coil to what it feeds. */
+function drawWires(g: Game, d: Draw): void {
+  for (const [kind, w] of [...g.chains.map((c) => ['chain', c] as const), ...g.wires.map((c) => ['wire', c] as const)]) {
+    const on = w.at !== -1;
+    const left = on ? flagLeft(g, w.flag) : 0;
+    for (const c of w.cells) {
+      if (c.x * TILE < g.cam.x - TILE || c.x * TILE > g.cam.x + VIEW_W || c.y * TILE < g.cam.y - TILE || c.y * TILE > g.cam.y + VIEW_H) continue;
+      const live = on && g.time - w.at >= c.n / WIRE_SPEED;
+      const id = `${kind}:${c.mask}`;
+      d.sprite(id, live ? spellFrame(id, g.time, left < WARN ? 'warn' : 'on') : spellFrame(id, g.time), c.x * TILE, c.y * TILE);
+    }
+  }
+}
+
+const sails = new WeakMap<Actor, Actor>();
+/** The sail of a raft stands up from its deck, so it takes its own place among the standing things. */
+function sailOf(raft: Actor): Actor {
+  let s = sails.get(raft);
+  if (!s) sails.set(raft, (s = { ...raft, type: 'sail' }));
+  s.x = raft.x;
+  s.y = raft.y - 6;
+  s.d = raft.d;
+  return s;
+}
+function drawSail(g: Game, s: Actor, d: Draw): void {
+  const vx = Number(s.d.vx ?? 0);
+  const moving = vx !== 0 || Number(s.d.vy ?? 0) !== 0;
+  d.sprite('raft:sail', spellFrame('raft:sail', g.time, moving ? 'on' : 'idle'), s.x, s.y - 8, { flip: vx < 0 });
+}
+
+/** Something has opened on that side, further away: the edge of the screen glows for a moment. */
+function drawGlow(ctx: CanvasRenderingContext2D, g: Game): void {
+  const w = g.cues.glow;
+  const t = w ? g.time - w.at : GLOW_TIME;
+  if (!w || t < 0 || t >= GLOW_TIME) return;
+  const k = 1 - t / GLOW_TIME;
+  for (let i = 0; i < 4; i++) {
+    ctx.fillStyle = `rgba(255,240,190,${(0.5 * k * (1 - i / 4)).toFixed(3)})`;
+    if (w.x !== 0) ctx.fillRect(w.x < 0 ? i * 2 : VIEW_W - 2 - i * 2, 0, 2, VIEW_H);
+    else ctx.fillRect(0, w.y < 0 ? i * 2 : VIEW_H - 2 - i * 2, VIEW_W, 2);
+  }
+}
+
 /** The world pass: native resolution, off screen. */
 export function paintWorld(worldCanvas: HTMLCanvasElement, g: Game, cx: number, cy: number): void {
   const ctx = worldCanvas.getContext('2d')!;
@@ -392,35 +611,94 @@ export function paintWorld(worldCanvas: HTMLCanvasElement, g: Game, cx: number, 
   const map = g.map;
   drawLayerCached(ctx, map, 'ground', cx, cy, g.time);
   // Temporary ice and conditional terrain sit on top of the ground.
-  for (const i of g.ice.keys()) d.sprite('ice', 0, (i % map.width) * TILE, Math.floor(i / map.width) * TILE, g.ice.get(i)! - g.time < 1.5 && Math.floor(g.time * 8) % 2 ? { alpha: 0.5 } : undefined);
-  for (const [i, p] of g.patch) if (p.tile !== '') drawTile(ctx, p.tile, 0, (i % map.width) * TILE - cx, Math.floor(i / map.width) * TILE - cy, TILE);
+  const cell = (i: number): [number, number] => [(i % map.width) * TILE, Math.floor(i / map.width) * TILE];
+  for (const [i, p] of g.patch) {
+    const [x, y] = cell(i);
+    if (x < cx - TILE || x > cx + VIEW_W || y < cy - TILE || y > cy + VIEW_H) continue;
+    const cond = String(p.by.props.cond ?? '');
+    if (p.terrain === TERRAIN.floor && cond.includes('is:revealed')) {
+      // Seen for as long as the spell lasts, and never quite like stone.
+      const id = p.tile === 'bridge_v' ? 'hidden:bridge_v' : 'hidden:bridge';
+      d.sprite(id, spellFrame(id, g.time, patchWarns(g, p.by) ? 'warn' : 'on'), x, y);
+      continue;
+    }
+    // Ground that is about to go blinks first.
+    if (p.tile !== '' && !(patchWarns(g, p.by) && Math.floor(g.time * 7) % 2 === 0)) drawTile(ctx, p.tile, 0, x - cx, y - cy, TILE);
+    // A hole here that is whole in the other world.
+    if (p.terrain === TERRAIN.pit && cond.includes('phase:')) d.sprite('rift:ghost_floor', spellFrame('rift:ghost_floor', g.time), x, y);
+  }
+  for (const [i, until] of g.ice) {
+    const [x, y] = cell(i);
+    const left = until - g.time;
+    const set = spellHitFrame('ice_sheet', g.time - (g.iceFrom.get(i) ?? -9));
+    d.sprite('ice_sheet', left < 0.1 ? 5 : left < WARN ? spellFrame('ice_sheet', g.time, 'warn') : set >= 0 ? set : 2, x, y);
+  }
   // One pass over the actors per frame (the overworld has several hundred):
   // sort what is on screen into its layer, and lay down "off" patch tiles.
-  floorList.length = mainList.length = overList.length = 0;
+  floorList.length = mainList.length = overList.length = veiled.length = 0;
   for (const a of g.actors) {
     if (a.type === 'patch') {
       if (!a.d.on && a.ent && typeof a.props.offTile === 'string' && a.props.offTile !== '') {
         for (let y = a.ent.y; y < a.ent.y + a.ent.h; y++) for (let x = a.ent.x; x < a.ent.x + a.ent.w; x++) drawTile(ctx, a.props.offTile, 0, x * TILE - cx, y * TILE - cy, TILE);
       }
+      if (!a.d.on && a.ent) drawGhost(g, a, d, cx, cy);
+      // A bridge on its way down: the deck swings over from the side it is hinged on.
+      if (a.d.fall !== undefined && a.ent) {
+        const k = Math.min(1, (g.time - Number(a.d.fall)) / 0.35);
+        falling.push([a, k * k]);
+      }
       continue;
     }
+    if (a.d.veiled === true && a.x > cx - TILE && a.x < cx + VIEW_W && a.y > cy - TILE && a.y < cy + VIEW_H) veiled.push(a);
     if (a.off || a.remove || (a.dead && a.type !== 'chest')) continue;
     // A boss is drawn even when it is off screen: its own draw() also paints
     // warnings (marks under the hero, bands across the room) far from its body.
     const roomBoss = a.type === 'boss' && (g.rooms.length === 0 || a.room === (g.room?.id ?? null));
     if (!roomBoss && (a.x + a.w <= cx - 32 || a.x >= cx + VIEW_W + 32 || a.y + a.h <= cy - 32 || a.y >= cy + VIEW_H + 32)) continue;
     (a.layer === 'floor' ? floorList : a.layer === 'main' ? mainList : overList).push(a);
+    if (a.type === 'raft') mainList.push(sailOf(a));
   }
+  drawWires(g, d);
   drawLayerCached(ctx, map, 'objects', cx, cy, g.time);
+  for (const [a, k] of falling) {
+    // Not there yet: what lies under it still shows, and the shadow of the deck runs ahead.
+    const e = a.ent!;
+    const open = Math.ceil((1 - k) * e.w * 2) / 2;
+    const left = a.props.hinge === 'left' ? e.w - open : 0;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(a.x + left * TILE - cx, a.y - cy, open * TILE, a.h);
+    ctx.clip();
+    for (let y = e.y; y < e.y + e.h; y++) for (let x = e.x; x < e.x + e.w; x++) drawTile(ctx, getTileId(map, 'ground', x, y) ?? 'void', Math.floor(g.time * 3), x * TILE - cx, y * TILE - cy, TILE);
+    ctx.restore();
+    d.rect(a.x + left * TILE, a.y, open * TILE, a.h, '#1f1a24', 0.2 + k * 0.5);
+  }
+  falling.length = 0;
   for (const a of floorList) drawActor(g, a, d);
+  // Something hidden here: for an instant every few seconds it is almost seen.
+  for (const a of veiled) {
+    const f = spellFrame('hidden:spot', g.time);
+    d.sprite('hidden:spot', f, a.x, a.y);
+    if (f === 2 && a.type !== 'enemy') {
+      const look = lookOf(a, g);
+      if (!look && a.sprite === '') continue;
+      d.sprite(look?.id ?? a.sprite, look?.frame ?? a.frame, a.x, a.y + (look?.dy ?? 0), { alpha: 0.35 });
+    }
+  }
   effects.floor(ctx, g, cx, cy);
   // The closing gateway stands behind everyone, the hero beside it included.
   const closing = stepGate(g, gate);
   if (closing >= 0) drawGate(d, gate.x, gate.y, closing, g.time);
+  const tear = map.properties.world === true ? breachSize(g) : 0;
+  if (tear > 0) {
+    const b = breachAt(map);
+    if (b) drawBreach(d, b.x * TILE + 8, b.y * TILE + 3, tear, g.time);
+  }
   // Y-sorted: actors, the hero and the dog by the bottom edge of their hitbox.
   for (const it of sceneOrder(g, mainList, orderList)) {
     if (it === 'hero') drawPlayer(g, d);
     else if (it === 'dog') drawDog(g, d);
+    else if (it.type === 'sail') drawSail(g, it, d);
     else drawActor(g, it, d);
   }
   // (Shots over it: danger is never hidden by an effect.)
@@ -435,17 +713,22 @@ export function paintWorld(worldCanvas: HTMLCanvasElement, g: Game, cx: number, 
   // The light of the place and what shines in it, then the effects in the air.
   const lit = effects.light(ctx, g, cx, cy);
   for (const f of g.fx) {
+    if (f.t < 0) continue;
     // ('~' marks a mote that an effect has replaced: drawn only in the old look.)
     const kind = effects.on ? f.kind : f.kind.replace('~', '');
     if (kind[0] === '~') continue;
     const k = 1 - f.t / f.life;
-    if (kind === 'text') {
-      // Floating words: dark-edged so they read on any floor, and kept on screen.
-      const text = (f.text ?? '').toUpperCase();
-      const w = textWidth(text);
-      const tx = Math.round(f.x - w / 2 - cx);
-      const ty = Math.round(f.y - cy);
-      if (tx > -w - 16 && tx < VIEW_W + 16 && ty > -16 && ty < VIEW_H + 16) drawTextOutlined(ctx, text, Math.max(2, Math.min(VIEW_W - w - 2, tx)), Math.max(12, Math.min(VIEW_H - 18, ty)), f.color);
+    if (kind === 'sprite') {
+      const id = f.sprite ?? '';
+      const n = OBJECTS[id]?.frames ?? 1;
+      d.sprite(id, Math.min(n - 1, Math.floor((f.t / f.life) * n)), f.x - 8, f.y - 8);
+    } else if (kind === 'text') {
+      // A sign over a fight: it pops up, hangs a moment and is gone.
+      const x = Math.max(2, Math.min(VIEW_W - 11, Math.round(f.x - 4 - cx)));
+      const y = Math.max(12, Math.min(VIEW_H - 18, Math.round(f.y - 4 - cy) - (f.t < 0.08 ? 0 : 2)));
+      const offX = f.x - cx;
+      const offY = f.y - cy;
+      if (offX > -16 && offX < VIEW_W + 16 && offY > -16 && offY < VIEW_H + 16 && (k > 0.3 || Math.floor(g.time * 14) % 2 === 0)) d.sprite(signOf(f.text ?? ''), 0, x + cx, y + cy);
     }
     else if (kind === 'light') {
       // A mote of light that hangs in the air and rises (cutscenes).
@@ -467,23 +750,24 @@ export function paintWorld(worldCanvas: HTMLCanvasElement, g: Game, cx: number, 
   }
   if (!lit && g.room?.dark && g.revealT <= 0) drawDarkness(ctx, g, cx, cy);
   if (g.phase === 'b') {
-    // The far side of the rift: a violet cast and a shimmering frame.
-    ctx.fillStyle = 'rgba(116,83,142,0.2)';
+    // The far side of the rift: a teal cast and a frame that shimmers in the two colours of Rift.
+    ctx.fillStyle = 'rgba(31,176,160,0.16)';
     ctx.fillRect(0, 0, VIEW_W, VIEW_H);
-    ctx.fillStyle = `rgba(199,125,255,${0.3 + 0.12 * Math.sin(g.time * 3)})`;
+    ctx.fillStyle = `rgba(208,56,154,${0.34 + 0.12 * Math.sin(g.time * 3)})`;
     ctx.fillRect(0, 0, VIEW_W, 2);
     ctx.fillRect(0, VIEW_H - 2, VIEW_W, 2);
     ctx.fillRect(0, 2, 2, VIEW_H - 4);
     ctx.fillRect(VIEW_W - 2, 2, 2, VIEW_H - 4);
   }
   if (g.revealT > 0) {
-    // Revelation: a green cast that stutters during its last moments, as a
+    // Revelation: a pink-white cast that stutters during its last moments, as a
     // warning that revealed bridges and foes are about to fade.
-    const ending = g.revealT < 1.5 && !g.save.settings.reduceFlash;
+    const ending = g.revealT < WARN && !g.save.settings.reduceFlash;
     const a = ending ? (Math.floor(g.time * 8) % 2 === 0 ? 0.03 : 0.16) : 0.08 + 0.04 * Math.sin(g.time * 6);
-    ctx.fillStyle = `rgba(181,228,140,${a})`;
+    ctx.fillStyle = `rgba(255,184,216,${a})`;
     ctx.fillRect(0, 0, VIEW_W, VIEW_H);
   }
+  drawGlow(ctx, g);
   if (g.script.dark > 0) {
     ctx.fillStyle = `rgba(0,0,0,${Math.ceil(g.script.dark * 4) / 4})`;
     ctx.fillRect(0, 0, VIEW_W, VIEW_H);

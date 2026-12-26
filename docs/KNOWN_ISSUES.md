@@ -10,20 +10,34 @@ two playtest rounds are listed in `docs/TEST_REPORT.md`, not here.
 - Real devices: iOS Safari, Android Chrome, Firefox, physical gamepads, real thumbs, vibration and phone frame rate. Portrait, landscape and rotation were checked only in emulated Chromium at 390 x 844 and 844 x 390. The fix for accidental page zoom on phones is untested on a real phone.
 - The music and sound mix have never been listened to.
 
+- The opening and the way into the first dungeons were tried by automated first-time players only, on desktop and in an emulated phone. Whether a stranger is moved, amused or lost is not known.
+
+## Open questions for the owner
+- The Debug entry is in the pause menu of the public build because it was asked for. A stranger can open it and spoil the game. To hide it, remove its row in `src/game/ui.ts`.
+
+## Opening
+- Oswin's death, his move into the dog and the talk after it are one long scene (about two minutes with reading) before the first fight.
+- When the hero comes from the fishing spot side or walks close to the houses, the dog can stand partly over a villager for a moment.
+- The two talks after the fight carry most of the explaining. They are plain, but they are still told, not shown.
+
 ## Gameplay rough edges
 - Abyssal Maw is the hardest fight for its place in the journey, going by scripted players with 3 hearts: 1 win, 2 losses and 1 unfinished run in 4 complete fights of about 80 to 90 s. Most hits came from tentacles rising under a hero who was still in the pool. The bot steers badly around the pool, so the numbers were left alone; a person should try it. After "GUARD" (0.9 s) nothing marks the body as braced.
 - Bosses in rooms larger than one screen: the Maw, Tempest Wyrm, Living Engine, The Unseen, Severed Titan, Betweenwalker and Veilkeeper were not checked for attacks begun off screen. (Hollow Bloom, Crystal Colossus, Burrowing Horror and Vaelkor follow the rule; The Unseen is now always on screen when revealed.)
 - Cinderlord: a hero who stays in a corner is still hit about once a second (now for half a heart). The debug menu sends a player there with 3 hearts, too few for a late-game boss. Its ERUPT attack was never seen in a play test.
 - Burrowing Horror: a hero standing in the south doorway is out of its direct reach, so it surfaces in front of him and spits; both can still hit each other.
 - Vaelkor was played with 7 or 10 hearts only. A player who skipped the heart fragments comes with 3, which nobody has tried since he attacks more often.
-- The quest log has no entry for the main story; the dog and the signposts give the direction.
 - A block pushed into a bad spot is reset by leaving the floor and coming back. (A raft returns to its mooring when its room is entered again.) A light block that cannot be pushed any way also returns when its room is entered again.
 - Ordinary enemies and minibosses are not solid: the hero can walk through them (and take contact damage), and a miniboss's health bar can sit under its sprite.
 - Dungeon creatures stay after a region is restored; only the overworld's rift creatures and corruption leave.
 - Three dungeons sit very close to a town (d01 Leafhollow, d05 Sunwell, d06 Reedbank); rift creatures can chase a player to the town edge.
 - The door safety on map entry does not cover room changes. The citadel guards that stood close to their doors were moved (5 and 3 tiles away); other rooms were not measured.
 - World-map markers ignore the `cond` of a map marker in some cases (the Breach marker).
-- The Mossy Hollow cannot be reached on foot from Leafhollow, only by swimming the river; the villager, the quest log and a signpost say so.
+- The rebuilt overworld was walked by scripted players and looked at screen by screen in pictures; no person has played it. Whether the distances, the number of creatures and the new treasures feel right is unknown.
+- Region 8 is still one digit for the marsh and the far north-east; the map screen names the second by its column (`east` in `regions.json`), and both play the same field music.
+- The toys and "legends" marked on some screens (`toy_*`, `legend_*`) are plain marks: nothing happens there yet.
+- The far lamps (E11, D11) can only be crossed with Revelation; before that, only the lamps and the dog hint at it.
+- Hidden things other than chests and pickups (bridges under Revelation) get no sign from the dog.
+- Whispering Tower: the Storm Sentinel gives no item; beating it opens the east door. Players of the debug jump took that for a missing reward.
 
 ## Tuned after the playtest rounds, not yet judged by a person
 The numbers, with before and after, are in `docs/DECISIONS.md` section 13.
@@ -62,12 +76,12 @@ The numbers, with before and after, are in `docs/DECISIONS.md` section 13.
 - `npm run build:maps` regenerates every map from `content-src/` and overwrites `public/maps`. A map edited in the editor must be listed in `content-src/keep.json` or the edit is lost at the next rebuild.
 - `content-src/towns/gen.ts` regenerates the town and quest scripts, `quests.json` and `looks/towns.json`; hand edits to those files are lost if it is rerun.
 - Tests read `public/maps` directly, so an edited dungeon map can fail that dungeon's tests, which stops the Pages deploy (tests run before the build). Coordinates in the end-to-end recipes are copied from the dungeon tests and break if content moves.
-- The solver tests are slow (d03 about 45 s, d08 about 16 s).
+- The solver tests are slow (d03 about 45 s, d08 about 16 s). On a busy machine d03 took 4 to 5 minutes and ran into its own time limits (2 and 5 minutes) twice in a full run; run alone it passed. A time-out there is not a broken map.
 - No licence file has been chosen for the repository.
 
 ## Where to continue (by file)
 - Boss tuning: `src/game/bosses/<id>.ts` (HP and timings are constants at the top of each file); the limit per opening is `BOSS_TUNE` in `src/game/game.ts`; fishing numbers are `FISHING` in `src/game/fishing.ts`; enemy stats in `src/content/enemies/*.json`; player numbers in `TUNE` in `src/game/player.ts`; spell cooldowns in `src/content/spells/spells.json`.
 - Dungeon layout: `content-src/maps/d0N.ts` (ASCII rooms) or the editor.
-- Overworld: `content-src/maps/overworld.ts`, towns in `content-src/overworld/towns.ts`.
+- Overworld: `content-src/world/` (start with its README), towns' people and shops in `content-src/overworld/towns.ts`.
 - Story text: `src/content/scripts/story.json`, `veil.json`; endings and credits in `src/content/text/story.json`.
 - More content toward the design's upper targets: caves in `content-src/maps/caves.ts`, quests in `content-src/towns/`, rings in `src/content/rings/rings.json`.

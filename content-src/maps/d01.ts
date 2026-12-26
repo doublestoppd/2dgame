@@ -69,12 +69,11 @@ export default function d01(): GameMap {
           '........',
           '...,,.m.',
           '........',
-          'S.......',
+          '........',
           '........',
         ],
         legend: {
           m: ['enemy', { kind: 'd01_mossling' }],
-          S: ['sign', { text: 'Strike enemies with the wand. Dodge to get away from their attacks.' }],
         },
       },
       // ------------------------------------------------ 2. switch lesson
@@ -83,8 +82,8 @@ export default function d01(): GameMap {
         name: 'Mossy Vestibule',
         doors: { n: 'cond:d01.vestibule' },
         rows: [
-          '........',
-          '.X....#.',
+          '....,...',
+          '.X,,,.#.',
           '.....,#.',
           '..,.....',
           '........',
@@ -93,7 +92,7 @@ export default function d01(): GameMap {
         ],
         legend: {
           X: ['switch', { flag: 'd01.vestibule', once: true, id: 'vest_switch' }],
-          S: ['sign', { text: 'Overgrown Sanctuary. The Aetherians built the first of their gateways here. Strike the crystal to open the door.' }],
+          S: ['sign', { text: "They've built a doorway in the middle of my garden, and it opens onto another world. Nobody asked the gardener." }],
         },
       },
       // ------------------------------------------------ 3. key lesson, hub
@@ -112,7 +111,7 @@ export default function d01(): GameMap {
         ],
         legend: {
           K: ['chest', { item: 'key', id: 'chest_key_a' }],
-          S: ['sign', { text: 'We built eight gateways. All of them lead to the same world. It has forests of glass and two moons, and we went there to explore.' }],
+          S: ['sign', { text: 'I went through the doorway today. The trees over there are made of glass! A boy gave me a seed to take home.' }],
         },
       },
       // ------------------------------------------------ east wing
@@ -124,9 +123,9 @@ export default function d01(): GameMap {
           '.......M',
           '......#.',
           '......#.',
-          '...#....',
-          '.....B..',
-          '.B.#....',
+          '...#...,',
+          '.....B.,',
+          '.B.#...,',
           '.......P',
         ],
         legend: {
@@ -159,7 +158,7 @@ export default function d01(): GameMap {
         name: 'Thorn Gallery',
         doors: { w: 'open', n: 'key' },
         rows: [
-          'C.......',
+          'C.....S.',
           '..#..#..',
           '.1......',
           '........',
@@ -173,6 +172,7 @@ export default function d01(): GameMap {
           2: ['enemy', { kind: 'd01_thorncrawler', flag: 'd01.thorn2', id: 'thorn2' }],
           3: ['enemy', { kind: 'd01_thorncrawler', flag: 'd01.thorn3', id: 'thorn3' }],
           Q: ['chest', { item: 'key', cond: 'd01.thorn1,d01.thorn2,d01.thorn3', id: 'chest_key_b' }],
+          S: ['sign', { text: "The boy's seed has come up. It's over the west wall already, and it turns its flowers to look at me when I walk past." }],
         },
       },
       {
@@ -201,15 +201,14 @@ export default function d01(): GameMap {
           '.....o..',
           '..R..o..',
           '.....o..',
-          '.....o..',
-          '.....o..',
-          '.S...o..',
+          '.....o,,',
+          '.....o.,',
+          '.....o.,',
           '.....o.X',
         ],
         legend: {
           R: ['rest', { id: 'rest_fire' }],
           X: ['switch', { flag: 'd01.lantern_bridge', once: true, id: 'lantern_switch' }],
-          S: ['sign', { text: 'The crystal across the gap is too far away to strike. Use a wand shot on it to make a bridge.' }],
         },
       },
       // ------------------------------------------------ miniboss
@@ -248,16 +247,17 @@ export default function d01(): GameMap {
         doors: { n: 'cond:d01.kindle' },
         rows: [
           '..r.....',
-          '..r..T..',
+          '..rl.T..',
           '..r.....',
           '..r.....',
           '..r.....',
-          'S.r.....',
+          '..r.....',
           '..r.....',
         ],
         legend: {
           T: ['torch', { flag: 'd01.kindle', id: 'kindle_torch' }],
-          S: ['sign', { text: 'Cast Flame at roots to burn them. Cast Flame at the torch to light it and open the north door.' }],
+          // One lamp by the door already burns: that is what the other one is missing.
+          l: ['torch', { lit: true, flag: '', id: 'kindle_lit' }],
         },
       },
       // ------------------------------------------------ optional: Ember ring
@@ -287,9 +287,9 @@ export default function d01(): GameMap {
         doors: { w: 'open', e: 'cond:d01.maze_gate' },
         rows: [
           '#...r...',
-          '#.s.r.X.',
-          '....r.s.',
-          '..#rr#..',
+          '#.s.r.X,',
+          '....r.s,',
+          '..#rr#.,',
           'rr#..#rr',
           'c.r..r..',
           '..r..r..',
@@ -329,14 +329,13 @@ export default function d01(): GameMap {
           '..1..2..',
           '...Q....',
           '........',
-          'S#....#.',
+          '.#....#.',
           '........',
         ],
         legend: {
           1: ['enemy', { kind: 'd01_husk', flag: 'd01.husk1', id: 'husk1' }],
           2: ['enemy', { kind: 'd01_husk', flag: 'd01.husk2', id: 'husk2' }],
           Q: ['chest', { item: 'bosskey', big: true, cond: 'd01.husk1,d01.husk2', id: 'chest_bosskey' }],
-          S: ['sign', { text: 'Husk Sentinels are covered in thick bark. Cast Flame at one to burn the bark off, then strike it.' }],
         },
       },
       // ------------------------------------------------ boss

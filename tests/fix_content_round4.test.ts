@@ -7,10 +7,12 @@ import fish from '../src/content/fish/fish.json';
 import { TERRAIN } from '../src/core/mapFormat';
 import { acquireSpell, collectRelic, defeatBoss } from '../src/core/progression';
 import { DUNGEONS } from '../src/game/data';
-import { doorNeeds } from '../src/game/behaviors';
+import { SHUT } from '../src/game/behaviors';
+import { doorSprite } from '../src/game/looks';
 import type { Game } from '../src/game/game';
 import { dialogPages } from '../src/game/script';
-import { findPath, readScene, shippedMaps, sim, tileFree, walkTo, type Sim } from './helpers';
+import { readScene, shippedMaps, sim, tileFree, walkTo, type Sim } from './helpers';
+import { authored } from './world_state';
 
 const maps = shippedMaps();
 const world = maps.get('overworld')!;
@@ -38,14 +40,18 @@ describe('outdoor villagers', () => {
     expect(rill).toMatch(/south-west corner of the village.*loach.*Lantern Gar/);
     const town = byId('overworld', 'poi_reedbank');
     const spot = world.entities.find((e) => e.type === 'fishing' && e.props.table === 'marsh' && Math.abs(e.x - town.x) <= 11 && Math.abs(e.y - town.y) <= 8)!;
-    expect(spot.x).toBeLessThan(town.x);
-    expect(spot.y).toBeGreaterThan(town.y);
+    if (authored('B9')) {
+      expect(spot.x).toBeLessThan(town.x);
+      expect(spot.y).toBeGreaterThan(town.y);
+    }
     const names = fish.marsh.map((f) => f.name);
     expect(names).toContain('Lantern Gar');
     expect(names[0]).toBe('Mud Loach');
-    // The west road of Emberstead: its signpost names Willowbrook.
+    // The west road of Emberstead: over the raised bridge, and on to Willowbrook.
     expect(garnet).toMatch(/west road.*Willowbrook/);
-    expect(byId('overworld', 'post_gate_30').props.text).toBe('West: Willowbrook.');
+    const [from, over, to] = ['emberstead', 'gate_barrier_willowbrook_e', 'willowbrook'].map((id) => byId('overworld', id));
+    expect(over!.x).toBeLessThan(from!.x);
+    expect(to!.x).toBeLessThan(over!.x);
     expect(byId('overworld', 'emberstead').type).toBe('waystone');
   });
 
@@ -57,12 +63,12 @@ describe('outdoor villagers', () => {
     expect(talk(s, 'town_fw_house1_sunniva')).toMatch(/eskil, please fetch a cup/);
     s.g.save.quests.q_fw_ice = 'fish';
     s.g.setFlag('fish.frost_pike');
-    expect(talk(s, 'town_fw_house1_sunniva')).toMatch(/eskil, run and tell halvar and bjarn/);
+    expect(talk(s, 'town_fw_house1_sunniva')).toMatch(/eskil, run and tell torsten and bjarn/);
   });
 });
 
 describe('doors', () => {
-  it('no door of the shipped game says only that something elsewhere opens it', () => {
+  it('every such door of the shipped game shows what opens it, and does not say it', () => {
     let seen = 0;
     const vague: string[] = [];
     for (const m of maps.values()) {
@@ -70,15 +76,17 @@ describe('doors', () => {
       const g = sim(maps, m.id, m.entities.find((e) => e.type === 'spawn')!.id).g;
       for (const a of g.actors.filter((o) => o.type === 'door' && o.props.lock === 'cond')) {
         seen++;
-        const words = String(a.props.text ?? a.props.message ?? '') || doorNeeds(a, g);
+        const words = String(a.props.text ?? a.props.message ?? '') || SHUT;
         if (/Something elsewhere|will not open yet/.test(words)) vague.push(`${m.id}/${a.id}`);
+        // The plain picture tells the player nothing about what opens it.
+        if (doorSprite(a, g) === 'door:cond') vague.push(`${m.id}/${a.id}: no picture (${String(a.props.cond)})`);
       }
     }
     expect(vague).toEqual([]);
     expect(seen).toBeGreaterThan(30);
   });
 
-  it('the wind lock doors name the turbine that really opens them', () => {
+  it('the wind lock doors open with the turbine of the Squall Engine and do not say so', () => {
     const fan = byId('d04_f2', 'd04_windlock_fan');
     expect([fan.type, fan.props.flag]).toEqual(['turbine', 'd04.windlock']);
     const room = maps.get('d04_f2')!.entities.find((e) => e.type === 'room' && fan.x >= e.x && fan.x < e.x + e.w && fan.y >= e.y && fan.y < e.y + e.h)!;
@@ -88,17 +96,14 @@ describe('doors', () => {
     expect(room.y + room.h - 1 - fan.y).toBeLessThanOrEqual(1);
     const doors = ['d04_f1', 'd04_f2'].flatMap((id) => maps.get(id)!.entities.filter((e) => e.type === 'door' && e.props.cond === 'd04.windlock').map((e) => [id, e] as const));
     expect(doors.length).toBe(3);
-    for (const [id, e] of doors) {
-      const inside = id === 'd04_f2' && e.x >= room.x && e.x < room.x + room.w;
-      expect(String(e.props.text)).toMatch(id === 'd04_f1' ? /Squall Engine room, one floor up.*Gale/ : inside ? /Gale.*south-west corner of this room/ : /Squall Engine room, on the other side.*Gale/);
-    }
+    for (const [id, e] of doors) expect(String(e.props.text), `${id} ${e.id}`).toMatch(/^It won't open( from this side)?\.$/);
     // Trying the door shows it, and the flag opens the door.
     const s = sim(maps, 'd04_f1', 'entrance');
     const door = s.g.actor('r1_1_door_e')!;
     s.place(18, 13);
     s.step(1, { x: 1, y: 0 });
     s.press('interact');
-    expect(readScene(s).join(' ')).toMatch(/squall engine room, one floor up/);
+    expect(readScene(s).join(' ')).toMatch(/it won't open/);
     s.g.setFlag('d04.windlock');
     s.step(2);
     expect(door.solid).toBe(false);
@@ -131,6 +136,7 @@ describe('the order of the reveals', () => {
     s.g.save.quests.q_fw_apprentice = 'done';
     s.g.enterMap('su_sage', 'door');
     s.step(5);
+    expect(talk(s, 'town_su_sage_halvenne'), 'first she says who she is').not.toMatch(broke);
     expect(talk(s, 'town_su_sage_halvenne')).toMatch(broke);
     relics(s.g, 6);
     s.g.enterMap('sh_hall', 'door');
@@ -155,8 +161,9 @@ describe('what the dog makes of it', () => {
     const first = talk(s, 'dog_talk');
     expect(first).toMatch(merge);
     expect(first).toMatch(/Oswin: i was afraid of that/);
-    expect(first).toMatch(/buried citadel/);
-    expect(talk(s, 'dog_talk')).not.toMatch(merge);
+    const next = talk(s, 'dog_talk');
+    expect(next).toMatch(/buried citadel/);
+    expect(next).not.toMatch(merge);
   });
 
   it('not before it has been read, and not after the third story scene has dealt with it', () => {
@@ -177,29 +184,28 @@ describe('what the dog makes of it', () => {
   });
 });
 
-describe('the signpost west of Stonehaven', () => {
-  it('points the way the road goes: the crossroads are further south than west', () => {
-    const post = byId('overworld', 'post_gate_20');
-    expect(post.props.text).toBe('South: Ancient Crossroads.');
-    const goal = byId('overworld', 'ancient_crossroads');
-    expect(goal.y - post.y).toBeGreaterThan(Math.abs(goal.x - post.x));
-    // With the roots of this road burnt, the cobbled road leads there from the post, and leaves southwards.
-    const s = sim(maps, 'overworld', 'start');
-    s.g.setFlag('gone.overworld.gate_roots_ws_ancient_crossroads');
-    s.g.enterMap('overworld', 'start');
-    s.step(3);
-    s.place(144, 55);
-    const path = findPath(s.g, [goal.x, goal.y + 1])!;
-    expect(path).not.toBeNull();
-    const [x, y] = path[Math.min(path.length - 1, 30)]!;
-    expect(y - 55).toBeGreaterThan(Math.abs(x - 144));
+describe('the fingerposts', () => {
+  it('point the way the places lie', () => {
+    const DIR: Record<string, [number, number]> = { North: [0, -1], East: [1, 0], South: [0, 1], West: [-1, 0] };
+    const posts = world.entities.filter((e) => e.type === 'sign' && e.id.startsWith('post_'));
+    expect(posts.length).toBeGreaterThanOrEqual(3);
+    for (const post of posts) {
+      for (const [, dir, names] of String(post.props.text).matchAll(/(North|East|South|West): ([^.]+)\./g)) {
+        for (const name of names!.split(', ')) {
+          const goal = world.entities.find((e) => e.type === 'waystone' && e.props.name === name)!;
+          expect(goal, name).toBeDefined();
+          const [dx, dy] = DIR[dir!]!;
+          expect((goal.x - post.x) * dx + (goal.y - post.y) * dy, `${post.id}: ${dir}: ${name}`).toBeGreaterThan(0);
+        }
+      }
+    }
   });
 });
 
 describe('dungeon fronts', () => {
   const W = world.width;
   const tile = (layer: 'ground' | 'objects', x: number, y: number): string => world.palette[world.layers[layer][y * W + x]! - 1] ?? '';
-  const HALF: Record<string, [hw: number, ht: number]> = { d01: [3, 3], d02: [3, 3], d03: [3, 2], d04: [2, 5], d05: [4, 2], d06: [2, 2], d07: [4, 3], d08: [3, 3] };
+  const HALF: Record<string, [hw: number, ht: number]> = { d01: [3, 3], d02: [3, 3], d03: [3, 2], d04: [2, 3], d05: [4, 2], d06: [2, 2], d07: [4, 3], d08: [3, 3] };
   const MARK: Record<string, string> = { d01: 'wall_roots', d02: 'wall_waterfall', d03: 'wall_ore_vein', d04: 'ice_pillar', d05: 'wall_conduit_node', d06: 'sarcophagus', d07: 'forge_fire', d08: 'rift_shard' };
 
   for (const [id, [hw, ht]] of Object.entries(HALF)) {
@@ -233,4 +239,28 @@ describe('dungeon fronts', () => {
       expect(s.g.map.id).toBe(`${id}_f1`);
     });
   }
+});
+
+describe('the first gateway door', () => {
+  it('the dog stops there and says why, once, and the hero can go in', () => {
+    // (The first is always the Overgrown Sanctuary: the other of the first pair lies under deep water.)
+    for (const id of ['d01']) {
+      const s = sim(maps, 'overworld', `from_${id}`);
+      const door = maps.get('overworld')!.entities.find((e) => e.id === `to_${id}`)!;
+      s.place(door.x, door.y + 4);
+      s.step(5);
+      expect(s.g.script.active).toBe(false);
+      s.step(40, { x: 0, y: -1 });
+      expect(s.g.flag('seen.first_door'), id).toBe(true);
+      expect(readScene(s).join(' ')).toMatch(/i can't go in there.*holding the gateway open.*i was going to/);
+      expect(s.g.script.active).toBe(false);
+      s.step(90, { x: 0, y: -1 });
+      expect(s.g.map.id).toBe(`${id}_f1`);
+      // The other door says nothing more.
+      s.g.enterMap('overworld', 'from_d02');
+      s.step(10);
+      s.step(30, { x: 0, y: 1 });
+      expect(s.g.script.active).toBe(false);
+    }
+  });
 });

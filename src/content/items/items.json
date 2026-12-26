@@ -1,19 +1,32 @@
 {
   "potion": { "name": "Red Tonic", "desc": "Restores three hearts.", "heal": 6, "price": 30 },
-  "bait": { "name": "Fine Bait", "desc": "Fish bite sooner and the better fish bite more often. Each catch uses one.", "price": 4 },
+  "bait": { "name": "Fine Bait", "desc": "Fish bite sooner, and better ones come. Each catch uses one.", "price": 4 },
   "tonic_gold": { "name": "Golden Tonic", "desc": "Restores six hearts.", "heal": 12, "price": 70 },
 
-  "warm_pie": { "name": "Warm Pie", "desc": "A pie from Odette for Elder Maren." },
+  "cork_vest": { "name": "Cork Vest", "desc": "Corks sewn on sailcloth. It keeps you up in deep water." },
+
+  "warm_pie": { "name": "Warm Pie", "desc": "Odette's pie for Elder Maren." },
   "smoked_fish": { "name": "Smoked Lakefish", "desc": "A smoked fish for your dog. Take it to Nell." },
-  "ironwood": { "name": "Ironwood Plank", "desc": "A plank from Burrlin for Corwin's boat." },
+  "ironwood": { "name": "Ironwood Plank", "desc": "A plank for Corwin's boat in Willowbrook." },
   "heartseed": { "name": "Heartseed", "desc": "A seed for Elder Thistlewane of Leafhollow." },
-  "letter_brakka": { "name": "Innkeeper's Letter", "desc": "A letter from Brisa for Warden Brakka." },
+  "letter_brakka": { "name": "Innkeeper's Letter", "desc": "Brisa's letter to Warden Brakka in Stonehaven." },
   "invite": { "name": "Festival Invitation", "desc": "Invitations for Elder Maren and Elder Thistlewane." },
-  "starmetal": { "name": "Starmetal Ore", "desc": "Dorrum's ore from the Echo Pit." },
-  "stove_plate": { "name": "Stove Plate", "desc": "A stove plate from Dorrum for Hilde." },
-  "oswin_letter": { "name": "Sealed Letter", "desc": "A letter from Old Brannoch for Sage Halvenne." },
-  "reed_filter": { "name": "Reed Filter", "desc": "A water filter from Sedge for Nadim." },
+  "starmetal": { "name": "Starmetal Ore", "desc": "Rare ore for Dorrum, the smith in Stonehaven." },
+  "stove_plate": { "name": "Stove Plate", "desc": "A new stove plate for Hilde's inn in Frostwick." },
+  "oswin_letter": { "name": "Sealed Letter", "desc": "Oswin's letter to Halvenne in Sunwell." },
+  "reed_filter": { "name": "Reed Filter", "desc": "A water filter for Nadim, the Sunwell well keeper." },
   "frostcap": { "name": "Frostcap", "desc": "A cave mushroom for Elder Wenna of Reedbank." },
-  "soul_lantern": { "name": "Soul Lantern", "desc": "A lantern from the Whisper Vault for Odalie." },
-  "glacier_shard": { "name": "Glacier Shard", "desc": "Ice from Yorick for Forgemaster Valka." }
+  "soul_lantern": { "name": "Soul Lantern", "desc": "A lantern for Odalie, Reedbank's grave keeper." },
+  "glacier_shard": { "name": "Glacier Shard", "desc": "Ice for Forgemaster Dagny in Emberstead." },
+
+  "spyglass": { "name": "Ship's Spyglass", "desc": "Your map shows every great landmark now, even where you haven't been.", "effect": "spyglass", "value": 1 },
+  "acorn_whistle": { "name": "Acorn Whistle", "desc": "Your dog smells buried things from much farther away.", "effect": "nose", "value": 40 },
+  "cork_float": { "name": "Red Cork Float", "desc": "Fish hold on to your line a little longer.", "effect": "angler", "value": 0.15 },
+  "seal_boots": { "name": "Sealskin Boots", "desc": "You swim a little faster.", "effect": "tides", "value": 0.2 },
+  "owl_feather": { "name": "Owl Feather", "desc": "It makes no sound. Enemies notice you a little later.", "effect": "shadows", "value": 0.15 },
+  "weathervane": { "name": "Little Weathervane", "desc": "It always finds the wind. You can cast again a little sooner.", "effect": "focus", "value": 0.1 },
+  "oak_heart": { "name": "Heart of Oak", "desc": "Your wand shots fly a little farther.", "effect": "reach", "value": 0.25 },
+  "farm_quilt": { "name": "Farmhouse Quilt", "desc": "Somebody made it for a child. Your hearts refill very slowly.", "effect": "recovery", "value": 0.5 },
+  "miner_helmet": { "name": "Foreman's Helmet", "desc": "There's a dent in it already. You stay safe a little longer after a hit.", "effect": "vigor", "value": 0.2 },
+  "glow_jar": { "name": "Glowworm Jar", "desc": "You can see much farther in dark places.", "effect": "glow", "value": 16 }
 }

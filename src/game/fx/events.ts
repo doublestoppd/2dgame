@@ -30,6 +30,7 @@ export type FxName =
   // puzzle pieces
   | 'ignite' | 'douse' | 'power' | 'unpower' | 'press' | 'release' | 'open' | 'shut' | 'unlock' | 'clear' | 'lift' | 'thump' | 'appear' | 'vanish'
   // finds and places
+  | 'gateway' | 'breach' | 'heal' | 'dig' | 'rustle' | 'splash' | 'hop' | 'hopland' | 'crash' | 'wire' | 'took' | 'wrong' | 'lure' | 'bare'
   | 'chest' | 'drop' | 'pickup' | 'grant' | 'relic' | 'waystone' | 'enter' | 'room';
 
 export interface FxEvent {
@@ -47,6 +48,8 @@ export interface FxEvent {
   mat: Material;
   /** The sort: spell id, shot kind, enemy kind, item spec, state ... (see README.md, table of events). */
   kind: string;
+  /** The spell a thing is waiting for ('' when it waits for none). Only with 'wrong'. */
+  need: string;
   who: 'hero' | 'dog' | 'foe' | 'thing' | '';
   /** The creature or thing itself. READ ONLY. It may be gone a moment later: keep x and y. */
   actor: Actor | null;
@@ -63,7 +66,7 @@ export function pushEvent(g: Game, name: FxName, x: number, y: number, more?: Pa
   const q = g.events;
   // (Nobody has drained it for a while: a hidden tab.)
   if (!q || q.length >= MAX_QUEUE) return;
-  q.push({ name, tick: g.feel.tick, x, y, dx: 0, dy: 0, power: 1, mat: 'none', kind: '', who: '', actor: null, tx: x, ty: y, path: null, ...more });
+  q.push({ name, tick: g.feel.tick, x, y, dx: 0, dy: 0, power: 1, mat: 'none', kind: '', need: '', who: '', actor: null, tx: x, ty: y, path: null, ...more });
 }
 
 const UNIT: Record<Facing, { x: number; y: number }> = { up: { x: 0, y: -1 }, down: { x: 0, y: 1 }, left: { x: -1, y: 0 }, right: { x: 1, y: 0 } };
@@ -273,10 +276,7 @@ export function watch(g: Game): void {
     if (a.remove && !s.remove) {
       const x = a.x + a.w / 2;
       const y = a.y + a.h / 2;
-      if (a.type === 'obstacle') {
-        const f = UNIT[p.facing];
-        g.emit('clear', x, y, { kind: String(a.props.weak ?? 'flame'), mat: materialOf(a), dx: f.x, dy: f.y, who: 'thing', actor: a });
-      } else if ((a.type === 'pickup' || a.type === 'drop' || a.type === 'keepsake') && Math.hypot(x - cx, y - cy) < 26) g.emit('pickup', x, y, { kind: String(a.props.item ?? a.props.kind ?? ''), who: 'thing', actor: a });
+      if ((a.type === 'pickup' || a.type === 'drop' || a.type === 'keepsake') && Math.hypot(x - cx, y - cy) < 26) g.emit('pickup', x, y, { kind: String(a.props.item ?? a.props.kind ?? ''), who: 'thing', actor: a });
       w.near.delete(a);
     }
   }

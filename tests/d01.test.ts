@@ -76,7 +76,8 @@ describe('d01 Overgrown Sanctuary', () => {
     expect(rooms.length).toBe(15);
     expect(rooms.every((r) => String(r.props.name) !== '')).toBe(true);
     expect(map.entities.filter((e) => e.type === 'rest').length).toBe(1);
-    expect(map.entities.filter((e) => e.type === 'sign').length).toBeGreaterThanOrEqual(5);
+    // Three story signs. None of them explains a room.
+    expect(map.entities.filter((e) => e.type === 'sign').length).toBe(3);
     expect(map.entities.filter((e) => e.type === 'relic' && e.props.dungeon === 'd01').length).toBe(1);
     expect(map.properties.dungeon).toBe('d01');
     // No chest for a key item is gated by a later spell.

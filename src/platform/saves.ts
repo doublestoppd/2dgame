@@ -1,7 +1,7 @@
 // Browser save storage. The previous save is kept as a backup before every
 // write, so an interrupted write can never destroy progress.
 
-import { loadSave, normalizeSettings, type SaveData, type Settings } from '../game/save';
+import { isOlderSave, loadSave, normalizeSettings, type SaveData, type Settings } from '../game/save';
 
 const KEY = 'eoa.save.v1';
 const BACKUP = 'eoa.save.v1.bak';
@@ -16,6 +16,15 @@ export function readSave(): SaveData | null {
     }
   }
   return null;
+}
+
+/** Is there nothing to continue but a save from an older version of the game? It stays where it is until a new game is saved. */
+export function hasOlderSave(): boolean {
+  try {
+    return readSave() === null && isOlderSave(localStorage.getItem(KEY));
+  } catch {
+    return false;
+  }
 }
 
 const SETTINGS = 'eoa.settings.v1';
@@ -59,17 +68,17 @@ export function downloadSave(s: SaveData): void {
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 
-export type PickResult = { status: 'ok'; save: SaveData } | { status: 'bad' } | { status: 'cancel' };
+export type PickResult = { status: 'ok'; save: SaveData } | { status: 'bad' } | { status: 'old' } | { status: 'cancel' };
 
 /** Parse the text of a save file picked by the player. */
 export function parseSaveFile(text: string): PickResult {
   const save = loadSave(text);
-  return save ? { status: 'ok', save } : { status: 'bad' };
+  return save ? { status: 'ok', save } : { status: isOlderSave(text) ? 'old' : 'bad' };
 }
 
 /**
  * Ask the player for a save file. Resolves 'ok' with the validated save,
- * 'bad' when the file is not a save, or 'cancel' when no file was chosen.
+ * 'bad' when the file is not a save, 'old' when it comes from an older version, or 'cancel' when no file was chosen.
  */
 export function pickSaveFile(): Promise<PickResult> {
   return new Promise((resolve) => {

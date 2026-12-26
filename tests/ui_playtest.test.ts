@@ -9,7 +9,7 @@ import { maxHp } from '../src/game/save';
 import type { Draw } from '../src/game/types';
 import { Pix } from '../src/platform/art/draw';
 import { OBJECTS } from '../src/platform/art/objects';
-import { drawHud, heartStrips } from '../src/platform/hud';
+import { drawHud, heartStrips, STRIP_ALPHA } from '../src/platform/hud';
 import { GATE_TIME, newGate, newPlace, placeBanner, stepGate, TOWN_BANNER_TIME } from '../src/platform/place';
 import { readScene, shippedMaps, sim, type Sim } from './helpers';
 
@@ -63,7 +63,7 @@ describe('waystone with nowhere to go', () => {
     expect(s.g.mode).toBe('play');
     const lines = readScene(s);
     expect(lines.length).toBe(1);
-    expect(lines[0]).toMatch(/no other waystone is awake/i);
+    expect(lines[0]).toMatch(/no other waystone is lit/i);
     // With a second stone awake the list opens as before.
     s.g.setFlag('ws.leafhollow');
     s.g.ui.open('waystone', 'willowbrook');
@@ -119,7 +119,7 @@ describe('HUD', () => {
     s.g.boss = boss;
     const strips: { x: number; y: number; w: number; h: number }[] = [];
     let nameY = -1;
-    const d: Draw = { time: 1, sprite: () => undefined, rect: (x, y, w, h, _c, a) => { if (a === 0.5) strips.push({ x, y, w, h }); }, text: (_t, _x, y, _c, o) => { if (o?.bold && y > 100) nameY = y; } };
+    const d: Draw = { time: 1, sprite: () => undefined, rect: (x, y, w, h, _c, a) => { if (a === STRIP_ALPHA) strips.push({ x, y, w, h }); }, text: (_t, _x, y, _c, o) => { if (o?.bold && y > 100) nameY = y; } };
     drawHud(s.g, d);
     expect(nameY).toBeGreaterThan(0);
     const low = strips.filter((r) => r.y > 100 && r.w > 80);
@@ -136,28 +136,28 @@ describe('area banner', () => {
     const s = world();
     const st = newPlace();
     // Out in the wilds east of Willowbrook: the land's name.
-    put(s, 130, 175);
+    put(s, 95, 86);
     s.g.banner = 'Aldermere';
     s.g.bannerT = 2.5;
     expect(placeBanner(s.g, st)?.text).toBe('Aldermere');
     s.g.bannerT = 0;
     expect(placeBanner(s.g, st)).toBeNull();
-    put(s, 112, 175);
+    put(s, 77, 86);
     const b = placeBanner(s.g, st);
     expect(b?.text).toBe('Willowbrook');
     expect(b!.t).toBeCloseTo(TOWN_BANNER_TIME, 1);
     // It runs out, and walking about inside the town does not bring it back.
     s.step(Math.ceil((TOWN_BANNER_TIME + 0.2) * 60));
     expect(placeBanner(s.g, st)).toBeNull();
-    put(s, 104, 176);
+    put(s, 72, 87);
     expect(placeBanner(s.g, st)).toBeNull();
     // Just outside the edge and back in: still the same visit.
-    put(s, 117, 175);
+    put(s, 81, 86);
     expect(placeBanner(s.g, st)).toBeNull();
     // Leaving for good and coming back announces it again.
-    put(s, 130, 175);
+    put(s, 95, 86);
     expect(placeBanner(s.g, st)).toBeNull();
-    put(s, 110, 175);
+    put(s, 76, 85);
     expect(placeBanner(s.g, st)?.text).toBe('Willowbrook');
   });
 
@@ -167,7 +167,7 @@ describe('area banner', () => {
     for (const t of towns) {
       const s = world();
       const st = newPlace();
-      put(s, 130, 150);
+      put(s, 95, 22);
       placeBanner(s.g, st);
       const stone = MAPS.get('overworld')!.entities.find((e) => e.type === 'waystone' && e.props.name === t.props.name)!;
       put(s, stone.x, stone.y + 1);
@@ -193,7 +193,7 @@ describe('area banner', () => {
     expect(placeBanner(s.g, st)?.text).toBe('Willowbrook');
     // A cave mouth in the wilds: out and in again by the same name says it once.
     const t = newPlace();
-    put(s, 130, 150);
+    put(s, 95, 22);
     s.g.banner = 'Aldermere';
     s.g.bannerT = 2.5;
     expect(placeBanner(s.g, t)?.text).toBe('Aldermere');

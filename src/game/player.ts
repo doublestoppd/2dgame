@@ -1,13 +1,16 @@
 // Player controller: walking, swimming, dodge roll, hazards, wand attacks.
 
 import { PLAYER, TILE } from '../core/config';
-import { cellIndex, TERRAIN } from '../core/mapFormat';
+import { cellIndex, getTileId, TERRAIN } from '../core/mapFormat';
 import { chooseFacing, type Facing } from '../core/movement';
+import { hasSpell } from '../core/progression';
 import { BEHAVIORS, resetRaft } from './behaviors';
-import { interactDog } from './dog';
+import { dogAhead, interactDog } from './dog';
 import { swung } from './fx/events';
+import { floorAt } from './fx/materials';
 import { FACE, type Game } from './game';
 import { castSpell } from './spells';
+import { usedThing } from './tips';
 import type { Actor } from './types';
 
 /** Provisional tuning (design spec section 3). All values are editable here. */
@@ -65,6 +68,14 @@ export interface PlayerState {
   poisonT: number;
   regenT: number;
   splashT: number;
+  /** Game time at which a current last threw him back. */
+  rapidAt: number;
+  /** The fall in progress is a step into water he cannot swim in: a splash, and out again unhurt. */
+  wet: boolean;
+  /** Hopping down a ledge: from (x0, y0) to (x1, y1), `t` running from 0 to 1. */
+  hop: { x0: number; y0: number; x1: number; y1: number; t: number } | null;
+  /** Seconds spent pressing against a ledge. */
+  ledgeT: number;
   dead: boolean;
   /** Frozen in place by a cutscene. */
   hold: boolean;
@@ -74,7 +85,7 @@ export interface PlayerState {
 export function newPlayer(): PlayerState {
   return {
     x: 0, y: 0, facing: 'down', moving: false, anim: 0, inv: 0, swim: false, dodgeT: 0, dodgeCd: 0, dx: 0, dy: 0, cd: {}, attackT: 0, castT: 0,
-    safeX: 0, safeY: 0, fallT: 0, fallDmg: 0, fallFree: false, invFall: false, stunT: 0, grace: 0, raftId: '', pushT: 0, kx: 0, ky: 0, poisonT: -1, regenT: 0, splashT: 0, dead: false, hold: false, hidden: false,
+    safeX: 0, safeY: 0, fallT: 0, fallDmg: 0, fallFree: false, invFall: false, stunT: 0, grace: 0, raftId: '', pushT: 0, kx: 0, ky: 0, poisonT: -1, regenT: 0, splashT: 0, rapidAt: -9, wet: false, hop: null, ledgeT: 0, dead: false, hold: false, hidden: false,
   };
 }
 
@@ -92,9 +103,9 @@ function raftUnder(g: Game): Actor | null {
   return null;
 }
 
-/** Is the hero over deep water with no raft under him? */
+/** Is the hero over deep water with no raft under him (and able to swim in it)? */
 export function swimmingAt(g: Game): boolean {
-  return g.terrainAtPx(g.p.x + PLAYER.hitboxW / 2, g.p.y + PLAYER.hitboxH / 2) === TERRAIN.deep && raftUnder(g) === null;
+  return g.canSwim && g.terrainAtPx(g.p.x + PLAYER.hitboxW / 2, g.p.y + PLAYER.hitboxH / 2) === TERRAIN.deep && raftUnder(g) === null;
 }
 
 export function updatePlayer(g: Game, dt: number): void {
@@ -113,6 +124,8 @@ export function updatePlayer(g: Game, dt: number): void {
   p.attackT = Math.max(0, p.attackT - dt);
   p.castT = Math.max(0, p.castT - dt);
 
+  if (p.hop) return updateHop(g, dt);
+
   // Falling into a pit / lava: brief pause, damage, back to safe ground.
   if (p.fallT > 0) {
     p.fallT -= dt;
@@ -120,6 +133,7 @@ export function updatePlayer(g: Game, dt: number): void {
       p.x = p.safeX;
       p.y = p.safeY;
       p.swim = false;
+      p.wet = false;
       if (p.fallDmg > 0 && !p.fallFree) {
         p.inv = 0;
         p.grace = 0;
@@ -141,6 +155,8 @@ export function updatePlayer(g: Game, dt: number): void {
   if (p.inv <= 0) p.invFall = false;
 
   const box = { x: p.x, y: p.y, w: PLAYER.hitboxW, h: PLAYER.hitboxH };
+  const wasX = Math.floor((p.x + PLAYER.hitboxW / 2) / TILE);
+  const wasY = Math.floor((p.y + PLAYER.hitboxH / 2) / TILE);
   // Knockback.
   if (p.kx !== 0 || p.ky !== 0) {
     const fromX = box.x;
@@ -153,7 +169,8 @@ export function updatePlayer(g: Game, dt: number): void {
     // A blow never pushes the hero through a door: only his own steps leave the map.
     p.x = box.x;
     p.y = box.y;
-    if (!onExit && g.transitionUnder() !== null) {
+    // (Nor off the bank into deep water, where he can neither strike nor see what hit him.)
+    if ((!onExit && g.transitionUnder() !== null) || (!p.swim && swimmingAt(g))) {
       p.x = box.x = fromX;
       p.y = box.y = fromY;
       p.kx = p.ky = 0;
@@ -184,7 +201,9 @@ export function updatePlayer(g: Game, dt: number): void {
           p.pushT = 0;
           pushBlock(g);
         }
-      } else p.pushT = 0;
+        if (tryHop(g, dt)) return;
+      } else p.pushT = p.ledgeT = 0;
+      if (r.hitX || r.hitY) currentPushes(g, box, r.hitX ? Math.sign(mx) : 0, r.hitY ? Math.sign(my) : 0);
     } else {
       p.anim = 0;
       p.pushT = 0;
@@ -199,10 +218,23 @@ export function updatePlayer(g: Game, dt: number): void {
   const cy = p.y + PLAYER.hitboxH / 2;
   const tx = Math.floor(cx / TILE);
   const ty = Math.floor(cy / TILE);
-  const kind = g.terrain(tx, ty);
+  const kind = cornerCut(g, wasX, wasY, tx, ty) ?? g.terrain(tx, ty);
   const raft = raftUnder(g);
   const hazard = raft ? TERRAIN.floor : kind;
-  p.swim = hazard === TERRAIN.deep;
+  // No vest, no swimming: he is in up to the neck, splashes, and climbs out where he was.
+  const sinks = hazard === TERRAIN.deep && !g.canSwim && !g.cheats.noclip;
+  p.swim = hazard === TERRAIN.deep && !sinks;
+  if (sinks && p.dodgeT <= 0) {
+    p.fallT = 0.5;
+    p.wet = p.fallFree = true;
+    stepBackFromEdge(g, cx, cy);
+    p.fallDmg = 0;
+    p.kx = p.ky = 0;
+    g.sfx.push('splash');
+    g.emit('splash', cx, cy + 2, { kind: 'sink', mat: 'water', who: 'hero', power: 1.5 });
+    for (let i = 0; i < 10; i++) g.pop(cx, cy + 2, 'splash', i % 2 ? '#abdcd8' : '#f2fbf6');
+    return;
+  }
   if ((hazard === TERRAIN.pit || hazard === TERRAIN.lava || hazard === TERRAIN.current) && p.dodgeT <= 0) {
     // Footing that vanished (melted ice, a hidden bridge fading) costs nothing.
     const free = hazard === TERRAIN.current || g.soft.has(cellIndex(g.map, tx, ty));
@@ -252,9 +284,17 @@ export function updatePlayer(g: Game, dt: number): void {
 
   // Actions.
   if (input.wasPressed('interact')) {
+    // (Nobody stops to fish or to pat the dog in the first fight.)
+    if (g.first !== null) return;
     // The best candidate first; one with nothing to say (an opened chest) passes the press on to the next.
-    for (const a of g.facingActors()) if (BEHAVIORS[a.type]?.interact?.(a, g)) return;
-    if (g.dog && interactDog(g, g.dog)) return;
+    // Somebody or something a little off to the side still comes before the dog, who is always there.
+    const near = g.dog && dogAhead(g, g.dog) ? [...g.facingActors(), ...g.facingActors(10)] : g.facingActors();
+    for (const a of near) {
+      if (!BEHAVIORS[a.type]?.interact?.(a, g)) continue;
+      usedThing(g, a.type);
+      return;
+    }
+    if (g.dog && interactDog(g, g.dog)) return usedThing(g, 'dog');
   }
   if (input.wasPressed('dodge') && p.dodgeCd <= 0 && !p.swim && p.dodgeT <= 0) {
     const d = mx !== 0 || my !== 0 ? { x: mx, y: my } : FACE[p.facing];
@@ -299,6 +339,101 @@ export function updatePlayer(g: Game, dt: number): void {
   }
 }
 
+/**
+ * Stepping from one tile to the next over their shared corner, with water or a
+ * pit on both sides of it, is no way across: he goes in like anywhere else.
+ */
+function cornerCut(g: Game, fromX: number, fromY: number, tx: number, ty: number): number | null {
+  if (fromX === tx || fromY === ty) return null;
+  const falls = (k: number): boolean => k === TERRAIN.pit || k === TERRAIN.lava || (k === TERRAIN.deep && !g.canSwim);
+  const a = g.terrain(tx, fromY);
+  return falls(a) && falls(g.terrain(fromX, ty)) ? a : null;
+}
+
+/**
+ * He has put a foot into fast water: it breaks white against him and sets him back on the bank. The first
+ * time in the vest, Oswin says why.
+ */
+function currentPushes(g: Game, box: { x: number; y: number }, dx: number, dy: number): void {
+  const p = g.p;
+  if (g.time - p.rapidAt < 0.7) return;
+  const x = box.x + PLAYER.hitboxW / 2 + dx * 12;
+  const y = box.y + PLAYER.hitboxH / 2 + dy * 11;
+  if (g.terrainAtPx(x, y) !== TERRAIN.current) return;
+  p.rapidAt = g.time;
+  p.pushT = 0;
+  p.kx = -dx * 90;
+  p.ky = -dy * 90;
+  g.emit('splash', x, y, { kind: 'current', mat: 'current', dx: -dx, dy: -dy, who: 'hero', power: 1.5 });
+  for (let i = 0; i < 10; i++) g.pop(x + (g.rand() - 0.5) * 12, y + (g.rand() - 0.5) * 6, i % 3 ? 'splash' : 'puff', i % 2 ? '#ffffff' : '#cfeaf2');
+  g.sfx.push('splash');
+  if (g.screens && g.canSwim && g.dog && !g.flag('seen.fast_water') && !hasSpell(g.save.progress, 'frost')) {
+    g.setFlag('seen.fast_water');
+    g.say('Oswin', "That water's too fast, even with the vest on.");
+  }
+}
+
+/** The way each ledge tile drops. */
+const LEDGES: Record<string, { x: number; y: number }> = { ledge_s: { x: 0, y: 1 }, ledge_w: { x: -1, y: 0 }, ledge_e: { x: 1, y: 0 } };
+
+/**
+ * Ledges are walls from below and beside, but pressing over one from above
+ * hops the hero down past it (one way). Any number of ledge tiles in a row
+ * are cleared in one hop; he needs somewhere to land.
+ */
+function tryHop(g: Game, dt: number): boolean {
+  const p = g.p;
+  const f = FACE[p.facing];
+  const cx = p.x + PLAYER.hitboxW / 2;
+  const cy = p.y + PLAYER.hitboxH / 2;
+  let tx = Math.floor((cx + f.x * 10) / TILE);
+  let ty = Math.floor((cy + f.y * 10) / TILE);
+  const ledge = (): boolean => {
+    const d = LEDGES[getTileId(g.map, 'objects', tx, ty) ?? ''];
+    return d !== undefined && d.x === f.x && d.y === f.y && g.terrain(tx, ty) === TERRAIN.solid;
+  };
+  if (!ledge()) {
+    p.ledgeT = 0;
+    return false;
+  }
+  p.ledgeT += dt;
+  if (p.ledgeT < 0.12) return false;
+  p.ledgeT = 0;
+  while (ledge()) {
+    tx += f.x;
+    ty += f.y;
+  }
+  const x1 = f.x === 0 ? p.x : tx * TILE + (TILE - PLAYER.hitboxW) / 2;
+  const y1 = f.y === 0 ? p.y : ty * TILE + 5;
+  // Water is a landing too (that is a dive), a pit or a wall is not.
+  const k = g.terrainAtPx(x1 + PLAYER.hitboxW / 2, y1 + PLAYER.hitboxH / 2);
+  if (k === TERRAIN.pit || k === TERRAIN.lava || g.blocked(x1, y1, PLAYER.hitboxW, PLAYER.hitboxH, 'player')) return false;
+  p.hop = { x0: p.x, y0: p.y, x1, y1, t: 0 };
+  p.pushT = 0;
+  p.moving = false;
+  g.sfx.push('dodge');
+  g.emit('hop', p.x + 5, p.y + 7, { dx: f.x, dy: f.y, tx: x1 + 5, ty: y1 + 7, who: 'hero', power: 0.7 });
+  return true;
+}
+
+function updateHop(g: Game, dt: number): void {
+  const p = g.p;
+  const h = p.hop!;
+  h.t = Math.min(1, h.t + dt / 0.32);
+  p.x = h.x0 + (h.x1 - h.x0) * h.t;
+  p.y = h.y0 + (h.y1 - h.y0) * h.t;
+  if (h.t < 1) return;
+  p.hop = null;
+  g.emit('hopland', p.x + 5, p.y + 7, { who: 'hero', mat: floorAt(g, p.x + 5, p.y + 4), power: 0.8 });
+  g.sfx.push('step');
+  for (let i = 0; i < 4; i++) g.pop(p.x + 5, p.y + 7, 'puff', '#e8e4d8');
+  // The way back up is closed, so a step into water from here must not return him to the top.
+  if (g.terrainAtPx(p.x + 5, p.y + 4) !== TERRAIN.deep || g.canSwim) {
+    p.safeX = p.x;
+    p.safeY = p.y;
+  }
+}
+
 /** Plain safe ground under the whole hitbox (where a fall puts the hero back). */
 function safeSpot(g: Game, x: number, y: number): boolean {
   return g.isSafeGround(x + PLAYER.hitboxW / 2, y + PLAYER.hitboxH / 2) && g.isSafeGround(x, y) && g.isSafeGround(x + PLAYER.hitboxW - 1, y + PLAYER.hitboxH - 1);
@@ -331,7 +466,7 @@ function cornerAssist(g: Game, box: { x: number; y: number; w: number; h: number
   const fx = box.x + mx * 3;
   const fy = box.y + my * 3;
   for (const a of g.actors) {
-    if (!a.solid || a.off || a.dead || a.type === 'door' || a.type === 'chest') continue;
+    if (!a.solid || a.off || a.dead || a.type === 'door' || a.type === 'doorback' || a.type === 'chest') continue;
     if (fx < a.x + a.w && fx + box.w > a.x && fy < a.y + a.h && fy + box.h > a.y) return;
   }
   for (let off = 1; off <= ASSIST; off++) {
@@ -355,8 +490,17 @@ function pushBlock(g: Game): void {
   const px = p.x + PLAYER.hitboxW / 2 + f.x * 10;
   const py = p.y + PLAYER.hitboxH / 2 + f.y * 9;
   const b = g.actors.find((a) => a.type === 'block' && !a.off && px >= a.x && px < a.x + a.w && py >= a.y && py < a.y + a.h);
+  if (b?.props.heavy === true && !b.d.moving) {
+    // It gives a hair and settles again: not a wall, but not for hands either.
+    b.d.wob = g.time;
+    g.pop(b.x + b.w / 2, b.y + b.h, 'spark', '#a06be8');
+  }
   if (!b || b.props.heavy === true || b.d.moving) return;
-  slideBlock(g, b, f.x, f.y, 1, false);
+  if (slideBlock(g, b, f.x, f.y, 1, false) || g.time - Number(b.d.wob ?? -9) < 0.6) return;
+  // It meets something and stays where it is.
+  b.d.wob = g.time;
+  g.sfx.push('step');
+  g.pop(b.x + b.w / 2 + f.x * 8, b.y + b.h / 2 + f.y * 8, 'puff', '#c9bca1');
 }
 
 /**

@@ -69,8 +69,17 @@ export class MapBuilder {
     return eid;
   }
 
+  /** Twin marks cut into the floor on the two sides of a gap that Blink crosses: [near x, near y, far x, far y]. */
+  gaps(list: readonly (readonly [number, number, number, number])[]): this {
+    for (const [x, y, fx, fy] of list) {
+      this.ent('mark', x, y, { sprite: 'blink:mark' });
+      this.ent('mark', fx, fy, { sprite: 'blink:mark', far: true });
+    }
+    return this;
+  }
+
   /** Finish: derive terrain from tiles, apply manual overrides, validate. */
-  done(): GameMap {
+  done(onError?: (message: string) => void): GameMap {
     const m = this.map;
     for (let y = 0; y < m.height; y++) {
       for (let x = 0; x < m.width; x++) {
@@ -79,7 +88,8 @@ export class MapBuilder {
       }
     }
     const errors = validateMap(m).filter((i) => i.severity === 'error' && i.code !== 'unchecked_target');
-    if (errors.length > 0) throw new Error(`[${m.id}] invalid map:\n${errors.map((e) => `  - ${e.message}`).join('\n')}`);
+    if (onError) errors.forEach((e) => onError(e.message));
+    else if (errors.length > 0) throw new Error(`[${m.id}] invalid map:\n${errors.map((e) => `  - ${e.message}`).join('\n')}`);
     return m;
   }
 }

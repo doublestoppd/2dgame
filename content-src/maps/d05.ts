@@ -11,7 +11,7 @@
 // KEY GRAPH (5 small keys, 5 key doors, safe in any door order)
 //   K1 Store Room      - behind the block-and-plate gate (no key door)
 //   K2 Map Room        - behind the Guard Post shutter   (no key door)
-//   D1 Relay Hall north -> Turbine Gallery
+//   D1 Copper Hall north -> Turbine Gallery
 //   D2 Frozen Works north -> Arc Sentinel            (D2 lies BEHIND D1)
 //     Both K1 and K2 are reachable before either door, and with one key
 //     the only door in reach is D1, so no order can strand a key.
@@ -27,7 +27,7 @@
 //
 // PERSISTENCE: timed relays, plates, turbines and puzzle gates use `t.`
 // flags (reset on entering the map; blocks reset too). Permanent: d05.lift
-// (lift + shortcut door from the Dead Relay down to the Turbine Gallery),
+// (lift + shortcut door from the Silent Coil down to the Turbine Gallery),
 // d05.bus_w / d05.bus_s (bus gate), d05.mini, d05.boss.
 // Spells required: Gale (Turbine Gallery, Storm Turbine), Frost (Frozen
 // Works, Regulator), Telekinesis (Conductor Room), Lightning (everything
@@ -62,7 +62,7 @@ function floor1(): GameMap {
         doors: { n: 'open' },
         legend: {
           P,
-          S: ['sign', { id: 'lore_gate', text: 'We built this citadel to take power from the other world. The power ran all eight gateways.' }],
+          S: ['sign', { id: 'lore_gate', text: 'Every lamp in this city runs on power from the other world. We never have to burn oil again. Come in and see!' }],
         },
         rows: [
           '#......#',
@@ -76,16 +76,15 @@ function floor1(): GameMap {
       },
       {
         at: [2, 2],
-        name: 'Relay Hall',
+        name: 'Copper Hall',
         doors: { w: 'open', e: 'open', n: 'key' },
         legend: {
           P,
           M,
           m: mite,
-          S: ['sign', { text: 'Relay Hall. West: Counterweight Room. East: Guard Post. North: Turbine Gallery (small key).' }],
         },
         rows: [
-          '.M.S..M.',
+          '.M....M.',
           '.P....P.',
           '..m.....',
           '........',
@@ -101,12 +100,11 @@ function floor1(): GameMap {
         legend: {
           x: ['plate', { flag: 't.d05_cw' }],
           s: skitter,
-          S: ['sign', { text: 'Push the block onto the plate. The west gate stays open while the block is on it.' }],
         },
         // The block sits in a slot that is open only to the east, with the plate at its
         // closed end: the one push there is lands it on the plate and it can go no further.
         rows: [
-          '...S....',
+          '........',
           '.#....#.',
           '........',
           '.....s..',
@@ -154,7 +152,7 @@ function floor1(): GameMap {
         legend: {
           k: ['chest', { item: 'key', id: 'key_map' }],
           c: ['chest', { item: 'map', id: 'chest_map' }],
-          S: ['sign', { id: 'lore_map', text: 'The power came from the sky of the other world. When that sky cracked, we closed the gateways and told no one.' }],
+          S: ['sign', { id: 'lore_map', text: 'A man came through the gateway and asked us to turn the engine off. It gets darker over there every year, he said.' }],
         },
         rows: [
           '........',
@@ -174,13 +172,12 @@ function floor1(): GameMap {
           W: ['turbine', { flag: 't.d05_tg', timer: 8 }],
           V: ['turbine', { flag: 't.d05_tg2', timer: 8 }],
           w: wisp,
-          S: ['sign', { text: 'Cast Gale at a turbine. A bridge appears over the pit for 8 seconds.' }],
         },
         rows: [
-          '..oo...S',
+          '..oo....',
           'V.oo..W.',
-          '..oo....',
-          '..oo....',
+          ',.oo..,.',
+          ',,oo,,,.',
           '..oo.w..',
           '..oo....',
           '..oo....',
@@ -193,12 +190,11 @@ function floor1(): GameMap {
         legend: {
           g: golem,
           m: mite,
-          S: ['sign', { text: 'Cast Frost at the crusher or the steam jet. It stops for 6 seconds, so you can walk past.' }],
         },
         rows: [
           '###..###',
           '###..###',
-          '.#....S.',
+          '.#......',
           '........',
           '.#..m...',
           '.#...g..',
@@ -211,11 +207,10 @@ function floor1(): GameMap {
         legend: {
           c: ['chest', { item: 'compass', id: 'chest_compass' }],
           d: ['chest', { item: 'crowns:40' }],
-          S: ['sign', { text: 'This water flows too fast to cross. Cast Frost at it and walk over the ice before it melts.' }],
         },
         rows: [
           '...==...',
-          '.d.==.S.',
+          '.d.==...',
           '...==...',
           '.c.==...',
           '...==...',
@@ -243,18 +238,19 @@ function floor1(): GameMap {
       },
       {
         at: [2, 0],
-        name: 'Dead Relay',
+        name: 'Silent Coil',
         doors: { e: 'cond:t.d05_teach|d05.lift', s: 'cond:d05.lift' },
         legend: {
           G: ['chest', { item: 'spell:lightning', big: true, id: 'chest_spell' }],
           Z: ['conduit', { flag: 't.d05_teach', timer: 0, id: 'relay_teach' }],
-          S: ['sign', { text: 'Cast Lightning at a relay to give it power. It works across a gap too. This relay opens the east door.' }],
+          // The new spell wakes this coil by itself. The one that runs the lift is the hero's.
+          s: ['lesson', { spell: 'lightning', facing: 'right' }],
         },
         rows: [
-          '..S.....',
-          '.G...oZ.',
-          '.....oo.',
           '........',
+          '.G..soZ,',
+          '.....oo,',
+          '.......,',
           '........',
           '........',
           '........',
@@ -268,12 +264,12 @@ function floor1(): GameMap {
           D: ['link', { id: 'f1_lift', map: 'd05_f2', spawn: 'f2_lift', tile: 'stairs_down', out: 'w' }],
           b: ['obstacle', { kind: 'barrier', weak: 'lightning', id: 'barrier_battery' }],
           F: ['chest', { item: 'fragment', id: 'chest_fragment' }],
-          S: ['sign', { id: 'lore_lift', text: 'This lift goes down to the Deep Works. It only runs when the relay next to it has power.' }],
+          S: ['sign', { id: 'lore_lift', text: 'The man came back today with his wife and two girls. He asked if they could stay. The guards took them back through.' }],
         },
         rows: [
           '........',
           '.S....Z.',
-          '........',
+          '......,.',
           '......D.',
           '####b###',
           '........',
@@ -295,11 +291,11 @@ function floor1(): GameMap {
   for (const e of b.map.entities) {
     if (e.id === 'to_f1_lift') {
       e.props.cond = 'd05.lift';
-      e.props.lockedText = 'The lift is dead. Cast Lightning at its relay.';
+      e.props.lockedText = "The lift doesn't move.";
     }
-    if (e.id === 'r2_0_door_s') e.props.text = 'This door opens when the lift has power.';
-    if (e.id === 'r2_0_door_e') e.props.text = 'This door opens when the relay in this room has power.';
-    if (e.id === 'r1_2_door_w') e.props.text = 'This gate opens while the block is on the plate.';
+    if (e.id === 'r2_0_door_s') e.props.text = "It won't open.";
+    if (e.id === 'r2_0_door_e') e.props.text = "It won't open.";
+    if (e.id === 'r1_2_door_w') e.props.text = "It won't open.";
   }
   return dressDungeon(b.done(), 'd05');
 }
@@ -321,11 +317,10 @@ function floor2(): GameMap {
           P,
           U: ['link', { id: 'f2_lift', map: 'd05_f1', spawn: 'f1_lift', tile: 'stairs', out: 'e' }],
           h: shell,
-          S: ['sign', { text: 'Copper Shellbacks are armoured. Cast Lightning at one. Its armour is gone for 5 seconds, so strike it then.' }],
         },
         rows: [
           '........',
-          '.S..h...',
+          '....h...',
           '..P.....',
           '.....U..',
           '..P.....',
@@ -342,15 +337,14 @@ function floor2(): GameMap {
           Y: ['conduit', { flag: 't.d05_br2', timer: 6 }],
           k: ['chest', { item: 'key', id: 'key_bridge' }],
           w: wisp,
-          S: ['sign', { text: 'Cast Lightning at a relay. A bridge appears over the pit for 6 seconds.' }],
         },
         rows: [
           '....Yoo.',
-          '.k...ooZ',
-          '.....oo.',
-          '.....oo.',
+          '.k..,ooZ',
+          '....,oo,',
+          '....,oo,',
           '..w..oo.',
-          '.....ooS',
+          '.....oo.',
           '.....oo.',
         ],
       },
@@ -359,14 +353,13 @@ function floor2(): GameMap {
         name: 'Regulator Room',
         legend: {
           Z: ['conduit', { flag: 't.d05_regp', timer: 7 }],
-          g: ['door', { lock: 'cond', cond: 't.d05_reg,t.d05_regp|t.d05_regin', text: 'This gate opens when the regulator is frozen and the relay has power.', id: 'gate_reg' }],
+          g: ['door', { lock: 'cond', cond: 't.d05_reg,t.d05_regp|t.d05_regin', text: "It won't open.", id: 'gate_reg' }],
           x: ['plate', { flag: 't.d05_regin', latch: true }],
           k: ['chest', { item: 'key', id: 'key_reg' }],
           m: mite,
-          S: ['sign', { text: 'Cast Frost at the spinning regulator. While it is frozen, cast Lightning at the relay. Then the gate opens.' }],
         },
         rows: [
-          '..S.....',
+          '........',
           '......Z.',
           '........',
           '####g###',
@@ -384,16 +377,15 @@ function floor2(): GameMap {
           M,
           g: golem,
           h: shell,
-          S: ['sign', { text: 'Main Bus. The north gate opens when two relays have power. One is in the west room and one is in the south room.' }],
         },
         rows: [
-          '.M.S..M.',
-          '.P....P.',
-          '..g.....',
-          '........',
-          '.....h..',
-          '.P....P.',
-          '........',
+          '.M..,.M.',
+          '.P..,.P.',
+          '..g.,...',
+          ',,,,,...',
+          '....,h..',
+          '.P..,.P.',
+          '....,...',
         ],
       },
       {
@@ -401,14 +393,13 @@ function floor2(): GameMap {
         name: 'Conductor Room',
         doors: { s: 'open' },
         legend: {
-          g: ['door', { lock: 'cond', cond: 't.d05_cplate', text: 'This gate opens while the heavy block is on the plate.', id: 'gate_cond' }],
+          g: ['door', { lock: 'cond', cond: 't.d05_cplate', text: "It won't open.", id: 'gate_cond' }],
           Z: ['conduit', { flag: 'd05.bus_w', timer: 0, id: 'feeder_w' }],
           x: ['plate', { flag: 't.d05_cplate' }],
           m: mite,
-          S: ['sign', { text: 'This block is too heavy to push. Stand next to it and cast Telekinesis. It slides over the pit onto the plate.' }],
         },
         rows: [
-          '..S...gZ',
+          '......gZ',
           '......##',
           '...m....',
           '........',
@@ -419,19 +410,18 @@ function floor2(): GameMap {
       },
       {
         at: [0, 2],
-        name: 'Twin Relay Cache',
+        name: 'Twin Coil Cache',
         legend: {
           A: ['conduit', { flag: 't.d05_ta', timer: 3.5 }],
           Z: ['conduit', { flag: 't.d05_tb', timer: 3.5 }],
-          g: ['door', { lock: 'cond', cond: 't.d05_ta,t.d05_tb|t.d05_tin', text: 'This gate opens while both relays have power.', id: 'gate_twin' }],
+          g: ['door', { lock: 'cond', cond: 't.d05_ta,t.d05_tb|t.d05_tin', text: "It won't open.", id: 'gate_twin' }],
           x: ['plate', { flag: 't.d05_tin', latch: true }],
           R: ['chest', { item: 'ring:vigor', id: 'chest_ring' }],
-          S: ['sign', { text: 'Cast Lightning at both relays. Each one keeps its power for only 3.5 seconds.' }],
         },
         rows: [
-          '.S......',
-          'A......Z',
           '........',
+          'A......Z',
+          ',,,,,,,,',
           '####g###',
           '....x...',
           '..R.....',
@@ -446,16 +436,17 @@ function floor2(): GameMap {
           Z: ['conduit', { flag: 'd05.bus_s', timer: 0, id: 'feeder_s' }],
           k: ['chest', { item: 'key', id: 'key_storm' }],
           t: turret,
-          S: ['sign', { text: 'Cast Gale at the turbine. A bridge appears for 5 seconds. Cast Lightning at the relay on the south side to keep the bridge.' }],
+          // (Behind a pillar: Lightning thrown across the pit must not reach the coil before the wheel has turned.)
+          P,
         },
         rows: [
-          '.......S',
-          '.W......',
           '........',
+          '.W......',
+          '.,,,,...',
           'oooooooo',
           'oooooooo',
-          '...t....',
-          '.k....Z.',
+          '...t,,,P',
+          '.k.....Z',
         ],
       },
       {
@@ -464,18 +455,16 @@ function floor2(): GameMap {
         doors: { e: 'boss', w: 'key' },
         legend: {
           R: ['rest', { id: 'rest_d05' }],
-          S: ['sign', { id: 'lore_rest', text: 'Last log. The people of the other world are ordinary people, like us. Their land is breaking apart and they have less of it every year.' }],
-          V: ['sign', { id: 'lore_rest2', text: 'One day they may come here to find a new home. We broke their world and did nothing to help them.' }],
-          W: ['sign', { id: 'hint_engine', text: 'Lightning does not hurt the engine. Give power to two of the four corner relays at once and it opens. Later it needs three, then four.' }],
+          S: ['sign', { id: 'lore_rest', text: "I run the engine. If I'd switched it off, our lamps would've gone out, and their sky might have cleared. I never touched the switch." }],
           P,
         },
         rows: [
           '........',
-          '.S.V..R.',
+          '.S....R.',
           '........',
           '........',
           '..P.....',
-          '......W.',
+          '........',
           '........',
         ],
       },
@@ -533,7 +522,7 @@ function floor2(): GameMap {
   const st = { x: 1 * 10 + 1, y: 2 * 9 + 1 };
   b.ent('patch', st.x + 4, st.y + 3, { cond: 't.d05_st|d05.bus_s', terrain: 0, tile: 'bridge_v' }, 'bridge_storm', 1, 2);
   for (const e of b.map.entities) {
-    if (e.id === 'r1_1_door_n') e.props.text = 'This gate opens when the west relay and the south relay both have power.';
+    if (e.id === 'r1_1_door_n') e.props.text = "It won't open.";
   }
   return dressDungeon(b.done(), 'd05');
 }

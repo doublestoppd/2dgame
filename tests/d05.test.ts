@@ -185,7 +185,7 @@ describe('d05 Buried Citadel', () => {
     use(s, cell(4, 2, 3, 2), 'up');
     expect(g.flags.has('dmap.d05')).toBe(true);
 
-    // --- D1: Relay Hall north.
+    // --- D1: Copper Hall north.
     stand(s, cell(2, 2, 4, 0), 'up');
     clearRoom(s);
     expect(actor(s, 'r2_2_door_n').solid).toBe(true);
@@ -269,7 +269,7 @@ describe('d05 Buried Citadel', () => {
     expect(actor(s, 'r1_0_door_e').solid).toBe(false);
     expect(hasSpell(g.save.progress, 'lightning')).toBe(false);
 
-    // --- Dead Relay: the spell, then the first relay.
+    // --- Silent Coil: the spell, then the first relay.
     use(s, cell(2, 0, 1, 2), 'up');
     expect(hasSpell(g.save.progress, 'lightning')).toBe(true);
     expect(actor(s, 'r2_0_door_e').solid).toBe(true);
@@ -377,7 +377,7 @@ describe('d05 Buried Citadel', () => {
     s.step(3);
     expect(g.flag('d05.bus_w')).toBe(true);
 
-    // --- Twin Relay Cache (optional): two timed relays, real cooldown.
+    // --- Twin Coil Cache (optional): two timed relays, real cooldown.
     cast(s, 'lightning', cell(0, 2, 4, 1), 'left');
     s.step(3);
     expect(g.flag('t.d05_ta')).toBe(true);

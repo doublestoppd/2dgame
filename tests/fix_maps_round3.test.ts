@@ -30,26 +30,27 @@ const signsOf = (prefix: string): string[] =>
 const NEXT = [[1, 0], [-1, 0], [0, 1], [0, -1]] as const;
 
 describe('signs that stay true', () => {
-  it('D04 Echo Gallery: the sign makes no claim about wand range, and the crystal cannot be walked to', () => {
+  it('D04 Echo Gallery: no sign gives the shot away, and the crystal cannot be walked to', () => {
     const m = map('d04_f2');
-    const text = String(ent(m, 'd04_sign_echo').props.text);
-    expect(text).not.toMatch(/wand shot|too far/i);
-    expect(text).toContain('You cannot walk to the crystal');
-    expect(text).toContain('Cast Gale at a shot');
+    const gallery = room(m, 'Echo Gallery');
+    expect(m.entities.filter((e) => e.type === 'sign' && inside(gallery, e))).toEqual([]);
     const crystal = ent(m, 'd04_echo_switch');
-    const sign = ent(m, 'd04_sign_echo');
     const s = sim(maps, 'd04_f2', 'f2_down');
-    s.place(sign.x + 1, sign.y);
+    // The only floor in line with the crystal on the near bank.
+    let y = gallery.y + gallery.h - 2;
+    while (m.collision[y * m.width + crystal.x] !== 0) y--;
+    expect(y).toBeGreaterThan(crystal.y + 1);
+    s.place(crystal.x, y);
     s.step(2);
     expect(s.g.flag('d04.echo_bridge')).toBe(false);
     for (const [dx, dy] of NEXT) expect(findPath(s.g, [crystal.x + dx, crystal.y + dy]), `cell ${dx},${dy} beside the crystal`).toBeNull();
   });
 
   it('the last logs of the Shattered Fortress and the Fractured Temple end on a fact', () => {
-    const d07 = signsOf('d07_').find((t) => t.startsWith('Last log.'));
-    const d08 = signsOf('d08_').find((t) => t.startsWith('Last record.'));
-    expect(d07).toBe('Last log. We could have helped the other world. We closed the gateways instead, and we told no one.');
-    expect(d08).toBe('Last record. We closed the gateways, but the other world kept falling apart. The wand and all eight Aetherstones can steady the Nexus that holds it together. We never took them there.');
+    const d07 = signsOf('d07_').find((t) => t.startsWith('We offered to go.'));
+    const d08 = signsOf('d08_').find((t) => t.startsWith("The council wouldn't let me"));
+    expect(d07).toBe("We offered to go. The council said no. They had the gateways closed tonight instead, with everybody still on the other side.");
+    expect(d08).toBe("The council wouldn't let me take the wand. The gateways are closed now. I sat here all night, and nobody sang.");
     for (const t of [d07!, d08!]) expect(t).not.toMatch(/\b(hope|should|must|not enough|better than)\b/i);
   });
 });
@@ -110,7 +111,8 @@ describe('D05 Counterweight Room', () => {
     const b = s.g.actors.find((a) => a.type === 'block' && a.id === block.id);
     expect(b && [Math.round(b.x / TILE), Math.round(b.y / TILE)]).toEqual([plate!.x, plate!.y]);
     expect(s.g.flag('t.d05_cw')).toBe(true);
-    expect(String(m.entities.find((e) => e.type === 'sign' && inside(r, e))?.props.text)).toBe('Push the block onto the plate. The west gate stays open while the block is on it.');
+    // The room says it by itself: no sign tells the hero to push.
+    expect(m.entities.filter((e) => e.type === 'sign' && inside(r, e))).toEqual([]);
   });
 });
 

@@ -17,6 +17,13 @@ import { ASCII_SPRITES } from '../game/sprites';
 import { HERO_LOOK, paintDog, paintEnemy, paintHeroPose, paintHumanoid } from './art/creatures';
 import { Pix, type SpriteDef } from './art/draw';
 import { OBJECTS } from './art/objects';
+import './art/overworld';
+import './art/woods';
+import './art/plains';
+import './art/south';
+import './art/landmarks';
+import './art/snow';
+import './art/marsh';
 import { TILE_PAINTERS } from './art/tiles';
 import { dungeonFrames } from './art/tiles_dungeon';
 import { BUILDING_FRAMES } from './art/tiles_buildings';
@@ -54,6 +61,8 @@ function resolve(id: string): SpriteDef | null {
   const obj = OBJECTS[id];
   if (obj) return obj;
   if (id === 'dog') return { w: 16, h: 16, frames: 9, paint: paintDog };
+  // The dog in the water: his body without the lowest rows.
+  if (id === 'dog:swim') return { w: 16, h: 16, frames: 8, paint: (p, f) => { paintDog(p, f); p.rect(0, 12, 16, 4, null); } };
   if (id.startsWith('hum:')) {
     const key = id.slice(4);
     const look = LOOKS[key] ?? (key === 'hero' ? HERO_LOOK : {});

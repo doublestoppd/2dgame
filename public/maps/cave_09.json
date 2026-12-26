@@ -62,7 +62,7 @@
     {"id":"conduit","type":"conduit","x":11,"y":1,"w":1,"h":1,"props":{"flag":"t.c9_power"}},
     {"id":"chest_secret","type":"chest","x":18,"y":1,"w":1,"h":1,"props":{"item":"crowns:150"}},
     {"id":"enemy_1","type":"enemy","x":5,"y":2,"w":1,"h":1,"props":{"kind":"glass_shard"}},
-    {"id":"gate","type":"door","x":15,"y":2,"w":1,"h":1,"props":{"cond":"t.c9_power","lock":"cond","text":"This glass door has no power. Cast Lightning at the relay near it."}},
+    {"id":"gate","type":"door","x":15,"y":2,"w":1,"h":1,"props":{"cond":"t.c9_power","lock":"cond","text":"It won't open."}},
     {"id":"boss","type":"boss","x":25,"y":3,"w":1,"h":1,"props":{"boss":"opt_glass_scarab","drop":"ring:focus","flag":"cave_09.boss"}},
     {"id":"door_1","type":"door","x":20,"y":4,"w":1,"h":1,"props":{"lock":"shutter"}},
     {"id":"enemy_2","type":"enemy","x":8,"y":5,"w":1,"h":1,"props":{"kind":"glass_shard"}},
