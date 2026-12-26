@@ -91,7 +91,8 @@ describe('directions', () => {
       const h = hintAt(label);
       expect(h).toMatch(a);
       expect(h).toMatch(b);
-      expect(h).toMatch(/either|\bOr\b/);
+      // The first pair has an order: the Sunken Palace lies in deep water, and the vest comes after the Sanctuary.
+      expect(h).toMatch(label === 'h1' ? /\bfirst\b.*\bwait\b/ : /either|\bOr\b/);
       expect(h.length, h).toBeLessThanOrEqual(180);
       expect(dialogPages(h, true).length, h).toBeLessThanOrEqual(2);
       openings.add(h.split(' ').slice(0, 3).join(' '));

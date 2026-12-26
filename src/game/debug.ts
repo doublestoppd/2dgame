@@ -57,6 +57,7 @@ export function completeDungeon(g: Game, id: string): void {
 /** Give the wand and finish every dungeon of the tiers before `tier`. */
 export function grantUpToTier(g: Game, tier: number): void {
   g.setFlag('has_wand');
+  if (isDungeonComplete(g.save.progress, 'd01') || tier > 1) giveVest(g);
   for (const d of DUNGEONS) if (d.tier < tier && !isDungeonComplete(g.save.progress, d.id)) completeDungeon(g, d.id);
   // The talks that follow each finished tier count as heard, or they would play one by one on leaving later dungeons.
   const done = completedTiers(DUNGEONS, g.save.progress);
@@ -68,6 +69,12 @@ export function grantUpToTier(g: Game, tier: number): void {
 /** Hearts a debug jump starts with after `tiers` finished tiers: 3, 4, 5, 6, 7. */
 export function heartsForTiers(tiers: number): number {
   return BASE_HP / 2 + Math.max(0, tiers);
+}
+
+/** The cork vest: whatever lies past dungeon 1 may need swimming. */
+export function giveVest(g: Game): void {
+  g.save.items.cork_vest = 1;
+  g.setFlag('has_vest');
 }
 
 export function giveSpell(g: Game, spell: string): void {
@@ -91,6 +98,8 @@ export function gotoDungeon(g: Game, id: string): boolean {
   const def = DUNGEONS.find((d) => d.id === id);
   if (!def) return false;
   grantUpToTier(g, def.tier);
+  if (id === 'd02') completeDungeon(g, 'd01');
+  if (id !== 'd01') giveVest(g);
   return arrive(g, `${id}_f1`, 'entrance');
 }
 
@@ -123,9 +132,12 @@ function sceneEdge(g: Game, spot: BossSpot, room: Room | null): [number, number]
 export function gotoBoss(g: Game, spot: BossSpot): boolean {
   const def = DUNGEONS.find((d) => d.id === spot.dungeon);
   if (spot.kind === 'final') grantUpToTier(g, 99);
-  else if (spot.kind === 'optional') g.setFlag('has_wand');
-  else if (def) {
+  else if (spot.kind === 'optional') {
+    g.setFlag('has_wand');
+    giveVest(g);
+  } else if (def) {
     grantUpToTier(g, def.tier);
+    if (def.id !== 'd01') giveVest(g);
     if (spot.kind === 'boss') {
       giveSpell(g, def.spell);
       g.save.spell = def.spell;
@@ -199,5 +211,6 @@ export function places(g: Game): { name: string; map: string; spawn: string }[] 
 
 export function gotoPlace(g: Game, map: string, spawn: string): boolean {
   g.setFlag('has_wand');
+  if (spawn !== g.opts.startSpawn) giveVest(g);
   return arrive(g, map, spawn);
 }

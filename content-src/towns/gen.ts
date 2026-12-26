@@ -122,16 +122,16 @@ function stock(shop: string, cond: string | null, unique: [index: number, words:
 // QUESTS
 // =====================================================================
 quest('willowbrook', 'q_wb_pie', 'A Pie for Elder Maren', 'Odette', {
-  deliver: "Take Odette's warm pie to Elder Maren. Her house is in the north-west corner of Willowbrook.",
+  deliver: "Take Odette's warm pie to Elder Maren. Her house is on the west side of Willowbrook.",
   done: "You took Odette's pie to Elder Maren. She gave you 25 crowns.",
 }, {
   offer: [
     say('Odette', "Hello, {hero}. I baked a pie for Elder Maren, but I can't leave the oven. I have bread baking."),
-    say('Odette', "Could you take it to her while it's warm? Her house is in the north-west corner of the village."),
+    say('Odette', "Could you take it to her while it's warm? Her house is on the west side of the village."),
     ['give', 'item:warm_pie', 'q.wb_pie.item'],
     ['quest', 'q_wb_pie', 'deliver'],
   ],
-  remind: [say('Odette', 'Please take the pie to Elder Maren, {hero}. Her house is in the north-west corner of the village.')],
+  remind: [say('Odette', 'Please take the pie to Elder Maren, {hero}. Her house is on the west side of the village.')],
   turnin: [
     say('Elder Maren', "Is that one of Odette's pies? How kind of her. Thank you for bringing it, {hero}."),
     ['take', 'warm_pie', 1],

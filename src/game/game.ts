@@ -8,13 +8,14 @@ import type { InputTracker } from '../core/input';
 import { cellIndex, entityContains, inBounds, TERRAIN, type GameMap, type MapEntity, type PropValue } from '../core/mapFormat';
 import type { Facing } from '../core/movement';
 import { acquireSpell, collectRelic, completedTiers, defeatBoss, hasSpell, isDungeonComplete, isFinaleUnlocked, isTierUnlocked, relicCount } from '../core/progression';
+import { hasScreens, regionAt, SCREEN_H, SCREEN_W, screenId, townAt } from '../core/world';
 import { BEHAVIORS, resetRaft } from './behaviors';
 import { BOSSES } from './bossapi';
 import { evalCond, type CondContext } from './cond';
-import { DUNGEONS, dungeonName, ITEMS, RINGS, SCRIPTS, SPELLS } from './data';
+import { DUNGEONS, dungeonName, ITEMS, KEEPSAKES, REGIONS, RINGS, SCRIPTS, SPELLS } from './data';
 import { newDog, placeDog, updateDog, type DogState } from './dog';
 import { newPlayer, resetStuckBlocks, updatePlayer, type PlayerState, swimmingAt } from './player';
-import { FOG_H, FOG_W, loadSave, maxHp, newSave, type SaveData } from './save';
+import { FOG_H, FOG_PER, FOG_W, loadSave, maxHp, newSave, type SaveData } from './save';
 import { ScriptRunner } from './script';
 import type { Actor, Fx, Hit, Room, ScriptStep, Shot } from './types';
 import { UI } from './ui';
@@ -78,6 +79,8 @@ export class Game {
   rooms: Room[] = [];
   room: Room | null = null;
   roomT = 0;
+  /** The overworld: `rooms` are its screens (see src/core/world.ts), all of the map is covered by them. */
+  screens = false;
   transitions: MapEntity[] = [];
   triggers: MapEntity[] = [];
   p: PlayerState = newPlayer();
@@ -102,7 +105,8 @@ export class Game {
   ui = new UI();
   script = new ScriptRunner();
   cam = { x: 0, y: 0 };
-  slide: { fx: number; fy: number; t: number } | null = null;
+  /** The camera sliding to the next room; on the overworld (dx, dy) also carries the hero a step inside. */
+  slide: { fx: number; fy: number; t: number; dx?: number; dy?: number } | null = null;
   fade: { t: number; out: boolean; then: (() => void) | null } | null = null;
   shake = 0;
   flashT = 0;
@@ -211,15 +215,20 @@ export class Game {
     return evalCond(expr, this.condCtx);
   }
 
-  /** Total value of an equipped ring effect (0 when not worn). */
+  /** Total value of an effect: the rings that are worn and the treasures that are carried. */
   ring(effect: string): number {
     let v = 0;
     for (const id of this.save.equipped) if (RINGS[id]?.effect === effect) v += RINGS[id]!.value;
+    for (const id in this.save.items) if (ITEMS[id]?.effect === effect && this.save.items[id]! > 0) v += ITEMS[id]!.value ?? 0;
     return v;
   }
 
   get dungeonId(): string {
     return String(this.map.properties.dungeon ?? '');
+  }
+  /** Deep water carries the hero only once he wears the cork vest. */
+  get canSwim(): boolean {
+    return this.flags.has('has_vest');
   }
   get relics(): number {
     return relicCount(DUNGEONS, this.save.progress);
@@ -279,7 +288,16 @@ export class Game {
       }
       case 'item':
         s.items[id] = (s.items[id] ?? 0) + (Number(n) || 1);
+        if (id === 'cork_vest') {
+          s.items[id] = 1;
+          this.flags.add('has_vest');
+        }
         text = `You got ${ITEMS[id]?.heal ? 'a ' : ITEMS[id] && ITEMS[id].price === undefined ? 'the ' : ''}${ITEMS[id]?.name ?? id}. ${ITEMS[id]?.desc ?? ''}`;
+        break;
+      case 'keepsake':
+        if (!s.keepsakes.includes(id)) s.keepsakes.push(id);
+        // The card carries its name; the words only say how it looks.
+        text = KEEPSAKES[id]?.text ?? '';
         break;
       case 'heal':
         s.hp = Math.min(maxHp(s), s.hp + (Number(id) || 2));
@@ -363,6 +381,12 @@ export class Game {
     this.transitions = [];
     this.triggers = [];
     this.actors = [];
+    this.screens = hasScreens(map);
+    if (this.screens) {
+      for (let y = 0; y < map.height / SCREEN_H; y++) {
+        for (let x = 0; x < map.width / SCREEN_W; x++) this.rooms.push({ id: screenId(x, y), name: '', x: x * SCREEN_W * TILE, y: y * SCREEN_H * TILE, w: SCREEN_W * TILE, h: SCREEN_H * TILE, dark: false });
+      }
+    }
     for (const e of map.entities) {
       if (e.type === 'room') this.rooms.push({ id: e.id, name: String(e.props.name ?? ''), x: e.x * TILE, y: e.y * TILE, w: e.w * TILE, h: e.h * TILE, dark: e.props.dark === true });
       else if (e.type === 'transition') this.transitions.push(e);
@@ -375,7 +399,7 @@ export class Game {
     for (const a of this.actors) BEHAVIORS[a.type]?.init?.(a, this);
     // Place the player.
     const spawns = map.entities.filter((e) => e.type === 'spawn');
-    const sp = spawns.find((e) => e.id === spawnId) ?? spawns[0];
+    const sp = spawns.find((e) => e.id === spawnId) ?? spawns.find((e) => e.id === 'start') ?? spawns[0];
     const p = this.p;
     const keepHp = this.save.hp;
     this.p = newPlayer();
@@ -401,10 +425,10 @@ export class Game {
     this.room = this.roomAt(this.p.x + 5, this.p.y + 4);
     this.roomT = 0;
     this.slide = null;
-    if (this.room) this.setFlag(`vis.${map.id}.${this.room.id}`);
+    if (this.room && !this.screens) this.setFlag(`vis.${map.id}.${this.room.id}`);
     this.transitionArmed = !this.transitionUnder();
     this.snapCamera();
-    this.music = String(map.properties.music ?? (this.dungeonId ? 'dungeon' : 'field'));
+    this.music = this.placeMusic();
     if (map.name && map.properties.quiet !== true) {
       this.banner = map.name;
       this.bannerT = 2.5;
@@ -413,6 +437,18 @@ export class Game {
     this.requestSave();
     // Story beats that wait for the player to step back outside.
     if (wasDungeon !== '' && this.dungeonId === '') this.afterDungeon();
+  }
+
+  /** The tune of the place the hero stands in: his town or region on the overworld, else the map's own. */
+  placeMusic(): string {
+    if (this.screens) {
+      const tx = Math.floor((this.p.x + 5) / TILE);
+      const ty = Math.floor((this.p.y + 4) / TILE);
+      if (townAt(this.map, tx, ty) !== '') return 'town';
+      const song = REGIONS[regionAt(this.map, tx, ty)]?.music;
+      if (song) return song;
+    }
+    return String(this.map.properties.music ?? (this.dungeonId ? 'dungeon' : 'field'));
   }
 
   private afterDungeon(): void {
@@ -452,6 +488,11 @@ export class Game {
   }
 
   roomAt(x: number, y: number): Room | null {
+    if (this.screens) {
+      const c = Math.floor(x / (SCREEN_W * TILE));
+      const cols = this.map.width / SCREEN_W;
+      return c < 0 || c >= cols || y < 0 ? null : (this.rooms[Math.floor(y / (SCREEN_H * TILE)) * cols + c] ?? null);
+    }
     return this.rooms.find((r) => x >= r.x && y >= r.y && x < r.x + r.w && y < r.y + r.h) ?? null;
   }
 
@@ -517,7 +558,7 @@ export class Game {
   private terrainBlocks(kind: number, mover: Mover): boolean {
     switch (mover) {
       case 'player': return kind === TERRAIN.solid || kind === TERRAIN.current;
-      case 'dodge': return kind === TERRAIN.solid || kind === TERRAIN.current || kind === TERRAIN.pit || kind === TERRAIN.lava;
+      case 'dodge': return kind === TERRAIN.solid || kind === TERRAIN.current || kind === TERRAIN.pit || kind === TERRAIN.lava || (kind === TERRAIN.deep && !this.canSwim);
       case 'fly': return kind === TERRAIN.solid;
       case 'swim': return kind !== TERRAIN.deep && kind !== TERRAIN.shallow;
       case 'block': return kind !== TERRAIN.floor && kind !== TERRAIN.ice;
@@ -693,7 +734,7 @@ export class Game {
     this.setFlag(String(a.props.flag ?? ''));
     this.boss = null;
     this.shake = 0.8;
-    this.music = String(this.map.properties.music ?? (this.dungeonId ? 'dungeon' : 'field'));
+    this.music = this.placeMusic();
     for (const o of this.actors) if (o.team === 'enemy' && o !== a && o.room === a.room) o.dead = true;
     this.shots = [];
     if (d !== '') {
@@ -841,6 +882,7 @@ export class Game {
     }
     if (this.slide) {
       this.slide.t += dt / 0.35;
+      this.slideHero(dt);
       if (this.slide.t >= 1) this.slide = null;
       this.updateCamera();
       return;
@@ -873,6 +915,7 @@ export class Game {
       a.t += dt;
       a.inv = Math.max(0, a.inv - dt);
       BEHAVIORS[a.type]?.update?.(a, this, dt);
+      if (this.screens && a.team === 'enemy') this.keepOnScreen(a);
       // (Watched every frame so the end of a braced boss's opening is never missed.)
       if (a.type === 'boss') this.bossBraced(a);
     }
@@ -886,6 +929,28 @@ export class Game {
     this.updateZones();
     this.updateFog();
     this.updateCamera();
+  }
+
+  /** While the overworld slides to the next screen the hero is carried a step inside it, and the dog trots after him. */
+  private slideHero(dt: number): void {
+    const { dx = 0, dy = 0 } = this.slide!;
+    if ((dx === 0 && dy === 0) || this.p.hop) return;
+    const p = this.p;
+    const box = { x: p.x, y: p.y, w: PLAYER.hitboxW, h: PLAYER.hitboxH };
+    // Under his own power: what blocks a walk blocks this, and it never carries him over an edge or into water.
+    this.move(box, (dx * 9 * dt) / 0.35, (dy * 9 * dt) / 0.35, p.swim ? 'player' : 'ground');
+    p.x = box.x;
+    p.y = box.y;
+    p.anim += dt;
+    if (this.dog) updateDog(this, this.dog, dt);
+  }
+
+  /** Enemies of the overworld never leave the screen they belong to. */
+  private keepOnScreen(a: Actor): void {
+    const r = this.roomAt(a.homeX + a.w / 2, a.homeY + a.h / 2);
+    if (!r) return;
+    a.x = Math.max(r.x + 1, Math.min(r.x + r.w - a.w - 1, a.x));
+    a.y = Math.max(r.y + 1, Math.min(r.y + r.h - a.h - 1, a.y));
   }
 
   /** The core of a boss the hero can bump into right now, or null (see BOSS_BODY). */
@@ -977,7 +1042,7 @@ export class Game {
       if (s.spell === 'frost') {
         if (this.freeze(tx, ty, SPELLS.frost?.duration ?? 8)) this.pop(s.x, s.y, 'spark', '#abdcd8');
       }
-      if (s.life <= 0 || this.terrain(tx, ty) === TERRAIN.solid) {
+      if (s.life <= 0 || this.terrain(tx, ty) === TERRAIN.solid || (this.screens && this.roomAt(s.x, s.y) !== this.room)) {
         s.dead = true;
         continue;
       }
@@ -1037,12 +1102,21 @@ export class Game {
     if (this.boss && this.boss.room !== r.id) {
       if (!this.boss.dead) BOSSES[String(this.boss.props.boss ?? '')]?.leave?.(this.boss, this);
       this.boss = null;
-      this.music = String(this.map.properties.music ?? (this.dungeonId ? 'dungeon' : 'field'));
+      this.music = this.placeMusic();
     }
     this.slide = { fx: this.cam.x, fy: this.cam.y, t: 0 };
+    const old = this.room;
     this.room = r;
     this.roomT = 0;
-    this.setFlag(`vis.${this.map.id}.${r.id}`);
+    if (!this.screens) return this.setFlag(`vis.${this.map.id}.${r.id}`);
+    if (old && Math.abs(r.x - old.x) <= old.w && Math.abs(r.y - old.y) <= old.h) {
+      this.slide.dx = Math.sign(r.x - old.x);
+      this.slide.dy = Math.sign(r.y - old.y);
+    } else this.slide = null; // carried further than next door: the picture is simply there
+    // Spells and drops stay behind; the tune follows the land.
+    this.ice.clear();
+    for (const a of this.actors) if (a.type === 'drop') a.remove = true;
+    if (!this.boss) this.music = this.placeMusic();
   }
 
   transitionUnder(): MapEntity | null {
@@ -1091,17 +1165,18 @@ export class Game {
     }
   }
 
+  /** The map fills in screen by screen: standing on one shows all of it. */
   private updateFog(): void {
     if (this.map.properties.world !== true) return;
-    const cx = Math.floor(((this.p.x + 5) / (this.map.width * TILE)) * FOG_W);
-    const cy = Math.floor(((this.p.y + 4) / (this.map.height * TILE)) * FOG_H);
+    const cx = Math.floor(((this.p.x + 5) / (this.map.width * TILE)) * (FOG_W / FOG_PER));
+    const cy = Math.floor(((this.p.y + 4) / (this.map.height * TILE)) * (FOG_H / FOG_PER));
     const cell = cy * FOG_W + cx;
     if (cell === this.fogCell) return;
     this.fogCell = cell;
     const fog = this.save.fog.split('');
     let changed = false;
-    for (let y = cy - 1; y <= cy + 1; y++) {
-      for (let x = cx - 1; x <= cx + 1; x++) {
+    for (let y = cy * FOG_PER; y < (cy + 1) * FOG_PER; y++) {
+      for (let x = cx * FOG_PER; x < (cx + 1) * FOG_PER; x++) {
         if (x < 0 || y < 0 || x >= FOG_W || y >= FOG_H || fog[y * FOG_W + x] === '1') continue;
         fog[y * FOG_W + x] = '1';
         changed = true;
@@ -1125,8 +1200,15 @@ export class Game {
     return cameraFor(px, py, VIEW_W, VIEW_H, this.map.width * TILE, this.map.height * TILE);
   }
 
+  /** A cutscene looking at a spot of the overworld sees that spot's whole screen, never half of two. */
+  private holdOnScreen(t: { x: number; y: number }): { x: number; y: number } {
+    if (!this.screens) return t;
+    const r = this.roomAt(t.x + VIEW_W / 2, t.y + VIEW_H / 2);
+    return r ? { x: r.x, y: r.y } : t;
+  }
+
   private updateCamera(): void {
-    const t = this.script.camTarget ?? this.camTarget();
+    const t = this.script.camTarget ? this.holdOnScreen(this.script.camTarget) : this.camTarget();
     if (this.slide) {
       const k = Math.min(1, this.slide.t);
       const e = k * k * (3 - 2 * k);
@@ -1149,8 +1231,8 @@ export class Game {
     return this.facingActors()[0] ?? null;
   }
 
-  /** Everything within reach of the interact button, best first: the most squarely ahead of the hero, then the nearest. */
-  facingActors(): Actor[] {
+  /** Everything within `reach` of the interact button, best first: the most squarely ahead of the hero, then the nearest. */
+  facingActors(reach = 5): Actor[] {
     const p = this.p;
     const d = FACE[p.facing];
     const hx = p.x + PLAYER.hitboxW / 2;
@@ -1162,7 +1244,7 @@ export class Game {
       if (a.off || a.remove || (a.dead && a.type !== 'boss') || !BEHAVIORS[a.type]?.interact) continue;
       // An open door is only a doorway: whatever stands behind it gets the press (and the touch deck's label).
       if (a.type === 'door' && !a.solid) continue;
-      if (!overlap(cx - 5, cy - 5, 10, 10, a.x, a.y, a.w, a.h)) continue;
+      if (!overlap(cx - reach, cy - reach, reach * 2, reach * 2, a.x, a.y, a.w, a.h)) continue;
       // From the hero's centre to the nearest point of the actor, split along and across his facing.
       // Something off to one side counts three times as far as something straight ahead.
       const nx = Math.max(a.x, Math.min(hx, a.x + a.w)) - hx;

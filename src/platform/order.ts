@@ -21,7 +21,8 @@ export function sceneOrder(g: Game, main: Actor[], out: Standing[] = []): Standi
   main.sort((p, q) => p.y + p.h - (q.y + q.h));
   const heroY = g.p.y + PLAYER.hitboxH;
   // In a boss fight the dog never covers the hero, whose place the player must be able to read.
-  const fight = g.boss !== null && !g.boss.dead;
+  // Nor does he when the two pictures lie over each other: the player looks at the hero.
+  const fight = (g.boss !== null && !g.boss.dead) || (g.dog !== null && Math.abs(g.dog.x + 2 - g.p.x) < 12 && Math.abs(g.dog.y - 2 - g.p.y) < 14);
   const dogY = g.dog ? Math.min(g.dog.y + DOG_FEET, fight ? heroY - 0.01 : Infinity) : Infinity;
   let heroDone = false;
   let dogDone = g.dog === null;

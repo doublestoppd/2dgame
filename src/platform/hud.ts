@@ -4,7 +4,7 @@
 
 import { UI_SCALE, VIEW_H, VIEW_W } from '../core/config';
 import { BOSSES } from '../game/bossapi';
-import { ITEMS, RINGS, SPELLS } from '../game/data';
+import { ITEMS, KEEPSAKES, specIcon, RINGS, SPELLS } from '../game/data';
 import type { Game } from '../game/game';
 import { maxHp } from '../game/save';
 import type { Actor, Draw } from '../game/types';
@@ -375,6 +375,7 @@ function cardOf(spec: string): { icon: string; title: string } {
     case 'ring': return { icon: 'icon:ring', title: RINGS[id]?.name ?? 'Ring' };
     case 'spell': return { icon: `icon:spell_${id}`, title: SPELLS[id]?.name ?? 'Spell' };
     case 'item': return { icon: itemIcon(id, !!ITEMS[id]?.heal), title: ITEMS[id]?.name ?? 'Item' };
+    case 'keepsake': return { icon: specIcon(spec), title: KEEPSAKES[id]?.name ?? '' };
     default: return { icon: 'icon:item', title: '' };
   }
 }

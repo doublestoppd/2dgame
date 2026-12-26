@@ -34,10 +34,10 @@ export function playToFinale(plan: Plan, r = new Run()): Run {
   const breach = r.ent('to_veil');
   r.walk([breach.x, breach.y + 1], 'to the breach');
   r.refused('veil', false);
-  // Tier 1 can be walked to from the start; nothing later can.
+  // The first dungeon can be walked to from the start; nothing later can, the palace in the lake included.
   for (const d of DUNGEONS) {
     const door = r.ent(`to_${d.id}`);
-    expect(r.canWalk([door.x, door.y + 1]), `${d.id} reachable on foot at the start`).toBe(d.tier === 1);
+    expect(r.canWalk([door.x, door.y + 1]), `${d.id} reachable on foot at the start`).toBe(d.id === 'd01');
   }
 
   order.forEach((id, n) => {
@@ -95,6 +95,7 @@ export function playToFinale(plan: Plan, r = new Run()): Run {
       expect(r.g.relics).toBe(n + 1);
       expect(r.g.save.crowns).toBe(crowns);
     }
+    if (id === 'd01') r.fetchVest();
     plan.after?.(r, n, id);
   });
 

@@ -3,9 +3,12 @@
 
 import { createProgress, type ProgressState } from '../core/progression';
 
-export const SAVE_VERSION = 1;
+/** 2: the overworld was rebuilt (new size, new places) and deep water needs the cork vest. */
+export const SAVE_VERSION = 2;
+/** Cells of the world map picture: FOG_PER x FOG_PER for each of its 16 x 12 screens. */
+export const FOG_PER = 3;
 export const FOG_W = 48;
-export const FOG_H = 48;
+export const FOG_H = 36;
 
 export interface Settings {
   music: number; // 0..10
@@ -37,6 +40,8 @@ export interface SaveData {
   quests: Record<string, string>;
   /** Explored overworld sub-cells, FOG_W * FOG_H characters of 0/1. */
   fog: string;
+  /** Keepsakes found (keep_01 ...), in the order they were found: what stands on the shelf at home. */
+  keepsakes: string[];
   /** Player map pins as fog cell indices. */
   pins: number[];
   playtime: number;
@@ -54,7 +59,7 @@ export const NAME_MAX = 8;
 export function newSave(hero: string, dog: string, map: string, spawn: string): SaveData {
   return {
     v: SAVE_VERSION, hero, dog, map, spawn, hp: BASE_HP, fragments: 0, crowns: 0, rings: [], equipped: [], spell: null,
-    progress: createProgress(), flags: [], keys: {}, items: {}, quests: {}, fog: '0'.repeat(FOG_W * FOG_H), pins: [], playtime: 0,
+    progress: createProgress(), flags: [], keys: {}, items: {}, quests: {}, keepsakes: [], fog: '0'.repeat(FOG_W * FOG_H), pins: [], playtime: 0,
     settings: { music: 6, sfx: 8, reduceFlash: false },
   };
 }
@@ -90,24 +95,32 @@ export function normalizeSettings(v: unknown): Settings {
   return { music: vol(s.music, 6), sfx: vol(s.sfx, 8), reduceFlash: s.reduceFlash === true };
 }
 
+/** JSON text or an already parsed value; undefined when the text is not JSON. */
+function parsed(input: unknown): unknown {
+  if (typeof input !== 'string') return input;
+  try {
+    return JSON.parse(input);
+  } catch {
+    return undefined;
+  }
+}
+
+/** Is this a save of an earlier version of the game? It cannot be continued; the title screen says so. */
+export function isOlderSave(input: unknown): boolean {
+  const raw = parsed(input);
+  return isObj(raw) && typeof raw.v === 'number' && raw.v >= 1 && raw.v < SAVE_VERSION && typeof raw.hero === 'string';
+}
+
 /**
  * Validate and normalise untrusted save data (from storage or an imported
  * file). Unknown or damaged fields fall back to safe defaults instead of
  * discarding the save. Returns null only when it is not a save at all or
- * comes from a newer version of the game.
+ * comes from another version of the game (older ones are not carried over).
  */
 export function loadSave(input: unknown): SaveData | null {
-  let raw = input;
-  if (typeof raw === 'string') {
-    try {
-      raw = JSON.parse(raw);
-    } catch {
-      return null;
-    }
-  }
-  if (!isObj(raw) || typeof raw.v !== 'number' || raw.v > SAVE_VERSION || raw.v < 1) return null;
+  const raw = parsed(input);
+  if (!isObj(raw) || raw.v !== SAVE_VERSION) return null;
   if (typeof raw.hero !== 'string' || typeof raw.map !== 'string') return null;
-  // (future migrations: if (raw.v === 1) { ...; raw.v = 2 })
   const base = newSave(cleanName(raw.hero, 'Hero'), cleanName(typeof raw.dog === 'string' ? raw.dog : '', 'Dog'), raw.map, typeof raw.spawn === 'string' ? raw.spawn : '');
   const progress = createProgress();
   if (isObj(raw.progress)) {
@@ -133,8 +146,9 @@ export function loadSave(input: unknown): SaveData | null {
     keys: numRec(raw.keys),
     items: numRec(raw.items),
     quests,
+    keepsakes: [...new Set(strArr(raw.keepsakes))],
     fog: typeof raw.fog === 'string' && raw.fog.length === FOG_W * FOG_H ? raw.fog : base.fog,
-    pins: Array.isArray(raw.pins) ? raw.pins.filter((p): p is number => Number.isInteger(p)) : [],
+    pins: Array.isArray(raw.pins) ? raw.pins.filter((p): p is number => Number.isInteger(p) && p >= 0 && p < FOG_W * FOG_H) : [],
     playtime: Math.max(0, num(raw.playtime, 0)),
     settings: normalizeSettings(raw.settings),
   };

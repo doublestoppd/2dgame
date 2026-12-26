@@ -134,7 +134,7 @@ const CAVES: Record<string, Cave> = {
       q: ['plate', { flag: 't.c3_b' }, 'plate_b'],
       g: ['door', { lock: 'cond', cond: 't.c3_a,t.c3_b', text: 'This gate is shut. Push a block onto each of the two stone plates to open it.' }, 'gate'],
       s: en('moss_slime'),
-      C: chest('chest_main', 'crowns:40'),
+      C: chest('chest_main', 'item:glow_jar'),
       F: chest('chest_secret', 'crowns:80'),
     },
   },

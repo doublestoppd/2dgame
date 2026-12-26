@@ -112,7 +112,7 @@ export const TOWNS: readonly TownPlan[] = [
     extras: [['floor', 'fishing_net', -7, 8], ['floor', 'fishing_net', -6, 3]],
     exits: { n: [9, 0], e: [19, 5], s: [9, 13], w: [3, 13] },
     npcs: [
-      ['Harbourmaster Jo', 'fisher', -2, 5, 'The Sunken Palace is out in the lake, south-west of town. The path starts at the south end of town.', false],
+      ['Harbourmaster Jo', 'fisher', -2, 5, 'The Sunken Palace is out in the lake, south-west of town. The posts in the water lead to it.', false],
       ['Pell', 'shopkeeper', 8, 9, 'The Still Lantern Inn is in the north-west corner of town. You can rest by the fire there.', false],
       ['Nan', 'villager3', 14, 7, 'The east road goes to Sunwell, in the desert. There is often thick fog just outside town.', true],
       ['Rook', 'child', 6, 12, 'I saw a fish as big as a boat! Nobody believes me.', true],
@@ -130,7 +130,7 @@ export const TOWNS: readonly TownPlan[] = [
     waystone: [5, 10], sign: [13, 7],
     exits: { w: [0, 5], e: [21, 5], s: [11, 13] },
     npcs: [
-      ['Granit', 'cairn', 9, 7, 'Welcome to Stonehaven. Warden Brakka is in the hall, the big building at the north end of town.', false],
+      ['Granit', 'cairn', 9, 7, 'Welcome to Stonehaven. Warden Brakka is in the hall, the big building right behind me.', false],
       ['Slate', 'cairn_smith', 7, 5 + 2, 'The Forgotten Mines are a short way east of town. All our ore comes from there.', false],
       ['Pebble', 'cairn', 15, 11, 'I am sixty years old. That is still young for one of the Cairnfolk.', true],
       ['Tessa', 'villager2', 19, 7, "I'm a trader from Stillwater. It's south of here, down the mountain road.", true],

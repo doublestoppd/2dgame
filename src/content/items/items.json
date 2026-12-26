@@ -3,6 +3,8 @@
   "bait": { "name": "Fine Bait", "desc": "Fish bite sooner and the better fish bite more often. Each catch uses one.", "price": 4 },
   "tonic_gold": { "name": "Golden Tonic", "desc": "Restores six hearts.", "heal": 12, "price": 70 },
 
+  "cork_vest": { "name": "Cork Vest", "desc": "Corks sewn on sailcloth. It keeps you up in deep water." },
+
   "warm_pie": { "name": "Warm Pie", "desc": "A pie from Odette for Elder Maren." },
   "smoked_fish": { "name": "Smoked Lakefish", "desc": "A smoked fish for your dog. Take it to Nell." },
   "ironwood": { "name": "Ironwood Plank", "desc": "A plank from Burrlin for Corwin's boat." },
@@ -15,5 +17,16 @@
   "reed_filter": { "name": "Reed Filter", "desc": "A water filter from Sedge for Nadim." },
   "frostcap": { "name": "Frostcap", "desc": "A cave mushroom for Elder Wenna of Reedbank." },
   "soul_lantern": { "name": "Soul Lantern", "desc": "A lantern from the Whisper Vault for Odalie." },
-  "glacier_shard": { "name": "Glacier Shard", "desc": "Ice from Yorick for Forgemaster Valka." }
+  "glacier_shard": { "name": "Glacier Shard", "desc": "Ice from Yorick for Forgemaster Valka." },
+
+  "spyglass": { "name": "Ship's Spyglass", "desc": "Look at your map: it shows every great landmark, even in lands you have not seen.", "effect": "spyglass", "value": 1 },
+  "acorn_whistle": { "name": "Acorn Whistle", "desc": "Your dog smells buried things from much farther away.", "effect": "nose", "value": 40 },
+  "cork_float": { "name": "Red Cork Float", "desc": "Fish hold on to your line a little longer.", "effect": "angler", "value": 0.15 },
+  "seal_boots": { "name": "Sealskin Boots", "desc": "You swim a little faster.", "effect": "tides", "value": 0.2 },
+  "owl_feather": { "name": "Owl Feather", "desc": "It makes no sound. Enemies must be a little closer to notice you.", "effect": "shadows", "value": 0.15 },
+  "weathervane": { "name": "Little Weathervane", "desc": "It always finds the wind. You can cast spells again a little sooner.", "effect": "focus", "value": 0.1 },
+  "oak_heart": { "name": "Heart of Oak", "desc": "Your wand shots fly a little farther.", "effect": "reach", "value": 0.25 },
+  "farm_quilt": { "name": "Farmhouse Quilt", "desc": "Somebody made it for a child. Your hearts refill very slowly.", "effect": "recovery", "value": 0.5 },
+  "miner_helmet": { "name": "Foreman's Helmet", "desc": "It has a dent in it already. You stay safe a little longer after you are hit.", "effect": "vigor", "value": 0.2 },
+  "glow_jar": { "name": "Glowworm Jar", "desc": "You can see much farther in dark places.", "effect": "glow", "value": 16 }
 }

@@ -11,10 +11,11 @@ import type { Actor, Draw } from '../game/types';
 import { THEME as T } from '../game/uikit';
 import { drawSprite, spriteSize } from './art';
 import { clearBanner, drawBanner, drawDialog, drawHud, drawScreens, drawSkipPrompt, drawToast, makeUiDraw, resetBanner, stepBanner } from './hud';
+import { drawBarrier } from './gates';
 import { sceneOrder, type Standing } from './order';
 import { newGate, stepGate } from './place';
 import { drawText, drawTextOutlined, textWidth } from './pixelFont';
-import type { GameMap, LayerName } from '../core/mapFormat';
+import { TERRAIN, type GameMap, type LayerName } from '../core/mapFormat';
 import { drawLayer, drawTile } from './renderer';
 
 const DIR: Record<Facing, number> = { down: 0, up: 1, left: 2, right: 3 };
@@ -74,6 +75,7 @@ function drawActor(g: Game, a: Actor, d: WorldDraw): void {
   }
   if (a.sprite === '' || a.d.hid) return;
   if (a.type === 'relic' && !a.d.shown) return d.sprite(a.sprite, 0, a.x, a.y);
+  if (a.type === 'obstacle' || a.type === 'spent') return drawBarrier(g, a, d);
   if (a.type === 'mechanism') {
     for (let y = a.y; y < a.y + a.h; y += TILE) for (let x = a.x; x < a.x + a.w; x += TILE) d.sprite(a.sprite, a.frame, x, y);
     return;
@@ -83,6 +85,7 @@ function drawActor(g: Game, a: Actor, d: WorldDraw): void {
   let flip = false;
   let alpha = 1;
   if (a.type === 'npc') frame = DIR[a.facing] * 2 + (a.d.step ? Math.floor(g.time * 6) % 2 : 0);
+  if (a.type === 'boat') return d.sprite(a.sprite, frame, a.x - 1, a.y - 4 + Math.round(Math.sin(g.time * 2)), { flip: a.facing === 'left' });
   if (a.type === 'enemy') {
     flip = a.facing === 'left';
     if (a.def?.ghost && g.revealT <= 0) alpha = 0.12 + 0.06 * Math.sin(g.time * 5);
@@ -124,6 +127,18 @@ function drawPlayer(g: Game, d: Draw): void {
   if (p.inv > 0 && p.dodgeT <= 0 && Math.floor(g.time * 15) % 2 === 0 && !g.script.active) return;
   const x = Math.round(p.x) - PLAYER.hitboxOffsetX;
   const y = Math.round(p.y) - PLAYER.hitboxOffsetY;
+  const swim = g.canSwim ? 'hero:swimvest' : 'hero:swim';
+  if (p.hop) {
+    // Off the ledge: up a little, then down, his shadow going ahead of him.
+    d.rect(x + 4, y + 14, 8, 2, '#1f1a24', 0.35);
+    d.sprite('hum:hero', DIR[p.facing] * 2 + 1, x, y - Math.round(Math.sin(p.hop.t * Math.PI) * 9));
+    return;
+  }
+  if (p.wet && p.fallT > 0) {
+    // In over his head for a moment, arms going, then he climbs out.
+    if (p.fallT > 0.12) d.sprite('hero:swim', DIR[p.facing] * 2 + (Math.floor(p.fallT * 14) % 2), x, y + 3 + Math.round(Math.sin((0.5 - p.fallT) * 8) * 3));
+    return;
+  }
   if (p.fallT > 0) {
     if (p.fallT > 0.25) d.sprite('hum:hero', DIR[p.facing] * 2, x, y + Math.round((0.5 - p.fallT) * 12), { alpha: p.fallT * 2 });
     return;
@@ -132,7 +147,7 @@ function drawPlayer(g: Game, d: Draw): void {
   if (p.swim) {
     // Head and shoulders above the water: the pose carries its own ripples and paddling arms.
     d.sprite('fishing', Math.floor(g.time * 3) % 2, x, y + 6, { alpha: 0.7 });
-    d.sprite('hero:swim', DIR[p.facing] * 2 + (Math.floor(g.time * (p.moving ? 6 : 3)) % 2), x, y + 3);
+    d.sprite(swim, DIR[p.facing] * 2 + (Math.floor(g.time * (p.moving ? 6 : 3)) % 2), x, y + 3);
   } else if (p.dodgeT > 0) {
     // Tucked roll: a faint after-image one step behind, then the ball itself.
     const f = FACE[p.facing];
@@ -150,6 +165,12 @@ function drawPlayer(g: Game, d: Draw): void {
 function drawDog(g: Game, d: Draw): void {
   const dog = g.dog;
   if (!dog) return;
+  if (g.terrainAtPx(dog.x + 6, dog.y + 4) === TERRAIN.deep) {
+    // Paddling: only his head and back show, with a ring of ripples.
+    d.sprite('fishing', Math.floor(g.time * 3) % 2, Math.round(dog.x) - 3, Math.round(dog.y) - 3, { alpha: 0.6 });
+    d.sprite('dog:swim', DIR[dog.facing] * 2 + (Math.floor(g.time * 5) % 2), Math.round(dog.x) - 3, Math.round(dog.y) - 5);
+    return;
+  }
   const frame = dog.sit && !dog.moving ? 8 : DIR[dog.facing] * 2 + (dog.moving ? Math.floor(dog.anim * 8) % 2 : 0);
   d.sprite('dog', frame, Math.round(dog.x) - 3, Math.round(dog.y) - 8);
 }
@@ -177,6 +198,7 @@ function lightMask(r: number): HTMLCanvasElement {
 }
 
 /** Darkness over the room, with pools of light at the hero and at every burning torch or campfire. */
+const falling: [Actor, number][] = [];
 function drawDarkness(ctx: CanvasRenderingContext2D, g: Game, cx: number, cy: number): void {
   if (!darkCanvas) {
     darkCanvas = document.createElement('canvas');
@@ -193,7 +215,7 @@ function drawDarkness(ctx: CanvasRenderingContext2D, g: Game, cx: number, cy: nu
     const m = lightMask(r);
     c.drawImage(m, Math.round(x - cx) - r - 5, Math.round(y - cy) - r - 5);
   };
-  light(g.p.x + 5, g.p.y + 2, 34);
+  light(g.p.x + 5, g.p.y + 2, 34 + g.ring('glow'));
   const flicker = Math.floor(g.time * 7) % 2;
   for (const a of g.actors) {
     if (a.off || a.remove || a.dead) continue;
@@ -403,6 +425,11 @@ export function paintWorld(worldCanvas: HTMLCanvasElement, g: Game, cx: number, 
       if (!a.d.on && a.ent && typeof a.props.offTile === 'string' && a.props.offTile !== '') {
         for (let y = a.ent.y; y < a.ent.y + a.ent.h; y++) for (let x = a.ent.x; x < a.ent.x + a.ent.w; x++) drawTile(ctx, a.props.offTile, 0, x * TILE - cx, y * TILE - cy, TILE);
       }
+      // A bridge on its way down: the deck swings over from the side it is hinged on.
+      if (a.d.fall !== undefined && a.ent) {
+        const k = Math.min(1, (g.time - Number(a.d.fall)) / 0.35);
+        falling.push([a, k * k]);
+      }
       continue;
     }
     if (a.off || a.remove || (a.dead && a.type !== 'chest')) continue;
@@ -413,6 +440,14 @@ export function paintWorld(worldCanvas: HTMLCanvasElement, g: Game, cx: number, 
     (a.layer === 'floor' ? floorList : a.layer === 'main' ? mainList : overList).push(a);
   }
   drawLayerCached(ctx, map, 'objects', cx, cy, g.time);
+  for (const [a, k] of falling) {
+    // Not there yet: what lies under it still shows, and the shadow of the deck runs ahead.
+    const e = a.ent!;
+    const open = Math.ceil((1 - k) * e.w * 2) / 2;
+    for (let y = e.y; y < e.y + e.h; y++) for (let x = e.x; x < e.x + open; x++) drawTile(ctx, 'lava', Math.floor(g.time * 3), x * TILE - cx, y * TILE - cy, TILE);
+    d.rect(a.x, a.y, open * TILE, a.h, '#1f1a24', 0.2 + k * 0.5);
+  }
+  falling.length = 0;
   for (const a of floorList) drawActor(g, a, d);
   // The closing gateway stands behind everyone, the hero beside it included.
   const closing = stepGate(g, gate);

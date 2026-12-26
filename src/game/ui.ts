@@ -6,9 +6,10 @@
 
 import { TILE, VIEW_H, VIEW_W } from '../core/config';
 import type { GameMap } from '../core/mapFormat';
+import { regionAt } from '../core/world';
 import { isDungeonComplete, isRelicAvailable } from '../core/progression';
 import { measureText, UI_LINE, wrapUiText } from '../platform/pixelFont';
-import { dungeonName, ITEMS, QUESTS, RINGS, SHOPS, SPELL_ORDER, SPELLS, TEXT } from './data';
+import { dungeonName, ITEMS, KEEPSAKES, QUESTS, REGIONS, RINGS, SHOPS, SPELL_ORDER, SPELLS, TEXT } from './data';
 import { bossSpots, completeDungeon, giveAllRings, giveAllSpells, gotoBoss, gotoDungeon, gotoPlace, places, wakeAllWaystones } from './debug';
 import { DUNGEONS } from './data';
 import { biteDelay, landFish } from './fishing';
@@ -20,10 +21,12 @@ import { centerText, dialogLayout, fitText, icon, itemIcon, panel, placeMapNames
 /** Services the platform provides to menus (storage, files, navigation). */
 export interface Host {
   hasSave(): boolean;
+  /** Only a save from an older version is there: it cannot be continued. */
+  hasOlderSave?(): boolean;
   loadSave(): unknown;
   exportSave(): void;
   /** May resolve with the outcome so the menu can tell the player. */
-  importSave(): void | Promise<'ok' | 'bad' | 'cancel'>;
+  importSave(): void | Promise<'ok' | 'bad' | 'old' | 'cancel'>;
   openEditor(): void;
   /** Write the save right now (used before leaving to the title screen). */
   saveNow?(): void;
@@ -122,6 +125,16 @@ export const HELP_PAGES: { title: string; rows: [string, string][]; note: string
 const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 const MAX_PINS = 24;
 
+/** Signs of the great landmarks on the world map, one pixel to a character. */
+const MAP_SIGNS: Record<string, readonly string[]> = {
+  ship: ['...#...', '...##..', '...###.', '...#...', '#######', '.#####.'],
+  bones: ['.#####.', '#######', '#..#..#', '#######', '..###..', '..#.#..'],
+  tree: ['..###..', '.#####.', '.#####.', '..###..', '...#...', '..###..'],
+  stone: ['..###..', '.#####.', '.#.#.#.', '.#####.', '.##.##.', '.#####.'],
+  tower: ['..###..', '..#.#..', '..###..', '..#.#..', '..###..', '.#####.'],
+  mill: ['#.....#', '.#...#.', '..###..', '..###..', '.#####.', '#.###.#'],
+};
+
 export class UI {
   host: Host | null = null;
   /** True while the touch deck is on screen: prompts then name its buttons instead of keys. */
@@ -141,6 +154,8 @@ export class UI {
   private pageRows = 6;
   // title: the stored adventure, summarised beside Continue
   private summary: SaveData | null = null;
+  /** The stored save is from an older version: the title says so above NEW GAME. */
+  private older = false;
   // naming
   private nameStep = 0;
   private names = ['', ''];
@@ -269,8 +284,8 @@ export class UI {
     if (!r) return;
     void r.then((res) => {
       if (this.screen !== 'title') return;
-      if (res === 'bad') {
-        this.say('That file is not a save file. Nothing was changed.');
+      if (res === 'bad' || res === 'old') {
+        this.say(res === 'old' ? 'That save is from an older version of the game. Nothing was changed.' : 'That file is not a save file. Nothing was changed.');
         g.sfx.push('deny');
       }
     });
@@ -306,6 +321,7 @@ export class UI {
         if (!g.opts.playtest) items.push({ label: 'MAP EDITOR', act: () => this.host?.openEditor() });
         for (const it of items) it.icon = TITLE_ICONS[it.label];
         this.summary = this.host?.hasSave() ? loadSave(this.host.loadSave()) : null;
+        this.older = this.host?.hasOlderSave?.() ?? false;
         break;
       case 'confirm':
         if (this.arg === 'import') {
@@ -874,7 +890,7 @@ export class UI {
   private rowPitch(): number {
     if (!this.touch) return T.row;
     if (this.screen !== 'title') return TOUCH_ROW;
-    const room = VIEW_H - 4 - TITLE_LOGO_BOTTOM - (this.summary ? 19 : 0);
+    const room = VIEW_H - 4 - TITLE_LOGO_BOTTOM - (this.summary || this.older ? 19 : 0);
     return Math.max(T.row, Math.min(TOUCH_ROW, Math.floor(room / Math.max(1, Math.min(this.items.length, 6)))));
   }
 
@@ -1336,6 +1352,12 @@ export class UI {
       stat('star', `${relicsOf(s)}/8`, T.gold, T.gold);
       stat('clock', playtime(s.playtime), T.dim, T.ink);
     }
+    if (this.older && this.messageT <= 0) {
+      const y = VIEW_H - 4 - Math.min(this.items.length, 6) * this.rowPitch() - 19;
+      plate(d, 62, y, 94, 18, T.ink, 0.8);
+      d.text(fitText('Your saved game is from', 88), 66, y + 3, T.dim);
+      d.text(fitText('an older version.', 88), 66, y + 10, T.dim);
+    }
     this.drawRows(g, d);
     if (this.messageT > 0) {
       const lines = wrapUiText(nice(this.message), VIEW_W - 24);
@@ -1550,30 +1572,33 @@ export class UI {
     this.drawTabs(g, d, 'map');
     const dn = g.dungeonId;
     if (dn) return this.drawDungeonMap(g, d, dn);
-    // World map: 48 x 48 fog cells in a 120 px square; zoomed in, 24 x 24 of them around the cursor.
+    // World map: 48 x 36 cells (3 x 3 a screen) in 120 x 90 px; zoomed in, a quarter of them around the cursor.
+    // Below it, the name of the region under the cursor.
     const world = [...g.maps.values()].find((m) => m.properties.world === true);
     const mini = String(world?.properties.minimap ?? '');
     const pal = String(world?.properties.minimapColors ?? '').split(',');
     const ox = PX + 3;
     const oy = PY + T.header + 2;
     const size = 120;
+    const high = (size * FOG_H) / FOG_W;
     const z = this.zoom;
     const cs = (size / FOG_W) * z;
     const span = FOG_W / z;
+    const rows = FOG_H / z;
     const cur = this.cursor >= 0 ? this.cursor : (FOG_H / 2) * FOG_W + FOG_W / 2;
     const vx = z === 1 ? 0 : Math.max(0, Math.min(FOG_W - span, (cur % FOG_W) - span / 2));
-    const vy = z === 1 ? 0 : Math.max(0, Math.min(FOG_H - span, Math.floor(cur / FOG_W) - span / 2));
+    const vy = z === 1 ? 0 : Math.max(0, Math.min(FOG_H - rows, Math.floor(cur / FOG_W) - rows / 2));
     const sx = (cell: number): number => ox + ((cell % FOG_W) - vx) * cs;
     const sy = (cell: number): number => oy + (Math.floor(cell / FOG_W) - vy) * cs;
-    const shown = (cell: number): boolean => cell >= 0 && (cell % FOG_W) >= vx && (cell % FOG_W) < vx + span && Math.floor(cell / FOG_W) >= vy && Math.floor(cell / FOG_W) < vy + span;
-    d.rect(ox - 1, oy - 1, size + 2, size + 2, T.ink);
+    const shown = (cell: number): boolean => cell >= 0 && (cell % FOG_W) >= vx && (cell % FOG_W) < vx + span && Math.floor(cell / FOG_W) >= vy && Math.floor(cell / FOG_W) < vy + rows;
+    d.rect(ox - 1, oy - 1, size + 2, high + 2, T.ink);
     const fog = g.save.fog;
     // The grid only changes when the hero explores or the view moves: where the renderer can keep
     // a picture of it, it is painted once and reused.
     const grid = (gd: Draw, gx: number, gy: number): void => {
-    for (let y = 0; y < span; y++) {
+    for (let y = 0; y < rows; y++) {
       // Unexplored land is a soft weave of rows rather than a flat hole. Cells of one colour that
-      // touch are drawn as one strip: a few hundred rectangles a frame instead of 2,304.
+      // touch are drawn as one strip: a few hundred rectangles a frame instead of 1,728.
       const dark = (vy + y) % 2 ? '#1d1b2c' : '#201e31';
       let from = 0;
       let run = '';
@@ -1587,7 +1612,7 @@ export class UI {
       }
     }
     };
-    if (d.cached) d.cached('worldmap', `${z}|${vx}|${vy}|${mini.length}|${fog}`, ox, oy, size, size, (gd) => grid(gd, 0, 0));
+    if (d.cached) d.cached('worldmap', `${z}|${vx}|${vy}|${mini.length}|${fog}`, ox, oy, size, high, (gd) => grid(gd, 0, 0));
     else grid(d, ox, oy);
     const fogAt = (px: number, py: number): number => (world ? Math.floor((py / (world.height * TILE)) * FOG_H) * FOG_W + Math.floor((px / (world.width * TILE)) * FOG_W) : -1);
     const mid = cs / 2;
@@ -1599,7 +1624,8 @@ export class UI {
         // A marker with a condition stays off the map until it holds.
         if (!g.cond(e.props.cond)) continue;
         const cell = fogAt(e.x * TILE, e.y * TILE);
-        if (g.save.fog[cell] !== '1') continue;
+        // Whoever carries the spyglass sees the great landmarks from anywhere.
+        if (g.save.fog[cell] !== '1' && !(e.props.icon === 'landmark' && g.ring('spyglass') > 0)) continue;
         const near = cell === this.cursor || Math.abs((cell % FOG_W) - (this.cursor % FOG_W)) + Math.abs(Math.floor(cell / FOG_W) - Math.floor(this.cursor / FOG_W)) <= 1;
         if (near) label = String(e.props.name ?? '');
         if (!shown(cell)) continue;
@@ -1607,6 +1633,13 @@ export class UI {
         const y = sy(cell) + mid;
         const dung = String(e.props.dungeon ?? '');
         const color = e.type === 'waystone' ? (g.flags.has(`ws.${e.id}`) ? T.ok : T.dim) : dung ? (isDungeonComplete(g.save.progress, dung) ? T.blue : T.bad) : T.white;
+        const sign = MAP_SIGNS[String(e.props.mark ?? '')];
+        if (sign) {
+          for (const [c, o] of [[T.ink, 1], ['#ffe9a8', 0]] as const) sign.forEach((row, j) => [...row].forEach((ch, i) => {
+            if (ch === '#') d.rect(x - 3.5 + i - o * 0.5, y - 3.5 + j - o * 0.5, 1 + o, 1 + o, c);
+          }));
+          continue;
+        }
         plate(d, x - 2, y - 2, 4, 4, T.ink);
         d.rect(x - 1, y - 1, 2, 2, color);
         // Zoomed in, awakened waystones name their region.
@@ -1615,8 +1648,8 @@ export class UI {
       // Names that would run into each other, the cursor or the caption move above their marker or stay off.
       const avoid: Box[] = [];
       if (shown(this.cursor)) avoid.push({ x: sx(this.cursor) + mid - 6, y: sy(this.cursor) + mid - 6, w: 12, h: 12 });
-      if (label !== '' || g.map !== world) avoid.push({ x: ox, y: oy + size - 11, w: size, h: 11 });
-      for (const n of placeMapNames(names, { x: ox, y: oy, w: size, h: size }, avoid, (t) => measureText(t, { bold: true }))) {
+      if (label !== '' || g.map !== world) avoid.push({ x: ox, y: oy + high - 11, w: size, h: 11 });
+      for (const n of placeMapNames(names, { x: ox, y: oy, w: size, h: high }, avoid, (t) => measureText(t, { bold: true }))) {
         d.text(n.t, n.x, n.y, T.white, { outline: true, bold: true });
       }
       for (const pin of g.save.pins) {
@@ -1648,14 +1681,21 @@ export class UI {
     }
     // One tap target per cell (per 2 x 2 cells when zoomed out).
     const stepc = z === 1 ? 2 : 1;
-    for (let y = 0; y < span; y += stepc) for (let x = 0; x < span; x += stepc) this.hot.push({ x: ox + x * cs, y: oy + y * cs, w: cs * stepc, h: cs * stepc, i: (vy + y) * FOG_W + vx + x });
+    for (let y = 0; y < rows; y += stepc) for (let x = 0; x < span; x += stepc) this.hot.push({ x: ox + x * cs, y: oy + y * cs, w: cs * stepc, h: cs * stepc, i: (vy + y) * FOG_W + vx + x });
     // What the cursor is on, over the bottom edge of the map.
     const caption = label !== '' ? label : g.map !== world ? 'You are indoors' : '';
     if (caption !== '') {
       const w = Math.min(size - 4, measureText(caption, { bold: true }) + 10);
-      plate(d, ox + (size - w) / 2, oy + size - 11, w, 10, T.ink, 0.88);
-      centerText(d, fitText(caption, w - 6, { bold: true }), ox + size / 2, oy + size - 8, label !== '' ? T.gold : T.dim, { bold: true });
+      plate(d, ox + (size - w) / 2, oy + high - 11, w, 10, T.ink, 0.88);
+      centerText(d, fitText(caption, w - 6, { bold: true }), ox + size / 2, oy + high - 8, label !== '' ? T.gold : T.dim, { bold: true });
     }
+    // The region the cursor is in (once some of it has been seen), and what has been picked up on the way.
+    const land = (r: string): string => (REGIONS[r]?.east && (this.cursor % FOG_W) / 3 >= REGIONS[r]!.east!.from ? REGIONS[r]!.east!.name : (REGIONS[r]?.name ?? ''));
+    const at = world && this.cursor >= 0 ? regionAt(world, Math.floor((((this.cursor % FOG_W) + 0.5) / FOG_W) * world.width), Math.floor(((Math.floor(this.cursor / FOG_W) + 0.5) / FOG_H) * world.height)) : '';
+    plate(d, ox - 1, oy + high + 3, size + 2, size - high - 2, T.ink, 0.6);
+    centerText(d, at !== '' && fog[this.cursor] === '1' ? land(at) : 'Not yet explored', ox + size / 2, oy + high + 8, at !== '' && fog[this.cursor] === '1' ? T.text : T.dim);
+    const kept = g.save.keepsakes.length;
+    if (kept > 0) centerText(d, `Keepsakes ${kept}/${Object.keys(KEEPSAKES).length}`, ox + size / 2, oy + high + 19, T.dim);
     // Side column: zoom, legend, pins, back.
     const cx = ox + size + 3;
     const cw = PX + PW - 3 - cx;

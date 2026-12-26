@@ -5,14 +5,16 @@ import { PLAYER, TILE } from '../core/config';
 import { getTileId, TERRAIN } from '../core/mapFormat';
 import { isRelicAvailable } from '../core/progression';
 import { aim, BOSSES, inView } from './bossapi';
-import { ENEMIES, specIcon, SPELLS } from './data';
-import { overlap, type Game } from './game';
+import { ENEMIES, KEEPSAKES, specIcon, SPELLS } from './data';
+import { FACE, overlap, type Game } from './game';
 import { maxHp } from './save';
 import type { Actor, Behavior, Hit } from './types';
 
 export const BEHAVIORS: Record<string, Behavior> = {};
 
 const pc = (g: Game): { x: number; y: number } => ({ x: g.p.x + PLAYER.hitboxW / 2, y: g.p.y + PLAYER.hitboxH / 2 });
+/** Seconds the hero leans on a strolling villager before he is let past. */
+const LET_BY = 0.3;
 const onPlayer = (a: Actor, g: Game): boolean => overlap(a.x, a.y, a.w, a.h, g.p.x, g.p.y, PLAYER.hitboxW, PLAYER.hitboxH);
 const str = (a: Actor, k: string): string => String(a.props[k] ?? '');
 const num = (a: Actor, k: string, d = 0): number => Number(a.props[k] ?? d) || d;
@@ -47,7 +49,13 @@ BEHAVIORS.npc = {
   },
   update(a, g, dt) {
     a.d.step = 0;
-    if (a.props.wander !== true || a.d.scripted) return;
+    if (a.props.wander !== true) return;
+    // Somebody out for a stroll never plugs a lane: lean on him for a moment and he lets you by.
+    const near = overlap(a.x - 1.5, a.y - 1.5, a.w + 3, a.h + 3, g.p.x, g.p.y, PLAYER.hitboxW, PLAYER.hitboxH);
+    a.d.lean = near && g.p.moving ? Number(a.d.lean ?? 0) + dt : 0;
+    if (Number(a.d.lean) > LET_BY) a.solid = false;
+    else if (!near) a.solid = true;
+    if (a.d.scripted) return;
     // Amble around near home.
     if (a.t > Number(a.d.next ?? 0)) {
       a.d.next = a.t + 1 + g.rand() * 2.5;
@@ -59,7 +67,18 @@ BEHAVIORS.npc = {
     const v = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }[dir as 'up']!;
     const nx = a.x + v[0]! * 18 * dt;
     const ny = a.y + v[1]! * 18 * dt;
-    if (Math.abs(nx - a.homeX) > 26 || Math.abs(ny - a.homeY) > 26 || g.blocked(nx, ny, a.w, a.h, 'ground', a) || overlap(nx - 2, ny - 2, a.w + 4, a.h + 4, g.p.x, g.p.y, PLAYER.hitboxW, PLAYER.hitboxH)) {
+    // On the overworld they keep to their screen, and off its rim, where people come in.
+    const r = g.screens ? g.roomAt(a.homeX + 8, a.homeY + 6) : null;
+    const rim = r !== null && (nx < r.x + 24 || ny < r.y + 24 || nx + a.w > r.x + r.w - 24 || ny + a.h > r.y + r.h - 24) && Math.abs(nx - a.homeX) + Math.abs(ny - a.homeY) >= Math.abs(a.x - a.homeX) + Math.abs(a.y - a.homeY);
+    // Never into the hero, but always out of his way: whoever stands right beside him may still step back.
+    const c = pc(g);
+    const from = (x: number, y: number): number => Math.hypot(x + a.w / 2 - c.x, y + a.h / 2 - c.y);
+    const closer = from(nx, ny) < from(a.x, a.y);
+    // Nor onto a doorstep: with the hero beside him he would stand in the doorway for good.
+    const step = (x: number, y: number): boolean => g.transitions.some((d) => overlap(x, y, a.w, a.h, d.x * TILE, d.y * TILE, d.w * TILE, (d.h + 1) * TILE));
+    // Nor so close behind or before a neighbour that one stands in the other's head.
+    const crowd = g.actors.some((o) => o !== a && o.type === 'npc' && !o.remove && overlap(nx, ny, a.w, a.h, o.x - 2, o.y - 12, o.w + 4, o.h + 24) && Math.abs(ny - o.y) + Math.abs(nx - o.x) < Math.abs(a.y - o.y) + Math.abs(a.x - o.x));
+    if (rim || crowd || (step(nx, ny) && !step(a.x, a.y)) || Math.abs(nx - a.homeX) > 26 || Math.abs(ny - a.homeY) > 26 || g.blocked(nx, ny, a.w, a.h, 'ground', a) || (closer && overlap(nx - 2, ny - 2, a.w + 4, a.h + 4, g.p.x, g.p.y, PLAYER.hitboxW, PLAYER.hitboxH))) {
       a.d.dir = '';
       return;
     }
@@ -110,6 +129,144 @@ BEHAVIORS.pickup = {
     const text = g.grant(str(a, 'item'), key(a, g, 'got'));
     a.remove = true;
     if (text) g.say('', text);
+  },
+};
+
+/** Something small that somebody lost. The find is the whole event: its card says how it looks, nothing more. */
+BEHAVIORS.keepsake = {
+  init(a, g) {
+    a.sprite = `keep:${KEEPSAKES[a.id]?.kind ?? (str(a, 'kind') || 'spoon')}`;
+    a.x += 3;
+    a.y += 3;
+    a.w = a.h = 10;
+    if (g.save.keepsakes.includes(a.id)) a.remove = true;
+  },
+  update(a, g) {
+    if (!onPlayer(a, g)) return;
+    a.remove = true;
+    const text = g.grant(`keepsake:${a.id}`, `keep.${a.id}`);
+    if (text) g.say('', text);
+  },
+};
+
+/** What a `dig` spot may hold, in the words the map uses, as a grant spec. */
+export function digSpec(item: string): string {
+  const bait = /^fine bait(?: x(\d+))?$/.exec(item);
+  return bait ? `item:bait:${bait[1] ?? 1}` : item === 'heart' ? 'fragment' : item;
+}
+
+/** Turned earth, easy to miss. The dog notices it (see dog.ts); ask there and he digs. */
+BEHAVIORS.dig = {
+  init(a, g) {
+    a.layer = 'floor';
+    a.sprite = 'dig';
+    a.frame = g.flags.has(key(a, g, 'got')) ? 1 : 0;
+  },
+  update(a, g) {
+    if (a.frame === 1 || a.state !== 'dig') return;
+    if (Math.floor(a.t * 8) !== Math.floor((a.t - 1 / 60) * 8)) g.pop(a.x + 8, a.y + 9, 'puff', '#8f6a42');
+    if (a.t < 0.9) return;
+    a.state = 'idle';
+    a.frame = 1;
+    if (g.dog) g.dog.dig = null;
+    const item = digSpec(str(a, 'item') || 'crowns:10');
+    if (item === 'crab') {
+      g.setFlag(key(a, g, 'got'));
+      g.spawn('enemy', a.x + 2, a.y + 2, { kind: 'rock_crab' });
+      g.sfx.push('emerge');
+      return;
+    }
+    const text = g.grant(item, key(a, g, 'got'));
+    if (text) g.say('', text.replace(/^You (found|got) /, '{dog} dug up '));
+  },
+  interact(a, g) {
+    if (a.frame === 1 || a.state === 'dig' || !g.dog) return false;
+    a.state = 'dig';
+    a.t = 0;
+    g.dog.dig = { x: a.x + 2, y: a.y + 2 };
+    g.sfx.push('bark');
+    return true;
+  },
+};
+
+/**
+ * A little boat that cannot get home by itself. Once the hero swims up to it,
+ * it follows in his wake; when he brings it to its `home` mooring or climbs
+ * out beside it, it is home for good, sets `flag` and plays `script`.
+ */
+BEHAVIORS.boat = {
+  init(a, g) {
+    a.sprite = 'boat';
+    a.w = 22;
+    a.h = 12;
+    a.d.home = g.flag(str(a, 'flag'));
+    const [hx, hy] = str(a, 'home').split(',').map(Number);
+    a.d.hx = hx !== undefined && Number.isFinite(hx) ? hx * TILE : a.homeX;
+    a.d.hy = hy !== undefined && Number.isFinite(hy) ? hy * TILE : a.homeY;
+    // Until `away` holds it has not left home yet.
+    if (a.d.home || !g.cond(a.props.away)) {
+      a.d.home = true;
+      a.frame = 2;
+      a.x = Number(a.d.hx);
+      a.y = Number(a.d.hy);
+    }
+  },
+  update(a, g, dt) {
+    a.frame = a.d.home ? 2 : Math.floor(g.time * 3) % 2;
+    if (a.d.home) return;
+    const c = pc(g);
+    const near = Math.hypot(c.x - (a.x + a.w / 2), c.y - (a.y + a.h / 2));
+    if (!a.d.tow) {
+      if (near > 26 || !g.p.swim) return;
+      a.d.tow = true;
+      wakes.set(a, [c]);
+      g.sfx.push('splash');
+    }
+    if (g.room?.id !== a.room) {
+      // He swam off without it: it drifts back to where it was stuck.
+      a.d.tow = false;
+      a.x = a.homeX;
+      a.y = a.homeY;
+      return;
+    }
+    const wake = wakes.get(a) ?? [];
+    const last = wake[wake.length - 1];
+    if (g.p.swim && (!last || Math.hypot(c.x - last.x, c.y - last.y) > 4)) wake.push(c);
+    const moored = Math.hypot(a.x - Number(a.d.hx), a.y - Number(a.d.hy)) < 26;
+    if (moored || (!g.p.swim && near < 40)) {
+      a.d.home = true;
+      a.frame = 2;
+      g.setFlag(str(a, 'flag'));
+      if (str(a, 'script') !== '') g.run(str(a, 'script'));
+      return;
+    }
+    // Along the way he swam, never cutting a corner, and a length behind him.
+    let left = 46 * dt;
+    while (left > 0 && wake.length > 0 && near > 20) {
+      const dx = wake[0]!.x - (a.x + a.w / 2);
+      const dy = wake[0]!.y - (a.y + a.h / 2);
+      const d = Math.hypot(dx, dy);
+      if (d <= left) wake.shift();
+      const go = Math.min(d, left);
+      if (d > 0) {
+        a.x += (dx / d) * go;
+        a.y += (dy / d) * go;
+      }
+      left -= Math.max(go, 0.01);
+    }
+  },
+};
+/** Where the hero swam since the boat began to follow him. */
+const wakes = new WeakMap<Actor, { x: number; y: number }[]>();
+
+/** The two ends of a Blink: a mark on the near side and its twin on the far one. */
+BEHAVIORS.mark = {
+  init(a) {
+    a.layer = 'floor';
+    a.sprite = 'blinkmark';
+  },
+  update(a, g) {
+    a.frame = Math.floor(g.time * 4) % 4;
   },
 };
 
@@ -293,10 +450,12 @@ BEHAVIORS.block = {
 };
 
 BEHAVIORS.torch = {
-  init(a) {
+  init(a, g) {
     a.solid = true;
-    a.sprite = 'torch';
-    a.d.lit = a.props.lit === true;
+    a.sprite = str(a, 'look') === 'beacon' ? 'beacon' : 'torch';
+    // A flame that set a lasting flag burns on when the hero comes back.
+    const f = str(a, 'flag');
+    a.d.lit = a.props.lit === true || (f !== '' && !f.startsWith('t.') && num(a, 'timer') === 0 && g.flags.has(f));
   },
   update(a, g, dt) {
     if (a.d.lit && num(a, 'timer') > 0 && a.props.lit !== true) {
@@ -323,25 +482,101 @@ BEHAVIORS.torch = {
   },
 };
 
+/** What is left on the ground where a gate stood: scorched earth, stubble. */
+function remains(a: Actor, g: Game): void {
+  const left = str(a, 'weak') === 'flame' ? 'gate:scorch' : str(a, 'kind') === 'brush' && str(a, 'look') === '' ? 'gate:stubble' : '';
+  if (left === '' || !g.screens) return;
+  const m = g.spawn('spent', a.x, a.y, { left });
+  Object.assign(m, { w: a.w, h: a.h, layer: 'floor', sprite: left });
+}
+
+function clearObstacle(a: Actor, g: Game, sfx: string): void {
+  a.remove = true;
+  a.solid = false;
+  if (a.props.respawn !== true) g.setFlag(key(a, g, 'gone'));
+  g.sfx.push(sfx);
+  // The way is free at once. What stood there goes tile by tile from where it was struck (drawn by src/platform/gates.ts).
+  if (g.screens && a.sprite !== '') {
+    const c = pc(g);
+    const s = g.spawn('spent', a.x, a.y, { how: str(a, 'kind') === 'brush' ? 'brush' : str(a, 'weak') || 'flame' });
+    Object.assign(s, { w: a.w, h: a.h, sprite: a.sprite });
+    Object.assign(s.d, { at: g.time, cx: c.x, cy: c.y, fx: FACE[g.p.facing].x, fy: FACE[g.p.facing].y });
+    // A wall that opens a whole country is worth a tremble and a second breath of sound.
+    if (a.w * a.h >= 6 * TILE * TILE) g.shake = Math.max(g.shake, 0.35);
+    if (a.w * a.h > TILE * TILE) s.d.again = sfx;
+    remains(a, g);
+    return;
+  }
+  const color = str(a, 'kind') === 'brush' ? '#8cc070' : '#c9bca1';
+  for (let y = a.y; y < a.y + a.h; y += TILE) for (let x = a.x; x < a.x + a.w; x += TILE) for (let i = 0; i < 8; i++) g.pop(x + 8, y + 8, 'puff', color);
+}
+
+/** Seconds a cleared gate takes to be gone, tile after tile. */
+export const SPENT = { step: 0.13, tile: 0.7 };
+
+BEHAVIORS.spent = {
+  init(a) {
+    a.sprite = str(a, 'left') || a.sprite;
+  },
+  update(a, g) {
+    if (a.d.at === undefined) return;
+    const t = g.time - Number(a.d.at);
+    if (a.d.again && t > 0.35) {
+      g.sfx.push(String(a.d.again));
+      a.d.again = '';
+    }
+    if (t > SPENT.tile + SPENT.step * (a.w + a.h) / TILE) a.remove = true;
+  },
+};
+
 BEHAVIORS.obstacle = {
   init(a, g) {
     a.solid = true;
-    a.sprite = `obstacle:${str(a, 'kind') || 'roots'}`;
-    if (g.flags.has(key(a, g, 'gone'))) a.remove = true;
+    a.sprite = `obstacle:${str(a, 'kind') || 'roots'}${str(a, 'look') ? `:${str(a, 'look')}` : ''}`;
+    if (!g.flags.has(key(a, g, 'gone'))) return;
+    a.remove = true;
+    remains(a, g);
+  },
+  update(a, g, dt) {
+    if (str(a, 'kind') !== 'brush') return;
+    // Whoever leans on brush hears it give, and sees that it is only leaves.
+    const near = overlap(a.x - 2, a.y - 2, a.w + 4, a.h + 4, g.p.x, g.p.y, PLAYER.hitboxW, PLAYER.hitboxH);
+    const lean = near && g.p.moving;
+    if (lean && a.d.rustle !== true) {
+      a.d.shook = g.time;
+      g.sfx.push('step');
+      const c = pc(g);
+      const f = FACE[g.p.facing];
+      for (let i = 0; i < 3; i++) g.pop(c.x + f.x * 10, c.y + f.y * 10 - 4, 'puff', i % 2 ? '#d6ea8c' : '#8cc070');
+    }
+    a.d.rustle = lean || (a.d.rustle === true && g.time - Number(a.d.shook ?? 0) < 0.4 + dt);
   },
   spell(a, g, spell) {
-    if (spell !== (str(a, 'weak') || 'flame') || a.dead) return;
-    a.remove = true;
-    a.solid = false;
-    if (a.props.respawn !== true) g.setFlag(key(a, g, 'gone'));
-    g.sfx.push('burn');
-    for (let i = 0; i < 8; i++) g.pop(a.x + 8, a.y + 8, 'puff', '#c9bca1');
+    // Brush is cut by the wand, but nobody is surprised that it burns too.
+    const brush = str(a, 'kind') === 'brush';
+    if ((spell !== (str(a, 'weak') || 'flame') && !(brush && spell === 'flame')) || a.dead) return;
+    clearObstacle(a, g, 'burn');
   },
   hit(a, g, hit) {
-    if (hit.spell === null) g.pop(a.x + 8, a.y + 4, 'spark', '#8a867c');
+    if (str(a, 'kind') === 'brush') {
+      if (hit.kind === 'melee' && !a.remove) clearObstacle(a, g, 'swing');
+      return true;
+    }
+    if (hit.spell === null) {
+      const c = pc(g);
+      g.pop(Math.max(a.x, Math.min(a.x + a.w, c.x)), Math.max(a.y, Math.min(a.y + a.h, c.y)), 'spark', '#8a867c');
+    }
     return true;
   },
   interact(a, g) {
+    // Brush needs no words: one swing answers it. Something that hides a thing rattles when it is touched.
+    if (str(a, 'kind') === 'brush') {
+      if (str(a, 'text') === '') return false;
+      a.d.shook = g.time;
+      g.sfx.push('step');
+      g.say('', str(a, 'text'));
+      return true;
+    }
     const hint: Record<string, string> = {
       flame: 'You cannot get past this. The Flame spell could burn it away.', frost: 'You cannot get past this. The Frost spell could freeze it.',
       telekinesis: 'This is too heavy to move by hand. The Telekinesis spell could move it.', gale: 'You cannot get past this. The Gale spell could blow it away.',
@@ -414,6 +649,22 @@ BEHAVIORS.mechanism = {
 BEHAVIORS.patch = {
   init(a) {
     a.layer = 'floor';
+  },
+  update(a, g) {
+    // Something heavy that comes down in front of the hero's eyes: chains first, then the blow, dust all along it.
+    if (a.props.falls !== true) return;
+    const on = a.d.on === true;
+    if (a.d.was === false && on) {
+      a.d.fall = g.time;
+      g.sfx.push('push');
+    }
+    a.d.was = on;
+    if (a.d.fall === undefined || g.time - Number(a.d.fall) < 0.35) return;
+    delete a.d.fall;
+    g.shake = Math.max(g.shake, 0.7);
+    g.sfx.push('slam');
+    for (let x = a.x - TILE; x <= a.x + a.w + TILE; x += 6) for (const y of [a.y, a.y + a.h]) g.pop(x, y, 'puff', (x / 6) % 2 < 1 ? '#a89f98' : '#6d6670');
+    for (let i = 0; i < 14; i++) g.pop(a.x + g.rand() * a.w, a.y + g.rand() * a.h, 'spark', i % 2 ? '#ffd27a' : '#e4762e');
   },
 };
 

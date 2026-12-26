@@ -150,7 +150,7 @@ export function castSpell(g: Game, id: string): void {
         if (g.terrainAtPx(nx + PLAYER.hitboxW / 2, ny + PLAYER.hitboxH / 2) === TERRAIN.solid) break;
         if (g.actors.some((a) => a.solid && !a.off && !a.dead && (a.type === 'door' || a.type === 'obstacle') && nx < a.x + a.w && nx + PLAYER.hitboxW > a.x && ny < a.y + a.h && ny + PLAYER.hitboxH > a.y)) break;
         const k = g.terrainAtPx(nx + PLAYER.hitboxW / 2, ny + PLAYER.hitboxH / 2);
-        const standable = k === TERRAIN.floor || k === TERRAIN.shallow || k === TERRAIN.ice || k === TERRAIN.deep;
+        const standable = k === TERRAIN.floor || k === TERRAIN.shallow || k === TERRAIN.ice || (k === TERRAIN.deep && g.canSwim);
         if (standable && !g.blocked(nx, ny, PLAYER.hitboxW, PLAYER.hitboxH, 'dodge')) {
           bestX = nx;
           bestY = ny;

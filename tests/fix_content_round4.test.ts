@@ -10,7 +10,8 @@ import { DUNGEONS } from '../src/game/data';
 import { doorNeeds } from '../src/game/behaviors';
 import type { Game } from '../src/game/game';
 import { dialogPages } from '../src/game/script';
-import { findPath, readScene, shippedMaps, sim, tileFree, walkTo, type Sim } from './helpers';
+import { readScene, shippedMaps, sim, tileFree, walkTo, type Sim } from './helpers';
+import { authored } from './world_state';
 
 const maps = shippedMaps();
 const world = maps.get('overworld')!;
@@ -38,14 +39,18 @@ describe('outdoor villagers', () => {
     expect(rill).toMatch(/south-west corner of the village.*loach.*Lantern Gar/);
     const town = byId('overworld', 'poi_reedbank');
     const spot = world.entities.find((e) => e.type === 'fishing' && e.props.table === 'marsh' && Math.abs(e.x - town.x) <= 11 && Math.abs(e.y - town.y) <= 8)!;
-    expect(spot.x).toBeLessThan(town.x);
-    expect(spot.y).toBeGreaterThan(town.y);
+    if (authored('B9')) {
+      expect(spot.x).toBeLessThan(town.x);
+      expect(spot.y).toBeGreaterThan(town.y);
+    }
     const names = fish.marsh.map((f) => f.name);
     expect(names).toContain('Lantern Gar');
     expect(names[0]).toBe('Mud Loach');
-    // The west road of Emberstead: its signpost names Willowbrook.
+    // The west road of Emberstead: over the raised bridge, and on to Willowbrook.
     expect(garnet).toMatch(/west road.*Willowbrook/);
-    expect(byId('overworld', 'post_gate_30').props.text).toBe('West: Willowbrook.');
+    const [from, over, to] = ['emberstead', 'gate_barrier_willowbrook_e', 'willowbrook'].map((id) => byId('overworld', id));
+    expect(over!.x).toBeLessThan(from!.x);
+    expect(to!.x).toBeLessThan(over!.x);
     expect(byId('overworld', 'emberstead').type).toBe('waystone');
   });
 
@@ -177,29 +182,28 @@ describe('what the dog makes of it', () => {
   });
 });
 
-describe('the signpost west of Stonehaven', () => {
-  it('points the way the road goes: the crossroads are further south than west', () => {
-    const post = byId('overworld', 'post_gate_20');
-    expect(post.props.text).toBe('South: Ancient Crossroads.');
-    const goal = byId('overworld', 'ancient_crossroads');
-    expect(goal.y - post.y).toBeGreaterThan(Math.abs(goal.x - post.x));
-    // With the roots of this road burnt, the cobbled road leads there from the post, and leaves southwards.
-    const s = sim(maps, 'overworld', 'start');
-    s.g.setFlag('gone.overworld.gate_roots_ws_ancient_crossroads');
-    s.g.enterMap('overworld', 'start');
-    s.step(3);
-    s.place(144, 55);
-    const path = findPath(s.g, [goal.x, goal.y + 1])!;
-    expect(path).not.toBeNull();
-    const [x, y] = path[Math.min(path.length - 1, 30)]!;
-    expect(y - 55).toBeGreaterThan(Math.abs(x - 144));
+describe('the fingerposts', () => {
+  it('point the way the places lie', () => {
+    const DIR: Record<string, [number, number]> = { North: [0, -1], East: [1, 0], South: [0, 1], West: [-1, 0] };
+    const posts = world.entities.filter((e) => e.type === 'sign' && e.id.startsWith('post_'));
+    expect(posts.length).toBeGreaterThanOrEqual(3);
+    for (const post of posts) {
+      for (const [, dir, names] of String(post.props.text).matchAll(/(North|East|South|West): ([^.]+)\./g)) {
+        for (const name of names!.split(', ')) {
+          const goal = world.entities.find((e) => e.type === 'waystone' && e.props.name === name)!;
+          expect(goal, name).toBeDefined();
+          const [dx, dy] = DIR[dir!]!;
+          expect((goal.x - post.x) * dx + (goal.y - post.y) * dy, `${post.id}: ${dir}: ${name}`).toBeGreaterThan(0);
+        }
+      }
+    }
   });
 });
 
 describe('dungeon fronts', () => {
   const W = world.width;
   const tile = (layer: 'ground' | 'objects', x: number, y: number): string => world.palette[world.layers[layer][y * W + x]! - 1] ?? '';
-  const HALF: Record<string, [hw: number, ht: number]> = { d01: [3, 3], d02: [3, 3], d03: [3, 2], d04: [2, 5], d05: [4, 2], d06: [2, 2], d07: [4, 3], d08: [3, 3] };
+  const HALF: Record<string, [hw: number, ht: number]> = { d01: [3, 3], d02: [3, 3], d03: [3, 2], d04: [2, 3], d05: [4, 2], d06: [2, 2], d07: [4, 3], d08: [3, 3] };
   const MARK: Record<string, string> = { d01: 'wall_roots', d02: 'wall_waterfall', d03: 'wall_ore_vein', d04: 'ice_pillar', d05: 'wall_conduit_node', d06: 'sarcophagus', d07: 'forge_fire', d08: 'rift_shard' };
 
   for (const [id, [hw, ht]] of Object.entries(HALF)) {

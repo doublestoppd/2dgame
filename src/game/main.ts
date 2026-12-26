@@ -10,7 +10,7 @@ import { loadPlaytestWorld, loadShippedWorld } from '../platform/mapSource';
 import { drawText, textWidth, wrapText } from '../platform/pixelFont';
 import { renderGame } from '../platform/render';
 import { setDeckShowsSpell } from '../platform/hud';
-import { downloadSave, pickSaveFile, readSave, readSettings, writeSave, writeSettings } from '../platform/saves';
+import { downloadSave, hasOlderSave, pickSaveFile, readSave, readSettings, writeSave, writeSettings } from '../platform/saves';
 import { TouchInput } from '../platform/touch';
 import './bosses/index';
 import { Game } from './game';
@@ -101,6 +101,7 @@ async function boot(): Promise<void> {
     const g = new Game(world.maps, { startMap: world.manifest.startMap, startSpawn: world.manifest.startSpawn, playtest: isPlaytest });
     g.ui.host = {
       hasSave: () => !isPlaytest && readSave() !== null,
+      hasOlderSave: () => !isPlaytest && hasOlderSave(),
       loadSave: () => readSave(),
       exportSave: () => downloadSave(g.snapshot()),
       importSave: async () => {

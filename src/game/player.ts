@@ -1,10 +1,11 @@
 // Player controller: walking, swimming, dodge roll, hazards, wand attacks.
 
 import { PLAYER, TILE } from '../core/config';
-import { cellIndex, TERRAIN } from '../core/mapFormat';
+import { cellIndex, getTileId, TERRAIN } from '../core/mapFormat';
 import { chooseFacing, type Facing } from '../core/movement';
+import { hasSpell } from '../core/progression';
 import { BEHAVIORS, resetRaft } from './behaviors';
-import { interactDog } from './dog';
+import { dogAhead, interactDog } from './dog';
 import { FACE, type Game } from './game';
 import { castSpell } from './spells';
 import type { Actor } from './types';
@@ -64,6 +65,12 @@ export interface PlayerState {
   poisonT: number;
   regenT: number;
   splashT: number;
+  /** The fall in progress is a step into water he cannot swim in: a splash, and out again unhurt. */
+  wet: boolean;
+  /** Hopping down a ledge: from (x0, y0) to (x1, y1), `t` running from 0 to 1. */
+  hop: { x0: number; y0: number; x1: number; y1: number; t: number } | null;
+  /** Seconds spent pressing against a ledge. */
+  ledgeT: number;
   dead: boolean;
   /** Frozen in place by a cutscene. */
   hold: boolean;
@@ -73,7 +80,7 @@ export interface PlayerState {
 export function newPlayer(): PlayerState {
   return {
     x: 0, y: 0, facing: 'down', moving: false, anim: 0, inv: 0, swim: false, dodgeT: 0, dodgeCd: 0, dx: 0, dy: 0, cd: {}, attackT: 0, castT: 0,
-    safeX: 0, safeY: 0, fallT: 0, fallDmg: 0, fallFree: false, invFall: false, stunT: 0, grace: 0, raftId: '', pushT: 0, kx: 0, ky: 0, poisonT: -1, regenT: 0, splashT: 0, dead: false, hold: false, hidden: false,
+    safeX: 0, safeY: 0, fallT: 0, fallDmg: 0, fallFree: false, invFall: false, stunT: 0, grace: 0, raftId: '', pushT: 0, kx: 0, ky: 0, poisonT: -1, regenT: 0, splashT: 0, wet: false, hop: null, ledgeT: 0, dead: false, hold: false, hidden: false,
   };
 }
 
@@ -91,9 +98,9 @@ function raftUnder(g: Game): Actor | null {
   return null;
 }
 
-/** Is the hero over deep water with no raft under him? */
+/** Is the hero over deep water with no raft under him (and able to swim in it)? */
 export function swimmingAt(g: Game): boolean {
-  return g.terrainAtPx(g.p.x + PLAYER.hitboxW / 2, g.p.y + PLAYER.hitboxH / 2) === TERRAIN.deep && raftUnder(g) === null;
+  return g.canSwim && g.terrainAtPx(g.p.x + PLAYER.hitboxW / 2, g.p.y + PLAYER.hitboxH / 2) === TERRAIN.deep && raftUnder(g) === null;
 }
 
 export function updatePlayer(g: Game, dt: number): void {
@@ -112,6 +119,8 @@ export function updatePlayer(g: Game, dt: number): void {
   p.attackT = Math.max(0, p.attackT - dt);
   p.castT = Math.max(0, p.castT - dt);
 
+  if (p.hop) return updateHop(g, dt);
+
   // Falling into a pit / lava: brief pause, damage, back to safe ground.
   if (p.fallT > 0) {
     p.fallT -= dt;
@@ -119,6 +128,7 @@ export function updatePlayer(g: Game, dt: number): void {
       p.x = p.safeX;
       p.y = p.safeY;
       p.swim = false;
+      p.wet = false;
       if (p.fallDmg > 0 && !p.fallFree) {
         p.inv = 0;
         p.grace = 0;
@@ -140,6 +150,8 @@ export function updatePlayer(g: Game, dt: number): void {
   if (p.inv <= 0) p.invFall = false;
 
   const box = { x: p.x, y: p.y, w: PLAYER.hitboxW, h: PLAYER.hitboxH };
+  const wasX = Math.floor((p.x + PLAYER.hitboxW / 2) / TILE);
+  const wasY = Math.floor((p.y + PLAYER.hitboxH / 2) / TILE);
   // Knockback.
   if (p.kx !== 0 || p.ky !== 0) {
     const fromX = box.x;
@@ -179,11 +191,13 @@ export function updatePlayer(g: Game, dt: number): void {
       const stuck = (r.hitX && my === 0) || (r.hitY && mx === 0);
       if (stuck && box.x === before.x && box.y === before.y) {
         p.pushT += dt;
+        if (tooFast(g)) return;
         if (p.pushT > 0.3) {
           p.pushT = 0;
           pushBlock(g);
         }
-      } else p.pushT = 0;
+        if (tryHop(g, dt)) return;
+      } else p.pushT = p.ledgeT = 0;
     } else {
       p.anim = 0;
       p.pushT = 0;
@@ -198,10 +212,22 @@ export function updatePlayer(g: Game, dt: number): void {
   const cy = p.y + PLAYER.hitboxH / 2;
   const tx = Math.floor(cx / TILE);
   const ty = Math.floor(cy / TILE);
-  const kind = g.terrain(tx, ty);
+  const kind = cornerCut(g, wasX, wasY, tx, ty) ?? g.terrain(tx, ty);
   const raft = raftUnder(g);
   const hazard = raft ? TERRAIN.floor : kind;
-  p.swim = hazard === TERRAIN.deep;
+  // No vest, no swimming: he is in up to the neck, splashes, and climbs out where he was.
+  const sinks = hazard === TERRAIN.deep && !g.canSwim && !g.cheats.noclip;
+  p.swim = hazard === TERRAIN.deep && !sinks;
+  if (sinks && p.dodgeT <= 0) {
+    p.fallT = 0.5;
+    p.wet = p.fallFree = true;
+    stepBackFromEdge(g, cx, cy);
+    p.fallDmg = 0;
+    p.kx = p.ky = 0;
+    g.sfx.push('splash');
+    for (let i = 0; i < 10; i++) g.pop(cx, cy + 2, 'splash', i % 2 ? '#abdcd8' : '#f2fbf6');
+    return;
+  }
   if ((hazard === TERRAIN.pit || hazard === TERRAIN.lava || hazard === TERRAIN.current) && p.dodgeT <= 0) {
     // Footing that vanished (melted ice, a hidden bridge fading) costs nothing.
     const free = hazard === TERRAIN.current || g.soft.has(cellIndex(g.map, tx, ty));
@@ -253,6 +279,8 @@ export function updatePlayer(g: Game, dt: number): void {
   if (input.wasPressed('interact')) {
     // The best candidate first; one with nothing to say (an opened chest) passes the press on to the next.
     for (const a of g.facingActors()) if (BEHAVIORS[a.type]?.interact?.(a, g)) return;
+    // Somebody or something a little off to the side still comes before the dog, who is always there.
+    if (g.dog && dogAhead(g, g.dog)) for (const a of g.facingActors(10)) if (BEHAVIORS[a.type]?.interact?.(a, g)) return;
     if (g.dog && interactDog(g, g.dog)) return;
   }
   if (input.wasPressed('dodge') && p.dodgeCd <= 0 && !p.swim && p.dodgeT <= 0) {
@@ -294,6 +322,97 @@ export function updatePlayer(g: Game, dt: number): void {
     else if (!id) g.sfx.push('deny');
     else if ((p.cd[id] ?? 0) <= 0) castSpell(g, id);
     else g.sfx.push('deny');
+  }
+}
+
+/**
+ * Stepping from one tile to the next over their shared corner, with water or a
+ * pit on both sides of it, is no way across: he goes in like anywhere else.
+ */
+function cornerCut(g: Game, fromX: number, fromY: number, tx: number, ty: number): number | null {
+  if (fromX === tx || fromY === ty) return null;
+  const falls = (k: number): boolean => k === TERRAIN.pit || k === TERRAIN.lava || (k === TERRAIN.deep && !g.canSwim);
+  const a = g.terrain(tx, fromY);
+  return falls(a) && falls(g.terrain(fromX, ty)) ? a : null;
+}
+
+/** Leaning into fast water: it takes his feet and throws him back with a splash. The first time in the vest, Oswin says why. */
+function tooFast(g: Game): boolean {
+  const p = g.p;
+  const f = FACE[p.facing];
+  const x = p.x + PLAYER.hitboxW / 2 + f.x * 11;
+  const y = p.y + PLAYER.hitboxH / 2 + f.y * 9;
+  if (g.terrainAtPx(x, y) !== TERRAIN.current) return false;
+  if (p.pushT < 0.28) return false;
+  p.pushT = 0;
+  p.kx = -f.x * 110;
+  p.ky = -f.y * 110;
+  p.stunT = 0.15;
+  g.sfx.push('splash');
+  for (let i = 0; i < 9; i++) g.pop(x, y, 'splash', i % 2 ? '#ffffff' : '#abdcd8');
+  if (g.screens && g.canSwim && g.dog && !g.flag('seen.fast_water') && !hasSpell(g.save.progress, 'frost')) {
+    g.setFlag('seen.fast_water');
+    g.say('Oswin', "That water's too fast, even with the vest on.");
+  }
+  return true;
+}
+
+/** The way each ledge tile drops. */
+const LEDGES: Record<string, { x: number; y: number }> = { ledge_s: { x: 0, y: 1 }, ledge_w: { x: -1, y: 0 }, ledge_e: { x: 1, y: 0 } };
+
+/**
+ * Ledges are walls from below and beside, but pressing over one from above
+ * hops the hero down past it (one way). Any number of ledge tiles in a row
+ * are cleared in one hop; he needs somewhere to land.
+ */
+function tryHop(g: Game, dt: number): boolean {
+  const p = g.p;
+  const f = FACE[p.facing];
+  const cx = p.x + PLAYER.hitboxW / 2;
+  const cy = p.y + PLAYER.hitboxH / 2;
+  let tx = Math.floor((cx + f.x * 10) / TILE);
+  let ty = Math.floor((cy + f.y * 10) / TILE);
+  const ledge = (): boolean => {
+    const d = LEDGES[getTileId(g.map, 'objects', tx, ty) ?? ''];
+    return d !== undefined && d.x === f.x && d.y === f.y && g.terrain(tx, ty) === TERRAIN.solid;
+  };
+  if (!ledge()) {
+    p.ledgeT = 0;
+    return false;
+  }
+  p.ledgeT += dt;
+  if (p.ledgeT < 0.12) return false;
+  p.ledgeT = 0;
+  while (ledge()) {
+    tx += f.x;
+    ty += f.y;
+  }
+  const x1 = f.x === 0 ? p.x : tx * TILE + (TILE - PLAYER.hitboxW) / 2;
+  const y1 = f.y === 0 ? p.y : ty * TILE + 5;
+  // Water is a landing too (that is a dive), a pit or a wall is not.
+  const k = g.terrainAtPx(x1 + PLAYER.hitboxW / 2, y1 + PLAYER.hitboxH / 2);
+  if (k === TERRAIN.pit || k === TERRAIN.lava || g.blocked(x1, y1, PLAYER.hitboxW, PLAYER.hitboxH, 'player')) return false;
+  p.hop = { x0: p.x, y0: p.y, x1, y1, t: 0 };
+  p.pushT = 0;
+  p.moving = false;
+  g.sfx.push('dodge');
+  return true;
+}
+
+function updateHop(g: Game, dt: number): void {
+  const p = g.p;
+  const h = p.hop!;
+  h.t = Math.min(1, h.t + dt / 0.32);
+  p.x = h.x0 + (h.x1 - h.x0) * h.t;
+  p.y = h.y0 + (h.y1 - h.y0) * h.t;
+  if (h.t < 1) return;
+  p.hop = null;
+  g.sfx.push('step');
+  for (let i = 0; i < 4; i++) g.pop(p.x + 5, p.y + 7, 'puff', '#e8e4d8');
+  // The way back up is closed, so a step into water from here must not return him to the top.
+  if (g.terrainAtPx(p.x + 5, p.y + 4) !== TERRAIN.deep || g.canSwim) {
+    p.safeX = p.x;
+    p.safeY = p.y;
   }
 }
 

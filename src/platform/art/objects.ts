@@ -554,6 +554,121 @@ icon('icon:item_warm_pie', QP, [
   '.nNNNNNNn.',
   '..nnnnnn..',
 ]);
+// The treasures of the great landmarks.
+icon('icon:item_spyglass', QP, [
+  '......dgg.',
+  '....nndgg.',
+  '...nNNndg.',
+  '...nNNNn..',
+  '..nnNNn...',
+  '.dgnnn....',
+  '.dlgn.....',
+  'dlgg......',
+  'cBgd......',
+  '.cc.......',
+]);
+icon('icon:item_acorn_whistle', QP, [
+  '....n.....',
+  '...nn..pp.',
+  '.nNNNNn..p',
+  'nNnNnNnn.p',
+  'nnNnNnnn.p',
+  '.yyooood.p',
+  '.yooood.p.',
+  '.oookkdp..',
+  '..oood....',
+  '...dd.....',
+]);
+icon('icon:item_cork_float', QP, [
+  '....i.....',
+  '....i.....',
+  '...rrr....',
+  '..rRrrD...',
+  '..rrrrD...',
+  '..wwwwp...',
+  '..NNNNn...',
+  '...NNn....',
+  '....i.....',
+  '....i.....',
+]);
+icon('icon:item_seal_boots', QP, [
+  '.ZzZ......',
+  '.zSz......',
+  '.zSz.ZzZ..',
+  '.zsz.zSz..',
+  '.zssZzSz..',
+  'zsssZzsz..',
+  'ZZZZZzssZ.',
+  '....zsssZ.',
+  '....ZZZZZ.',
+]);
+icon('icon:item_owl_feather', QP, [
+  '.......Nn.',
+  '......NNn.',
+  '.....Npnn.',
+  '....NNwn..',
+  '...NnwNn..',
+  '...NwNn...',
+  '..NwnN....',
+  '..wNn.....',
+  '.w........',
+  'w.........',
+]);
+icon('icon:item_weathervane', QP, [
+  '...gg.....',
+  '..ggggg.g.',
+  '.lgg.gggg.',
+  '..gg.ggg..',
+  '...gggg...',
+  '....ii....',
+  '.r..ii....',
+  'rrrriiiii.',
+  '.r..ii....',
+  '....ii....',
+]);
+icon('icon:item_oak_heart', QP, [
+  '..nn.nn...',
+  '.nNNnNNn..',
+  'nNnnNnnNn.',
+  'nNnNNNnNn.',
+  'nNnnNnnNn.',
+  '.nNnnnNn.G',
+  '..nNNNn.GH',
+  '...nNnGGH.',
+  '....n.G...',
+]);
+icon('icon:item_farm_quilt', QP, [
+  'rrwwbbyyrr',
+  'rrwwbbyyrr',
+  'wwbbyyrrww',
+  'wwbbyyrrww',
+  'bbyyrrwwbb',
+  'bbyyrrwwbb',
+  'yyrrwwbbyy',
+  'yyrrwwbbyy',
+  '.w.w.w.w.w',
+]);
+icon('icon:item_miner_helmet', QP, [
+  '...yy.....',
+  '...lw.....',
+  '..dggdo...',
+  '.oyoooood.',
+  '.oyoooodd.',
+  'oyooooookd',
+  'ooooookood',
+  'ddddddddDD',
+]);
+icon('icon:item_glow_jar', QP, [
+  '..nnnn....',
+  '..NNNn....',
+  '.ccccCC...',
+  'cv.y..vC..',
+  'c.y.H.yC..',
+  'cH.ly..C..',
+  'c.yly.HC..',
+  'c..y.y.C..',
+  '.cCCCCC...',
+]);
 icon('icon:item_smoked_fish', QP, [
   '..oooo...n',
   '.oyyooo.nn',

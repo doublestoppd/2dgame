@@ -1,4 +1,4 @@
-// End-to-end playthrough, second dungeon of every pair first (d02 d01 d04
+// End-to-end playthrough, second dungeon of every later pair first (d01 d02 d04
 // d03 d06 d05 d08 d07), with the hero falling on the way: in a dungeon
 // before any rest point, after using a rest point, on the road, in boss
 // fights of every tier, and against Vaelkor. Each time: CONTINUE on the game-over screen,
@@ -12,7 +12,7 @@ import { maxHp } from '../src/game/save';
 import { checkPostgame, playToFinale } from './e2e_play';
 import { ORDERS, Run } from './e2e_run';
 
-describe('end to end: second of each pair first, with deaths on the way', () => {
+describe('end to end: second of each later pair first, with deaths on the way', () => {
   it('nothing is lost on death, the hero returns to the door or the rest point, bosses reset', () => {
     const r = new Run();
     const deaths: string[] = [];

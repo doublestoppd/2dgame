@@ -86,7 +86,7 @@ wheel button again cycles to the next known spell.
 |---|---|---|
 | Falling loses nothing. CONTINUE returns the hero with full hearts to the last **rest point** used on that map, otherwise to the door he last came through. | Design: "respawn at dungeon entrance or last appropriate safe checkpoint; restore health". | `die()` / `respawn()` in `src/game/game.ts`. |
 | Rest points (fires) heal fully and act as the checkpoint. Each dungeon has one, on the boss's floor; the Glass Warren (cave_09) has one outside its boss door; 9 stand outdoors; the two inns and the hero's house have one; the Veil and the citadel have one each. | "Rest points are proposed" in the design; a checkpoint near each boss avoids replaying a whole dungeon. | `rest` entities on the maps (editor: "Rest point"). |
-| One save slot in the browser's localStorage, written automatically, with the previous save kept as a backup; export and import as a JSON file; the format carries a version number. | Directive: versioned local saves with import/export and validation. Damaged fields fall back to safe values instead of discarding the save; a file from a newer version is refused. | `src/game/save.ts`, `src/platform/saves.ts`. |
+| One save slot in the browser's localStorage, written automatically, with the previous save kept as a backup; export and import as a JSON file; the format carries a version number. | Directive: versioned local saves with import/export and validation. Damaged fields fall back to safe values instead of discarding the save; a file from another version is refused; for an older one the title says so and offers only a new game, and nothing is erased until that starts. | `src/game/save.ts`, `src/platform/saves.ts`. |
 | The rest-point position is not stored in the save. | Keeps the save simple: after reopening the game you start at the last door, which is always a safe place *(inferred)*. | `restAt` in `src/game/game.ts`. |
 | Saving is postponed during cutscenes and while the hero is down. | An interrupted cutscene can never leave a half-finished story state in the save. | Main loop in `src/game/main.ts`. |
 | Editor playtests never read or write the real save. | Directive requirement. | `isPlaytest` in `src/game/main.ts`. |
@@ -284,3 +284,19 @@ browser smoke run (see `docs/TEST_REPORT.md`).
 | Vaelkor's heart drops | 2 hearts at each of the three phase changes (6 in all). A player who never dodged won with 3 of 7 hearts. | 1 heart each (3 in all). The one who never dodges takes 8.5 hearts of damage and wins with 1.5 left. | `hit()` in the same file. |
 | Veilkeeper | Health 56; blows during a wind-up had no limit, so a shift was worth up to 13. Won in 16 to 21 s. | Health 72, and it braces (GUARD) once a shift has cost it 8, then slips: 9 shifts. Won in 25 to 27 s, 1 to 5 hearts of 6 lost. (With the limit alone: 18 and 25 s. 80 health was tried: the scripted 3-heart player lost 1 fight of 5.) | `SHIFT_CAP` and `hp` in `src/game/bosses/d08_veilkeeper.ts`. |
 | Cinderlord's touch | 1 heart about once a second: 6 hearts gone in 5.5 s for a hero held in a corner | Half a heart; his fire still costs 1. The same corner now takes 10.5 s from the first hit to the last. | `src/game/bosses/opt_cinderlord.ts`. |
+
+## 14. The rebuilt overworld
+
+The owner found the first overworld large and empty and asked for a rebuild in the manner of the
+old hand-held adventures: every screen a picture of its own. Everything in it is original. He also
+said that old saves need not carry over.
+
+| Decision | Why | Where to change it |
+|---|---|---|
+| 160 x 108 tiles: 16 x 12 screens, 167 of them used, instead of 240 x 216. The camera holds on a screen and slides to the next. | A screen that is seen whole can be composed; a smaller map has no empty stretches and more shortcuts. | `content-src/world/`, `src/core/world.ts`. |
+| Deep water outdoors is closed until the hero has the **cork vest**, which Harbourmaster Jo gives him after dungeon 1. | The lake becomes something to look forward to, and the first country has an edge. | `Game.canSwim`, `src/content/scripts/vest.json`. |
+| **Dungeon 1 before dungeon 2.** The later pairs can still be done in either order. | Follows from the vest: the palace lies in deep water. | `after` in `src/content/dungeons.json`. |
+| Saves of version 1 are recognised but not loaded. | Places and sizes changed; the owner allowed it. | `SAVE_VERSION` in `src/game/save.ts`. |
+| Brush that the bare wand cuts closes the short cuts around Willowbrook. | From the first swing of the wand the home country folds together. It is pale, soft and moves, so that it is not taken for reeds. | `gate_brush_*` in `content-src/world/`. |
+| Nine landmark chests and the Dripping Grotto hold a named treasure instead of crowns. It works while it is carried and takes no ring slot. Its values are small (about half of the matching ring). | Walkers found crowns everywhere and remembered none of them. | `TREASURES` in `content-src/world/catalog.ts`, `src/content/items/items.json`. |
+| One large thing to a screen in the countries that looked alike (sleeping face, great skull, half-buried wagon, stopped lava fall, burnt train, stone hand, sky door, acorn house, rope with a basket, giant lamp fruit, great stump). | A screen should be nameable from memory. | `src/platform/art/landmarks.ts`. |
