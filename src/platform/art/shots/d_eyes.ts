@@ -1,5 +1,5 @@
-// D5, a dog's two eyes, so close that little else is there: his blaze, his nose, the roots of his ears. He looks at us
-// and waits. The shapes are those of `dog` in cast.ts at more than four times the size.
+// D5, a dog's two eyes, so close that little else is there: his nose, his cream muzzle, one ear that stands (on the left)
+// and one that hangs. He looks at us and waits. The shapes are those of d_dog.ts at more than four times the size.
 // Settings: `left`, `right` 'blue' or 'brown' (as the picture has them); `settle` true: they flicker, change places
 // once, slow down and stay; `wait` false stops him from following the choice on the screen;
 // `lean` 'brown' or 'both' shows one answer, whatever is highlighted (for "are you sure?").
@@ -16,22 +16,23 @@ const EYE = [{ x: 46, y: 60 }, { x: 114, y: 60 }] as const;
 const box = (s: Sheet): Pen => pen(s, 80 + X, 60 + Y, K, 0, 32, 26.4);
 const INK = '#24121c';
 // Evening: shade is a warm brown, light is honey. Four values each and one glint.
-const TAN: Ramp = ['#74412f', '#a0603c', '#d08a50', '#efb674'];
+const TAN: Ramp = ['#74412f', '#a0603c', '#cf874f', '#eeb478'];
 const CREAM: Ramp = ['#a5735a', '#d2a47e', '#f4d5a6', '#fff0cc'];
-const EAR: Ramp = ['#331a20', '#4a2826', '#693a2c', '#8c5438'];
+const EAR: Ramp = ['#331a20', '#472322', '#643628', '#875038'];
 
-const ear = (x: number, y: number): boolean => { const m = Math.abs(x - 80), v = (y - 60) / K + 26.4; return m > (v < 23 ? 45 + (23 - v) * 0.2 + (v - 10) * 1.15 : 64.5 - Math.max(0, v - 36) * 0.9); };
-/** Blaze and muzzle in one: a narrow flame between the eyes that opens into his whole mouth. */
-const blaze = (x: number, y: number): boolean => { const m = Math.abs(x - 80), half = y < 44 ? 5 + Math.max(0, y) * 0.13 : y < 64 ? 10.7 + ((y - 44) / 20) ** 2 * 12 : 22.7 + Math.sin(Math.min(1, (y - 64) / 46) * Math.PI / 2) * 37; return m < half; };
+/** His left ear hangs down the right side of the picture, out of a fold high on his head. */
+const ear = (x: number, y: number): boolean => { const m = x - 80, v = (y - 60) / K + 26.4; return m > (v < 23 ? 45 + (23 - v) * 0.2 + (v - 10) * 1.15 : 64.5 - Math.max(0, v - 36) * 0.9); };
+/** The muzzle: it begins in a point between the eyes and opens into his whole mouth. */
+const muzzle = (x: number, y: number): boolean => { const m = Math.abs(x - 80), half = y < 61 ? -1 : y < 70 ? 5 + ((y - 61) / 9) ** 0.7 * 19 : 24 + Math.sin(Math.min(1, (y - 70) / 40) * Math.PI / 2) * 35; return m < half; };
 /** How light it is, 0 to 1: the sun is low on the right. `sun` lets it reach round further. */
 function light(x: number, y: number, sun: number): number {
   const u = (x - 80) / 80;
-  if (ear(x, y)) return x > 80 ? 0.62 - (y - 40) * 0.003 - (x - 144) * 0.012 : 0.36 - (22 - x) * 0.012;
-  let v = 0.47 + 0.24 * u;
+  if (ear(x, y)) return 0.62 - (y - 40) * 0.003 - (x - 144) * 0.012;
+  let v = 0.47 + (u < 0 ? 0.17 : 0.24) * u;
   for (const e of EYE) { const s = e.x < 80 ? -1 : 1; v += 0.3 * hill(x, y, e.x - s * 2, e.y - 30, 30, 20) - 0.4 * hill(x, y, e.x - s * 7, e.y + 1, 25, 22) + 0.2 * hill(x, y, e.x + s * 14, e.y + 26, 26, 18); }
-  if (blaze(x, y)) v += 0.16 + 0.2 * hill(x, y, 104, 96, 34, 26) - (y > 104 ? (y - 104) * 0.012 : 0) - 0.2 * hill(x, y, 80, 96, 34, 26);
+  if (muzzle(x, y)) v += 0.16 + 0.2 * hill(x, y, 104, 96, 34, 26) - (y > 104 ? (y - 104) * 0.012 : 0) - 0.2 * hill(x, y, 80, 96, 34, 26);
   // Under the ears it is dark.
-  v -= 0.35 * Math.max(0, 1 - Math.abs(Math.abs(x - 80) - 66) / 9) * (y > 20 ? 1 : 0);
+  v -= 0.35 * Math.max(0, 1 - Math.abs(x - 146) / 9) * (y > 20 ? 1 : 0);
   return v + sun * 0.3 * Math.max(0, 1 - Math.hypot((x - 118) / 66, (y - 56) / 70));
 }
 /** Which way the hair lies: up the forehead, round the eyes, out and down over the cheeks. */
@@ -44,7 +45,7 @@ function lie(x: number, y: number): number {
   return Math.atan2(vy, vx * s);
 }
 function tone(x: number, y: number, sun: number): string {
-  const r = ear(x, y) ? EAR : blaze(x, y) ? CREAM : TAN;
+  const r = ear(x, y) ? EAR : muzzle(x, y) ? CREAM : TAN;
   return r[Math.max(0, Math.min(3, Math.floor(light(x, y, sun) * 4)))]!;
 }
 function fur(p: Sheet, sun: number): void {
@@ -64,6 +65,17 @@ function fur(p: Sheet, sun: number): void {
     p.stroke([x + X - Math.cos(a) * 3, y + Y - Math.sin(a) * 3, mx + X, my + Y, mx + Math.cos(a + b) * l * 0.5 + X, my + Math.sin(a + b) * l * 0.5 + Y], [4, 3.2, 0.3], c);
   }
   clean(p, 2);
+  root(p);
+}
+/** His right ear stands up out of the upper left corner: all there is of it is the hollow, behind the line of his skull, and the hair that grows in it. */
+function root(p: Sheet): void {
+  const o = (...v: number[]): number[] => v.map((q, i) => q + (i % 2 ? Y : X));
+  piece(p, (s) => {
+    s.blob(o(-30, -30, 44, -30, 40, -8, 33, 6, 23, 19, 12, 30, 2, 39, -12, 48, -30, 50), '#6a3630');
+    s.inside((q) => { q.blob(o(-30, -30, 26, -30, 23, -8, 16, 5, 6, 16, -4, 24, -30, 34), '#4a2526'); for (const [x, y, l] of [[37, 3, 15], [28, 15, 17], [17, 26, 15], [6, 36, 12]] as const) q.stroke(o(x, y, x - l * 0.45, y - l * 0.75, x - l * 0.6, y - l * 1.5), [5, 3.6, 0.4], TAN[1]!); });
+  }, INK);
+  // The crest of the skull in front of it, in the light.
+  p.stroke(o(41, 4, 32, 14, 21, 26, 9, 36), [0.6, 2.6, 2.6, 0.6], TAN[2]!);
 }
 /** The nose, large and wet. f 1: it twitches. */
 function nose(p: Sheet, f: number): void {
@@ -80,7 +92,7 @@ function nose(p: Sheet, f: number): void {
 }
 /** The pale spots over his eyes. They are what he asks with. */
 function brow(p: Sheet, i: 0 | 1): void {
-  const q = EYE[i], s = i ? 1 : -1, r = i ? CREAM : [CREAM[0]!, CREAM[0]!, CREAM[1]!, CREAM[2]!];
+  const q = EYE[i], s = i ? 1 : -1, r = i ? [TAN[2]!, TAN[3]!, '#f6cd98', '#ffe2b8'] : [TAN[1]!, TAN[2]!, '#dc9c62', '#edb67c'];
   p.stroke([q.x + s * 10 + X, q.y - 21 + Y, q.x + s * 2 + X, q.y - 26 + Y, q.x - s * 7 + X, q.y - 28 + Y], [3, 9, 6], r[2]!);
   p.stroke([q.x + s * 7 + X, q.y - 23.6 + Y, q.x + s * 1 + X, q.y - 27.4 + Y, q.x - s * 5.6 + X, q.y - 29 + Y], [1, 4, 2], r[3]!);
 }

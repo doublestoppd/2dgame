@@ -141,20 +141,21 @@ function arm(out: Sheet, f: number): void {
   out.lay(p);
 }
 
-/** Ours, seen from behind and nearly black: the dog between his two hanging ears, and a straw hat. Light only on the side of the breach. */
+/** Ours, seen from behind and nearly black: the dog, one ear hanging (on the left), one standing, and a straw hat. Light only on the side of the breach. */
 function near(p: Sheet, f: number): void {
   const d = '#2b1b40', m = '#1c1030', u = f * 4;
   // (Never along an edge that lies nearly level: there the line would fall to pieces.)
   const lit = (draw: (q: Sheet) => void, edge = true): void => { const t = new Sheet(W, H); draw(t); if (edge) t.map((x, y) => (x < W - 4 && t.get(x + 1, y) == null && t.get(x, y + 1) != null && t.get(x - 2, y - 2) != null ? '#000001' : undefined)); t.map((_x, _y, c) => (c === '#000001' ? EDGE : undefined)); t.outline('#0c0616'); p.lay(t); };
+  // The ear that stands, behind the skull: it goes up and turns when he listens.
+  lit((q) => { q.poly(o(33, 112, 36 + u * 0.2, 101, 42 + u * 0.3, 90 - u * 0.6, 45.4 + u * 0.4, 86.6 - u * 0.7, 48 + u * 0.4, 88.4 - u * 0.7, 48.4 + u * 0.3, 98 - u * 0.4, 46, 114), d); q.poly(o(43, 108, 44.6 + u * 0.3, 98 - u * 0.4, 46 + u * 0.4, 91 - u * 0.7, 47 + u * 0.3, 99 - u * 0.4, 45, 110), m); });
   // Neck and back, collar, head with the tuft on it.
   lit((q) => { q.blob(o(10, 170, 12, 146, 18, 134, 36, 134, 42, 146, 46, 170), d); q.stroke(o(15, 138, 27, 141, 39, 138), [4, 4.4, 4], '#5c2440'); });
   lit((q) => {
     q.blob(o(8, 124, 10, 111, 18, 104, 27, 102.6, 36, 104, 44, 111, 46, 124, 42, 133, 27, 137, 12, 133), d);
     q.stroke(o(24, 107, 22, 100, 17, 96), [6, 4, 0.8], d); q.stroke(o(27, 107, 28, 98, 25, 91), [6, 4, 0.8], d); q.stroke(o(30, 107, 33, 100, 38, 97), [6, 4, 0.8], d);
   });
-  // The ears: they lift from the head when he listens.
-  lit((q) => { q.blob(o(19, 104, 11, 103 - u * 0.5, 4 - u * 0.4, 110 - u, 0 - u * 0.5, 123 - u, 2 - u * 0.4, 134 - u, 8, 135 - u, 12, 124, 14, 112), m); }, false);
-  lit((q) => { q.blob(o(35, 104, 43, 103 - u * 0.5, 50 + u * 0.4, 110 - u, 54 + u * 0.5, 123 - u, 52 + u * 0.4, 134 - u, 46, 135 - u, 42, 124, 40, 112), m); });
+  // The ear that hangs lifts from the head when he listens.
+  lit((q) => { q.blob(o(19, 104, 11, 103 - u * 0.5, 4 - u * 0.4, 110 - u, 0 - u * 0.5, 123 - u, 2 - u * 0.4, 134 - u, 8, 135 - u, 12, 124, 14, 112), '#23143a'); q.stroke(o(17, 105, 10, 105 - u * 0.6, 5 - u * 0.4, 112 - u, 2 - u * 0.4, 124 - u), [0.6, 1.8, 1.8, 0.6], B[2]); }, false);
   // The hat: shoulders, brim, crown and its band.
   lit((q) => { q.blob(o(102, 170, 106, 146, 116, 138, 132, 135, 150, 138, 160, 146, 164, 170), d); });
   lit((q) => { q.blob(o(117, 130, 118, 119, 124, 113, 134, 111, 144, 113, 149, 119, 150, 130), d); });

@@ -103,7 +103,7 @@ function backs(p: Sheet, step: number): void {
     s.blob([79.4, 80, 80.4, 75, 86, 72.4, 91.6, 75, 92.6, 80, 92, 86, 89.6, 89.6, 86, 88.4, 82.4, 89.6, 80, 86].map(o), '#17121f');
     s.rim(rim, 0, -1, 1, (_x, y) => y > 78 + Y); s.stroke([82, 77, 84, 75, 87, 74.4].map(o), [0.6, 1.2, 0.5], '#3a3344');
   }, '#0a0711');
-  // The dog on the right, sitting: two ears and a tail.
+  // The dog on the right, sitting: an ear that hangs, an ear that stands, and a tail.
   const h = (v: number, i: number): number => o(v, i) - (i % 2 ? up : 0);
   piece(p, (s) => {
     // Narrow at the neck, wide at the haunches; the tail along the ground.
@@ -113,9 +113,10 @@ function backs(p: Sheet, step: number): void {
     s.rim(rim, 1, 0, 1, (x, y) => y > 132 + Y || x < 118 + X); edge(s);
   }, '#0a0711');
   piece(p, (s) => { s.rect(112 + X, 121 + Y, 12, 2, '#8c343c'); }, null);
-  // Skull and nape in one, hair up on top, and the ears swinging clear of it.
+  // Skull and nape in one, hair up on top. From behind the ear that stands is on the right; it turns when the cape lifts.
+  piece(p, (s) => { const e = stir ? 1.6 : 0; s.poly([119, 111, 121, 104, 125 + e, 96.4, 126.6 + e, 95.4, 128 + e, 97, 128 + e * 0.8, 104, 126, 116].map(h), '#4a2f30'); s.stroke([124.6, 110, 126 + e * 0.6, 103, 126.8 + e, 98].map(h), [1.6, 1.8, 0.6], '#2c1c26'); edge(s); }, '#0a0711');
   piece(p, (s) => { for (const x of [115.6, 118, 120.4]) s.stroke([x, 109, x + (x - 118) * 0.5, 103.4 - (x === 118 ? 1.4 : 0)].map(h), [2.6, 0.6], '#3a2630'); s.blob([109.4, 113, 111.6, 108, 118, 106, 124.4, 108, 126.6, 113, 125.4, 118.6, 122.6, 122, 113.4, 122, 110.6, 118.6].map(h), '#3a2630'); edge(s); }, '#0a0711');
-  for (const m of [-1, 1]) piece(p, (s) => { const c = pen(s, 118 + X, Y - up, 1, 0, 0, 0, m < 0), e = stir && m > 0; c.blob(e ? [5, 108, 10, 104.6, 16, 106.6, 19, 112, 17, 116, 12.6, 113] : [5, 108, 9.6, 106.6, 14, 109.6, 16.4, 116.4, 15.4, 121.6, 12.4, 121.4, 11.4, 116, 9, 111.6], '#20131c'); edge(s); }, '#0a0711');
+  piece(p, (s) => { const c = pen(s, 118 + X, Y - up, 1, 0, 0, 0, true); c.blob([4, 107.4, 9, 105.8, 13.6, 109, 16.6, 116, 16, 122.4, 12.8, 123.4, 11, 118, 8.4, 112], '#1a0f17'); edge(s); }, '#0a0711');
   const ho = (v: number, i: number): number => v + (i % 2 ? Y : X - 9);
   // The hero on the left, arm up.
   piece(p, (s) => {
