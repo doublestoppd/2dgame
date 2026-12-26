@@ -39,6 +39,7 @@ import { drawText, drawTextOutlined, textWidth } from './pixelFont';
 import { critterLift, stoneOf } from '../game/critters';
 import { getTileId, TERRAIN, type GameMap, type LayerName, type MapEntity } from '../core/mapFormat';
 import { drawLayer, drawTile } from './renderer';
+import { rot } from './rot';
 
 const DIR: Record<Facing, number> = { down: 0, up: 1, left: 2, right: 3 };
 
@@ -546,6 +547,7 @@ export function renderGame(out: CanvasRenderingContext2D, g: Game, wallTime: num
   out.imageSmoothingEnabled = false;
   const ui = makeUiDraw(out, wallTime);
   if (g.mode === 'title' || !g.map) {
+    rot.ahead(g, performance.now() + 4);
     out.fillStyle = '#000';
     out.fillRect(0, 0, out.canvas.width, out.canvas.height);
     // (A scene before the title plays alone; its last picture stays behind whatever the menu leaves open.)
@@ -562,6 +564,7 @@ export function renderGame(out: CanvasRenderingContext2D, g: Game, wallTime: num
     worldCanvas.height = VIEW_H;
   }
   effects.frame(g);
+  rot.tend(g);
   const shake = g.feel.offset(g);
   const cx = g.cam.x + shake.x;
   const cy = g.cam.y + shake.y;
@@ -735,6 +738,7 @@ export function paintWorld(worldCanvas: HTMLCanvasElement, g: Game, cx: number, 
   const d = makeDraw(ctx, cx, cy, g.time);
   const map = g.map;
   drawLayerCached(ctx, map, 'ground', cx, cy, g.time);
+  rot.ground(ctx, g, cx, cy);
   surveyPatches(g, cx, cy);
   // Temporary ice and conditional terrain sit on top of the ground.
   const cell = (i: number): [number, number] => [(i % map.width) * TILE, Math.floor(i / map.width) * TILE];
@@ -799,6 +803,7 @@ export function paintWorld(worldCanvas: HTMLCanvasElement, g: Game, cx: number, 
   drawGhosts(g, d);
   drawWires(g, d);
   drawLayerCached(ctx, map, 'objects', cx, cy, g.time);
+  rot.walls(ctx, g, cx, cy);
   for (const [a, k] of falling) {
     // Not there yet: what lies under it still shows, and the shadow of the deck runs ahead.
     const e = a.ent!;
@@ -825,6 +830,7 @@ export function paintWorld(worldCanvas: HTMLCanvasElement, g: Game, cx: number, 
     }
   }
   effects.floor(ctx, g, cx, cy);
+  rot.haze(ctx, g, cx, cy);
   // The closing gateway stands behind everyone, the hero beside it included.
   const closing = effects.on && g.events !== null ? -1 : stepGate(g, gate); // (with effects: fx/rewards/places.ts)
   if (closing >= 0) drawGate(d, gate.x, gate.y, closing, g.time);
@@ -844,12 +850,14 @@ export function paintWorld(worldCanvas: HTMLCanvasElement, g: Game, cx: number, 
   if (!effects.on) for (const s of g.shots) d.sprite(`shot:${s.kind}`, Math.floor(g.time * 10) % 2, s.x - 4, s.y - 4);
   keepBehind(worldCanvas, g, mainList, cx, cy);
   drawLayerCached(ctx, map, 'foreground', cx, cy, g.time);
+  rot.crowns(ctx, g, cx, cy);
   showBehind(ctx, (a) => drawActor(g, a, d));
   for (const a of overList) drawActor(g, a, d);
   if (closing >= 0 && closing < 0.12 && !g.save.settings.reduceFlash) {
     ctx.fillStyle = `rgba(224,194,255,${(0.45 * (1 - closing / 0.12)).toFixed(2)})`;
     ctx.fillRect(0, 0, VIEW_W, VIEW_H);
   }
+  rot.air(ctx, g, cx, cy);
   // The light of the place and what shines in it, then the effects in the air.
   const lit = effects.light(ctx, g, cx, cy);
   for (const f of g.fx) {

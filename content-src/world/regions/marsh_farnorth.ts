@@ -297,7 +297,7 @@ export default defineRegion({
         'EEEE===EEE',
       ],
       stamps: [gateway('d06', 4, 1), (p) => { for (let y = 0; y < 4; y++) for (let x = 3; x < 10; x++) p.ground(x, y, 'marsh_grass'); }, spread('floor_moss', [4, 6], [7, 5]), spread('floor_crack', [5, 5]), spread('walk_end', [6, 7]), over('wisp_lamp', [5, 4], [3, 5], [1, 4])],
-      put: [['d06_rift_1', 2, 5], ['d06_rift_2', 1, 7], ['d06_rift_3', 3, 7], ['d06_scar_1', 2, 6], ['d06_scar_2', 3, 6], ['d06_scar_3', 2, 7], ['d06_scar_4', 3, 7]],
+      put: [['d06_rift_1', 2, 5], ['d06_rift_2', 1, 7], ['d06_rift_3', 3, 7]],
     }),
 
     // Black roots in black water. Two ways go through; the third ends where the tide left something.
@@ -353,7 +353,7 @@ export default defineRegion({
         'ESEEDXXXXX',
       ],
       stamps: [spread('mud_prints', [5, 3], [6, 3]), spread('paving_loose', [2, 1], [2, 5], [3, 6], [2, 4]), spread('floor_rubble', [6, 1]), spread('floor_crack', [5, 4], [4, 2])],
-      put: [['d06_rift_4', 3, 6], ['d06_rift_5', 3, 7], ['d06_scar_5', 2, 6], ['d06_scar_6', 2, 7], ['d06_scar_7', 3, 7]],
+      put: [['d06_rift_4', 3, 6], ['d06_rift_5', 3, 7]],
       add: [['patch', 'walk_e', 7, 3, { cond: 'is:revealed', terrain: 0, tile: 'bridge' }, 3, 2]],
     }),
 
@@ -467,7 +467,7 @@ export default defineRegion({
         'xxxxxxcccc',
       ],
       stamps: [spread('floor_crack', [2, 5], [8, 7], [3, 2])],
-      put: [['d08_rift_4', 8, 3], ['d08_rift_5', 2, 5], ['d08_scar_5', 7, 1], ['d08_scar_6', 8, 1], ['d08_scar_7', 8, 2]],
+      put: [['d08_rift_4', 8, 3], ['d08_rift_5', 2, 5]],
     }),
 
     // The front, the roof that let go of it, and the third piece in the east.
@@ -484,7 +484,7 @@ export default defineRegion({
         'cxxxcccxxx',
       ],
       stamps: [gateway('d08', 1, 2), pic('tornroof', 1, 0, ['#######', 'xxxxxxx']), pic('corner', 9, 1, ['#', '#', '#'])],
-      put: [['d08_rift_1', 8, 4], ['d08_rift_2', 8, 5], ['d08_rift_3', 8, 7], ['d08_scar_1', 2, 6], ['d08_scar_2', 2, 7], ['d08_scar_3', 3, 7], ['d08_scar_4', 1, 7]],
+      put: [['d08_rift_1', 8, 4], ['d08_rift_2', 8, 5], ['d08_rift_3', 8, 7]],
     }),
 
     // A colonnade in two halves. The wire still runs from the dead coil to the bars.

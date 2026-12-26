@@ -185,7 +185,7 @@ export default defineRegion({
         'TPTT===TTP',
       ],
       stamps: [gateway('d01', 2, 0)],
-      put: [['door_scene_d01', 4, 5, { w: 3 }], ['d01_rift_1', 1, 6], ['d01_rift_2', 8, 7], ['d01_scar_1', 2, 6], ['d01_scar_2', 1, 5], ['d01_scar_3', 8, 6]],
+      put: [['door_scene_d01', 4, 5, { w: 3 }], ['d01_rift_1', 1, 6], ['d01_rift_2', 8, 7]],
     },
 
     // An oak split by lightning, half on each side of a ravine.
@@ -314,7 +314,6 @@ export default defineRegion({
       stamps: [pic('gardenbed', 1, 1, ['33', '33']), pic('gardenbedb', 7, 1, ['33', '33']), pic('gardenbedb', 1, 6, ['33', '33']), pic('gardendry', 7, 6, ['oo', 'oo'])],
       put: [
         ['gate_flame_e5s', 6, 8, { w: 3 }], ['d01_rift_3', 2, 5], ['d01_rift_4', 8, 3],
-        ['d01_scar_4', 1, 4], ['d01_scar_5', 2, 4], ['d01_scar_6', 3, 5], ['d01_scar_7', 1, 5],
       ],
       foes: [['field_beetle', 7, 4]],
     },

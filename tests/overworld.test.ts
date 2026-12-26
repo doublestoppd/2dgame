@@ -1,6 +1,8 @@
 // The overworld: required ids exist, and the progression gating holds when
 // checked by flood fill on the shipped map (run `npm run build:maps` first).
 
+import { survey } from '../src/platform/rot/land';
+import { growNet, whole } from '../src/platform/rot/net';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -57,6 +59,7 @@ describe('overworld: shape and required ids', () => {
   });
 
   it('has every dungeon entrance at its atlas cell, sealed by tier (the palace also asks for the vest)', () => {
+    const net = whole(growNet(survey(map, [], [map])));
     for (const d of DUNGEON_SITES) {
       const t = ent(`to_${d.id}`);
       expect(t.type).toBe('transition');
@@ -69,9 +72,12 @@ describe('overworld: shape and required ids', () => {
       const rift = map.entities.filter((e) => e.type === 'enemy' && e.props.dimensional === d.id);
       expect(rift.length).toBeGreaterThanOrEqual(3);
       expect(rift.length).toBeLessThanOrEqual(6);
-      const scars = map.entities.filter((e) => e.type === 'patch' && e.props.cond === `!restored.${d.id}`);
-      expect(scars.length).toBeGreaterThanOrEqual(3);
-      expect(scars.every((e) => Number(e.props.terrain) === 0 && (e.props.tile === 'corruption' || e.props.tile === 'rift_crack'))).toBe(true);
+      // The sick land is no longer a handful of patches but a picture worked out from the map (tests/rot.test.ts): no patch of it is left, and it covers this screen.
+      expect(map.entities.filter((e) => e.type === 'patch' && e.props.cond === `!restored.${d.id}`)).toEqual([]);
+      const who = Number(d.id.slice(2));
+      let sick = 0;
+      for (let y = Math.floor(t.y / 9) * 9, y1 = y + 9; y < y1; y++) for (let x = Math.floor(t.x / 10) * 10, x1 = x + 10; x < x1; x++) if (net.whose[y * map.width + x] === who && net.ill[y * map.width + x]! > 0.4) sick++;
+      expect(sick, d.id).toBeGreaterThanOrEqual(30);
     }
   });
 

@@ -9,6 +9,7 @@ import { KeyboardInput } from '../platform/keyboard';
 import { loadPlaytestWorld, loadShippedWorld } from '../platform/mapSource';
 import { drawText, textWidth, wrapText } from '../platform/pixelFont';
 import { renderGame } from '../platform/render';
+import { rot } from '../platform/rot';
 import { setDeckShowsSpell } from '../platform/hud';
 import { downloadSave, hasOlderSave, pickSaveFile, readSave, readSettings, writeSave, writeSettings } from '../platform/saves';
 import { TouchInput } from '../platform/touch';
@@ -205,7 +206,7 @@ function frame(now: number): void {
 }
 
 // Handle for automated tests and console debugging (not needed for play).
-Object.assign(window, { __eoa: { get game() { return game; }, input, audio } });
+Object.assign(window, { __eoa: { get game() { return game; }, input, audio, rot } });
 
 void boot();
 requestAnimationFrame(frame);
