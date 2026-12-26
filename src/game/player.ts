@@ -9,6 +9,7 @@ import { dogAhead, interactDog } from './dog';
 import { swung } from './fx/events';
 import { floorAt } from './fx/materials';
 import { FACE, type Game } from './game';
+import { breakGrip, paceOf } from './foes/turns';
 import { castSpell } from './spells';
 import { spinning, stopSpin, updateSpin } from './spin';
 import { usedThing } from './tips';
@@ -204,7 +205,7 @@ export function updatePlayer(g: Game, dt: number): void {
     const moving = mx !== 0 || my !== 0;
     if (moving) {
       if (!spinning(p)) p.facing = chooseFacing(p.facing, input.move);
-      const speed = (p.swim ? TUNE.swim * (1 + g.ring('tides')) : TUNE.walk * (1 + g.ring('haste'))) * (p.attackT > 0 ? 0.4 : spinning(p) ? 0.6 : 1);
+      const speed = (p.swim ? TUNE.swim * (1 + g.ring('tides')) : TUNE.walk * (1 + g.ring('haste'))) * paceOf(g) * (p.attackT > 0 ? 0.4 : spinning(p) ? 0.6 : 1);
       const before = { x: box.x, y: box.y };
       // A thumb on a stick never points quite straight. Leaning on a block, he keeps to it and does not slide off sideways.
       const lean = leaning(mx, my);
@@ -336,6 +337,7 @@ export function updatePlayer(g: Game, dt: number): void {
     p.dx = d.x / len;
     p.dy = d.y / len;
     p.dodgeT = TUNE.dodgeTime;
+    breakGrip(g);
     p.dodgeCd = TUNE.dodgeCd * (1 - g.ring('nimble'));
     p.inv = Math.max(p.inv, TUNE.dodgeTime);
     g.sfx.push('dodge');

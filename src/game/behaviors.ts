@@ -10,6 +10,10 @@ import { cues } from './fx/events';
 import { materialOf } from './fx/materials';
 import { dogFits } from './dogwalk';
 import { FACE, overlap, type Game } from './game';
+import { foeAnswer, shieldDown, untouched } from './foes/answers';
+import { carried, foeSpell } from './foes/spells';
+import { foeInit, foeUpdate } from './foes/table';
+import { FOETHING } from './foes/things';
 import { countSheep, CRITTER } from './critters';
 import { BACK, doorSprite, flagsOf, FROZEN, obstacleSprite, SHAVINGS } from './looks';
 import { openingActive, openingStage, talkOswin } from './opening';
@@ -1095,7 +1099,7 @@ const onScreen = (a: Actor, g: Game): boolean => a.x + a.w > g.cam.x + 2 && a.x 
 function enemyHit(a: Actor, g: Game, hit: Hit): boolean {
   const def = a.def;
   if (!def) return false;
-  if (a.d.hid) return true;
+  if (a.d.hid || untouched(a, g)) return true;
   if (def.ghost && g.revealT <= 0) return true;
   const clang = (): boolean => {
     g.sfx.push('clang');
@@ -1105,7 +1109,7 @@ function enemyHit(a: Actor, g: Game, hit: Hit): boolean {
     }
     return true;
   };
-  if (def.riftShield && g.phase === 'a') return clang();
+  if (def.riftShield && !shieldDown(a, g)) return clang();
   if (hit.spell && def.immune?.includes(hit.spell)) return clang();
   if (def.armor) {
     if (hit.spell === def.armor) {
@@ -1117,6 +1121,13 @@ function enemyHit(a: Actor, g: Game, hit: Hit): boolean {
       for (let i = 0; i < 8; i++) g.pop(a.x + a.w / 2, a.y + a.h / 2, 'spark', MOTE[hit.spell] ?? '#ffe066');
     }
     if (Number(a.d.bare ?? 0) < g.time) return clang();
+  }
+  if (def.moves) {
+    if (foeAnswer(a, g, hit)) return true;
+    if (Number(a.d.soft ?? 0) > g.time && !def.weak?.includes(hit.spell ?? '')) {
+      if (a.inv <= 0) g.damage(a, hit.dmg * 2, hit.kx, hit.ky);
+      return true;
+    }
   }
   if (hit.spell && def.weak?.includes(hit.spell)) {
     if (a.inv <= 0) g.damage(a, hit.dmg * 2, hit.kx, hit.ky);
@@ -1143,12 +1154,14 @@ BEHAVIORS.enemy = {
     a.t = g.rand() * 2;
     a.frozen = a.stun = a.burn = a.kx = a.ky = 0;
     a.d = { hid: def?.ai === 'ambush' };
+    if (def?.moves) foeInit(a, g);
     if (!def || (str(a, 'flag') !== '' && g.flags.has(str(a, 'flag')))) a.dead = true;
   },
   hit: enemyHit,
   spell(a, g, spell) {
     const def = a.def;
-    if (!def || a.d.hid) return;
+    if (!def) return;
+    if (def.moves ? foeSpell(a, g, spell) : a.d.hid) return;
     if (spell === 'frost' && def.freezable !== false) {
       a.frozen = 3;
       g.sfx.push('freeze');
@@ -1177,6 +1190,7 @@ BEHAVIORS.enemy = {
         if (a.hp <= 0) return g.kill(a);
       }
     }
+    if (def.moves && carried(a, g, dt)) return;
     if (a.frozen > 0) {
       a.frozen -= dt;
       a.t -= dt;
@@ -1187,6 +1201,7 @@ BEHAVIORS.enemy = {
       a.t -= dt;
       return;
     }
+    if (def.moves) return foeUpdate(a, g, dt);
     const to = aim(a, g);
     const sight = (def.sight ?? 80) * (1 - g.ring('shadows'));
     const sees = to.dist < sight && !g.p.hidden;
@@ -1334,6 +1349,9 @@ BEHAVIORS.enemy = {
     if (!untouchable && onPlayer(a, g)) g.hurt(def.dmg, cx, cy);
   },
 };
+
+// What creatures throw and lay, and what is left of them.
+BEHAVIORS.foething = FOETHING;
 
 // ------------------------------------------------------------------ bosses
 BEHAVIORS.boss = {

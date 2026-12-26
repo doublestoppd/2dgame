@@ -13,6 +13,7 @@ export type Material =
   | 'stone' | 'metal' | 'crystal' | 'ice' | 'bone' | 'wood' | 'ember'
   // underfoot
   | 'grass' | 'tallgrass' | 'dirt' | 'sand' | 'snow' | 'mud' | 'ash' | 'rock' | 'cloth' | 'leaves' | 'veil'
+  | 'paper' | 'wax' | 'mist'
   | 'shallow' | 'water' | 'current' | 'poison' | 'lava' | 'pit' | 'none';
 
 const BODY: Record<string, Material> = {
@@ -39,7 +40,7 @@ const OBSTACLE: Record<string, Material> = { roots: 'plant', ice: 'ice', fog: 'n
 
 /** What an actor is made of. */
 export function materialOf(a: Actor): Material {
-  if (a.type === 'enemy') return KIND[String(a.props.kind ?? '')] ?? BODY[a.def?.body ?? ''] ?? 'hide';
+  if (a.type === 'enemy') return (a.def?.mat as Material | undefined) ?? KIND[String(a.props.kind ?? '')] ?? BODY[a.def?.body ?? ''] ?? 'hide';
   if (a.type === 'chest' && String(a.props.item ?? '').startsWith('spell:')) return 'stone';
   if (a.type === 'boss') return BOSS[String(a.props.boss ?? '')] ?? 'hide';
   if (a.type === 'obstacle') return OBSTACLE[String(a.props.kind ?? 'roots')] ?? 'plant';

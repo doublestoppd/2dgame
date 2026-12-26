@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { TILES } from '../src/core/tileset';
 import { ENEMIES, SPELL_ORDER } from '../src/game/data';
 import { Pix } from '../src/platform/art/draw';
+import { foeSprite } from '../src/platform/art/foes';
 import { OBJECTS } from '../src/platform/art/objects';
 import '../src/platform/art/overworld';
 import '../src/platform/art/plains';
@@ -15,7 +16,7 @@ import { TILE_PAINTERS } from '../src/platform/art/tiles';
 import { shippedMaps } from './helpers';
 
 function frame(id: string, f: number): Pix {
-  const s = OBJECTS[id];
+  const s = foeSprite(id) ?? OBJECTS[id];
   expect(s, id).toBeDefined();
   const p = new Pix(s!.w, s!.h);
   s!.paint(p, f);

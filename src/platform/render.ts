@@ -19,6 +19,8 @@ import { THEME as T } from '../game/uikit';
 import { covered, lineLit, lineWarns, type Wire, wireLive } from '../game/wires';
 import { GLOW_TIME } from '../game/cues';
 import { drawSprite, spriteSize } from './art';
+import { drawMarks } from './foemarks';
+import { mirrored } from '../game/foes/table';
 import { effects } from './fx/hooks';
 import { drawShots, rim } from './fx/danger';
 import { drawDigger } from './fx/rewards/finds';
@@ -175,7 +177,7 @@ function drawActor(g: Game, a: Actor, d: WorldDraw, behind?: string | null): voi
   if (a.type === 'relic' || a.type === 'wayring' || (a.d.fell !== undefined && b?.draw && a.type !== 'boss')) return b!.draw!(a, g, penFor(g, a, d));
   const stone = a.type === 'critter' ? stoneOf(a) : null;
   if (stone) d.rect(stone.x - 1, stone.y - 1, 3, 2, '#5e5a58');
-  if (a.sprite === '' || a.d.hid) return;
+  if (a.sprite === '' || (a.d.hid && a.d.show !== true)) return;
   if (a.sprite.startsWith('orb:')) return drawOrb(d, a.x + a.w / 2, a.y + a.h / 2, a.sprite.slice(4), g.time);
   const pose = a.type === 'npc' ? posed(g, a.id, a.sprite, a.facing) : null;
   if (pose) return d.sprite(pose.id, pose.frame, a.x + a.w / 2 - 8, a.y + a.h - 16);
@@ -190,6 +192,7 @@ function drawActor(g: Game, a: Actor, d: WorldDraw, behind?: string | null): voi
   }
   if (a.type === 'mark' && !a.ent) return drawRemains(a, d);
   if (a.type === 'dig') return d.sprite(digOn(getTileId(g.map, 'ground', Math.floor(a.x / TILE), Math.floor(a.y / TILE)) ?? ''), a.frame, a.x, a.y);
+  if (a.type === 'foething') return drawThing(a, d);
   const look = lookOf(a, g);
   if (a.type === 'mechanism' && look) {
     for (let y = a.y; y < a.y + a.h; y += TILE) for (let x = a.x; x < a.x + a.w; x += TILE) d.sprite(look.id, look.frame, x + look.dx, y + look.dy);
@@ -231,12 +234,13 @@ function drawActor(g: Game, a: Actor, d: WorldDraw, behind?: string | null): voi
   if (a.type === 'npc') frame = DIR[a.facing] * 2 + (a.d.step ? Math.floor(g.time * 6) % 2 : 0);
   if (a.type === 'boat') return d.sprite(a.sprite, frame, a.x - 1, a.y - 1 + Math.round(Math.sin(g.time * 2)), { flip: a.facing === 'left' });
   if (a.type === 'enemy') {
-    flip = a.facing === 'left';
+    flip = mirrored(a);
     if (a.def?.ghost && g.revealT <= 0) alpha = 0.14 + 0.4 * Math.max(0, Math.sin(g.time * 2.6 + a.homeX)) ** 8; // (Next to nothing, and now and then it shows through for an instant.)
   }
   // What lies there to be picked up lies in the middle of its cell.
   if (a.type === 'pickup') { const n = spriteSize(a.sprite); return d.sprite(a.sprite, a.frame, a.x + a.w / 2 - n.w / 2, a.y + a.h / 2 - n.h / 2); }
   // Sprites stand with their feet at the bottom-centre of the hitbox.
+  const own = a.def?.moves ? spriteSize(sprite) : null;
   const big = a.type === 'enemy' && a.def?.size && (a.def.size[0] > 16 || a.def.size[1] > 16) ? 24 : 16;
   let sx = a.type === 'enemy' || a.type === 'npc' ? a.x + a.w / 2 - big / 2 : a.x;
   let sy = a.type === 'enemy' || a.type === 'npc' ? a.y + a.h - big : a.y;
@@ -248,14 +252,27 @@ function drawActor(g: Game, a: Actor, d: WorldDraw, behind?: string | null): voi
     sy = a.y + a.h / 2 - size.h / 2;
     sw = size.w;
   }
+  if (own) {
+    // A creature with pictures of its own size; off the ground its shadow stays below.
+    const z = Math.round(Number(a.d.z ?? 0));
+    sw = own.w;
+    sx = a.x + a.w / 2 - own.w / 2;
+    sy = a.y + a.h - own.h - z;
+    if (z > 0) {
+      const n = Math.max(4, a.w - Math.floor(z / 5) * 2);
+      d.rect(a.x + a.w / 2 - n / 2, a.y + a.h - 2, n, 2, '#1f1a24', 0.34);
+      d.rect(a.x + a.w / 2 - n / 2 + 1, a.y + a.h - 3, n - 2, 4, '#1f1a24', 0.34);
+    }
+  }
   // (Nothing frozen is about to strike, so the wind-up blink stops under the ice.)
-  const tele = a.d.tele === true && a.frozen <= 0 && Math.floor(g.time * 12) % 2 === 0;
+  // (One made of moves warns with its picture, which the white must not hide: it blinks once, right before the blow.)
+  const tele = a.d.tele === true && a.frozen <= 0 && (own ? Number(a.d.tell) - a.t < 0.1 : Math.floor(g.time * 12) % 2 === 0);
   const body = effects.body(g, a, { flip, alpha, flash: a.flash > 0 || tele });
   if (effects.on && a.d.tele === true && a.frozen <= 0 && alpha > 0.3) rim(d.sprite, sprite, frame, sx, sy, body);
   d.sprite(sprite, frame, sx, sy, body);
   if ((a.type === 'npc' || a.type === 'enemy') && alpha === 1 && !a.def?.flying) {
     const wet = waterAt(g, a.x + a.w / 2, a.y + a.h - 2);
-    if (a.def?.swims ? wet : wet === 1) d.wade(sx + 1, sy + big, big - 2, a.def?.swims ? 7 : 3, a.type === 'enemy' || a.d.step === true);
+    if (Number(a.d.z ?? 0) <= 0 && (a.def?.swims ? wet : wet === 1)) d.wade(sx + 1, sy + (own?.h ?? big), sw - 2, a.def?.swims ? 7 : 3, a.type === 'enemy' || a.d.step === true);
   }
   const foe = a.type === 'enemy' || a.type === 'boss';
   // (A boss's own parts, such as the Maw's tentacles, are glazed like any foe.)
@@ -266,10 +283,22 @@ function drawActor(g: Game, a: Actor, d: WorldDraw, behind?: string | null): voi
     if (!((a.flash > 0 && !effects.on) || tele)) d.tint(sprite, frame, sx, sy, '#c9f1f7', thaw ? 0.3 : 0.6, flip);
     d.rect(sx + 3, sy + 4, 1, 3, '#ffffff', 0.9);
     d.rect(sx + 2, sy + 5, 3, 1, '#ffffff', 0.9);
-    d.rect(sx + sw - 5, sy + sw - 6, 1, 1, '#ffffff', 0.9);
+    d.rect(sx + sw - 5, sy + (own?.h ?? sw) - 6, 1, 1, '#ffffff', 0.9);
     d.rect(a.x - 1, a.y + a.h - 1, a.w + 2, 2, '#abdcd8', 0.7);
   }
   if (foe && alpha > 0.3) drawStatus(g, a, d, sx + sw / 2, sy);
+}
+
+/** What a creature threw or laid (src/game/foes/things.ts). */
+function drawThing(a: Actor, d: Draw): void {
+  const n = spriteSize(a.sprite);
+  const z = Math.round(Number(a.d.z ?? 0));
+  if (z > 0) d.rect(a.x + a.w / 2 - 4, a.y + a.h - 2, 8, 2, '#1f1a24', 0.34);
+  // (About to be gone: it blinks.)
+  const left = Number(a.d.life ?? 0) - a.t;
+  if (a.state === 'lie' && left < 0.6 && Math.floor(a.t * 12) % 2 === 0) return;
+  // Flat things lie round their middle, the others stand on their lower edge.
+  d.sprite(a.sprite, a.frame, a.x + a.w / 2 - n.w / 2, a.layer === 'floor' ? a.y + a.h / 2 - n.h / 2 : a.y + a.h - n.h - z);
 }
 
 function drawPlayer(g: Game, d: WorldDraw): void {
@@ -832,6 +861,7 @@ export function paintWorld(worldCanvas: HTMLCanvasElement, g: Game, cx: number, 
     }
   }
   effects.floor(ctx, g, cx, cy);
+  drawMarks(ctx, g, cx, cy);
   // (After the grass has been bent: it takes along whatever is painted in its cell.)
   drive.of = g;
   drawStirring(ctx, map, false, cx, cy, VIEW_W, VIEW_H, g.time, drive);

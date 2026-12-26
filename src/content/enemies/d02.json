@@ -1,7 +1,18 @@
 {
   "_comment": "Creatures of the Sunken Palace (D02, tier 1). Shellbacks need Frost; jellies are weak to it.",
   "d02_puddle": { "name": "Brine Slime", "body": "blob", "colors": ["#5fb6c4", "#2b6f86", "#d5f4f0"], "hp": 2, "dmg": 1, "speed": 14, "ai": "wander", "crowns": 1 },
-  "d02_tidecrawler": { "name": "Tide Crawler", "body": "crawler", "colors": ["#7d93b8", "#34466e", "#e6d8b0"], "hp": 3, "dmg": 1, "speed": 24, "ai": "chase", "sight": 60, "crowns": 2 },
+  "d02_tidecrawler": {
+    "name": "Vase Octopus", "body": "crawler", "colors": ["#e07a5a", "#34466e", "#ffd8c0"], "hp": 3, "dmg": 1, "speed": 24, "ai": "chase", "sight": 70, "crowns": 2,
+    "tier": 1, "mat": "hide", "size": [12, 12], "view": "F", "voice": ["tell", "hit", "die"], "leave": { "thing": "jar", "life": 4 },
+    "poses": ["rest", "walk", "wind", "attack", "hidden", "peek", "drum", "roll", "roll2", "dizzy", "hurt", "bare", "bare2", "bare_wind", "bare_attack", "bare_hurt"],
+    "life": { "play": ["hidden", "peek", "rest", "drum", "rest", "drum", "rest"], "beat": 0.35 },
+    "place": { "like": "near", "dist": 26 },
+    "moves": [
+      { "id": "arm", "part": "area", "when": { "near": 32 }, "tell": 0.65, "pose": "wind", "act": "attack", "after": "rest", "shape": "wedge", "arc": 180, "r": 28, "open": 1.0, "dmg": 1 },
+      { "id": "ink", "part": "lay", "when": { "far": 36, "near": 66, "not": "naked" }, "tell": 0.65, "pose": "peek,hidden", "act": "attack", "after": "rest", "thing": "ink", "r": 16, "open": 1.0, "dmg": 0, "again": 4 },
+      { "id": "roll", "part": "dash", "when": { "near": 90, "far": 26, "not": "naked" }, "tell": 0.7, "pose": "roll,roll2", "act": "roll,roll2", "after": "dizzy", "far": 120, "speed": 130, "w": 14, "stick": 1.5, "open": 1.5, "dmg": 1, "again": 5 }
+    ]
+  },
   "d02_snapjaw": { "name": "Snapjaw", "body": "fish", "colors": ["#3f8fa8", "#1d3f5e", "#f2f7e8"], "hp": 3, "dmg": 1, "speed": 28, "ai": "chase", "swims": true, "sight": 52, "crowns": 2 },
   "d02_spitter": { "name": "Reef Spitter", "body": "plant", "colors": ["#4fae9b", "#1f5f63", "#f0b6c8"], "hp": 3, "dmg": 1, "speed": 0, "ai": "turret", "sight": 80, "shot": { "speed": 55, "dmg": 1, "kind": "orb" }, "crowns": 3 },
   "d02_shellback": { "name": "Shellback", "body": "beetle", "colors": ["#5f7f6c", "#2c4540", "#e8c88a"], "hp": 4, "dmg": 1, "speed": 20, "ai": "chase", "sight": 64, "armor": "frost", "crowns": 4 },

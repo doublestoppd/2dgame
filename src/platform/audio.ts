@@ -5,6 +5,7 @@
 // Web Audio is unavailable, every call is a silent no-op, and nothing here
 // ever throws.
 
+import './audio/foes';
 import { MusicEngine, type CueOptions, type MusicState } from './audio/engine';
 import { findPiece } from './audio/library';
 import { pulseCoefficients, resolveSfx, resolveSfxId, sfxDuration, type SfxLayer, type Wave } from './audio/songs';

@@ -1,6 +1,17 @@
 {
   "_comment": "Creatures of the Overgrown Sanctuary (d01, tier 1). Plants burn: most are weak to Flame. The Husk needs Flame to crack its bark.",
-  "d01_mossling": { "name": "Mossling", "body": "blob", "colors": ["#6f9a4a", "#37694a", "#c2d98a"], "hp": 2, "dmg": 1, "speed": 14, "ai": "wander", "weak": ["flame"], "crowns": 1 },
+  "d01_mossling": {
+    "name": "Mossling", "body": "blob", "colors": ["#6f9a4a", "#3a5a34", "#a8c86a"], "hp": 2, "dmg": 1, "speed": 14, "ai": "wander", "weak": ["flame"], "crowns": 1,
+    "tier": 0, "mat": "plant", "size": [10, 9], "view": "F", "light": true, "timid": true, "voice": ["tell", "hit", "die", "call"], "leave": { "thing": "moss_feet" },
+    "poses": ["rest", "walk", "back", "step", "bump", "sit", "dead", "peek", "hurt"],
+    "life": { "play": ["rest", "rest", "sit", "rest"], "beat": 0.8, "ride": true }, "bond": ["d01_husk", "d01_thorncrawler"],
+    "place": { "like": "near", "dist": 24 },
+    "moves": [
+      { "id": "bump", "part": "dash", "when": { "near": 34, "not": "on" }, "tell": 0.9, "pose": "step,rest", "back": 9, "act": "bump", "after": "back", "far": 44, "speed": 105, "w": 12, "mark": false, "open": 1.4, "dmg": 1 },
+      { "id": "drop", "part": "arc", "when": { "near": 36, "is": "on" }, "tell": 0.8, "pose": "sit,rest", "act": "bump", "after": "back", "far": 36, "r": 12, "air": 0.45, "high": 14, "open": 1.6, "dmg": 1 }
+    ],
+    "answer": [{ "do": "dead", "to": "look", "near": 26, "time": 1.6, "again": 6 }]
+  },
   "d01_thorncrawler": { "name": "Thorncrawler", "body": "crawler", "colors": ["#7a6a3a", "#3b3020", "#c7d36a"], "hp": 3, "dmg": 1, "speed": 22, "ai": "lunge", "sight": 64, "weak": ["flame"], "crowns": 2 },
   "d01_sporeling": { "name": "Sporeling", "body": "plant", "colors": ["#8a5fa8", "#3f2c54", "#d9c2f0"], "hp": 3, "dmg": 1, "speed": 16, "ai": "burst", "sight": 60, "weak": ["flame"], "shot": { "speed": 50, "dmg": 1, "kind": "spore" }, "crowns": 2 },
   "d01_vine_stalker": { "name": "Vine Stalker", "body": "plant", "colors": ["#4f8a3c", "#24452a", "#e6d5a1"], "hp": 4, "dmg": 1, "speed": 26, "ai": "ambush", "sight": 70, "weak": ["flame"], "crowns": 3 },

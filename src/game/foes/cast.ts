@@ -1,0 +1,62 @@
+// What data cannot say about a creature: one file per place in ./cast, gathered here.
+// Each may export CAST (creatures by kind) and THINGS (what they throw and lay).
+
+import type { Game } from '../game';
+import type { Actor, Hit, MoveDef } from '../types';
+import type { ThingDef } from './things';
+
+/** One frame of a move while it happens; `a.t` runs from 0. True: it is over. */
+export type Step = (a: Actor, g: Game, m: MoveDef, dt: number) => boolean;
+
+export interface FoeCode {
+  init?(a: Actor, g: Game): void;
+  /** While it has not noticed him / while it has, between its moves. True: it has moved itself this frame. */
+  life?(a: Actor, g: Game, dt: number): boolean | void;
+  idle?(a: Actor, g: Game, dt: number): boolean | void;
+  /** Every frame in which it is neither frozen nor stunned, before all else. */
+  always?(a: Actor, g: Game, dt: number): void;
+  /** One more condition for a move, by its id. */
+  when?: Record<string, (a: Actor, g: Game) => boolean>;
+  /** Something during the wind-up. */
+  tell?: Record<string, (a: Actor, g: Game, m: MoveDef, dt: number) => void>;
+  /** Takes the place of the part. */
+  moves?: Record<string, Step>;
+  /** Special states by name (see `special` in answers.ts). True: over. */
+  states?: Record<string, (a: Actor, g: Game, dt: number) => boolean>;
+  /** A blow, before the answers of the row. True: it did nothing. */
+  answer?(a: Actor, g: Game, hit: Hit): boolean | void;
+  /** True: what this spell does to everybody is left out. */
+  spells?: Record<string, (a: Actor, g: Game) => boolean | void>;
+  /** At no health left. True: it gets up again (or falls into pieces). Not asked when the blow was 10 more than it had. */
+  dies?(a: Actor, g: Game): boolean | void;
+  /** Another picture than the state would give. */
+  pose?(a: Actor, g: Game): string | undefined;
+}
+
+const files = import.meta.glob('./cast/*.ts', { eager: true }) as Record<string, { CAST?: Record<string, FoeCode>; THINGS?: Record<string, ThingDef> }>;
+let casts: Map<string, FoeCode> | null = null;
+let things: Map<string, ThingDef> | null = null;
+function gather(): void {
+  casts = new Map();
+  things = new Map();
+  for (const f of Object.values(files)) {
+    for (const [k, v] of Object.entries(f.CAST ?? {})) casts.set(k, v);
+    for (const [k, v] of Object.entries(f.THINGS ?? {})) {
+      if (things.has(k)) throw new Error(`two things are called "${k}"`);
+      things.set(k, v);
+    }
+  }
+}
+const NONE: FoeCode = {};
+export function codeOf(a: Actor): FoeCode {
+  if (!casts) gather();
+  return casts!.get(String(a.props.kind)) ?? NONE;
+}
+export function thingOf(name: string): ThingDef | undefined {
+  if (!things) gather();
+  return things!.get(name);
+}
+export function thingNames(): string[] {
+  if (!things) gather();
+  return [...things!.keys()];
+}

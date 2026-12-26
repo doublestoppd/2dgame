@@ -820,10 +820,10 @@ export interface SfxLayer {
   vib?: [number, number];
 }
 
-const o = (w: Wave, f: number, f2: number, d: number, v: number, at = 0, extra: Partial<SfxLayer> = {}): SfxLayer => ({ w, f, f2, d, v, at, ...extra });
-const n = (flt: SfxLayer['flt'], f: number, f2: number, d: number, v: number, at = 0, extra: Partial<SfxLayer> = {}): SfxLayer => ({ w: 'noise', flt, f, f2, d, v, at, ...extra });
+export const o = (w: Wave, f: number, f2: number, d: number, v: number, at = 0, extra: Partial<SfxLayer> = {}): SfxLayer => ({ w, f, f2, d, v, at, ...extra });
+export const n = (flt: SfxLayer['flt'], f: number, f2: number, d: number, v: number, at = 0, extra: Partial<SfxLayer> = {}): SfxLayer => ({ w: 'noise', flt, f, f2, d, v, at, ...extra });
 /** A run of notes ("c5 e5 . g5"), one every `step` seconds. */
-function run(w: Wave, notes: string, step: number, v: number, len = step * 1.6, at = 0): SfxLayer[] {
+export function run(w: Wave, notes: string, step: number, v: number, len = step * 1.6, at = 0): SfxLayer[] {
   const out: SfxLayer[] = [];
   notes.split(/\s+/).forEach((name, i) => {
     const f = noteFreq(name);

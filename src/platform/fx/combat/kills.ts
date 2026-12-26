@@ -224,6 +224,30 @@ const ENDS: Partial<Record<Material, Ending>> = {
     fx.later(HOLD + 5, () => fx.spray({ ...POOF, ramp: ramp('#fbf7e6', '#d8d2bc', '#8d8a7a') }, 6, x, y - 3));
   },
   // The flame goes out in the coat: undone from the feet up.
+  // Air gone out of it: it sinks into itself, and a few shreds drift down.
+  cloth(fx, e, a, b, x, y) {
+    const r = chipsOf(a, e.mat);
+    morph(fx, b, 12, (k) => [1 + k * 0.25, 1 - k * 0.85], { delay: HOLD });
+    fx.later(HOLD + 3, () => fx.spray({ ...SCRAP, ramp: r }, 6, x, y - 8, e.dx, e.dy));
+  },
+  // Leaves in the wind: the whole of it flies apart and sails to the floor.
+  paper(fx, e, a, b, x, y) {
+    const r = chipsOf(a, e.mat);
+    unravel(fx, b, 12, { delay: HOLD, inks: r });
+    fx.later(HOLD, () => fx.spray({ ...SCRAP, ramp: r, size: [4, 3], up: [30, 70], life: [30, 55] }, 9, x, y - 8, e.dx, e.dy));
+  },
+  // It melts where it stands: down, wider, and a flat cake is left.
+  wax(fx, e, a, b, x, y) {
+    const r = chipsOf(a, e.mat);
+    morph(fx, b, 22, (k) => [1 + k * 0.45, 1 - k * 0.86], { delay: HOLD });
+    fx.later(HOLD + 17, () => puddle(fx, r, x, y - 1, 190, 16, 8));
+  },
+  // It thins out from the edges and is only damp air.
+  mist(fx, e, a, b, x, y) {
+    const r = chipsOf(a, e.mat);
+    unravel(fx, b, 26, { delay: HOLD, inks: r });
+    fx.later(HOLD + 4, () => fx.spray({ ...SMOKE, ramp: r, up: [6, 16] }, 5, x, y - 6));
+  },
   ghost(fx, _e, _a, b, x, y) {
     unravel(fx, b, 34, { delay: HOLD, inks: SOUL });
     fx.later(HOLD + 8, () => fx.spray({ ...SMOKE, ramp: SOUL, up: [10, 24] }, 4, x, y - 6));
@@ -345,6 +369,7 @@ const OWN: Record<string, Material> = { d04_echo_eye: 'rock' };
 const SPIDERS = new Set(['sand_skitter']);
 
 const CLINK: Spray = { ramp: RAMPS.gold, shape: 'streak', speed: [40, 90], up: [30, 70], grav: 300, drag: 0.1, life: [6, 12], size: [3, 1] };
+const SCRAP: Spray = { ramp: RAMPS.dust, shape: 'chip', speed: [14, 40], spread: 1.2, up: [18, 48], grav: 60, drag: 0.12, life: [22, 40], size: [3, 2] };
 const SOUL = ramp('#ffffff', '#a9e2d4', '#65b7bc', '#31485a');
 const WATER = ramp('#ffffff', '#e3ffff', '#b8e0dc', '#4a82ad');
 const COAL = ramp('#6b5f66', '#4a424c', '#332d38', '#1f1a24');
@@ -503,7 +528,7 @@ const shattered: Ending = (fx, e, _a, ice, x, y, big) => {
 /** The way this creature goes. (A frozen one is ice, whatever it was.) */
 export function endingOf(e: FxEvent, a: Actor): Ending {
   if (a.frozen > 0) return shattered;
-  return ENDS[OWN[e.kind] ?? LIKE[e.mat] ?? e.mat] ?? ENDS.hide!;
+  return ENDS[(a.def?.die as Material | undefined) ?? OWN[e.kind] ?? LIKE[e.mat] ?? e.mat] ?? ENDS.hide!;
 }
 export const hasEnding = (m: Material): boolean => ENDS[LIKE[m] ?? m] !== undefined;
 

@@ -11,6 +11,7 @@ import type { Facing } from '../core/movement';
 import { SCRIPTS } from './data';
 import { canReach, DOG_H, DOG_W, dogFits, endStep, GAIT, go, inPicture, leapTo, type Legs, mayGo, nearestFit, newLegs, outOfSight, rest, setDown, type Spot, toward, turnTo } from './dogwalk';
 import { FACE, type Game } from './game';
+import { noise } from './foes/life';
 import { startleSheep } from './critters';
 import { rightWay } from './morning';
 import { dogWay, openingStage } from './opening';
@@ -164,6 +165,7 @@ const act = (d: DogState, name: DogAct, time: number): void => {
 };
 function bark(g: Game, d: DogState): void {
   act(d, 'bark', 0.7);
+  noise(g, d.x + 4, d.y + 4, 60);
   d.sit = false;
   g.sfx.push('bark');
   startleSheep(g);

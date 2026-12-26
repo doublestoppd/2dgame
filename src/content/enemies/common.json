@@ -10,5 +10,17 @@
   "ember_crawler": { "name": "Ember Crawler", "body": "crawler", "colors": ["#c4693e", "#302c35", "#f1a64e"], "hp": 6, "dmg": 2, "speed": 28, "ai": "lunge", "weak": ["frost"], "immune": ["flame"], "crowns": 6 },
   "stone_golem": { "name": "Highland Golem", "body": "golem", "colors": ["#99958b", "#41434a", "#c9bca1"], "hp": 10, "dmg": 2, "speed": 14, "ai": "heavy", "kbResist": true, "size": [14, 14], "crowns": 8 },
   "rift_mite": { "name": "Rift Mite", "body": "mite", "colors": ["#74538e", "#443052", "#65b7bc"], "hp": 2, "dmg": 1, "speed": 40, "ai": "erratic", "crowns": 2 },
-  "veil_shade": { "name": "Veil Shade", "body": "shade", "colors": ["#443052", "#1f1a24", "#65b7bc"], "hp": 6, "dmg": 2, "speed": 26, "ai": "chase", "sight": 90, "crowns": 6 }
+  "veil_shade": { "name": "Veil Shade", "body": "shade", "colors": ["#443052", "#1f1a24", "#65b7bc"], "hp": 6, "dmg": 2, "speed": 26, "ai": "chase", "sight": 90, "crowns": 6 },
+  "ledge_ram": {
+    "name": "Ledge Ram", "body": "golem", "colors": ["#d8d0be", "#5a5260", "#ffe08a"], "hp": 5, "dmg": 1, "speed": 24, "ai": "charger", "sight": 96, "crowns": 4,
+    "tier": 2, "mat": "fur", "size": [16, 12], "view": "3", "voice": ["tell", "hit", "die"],
+    "poses": ["rest", "walk", "graze", "wind", "wind2", "attack", "attack2", "hook", "hook2", "stunned", "teeter", "teeter2", "hurt", "front", "front_walk", "front_wind", "front_attack", "front_attack2", "front_stunned", "back", "back_walk", "back_wind", "back_attack", "back_attack2", "back_stunned"],
+    "life": { "play": ["rest", "graze", "graze", "rest"], "beat": 0.9 },
+    "place": { "like": "line", "dist": 58 },
+    "moves": [
+      { "id": "hook", "part": "area", "when": { "near": 24 }, "tell": 0.55, "pose": "hook", "act": "hook2", "shape": "wedge", "arc": 110, "r": 22, "push": 24, "open": 0.9, "dmg": 1 },
+      { "id": "charge", "part": "dash", "when": { "line": 12, "near": 100, "far": 26 }, "tell": 0.6, "pose": "wind,wind2", "act": "attack,attack2", "far": 200, "speed": 135, "w": 16, "stick": 1.4, "teeter": 1.4, "crash": 3, "open": 0.8, "dmg": 1 }
+    ],
+    "answer": [{ "do": "over", "to": "shot", "again": 2.5 }]
+  }
 }

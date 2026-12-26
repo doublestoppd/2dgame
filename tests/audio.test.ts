@@ -25,6 +25,7 @@ import {
   TRACK_IDS,
   TRACKS,
 } from '../src/platform/audio/songs';
+import '../src/platform/audio/foes';
 
 const ROOT = resolve(import.meta.dirname, '..');
 

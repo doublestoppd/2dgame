@@ -13,6 +13,7 @@ import { vaelkorPhase, vaelkorSeen } from '../src/game/bosses/vaelkor';
 import { DUNGEONS, ENEMIES, FISH, ITEMS, SHOPS } from '../src/game/data';
 import { bossSpots, gotoBoss, gotoDungeon, heartsForTiers } from '../src/game/debug';
 import { expectedCatch, FISHING, fishFlag, landFish } from '../src/game/fishing';
+import { begin } from '../src/game/foes/table';
 import { BOSS_TUNE } from '../src/game/game';
 import { maxHp } from '../src/game/save';
 import type { Actor, Hit } from '../src/game/types';
@@ -42,8 +43,15 @@ describe('late-game damage', () => {
     const w = sim(openMap(), 'test', 's');
     w.g.p.grace = 0;
     const e = w.g.spawn('enemy', w.g.p.x + 16, w.g.p.y, { kind });
-    e.state = 'windup';
-    e.t = 0.69;
+    // (A creature made of moves is asked for its hardest blow; it says itself how long it warns.)
+    const move = [...(e.def?.moves ?? [])].sort((p, q) => q.dmg - p.dmg)[0];
+    if (move) {
+      begin(e, w.g, move.id);
+      e.t = Number(e.d.tell) - 0.01;
+    } else {
+      e.state = 'windup';
+      e.t = 0.69;
+    }
     const hp = w.g.save.hp;
     w.step(3);
     return hp - w.g.save.hp;

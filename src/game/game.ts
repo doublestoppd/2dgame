@@ -21,6 +21,8 @@ import { Feel, FEEL } from './fx/feel';
 import { keyName } from './tips';
 import { dogInScene, newDog, placeDog, updateDog, type DogState } from './dog';
 import { flyOn, standsInTheWay } from './critters';
+import { foeFell, foeHurt, slips, untouched } from './foes/answers';
+import { codeOf } from './foes/cast';
 import { FACE, overlap } from './geometry';
 import { GoalWatch, inVeil, nearPlace } from './goals';
 import { markScuffs, newPlayer, resetStuckBlocks, updatePlayer, type PlayerState, swimmingAt } from './player';
@@ -851,7 +853,7 @@ export class Game {
   strike(x: number, y: number, w: number, h: number, hit: Hit): number {
     let n = 0;
     for (const a of this.actors) {
-      if (a.off || a.dead || a.remove || !overlap(x, y, w, h, a.x, a.y, a.w, a.h)) continue;
+      if (a.off || a.dead || a.remove || !overlap(x, y, w, h, a.x, a.y, a.w, a.h) || untouched(a, this)) continue;
       if (this.hitActor(a, hit)) n++;
     }
     return n;
@@ -888,6 +890,7 @@ export class Game {
     this.sfx.push('hit');
     this.pop(a.x + a.w / 2, a.y, '~spark', '#ffffff');
     struck(this, a, dealt, kx, ky);
+    if (a.def?.moves) foeHurt(a, this, kx, ky);
     if (a.hp <= 0) this.kill(a);
   }
 
@@ -941,11 +944,14 @@ export class Game {
 
   kill(a: Actor): void {
     if (a.dead) return;
+    // (Some get up again. Not after a blow of ten more than they had left.)
+    if (a.def?.moves && a.hp > -10 && codeOf(a).dies?.(a, this) === true) return;
     a.dead = true;
     a.solid = false;
     this.sfx.push('die');
     for (let i = 0; i < 6; i++) this.pop(a.x + a.w / 2, a.y + a.h / 2, '~puff', '#e8e4d8');
     fell(this, a);
+    if (a.def?.moves) foeFell(a, this);
     if (a.type === 'boss') {
       // Written to storage at once, even though a cutscene follows.
       this.saveNow = true;
@@ -1399,6 +1405,7 @@ export class Game {
         const hit: Hit = { dmg: s.dmg, kx: s.vx * 0.5, ky: s.vy * 0.5, spell: s.spell, kind: s.spell ? 'spell' : 'ranged' };
         for (const a of this.actors) {
           if (a.off || a.dead || a.remove || !overlap(s.x - s.r, s.y - s.r, s.r * 2, s.r * 2, a.x, a.y, a.w, a.h)) continue;
+          if (untouched(a, this) || slips(a, this, s)) continue;
           if (this.hitActor(a, hit) || a.solid) {
             s.dead = true;
             break;
@@ -1448,6 +1455,7 @@ export class Game {
     // A block shoved where it is of no more use goes back to where it started, before his eyes.
     resetStuckBlocks(this, r.id);
     this.shots = [];
+    for (const a of this.actors) if (a.type === 'foething') a.remove = true;
     // Walking out of a boss room ends the encounter display until re-entry.
     if (this.boss && this.boss.room !== r.id) {
       if (!this.boss.dead) BOSSES[String(this.boss.props.boss ?? '')]?.leave?.(this.boss, this);

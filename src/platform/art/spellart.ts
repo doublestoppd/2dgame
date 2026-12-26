@@ -790,7 +790,7 @@ export function registerSpellArt(reg: Record<string, SpriteDef>): void {
   // An armoured enemy wears its weakness. `en:<id>` has the coat on; `en:<id>:bare` is the body once it is off.
   for (const [id, e] of Object.entries(ENEMIES)) {
     const coat = (e.armor ?? (e.riftShield ? 'rift' : '')) as SpellId | '';
-    if (!coat || !(coat in COATS)) continue;
+    if (!coat || !(coat in COATS) || e.moves) continue; // (with moves: art/foes)
     const big = !!e.size && (e.size[0] > 16 || e.size[1] > 16), n = big ? 24 : 16;
     const colors = e.colors ?? (['#7fb86a', '#37694a', '#c2d98a'] as const);
     reg[`en:${id}`] = { w: n, h: n, frames: 2, paint: (p, f) => { paintEnemy(p, e.body ?? 'blob', colors, f); COATS[coat]!(p, f); } };

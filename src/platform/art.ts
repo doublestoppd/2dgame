@@ -6,7 +6,9 @@
 //   <tile id>            every id in src/core/tileset.ts (16x16, `frames` wide)
 //   hum:<lookId>         8 frames: down0 down1 up0 up1 left0 left1 right0 right1
 //   dog                  as humanoids + frame 8 = sitting
-//   en:<enemyId>         2 frames, 16x16 or 24x24 (see art/creatures.ts bodies)
+//   en:<enemyId>         with a painter in art/foes: one frame per named picture, its own size;
+//                        else 2 frames, 16x16 or 24x24 (see art/creatures.ts bodies)
+//   thing:<name>         what creatures throw and lay (art/foes)
 //   chest, door:key ...  objects, icon:*, heart/crown/keyicon, shot:*, slash:*,
 //                        title_logo (see art/objects.ts)
 //   anything registered in src/game/sprites.ts (ASCII sprites) wins over all.
@@ -16,6 +18,7 @@ import { ENEMIES, LOOKS } from '../game/data';
 import { ASCII_SPRITES } from '../game/sprites';
 import { HERO_LOOK, paintDog, paintEnemy, paintHeroPose, paintHumanoid } from './art/creatures';
 import { Pix, type SpriteDef } from './art/draw';
+import { foeSprite } from './art/foes';
 import { OBJECTS } from './art/objects';
 import './art/overworld';
 import './art/seal';
@@ -71,7 +74,7 @@ function resolve(id: string): SpriteDef | null {
   }
   const tile = TILE_PAINTERS[id];
   if (tile) return { w: 16, h: 16, frames: TILE_BY_ID.get(id)?.frames ?? dungeonFrames(id) ?? BUILDING_FRAMES[id] ?? 1, paint: tile };
-  const obj = OBJECTS[id];
+  const obj = foeSprite(id) ?? OBJECTS[id];
   if (obj) return obj;
   if (id === 'dog') return { w: 16, h: 16, frames: 9, paint: paintDog };
   // The dog in the water: his body without the lowest rows.

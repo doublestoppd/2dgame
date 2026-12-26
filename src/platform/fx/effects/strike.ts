@@ -6,6 +6,7 @@ import { TILE } from '../../../core/config';
 import type { FxEvent } from '../../../game/fx/events';
 import type { Material } from '../../../game/fx/materials';
 import type { Game } from '../../../game/game';
+import { mirrored } from '../../../game/foes/table';
 import type { Actor } from '../../../game/types';
 import { spriteSize } from '../../art';
 import type { Pix } from '../../art/draw';
@@ -214,6 +215,10 @@ on('tap', (e, fx) => {
 // --------------------------------------------------------------- the last blow
 /** Where the renderer puts a creature's sprite. */
 export function bodyAt(a: Actor): { x: number; y: number; size: number; flip: boolean } {
+  if (a.def?.moves) {
+    const own = spriteSize(a.sprite);
+    return { x: a.x + a.w / 2 - own.w / 2, y: a.y + a.h - own.h - Math.round(Number(a.d.z ?? 0)), size: own.w, flip: mirrored(a) };
+  }
   const size = a.type === 'boss' ? spriteSize(a.sprite).w : a.def?.size && (a.def.size[0] > 16 || a.def.size[1] > 16) ? 24 : TILE;
   return { x: a.x + a.w / 2 - size / 2, y: a.type === 'boss' ? a.y + a.h / 2 - spriteSize(a.sprite).h / 2 : a.y + a.h - size, size, flip: a.type === 'enemy' && a.facing === 'left' };
 }

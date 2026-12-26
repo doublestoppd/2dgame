@@ -7,6 +7,7 @@ import { TILE } from '../core/config';
 import { ENEMIES } from './data';
 import { SPELL_ANIM, spellFrame, spellHitFrame } from '../platform/art/spellanim';
 import type { Game } from './game';
+import { shieldDown } from './foes/answers';
 import type { Actor } from './types';
 
 export interface Look {
@@ -249,7 +250,7 @@ export function lookOf(a: Actor, g: Game): Look | null {
     case 'enemy': {
       const def = a.def ?? ENEMIES[prop(a, 'kind')];
       // The coat is off: the body without it.
-      const off = (def?.armor && Number(a.d.bare ?? 0) >= t) || (def?.riftShield && g.phase === 'b');
+      const off = (def?.armor && Number(a.d.bare ?? 0) >= t) || (def?.riftShield && shieldDown(a, g));
       return off ? look(`${a.sprite}:bare`, a.frame) : null;
     }
     default:

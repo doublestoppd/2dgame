@@ -6,6 +6,9 @@ import { PLAYER, TILE } from '../core/config';
 import { TERRAIN } from '../core/mapFormat';
 import { SPELLS } from './data';
 import { FACE, type Game } from './game';
+import { untouched } from './foes/answers';
+import { noise } from './foes/life';
+import { canKick } from './foes/things';
 import { slideBlock } from './player';
 import type { Actor, Hit } from './types';
 
@@ -26,7 +29,7 @@ function lineTarget(g: Game, range: number, want: (a: Actor) => boolean): { acto
     y = c.y + f.y * d;
     if (g.terrainAtPx(x, y) === TERRAIN.solid) return { actor: null, x, y };
     for (const a of g.actors) {
-      if (a.off || a.dead || a.remove || x < a.x - 2 || x >= a.x + a.w + 2 || y < a.y - 2 || y >= a.y + a.h + 2) continue;
+      if (a.off || a.dead || a.remove || x < a.x - 2 || x >= a.x + a.w + 2 || y < a.y - 2 || y >= a.y + a.h + 2 || untouched(a, g)) continue;
       if (want(a.twin ?? a)) return { actor: a, x, y };
       if (a.solid) return { actor: null, x, y };
     }
@@ -94,7 +97,7 @@ export function castSpell(g: Game, id: string): void {
       g.shoot({ x: c.x + f.x * 8, y: c.y + f.y * 8, vx: f.x * 120, vy: f.y * 120, team: 'player', dmg: power(g, id), kind: 'frost', life: def.range / 120, spell: 'frost', r: 4 });
       break;
     case 'telekinesis': {
-      const t = lineTarget(g, def.range, (a) => a.type === 'block' || a.team === 'enemy' || a.type === 'pickup' || a.type === 'drop' || (a.type === 'obstacle' && a.props.weak === 'telekinesis'));
+      const t = lineTarget(g, def.range, (a) => a.type === 'block' || a.team === 'enemy' || a.type === 'pickup' || a.type === 'drop' || canKick(a) || (a.type === 'obstacle' && a.props.weak === 'telekinesis'));
       const a = t.actor;
       far = a ? { x: a.x + a.w / 2, y: a.y + a.h / 2 } : t;
       if (!a) {
@@ -162,7 +165,7 @@ export function castSpell(g: Game, id: string): void {
         let n = 0;
         for (const o of g.actors) {
           if (n >= 2) break;
-          if (o === t.actor || o.team !== 'enemy' || o.off || o.dead || Math.hypot(o.x - t.actor.x, o.y - t.actor.y) > 44) continue;
+          if (o === t.actor || o.team !== 'enemy' || o.off || o.dead || untouched(o, g) || Math.hypot(o.x - t.actor.x, o.y - t.actor.y) > 44) continue;
           g.hitActor(o, hit(power(g, id) * 0.5, 0));
           path.push(o.x + o.w / 2, o.y + o.h / 2);
           g.pop(o.x + o.w / 2, o.y + o.h / 2, '~bolt', '#fff59d');
@@ -248,6 +251,7 @@ export function castSpell(g: Game, id: string): void {
   }
   p.cd[id] = def.cooldown * (1 - Math.min(0.5, g.ring('focus')));
   p.castT = 0.2;
+  noise(g, c.x, c.y, 60);
   g.sfx.push(`spell_${id}`);
   g.emit('cast', c.x, c.y, { kind: id, dx: f.x, dy: f.y, tx: far.x, ty: far.y, path, who: 'hero', power: 1 + g.relics * 0.1 });
 }

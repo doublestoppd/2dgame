@@ -35,6 +35,163 @@ export interface EnemyDef {
   crowns?: number;
   /** Seconds a "charger" gathers itself before it runs (default 0.5). */
   windup?: number;
+
+  // ---- A creature with moves of its own (src/game/foes; docs/ENGINE.md "Creatures"). Without `moves` it behaves by `ai`.
+  moves?: MoveDef[];
+  /** 0 to 4: how early in the journey it lives (least tell and opening, how many attack at once). */
+  tier?: number;
+  /** Uses the picture of this other kind (`en:<sprite>`). */
+  sprite?: string;
+  /** The names of its pictures, in the painter's order; the first is always `rest`. */
+  poses?: string[];
+  /** F: one picture for all directions; S: from the side, mirrored; 3: side, front and back. */
+  view?: 'F' | 'S' | '3';
+  /** What it is made of (src/game/fx/materials.ts), for blows and for its end. */
+  mat?: string;
+  life?: FoeLife;
+  place?: FoePlace;
+  answer?: AnswerDef[];
+  /** What a spell does to it besides what it does to everybody. */
+  on?: Record<string, SpellAnswer>;
+  /** Kinds it works with. */
+  bond?: string[];
+  /** Its touch always hurts (thorns, fire). */
+  thorns?: boolean;
+  /** Small and light: wind carries it over edges, frozen it slides, telekinesis throws it. */
+  light?: boolean;
+  /** Ducks at a noise. */
+  timid?: boolean;
+  /** Which sounds of its own it has (src/platform/audio/foes): foe_<id>_tell, _hit, _die, _call. */
+  voice?: ('tell' | 'hit' | 'die' | 'call')[];
+  /** Another ending than its material's (a key of ENDS in fx/combat/kills.ts). */
+  die?: string;
+  /** What is left of it for a moment. */
+  leave?: { thing: string; life?: number };
+}
+
+export interface FoeWhen {
+  /** Distance to him, middle to middle, in pixels. */
+  near?: number;
+  far?: number;
+  /** He stands in its lane, this wide. (A side-view creature has only the lane left and right.) */
+  line?: number;
+  /** At most this part of its health is left. */
+  hp?: number;
+  /** Nobody else alive in the room. */
+  alone?: boolean;
+  /** At least one living friend within this many pixels (of the kinds in `bond` when it has any). */
+  friend?: number;
+  /** This entry of `a.d` is set, or not. */
+  is?: string;
+  not?: string;
+  /** He swims; he stands still; he looks at it; he looks away. */
+  swims?: boolean;
+  still?: boolean;
+  looks?: boolean;
+  away?: boolean;
+}
+
+/** One move: when, how long it warns, what it does, how long it is open. `part` names the step (src/game/foes/parts.ts). */
+export interface MoveDef {
+  id: string;
+  part: string;
+  when?: FoeWhen;
+  tell: number;
+  /** Picture of the wind-up; two with a comma between blink in turn. */
+  pose: string;
+  /** Picture while it happens (default `attack`) and afterwards (default `rest`). */
+  act?: string;
+  after?: string;
+  /** false: the body shows it well enough, nothing is drawn on the floor. */
+  mark?: boolean;
+  open: number;
+  dmg: number;
+  /** Seconds until this very move may come again. */
+  again?: number;
+  /** Its first use after he came in is not slower (a rhythm that a puzzle needs). */
+  steady?: boolean;
+  /** Backs away this many pixels while it warns. */
+  back?: number;
+  /** Needs no free line to him. */
+  over?: boolean;
+  /** Half extent of an area or a spot; how far a dash, arc, line or ring goes. */
+  r?: number;
+  far?: number;
+  /** Width of a lane; opening of a wedge or a fan in degrees. */
+  w?: number;
+  arc?: number;
+  shape?: 'disc' | 'lane' | 'wedge' | 'spot';
+  speed?: number;
+  /** Seconds in the air, or that an area, a wind, a stance lasts. */
+  air?: number;
+  time?: number;
+  high?: number;
+  n?: number;
+  step?: number;
+  /** Degrees left open in a ring. */
+  gap?: number;
+  /** Pixels he is pushed (or, below 0, pulled), never over an edge. */
+  push?: number;
+  /** Seconds he walks at 60%, or is held (at most 0.8). */
+  slow?: number;
+  hold?: number;
+  /** A dash: seconds it is stunned at a wall, or stands swaying at an edge; walls it bounces off; hurt it does to others in its way. */
+  stick?: number;
+  teeter?: number;
+  bounce?: number;
+  crash?: number;
+  /** A swoop: low enough to hurt and to be struck on the way. */
+  low?: boolean;
+  /** Thrown or laid (THINGS in src/game/foes/cast). */
+  thing?: string;
+  way?: 'spot' | 'roll' | 'back';
+  kind?: string;
+  /** Speeds friends up by this much. */
+  haste?: number;
+  /** step: comes out at him, or behind his back. */
+  at?: 'him' | 'behind';
+  /** Runs at him with this speed during the wind-up. */
+  chase?: number;
+  /** burst: it lives on. */
+  keep?: boolean;
+}
+
+export interface FoeLife {
+  /** Pictures it goes through while nobody is near. */
+  play?: string[];
+  beat?: number;
+  walk?: boolean;
+  /** asleep; `mask`: looks like something else; `under`: in the ground, water or soil. Wakes when he is within `wake`. */
+  start?: 'awake' | 'asleep' | 'mask' | 'under';
+  wake?: number;
+  /** Climbs onto a big one that stands near it when he comes in (see `bond`). */
+  ride?: boolean;
+}
+export interface FoePlace {
+  /** near: comes close and circles; far: keeps its distance; line: steps into his row or column; still: stays; wander: does not care; mirror: steps as he stepped 0.45 s ago. */
+  like: 'near' | 'far' | 'line' | 'still' | 'wander' | 'mirror';
+  dist?: number;
+}
+export interface AnswerDef {
+  /** hop: jumps aside; shut: closes; flee: runs; dead: plays dead; over: jumps over a shot; swallow: eats a shot and spits it back. */
+  do: 'hop' | 'shut' | 'flee' | 'dead' | 'over' | 'swallow';
+  /** What it answers: a blow, a wand shot, being looked at from near, having been hurt. */
+  to: 'blow' | 'shot' | 'look' | 'hurt';
+  time?: number;
+  again?: number;
+  near?: number;
+  /** Only from the front. */
+  front?: boolean;
+  is?: string;
+  not?: string;
+  pose?: string;
+  speed?: number;
+}
+export interface SpellAnswer {
+  /** stun: dizzy; flee: runs; soft: blows count double; roll: is swept along; fall: ends. Or a name from the creature's own code. */
+  do: 'stun' | 'flee' | 'soft' | 'roll' | 'fall' | 'none';
+  time?: number;
+  pose?: string;
 }
 
 export interface LookDef {

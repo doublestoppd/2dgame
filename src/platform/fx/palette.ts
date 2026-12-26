@@ -58,6 +58,7 @@ const STUFF: Record<Material, Ramp> = {
   stone: ramp('#c9bca1', '#99958b', '#5e5c5a'), metal: ramp('#ffffff', '#fff2a8', '#c0ccd6', '#6d7a8a'), crystal: ramp('#ffffff', '#c9f1f7', '#8fb0e8', '#6a5ab0'), ice: RAMPS.frost, bone: ramp('#fbf7e6', '#d8d2bc', '#8d8a7a'), wood: ramp('#e0b880', '#a87748', '#5f4028'), ember: RAMPS.ember,
   grass: ramp('#c2d98a', '#8db45c', '#5f9a4a'), tallgrass: ramp('#c2d98a', '#7fb35a', '#4a8a45'), dirt: ramp('#d9b98a', '#b58f62', '#80603e'), sand: ramp('#fff0c0', '#e6c88a', '#b8925a'), snow: ramp('#ffffff', '#dcecf6', '#a9c4da'), mud: ramp('#8a7f62', '#5f5a48', '#3f4238'),
   ash: ramp('#a39aa2', '#756c78', '#4a424c'), rock: ramp('#c0b4a8', '#8a8078', '#544c50'), cloth: ramp('#f0dcc0', '#c08878', '#7a4450'), leaves: ramp('#c2d98a', '#d2a877', '#7f9a4a'), veil: ramp('#d9c8ff', '#8a78b8', '#4a3a68'),
+  paper: ramp('#fffdf0', '#e8dcc0', '#a8906a'), wax: ramp('#fff4d8', '#e8cf98', '#a87f50'), mist: ramp('#f4fbff', '#c2d6e0', '#7f97a8'),
   shallow: RAMPS.water, water: RAMPS.water, current: RAMPS.water, poison: ramp('#e8c8f0', '#a86ab8', '#5a3468'), lava: RAMPS.ember, pit: ramp('#4a424c', '#1f1a24'), none: RAMPS.dust,
 };
 export const stuff = (m: Material): Ramp => STUFF[m];

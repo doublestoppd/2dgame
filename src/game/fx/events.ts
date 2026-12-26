@@ -345,6 +345,7 @@ function changes(g: Game, a: Actor, s: Seen): void {
   const l = Math.hypot(to.x, to.y) || 1;
   if (a.state !== s.state) {
     say('act', { kind: a.state, dx: to.x / l, dy: to.y / l, power: a.type === 'boss' ? 2 : 1 });
+    if (a.def?.moves) return void (s.walked = 0);
     if (a.def?.ai === 'heavy' && s.state === 'windup' && a.state === 'rest') say('slam', { power: 1.5 });
     if (a.def?.ai === 'charger' && s.state === 'lunge' && a.stun > 0) say('slam', { power: 1 });
   }
