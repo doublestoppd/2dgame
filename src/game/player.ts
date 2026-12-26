@@ -10,6 +10,7 @@ import { swung } from './fx/events';
 import { floorAt } from './fx/materials';
 import { FACE, type Game } from './game';
 import { castSpell } from './spells';
+import { spinning, stopSpin, updateSpin } from './spin';
 import { usedThing } from './tips';
 import type { Actor } from './types';
 
@@ -46,6 +47,12 @@ export interface PlayerState {
   /** Cooldowns by action / spell id (seconds remaining). */
   cd: Record<string, number>;
   attackT: number;
+  /** Seconds the strike button has been kept down (0: not); see spin.ts. */
+  charge: number;
+  /** Seconds left of the spin attack, the way he looked before it, and whom it has hit. */
+  spinT: number;
+  spinFrom: Facing;
+  spun: Set<Actor> | null;
   castT: number;
   safeX: number;
   safeY: number;
@@ -84,7 +91,7 @@ export interface PlayerState {
 
 export function newPlayer(): PlayerState {
   return {
-    x: 0, y: 0, facing: 'down', moving: false, anim: 0, inv: 0, swim: false, dodgeT: 0, dodgeCd: 0, dx: 0, dy: 0, cd: {}, attackT: 0, castT: 0,
+    x: 0, y: 0, facing: 'down', moving: false, anim: 0, inv: 0, swim: false, dodgeT: 0, dodgeCd: 0, dx: 0, dy: 0, cd: {}, attackT: 0, charge: 0, spinT: 0, spinFrom: 'down', spun: null, castT: 0,
     safeX: 0, safeY: 0, fallT: 0, fallDmg: 0, fallFree: false, invFall: false, stunT: 0, grace: 0, raftId: '', pushT: 0, kx: 0, ky: 0, poisonT: -1, regenT: 0, splashT: 0, rapidAt: -9, wet: false, hop: null, ledgeT: 0, dead: false, hold: false, hidden: false,
   };
 }
@@ -123,6 +130,7 @@ export function updatePlayer(g: Game, dt: number): void {
   }
   p.attackT = Math.max(0, p.attackT - dt);
   p.castT = Math.max(0, p.castT - dt);
+  if (p.hop || p.fallT > 0 || p.dodgeT > 0 || p.swim || p.hold) stopSpin(p);
 
   if (p.hop) return updateHop(g, dt);
 
@@ -186,8 +194,8 @@ export function updatePlayer(g: Game, dt: number): void {
   } else {
     const moving = mx !== 0 || my !== 0;
     if (moving) {
-      p.facing = chooseFacing(p.facing, input.move);
-      const speed = (p.swim ? TUNE.swim * (1 + g.ring('tides')) : TUNE.walk * (1 + g.ring('haste'))) * (p.attackT > 0 ? 0.4 : 1);
+      if (!spinning(p)) p.facing = chooseFacing(p.facing, input.move);
+      const speed = (p.swim ? TUNE.swim * (1 + g.ring('tides')) : TUNE.walk * (1 + g.ring('haste'))) * (p.attackT > 0 ? 0.4 : spinning(p) ? 0.6 : 1);
       const before = { x: box.x, y: box.y };
       // A thumb on a stick never points quite straight. Leaning on a block, he keeps to it and does not slide off sideways.
       const lean = leaning(mx, my);
@@ -288,6 +296,7 @@ export function updatePlayer(g: Game, dt: number): void {
   if (p.hold) return;
 
   // Actions.
+  if (updateSpin(g, dt, input, meleeDamage(g))) return;
   if (input.wasPressed('interact')) {
     // (Nobody stops to fish or to pat the dog in the first fight.)
     if (g.first !== null) return;
@@ -318,6 +327,7 @@ export function updatePlayer(g: Game, dt: number): void {
   if (input.wasPressed('melee') && (p.cd.melee ?? 0) <= 0) {
     p.cd.melee = TUNE.meleeCd;
     p.attackT = 0.18;
+    p.charge = Math.max(p.charge, dt);
     const r = 18;
     const met = g.strike(cx + f.x * 12 - r / 2, cy + f.y * 12 - r / 2 - 2, r, r, { dmg: meleeDamage(g), kx: f.x * 140, ky: f.y * 140, spell: null, kind: 'melee' });
     for (const s of g.shots) {

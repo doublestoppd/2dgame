@@ -55,6 +55,10 @@ export const MENU_BUTTONS: readonly ButtonId[] = ['confirm', 'back', 'wheel'];
 export const HOLD_FOR_WHEEL = 0.28;
 /** How far the thumb slides from there to point at a spell (pixels). */
 export const WHEEL_SLIDE = 16;
+/** Sliding off this far (pixels) opens it at once, without the wait. */
+export const WHEEL_FLICK = 24;
+/** Middle of the wheel on the game screen (game pixels); ui.ts draws it there. */
+export const WHEEL_MID = { x: VIEW_W / 2, y: 59 } as const;
 
 export interface Circle { id: ButtonId; x: number; y: number; r: number }
 export interface SysRect extends Rect { id: SysId }
@@ -109,7 +113,7 @@ const HIT_X = 77;
 const HIT_Y = 74;
 export const CLUSTER_W = 188;
 export const CLUSTER_H = 192;
-/** The spell wheel sits outside the arc, in the gap between SHOT and SPELL. */
+/** ZOOM (on the map) sits outside the arc. */
 const WHEEL_AT = { deg: 133, dist: 124 } as const;
 const STICK_R = 56;
 /** Smallest factor that keeps the smallest button at 44 px. */
@@ -394,6 +398,8 @@ export interface GameView {
   spells?: number;
   /** Type of the entity the hero faces ('' = nothing; 'dog' for the companion). */
   facing: string;
+  /** The button a prompt is about right now. */
+  teach?: ButtonId | '';
   swimming: boolean;
 }
 
@@ -439,7 +445,7 @@ export function deckButtons(v: GameView): ButtonSpec[] {
   const b = (id: ButtonId, action: Action, icon: string, caption: string, locked = false, pulse = false): ButtonSpec => ({ id, action, icon, caption, locked, pulse });
   if (mode === 'menu') {
     const out = [b('confirm', 'interact', 'check', v.screen === 'fishing' ? 'REEL' : v.screen === 'map' ? 'PIN' : v.screen === 'help' ? 'NEXT' : v.screen === 'name' ? 'PICK' : 'OK')];
-    if (wheelWorks(v, v.spells ?? 0)) out.push(v.screen === 'map' ? b('wheel', 'wheel', 'look', 'ZOOM') : b('wheel', 'wheel', 'wheel', 'NEXT'));
+    if (v.screen === 'map') out.push(b('wheel', 'wheel', 'look', 'ZOOM'));
     // The title screen and the game-over screen have nowhere to go back to.
     if (v.screen !== 'title' && v.screen !== 'gameover' && v.screen !== 'credits') out.push(b('back', 'dodge', 'back', 'BACK'));
     else if (v.screen === 'credits') out.push(b('back', 'pause', 'skip', 'SKIP'));
@@ -455,15 +461,13 @@ export function deckButtons(v: GameView): ButtonSpec[] {
   const act = actFor(v.facing);
   const wandBusy = !v.hasWand || v.swimming;
   const out = [
-    b('melee', 'melee', 'wand', 'STRIKE', wandBusy),
+    b('melee', 'melee', 'wand', 'STRIKE', wandBusy, v.teach === 'melee'),
     b('ranged', 'ranged', 'bolt', 'SHOT', wandBusy),
     b('dodge', 'dodge', 'roll', 'DODGE', v.swimming),
     b('interact', 'interact', act.icon, act.caption, false, act.active),
   ];
   // No spell slot until there is a wand AND a spell to put in it.
-  if (v.hasWand && v.spell !== null) out.splice(2, 0, b('spell', 'spell', `spell:${v.spell}`, 'SPELL', v.swimming));
-  // One spell is nothing to choose from.
-  if (v.hasWand && v.spell !== null && (v.spells ?? 0) > 1) out.push(b('wheel', 'wheel', 'wheel', 'WHEEL'));
+  if (v.hasWand && v.spell !== null) out.splice(2, 0, b('spell', 'spell', `spell:${v.spell}`, 'SPELL', v.swimming, v.teach === 'spell'));
   return out;
 }
 

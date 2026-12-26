@@ -687,7 +687,9 @@ describe('other screens', () => {
     expect(s.g.ui.screen).toBe('help');
     expect(HELP_PAGES.map((p) => p.title)).toEqual(['KEYBOARD', 'GAMEPAD', 'TOUCH']);
     for (const p of HELP_PAGES) {
-      expect(p.rows.length).toBe(ACTIONS.length + 1);
+      // (Moving, and the strike button kept down, come on top.)
+      expect(p.rows.length).toBe(ACTIONS.length + 2);
+      expect(p.rows.some(([what]) => what === 'SPIN ATTACK')).toBe(true);
       expect(drawn(s.g).some((t) => t.t.includes(p.title))).toBe(true);
       expectTidy(s.g, `help ${p.title}`);
       s.press('interact');

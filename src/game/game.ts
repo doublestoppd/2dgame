@@ -23,6 +23,7 @@ import { flyOn, standsInTheWay } from './critters';
 import { FACE, overlap } from './geometry';
 import { GoalWatch, inVeil, nearPlace } from './goals';
 import { newPlayer, resetStuckBlocks, updatePlayer, type PlayerState, swimmingAt } from './player';
+import { stopSpin } from './spin';
 import { FOG_H, FOG_PER, FOG_W, loadSave, maxHp, newSave, type SaveData } from './save';
 import { newNudge, updateNudge, type Nudge } from './nudge';
 import { newMorning, updateOldMan, type Morning } from './morning';
@@ -1118,6 +1119,7 @@ export class Game {
     if (this.cinema.front && !this.cinema.stepFront(this, dt)) return;
     // A screen opened during play (pause, shop, credits...) takes over on the next frame.
     if (this.mode !== 'play' || this.ui.hasPending) {
+      stopSpin(this.p);
       this.ui.update(this, dt);
       return;
     }
@@ -1138,6 +1140,7 @@ export class Game {
     this.shake = Math.max(0, this.shake - dt);
     this.flashT = Math.max(0, this.flashT - dt);
     if (this.script.active) {
+      stopSpin(this.p);
       this.script.update(this, dt);
       if (this.dog) dogInScene(this, this.dog, dt);
       if (openingActive(this)) updateOldMan(this, dt, true);

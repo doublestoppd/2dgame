@@ -58,6 +58,44 @@ function mist(a: Actor, d: D, time: number, cold: boolean, alpha = 1, blowX = 0,
   d.sprite('mist:wisp', 0, spot(a.x + a.w - 14 + k * 12 + blowX), spot(a.y + a.h * 0.4 + blowY), { alpha: alpha * Math.min(1, 3 * k, 2.4 * (1 - k)) });
 }
 
+/** Lightning in the fog: seconds from one ripple to the next, how fast it runs (pixels a second), how long it stays where it has been. */
+const RIPPLE = { every: 2.4, speed: 200, stay: 0.34 };
+/** Height of the streak over a column of the map: straight pieces between points that jump. */
+function jag(x: number, seed: number): number {
+  const i = Math.floor(x / 5), k = x / 5 - i;
+  const at = (n: number): number => (hash(n, seed, 61) - 0.5) * 12;
+  return at(i) * (1 - k) + at(i + 1) * k;
+}
+/**
+ * Now and then a streak of purple lightning runs through the bank from one side to the other. It is worked out from the
+ * place on the map, so it runs on from one tile of fog into the next, whether they are one thing or many.
+ */
+function ripple(g: Game, a: Actor, d: D): void {
+  const n = Math.floor(g.time / RIPPLE.every), t = g.time - n * RIPPLE.every;
+  const calm = g.save.settings.reduceFlash;
+  for (let y = a.y; y < a.y + a.h; y += TILE) {
+    const row = Math.round(y / TILE);
+    // (Not every row each time, and the rows one after another.)
+    if (hash(row, n, 62) > 0.62) continue;
+    const back = hash(n, 3, 63) < 0.5;
+    for (let x = a.x; x < a.x + a.w; x++) {
+      const along = ((x % 160) + 160) % 160;
+      const age = t - (row % 9) * 0.09 - (back ? 160 - along : along) / RIPPLE.speed;
+      if (age < 0 || age > RIPPLE.stay) continue;
+      const seed = row * 31 + n * 7 + (!calm && age > RIPPLE.stay * 0.45 ? 1 : 0);
+      const at = y + 8 + jag(x, seed), next = y + 8 + jag(x + 1, seed);
+      const top = Math.round(Math.min(at, next)), tall = Math.max(1, Math.round(Math.abs(next - at)));
+      const fresh = age < RIPPLE.stay * 0.4, left = 1 - age / RIPPLE.stay;
+      d.rect(x, top - 2, 1, tall + 4, '#3b1a63', 0.45 * left);
+      d.rect(x, top - 1, 1, tall + 2, fresh ? '#c77dff' : '#9a4fe0', 0.35 + 0.5 * left);
+      d.rect(x, top, 1, tall, fresh ? '#ffffff' : '#e6c8ff', 0.5 + 0.5 * left);
+      // A twig here and there.
+      const twig = Math.floor(x / 9);
+      if (hash(twig, seed, 64) < 0.3 && x % 9 < 5) d.rect(x, Math.round(at + (hash(twig, seed, 65) < 0.5 ? -1 : 1) * (2 + (x % 9))), 1, 1, '#d9a6ff', left);
+    }
+  }
+}
+
 /** The heap where something is buried has the colour of the ground it was dug from. */
 export function digOn(ground: string): string {
   if (/^(sand|dune|glass_flat)/.test(ground)) return 'dig:sand';
@@ -83,7 +121,10 @@ export function drawBarrier(g: Game, a: Actor, d: D): void {
   // A blow that did nothing: it shivers for a moment.
   const wob = g.time - Number(a.d.wob ?? -9);
   const sway = shook < 0.35 ? Math.round(Math.sin(shook * 40) * 1.4 * (1 - shook / 0.35)) : wob >= 0 && wob < WOBBLE ? (Math.floor(wob * 30) % 2 === 0 ? 1 : -1) : 0;
-  if (a.sprite === 'obstacle:fog' && g.screens) return mist(a, d, g.time, onSnow(g, a), 1, sway * 2);
+  if (a.sprite === 'obstacle:fog' && g.screens) {
+    mist(a, d, g.time, onSnow(g, a), 1, sway * 2);
+    return ripple(g, a, d);
+  }
   const brush = a.props.kind === 'brush';
   const alive = SPELL_ANIM[a.sprite] !== undefined;
   const grown = g.screens && GROWTH[a.sprite] !== undefined;
@@ -99,6 +140,7 @@ export function drawBarrier(g: Game, a: Actor, d: D): void {
       }
     }
   }
+  if (a.sprite === 'obstacle:fog') ripple(g, a, d);
 }
 
 /** Ash, scorched earth or stubble where something stood: one scatter over all its tiles, with the ground whole in between. */

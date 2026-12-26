@@ -116,17 +116,17 @@ const KEY_OK = 27;
 export const HELP_PAGES: { title: string; rows: [string, string][]; note: string }[] = [
   {
     title: 'KEYBOARD',
-    rows: [['MOVE', 'WASD / ARROWS'], ['INTERACT', 'E / ENTER'], ['STRIKE', 'J'], ['WAND SHOT', 'K'], ['CAST SPELL', 'L'], ['DODGE', 'SPACE'], ['SPELL WHEEL', 'Q'], ['ITEMS', 'TAB / I'], ['MAP', 'M'], ['PAUSE', 'ESC / P']],
+    rows: [['MOVE', 'WASD / ARROWS'], ['INTERACT', 'E / ENTER'], ['STRIKE', 'J'], ['SPIN ATTACK', 'HOLD J'], ['WAND SHOT', 'K'], ['CAST SPELL', 'L'], ['DODGE', 'SPACE'], ['SPELL WHEEL', 'Q'], ['ITEMS', 'TAB / I'], ['MAP', 'M'], ['PAUSE', 'ESC / P']],
     note: 'In menus, Interact chooses and Dodge or Pause goes back.',
   },
   {
     title: 'GAMEPAD',
-    rows: [['MOVE', 'STICK / D-PAD'], ['INTERACT', 'A'], ['STRIKE', 'X'], ['WAND SHOT', 'B'], ['CAST SPELL', 'RT'], ['DODGE', 'RB'], ['SPELL WHEEL', 'LB'], ['ITEMS', 'Y'], ['MAP', 'VIEW / SELECT'], ['PAUSE', 'MENU / START']],
+    rows: [['MOVE', 'STICK / D-PAD'], ['INTERACT', 'A'], ['STRIKE', 'X'], ['SPIN ATTACK', 'HOLD X'], ['WAND SHOT', 'B'], ['CAST SPELL', 'RT'], ['DODGE', 'RB'], ['SPELL WHEEL', 'LB'], ['ITEMS', 'Y'], ['MAP', 'VIEW / SELECT'], ['PAUSE', 'MENU / START']],
     note: 'In menus, A chooses and B or RB goes back.',
   },
   {
     title: 'TOUCH',
-    rows: [['MOVE', 'LEFT STICK'], ['INTERACT', 'ACT'], ['STRIKE', 'STRIKE'], ['WAND SHOT', 'SHOT'], ['CAST SPELL', 'SPELL'], ['DODGE', 'DODGE'], ['SPELL WHEEL', 'WHEEL / HOLD SPELL'], ['ITEMS', 'ITEMS'], ['MAP', 'MAP'], ['PAUSE', 'MENU']],
+    rows: [['MOVE', 'LEFT STICK'], ['INTERACT', 'ACT'], ['STRIKE', 'STRIKE'], ['SPIN ATTACK', 'HOLD STRIKE'], ['WAND SHOT', 'SHOT'], ['CAST SPELL', 'SPELL'], ['DODGE', 'DODGE'], ['SPELL WHEEL', 'HOLD SPELL'], ['ITEMS', 'ITEMS'], ['MAP', 'MAP'], ['PAUSE', 'MENU']],
     note: 'ACT shows what it will do. SETUP changes the buttons. FULL makes the game fill the screen.',
   },
 ];
@@ -273,6 +273,7 @@ export class UI {
     if (arg !== 'opening') this.missed = 0;
     if (screen === 'fishing') this.fish = { state: 'wait', t: 0, bite: arg === 'opening' ? FIRST_BITE : biteDelay(g), text: '' };
     if (screen === 'credits') this.creditT = 0;
+    this.wheelAimed = false;
     if (screen === 'wheel') this.index = Math.max(0, SPELL_ORDER.indexOf((g.save.spell ?? 'flame') as 'flame'));
     // The controls help opens on the page for the device in use.
     if (screen === 'help') this.page = this.helpPages()[0]!;
@@ -841,6 +842,7 @@ export class UI {
     return SPELL_ORDER.map((id, i) => (g.save.progress.spells.includes(id) ? i : -1)).filter((i) => i >= 0);
   }
 
+  private wheelAimed = false;
   private updateWheel(g: Game, back: boolean): void {
     const input = g.input;
     const mv = input.move;
@@ -863,7 +865,9 @@ export class UI {
       this.index = to;
       g.sfx.push('tick');
     }
-    if (input.wasPressed('interact') || input.wasPressed('spell')) this.pickSpell(g, this.index);
+    // The button kept down since it opened, a direction, and let go: that one.
+    if (input.isHeld('wheel') && !this.touch && Math.hypot(mv.x, mv.y) > 0.6) this.wheelAimed = true;
+    if (input.wasPressed('interact') || input.wasPressed('spell') || (this.wheelAimed && input.wasReleased('wheel'))) this.pickSpell(g, this.index);
     else if (input.wasPressed('wheel')) {
       // Quick-cycle: each further press of the wheel button readies the next known spell.
       const next = known.find((i) => i > this.index) ?? known[0];
@@ -1557,7 +1561,7 @@ export class UI {
     centerText(d, !has ? 'Locked' : id === g.save.spell ? 'Selected' : 'Select', cx, cy + 3, !has ? T.faint : id === g.save.spell ? T.ok : T.teal);
     const lines = wrapUiText(has ? SPELLS[id]!.desc : "You haven't found this spell yet.", VIEW_W - 20).slice(0, 3);
     // The hint sits on its own dark strip: the dimmed ground behind the wheel can still be bright.
-    const hint = this.touch ? 'Tap a spell, or point and press OK' : `${keyName('wheel', this.device)}: choose next   ${keyName('talk', this.device)}: ready it`;
+    const hint = this.touch ? 'Slide to a spell and let go, or tap it' : `${keyName('wheel', this.device)}: choose next   ${keyName('talk', this.device)}: ready it`;
     const hw = measureText(hint) + 8;
     plate(d, cx - hw / 2, 112.5, hw, 8, T.ink, 0.85);
     centerText(d, hint, cx, 114.5, T.dim);

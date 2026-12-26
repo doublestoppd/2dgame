@@ -70,7 +70,7 @@ in the game under CONTROLS (title screen and pause menu).
 | Wand shot (ranged attack) | K | B | SHOT |
 | Cast the selected spell | L | RT (right trigger) | SPELL |
 | Dodge roll | Space | RB (right bumper) | DODGE |
-| Spell wheel | Q | LB (left bumper) | WHEEL, or hold SPELL |
+| Spell wheel | Q | LB (left bumper) | hold SPELL |
 | Items and rings | Tab or I | Y | ITEMS |
 | Map | M | View / Select | MAP |
 | Pause menu | Esc or P | Menu / Start | MENU |

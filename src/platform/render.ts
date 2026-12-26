@@ -5,6 +5,7 @@
 import { PLAYER, TILE, UI_SCALE, VIEW_H, VIEW_W } from '../core/config';
 import type { Facing } from '../core/movement';
 import { BOSSES } from '../game/bossapi';
+import { spinning } from '../game/spin';
 import { BEHAVIORS } from '../game/behaviors';
 import { FACE, type Game } from '../game/game';
 import { DOOR_LIT, doorLamps, flagLeft, lookOf, patchWarns, WARN } from '../game/looks';
@@ -290,7 +291,7 @@ function drawPlayer(g: Game, d: WorldDraw): void {
     const rf = DIR[p.facing] * 2 + (Math.floor(p.dodgeT * 16) % 2);
     d.sprite('hero:roll', rf ^ 1, x - f.x * 5, y - f.y * 5, { alpha: 0.3 });
     d.sprite('hero:roll', rf, x, y);
-  } else if (p.castT > 0 || p.attackT > 0) d.sprite('hero:cast', DIR[p.facing] * 2 + (Math.floor(g.time * 14) % 2), x, y);
+  } else if (p.castT > 0 || p.attackT > 0 || spinning(p)) d.sprite('hero:cast', DIR[p.facing] * 2 + (Math.floor(g.time * 14) % 2), x, y);
   else d.sprite('hum:hero', frame, x, y, effects.hero(g));
   if (!p.swim && p.dodgeT <= 0 && waterAt(g, x + 8, y + 13) === 1) d.wade(x + 1, y + 16, 14, 3, p.moving);
   if (p.attackT > 0 && !effects.on) {

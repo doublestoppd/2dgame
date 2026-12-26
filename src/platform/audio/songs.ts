@@ -847,6 +847,12 @@ export const SFX: Record<string, SfxLayer[]> = {
   error: [o('sawtooth', 210, 190, 0.09, 0.12), o('sawtooth', 160, 140, 0.15, 0.12, 0.11)],
   // Combat
   swing: [n('bandpass', 900, 3400, 0.12, 0.3, 0, { q: 1.2 })],
+  // The wand gathers light in three steps, rings when it is full, and goes round.
+  spin_1: [o('sine', 330, 440, 0.34, 0.12, 0, { a: 0.05, vib: [9, 14] }), o('triangle', 660, 880, 0.3, 0.05, 0.03)],
+  spin_2: [o('sine', 440, 587, 0.34, 0.13, 0, { a: 0.05, vib: [11, 16] }), o('triangle', 880, 1175, 0.3, 0.06, 0.03)],
+  spin_3: [o('sine', 587, 880, 0.36, 0.14, 0, { a: 0.05, vib: [13, 18] }), o('triangle', 1175, 1760, 0.32, 0.07, 0.03)],
+  spin_full: [...run('triangle', 'a5 e6 a6', 0.05, 0.16, 0.3), o('sine', 1760, 1760, 0.5, 0.08, 0.1, { vib: [8, 22] })],
+  spin: [n('bandpass', 700, 5200, 0.3, 0.4, 0, { q: 1.1 }), n('bandpass', 3200, 900, 0.24, 0.24, 0.16, { q: 1.3 }), ...run('triangle', 'a4 e5 a5 c#6 e6', 0.045, 0.12, 0.16), o('sine', 170, 60, 0.24, 0.3)],
   hit: [n('lowpass', 2600, 400, 0.09, 0.4), o('square', 230, 90, 0.08, 0.16)],
   hurt: [o('square', 440, 140, 0.22, 0.18), n('lowpass', 1800, 500, 0.07, 0.25)],
   die: [o('square', 620, 80, 0.26, 0.15), n('highpass', 2500, 900, 0.22, 0.14, 0.03)],

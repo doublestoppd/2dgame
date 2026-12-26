@@ -264,11 +264,14 @@ describe('deck buttons for a game state', () => {
   const ids = (v: Partial<GameView>): string[] => deckButtons({ ...base, ...v }).map((b) => b.id);
   const get = (v: Partial<GameView>, id: string) => deckButtons({ ...base, ...v }).find((b) => b.id === id)!;
 
-  it('play: all six buttons, the spell showing the current spell; the wheel only when there is something to choose', () => {
+  it('play: the five buttons, the spell showing the current spell; the wheel has none of its own (SPELL is held)', () => {
     expect(ids({})).not.toContain('wheel');
     expect(ids({ spells: 1 })).not.toContain('wheel');
-    expect(get({ spells: 2 }, 'wheel')).toMatchObject({ action: 'wheel', caption: 'WHEEL' });
-    expect(ids({ spells: 2 }).sort()).toEqual([...PLAY_BUTTONS].sort());
+    expect(ids({ spells: 2 }).sort()).toEqual(PLAY_BUTTONS.filter((b) => b !== 'wheel').sort());
+    // While a prompt speaks of a button, that button draws the eye.
+    expect(get({ spells: 2, teach: 'spell' }, 'spell').pulse).toBe(true);
+    expect(get({ spells: 2, teach: 'melee' }, 'melee').pulse).toBe(true);
+    expect(get({ spells: 2 }, 'spell').pulse).toBe(false);
     expect(get({}, 'spell').icon).toBe('spell:flame');
     expect(get({ spell: 'frost' }, 'spell').icon).toBe('spell:frost');
     expect(deckButtons(base).every((b) => !b.locked)).toBe(true);
@@ -318,7 +321,7 @@ describe('deck buttons for a game state', () => {
       expect(get({ mode: 'menu', screen }, 'back').action).toBe('dodge');
     }
     expect(get({ mode: 'menu', screen: 'map' }, 'wheel').caption).toBe('ZOOM');
-    expect(ids({ mode: 'menu', screen: 'wheel', spells: 3 })).toEqual(['confirm', 'wheel', 'back']);
+    expect(ids({ mode: 'menu', screen: 'wheel', spells: 3 })).toEqual(['confirm', 'back']);
     expect(ids({ mode: 'title', screen: 'title' })).toEqual(['confirm']);
     expect(ids({ mode: 'gameover', screen: 'gameover' })).toEqual(['confirm']);
     expect(get({ mode: 'menu', screen: 'fishing' }, 'confirm').caption).toBe('REEL');

@@ -309,14 +309,14 @@ export function registerSpellArt(reg: Record<string, SpriteDef>): void {
   def('obstacle:fog', 7, (p, f) => {
     // a bank that never sits still: every puff rides its own small circle, and the curls turn with it
     const gone = f >= 4 ? f - 3 : 0, t = (f % 4) * (Math.PI / 2);
-    const a = 'rgba(240,248,242,0.93)', b = 'rgba(196,216,204,0.88)', c = 'rgba(128,156,142,0.7)';
+    const a = 'rgba(178,140,228,0.95)', b = 'rgba(132,94,194,0.92)', c = 'rgba(74,48,124,0.8)';
     for (const [i, x, y, r] of [[2, 8, 5, 4.6], [3, 3, 5.5, 3.4], [4, 13, 5, 3.4], [0, 4, 11, 4.8], [1, 11.5, 11, 4.8]] as const) {
       const rr = r - gone * 1.1; if (rr <= 0.8) continue;
       const cx = x + Math.cos(t + i * 1.7) * 1.2 + gone * (3 + i), cy = y + Math.sin(t + i * 1.7) * 0.9;
       p.ell(cx + 0.7, cy + 1, rr, rr * 0.78, c); p.ell(cx, cy, rr, rr * 0.78, b); p.ell(cx - 0.5, cy - 0.7, rr - 1, rr * 0.7 - 0.8, a);
     }
-    if (!gone) { const s = [0, 1, 2, 1][f]!; curl(p, 1 + s, 7, 9, GD); curl(p, 4 - s + 1, 13, 7, GD); }
-    else { for (const y of [4, 8, 12]) { p.rect(gone * 2, y, 9 - gone, 1, GL); p.rect(gone * 2 + 2, y + 1, 6, 1, GD); } }
+    if (!gone) { const s = [0, 1, 2, 1][f]!; curl(p, 1 + s, 7, 9, '#dcc4f8'); curl(p, 4 - s + 1, 13, 7, '#dcc4f8'); }
+    else { for (const y of [4, 8, 12]) { p.rect(gone * 2, y, 9 - gone, 1, '#e3ccff'); p.rect(gone * 2 + 2, y + 1, 6, 1, '#845ec2'); } }
   }, false);
   // A pinwheel. 0 rest, 3 / 4 creak a little one way and the other, 1 / 2 spin.
   def('turbine', 5, (p, f) => {

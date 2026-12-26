@@ -8,6 +8,7 @@ import { ITEMS, KEEPSAKES, specIcon, RINGS, SPELLS } from '../game/data';
 import type { Game } from '../game/game';
 import { maxHp } from '../game/save';
 import { currentTip, type Device } from '../game/tips';
+import { SPIN } from '../game/spin';
 import type { Actor, Draw } from '../game/types';
 import { BACK_HINT, backHintBox, centerText, dialogLayout, fitText, icon, itemIcon, NAME_PLATE_RISE, panel, plate, THEME as T, well } from '../game/uikit';
 import { drawSprite } from './art';
@@ -211,6 +212,18 @@ export function drawHud(g: Game, d: Draw): void {
       }
     }
   }
+  // ---- the spin attack rests: a small ring fills beside the slot (on the touch deck it is round the STRIKE button)
+  const rest = g.p.cd.spin ?? 0;
+  if (rest > 0 && slot) {
+    const mx = EDGE + (s.spell ? 27 : 8);
+    const my = sy + 10;
+    for (let k = 0; k < 40; k++) {
+      const a = (k / 40) * Math.PI * 2 - Math.PI / 2;
+      const done = k / 40 < 1 - rest / SPIN.cd;
+      d.rect(mx + Math.cos(a) * 6 - 1, my + Math.sin(a) * 6 - 1, 2, 2, T.ink);
+      d.rect(mx + Math.cos(a) * 6 - 0.5, my + Math.sin(a) * 6 - 0.5, 1, 1, done ? T.gold : T.line);
+    }
+  }
   // ---- timed world states, stacked above the spell slot
   if (g.revealT > 0) {
     const ending = g.revealT < 1.5 && Math.floor(g.time * 8) % 2 === 0;
@@ -401,8 +414,9 @@ export function drawTip(g: Game, d: Draw): void {
   const tip = currentTip(g);
   if (!tip) return;
   const kw = Math.max(11, measureText(tip.key, { bold: true }) + 7);
-  const lead = tip.text === '' ? measureText('Tap', { bold: true }) + 5 : 0;
-  const w = lead + kw + (lead > 0 ? 7 : measureText(tip.text, { bold: true }) + 12);
+  const verb = tip.verb ?? (tip.text === '' ? 'Tap' : '');
+  const lead = verb === '' ? 0 : measureText(verb, { bold: true }) + 5;
+  const w = lead + kw + (tip.text === '' ? 7 : measureText(tip.text, { bold: true }) + 12);
   const px = Math.floor((VIEW_W - w) / 2);
   const x = px + lead;
   // Low in the middle; above the hero when he stands down there himself.
@@ -411,7 +425,7 @@ export function drawTip(g: Game, d: Draw): void {
   const bar = g.boss && !g.boss.dead ? 19 : 0;
   const y = tip.id === 'move' ? 35 : hy > VIEW_H - 38 - bar ? VIEW_H - 62 - bar : VIEW_H - EDGE - 17 - bar;
   plate(d, px, y, w, 17, T.ink, 0.92);
-  if (lead > 0) d.text('Tap', px + 5, y + 6, T.white, { bold: true });
+  if (lead > 0) d.text(verb, px + 5, y + 6, T.white, { bold: true });
   // The key gives a little, so it reads as something to press.
   const down = Math.floor(d.time * 1.6) % 2 === 0 ? 0 : 1;
   plate(d, x + 3, y + 3, kw, 12, T.trimDim);

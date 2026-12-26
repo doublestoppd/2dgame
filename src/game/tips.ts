@@ -11,7 +11,7 @@ import type { Game } from './game';
 import { FIRST_FOES, FOE_ID } from './opening';
 import type { Actor } from './types';
 
-export type TipId = 'move' | 'talk' | 'fish' | 'strike' | 'shot' | 'dodge' | 'cast' | 'wheel';
+export type TipId = 'move' | 'talk' | 'fish' | 'strike' | 'shot' | 'dodge' | 'cast' | 'wheel' | 'spin';
 export type Device = 'keys' | 'pad' | 'touch';
 
 /** The names on the buttons, as the controls help gives them (HELP_PAGES in ui.ts). */
@@ -23,15 +23,16 @@ const KEYS: Record<TipId, Record<Device, string>> = {
   shot: { keys: 'K', pad: 'B', touch: 'SHOT' },
   dodge: { keys: 'Space', pad: 'RB', touch: 'DODGE' },
   cast: { keys: 'L', pad: 'RT', touch: 'SPELL' },
-  wheel: { keys: 'Q', pad: 'LB', touch: 'WHEEL' },
+  wheel: { keys: 'Q', pad: 'LB', touch: 'SPELL' },
+  spin: { keys: 'J', pad: 'X', touch: 'STRIKE' },
 };
-export const WORDS: Record<TipId, string> = { move: 'Walk', talk: 'Talk', fish: 'Fish', strike: 'Strike', shot: 'Wand shot', dodge: 'Dodge', cast: 'Cast', wheel: 'Choose a spell' };
+export const WORDS: Record<TipId, string> = { move: 'Walk', talk: 'Talk', fish: 'Fish', strike: 'Strike', shot: 'Wand shot', dodge: 'Dodge', cast: 'Cast', wheel: 'Choose a spell', spin: 'then let go' };
 /** The touch deck renames its ACT button after what is in front of the hero. */
 const TOUCH_ACT: Record<string, string> = { npc: 'TALK', dog: 'PET', sign: 'READ', chest: 'OPEN', waystone: 'WAKE', rest: 'REST', fishing: 'FISH', door: 'OPEN' };
 const USE_WORDS: Record<string, string> = { npc: 'Talk', dog: 'Talk', sign: 'Look', chest: 'Open', waystone: 'Touch', rest: 'Rest' };
 
 /** (On the touch deck the buttons say what they do, so there the prompt is "Tap" and the button: `text` is empty.) */
-export interface Tip { id: TipId; key: string; text: string }
+export interface Tip { id: TipId; key: string; text: string; verb?: string }
 
 /** The button for something, by the name printed on the device in use. */
 export function keyName(id: TipId, device: Device): string {
@@ -50,7 +51,7 @@ export function usedThing(g: Game, type: string): void {
 }
 
 /** Prompts for things that can wait: they step aside after a while and come back later. */
-const PATIENT = new Set<TipId>(['cast', 'wheel', 'dodge', 'shot']);
+const PATIENT = new Set<TipId>(['cast', 'wheel', 'dodge', 'shot', 'spin']);
 const SHOW_FOR = 7;
 const REST_FOR = 40;
 
@@ -70,6 +71,12 @@ function nearestFoe(g: Game): { a: Actor; dist: number; lined: boolean } | null 
     if (!best || dist < best.dist) best = { a, dist, lined: Math.min(Math.abs(dx), Math.abs(dy)) < 14 };
   }
   return best;
+}
+
+/** How many creatures are close about him. */
+function crowd(g: Game): number {
+  const near = (a: Actor): boolean => Math.hypot(a.x + a.w / 2 - g.p.x - 5, a.y + a.h / 2 - g.p.y - 4) < 64;
+  return g.actors.filter((a) => a.team === 'enemy' && !a.off && !a.dead && !a.remove && a.d.hid !== true && near(a) && (g.rooms.length === 0 || a.room === (g.room?.id ?? null))).length;
 }
 
 /** The prompt to show right now, or null. */
@@ -95,9 +102,11 @@ function tipNow(g: Game): Tip | null {
     if (!has(g, 'strike') && foe.dist < 44) return tip('strike');
     if (has(g, 'strike') && !has(g, 'shot') && foe.dist > 36 && foe.dist < 90 && foe.lined) return tip('shot');
     if (has(g, 'strike') && has(g, 'shot') && !has(g, 'dodge') && foe.dist < 60) return tip('dodge');
+    // Several at once: that is what the spin is for.
+    if (g.first === null && has(g, 'strike') && has(g, 'dodge') && !has(g, 'spin') && (g.p.cd.spin ?? 0) <= 0 && foe.dist < 50 && crowd(g) > 1) return { ...tip('spin'), verb: 'Hold', text: WORDS.spin };
   }
   if (wand && g.save.spell && !has(g, 'cast')) return tip('cast', `Cast ${SPELLS[g.save.spell]?.name ?? ''}`.trim());
-  if (wand && g.save.progress.spells.length > 1 && !has(g, 'wheel')) return tip('wheel');
+  if (wand && g.save.progress.spells.length > 1 && !has(g, 'wheel')) return dev === 'touch' ? { ...tip('wheel'), verb: 'Hold', text: 'to switch' } : tip('wheel');
   if (!has(g, 'move')) return tip('move');
   const a = g.facingActors()[0];
   if (a?.type === 'fishing' && !has(g, 'fish')) return tip('fish');
@@ -115,6 +124,7 @@ export function watchControls(g: Game, dt: number): void {
   if (p.moving && p.dodgeT <= 0 && !has(g, 'move') && (g.walked += dt) > 0.6) usedControl(g, 'move');
   if (p.dodgeT > 0) usedControl(g, 'dodge');
   if (p.attackT > 0) usedControl(g, 'strike');
+  if (p.spinT > 0) usedControl(g, 'spin');
   if (g.shots.some((s) => s.team === 'player' && s.kind === 'bolt' && s.spell === null)) usedControl(g, 'shot');
   if (g.save.progress.spells.some((id) => (p.cd[id] ?? 0) > 0)) usedControl(g, 'cast');
 }

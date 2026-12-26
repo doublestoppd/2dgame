@@ -68,7 +68,8 @@ one('gate:scorch', 1);
 
 // ---------------------------------------------------------------- mist
 // A bank of fog is laid from three sizes of the same soft roll: round shoulders,
-// lit from above, grey below, thinner in two steps to its rim.
+// lit from above, deep violet below, thinner in two steps to its rim. (Purple: no
+// weather, a thing to be blown away. gates.ts sends lightning through it.)
 const roll = (lobes: readonly (readonly [number, number, number])[], thick: number): Paint => (p) => {
   const low = Math.max(...lobes.map(([, y, r]) => y + r)), top = Math.min(...lobes.map(([, y, r]) => y - r));
   for (let y = 0; y < p.h; y++) for (let x = 0; x < p.w; x++) {
@@ -79,7 +80,7 @@ const roll = (lobes: readonly (readonly [number, number, number])[], thick: numb
     }
     if (deep < 0) continue;
     const a = (deep < 1.2 ? 0.2 : deep < 2.6 ? 0.45 : 0.7) * thick, k = (y - top) / (low - top);
-    const c = lit > 0.42 && deep < 4.5 ? '246,250,250' : k > 0.74 ? '176,194,202' : k > 0.5 ? '204,218,223' : '226,236,238';
+    const c = lit > 0.42 && deep < 4.5 ? '176,142,226' : k > 0.74 ? '88,60,142' : k > 0.5 ? '112,80,170' : '136,100,192';
     p.px(x, y, `rgba(${c},${a.toFixed(2)})`);
   }
 };
@@ -89,11 +90,11 @@ def('mist:shred', 2, (p, f) => roll(f ? [[4, 5, 3], [9, 4, 3.6], [13, 5, 2.6]] :
 /** The slow turn of air in a bank: long, thin and nearly white, with a breath of shade under it. */
 def('mist:curl', 2, (p, f) => {
   const pts: [number, number][] = f ? [[0, 6], [1, 5], [2, 4], [3, 4], [4, 3], [5, 3], [6, 3], [7, 3], [8, 3], [9, 4], [10, 4], [11, 5], [12, 5], [13, 5], [14, 5], [15, 4], [16, 3], [16, 2], [15, 1], [14, 1], [13, 2]] : [[0, 3], [1, 3], [2, 4], [3, 4], [4, 5], [5, 5], [6, 5], [7, 5], [8, 5], [9, 4], [10, 4], [11, 3], [12, 2], [12, 1], [11, 0], [10, 0], [9, 1], [9, 2]];
-  for (const [x, y] of pts) p.px(x, y + 1, 'rgba(120,150,150,0.4)');
-  for (const [x, y] of pts) p.px(x, y, 'rgba(250,255,252,0.9)');
+  for (const [x, y] of pts) p.px(x, y + 1, 'rgba(70,44,120,0.5)');
+  for (const [x, y] of pts) p.px(x, y, 'rgba(204,176,240,0.85)');
 }, 18, 8, false);
 def('mist:wisp', 1, (p) => {
-  for (let x = 0; x < 20; x++) { const y = 3 + Math.round(Math.sin(x * 0.42) * 1.2); p.px(x, y, `rgba(238,246,246,${x < 3 || x > 16 ? 0.35 : 0.7})`); if (x > 3 && x < 14) p.px(x, y + 1, 'rgba(200,216,220,0.45)'); }
+  for (let x = 0; x < 20; x++) { const y = 3 + Math.round(Math.sin(x * 0.42) * 1.2); p.px(x, y, `rgba(206,176,244,${x < 3 || x > 16 ? 0.35 : 0.7})`); if (x > 3 && x < 14) p.px(x, y + 1, 'rgba(122,86,182,0.45)'); }
 }, 20, 7, false);
 
 // ---------------------------------------------------------------- beacon

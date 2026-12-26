@@ -20,7 +20,7 @@ import { regionOf } from './regions';
 
 export type FxName =
   // blows
-  | 'swing' | 'hit' | 'kill' | 'resist' | 'tap' | 'hurt' | 'die' | 'graze'
+  | 'swing' | 'spin' | 'hit' | 'kill' | 'resist' | 'tap' | 'hurt' | 'die' | 'graze'
   // hero and beasts on the move
   | 'step' | 'dodge' | 'dodgeend' | 'fall' | 'land' | 'swim' | 'dry' | 'push'
   // wand, spells and shots

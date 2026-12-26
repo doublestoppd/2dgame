@@ -197,7 +197,7 @@ describe('menus', () => {
     expect(drawn(s)).toContain('E: ready it');
     s.g.ui.touch = true;
     expect(drawn(s)).not.toContain('E: ready it');
-    expect(drawn(s)).toContain('press OK');
+    expect(drawn(s)).toContain('let go');
   });
 
   it('the wheel button says why nothing opens before the first spell', () => {

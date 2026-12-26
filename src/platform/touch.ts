@@ -8,11 +8,14 @@ import { STICK_DEADZONE, UI_SCALE } from '../core/config';
 import type { Action, InputSample, InputSource } from '../core/input';
 import type { Vec } from '../core/movement';
 import type { Game } from '../game/game';
+import { SPIN, spinCharge } from '../game/spin';
+import { currentTip } from '../game/tips';
 import { drawSprite } from './art';
 import { drawUiText, measureText, UI_CAP, UI_DESCENT } from './pixelFont';
 import { loadJson, saveJson } from './storage';
 import { ICON_SIZE, paintIcon, type IconColors } from './touchIcons';
 import {
+  VIEW_H, VIEW_W, WHEEL_FLICK, WHEEL_MID,
   BUTTON_IDS, clampStickBase, computeLayout, cooldownFraction, deckButtons, deckMode, hitButton, inRect, OPACITY_STEPS, parseTouchSettings, slideButton, stickState, HOLD_FOR_WHEEL, WHEEL_SLIDE,
   TOUCH_SETTINGS_KEY, type ButtonId, type ButtonSpec, type DeckMode, type GameView, type Insets, type ShellLayout, type SysId, type TouchSettings,
 } from './touchLayout';
@@ -88,7 +91,8 @@ function drawIcon(c: HTMLCanvasElement, id: string, ink: IconColors): void {
 interface Btn { id: ButtonId; el: HTMLElement; icon: HTMLCanvasElement; cap: HTMLCanvasElement; lock: HTMLCanvasElement; iconId: string; capText: string; spec: ButtonSpec | null; cd: number; cdTotal: number }
 interface Sys { id: SysId; el: HTMLElement; icon: HTMLCanvasElement }
 /** `since`: SPELL is down and may still become a hold. 'aim': it did; the thumb points at the open wheel from there. */
-type Pointer = { kind: 'stick' } | { kind: 'button'; id: ButtonId | null; since?: number } | { kind: 'aim'; x: number; y: number; to: Vec | null } | { kind: 'sys'; id: SysId };
+type Aim = { kind: 'aim'; x: number; y: number; to: Vec | null };
+type Pointer = { kind: 'stick' } | { kind: 'button'; id: ButtonId | null; since?: number; polls?: number } | Aim | { kind: 'sys'; id: SysId };
 
 export interface TouchParts {
   /** Holds every control; hidden until the first touch. */
@@ -135,6 +139,7 @@ export class TouchInput implements InputSource {
   private specs: ButtonSpec[] = [];
   private frameNo = 0;
   private facing = '';
+  private teach: ButtonId | '' = '';
   private bossUp = false;
   private bossMap = '';
   private sheetOpen = false;
@@ -175,6 +180,10 @@ export class TouchInput implements InputSource {
       const icon = iconCanvas('tb-icon', face);
       const cap = label('', CAPTION, 'tb-cap', face);
       el('div', 'tb-cd', b);
+      if (id === 'melee') {
+        el('div', 'tb-charge', b);
+        el('div', 'tb-ring', b);
+      }
       const lock = iconCanvas('tb-lock', b);
       drawIcon(lock, 'lock', LOCK_INK);
       this.buttons.set(id, { id, el: b, icon, cap, lock, iconId: '', capText: '', spec: null, cd: 0, cdTotal: 0 });
@@ -504,10 +513,14 @@ export class TouchInput implements InputSource {
     if (!p) return;
     if (p.kind === 'stick') this.stickTo(e.clientX, e.clientY);
     else if (p.kind === 'aim') {
-      const dx = e.clientX - p.x, dy = e.clientY - p.y, far = Math.hypot(dx, dy);
-      // (A little under 1: this points, it is no step of a menu.)
-      if (far >= WHEEL_SLIDE) p.to = { x: (dx / far) * 0.98, y: (dy / far) * 0.98 };
+      this.aim(p, e.clientX, e.clientY);
     } else if (p.kind === 'button') {
+      // Off SPELL without waiting: the wheel opens at once, and the thumb is already pointing.
+      if (p.since !== undefined && Math.hypot(e.clientX - this.holdAt.x, e.clientY - this.holdAt.y) >= WHEEL_FLICK) {
+        const a = this.openWheel(e.pointerId);
+        return this.aim(a, e.clientX, e.clientY);
+      }
+      if (p.since !== undefined) return;
       // Sliding: the button under the thumb takes over.
       const id = slideButton(this.visibleButtons(), p.id, e.clientX, e.clientY);
       if (id === p.id) return;
@@ -516,6 +529,7 @@ export class TouchInput implements InputSource {
       p.id = id;
       if (id) {
         p.since = this.begin(id).since;
+        p.polls = 0;
         this.holdAt = { x: e.clientX, y: e.clientY };
         this.buzz(BUZZ_PRESS);
       }
@@ -530,7 +544,7 @@ export class TouchInput implements InputSource {
     else if (p.kind === 'aim') {
       this.buttons.get('spell')?.el.classList.remove('down');
       // Pointed at one: letting go takes it. Otherwise the wheel stays open.
-      if (p.to && e.type === 'pointerup' && this.screen === 'wheel') this.tapped.add('interact');
+      if (p.to && e.type === 'pointerup') this.flick = { to: p.to, n: 0 };
     } else if (p.kind === 'button') {
       if (e.type === 'pointerup') this.settle(p);
       if (p.id && !this.heldButton(p.id)) this.buttons.get(p.id)?.el.classList.remove('down');
@@ -556,16 +570,41 @@ export class TouchInput implements InputSource {
   /** Where the thumb came down on SPELL, and the screen that is open. */
   private holdAt = { x: 0, y: 0 };
   private screen = 'none';
+  private known = 0;
+  /** Let go while pointing: the wheel takes it as soon as it is open (`n` = polls waited). */
+  private flick: { to: Vec; n: number } | null = null;
   private now = (): number => performance.now() / 1000;
 
   /** A thumb comes down on a button. SPELL waits for the thumb when there is more than one: a tap casts, a hold opens the wheel. */
   private begin(id: ButtonId): { kind: 'button'; id: ButtonId; since?: number } {
-    if (id !== 'spell' || !this.specs.some((s) => s.id === 'wheel')) {
+    if (id !== 'spell' || this.mode !== 'play' || this.known < 2) {
       this.press(id);
       return { kind: 'button', id };
     }
     this.buttons.get(id)?.el.classList.add('down');
     return { kind: 'button', id, since: this.now() };
+  }
+
+  /** SPELL was held (or slid off): the wheel opens, and the thumb points from where it is. */
+  private openWheel(pointer: number): Aim {
+    const a: Aim = { kind: 'aim', ...this.holdAt, to: null };
+    this.pointers.set(pointer, a);
+    this.tapped.add('wheel');
+    this.buzz(BUZZ_PRESS);
+    return a;
+  }
+
+  /** Where the thumb points: away from where it came down, or, up on the game screen, from the middle of the wheel itself. */
+  private aim(p: Aim, x: number, y: number): void {
+    const c = this.layoutNow?.canvas;
+    const on = c && inRect(c, x, y);
+    const dx = on ? x - (c.x + (WHEEL_MID.x / VIEW_W) * c.w) : x - p.x;
+    const dy = on ? y - (c.y + (WHEEL_MID.y / VIEW_H) * c.h) : y - p.y;
+    const far = Math.hypot(dx, dy);
+    // (A little under 1: this points, it is no step of a menu.)
+    if (far >= WHEEL_SLIDE) p.to = { x: (dx / far) * 0.98, y: (dy / far) * 0.98 };
+    // Back where it began: nothing is picked, the wheel stays open.
+    else if (far < WHEEL_SLIDE * 0.6) p.to = null;
   }
 
   /** The thumb left SPELL before it became a hold: that was a cast. */
@@ -609,6 +648,7 @@ export class TouchInput implements InputSource {
 
   private releaseAll(): void {
     this.pointers.clear();
+    this.flick = null;
     this.tapped.clear();
     this.restStick();
     for (const e of this.root.querySelectorAll('.down')) e.classList.remove('down');
@@ -657,6 +697,21 @@ export class TouchInput implements InputSource {
     b.el.classList.toggle('cooling', q > 0);
   }
 
+  /** STRIKE: a ring round it fills while the spin attack rests (full: ready), and the key glows as light gathers. */
+  private spinShown = '';
+  private setSpin(left: number, charge: number): void {
+    const fill = Math.round((1 - Math.min(1, left / SPIN.cd)) * 120) / 120;
+    const glow = Math.round(charge * 20) / 20;
+    const key = `${fill}|${glow}`;
+    const e = this.buttons.get('melee')?.el;
+    if (!e || key === this.spinShown) return;
+    this.spinShown = key;
+    e.style.setProperty('--spin', `${fill * 360}deg`);
+    e.style.setProperty('--charge', String(glow));
+    e.classList.toggle('resting', fill < 1);
+    e.classList.toggle('charged', glow >= 1);
+  }
+
   /** Once per rendered frame: keep the deck in step with the game. */
   sync(g: Game): void {
     if (!this.visible || this.faded) return;
@@ -674,13 +729,15 @@ export class TouchInput implements InputSource {
         if (facing === '' && g.dog && Math.hypot(g.dog.x - g.p.x, g.dog.y - g.p.y) <= 22) facing = 'dog';
       }
       this.facing = facing;
+      const tip = playing ? currentTip(g)?.id : undefined;
+      this.teach = tip === 'wheel' ? 'spell' : tip === 'spin' ? 'melee' : '';
     }
     const d = g.script.dialog;
     const view: GameView = {
       mode: g.mode, script: g.script.active, dialog: d !== null, choice: d !== null && d.options !== null, cancel: d?.cancel !== undefined, screen: g.ui.screen,
-      hasWand: g.flags.has('has_wand'), spell: g.save.spell, spells: g.save.progress.spells.length, facing: playing ? this.facing : '', swimming: g.p.swim,
+      hasWand: g.flags.has('has_wand'), spell: g.save.spell, spells: g.save.progress.spells.length, facing: playing ? this.facing : '', teach: playing ? this.teach : '', swimming: g.p.swim,
     };
-    const key = `${view.mode}|${view.script}|${view.dialog}|${view.choice}|${view.cancel}|${view.screen}|${view.hasWand}|${view.spell}|${view.spells}|${view.facing}|${view.swimming}`;
+    const key = `${view.mode}|${view.script}|${view.dialog}|${view.choice}|${view.cancel}|${view.screen}|${view.hasWand}|${view.spell}|${view.spells}|${view.facing}|${view.teach}|${view.swimming}`;
     if (key !== this.viewKey) {
       this.viewKey = key;
       const skips = view.mode === 'play' && view.script && !view.choice;
@@ -697,10 +754,12 @@ export class TouchInput implements InputSource {
       this.applySpecs();
     }
     this.screen = view.screen;
+    this.known = view.spells ?? 0;
     if (this.mode === 'play') {
       this.setCooldown('spell', view.spell ? (g.p.cd[view.spell] ?? 0) : 0);
       this.setCooldown('dodge', g.p.dodgeCd);
       this.setCooldown('ranged', g.p.cd.ranged ?? 0);
+      this.setSpin(g.p.cd.spin ?? 0, spinCharge(g.p));
     }
     // A guardian falling is the biggest moment in the game: make the phone say so.
     const bossUp = g.boss !== null && !g.boss.dead;
@@ -714,12 +773,18 @@ export class TouchInput implements InputSource {
   poll(): InputSample {
     let move = this.move;
     for (const [k, p] of this.pointers) {
-      if (p.kind !== 'button' || p.since === undefined || this.now() - p.since < HOLD_FOR_WHEEL) continue;
-      this.pointers.set(k, { kind: 'aim', ...this.holdAt, to: null });
-      this.tapped.add('wheel');
-      this.buzz(BUZZ_PRESS);
+      if (p.kind !== 'button' || p.since === undefined) continue;
+      // (Pictures counted as well: on a phone that stutters, a tap must not turn into a hold.)
+      p.polls = (p.polls ?? 0) + 1;
+      if (this.now() - p.since < HOLD_FOR_WHEEL || p.polls < 8) continue;
+      this.openWheel(k);
     }
     const held = new Set<Action>(this.tapped);
+    if (this.flick) {
+      move = this.flick.to;
+      if (this.screen === 'wheel') held.add('interact');
+      if (this.screen === 'wheel' || ++this.flick.n > 30) this.flick = null;
+    }
     for (const p of this.pointers.values()) {
       if (p.kind === 'aim') move = p.to ?? { x: 0, y: 0 };
       else if (p.kind === 'button' && p.id && p.since === undefined) {
