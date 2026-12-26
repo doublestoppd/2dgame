@@ -1693,6 +1693,8 @@ export class UI {
     let label = '';
     const names: { x: number; y: number; t: string }[] = [];
     if (world) {
+      // Where a lit waystone and the sign of its town fall into one square, the stone is what one looks for.
+      const lit = new Set(world.entities.flatMap((e) => (e.type === 'waystone' && g.flags.has(`ws.${e.id}`) ? [fogAt(e.x * TILE, e.y * TILE)] : [])));
       for (const e of world.entities) {
         if (e.type !== 'poi' && e.type !== 'waystone') continue;
         // A marker with a condition stays off the map until it holds.
@@ -1714,6 +1716,7 @@ export class UI {
           }));
           continue;
         }
+        if (e.props.icon === 'town' && lit.has(cell)) continue;
         plate(d, x - 2, y - 2, 4, 4, T.ink);
         d.rect(x - 1, y - 1, 2, 2, color);
         // Zoomed in, awakened waystones name their region.

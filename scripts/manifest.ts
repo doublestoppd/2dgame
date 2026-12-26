@@ -201,7 +201,7 @@ const targets: Target[] = [
   ['Final area', '1', 1, finalMaps.length > 0 && finalBosses.length > 0 ? 1 : 0],
   ['Geographic regions (planning grid)', '8', null, regions.size],
   ['Settlements', '8', 8, towns.length],
-  ['Waystones', '16', 16, waystones.length],
+  ['Waystones', '9-10 (design 16; fewer and further apart)', 9, waystones.length],
   ['Heart fragments', '48 (compact 24-48)', 24, fragments.length],
   ['Distinct rings obtainable', '30 (compact 16-30)', 16, ringsObtainable.length],
   ['Optional caves / grottos', 'about 24 (compact 12-24)', 12, caveMaps.length],

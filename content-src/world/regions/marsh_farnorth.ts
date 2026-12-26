@@ -86,7 +86,7 @@ export default defineRegion({
       foes: [['bog_slime', 2, 3], ['bog_slime', 5, 6]],
     }),
 
-    // One column, less of it at every mile. Where the last should be stands something else.
+    // One column, less of it at every mile. Where the last should be there is only its slab, and a frog.
     B8: marsh({
       legend: { 0: 'milestone_0', 1: 'milestone_1', 2: 'milestone_2', 3: 'milestone_3' },
       map: [
@@ -103,9 +103,9 @@ export default defineRegion({
       stamps: [
         // the road's own wall with its arches, and one arch of the older road behind the stones
         pic('causeway', 0, 7, ['#######', '#######']), pic('roadpost', 9, 7, ['#']), pic('causeruin', 2, 1, ['######', '..#.#.']),
-        spread('paving_loose', [0, 4], [1, 5], [0, 6]), spread('floor_moss', [3, 4], [7, 6]), spread('floor_crack', [5, 5]), spread('clover', [4, 3]),
+        spread('slab_loose', [1, 3]), spread('paving_loose', [0, 4], [1, 5], [0, 6]), spread('floor_moss', [3, 4], [7, 6]), spread('floor_crack', [5, 5]), spread('clover', [4, 3]),
       ],
-      put: [['ws:forgotten_causeway', 1, 3]],
+      add: [['critter', 'frog', 1, 3, { kind: 'frog' }]],
     }),
 
     // The road was one piece once. Down the steps, through the wet, up again.
@@ -429,8 +429,9 @@ export default defineRegion({
         'TT.....xxx',
         'PT...xxxxx',
       ],
-      stamps: [spread('flower_white', [2, 2], [1, 5]), spread('flower_red', [3, 1]), spread('veil_bloom', [5, 2], [3, 6], [6, 6])],
-      put: [['ws:veils_edge', 3, 3]],
+      stamps: [spread('flower_white', [2, 2], [1, 5]), spread('flower_red', [3, 1]), spread('veil_bloom', [5, 2], [3, 6], [6, 6]), spread('berry_bush', [3, 3])],
+      // The last bush of home, on the last green tile.
+      add: [['critter', 'bush', 3, 3, { kind: 'berries' }], ['critter', 'butterfly', 4, 4, { kind: 'butterfly' }]],
     }),
 
     // Two chairs, one fire. The Temple's roof goes by below.

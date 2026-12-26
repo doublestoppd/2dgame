@@ -264,8 +264,11 @@ Use these spellings and capitals exactly. One term per thing.
   Wastes, Fractured Highlands.
 - Towns: Willowbrook, Leafhollow, Stillwater, Stonehaven, Frostwick, Sunwell,
   Reedbank, Emberstead.
-- Other waystones: Fisherman's Crossing, Elderwood, Ancient Crossroads, Summit
-  Pass, Sandstone Pass, Forgotten Causeway, Ashen Crossing, Veil's Edge.
+- Waystones: one in each town, and Dark Lighthouse and Whale's Ribs (without
+  "The": the game says "The Dark Lighthouse waystone lights up.").
+- Other places with a name on a sign or the map: Ancient Crossroads, Sandstone
+  Pass, Ashen Crossing. Used only among ourselves: Fisherman's Crossing,
+  Elderwood, Summit Pass, Forgotten Causeway, Veil's Edge.
 - Dungeons (pairs open together, but the first pair has an order, with the cork
   vest in between): Overgrown Sanctuary, then Sunken Palace;
   Forgotten Mines and Whispering Tower; Buried Citadel and Hollow Crypt;

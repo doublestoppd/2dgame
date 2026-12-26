@@ -601,8 +601,8 @@ export default defineRegion({
         lighthouse(3, 0), reef('reefa', 'e'), reef('reefb', 'w'), swell(5, 0, 1, 3, 4, 5, 6, 7, 8, 9), one('reefg_00', 'rock', [2, 8]),
         spread('oasis_grass', [1, 3], [9, 3], [8, 2]), spread('sand_ripple', [2, 4], [7, 4]), spread('shells', [8, 5]), spread('driftwood', [1, 5]),
       ],
-      put: [['landmark_lighthouse', 4, 5]],
-      foes: [['field_beetle', 2, 2], ['field_beetle', 7, 6]],
+      put: [['landmark_lighthouse', 2, 5], ['ws:dark_lighthouse', 7, 3]],
+      foes: [['field_beetle', 2, 2], ['field_beetle', 2, 5]],
     },
 
     // Rocks in the surf, each a little farther out.

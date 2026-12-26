@@ -381,7 +381,9 @@ function skipping(a: Actor, g: Game, dt: number): void {
   s.t = 0;
   const wet = g.terrainAtPx(s.x, s.y);
   if (wet !== TERRAIN.deep && wet !== TERRAIN.shallow) {
+    // The far bank: what it did on the way still counts.
     STONES.delete(a);
+    if (s.n > 0) skipped(a, g, s);
     return;
   }
   s.n++;
@@ -389,9 +391,13 @@ function skipping(a: Actor, g: Game, dt: number): void {
   for (let i = 0; i < 4; i++) g.pop(s.x, s.y, 'splash', i % 2 ? '#ffffff' : '#abdcd8');
   if (s.n < s.left) return;
   noise(g, 'splash');
+  STONES.delete(a);
+  skipped(a, g, s);
+}
+/** How often it touched the water; gold when that is the best so far. */
+function skipped(a: Actor, g: Game, s: Stone): void {
   word(g, s.x, s.y - 6, String(s.n), s.n > Number(a.d.best ?? 0) ? '#f8e6a0' : '#fff6e0');
   a.d.best = Math.max(Number(a.d.best ?? 0), s.n);
-  STONES.delete(a);
 }
 
 /** The stone on its way, for the picture. */

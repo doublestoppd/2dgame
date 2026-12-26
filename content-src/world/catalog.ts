@@ -82,8 +82,8 @@ add('landmark_mill', 'poi', { name: 'The Windmill', icon: 'landmark', mark: 'mil
 add('landmark_lighthouse', 'poi', { name: 'The Dark Lighthouse', icon: 'landmark', mark: 'tower' });
 /** Great things that stand on the map once their screen has been seen (or with the spyglass): [screen, x, y, name, sign on the map]. */
 export const SIGHTS: readonly (readonly [string, number, number, string, string])[] = [
-  ['E12', 4, 5, 'The Wreck', 'ship'], ['D1', 5, 4, 'The Ship in the Ice', 'ship'], ['E1', 5, 4, "The Whale's Ribs", 'bones'], ['M6', 4, 2, 'The Gully Skull', 'bones'],
-  ['B4', 4, 4, 'The Nest Tree', 'tree'], ['F4', 5, 4, 'The Split Oak', 'tree'], ['O11', 5, 4, 'The Glass Tree', 'tree'], ['L4', 5, 4, 'The Two Faces', 'stone'], ['M5', 4, 7, 'The Sleeper', 'stone'],
+  ['E12', 1, 5, 'The Wreck', 'ship'], ['D1', 2, 4, 'The Ship in the Ice', 'ship'], ['E1', 8, 4, "The Whale's Ribs", 'bones'], ['M6', 4, 2, 'The Gully Skull', 'bones'],
+  ['B4', 4, 4, 'The Nest Tree', 'tree'], ['F4', 5, 4, 'The Split Oak', 'tree'], ['O11', 5, 4, 'The Glass Tree', 'tree'], ['L4', 2, 4, 'The Two Faces', 'stone'], ['M5', 4, 7, 'The Sleeper', 'stone'],
   ['B10', 5, 4, 'The Sunk Church', 'tower'], ['K8', 5, 4, 'The Dead Beacon', 'tower'], ['M12', 5, 4, 'The Dead Crane', 'tower'], ['O1', 4, 3, 'The Stair to Nothing', 'tower'], ['N12', 5, 4, 'The Cinder Throne', 'stone'],
 ];
 add('sign_hollow_bank', 'sign', { text: 'West, then south: the Mossy Hollow.' });

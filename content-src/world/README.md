@@ -46,7 +46,7 @@ Only `map` is required. Coordinates are local: x 0-9, y 0-8. The order is map, t
 
 - `put` takes ids from the catalogue (`catalog.ts`). Texts, names, locks and contents are already there: you
   only say where. `atlas.json` lists the ids each screen must hold (`ents`); one that is missing, or that
-  belongs elsewhere, is an error. `['ws:elderwood', 4, 3]` places a waystone and its arrival mark below it.
+  belongs elsewhere, is an error. `['ws:leafhollow', 4, 3]` places a waystone and its arrival mark below it.
   Houses, gateways and caves bring their door, arrival mark and marker with their stamp.
 - `add` is for anything the catalogue does not know: `[type, name, x, y, props, w, h]`. The id becomes
   `<screen>_<name>`, for example `j4_ramp`. Types and their fields: `src/core/entityTypes.ts`.

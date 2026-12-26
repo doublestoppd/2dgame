@@ -114,7 +114,8 @@ describe('overworld: shape and required ids', () => {
     expect(inCell(fish, 'J10')).toBe(true);
   });
 
-  it('has all sixteen waystones, twelve caves and the optional content', () => {
+  it('has all ten waystones, twelve caves and the optional content', () => {
+    expect(WAYSTONES).toHaveLength(10);
     for (const w of WAYSTONES) {
       const e = ent(w.id);
       expect([e.type, e.props.name]).toEqual(['waystone', w.name]);

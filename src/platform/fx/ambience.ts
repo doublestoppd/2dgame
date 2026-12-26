@@ -121,6 +121,7 @@ export const TILE_LIGHT: Record<string, Shine> = {
   window_wood: { color: '#ffb85a', r: 30, late: true, pool: 'fall' }, window_stone: { color: '#ffb85a', r: 30, late: true, pool: 'fall' }, ore_pile: { color: '#a48cf0', r: 12 },
 };
 for (let i = 0; i < 8; i++) TILE_LIGHT[`menhir_lit_${i}`] = { color: '#8ecbf4', r: 18 };
+for (const c of ['21', '31', '32', '33', '23', '13', '12', '11', '22']) TILE_LIGHT[`round_lit_${c}`] = { color: '#8ecbf4', r: 12 };
 const SHOT_LIGHT: Record<string, Shine> = {
   bolt: { color: '#8fe0ea', r: 14 }, orb: { color: '#e0668a', r: 14 }, frost: { color: '#abdcf0', r: 16 }, ice: { color: '#bfe9ee', r: 12 }, spore: { color: '#a8d070', r: 10 }, fire: { color: '#ff9a4a', r: 18, flicker: true }, rock: { color: '#c0b8a8', r: 10 }, void: { color: '#b06af0', r: 14 },
 };

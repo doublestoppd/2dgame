@@ -13,7 +13,7 @@
 | Final area | 1 | 1 | 1 | yes (full target) |
 | Geographic regions (planning grid) | 8 | - | 8 | yes (full target) |
 | Settlements | 8 | 8 | 8 | yes (full target) |
-| Waystones | 16 | 16 | 16 | yes (full target) |
+| Waystones | 9-10 (design 16; fewer and further apart) | 9 | 10 | yes (full target) |
 | Heart fragments | 48 (compact 24-48) | 24 | 34 | yes (compact minimum) |
 | Distinct rings obtainable | 30 (compact 16-30) | 16 | 24 | yes (compact minimum) |
 | Optional caves / grottos | about 24 (compact 12-24) | 12 | 12 | yes (compact minimum) |
@@ -45,7 +45,7 @@ A new game starts on map `overworld` at spawn `start`.
 
 - Size: 160 x 108 tiles = 16 x 12 screens (one screen is 10 x 9 tiles). 167 of them can be entered; the rest is blank.
 - Regions on the planning grid (`REGION_GRID` in `content-src/lib/places.ts`): 8 - Willowbrook and the south (1, 22 cells), The Elderwood (2, 22 cells), The Crossroads (3, 19 cells), The Lake (4, 15 cells), The Mountains (5, 19 cells), The Snowfields (6, 20 cells), The Desert and the Ash (7, 26 cells), The Marsh (8, 24 cells).
-- Things placed: 216 enemies, 37 characters, 12 signs, 14 chests, 28 loose items, 38 spell obstacles, 10 rest points, 48 doors and entrances, 46 map markers.
+- Things placed: 215 enemies, 37 characters, 12 signs, 14 chests, 31 loose items, 38 spell obstacles, 11 rest points, 48 doors and entrances, 46 map markers.
 
 ### Settlements
 
@@ -63,21 +63,15 @@ A new game starts on map `overworld` at spawn `start`.
 ### Waystones (fast travel)
 
 1. Willowbrook (`willowbrook`)
-2. Fisherman's Crossing (`fishermans_crossing`)
+2. Dark Lighthouse (`dark_lighthouse`)
 3. Leafhollow (`leafhollow`)
-4. Elderwood (`elderwood`)
-5. Stillwater (`stillwater`)
-6. Ancient Crossroads (`ancient_crossroads`)
-7. Stonehaven (`stonehaven`)
-8. Summit Pass (`summit_pass`)
-9. Frostwick (`frostwick`)
-10. Sunwell (`sunwell`)
-11. Sandstone Pass (`sandstone_pass`)
-12. Reedbank (`reedbank`)
-13. Forgotten Causeway (`forgotten_causeway`)
-14. Emberstead (`emberstead`)
-15. Ashen Crossing (`ashen_crossing`)
-16. Veil's Edge (`veils_edge`)
+4. Stillwater (`stillwater`)
+5. Stonehaven (`stonehaven`)
+6. Frostwick (`frostwick`)
+7. Whale's Ribs (`whales_ribs`)
+8. Reedbank (`reedbank`)
+9. Sunwell (`sunwell`)
+10. Emberstead (`emberstead`)
 
 ### Fishing spots
 
@@ -337,7 +331,7 @@ No main dungeon boss gives a heart or a fragment (checked above: fragments from 
 - Characters placed on maps: 83 (83 different names). 37 stand outdoors on the overworld, 41 indoors, 5 in the Shattered Veil. Cutscenes add more at run time.
 - Scripts (dialogue and cutscenes): 208 in 27 files under `src/content/scripts/`.
 - Character looks: 63. Carryable items: 27. Ending and credit texts: 3.
-- Enemy kinds defined: 80 (in 12 files under `src/content/enemies/`); 75 of them are placed on maps; 426 enemies placed in all.
+- Enemy kinds defined: 80 (in 12 files under `src/content/enemies/`); 75 of them are placed on maps; 425 enemies placed in all.
 
 Defined but not placed on any map (bosses may still summon them): breach_drifter, breach_mite, breach_ram, d06_false_copy, spore_puff.
 

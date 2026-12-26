@@ -403,10 +403,13 @@ export default defineRegion({
         landmark('ford', 4, 4, ['ooo', 'ooo', 'ooo']),
         waterfall(4, 8, 1, 3),
         spread('stool', [3, 3]),
+        spread('flatstones', [1, 2]),
         spread('cattail', [2, 7]),
         spread('flower_blue', [1, 7]),
       ],
-      put: [['ws:fishermans_crossing', 1, 2], ['fishing_4', 5, 3]],
+      put: [['fishing_4', 5, 3]],
+      // Flat stones on the bank, and the lake in front of them.
+      add: [['critter', 'stones', 2, 1, { kind: 'skip' }, 2, 2]],
     },
 
     // A bird on one leg, looking down.

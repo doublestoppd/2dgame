@@ -238,7 +238,9 @@ export default defineRegion({
       stamps: [
         one('charstump', [2, 7]), front('tower', 3, 6), front('tower', 7, 6), spread('oasis_grass', [1, 2]), spread('ash_pile', [8, 6]),
       ],
-      put: [['ws:ashen_crossing', 4, 3], ['post_gate_28', 7, 4]],
+      put: [['post_gate_28', 7, 4]],
+      // The watch of the two towers had a fire. Whoever lights it again sees what they left beside it.
+      add: [['torch', 'watch', 4, 3, { flag: 'watch_ashen' }], ['pickup', 'pay', 3, 2, { item: 'crowns:20', cond: 'watch_ashen' }]],
     },
 
     // Seven carts, one fire. One of the carts is not all here.

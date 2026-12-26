@@ -61,24 +61,22 @@ export const SETTLEMENTS = [
 /** Every interior map id, e.g. "wb_home". */
 export const INTERIOR_IDS: string[] = SETTLEMENTS.flatMap((s) => s.places.map((p) => `${s.prefix}_${p}`));
 
-/** Waystone entity ids (flag `ws.<id>`, arrival spawn `at_<id>`). */
+/**
+ * Waystones, in the order the story finds them (flag `ws.<id>`, arrival spawn `at_<id>`): one in
+ * each town and two far out where no town is. Few and far apart on purpose, so that each of them
+ * saves a walk: `tests/waystones.test.ts` measures it.
+ */
 export const WAYSTONES = [
   { id: 'willowbrook', name: 'Willowbrook', cell: 'H9' },
-  { id: 'fishermans_crossing', name: "Fisherman's Crossing", cell: 'I9' },
+  { id: 'dark_lighthouse', name: 'Dark Lighthouse', cell: 'F12' },
   { id: 'leafhollow', name: 'Leafhollow', cell: 'E6' },
-  { id: 'elderwood', name: 'Elderwood', cell: 'D4' },
   { id: 'stillwater', name: 'Stillwater', cell: 'K7' },
-  { id: 'ancient_crossroads', name: 'Ancient Crossroads', cell: 'H6' },
   { id: 'stonehaven', name: 'Stonehaven', cell: 'L4' },
-  { id: 'summit_pass', name: 'Summit Pass', cell: 'K2' },
   { id: 'frostwick', name: 'Frostwick', cell: 'H3' },
-  { id: 'sunwell', name: 'Sunwell', cell: 'O7' },
-  { id: 'sandstone_pass', name: 'Sandstone Pass', cell: 'L5' },
+  { id: 'whales_ribs', name: "Whale's Ribs", cell: 'E1' },
   { id: 'reedbank', name: 'Reedbank', cell: 'B9' },
-  { id: 'forgotten_causeway', name: 'Forgotten Causeway', cell: 'B8' },
+  { id: 'sunwell', name: 'Sunwell', cell: 'O7' },
   { id: 'emberstead', name: 'Emberstead', cell: 'N10' },
-  { id: 'ashen_crossing', name: 'Ashen Crossing', cell: 'N8' },
-  { id: 'veils_edge', name: "Veil's Edge", cell: 'O3' },
 ] as const;
 
 /** Optional caves: map ids cave_01..cave_12, entrances placed on the overworld. */
