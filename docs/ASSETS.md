@@ -34,7 +34,7 @@ files for `http`.)
 
 | Category | How it is made | Files |
 |---|---|---|
-| Map tiles (149 tile ids: ground, water, floors, dungeon themes, nature, structures, buildings, furniture, foreground) | Painted pixel by pixel by small drawing routines, some with 2-frame animation. The list of tile ids and what terrain each implies is separate from the painting. | Painters: `src/platform/art/tiles.ts`. Ids: `src/core/tileset.ts`. |
+| Map tiles (2661 tile ids: ground, water, floors, dungeon themes, nature, structures, buildings, furniture, foreground; 2072 of them are single cells of larger pictures) | Painted pixel by pixel by small drawing routines, some with 2-frame animation. The list of tile ids and what terrain each implies is separate from the painting. | Ids: `src/core/tileset.ts`. Painters: see "The map outdoors" below; rooms and dungeons: `src/platform/art/tiles_dungeon.ts`, `tiles_buildings.ts`. |
 | The hero, townspeople, Sylvans, Cairnfolk, Veil folk, Oswin, Vaelkor (walking figures) | One drawing routine per species; each character is that routine plus a "look" (skin, hair, coat, legs, hat colours). | Routines: `src/platform/art/creatures.ts`. Looks: `src/content/looks/*.json`. |
 | The dog | Its own drawing routine, with a sitting frame. | `src/platform/art/creatures.ts` |
 | Ordinary enemies (77 kinds) | Generated from a body shape (blob, crawler, floater, plant, knight, bat, mite, wisp, golem, fish, serpent, eye, shade, beetle, spider, crystal, turret) and three colours given in the enemy table. | Shapes: `src/platform/art/creatures.ts`. Colours: `src/content/enemies/*.json`. |
@@ -45,6 +45,34 @@ files for `http`.)
 
 Shared drawing helpers (pixel grid, outline, mirror, colour mixing): `src/platform/art/draw.ts`.
 The piece that turns an id into a cached picture: `src/platform/art.ts`.
+
+### The map outdoors
+
+A cell of the overworld is seldom one fixed picture. The renderer (`src/platform/renderer.ts`) asks these files, in
+`src/platform/art/`, what the cell looks like among its neighbours. Each result is painted once and kept.
+
+| File | What it paints |
+|---|---|
+| `terrain.ts` | grounds and their borders, shores, rock (tops, faces, rims), chasms, shade |
+| `water.ts` | fast water, waterfalls, frozen falls, lava falls |
+| `trees.ts` | trees as whole pictures: kind, height and side step from the place |
+| `joined.ts` | what runs on from cell to cell: decks, bridges, fences, walls, ledges, stairs, rails, roofs, cloths |
+| `props.ts` | small things, several looks each, matched to the ground they lie on |
+| `openings.ts`, `fronts.ts` | cave mouths and boarded doors; the fronts of the dungeons |
+| `growth.ts`, `otherworld.ts` | hedges, bracken and driftwood that a spell removes; the outlines of the other phase |
+| `landmarks.ts`, `outdoors.ts`, `overworld.ts` and one or two files per region | the large pictures and the things made for one place |
+| `tiles.ts` | the plain tile of each id: the start for the files above, and what the editor's palette shows |
+
+Rules for new pictures:
+
+- One light, from the top left. Shade falls to the lower right, shorter than the thing is high.
+- Each region keeps its colours; a new picture takes them from its region's file.
+- A closed dark line round things that stand; none round what lies flat on the ground.
+- One painter per id. The files are loaded in the order given in `src/platform/art.ts`; a second painter for the same id
+  would silently replace the first.
+- Pictures larger than a cell are painted whole and cut: `<name>_<column><row>`.
+- Look at the result with `npx tsx scripts/preview.ts <screen ids>`, together with the neighbouring screens, and with
+  `--after=restored.d01` for the changed world.
 
 To look at all the art at once, run `npm run dev` and open `/artcheck.html` (a developer
 preview; it is not included in the published build).

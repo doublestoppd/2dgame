@@ -16,6 +16,7 @@
 import { ENEMIES } from '../../game/data';
 import { groundShadow, paintEnemy, rim } from './creatures';
 import { K, Pix, type SpriteDef, darken, hash, lighten, mix } from './draw';
+import { growth } from './growth';
 
 export const SPELL_INK = {
   flame: ['#b8401f', '#f1863a', '#ffd070'],
@@ -118,24 +119,8 @@ export function registerSpellArt(reg: Record<string, SpriteDef>): void {
   };
 
   // ================================================================ FLAME
-  // two dead briars grown through each other: bare brittle canes, long spines burnt black at the points
-  const thorns = (p: Pix): void => p.stamp([
-    '..k....k.....k..',
-    '..lk..kl....kl..',
-    'k.sl...sl..ls.k.',
-    'lk.sl..sl.ls.kl.',
-    '.ls.sl..lsd..ls.',
-    '..sl.sl.lsk.ls..',
-    '...sl.lsls.ls...',
-    '.k..slsdslls..k.',
-    '.lk..lsd.dsl.kl.',
-    '..ls.ls...sslsl.',
-    '...slsd...lsd...',
-    'k.lsdd.....lsd.k',
-    'llsd...k.k..lsll',
-    '.lsd...lsl...lsd',
-    '.sdd...ssd...sdd',
-  ], { k: CHAR, l: STRAWL, s: STRAW, d: STRAWD });
+  // dead briars: the hedge of the overworld (growth.ts), one tile of it
+  const thorns = (p: Pix): void => { const q = growth('obstacle:roots', 1, 1, 3); p.map(() => null); for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) p.px(x, y, q.get(x + 4, y + 7)); };
   def('obstacle:roots', 8, (p, f) => {
     thorns(p);
     if (f < 4) return;

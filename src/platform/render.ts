@@ -19,9 +19,11 @@ import { drawSprite, spriteSize } from './art';
 import { OBJECTS } from './art/objects';
 import { spellFrame, spellHitFrame } from './art/spellanim';
 import { clearBanner, drawBanner, drawCaption, drawDialog, drawGoalNote, drawHud, drawScreens, drawTip, drawSkipPrompt, drawToast, makeUiDraw, resetBanner, stepBanner } from './hud';
-import { drawBarrier, drawRemains } from './gates';
+import { digOn, drawBarrier, drawRemains } from './gates';
 import { filmBackdrop, filmFrame, filmWords } from './art/shots/view';
 import { sceneOrder, type Standing } from './order';
+import { drawGhosts, patchTile, surveyPatches } from './otherworld';
+import { keepBehind, showBehind } from './peek';
 import { newGate, stepGate } from './place';
 import { drawText } from './pixelFont';
 import { getTileId, TERRAIN, type GameMap, type LayerName, type MapEntity } from '../core/mapFormat';
@@ -33,6 +35,8 @@ const DIR: Record<Facing, number> = { down: 0, up: 1, left: 2, right: 3 };
 interface WorldDraw extends Draw {
   /** The sprite's silhouette in one colour (status glazes). */
   tint(id: string, frame: number, x: number, y: number, color: string, alpha: number, flip: boolean): void;
+  /** Water over the lowest `depth` rows of what was just drawn on (x, y - depth .. y), and the ripple around it. */
+  wade(x: number, y: number, w: number, depth: number, moving: boolean): void;
 }
 
 function makeDraw(ctx: CanvasRenderingContext2D, ox: number, oy: number, time: number): WorldDraw {
@@ -47,7 +51,34 @@ function makeDraw(ctx: CanvasRenderingContext2D, ox: number, oy: number, time: n
       ctx.globalAlpha = 1;
     },
     text: (text, x, y, color) => drawText(ctx, text, Math.round(x - ox), Math.round(y - oy), color),
+    wade: (x, y, w, depth, moving) => {
+      const c = layerCaches.get('ground');
+      const sx = Math.round(x - ox), sy = Math.round(y - oy) - depth;
+      if (!c) return;
+      // the same water that lies in the ground buffer, put back over the feet
+      const bx = sx - Math.round(c.tx * TILE - ox), by = sy - Math.round(c.ty * TILE - oy);
+      if (bx < 0 || by < 0 || bx + w > BUF_W || by + depth > BUF_H) return;
+      ctx.drawImage(c.canvas, bx, by, w, depth, sx, sy, w, depth);
+      const beat = Math.floor(time * (moving ? 7 : 2.5)) % 2;
+      const line = (dx: number, dy: number, n: number, color: string): void => { ctx.fillStyle = color; ctx.fillRect(sx + dx, sy + dy, n, 1); };
+      const a = 2 - beat;
+      line(a + 1, 0, w - 2 * a - 2, '#f0fbf6');
+      line(a - 1, 1, 2, '#f0fbf6');
+      line(w - a - 1, 1, 2, '#f0fbf6');
+      line(a + 1, 1, w - 2 * a - 2, '#4a82ad');
+      line(a + 1, 2, w - 2 * a - 2, '#a9dcda');
+    },
   };
+}
+
+/** Is there open water at this point that somebody would stand in (0: no, 1: to the ankles, 2: over his head)? */
+function waterAt(g: Game, x: number, y: number): 0 | 1 | 2 {
+  const t = g.terrainAtPx(x, y);
+  if (t !== TERRAIN.shallow && t !== TERRAIN.deep && t !== TERRAIN.current) return 0;
+  const tx = Math.floor(x / TILE), ty = Math.floor(y / TILE);
+  if (g.patch.has(ty * g.map.width + tx)) return 0;
+  const id = getTileId(g.map, 'ground', tx, ty);
+  return id === 'shallows' ? 1 : id === 'water' || id === 'current' ? 2 : 0;
 }
 
 // Signs over a fight. The rules raise them by name ("GUARD"); the player sees a
@@ -133,6 +164,7 @@ function drawActor(g: Game, a: Actor, d: WorldDraw): void {
   if (a.type === 'relic' && !a.d.shown) return d.sprite(a.sprite, 0, a.x, a.y);
   if (a.type === 'obstacle' || a.type === 'spent') return drawBarrier(g, a, d);
   if (a.type === 'mark' && !a.ent) return drawRemains(a, d);
+  if (a.type === 'dig') return d.sprite(digOn(getTileId(g.map, 'ground', Math.floor(a.x / TILE), Math.floor(a.y / TILE)) ?? ''), a.frame, a.x, a.y);
   const look = lookOf(a, g);
   if (a.type === 'mechanism' && look) {
     for (let y = a.y; y < a.y + a.h; y += TILE) for (let x = a.x; x < a.x + a.w; x += TILE) d.sprite(look.id, look.frame, x + look.dx, y);
@@ -159,11 +191,13 @@ function drawActor(g: Game, a: Actor, d: WorldDraw): void {
   let flip = false;
   let alpha = 1;
   if (a.type === 'npc') frame = DIR[a.facing] * 2 + (a.d.step ? Math.floor(g.time * 6) % 2 : 0);
-  if (a.type === 'boat') return d.sprite(a.sprite, frame, a.x - 1, a.y - 4 + Math.round(Math.sin(g.time * 2)), { flip: a.facing === 'left' });
+  if (a.type === 'boat') return d.sprite(a.sprite, frame, a.x - 1, a.y - 1 + Math.round(Math.sin(g.time * 2)), { flip: a.facing === 'left' });
   if (a.type === 'enemy') {
     flip = a.facing === 'left';
     if (a.def?.ghost && g.revealT <= 0) alpha = 0.12 + 0.06 * Math.sin(g.time * 5);
   }
+  // What lies there to be picked up lies in the middle of its cell.
+  if (a.type === 'pickup') { const n = spriteSize(a.sprite); return d.sprite(a.sprite, a.frame, a.x + a.w / 2 - n.w / 2, a.y + a.h / 2 - n.h / 2); }
   // Sprites stand with their feet at the bottom-centre of the hitbox.
   const big = a.type === 'enemy' && a.def?.size && (a.def.size[0] > 16 || a.def.size[1] > 16) ? 24 : 16;
   let sx = a.type === 'enemy' || a.type === 'npc' ? a.x + a.w / 2 - big / 2 : a.x;
@@ -179,6 +213,10 @@ function drawActor(g: Game, a: Actor, d: WorldDraw): void {
   // (Nothing frozen is about to strike, so the wind-up blink stops under the ice.)
   const tele = a.d.tele === true && a.frozen <= 0 && Math.floor(g.time * 12) % 2 === 0;
   d.sprite(sprite, frame, sx, sy, { flip, alpha, flash: a.flash > 0 || tele });
+  if ((a.type === 'npc' || a.type === 'enemy') && alpha === 1 && !a.def?.flying) {
+    const wet = waterAt(g, a.x + a.w / 2, a.y + a.h - 2);
+    if (a.def?.swims ? wet : wet === 1) d.wade(sx + 1, sy + big, big - 2, a.def?.swims ? 7 : 3, a.type === 'enemy' || a.d.step === true);
+  }
   const foe = a.type === 'enemy' || a.type === 'boss';
   // (A boss's own parts, such as the Maw's tentacles, are glazed like any foe.)
   if (!foe && a.frozen <= 0) return;
@@ -194,7 +232,7 @@ function drawActor(g: Game, a: Actor, d: WorldDraw): void {
   if (foe && alpha > 0.3) drawStatus(g, a, d, sx + sw / 2, sy);
 }
 
-function drawPlayer(g: Game, d: Draw): void {
+function drawPlayer(g: Game, d: WorldDraw): void {
   const p = g.p;
   if (p.hidden || p.dead) return;
   if (p.inv > 0 && p.dodgeT <= 0 && Math.floor(g.time * 15) % 2 === 0 && !g.script.active) return;
@@ -231,13 +269,14 @@ function drawPlayer(g: Game, d: Draw): void {
     d.sprite('hero:roll', rf, x, y);
   } else if (p.castT > 0 || p.attackT > 0) d.sprite('hero:cast', DIR[p.facing] * 2 + (Math.floor(g.time * 14) % 2), x, y);
   else d.sprite('hum:hero', frame, x, y);
+  if (!p.swim && p.dodgeT <= 0 && waterAt(g, x + 8, y + 13) === 1) d.wade(x + 1, y + 16, 14, 3, p.moving);
   if (p.attackT > 0) {
     const f = FACE[p.facing];
     d.sprite(`slash:${p.facing}`, p.attackT > 0.09 ? 0 : 1, x + f.x * 12, y + 2 + f.y * 12);
   }
 }
 
-function drawDog(g: Game, d: Draw): void {
+function drawDog(g: Game, d: WorldDraw): void {
   const dog = g.dog;
   if (!dog) return;
   const pose = posed(g, 'dog', 'dog', dog.facing);
@@ -250,6 +289,7 @@ function drawDog(g: Game, d: Draw): void {
   }
   const frame = dog.sit && !dog.moving ? 8 : DIR[dog.facing] * 2 + (dog.moving ? Math.floor(dog.anim * 8) % 2 : 0);
   d.sprite('dog', frame, Math.round(dog.x) - 3, Math.round(dog.y) - 8);
+  if (waterAt(g, dog.x + 5, dog.y + 6) === 1) d.wade(Math.round(dog.x) - 2, Math.round(dog.y) + 8, 14, 3, dog.moving);
 }
 
 // ------------------------------------------------------------- dark rooms
@@ -550,14 +590,11 @@ function drawBreach(d: WorldDraw, x: number, y: number, size: number, time: numb
   }
 }
 
-/** The other world showing through where a phase patch is off: a wall that stands there, or a floor over the hole. */
-function drawGhost(g: Game, a: Actor, d: Draw, cx: number, cy: number): void {
+/** A bridge that only Revelation shows: its place, almost seen now and then. (Rift: src/platform/otherworld.ts.) */
+function drawHidden(g: Game, a: Actor, d: Draw, cx: number, cy: number): void {
   const e = a.ent!;
-  const cond = String(a.props.cond ?? '');
-  const terrain = Number(a.props.terrain ?? 0);
-  const hidden = cond.includes('is:revealed');
-  if (terrain === TERRAIN.pit || (!hidden && !cond.includes('phase:') && a.props.phase === undefined)) return;
-  const id = hidden ? (a.props.tile === 'bridge_v' ? 'hidden:bridge_v' : 'hidden:bridge') : terrain === TERRAIN.solid ? 'rift:ghost_wall' : 'rift:ghost_floor';
+  if (!String(a.props.cond ?? '').includes('is:revealed') || Number(a.props.terrain ?? 0) === TERRAIN.pit) return;
+  const id = a.props.tile === 'bridge_v' ? 'hidden:bridge_v' : 'hidden:bridge';
   for (let y = e.y; y < e.y + e.h; y++) for (let x = e.x; x < e.x + e.w; x++) {
     if (x * TILE < cx - TILE || x * TILE > cx + VIEW_W || y * TILE < cy - TILE || y * TILE > cy + VIEW_H) continue;
     d.sprite(id, spellFrame(id, g.time), x * TILE, y * TILE);
@@ -616,6 +653,7 @@ export function paintWorld(worldCanvas: HTMLCanvasElement, g: Game, cx: number, 
   const d = makeDraw(ctx, cx, cy, g.time);
   const map = g.map;
   drawLayerCached(ctx, map, 'ground', cx, cy, g.time);
+  surveyPatches(g, cx, cy);
   // Temporary ice and conditional terrain sit on top of the ground.
   const cell = (i: number): [number, number] => [(i % map.width) * TILE, Math.floor(i / map.width) * TILE];
   for (const [i, p] of g.patch) {
@@ -629,9 +667,7 @@ export function paintWorld(worldCanvas: HTMLCanvasElement, g: Game, cx: number, 
       continue;
     }
     // Ground that is about to go blinks first.
-    if (p.tile !== '' && !(patchWarns(g, p.by) && Math.floor(g.time * 7) % 2 === 0)) drawTile(ctx, p.tile, 0, x - cx, y - cy, TILE);
-    // A hole here that is whole in the other world.
-    if (p.terrain === TERRAIN.pit && cond.includes('phase:')) d.sprite('rift:ghost_floor', spellFrame('rift:ghost_floor', g.time), x, y);
+    if (p.tile !== '' && !(patchWarns(g, p.by) && Math.floor(g.time * 7) % 2 === 0)) drawTile(ctx, patchTile(g, p.tile, x / TILE, y / TILE), 0, x - cx, y - cy, TILE);
   }
   for (const [i, until] of g.ice) {
     const [x, y] = cell(i);
@@ -645,9 +681,12 @@ export function paintWorld(worldCanvas: HTMLCanvasElement, g: Game, cx: number, 
   for (const a of g.actors) {
     if (a.type === 'patch') {
       if (!a.d.on && a.ent && typeof a.props.offTile === 'string' && a.props.offTile !== '') {
-        for (let y = a.ent.y; y < a.ent.y + a.ent.h; y++) for (let x = a.ent.x; x < a.ent.x + a.ent.w; x++) drawTile(ctx, a.props.offTile, 0, x * TILE - cx, y * TILE - cy, TILE);
+        for (let y = a.ent.y; y < a.ent.y + a.ent.h; y++) for (let x = a.ent.x; x < a.ent.x + a.ent.w; x++) {
+          const t = patchTile(g, a.props.offTile, x, y);
+          if (t !== '') drawTile(ctx, t, 0, x * TILE - cx, y * TILE - cy, TILE);
+        }
       }
-      if (!a.d.on && a.ent) drawGhost(g, a, d, cx, cy);
+      if (!a.d.on && a.ent) drawHidden(g, a, d, cx, cy);
       // A bridge on its way down: the deck swings over from the side it is hinged on.
       if (a.d.fall !== undefined && a.ent) {
         const k = Math.min(1, (g.time - Number(a.d.fall)) / 0.35);
@@ -664,6 +703,7 @@ export function paintWorld(worldCanvas: HTMLCanvasElement, g: Game, cx: number, 
     (a.layer === 'floor' ? floorList : a.layer === 'main' ? mainList : overList).push(a);
     if (a.type === 'raft') mainList.push(sailOf(a));
   }
+  drawGhosts(g, d);
   drawWires(g, d);
   drawLayerCached(ctx, map, 'objects', cx, cy, g.time);
   for (const [a, k] of falling) {
@@ -707,7 +747,9 @@ export function paintWorld(worldCanvas: HTMLCanvasElement, g: Game, cx: number, 
     else drawActor(g, it, d);
   }
   for (const s of g.shots) d.sprite(`shot:${s.kind}`, Math.floor(g.time * 10) % 2, s.x - 4, s.y - 4);
+  keepBehind(worldCanvas, g, mainList, cx, cy);
   drawLayerCached(ctx, map, 'foreground', cx, cy, g.time);
+  showBehind(ctx, (a) => drawActor(g, a, d));
   for (const a of overList) drawActor(g, a, d);
   if (closing >= 0 && closing < 0.12 && !g.save.settings.reduceFlash) {
     ctx.fillStyle = `rgba(224,194,255,${(0.45 * (1 - closing / 0.12)).toFixed(2)})`;

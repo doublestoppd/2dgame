@@ -94,75 +94,162 @@ add('furniture', 'objects', S, 'forge_fire cauldron', 2);
 add('decor', 'objects', F, 'grass_tuft clover pebbles flower_red flower_blue flower_white tall_reeds cattail driftwood shells starfish snow_drift mud_puddle crop_sprout crop_young crop_ripe fern toadstools ash_pile cracked_earth oasis_grass sand_ripple stepping_stone cliff_stairs');
 add('decor', 'objects', F, 'ember_bloom veil_bloom', 2);
 // solid scenery
+// redrawn small things (src/platform/art/props.ts)
+add('decor', 'objects', S, 'ice_stack seesaw_w seesaw_e');
+add('decor', 'objects', F, 'salt_spill mine_beam');
+add('town overlays', 'foreground', F, 'net_rack net_over');
 add('decor', 'objects', S, 'fallen_log ice_shard dead_bush thorn_bush bones_big pumpkin berry_bush sunflower vine_wall moss_rock snowman');
 add('decor', 'objects', S, 'lava_vent waterfall_top waterfall_bottom', 4);
 // low ledges: a wall from below and beside, but the hero hops down over them (see tryHop in src/game/player.ts)
 add('decor', 'objects', S, 'ledge_s ledge_w ledge_e');
+// what is left of a broken bridge, jutting over the drop from that side (keep the terrain of the drop: `t`)
+add('structures', 'objects', F, 'bridge_tip_n bridge_tip_s bridge_tip_w bridge_tip_e');
 // region 2: the woods (art in src/platform/art/woods.ts). Large pictures are cut into tiles <picture>_<column><row>.
 add('ground', 'ground', F, 'moss');
-add('woods', 'objects', S, 'log_mid log_w log_e log_hole_w log_hole_e rootplate fern_high');
-add('woods', 'objects', F, 'low_bench dog_bowl slime_trail');
-add('woods', 'objects', F, 'light_warm light_green', 2);
+add('woods', 'objects', S, 'log_mid log_w log_e log_hole_w log_hole_e rootplate rootplate_w log_hole_r log_jag_w log_butt_e brash tub_back berry_w berry_m berry_e fern_high');
+add('woods', 'objects', F, 'low_bench dog_bowl thaw_patch slab_loose');
+add('woods', 'objects', F, 'light_warm', 2);
 add('woods', 'foreground', F, 'fruit_lamp ribbon', 2);
-add('woods', 'foreground', F, 'fruit_dark');
+add('woods', 'foreground', F, 'fruit_dark arch_rubble');
+add('woods', 'objects', F, 'path_worn path_faint passage_end');
 export const WOODS_PICTURES: readonly (readonly [id: string, w: number, h: number, frames?: number])[] = [
-  ['elder', 6, 5], ['rootse', 3, 4], ['rootsw', 4, 2], ['nest', 6, 5], ['oakl', 4, 4], ['oakr', 4, 4], ['bower', 5, 4], ['oakhouse', 5, 4], ['stumpshop', 5, 4],
-  ['turfhut', 4, 3], ['kiln', 2, 2, 2], ['maw', 10, 3], ['drag', 6, 3], ['roofroot', 7, 3], ['bent', 3, 3], ['bent2', 2, 3], ['oldarch', 5, 3],
+  ['elder', 6, 5], ['rootse', 3, 4], ['rootsw', 4, 2], ['rootloop', 3, 2], ['rootloop2', 3, 2], ['nesttree', 6, 5], ['oakl', 4, 4], ['oakr', 4, 4], ['bower', 5, 4], ['oakhouse', 5, 4], ['stumpshop', 5, 4],
+  ['turfhut', 4, 3], ['kiln', 2, 2, 2], ['maw', 10, 3], ['drag', 6, 3], ['bent', 3, 3], ['bent2', 2, 3], ['oldarch', 5, 2],
+  ['oakbough', 2, 1], ['seacliff', 2, 8, 2], ['fairyring', 5, 3, 2], ['wellround', 3, 3], ['wellroof', 3, 1], ['gardenbed', 2, 2], ['gardenbedb', 2, 2], ['gardendry', 2, 2], ['soot', 3, 3], ['slimeway', 4, 3, 2], ['sunkroad', 2, 2],
 ];
-for (const [id, w, h, frames] of WOODS_PICTURES) for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) add('woods', 'objects', S, `${id}_${x}${y}`, frames);
+/** Those that lie flat on the ground and throw no shade. */
+const WOODS_FLAT = /^(drag|fairyring|wellround|gardenbedb?|gardendry|soot|slimeway|sunkroad)$/;
+for (const [id, w, h, frames] of WOODS_PICTURES) for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) add('woods', 'objects', WOODS_FLAT.test(id) && `${id}${x}${y}` !== 'wellround11' ? F : S, `${id}_${x}${y}`, frames);
 // region 3: the crossroads and the plains (art in src/platform/art/plains.ts). Large pictures are cut into tiles <picture>_<column><row>.
-add('plains', 'objects', S, 'menhir menhir_lit birch trunk trunk_low trunk_nw trunk_ne trunk_sw trunk_se parapet arch sheep hare turnip turnip_giant');
-add('plains', 'objects', F, 'trunk_in trunk_hole_w trunk_hole_e fish_loose ruts roots_hang');
+add('plains', 'objects', S, 'birch sheep hare turnip turnip_giant');
+add('plains', 'objects', F, 'fish_loose ruts');
 add('plains', 'objects', F, 'foam', 4);
-add('plains', 'foreground', F, 'menhir_top birch_canopy trunk_top kite_string');
-export const PLAINS_PICTURES: readonly (readonly [id: string, w: number, h: number, frames?: number])[] = [['mill', 4, 4, 2], ['sail', 2, 1], ['wheel', 2, 2], ['cart_down', 2, 1]];
+add('plains', 'foreground', F, 'birch_canopy birch_canopyl birch_canopyr rock_spring gravel_lip doorway_00 doorway_10 kite_string');
+// fields: more of the plains (art in src/platform/art/fields.ts)
+add('plains', 'objects', S, 'glog_00 glog_10 glog_20 glog_30 glog_02 glog_12 glog_22 glog_32 bridge_north_00 bridge_north_10 bridge_north_20 bridge_north_30 bridge_south_00 bridge_south_10 bridge_south_20 bridge_south_30 bridgehead_w bridgehead_e sluice_gear wheel_lost');
+add('plains', 'objects', S, 'sluice_spout', 2);
+add('plains', 'objects', F, 'glog_mouth glog_in1 glog_in2 glog_in3 bridge_south_01 bridge_south_11 bridge_south_21 bridge_south_31 rope_slack rope_torn rut_bend_00 rut_bend_10 rut_bend_01 rut_bend_11 roots_hang0 roots_hang1 mow_edge minecart_track_ramp turf_turn gravel_end planks_00 planks_10 planks_20 planks_01 planks_11 planks_21');
+add('plains', 'objects', F, 'islet', 2);
+add('plains', 'foreground', F, 'glog_11 glog_21 glog_31 cart_down_top0 cart_down_top1 roots_lip0 roots_lip1');
+for (let i = 0; i < 8; i++) { add('plains', 'objects', S, `menhir_${i} menhir_lit_${i}`); add('plains', 'foreground', F, `menhir_top_${i}`); }
+for (let y = 0; y < 5; y++) for (let x = 0; x < 5; x++) add('plains', 'objects', F, `round_${x}${y}`);
+export const PLAINS_PICTURES: readonly (readonly [id: string, w: number, h: number, frames?: number])[] = [['mill', 4, 4, 2], ['sail', 2, 2], ['wheel', 2, 2], ['cart_down', 2, 1]];
 for (const [id, w, h, frames] of PLAINS_PICTURES) for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) add('plains', 'objects', S, `${id}_${x}${y}`, frames);
 // region 1: Willowbrook and the south coast (art in src/platform/art/south.ts). Large pictures are cut into tiles <picture>_<column><row>.
 add('ground', 'ground', TERRAIN.poison, 'quagmire', 4);
-add('south', 'objects', S, 'cliff_bluff flatstones beans gatepost coop kennel fence_loose ringpost');
+add('south', 'objects', S, 'cliff_bluff flatstones beans coop kennel ringpost');
+add('south', 'objects', S, 'lamp_sunk2', 2);
+add('south', 'objects', F, 'rail_down');
 add('south', 'objects', S, 'hatpost lamp_sunk', 2);
+add('south', 'objects', S, 'bramble');
+add('south', 'objects', F, 'undertow_00 undertow_10 undertow_01 undertow_11', 4);
 add('south', 'objects', S, 'post_sunk');
 add('south', 'objects', F, 'footprints jetty_end');
-add('south', 'objects', F, 'hen hen_white mallard gull hermit fireglow fireglow_far', 2);
+add('south', 'objects', F, 'hen hen_white mallard mallard_hen gull hermit', 2);
+add('south', 'objects', F, Array.from({ length: 9 }, (_, i) => `firepath_${i % 3}${Math.floor(i / 3)}`).join(' '), 2);
 add('south', 'foreground', F, 'pie', 2);
 add('south', 'foreground', F, 'chimney_bent');
 export const SOUTH_PICTURES: readonly (readonly [id: string, w: number, h: number, frames?: number])[] = [
   ['wreck', 6, 8], ['wreckfront', 6, 2], ['sealrock1', 2, 2, 2], ['sealrock2', 2, 2, 2], ['sealrock3', 2, 1, 2], ['keelboats', 4, 3], ['boatframe', 3, 2], ['holedboat', 3, 2], ['bigfish', 3, 2],
-  ['willowtree', 3, 3], ['willowlet', 2, 2], ['sparkcable', 4, 1], ['liftcable', 5, 1], ['upbridge', 1, 5], ['lighthouse', 4, 6], ['watermill', 4, 3], ['cottage', 5, 4], ['mooredcrate', 2, 2, 2], ['grottomouth', 2, 2, 2], ['landslide', 6, 9],
+  ['willowtree', 3, 3], ['willowlet', 2, 2], ['sparkcable', 5, 1], ['liftcable', 5, 1], ['upbridge', 1, 5], ['lighthouse', 4, 6], ['watermill', 4, 3], ['cottage', 5, 4], ['mooredcrate', 2, 2, 2], ['grottomouth', 2, 1, 2], ['landslide', 6, 9],
+  ['reefa', 2, 2, 2], ['reefb', 2, 2, 2], ['reefc', 2, 2, 2], ['reefd', 2, 2, 2], ['reefe', 2, 1, 2], ['reeff', 2, 1, 2], ['reefg', 1, 1, 2], ['swell', 4, 1, 4], ['culvert', 1, 1, 2], ['lavacrack', 2, 1, 4], ['ironspan', 3, 3], ['gallows', 1, 2], ['sandstep', 7, 1], ['sandstep2', 5, 1], ['weir', 3, 1, 2],
 ];
 for (const [id, w, h, frames] of SOUTH_PICTURES) for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) add('south', 'objects', S, `${id}_${x}${y}`, frames);
 add('landmarks', 'objects', F, 'bridge_iron', 2);
 // One big thing each for screens that would otherwise look like their neighbours (art in src/platform/art/landmarks.ts).
 export const LANDMARKS: readonly (readonly [id: string, w: number, h: number, frames?: number])[] = [
-  ['sleeper', 3, 3], ['wyrm', 3, 4], ['wagon', 3, 2], ['lavafall', 3, 3, 4], ['burnttrain', 4, 2, 4], ['gianthand', 4, 2, 4],
+  ['sleeper', 3, 3], ['wagon', 3, 2],
   ['ropeferry', 6, 1, 2], ['acorn', 2, 2, 2], ['greatfruit', 2, 2, 2], ['greatstump', 3, 2], ['skydoor', 3, 5, 2],
 ];
 for (const [id, w, h, frames] of LANDMARKS) for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) add('landmarks', 'objects', S, `${id}_${x}${y}`, frames);
+// region 5: the mountains (art in src/platform/art/peaks.ts)
+add('mountains', 'objects', F, 'strides strides_end setts snow_melt path_end path_in fray_snow_in fray_snow fray_sand fray_sand_s');
+add('mountains', 'objects', S, 'ledge_pine');
+add('mountains', 'objects', F, 'summit_00 summit_10 summit_20 summit_01 summit_11 summit_21 pine_mirror', 2);
+add('mountains', 'objects', S, 'ribbon_pole prop_stub rag_stub slate_stack bridge_folded_n bridge_folded_s');
+add('mountains', 'foreground', F, 'ledge_pine_top fray_sand_in rails_over cleft_top cleft_low spring_00 spring_10 spring_01 spring_11');
+// The fronts of the dungeons as whole buildings (art in src/platform/art/fronts.ts): front_<id>_<column><row>.
+export const FRONTS: readonly (readonly [id: string, w: number, h: number])[] = [['d01', 7, 4], ['d02', 7, 5], ['d03', 9, 3], ['d04', 5, 5], ['d05', 9, 3], ['d06', 7, 4], ['d07', 9, 4], ['d08', 7, 4], ['c12', 6, 5], ['wing', 2, 7], ['step', 7, 4], ['tower', 1, 3], ['hall', 7, 4]];
+for (const [id, w, h] of FRONTS) for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) add('fronts', 'objects', S, `front_${id}_${x}${y}`);
+add('fronts', 'objects', S, 'cave_shut door_shut');
+add('decor', 'objects', F, 'trodden cable_buried snow_flags_0 snow_flags_1 snow_flags_2 bridge_stubs');
+add('decor', 'objects', S, 'lily_mat lily_mat_flower grave_slab hearth_cold winch_post');
+add('decor', 'objects', S, 'lantern_pole', 2);
+add('foreground', 'foreground', F, 'lantern_wall wisp_lamp', 2);
+for (let m = 1; m < 16; m++) add('decor', 'objects', F, `cable_${m}`);
+// region 7: the desert and the ash (art in src/platform/art/desert.ts). Large pictures are cut into tiles <picture>_<column><row>.
+add('ground', 'ground', TERRAIN.ice, 'glass');
+export const DESERT_PICTURES: readonly (readonly [id: string, w: number, h: number, frames?: number, flat?: 1])[] = [
+  ['strike', 3, 3, 1, 1], ['slagrail', 4, 1, 1, 1], ['basin', 4, 2, 1, 1], ['craneplate', 1, 1, 1, 1], ['bridgehang', 2, 1, 2, 1], ['bridgerest', 2, 1, 2, 1], ['ropering', 1, 1, 1, 1], ['meltfoot', 1, 1, 1, 1], ['slaglump', 1, 1, 1, 1], ['cranehook', 1, 1, 1, 1],
+  ['fulgur', 3, 2], ['glasstree', 5, 5], ['wyrm', 3, 4], ['spillcrate', 1, 1], ['potdown', 1, 1], ['sackdown', 1, 1], ['sandpillar', 1, 1], ['sandstump', 1, 1], ['sanddrum', 1, 1], ['sandblock', 1, 1], ['alley', 1, 4], ['hutwall', 1, 3], ['fang', 1, 1], ['lavastone', 1, 1],
+  ['gatetower', 1, 3], ['shrine', 5, 4], ['deadteam', 1, 3], ['hoopstake', 1, 1], ['hoopwon', 1, 1], ['charstump', 1, 1, 2],
+  ['bridgehead', 4, 1], ['bridgefoot', 4, 1], ['wirerack', 3, 1], ['rodrest', 1, 1], ['firepail', 1, 1, 2], ['gloverack', 1, 1],
+  ['wallleft', 1, 1], ['wallright', 1, 1], ['walllow', 1, 1], ['wallend', 1, 1], ['slaba', 1, 1], ['slabb', 1, 1], ['slabc', 1, 1], ['slabd', 1, 1],
+  ['crane', 5, 4], ['burnttrain', 4, 2, 4], ['gianthand', 4, 2, 4],
+];
+for (const [id, w, h, frames, flat] of DESERT_PICTURES) for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) add('desert', 'objects', flat ? F : S, `${id}_${x}${y}`, frames === 1 ? undefined : frames);
+add('desert', 'objects', F, 'flags_loose flags_sand flags_dark plate_bent hoop_ring seat_mat');
+add('desert', 'objects', F, 'vent_0 vent_1 vent_2 steps_lit', 2);
+add('desert', 'foreground', F, 'awning_gate_0 awning_gate_1');
 // region 8: the marsh and the far north-east (art in src/platform/art/marsh.ts)
 add('marsh', 'ground', TERRAIN.deep, 'blackwater', 4);
 add('marsh', 'ground', F, 'boards_old');
-add('marsh', 'objects', S, 'peat_wall peat_stack spade milestone_0 milestone_1 milestone_2 milestone_3 bell_great bell_small heron');
+add('marsh', 'objects', S, 'peat_stack spade milestone_0 milestone_1 milestone_2 milestone_3 heron');
 add('marsh', 'objects', S, 'grave_lamp', 2);
 add('marsh', 'objects', F, 'mud_prints');
+// (large ones, art in src/platform/art/marshpics.ts, are cut into tiles <picture>_<column><row>)
+export const MARSH_PICTURES: readonly (readonly [id: string, w: number, h: number, frames?: number])[] = [
+  ['sunkfence', 5, 2, 2], ['sunkcrow', 1, 2, 2], ['causeway', 7, 2, 2], ['causeruin', 6, 2, 2], ['roadstub', 3, 2, 2], ['roadsteps', 3, 1, 2], ['roadend', 3, 2, 2], ['peatcut', 9, 3], ['birdhide', 3, 4, 2], ['mending', 2, 2],
+  ['belfry', 7, 4, 2], ['bellframe', 4, 1], ['barrow', 6, 2], ['tornroof', 7, 2], ['roofbits', 3, 1], ['corner', 1, 3], ['coilgate', 3, 2], ['roadpost', 1, 1, 2], ['nest', 3, 1],
+];
+for (const [id, w, h, frames] of MARSH_PICTURES) for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) add('marsh', 'objects', S, `${id}_${x}${y}`, frames);
+add('marsh', 'ground', F, 'hearth_floor');
+add('marsh', 'objects', S, 'pumpkin_rot fallen_block mangrove ruin_window');
+add('marsh', 'objects', F, 'reeds_dry purse_lost wet_rubble paving_loose walk_end');
+add('marsh', 'objects', F, 'candle_stubs', 2);
+add('far', 'foreground', F, 'wire_torn mangrove_canopy purse_front');
+add('far', 'foreground', F, 'wire_box', 2);
 add('far', 'objects', S, 'lean lean_small wall_teal');
 add('far', 'objects', F, 'sky_stair wall_teal_off');
-add('far', 'objects', F, 'ghost_stair ghost_trunk', 2);
+add('far', 'objects', F, 'ghost_trunk', 2);
 add('far', 'foreground', F, 'lean_top');
+add('far', 'foreground', F, 'ghost_canopy', 2);
+add('structures', 'objects', S, 'toll_post toll_fork');
+add('structures', 'foreground', F, 'toll_pole_0 toll_pole_1');
+// region 4: the Great Lake (art in src/platform/art/lake.ts). Reefs and rafts of lilies are drawn as heaps over all their cells.
+add('lake', 'objects', S, 'reef reef_dark reef_palace toll_table yard_gate cairn weir ice_spike stallkept_tray stallkept_tray_full stallold_tray stallold_tray_full');
+add('lake', 'objects', S, 'warm_vent', 4);
+add('lake', 'objects', S, 'rag_pole rag_pole_b', 2);
+add('lake', 'objects', F, 'slick slick_sheen raft raft_w raft_e gutter gutter_e lift_basket road_stones tuft_edge');
+add('lake', 'objects', F, 'net_float net_float_w', 2);
+add('lake', 'foreground', F, 'shutters shutters_w');
+add('lake', 'foreground', F, 'rag_top rag_top_b trickle_foot lava_well', 2);
+add('lake', 'foreground', F, 'trickle', 4);
+for (let y = 0; y < 3; y++) for (let x = 0; x < 3; x++) add('lake', 'objects', F, `ford_${x}${y}`);
+for (let y = 0; y < 2; y++) for (let x = 0; x < 3; x++) add('lake', 'objects', S, `beacontower_${x}${y}`);
+for (const id of ['stallkept', 'stallold']) for (let y = 0; y < 2; y++) for (let x = 0; x < 2; x++) add('lake', 'objects', S, `${id}_${x}${y}`);
 // the north (art in src/platform/art/snow.ts); big things are cut into <name>_<column><row>
 const cut = (name: string, w: number, h: number, row0 = 0): string => Array.from({ length: w * (h - row0) }, (_, i) => `${name}_${i % w}${row0 + Math.floor(i / w)}`).join(' ');
-add('north', 'ground', TERRAIN.pit, `sky ${cut('vista', 10, 4)}`);
+add('north', 'ground', TERRAIN.pit, `sky`);
 add('north', 'ground', F, 'thaw hollow');
-add('north', 'objects', S, `rib_02 riblet_01 rib_stump ${cut('skull', 3, 2)} ice_cube ice_bits ice_saw ${cut('sledge', 2, 1)} ${cut('sledge_over', 2, 2, 1)}`);
-add('north', 'objects', S, 'falls_ice falls_ice_lip falls_ice_foot bentpine_01 bentpinew_11 bentdead_01 bentdeadw_11 menhira_01 menhirb_01 menhirc_01 snow_dog');
-add('north', 'objects', S, `falls_lip falls_body falls_foot ${cut('bonfire', 2, 2)}`, 4);
-add('north', 'objects', F, `rib_fallen sky_cloud shade ${cut('towershade', 5, 8)} ${cut('undership', 5, 2)} ice_hole saw_h saw_v rope_cut rope_line mist bridge_worn snow_mark`);
-add('north', 'objects', F, 'rut_v rut_h rut_ne rut_nw rut_se rut_sw crack_v crack_v2 crack_ne crack_sw crack_tip crack_foot');
-add('north', 'foreground', F, `rib_00 rib_01 riblet_00 ${cut('sledge_over', 2, 1)} bentpine_00 bentpine_10 bentpine_11 bentpinew_00 bentpinew_10 bentpinew_01 bentdead_00 bentdead_10 bentdead_11 bentdeadw_00 bentdeadw_10 bentdeadw_01`);
-add('north', 'foreground', F, 'menhira_00 menhirb_00 menhirc_00 icicle_row skylight dug_door drift_bank');
-add('north', 'foreground', F, `falls_veil ${cut('ribbon', 2, 1)} ${cut('smoke', 2, 1)} smoke_thin`, 4);
-add('north', 'foreground', F, 'lit_slit', 2);
-// the same steps cut from other ground: the renderer puts them in place of ledge_*
-add('decor', 'objects', S, ['snow', 'rock', 'ash', 'marble'].flatMap((g) => ['s', 'w', 'e'].map((d) => `ledge_${d}_${g}`)).join(' '));
+add('north', 'objects', S, `${cut('skull', 3, 2)} ice_saw`);
+add('north', 'objects', S, 'falls_ice falls_ice_lip falls_ice_foot bentdead_01 bentdeadw_11 snow_dog');
+add('north', 'objects', S, `falls_lip falls_body falls_foot`, 4);
+add('north', 'objects', F, `shade mist bridge_worn`);
+add('north', 'objects', F, 'rut_v rut_h rut_ne rut_nw rut_se rut_sw');
+add('north', 'foreground', F, `bentdead_00 bentdead_10 bentdead_11 bentdeadw_00 bentdeadw_10 bentdeadw_01`);
+add('north', 'foreground', F, 'icicle_row');
+add('north', 'foreground', F, `falls_veil`, 4);
+// Its big pictures (art in src/platform/art/northern.ts): <name>_<column><row>; 'solid', or 'flat' for what lies on the ground or hangs above it, 'below' for ground far down.
+export const NORTH: readonly (readonly [id: string, w: number, h: number, lie: 'solid' | 'flat' | 'below', frames?: number])[] = [
+  ['hull', 7, 5, 'solid'], ['whale', 10, 7, 'solid'], ['ribs', 10, 7, 'flat'], ['crackn', 3, 4, 'flat'], ['cracks', 3, 3, 'flat'], ['rod', 1, 1, 'flat'], ['digcabin', 7, 4, 'solid'], ['abyss', 10, 9, 'below'],
+  ['fold', 5, 5, 'solid'], ['sledges', 2, 2, 'solid'], ['wreckedsledge', 2, 2, 'solid'], ['icesledge', 2, 2, 'solid'], ['iceblocka', 1, 1, 'solid'], ['iceblockb', 1, 1, 'solid'],
+  ['floebank', 6, 2, 'flat'], ['sawn', 4, 1, 'flat'], ['under', 5, 2, 'flat'], ['shore', 1, 3, 'flat'], ['icefront', 5, 3, 'flat'], ['poolrim', 1, 1, 'flat'], ['squall', 5, 1, 'flat'], ['lidends', 2, 1, 'flat'], ['icemouth', 2, 1, 'solid'], ['icespring', 1, 1, 'solid'], ['icelid', 3, 1, 'solid'], ['icelet', 1, 1, 'solid'],
+  ['icestore', 4, 2, 'solid'], ['bigfire', 2, 2, 'solid', 4], ['firesmoke', 2, 1, 'flat', 4], ['wisp', 1, 1, 'flat', 4],
+  ['stonea', 1, 2, 'solid'], ['stoneb', 1, 2, 'solid'], ['stonec', 1, 2, 'solid'], ['clothends', 1, 1, 'flat', 4], ['grotto', 1, 2, 'flat'], ['stake', 1, 1, 'flat'],
+  ['towerh', 6, 4, 'flat'], ['towerl', 6, 7, 'flat'], ['caps', 7, 4, 'flat', 2], ['scrape', 1, 1, 'flat'], ['spilled', 1, 1, 'solid'],
+];
+for (const [id, w, h, lie, frames] of NORTH) add('north', lie === 'below' ? 'ground' : 'objects', lie === 'solid' ? S : lie === 'below' ? TERRAIN.pit : F, cut(id, w, h), frames);
 // upper halves of the tall trees (the renderer adds them by itself where a map has none)
 add('foreground', 'foreground', F, 'swamp_canopy palm_canopy dead_canopy');
 

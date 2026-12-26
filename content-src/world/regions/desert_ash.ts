@@ -3,21 +3,24 @@
 // crust, slag, lava light. N8 is the seam between them.
 
 import { defineRegion } from '../compose';
-import { cave, fill, gateway, houses, spread, type Stamp, landmark } from '../stamps';
+import { cave, front, gateway, houses, spread, type Stamp, landmark } from '../stamps';
 
 const sunwell = houses('sunwell');
 const ember = houses('emberstead');
 
-/** Copper let into the ground: the builders' old wire, tile by tile. */
-const wire = (...at: readonly (readonly [number, number])[]): Stamp => spread('d05_floor2', ...at);
+/** The builders' old copper cable over bare ground, through the cells of `at`; it also joins what stands in the cells of `to`. */
+const wire = (at: readonly (readonly [number, number])[], to: readonly (readonly [number, number])[]): Stamp => (p) => {
+  const on = new Set([...at, ...to].map(String));
+  for (const [x, y] of at) p.object(x, y, `cable_${(on.has(`${x},${y - 1}`) ? 1 : 0) + (on.has(`${x + 1},${y}`) ? 2 : 0) + (on.has(`${x},${y + 1}`) ? 4 : 0) + (on.has(`${x - 1},${y}`) ? 8 : 0)}`);
+};
 
-/** A thing with sand blown over its foot. */
-const drifted = (...at: readonly (readonly [number, number])[]): Stamp => (p) => at.forEach(([x, y]) => p.over(x, y, 'floor_sand_drift'));
+/** A picture of src/platform/art/desert.ts that fills one tile, at several places. */
+const one = (id: string, ...at: readonly (readonly [number, number])[]): Stamp => (p) => at.forEach(([x, y]) => p.object(x, y, `${id}_00`));
+/** Part of a picture that lies flat: it is walked over and leaves the ground what it is. */
+const flat = (id: string, x: number, y: number, w: number, h: number): Stamp => (p) => { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) p.object(x + i, y + j, `${id}_${i}${j}`); };
 /** The mouth of a burrow, choked with the glass it was melted through: nobody but a skitter gets in. */
 const burrow = (...at: readonly (readonly [number, number])[]): Stamp => (p) => at.forEach(([x, y]) => {
-  p.object(x, y, 'cave_entrance');
-  p.over(x, y, 'ice_shard');
-  p.terrain(x, y, 1);
+  p.object(x, y, 'cave_shut');
 });
 
 export default defineRegion({
@@ -34,11 +37,11 @@ export default defineRegion({
     // ------------------------------------------------------------ the desert
     // A cart the dune has nearly eaten. What it carried is behind it.
     N5: {
-      legend: { g: { g: 'sand', o: 'cliff' } },
+      legend: { g: { g: 'highland', o: 'cliff' } },
       map: [
         'gggggggggg',
         '#####..###',
-        '#####K..##',
+        '#####...##',
         '###dd...##',
         '.ddd....##',
         '..........',
@@ -47,7 +50,7 @@ export default defineRegion({
         '##...#####',
       ],
       stamps: [
-        landmark('wagon', 3, 3, ['###', '###']), spread('barrel', [7, 3]), drifted([5, 2]),
+        landmark('wagon', 3, 3, ['###', '###']), one('spillcrate', [5, 2]), spread('barrel', [7, 3]),
         spread('sand_ripple', [2, 4], [1, 4]), spread('floor_sand_drift', [6, 2]),
       ],
       put: [['frag_13', 5, 1]],
@@ -56,7 +59,7 @@ export default defineRegion({
 
     // Shade on both sides, sun in the middle, something in every pocket.
     M6: {
-      legend: { c: 'd03_floor', C: { g: 'd03_floor', o: 'cliff_sand' } },
+      legend: { c: 'sand', C: { g: 'sand', o: 'cliff_sand' } },
       map: [
         'CCCC##...#',
         'CccC##...#',
@@ -81,12 +84,12 @@ export default defineRegion({
         '##...#####',
         '##...#####',
         '#v.dddddv#',
-        '#d#d#d#d##',
+        '#dRd#dcd##',
         '.d#d#d#d##',
         '.d#d#d#d.#',
         '.ddd###..#',
         '#Ad.ddv..A',
-        '####m##...',
+        '#######...',
       ],
       stamps: [spread('sand_ripple', [3, 3], [3, 5], [7, 4], [1, 3], [4, 7])],
       put: [['dig_17', 5, 5]],
@@ -95,10 +98,11 @@ export default defineRegion({
 
     // Lightning melted the sand here once. Look down.
     O6: {
+      legend: { i: 'glass' },
       map: [
         '##########',
-        '####*i.###',
-        '###***i.##',
+        '####ii.###',
+        '###iiii.##',
         '#.iiiiii##',
         '#.iiiiiii#',
         '##iiiiii.#',
@@ -106,7 +110,7 @@ export default defineRegion({
         '####......',
         '#########.',
       ],
-      stamps: [spread('floor_crack', [6, 3], [7, 5]), spread('floor_crack2', [6, 4]), spread('floor_sand_drift', [1, 4])],
+      stamps: [landmark('fulgur', 3, 1, ['.#.', '###']), flat('strike', 4, 3, 3, 3), spread('floor_sand_drift', [1, 4])],
       put: [['keep_14', 5, 1]],
       foes: [['sand_skitter', 3, 5], ['sand_skitter', 5, 4]],
     },
@@ -119,14 +123,14 @@ export default defineRegion({
         '.........#',
         '##.....d##',
         '#.d.....d#',
-        '#dd....I.#',
-        '..d..V...#',
-        '.......V.#',
+        '#dd......#',
+        '..d......#',
+        '.........#',
         '....######',
       ],
       stamps: [
-        gateway('d05', 0, 0), spread('cliff_sand', [0, 0], [1, 0], [2, 0], [6, 0], [7, 0], [8, 0], [0, 1], [1, 1], [0, 2], [1, 2]),
-        spread('statue', [1, 4]), drifted([2, 1], [2, 2], [6, 1], [7, 1], [1, 4]), spread('floor_sand_drift', [2, 3], [7, 3], [6, 3]), spread('sand_ripple', [2, 4], [1, 5], [2, 5]),
+        gateway('d05', 0, 0), spread('cliff_sand', [0, 0], [1, 0], [0, 1], [1, 1], [0, 2], [1, 2]),
+        one('sandpillar', [7, 5]), one('sandstump', [5, 6], [1, 4]), one('sanddrum', [7, 7]), one('sandblock', [8, 3]), spread('floor_sand_drift', [2, 3], [7, 3], [6, 3]), spread('sand_ripple', [2, 4], [1, 5], [2, 5]),
       ],
       put: [
         ['d05_rift_1', 8, 4], ['d05_rift_2', 8, 7], ['d05_rift_3', 6, 7],
@@ -138,18 +142,19 @@ export default defineRegion({
     N7: {
       plain: true,
       map: [
-        '......M:::',
-        '......M::M',
-        '......M::M',
+        '..........',
+        '......M..M',
+        '......M..M',
         '......M==M',
         '==========',
         '==========',
-        '==========',
-        '#.......A#',
-        '#A####A###',
+        '.=========',
+        '#====...A#',
+        '##########',
       ],
       stamps: [
-        sunwell(0, 0, 6, 4, 'market', { sign: 'shop' }), spread('awning_red', [0, 3], [2, 3], [4, 3], [7, 2], [8, 2]), spread('awning_blue', [1, 3], [5, 3]),
+        sunwell(0, 0, 6, 4, 'market', { sign: 'shop' }), landmark('gatetower', 6, 1, ['#', '#', '#']), landmark('gatetower', 9, 1, ['#', '#', '#']), spread('awning_gate_0', [7, 2]), spread('awning_gate_1', [8, 2]), spread('flags_sand', [0, 6], [7, 1]), spread('cliff_sand', [6, 0]),
+        spread('awning_red', [0, 3], [2, 3], [4, 3]), spread('awning_blue', [1, 3], [5, 3]),
         spread('banner_town', [6, 2], [9, 2]), spread('stall', [2, 6], [5, 6]), spread('market_crate_fruit', [6, 6]), spread('rug', [3, 6], [4, 6]),
         spread('trough', [7, 7]), spread('hay_bale', [8, 7]), spread('pot', [6, 7]),
       ],
@@ -159,20 +164,21 @@ export default defineRegion({
     // The only blue in sight, and everybody turned to it.
     O7: {
       plain: true,
+      legend: { D: { g: 'shallows', t: 2 } },
       map: [
         '..........',
         '..........',
         '..........',
         '..........',
         '==========',
-        '===w~~w===',
-        '===w~~w===',
+        '===wDDw===',
+        '===wDDw==.',
         'A..====..A',
-        '####===##A',
+        '####===###',
       ],
       stamps: [
-        sunwell(0, 0, 5, 4, 'sage', { chimney: false }), sunwell(5, 0, 5, 4, 'house1', { flowers: true, roof: 'roof_blue' }),
-        spread('bench', [1, 7]), spread('banner_town', [4, 2]), spread('pot', [5, 3], [9, 3]),
+        sunwell(0, 0, 5, 4, 'sage', { chimney: false }), sunwell(6, 0, 4, 4, 'house1', { window: null, doorAt: 1 }), spread('window_stone', [8, 2]), spread('flower_box', [8, 2]),
+        spread('bench', [1, 7]), spread('banner_town', [4, 2]), landmark('alley', 5, 0, ['#', '#', '#', '#']), flat('basin', 3, 5, 4, 2),
       ],
       put: [['ws:sunwell', 2, 6], ['npc_23', 7, 5], ['npc_24', 7, 7], ['npc_25', 8, 7]],
     },
@@ -180,19 +186,19 @@ export default defineRegion({
     // Copper comes up out of the dune and goes to a door that is dead.
     P7: {
       map: [
-        '#...#YYYYY',
-        '#v..#YI.IY',
-        '#..d.YY.YY',
-        '##..d3I.I#',
-        ':::.....d#',
-        '::::...dd#',
-        '::.d.....#',
-        '#Add#v...#',
-        '######...#',
+        '#...#.....',
+        '#v..#.....',
+        '#..d......',
+        '##..d....#',
+        '=:......d#',
+        '=:::...dd#',
+        '...::....#',
+        '#Add#::..#',
+        '######:..#',
       ],
       stamps: [
-        spread('d05_floor', [6, 1], [7, 1], [8, 1], [7, 2], [7, 3]), wire([7, 4], [6, 4], [5, 4], [4, 4], [4, 5], [3, 5], [3, 6]),
-        spread('floor_sand_drift', [2, 5], [5, 5]), spread('wall_pipe', [6, 2]),
+        landmark('shrine', 5, 0, ['#####', '##o##', '##o##', '.#o#.']), wire([[7, 4], [6, 4], [5, 4], [4, 4], [4, 5], [3, 5], [3, 6], [2, 6]], [[7, 3]]),
+        spread('floor_sand_drift', [2, 5], [5, 5]), spread('flags_sand', [1, 5], [0, 6]),
       ],
       add: [['conduit', 'coil', 2, 6, { flag: 'gone.overworld.nook_07', run: '1,0 1,-1 2,-1 2,-2 5,-2 5,-4' }]],
       put: [['frag_07', 7, 1], ['nook_07', 7, 2], ['d05_rift_4', 6, 5], ['d05_rift_5', 8, 4], ['d05_scar_6', 6, 6], ['d05_scar_7', 8, 5]],
@@ -206,12 +212,12 @@ export default defineRegion({
         '#.YYYYY..#',
         '#YYY.YYY.#',
         '#YYY.YYY.#',
-        '#I..3..I..',
         '#...3.....',
-        '#@B..v.K..',
+        '#...3.....',
+        '#.B..v.K..',
         '##########',
       ],
-      stamps: [spread('d05_floor', [4, 3], [4, 4]), spread('urn', [2, 6]), spread('floor_rubble', [3, 5], [5, 6]), spread('chain_hang', [5, 3]), spread('sack', [6, 7]), spread('wall_plaque', [4, 2])],
+      stamps: [spread('d05_floor', [4, 3], [4, 4]), spread('urn', [2, 6]), spread('floor_rubble', [3, 5], [5, 6]), front('step', 1, 1, '0,0 1,0 5,0 6,0 0,1 6,1 3,2 3,3'), (p) => p.over(5, 3, 'ropering_00'), one('sandpillar', [1, 5]), one('sandstump', [7, 5]), one('sackdown', [6, 7]), one('potdown', [1, 7])],
       put: [['chest_21', 4, 3], ['nook_21', 4, 4]],
       foes: [['sand_skitter', 6, 6], ['sand_skitter', 8, 3]],
     },
@@ -219,18 +225,18 @@ export default defineRegion({
     // One step gold, the next step grey.
     N8: {
       map: [
-        '###A######',
+        '##########',
         '#A....####',
         '#.....c###',
         '#.......##',
-        '#.......::',
-        '..a.a:::::',
-        '.aaQOOOQa:',
-        '.aaQOOOQ%#',
+        '#.....::::',
+        '..aaa::aaa',
+        '.aaQOOOQaa',
+        'aaaQOOOQ%#',
         '#%%QOOOQ%%',
       ],
       stamps: [
-        spread('dead_tree', [2, 7]), (p) => { p.over(3, 6, 'brazier_cold'); p.over(7, 6, 'brazier_cold'); }, spread('oasis_grass', [1, 2]), spread('ash_pile', [8, 6]),
+        one('charstump', [2, 7]), front('tower', 3, 6), front('tower', 7, 6), spread('oasis_grass', [1, 2]), spread('ash_pile', [8, 6]),
       ],
       put: [['ws:ashen_crossing', 4, 3], ['post_gate_28', 7, 4]],
     },
@@ -238,19 +244,19 @@ export default defineRegion({
     // Seven carts, one fire. One of the carts is not all here.
     O8: {
       map: [
-        '#A##:::###',
+        '####:::###',
         '##.K:::K.#',
-        '#.K.....K#',
-        '#.........',
-        '::........',
+        '#.K.::..K#',
+        '#..:::....',
+        '::::......',
         ':::.......',
-        '::K.n.n.K#',
-        '##...n...#',
+        '..K.....K#',
+        '##.......#',
         '##########',
       ],
       stamps: [
-        spread('stool', [4, 3], [6, 3], [6, 5]), spread('rug_round', [4, 5]), spread('hay_bale', [2, 1]), spread('barrel', [8, 1]), spread('sack', [1, 2]), spread('trough', [2, 7]),
-        spread('rift_crack', [6, 7]), spread('floor_rune', [3, 6]),
+        spread('stool', [4, 3], [6, 3], [6, 5]), spread('seat_mat', [4, 5]), spread('hay_bale', [2, 1]), spread('barrel', [8, 1]), spread('sack', [1, 2]), spread('trough', [2, 7]),
+        spread('rift_crack', [6, 7]), spread('hoop_ring', [3, 6]), one('hoopstake', [4, 6], [6, 6]), one('hoopwon', [5, 7]),
       ],
       put: [['rest_6', 5, 4], ['toy_hoops', 3, 6], ['chest_28', 8, 7], ['gate_rift_o8', 7, 7, { props: { offTile: 'cart', tile: 'rug' } }]],
       terrain: [[7, 7, 1]],
@@ -258,18 +264,19 @@ export default defineRegion({
 
     // Something hot went through this dune, again and again.
     P8: {
+      legend: { i: 'glass' },
       map: [
-        '######...#',
-        '######...#',
+        '######::.#',
+        '######.:.#',
         '######...#',
         '.i.i.i...#',
         '...i..d..#',
         '..#####..#',
         '#.#.#.#..#',
-        '#..i.i..B#',
+        '#..i.i...#',
         '##########',
       ],
-      stamps: [cave('cave_09', 3, 2), burrow([1, 2], [5, 2], [3, 6], [5, 6]), spread('cart', [8, 6]), spread('sack', [8, 5])],
+      stamps: [cave('cave_09', 3, 2), burrow([1, 2], [5, 2], [3, 6], [5, 6]), landmark('deadteam', 8, 5, ['#', '#', '#'])],
       put: [['dig_18', 7, 7]],
       foes: [['sand_skitter', 5, 3], ['sand_skitter', 3, 7]],
     },
@@ -278,19 +285,19 @@ export default defineRegion({
     // A shelf between the cliff and the lava, and two who like the heat.
     M9: {
       base: 'ash',
-      legend: { h: 'highland' },
+      legend: { R: { g: 'lava', o: 'fang_00' }, F: { g: 'lava', o: 'waterfall_top' }, l: { g: 'lava', t: 1 } },
       map: [
-        '%%%%%%%%%%',
-        '%%%%%%%LLL',
-        '%hh%..LLLL',
-        '.h.....LLL',
-        'OOOO.....%',
-        'OOOOOOOLLL',
-        '%%%...LLLL',
-        '%%%%%....L',
-        '%%%%%%...%',
+        '%%%%FF%%%%',
+        '%%%%FF%LLL',
+        '%..%lllLLL',
+        '.......LLL',
+        'OOOO.....R',
+        'OOOOOO.LLL',
+        '%%%.OOLLLL',
+        '%%%%%.OO.L',
+        '%%%%%%OO.%',
       ],
-      stamps: [landmark('lavafall', 4, 0, ['###', '###', '###']), spread('dead_tree', [2, 2])],
+      stamps: [spread('dead_tree', [2, 2])],
       put: [['dig_29', 1, 2]],
       foes: [['ember_crawler', 7, 4], ['ember_crawler', 5, 6]],
     },
@@ -301,17 +308,17 @@ export default defineRegion({
       map: [
         '%%%%OOO%%%',
         '%%%.OOO.%%',
-        '%D.nOOn..%',
+        '%..n..n..%',
         'xxxxxxxxxx',
         'LLLLLLLLLL',
         'LLLLLLLLLL',
-        '%..nOOn...',
+        '%..n..n...',
         '%%..OOOOOO',
         '%%%%%%%OOO',
       ],
       stamps: [
-        spread('dock_floor', [4, 2], [5, 2], [4, 6], [5, 6]),
-        spread('pebbles', [4, 1], [5, 1], [4, 3], [5, 3], [4, 4], [5, 4], [4, 5], [5, 5], [5, 7], [6, 7]),
+        one('charstump', [1, 2]), landmark('bridgehead', 3, 2, ['#oo#']), landmark('bridgefoot', 3, 6, ['#oo#']), flat('bridgehang', 4, 3, 2, 1), flat('bridgerest', 4, 5, 2, 1),
+        spread('footprints', [4, 1], [5, 7]), spread('steps_lit', [5, 4]), spread('bridge_stubs', [4, 4]),
       ],
       put: [['patch_1', 4, 3, { h: 3 }], ['patch_2', 5, 3, { h: 3 }]],
       foes: [['ember_crawler', 4, 7]],
@@ -320,19 +327,19 @@ export default defineRegion({
     // The ground breathes in rows.
     O9: {
       base: 'ash',
-      legend: { '+': { g: 'obsidian', o: 'magma_vent' } },
+      legend: { r: { g: 'lava', o: 'lavastone_00' }, '+': 'obsidian', R: { g: 'lava', o: 'fang_00' } },
       map: [
         '%%%%%%%%%%',
         '%OLLLLLL%%',
         '%O+L+L+L%%',
         '%LLLLLLL..',
-        '%L+L+L+L..',
-        '%LLLLLL...',
+        'RL+L+L+L..',
+        'rLLLLLL...',
         '.........%',
         '.........%',
-        '.%%$%%...%',
+        '.%%%%%...%',
       ],
-      stamps: [spread('ember_bloom', [1, 1]), spread('floor_rubble', [0, 8])],
+      stamps: [spread('ember_bloom', [1, 1]), spread('floor_rubble', [0, 8]), spread('vent_0', [2, 2], [6, 4]), spread('vent_1', [4, 2], [2, 4]), spread('vent_2', [6, 2], [4, 4])],
       put: [['toy_vents', 2, 6]],
       foes: [['ember_crawler', 7, 5], ['ember_crawler', 4, 7]],
     },
@@ -361,17 +368,17 @@ export default defineRegion({
       base: 'ash',
       plain: true,
       map: [
-        '.....%...%',
-        '.....%...%',
+        '......OO.%',
+        '......OO.%',
         '.....k.==%',
         '.....G===%',
+        '.=========',
         '==========',
-        '==========',
-        '==OOOOOO==',
-        '%$$LLLLL$%',
+        '.==....===',
+        '%.$LLLLL$%',
         '%%%LLLLL%%',
       ],
-      stamps: [ember(0, 0, 5, 4, 'shop', { sign: 'shop' }), spread('stool', [5, 6]), spread('lava_rock', [3, 6], [6, 6]), spread('ember_bloom', [7, 6]), spread('ash_pile', [6, 1])],
+      stamps: [ember(0, 0, 5, 4, 'shop', { sign: 'shop' }), spread('woodpile', [5, 1]), spread('ore_pile', [5, 0]), one('rodrest', [3, 6]), spread('stool', [5, 6]), one('firepail', [6, 6]), one('gloverack', [1, 7]), spread('ember_bloom', [7, 6]), spread('flags_loose', [0, 4], [0, 6], [8, 1], [4, 6])],
       put: [['fishing_10', 4, 7], ['legend_lava', 6, 7], ['sign_emberstead', 6, 3], ['poi_emberstead', 4, 4], ['npc_31', 6, 5]],
       terrain: [[6, 7, 3]], // the great shadow's mark needs a footing; rock, fire and cliff shut it in
     },
@@ -399,20 +406,21 @@ export default defineRegion({
     O10: {
       base: 'ash',
       plain: true,
+      legend: { R: { g: 'lava', o: 'lavastone_00' } },
       map: [
         '.....%OO.%',
         '.....LOO.%',
-        '.....L$OO%',
+        '.....LROO%',
         '.......OO%',
         '======.OO%',
         '==========',
         '==========',
-        '%%%%%%%%OO',
+        '%%%%%%%%..',
         '%%%%%%%%%%',
       ],
       stamps: [
-        ember(0, 0, 5, 4, 'house1'), spread('cliff_dark', [4, 0], [4, 1]), spread('lava_rock', [4, 2]),
-        spread('dock_post', [5, 3], [7, 3]), spread('fishing_net', [6, 3]), spread('ore_pile', [6, 4]),
+        ember(0, 0, 5, 4, 'house1'), spread('cliff_dark', [4, 0], [4, 1]), (p) => p.over(4, 1, 'slaglump_00'),
+        landmark('wirerack', 5, 3, ['#o#']), spread('ore_pile', [6, 4]),
       ],
       put: [['npc_32', 5, 5]],
     },
@@ -425,18 +433,15 @@ export default defineRegion({
         '.........%',
         '.........%',
         '.........%',
-        '$q.....QQ%',
-        '..Q...Q..%',
-        '..q....Q.%',
-        '..Q......%',
+        '$q.......%',
+        '.........%',
+        '.........%',
+        '.........%',
         '%%%%111%%%',
       ],
       stamps: [
-        gateway('d07', 0, 0), fill('d07_floor', 2, 1, 7, 3), spread('d07_floor2', [4, 3]),
-        spread('cliff_dark', [0, 0], [1, 0], [2, 0], [3, 0], [4, 0], [5, 0], [6, 0], [0, 1], [1, 1]),
-        (p) => { for (const [x, y] of [[1, 2], [2, 2], [2, 3], [1, 3]] as const) { p.object(x, y, null); p.ground(x, y, 'ash'); } },
-        spread('d07_wall', [0, 2], [2, 1], [1, 3], [7, 2], [8, 2]), spread('broken_pillar', [0, 3], [2, 2]), spread('forge_fire', [1, 2]), spread('rock', [2, 3]), spread('floor_rubble', [3, 5]),
-        spread('wall_window_slit', [7, 1], [8, 1]), spread('chain_hang', [6, 1], [6, 2]), spread('pillar', [6, 2]), spread('d07_floor2', [4, 7]), spread('d07_floor', [5, 5], [3, 6], [5, 7]),
+        gateway('d07', 0, 0), spread('cliff_dark', [0, 0], [1, 0], [2, 0], [0, 1], [1, 1], [2, 1]), spread('floor_rubble', [2, 6]), one('walllow', [2, 5]), one('wallend', [2, 7]), one('walllow', [7, 4]), one('wallright', [8, 4]), one('slaba', [6, 5]), one('slabc', [7, 6]),
+        spread('d07_floor', [4, 4], [4, 5], [4, 6], [4, 7], [3, 7], [5, 7], [5, 6], [3, 4]), spread('flags_dark', [0, 5], [1, 5], [3, 6], [5, 5], [3, 5]),
       ],
       put: [
         ['d07_rift_1', 8, 5], ['d07_rift_2', 8, 7], ['d07_rift_3', 7, 7],
@@ -458,7 +463,7 @@ export default defineRegion({
         '%......%%%',
         '%%...%%%%%',
       ],
-      stamps: [landmark('gianthand', 1, 5, ['####', '####']), spread('floor_crack', [4, 1], [3, 7]), spread('floor_crack2', [3, 4])],
+      stamps: [(p) => { p.object(8, 6, 'slagrail_00'); p.object(9, 6, 'slagrail_10'); }, landmark('gianthand', 1, 5, ['^^^^', '####']), spread('floor_crack', [4, 1], [3, 7]), spread('floor_crack2', [3, 4])],
       foes: [['ember_crawler', 5, 1], ['ember_crawler', 4, 4], ['ember_crawler', 6, 7]],
     },
 
@@ -476,7 +481,7 @@ export default defineRegion({
         '%LLLLLLL..',
         '%%%%%%%%%%',
       ],
-      stamps: [landmark('burnttrain', 2, 6, ['####', '####']), spread('floor_crack', [4, 2], [6, 3], [4, 5], [8, 3], [6, 5]), spread('floor_crack2', [2, 5], [7, 6], [8, 1])],
+      stamps: [landmark('burnttrain', 2, 6, ['####', '####']), (p) => { p.object(0, 6, 'slagrail_20'); p.object(1, 6, 'slagrail_30'); }, spread('floor_crack', [4, 2], [6, 3], [4, 5], [8, 3], [6, 5]), spread('floor_crack2', [2, 5], [7, 6], [8, 1]), spread('ash', [9, 7])],
       put: [['keep_15', 7, 1]],
       foes: [['ember_crawler', 6, 4]],
     },
@@ -484,18 +489,19 @@ export default defineRegion({
     // The eruption took a tree and left it standing.
     O11: {
       base: 'ash',
+      legend: { o: 'obsidian' },
       map: [
-        '%%%%***%%%',
-        '%Q%*****%%',
-        '%..*****.%',
-        '%k.*.D.m.%',
-        '%u...D....',
-        '.....+....',
-        '..........',
+        '%%%%...%%%',
+        '%.%.....%%',
+        '%........%',
+        '%........%',
+        '%.........',
+        'o.........',
+        'oo........',
         '..%%...%%%',
         '%%%%%%%%%%',
       ],
-      stamps: [spread('forge_fire', [1, 2]), spread('ice_shard', [4, 0], [3, 1], [6, 1], [3, 3], [6, 2])],
+      stamps: [landmark('glasstree', 3, 0, ['.###.', '#####', '#####', '#.#.#', '..#..']), landmark('hutwall', 1, 1, ['#', '#', '#']), spread('stool', [1, 4]), spread('vent_1', [5, 5])],
       put: [['rest_8', 2, 3], ['pickup_glass_o11', 7, 4]],
     },
 
@@ -503,17 +509,17 @@ export default defineRegion({
     P11: {
       base: 'd07_floor',
       map: [
-        '%%%Q...Q%%',
-        '%xxx....Q%',
-        '%xxxQ....%',
-        '%xxxxxQ..%',
-        'a.Qxxxx..%',
-        'a...xx...%',
+        '%%%.....%%',
+        '%xxx.....%',
+        '%xxx.....%',
+        '%xxxxx...%',
+        'a..xxxx..%',
+        'aa..xx...%',
         'a......xx%',
-        '%.Q..QxQx%',
+        '%.....x.x%',
         '%%%%%%%%%%',
       ],
-      stamps: [spread('d07_floor2', [6, 1], [7, 3], [3, 6]), spread('broken_pillar', [8, 2]), spread('floor_crack', [5, 1], [7, 5]), spread('floor_rubble', [1, 5], [7, 4])],
+      stamps: [one('wallleft', [3, 0]), one('wallright', [7, 0]), one('slabd', [8, 1], [2, 7]), one('slaba', [4, 2]), one('slabc', [6, 3], [5, 7]), one('slabb', [2, 4], [7, 7]), spread('plate_bent', [6, 1], [7, 3], [3, 6]), spread('broken_pillar', [8, 2]), spread('floor_crack', [5, 1], [7, 5]), spread('floor_rubble', [1, 6], [7, 4]), spread('flags_dark', [0, 5], [1, 5]), spread('pit', [7, 7])],
       put: [['dig_19', 1, 7], ['d07_rift_4', 8, 4], ['d07_rift_5', 6, 6], ['d07_scar_5', 7, 2], ['d07_scar_6', 8, 5], ['d07_scar_7', 4, 6]],
     },
 
@@ -522,9 +528,9 @@ export default defineRegion({
       base: 'ash',
       map: [
         '%%...%%%%%',
-        '%......QQ%',
-        '%...QQQQQ%',
-        '%.xxxxxQQ%',
+        '%........%',
+        '%........%',
+        '%.xxxxx..%',
         '%.xxxxx...',
         '%.xx......',
         '%.xxx.....',
@@ -532,8 +538,8 @@ export default defineRegion({
         '%%%%%%%%%%',
       ],
       stamps: [
-        spread('chain_hang', [4, 3], [4, 4]), spread('machine', [8, 3]), spread('wall_gear', [7, 2]),
-        spread('ore_pile', [8, 7]), spread('d07_floor2', [4, 5], [5, 5]), wire([7, 4], [7, 5], [6, 5]),
+        landmark('crane', 4, 0, ['.^^^^', '^^^##', '#####', '...##']), (p) => { p.over(4, 3, 'chain_hang'); p.over(4, 4, 'cranehook_00'); p.ground(4, 5, 'pit'); p.object(4, 5, 'craneplate_00'); p.terrain(4, 5, 0); },
+        spread('ore_pile', [8, 7]), spread('d07_floor2', [5, 5]), wire([[7, 4], [7, 5], [6, 5]], [[7, 3], [5, 5]]),
       ],
       add: [['conduit', 'coil', 7, 3, { flag: 'gone.overworld.nook_23', run: '0,2 -2,2' }]],
       put: [['chest_23', 4, 5], ['nook_23', 5, 5]],
@@ -543,18 +549,19 @@ export default defineRegion({
     // Somebody very large used to sit here.
     N12: {
       base: 'ash',
+      legend: { F: { g: 'lava', o: 'waterfall_top', t: 5 } },
       map: [
-        '%L%Q%%Q%L%',
-        '%L%QQQQ%L%',
-        '%L%QQQQ%L%',
-        '%LQWWWWQL%',
+        '%F%Q%%Q%F%',
+        '%F%QQQQ%F%',
+        '%F%QQQQ%F%',
+        '%FQWWWWQF%',
         '..QQQQQQL%',
         '........L%',
         '........$%',
         '%%......%%',
         '%%%%%%%%%%',
       ],
-      stamps: [cave('cave_12', 4, 4), spread('cliff_stairs', [4, 5], [4, 6], [4, 7]), spread('brazier_cold', [2, 5], [7, 5])],
+      stamps: [front('c12', 2, 0, '0,0 5,0 0,1 5,1 0,2 5,2'), (p) => { p.terrain(4, 4, 0); p.put('to_cave_12', 4, 4); p.put('out_cave_12', 4, 5); p.put('poi_cave_12', 4, 4); }, spread('cobble', [4, 5]), one('meltfoot', [1, 4]), spread('flags_loose', [4, 6], [3, 7], [5, 7]), spread('brazier_cold', [2, 5], [7, 5])],
       put: [['dig_20', 6, 5]],
       foes: [['ember_crawler', 6, 7]],
     },

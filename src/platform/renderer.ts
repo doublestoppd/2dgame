@@ -3,10 +3,20 @@
 import { TILE } from '../core/config';
 import { TERRAIN, type GameMap, type LayerName } from '../core/mapFormat';
 import { tileImage } from './art';
-import { CLIFF_E, CLIFF_N, CLIFF_S, CLIFF_TOP, CLIFF_W, E, JOINED, N, NE, NW, S, SE, SW, W, blobShade, blockShade, cliffLip, creeps, edgeImage, tidyMask, tileInfo, variantAt, variantImage, type Family } from './art/autotile';
-import { hash } from './art/draw';
+import { JOINED, blobShade, tileInfo, variantAt, variantImage } from './art/autotile';
+import { propLook, propTop } from './art/props';
+import { groundPiece, inMass, isSnowy, isWild, rockOf, rockPiece, shadePiece, standsIn, sunkAt } from './art/terrain';
+import { heapPiece, isHeap } from './art/lake';
+import { mouthImage, wallDoor } from './art/openings';
+import { TREE_H, TREE_W, TREE_X, isTree, treeAt, underLeaves } from './art/trees';
+import { OVER_ROCK, TILE_TOPS } from './art/tiles';
+import { isScar, scarTile } from './art/otherworld';
 import { dungeonVariant } from './art/tiles_dungeon';
+import { fallPiece, isFallTile } from './art/water';
 import { buildingVariantAt } from './art/tiles_buildings';
+
+/** Light on the wall tops of dungeon stone that stands in the open. */
+const DAYLIGHT: Readonly<Record<string, string>> = { d02_wall: 'rgba(150,208,224,0.42)', d05_wall: 'rgba(246,200,130,0.5)', d07_wall: 'rgba(160,150,170,0.34)' };
 
 export interface View {
   /** Map-space pixel at the left/top edge of the canvas. */
@@ -36,20 +46,15 @@ export function drawTile(ctx: CanvasRenderingContext2D, id: string, frame: numbe
   }
 }
 
-// Scratch space for the edge blender: border mask per family index, and the families touched for one cell.
-const edgeMask = new Uint8Array(256);
-const edgeList: Family[] = [];
 // Reused for every cell so the variant lookup allocates nothing per frame.
 const cellAt = { map: null as unknown as GameMap, layer: 'ground' as LayerName, x: 0, y: 0 };
-const NEIGHBOURS = [[0, -1, N], [1, 0, E], [0, 1, S], [-1, 0, W], [1, -1, NE], [1, 1, SE], [-1, 1, SW], [-1, -1, NW]] as const;
 
 function blit(ctx: CanvasRenderingContext2D, image: CanvasImageSource, frame: number, dx: number, dy: number, size: number): void {
   ctx.drawImage(image, frame * TILE, 0, TILE, TILE, dx, dy, size, size);
 }
 
-const LEDGE = /^ledge_[swe]$/;
-/** Ground a low step is cut from, where it is not turf. */
-const STEP_OF: Record<string, string> = { snow: '_snow', snow_path: '_snow', ice: '_snow', highland: '_rock', cobble: '_rock', ash: '_ash', obsidian: '_ash', d08_floor: '_marble' };
+/** Cloths and strings that hang no higher than a head: part of the wall or the posts behind the walker, so they are painted with the objects and he passes in front. */
+export const LOW = /^(awning_\w+|laundry_line|kite_string|ribbon(_\d\d)?|icefront_\d\d)$/;
 /** Draw one tile layer, only the cells that are on screen. */
 export function drawLayer(ctx: CanvasRenderingContext2D, map: GameMap, layer: LayerName, view: View, time: number): void {
   const size = TILE * view.scale;
@@ -74,34 +79,79 @@ export function drawLayer(ctx: CanvasRenderingContext2D, map: GameMap, layer: La
     for (let tx = x0; tx <= x1; tx++) {
       const ref = cells[ty * mw + tx];
       if (!ref) continue;
-      let id = pal[ref - 1] ?? '';
-      // a low step looks like the ground it is cut from
-      if (layer === 'objects' && LEDGE.test(id)) id += STEP_OF[idAt(map.layers.ground, tx, ty) ?? ''] ?? '';
+      const id = pal[ref - 1] ?? '';
+      if (layer === 'foreground' && LOW.test(id)) continue;
+      if (layer === 'objects' && isScar(id)) {
+        drawTile(ctx, scarTile(id, tx, ty, (i, j) => idAt(objects, tx + i, ty + j) ?? ''), 0, sx(tx), sy(ty), size);
+        continue;
+      }
       const dx = sx(tx), dy = sy(ty);
+      // trees are laid down whole after the rest of their layer
+      if (layer === 'foreground' && ty + 1 < mh && TILE_TOPS[idAt(objects, tx, ty + 1) ?? ''] === id && isTree(idAt(objects, tx, ty + 1))) continue;
+      let overRock = false;
+      if (layer === 'ground') {
+        // shores, brinks and changes of soil run through the cell as one shape
+        const piece = fine ? groundPiece(map, tx, ty) : null;
+        if (piece) {
+          blit(ctx, piece.image, (piece.frames > 2 ? frame4 : frame) % piece.frames, dx, dy, size);
+          continue;
+        }
+      } else if (layer === 'objects' && inMass(map, tx, ty)) {
+        const rock = rockPiece(map, tx, ty);
+        if (rock) blit(ctx, rock.image, 0, dx, dy, size);
+        if (rockOf(map, tx, ty)) continue;
+        // leaves hang down the face, not over the flat top
+        if (id === 'vine_wall' && inMass(map, tx, ty + 1)) continue;
+        overRock = true;
+      }
+      if (layer === 'objects' && isTree(id)) continue;
+      if (map.kind === 'overworld' && (id === 'cave_entrance' || id === 'cave_shut')) {
+        // a hole in the rock that is painted already, or a door in a dungeon's own wall
+        const wall = overRock ? null : (/^(d0\d)_wall$/.exec(idAt(objects, tx - 1, ty) ?? '') ?? /^(d0\d)_wall$/.exec(idAt(objects, tx + 1, ty) ?? ''));
+        cellAt.map = map; cellAt.layer = layer; cellAt.x = tx; cellAt.y = ty;
+        if (wall) drawTile(ctx, dungeonVariant(wall[0], cellAt), 0, dx, dy, size);
+        const hole = wall ? wallDoor(wall[1]!) : overRock ? mouthImage(map, tx, ty, id) : null;
+        if (hole) { blit(ctx, hole, 0, dx, dy, size); continue; }
+      }
+      if (layer === 'objects' && isHeap(id)) {
+        const heap = heapPiece(map, tx, ty);
+        if (heap) { blit(ctx, heap.image, frame % heap.frames, dx, dy, size); continue; }
+      }
+      if (layer !== 'ground' && isWild(map)) {
+        // falls are painted from brink to foot; white water is part of the stream it lies on
+        const fall = isFallTile(id) ? fallPiece(map, tx, ty, layer === 'foreground') : null;
+        if (fall) blit(ctx, fall.image, frame4 % fall.frames, dx, dy, size);
+        if (fall || id === 'foam') continue;
+      }
       // neighbour-aware sets (dungeon walls and floors, buildings) pick their own sprite
       cellAt.map = map; cellAt.layer = layer; cellAt.x = tx; cellAt.y = ty;
       const sprite = buildingVariantAt(dungeonVariant(id, cellAt), map, layer, tx, ty);
       const info = tileInfo(id);
-      if (sprite !== id) drawTile(ctx, sprite, frame, dx, dy, size);
-      else {
+      // small things: stones, logs, bushes and the like answer to the ground and to their own kind beside them
+      const look = sprite === id && layer !== 'ground' ? propLook(id, map, layer, tx, ty) : -1;
+      const into = layer === 'objects' ? standsIn(map, tx, ty, id) : null;
+      if (into) {
+        const sunk = sunkAt(map, tx, ty, sprite, look >= 0 ? look : sprite === id ? variantAt(info, tx, ty) | (info.top && ty > 0 && (idAt(fore, tx, ty - 1) ?? info.top) === info.top ? JOINED : 0) : 0, into);
+        if (sunk) {
+          blit(ctx, sunk.image, (sunk.frames > 2 ? frame4 : frame) % sunk.frames, dx, dy, size);
+          continue;
+        }
+      }
+      if (sprite !== id) {
+        drawTile(ctx, sprite, frame, dx, dy, size);
+        // the top of a dungeon's wall is dark in a room and lies in the daylight out here
+        const day = layer === 'objects' && map.kind === 'overworld' ? DAYLIGHT[id] : undefined;
+        if (day && idAt(objects, tx, ty + 1) === id) { ctx.fillStyle = day; ctx.fillRect(dx, dy, size, size); }
+      } else {
         // terrain and nature: a position hash picks one of the tile's looks; trees and cliffs also join up with their neighbours
-        let v = info.canopy ? variantAt(info, tx, ty + 1) : variantAt(info, tx, ty);
+        let v = look >= 0 ? look : info.canopy ? variantAt(info, tx, ty + 1) : variantAt(info, tx, ty);
         if (layer === 'objects') {
           if (info.top && ty > 0) {
             const above = idAt(fore, tx, ty - 1);
-            if (above === info.top || (above === null && info.auto && autoTopFits(idAt(objects, tx, ty - 1)))) v |= JOINED;
-          } else if (info.cliff) {
-            // The lowest cell of a cliff is its face; whatever lies behind that is the flat top.
-            const cliffAt = (x: number, y: number): boolean => y >= mh || x < 0 || x >= mw || isCliff(idAt(objects, x, y));
-            const flat = (x: number, y: number): boolean => cliffAt(x, y) && cliffAt(x, y + 1);
-            const joins = flat(tx, ty) ? flat : cliffAt;
-            if (joins === flat) v |= CLIFF_TOP;
-            if (cliffAt(tx, ty - 1)) v |= CLIFF_N;
-            if (joins(tx - 1, ty)) v |= CLIFF_W;
-            if (joins(tx + 1, ty)) v |= CLIFF_E;
-            if (joins(tx, ty + 1)) v |= CLIFF_S;
+            if (above === info.top) v |= JOINED;
           }
         }
+        if (overRock && id === 'vine_wall') v |= OVER_ROCK;
         const img = v ? variantImage(id, v) : null;
         if (img) blit(ctx, img.image, (img.frames > 2 ? frame4 : frame) % img.frames, dx, dy, size);
         else {
@@ -109,87 +159,74 @@ export function drawLayer(ctx: CanvasRenderingContext2D, map: GameMap, layer: La
           if (t) blit(ctx, t.image, (t.frames > 2 ? frame4 : frame) % t.frames, dx, dy, size);
           else drawTile(ctx, id, frame, dx, dy, size);
         }
-        if (info.cliff && !(v & CLIFF_N)) {
-          // the ground on top of the cliff hangs over its upper edge
-          const up = idAt(map.layers.ground, tx, ty - 1);
-          const lip = up ? tileInfo(up).family : null;
-          const piece = lip ? cliffLip(lip, (hash(tx, ty, 77) * 3) | 0) : null;
-          if (piece) blit(ctx, piece, 0, dx, dy, size);
-        }
-      }
-      if (layer !== 'ground' || !fine) continue;
-      // edge blending: every higher-priority family among the 8 neighbours creeps over this cell's border
-      const fam = info.family;
-      if (!fam) continue;
-      edgeList.length = 0;
-      for (const [ox, oy, bit] of NEIGHBOURS) {
-        const nx = tx + ox, ny = ty + oy;
-        if (nx < 0 || ny < 0 || nx >= mw || ny >= mh) continue;
-        const r = cells[ny * mw + nx];
-        if (r === ref || !r) continue;
-        const nf = tileInfo(pal[r - 1] ?? '').family;
-        if (!nf || nf === fam || !creeps(nf, fam)) continue;
-        if (edgeMask[nf.idx] === 0) edgeList.push(nf);
-        edgeMask[nf.idx] = edgeMask[nf.idx]! | bit;
-      }
-      if (edgeList.length === 0) continue;
-      if (edgeList.length > 1) edgeList.sort((a, b) => a.pri - b.pri);
-      const look = (hash(tx, ty, 78) * 3) | 0;
-      for (const nf of edgeList) {
-        const piece = edgeImage(nf, fam, tidyMask(edgeMask[nf.idx]!), look);
-        edgeMask[nf.idx] = 0;
-        if (piece) blit(ctx, piece.image, frame4 % piece.frames, dx, dy, size);
       }
     }
   }
   if (layer === 'ground' && fine) {
-    // contact shade, after all the ground is down: blobs under trees and rocks, strips beside solid blocks
+    // shade, after all the ground is down: a soft blob under trees and stones, the outline of rock and walls thrown down and to the right
     for (let ty = y0; ty <= y1; ty++) {
       for (let tx = x0; tx <= x1; tx++) {
-        const i = ty * mw + tx;
-        const gref = cells[i];
+        const gref = cells[ty * mw + tx];
         if (!gref) continue;
-        const oref = objects[i];
-        const own = oref ? tileInfo(pal[oref - 1] ?? '') : null;
-        if (own?.shade === 2) continue;
-        if (own?.shade === 1) {
-          const blob = blobShade(pal[oref! - 1]!, own);
-          if (blob) blit(ctx, blob, 0, sx(tx), sy(ty), size);
-        }
         const gid = pal[gref - 1] ?? '';
+        const oid = idAt(objects, tx, ty);
+        const own = oid ? tileInfo(oid) : null;
+        if (own?.shade === 2) continue;
+        if (own?.shade === 1 && !standsIn(map, tx, ty, oid!) && !inMass(map, tx, ty)) {
+          const blob = blobShade(oid!, own, isSnowy(gid));
+          if (blob) blit(ctx, blob, 0, sx(tx) + (treeAt(map, tx, ty)?.dx ?? 0) * view.scale, sy(ty), size);
+        }
         // dungeon floors paint their own wall shadows
         cellAt.map = map; cellAt.layer = layer; cellAt.x = tx; cellAt.y = ty;
         if (dungeonVariant(gid, cellAt) !== gid) continue;
-        const m = (isBlock(idAt(objects, tx - 1, ty)) ? 1 : 0) | (isBlock(idAt(objects, tx, ty - 1)) ? 2 : 0) | (isBlock(idAt(objects, tx - 1, ty - 1)) ? 4 : 0);
-        const strip = m ? blockShade(m) : null;
-        if (strip) blit(ctx, strip, 0, sx(tx), sy(ty), size);
+        const shade = shadePiece(map, tx, ty);
+        if (shade) blit(ctx, shade.image, 0, sx(tx), sy(ty), size);
       }
     }
   }
-  if (layer === 'foreground') {
-    // swamp trees, palms and dead trees grow their upper half into the cell above when the map left it empty
-    for (let ty = Math.max(1, y0); ty <= Math.min(mh - 1, y1 + 1); ty++) {
-      for (let tx = x0; tx <= x1; tx++) {
-        const oref = objects[ty * mw + tx];
-        if (!oref) continue;
-        const id = pal[oref - 1] ?? '';
-        const info = tileInfo(id);
-        if (!info.auto || !info.top || cells[(ty - 1) * mw + tx] || !autoTopFits(idAt(objects, tx, ty - 1))) continue;
-        const img = variantImage(info.top, variantAt(info, tx, ty)) ?? tileImage(info.top);
-        if (img) blit(ctx, img.image, 0, sx(tx), sy(ty - 1), size);
+  if (layer === 'objects') for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) {
+    const id = idAt(fore, tx, ty);
+    if (id === null || !LOW.test(id) || (id === 'ribbon' && isTree(idAt(objects, tx, ty)))) continue;
+    const sprite = buildingVariantAt(id, map, 'foreground', tx, ty);
+    const img = (sprite === id ? variantImage(id, variantAt(tileInfo(id), tx, ty)) : null) ?? tileImage(sprite);
+    if (img) blit(ctx, img.image, frame % img.frames, sx(tx), sy(ty), size);
+  }
+  if (layer === 'foreground') for (let ty = y0; ty <= Math.min(mh - 1, y1 + 1); ty++) for (let tx = x0; tx <= x1; tx++) {
+    // heads that reach into the cell above
+    const id = idAt(objects, tx, ty);
+    if (id === null) continue;
+    const v = propLook(id, map, 'objects', tx, ty), head = v >= 0 && !idAt(fore, tx, ty - 1) ? propTop(id, v) : null;
+    const img = head ? variantImage(head, v) : null;
+    if (img) blit(ctx, img.image, 0, sx(tx), sy(ty - 1), size);
+  }
+  if (layer === 'objects' || layer === 'foreground') drawTrees(ctx, map, layer, view, frame, x0, y0, x1, y1);
+}
+/** Trees reach over their cell (see art/trees.ts): the lower halves lie with the objects, the upper ones over whoever walks behind. */
+function drawTrees(ctx: CanvasRenderingContext2D, map: GameMap, layer: LayerName, view: View, frame: number, x0: number, y0: number, x1: number, y1: number): void {
+  const k = view.scale, low = layer === 'objects';
+  for (let ty = y0; ty <= Math.min(map.height - 1, y1 + (low ? 1 : 2)); ty++) {
+    // first the dark under a closed roof of leaves: a ragged patch where four trees meet
+    if (low && k >= 1 && ty + 1 < map.height) for (let tx = x0; tx <= Math.min(map.width - 1, x1 + 1); tx++) {
+      const t = treeAt(map, tx, ty + 1), dark = t && t.roof & 4 ? underLeaves(t) : null;
+      if (dark) ctx.drawImage(dark, Math.round((tx * TILE - view.originX) * k) - 14 * k, Math.round(((ty + 1) * TILE - view.originY) * k) - 13 * k, 28 * k, 24 * k);
+    }
+    for (let tx = Math.max(0, x0 - 1); tx <= Math.min(map.width - 1, x1 + 1); tx++) {
+      const t = treeAt(map, tx, ty);
+      if (!t || (!low && !t.tall)) continue;
+      const X = Math.round((tx * TILE - view.originX) * k), Y = Math.round((ty * TILE - view.originY) * k);
+      const dx = X + (t.dx - TREE_X) * k, cut = 16 - t.dy;
+      if (!low) {
+        ctx.drawImage(t.image, 0, 0, TREE_W, cut, dx, Y + (t.dy - 16) * k, TREE_W * k, cut * k);
+        continue;
       }
+      if (t.wet) ctx.drawImage(t.wet, (frame % 2) * TREE_W, 0, TREE_W, 16, dx, Y, TREE_W * k, 16 * k);
+      else ctx.drawImage(t.image, 0, cut, TREE_W, TREE_H - cut, dx, Y, TREE_W * k, (TREE_H - cut) * k);
+      // a ribbon tied round this trunk
+      const tied = map.layers.foreground[ty * map.width + tx], id = tied ? map.palette[tied - 1] : '';
+      const band = id === 'ribbon' ? variantImage(id, variantAt(tileInfo(id), tx, ty)) : null;
+      if (band) ctx.drawImage(band.image, (frame % band.frames) * TILE, 0, TILE, TILE, X + t.dx * k, Y, TILE * k, TILE * k);
     }
   }
-}
-function isBlock(id: string | null): boolean {
-  return id !== null && tileInfo(id).shade === 2;
-}
-function isCliff(id: string | null): boolean {
-  return id !== null && tileInfo(id).cliff;
-}
-/** A tree may grow over the cell above it when that cell is empty or holds more scenery (never over signs, doors, walls). */
-function autoTopFits(above: string | null): boolean {
-  return above === null || tileInfo(above).nature;
 }
 
 const TERRAIN_COLORS = ['', 'rgba(255,40,60,0.45)', 'rgba(40,90,255,0.45)', 'rgba(90,200,255,0.35)', 'rgba(0,0,0,0.6)', 'rgba(255,140,0,0.55)', 'rgba(150,60,200,0.5)', 'rgba(0,220,220,0.5)', 'rgba(255,255,255,0.45)'];

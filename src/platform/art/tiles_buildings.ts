@@ -39,8 +39,10 @@ export function buildingVariantAt(id: string, map: GameMap, layer: LayerName, x:
   return f(mapNeighbour);
 }
 
-/** 0..1 hash of the cell being drawn (0 outside a map): lets a variant appear only here and there. */
-const spot = (seed: number): number => (curMap ? hash(curX, curY, seed) : 0.99);
+/** Another file decides which sprite a tile gets from the map around it (see joined.ts). */
+export function joinBy(id: string, pick: (map: GameMap, x: number, y: number, layer: LayerName) => string): void {
+  VARIANT.set(id, () => (curMap ? pick(curMap, curX, curY, curLayer) : id));
+}
 
 const L = 1, R = 2, U = 4, D = 8;
 const W = '#b58a5a', WD = '#8f6a42', WDD = '#6b4a2f', WL = '#d2a877', WK = '#4f3622';
@@ -119,15 +121,14 @@ const ROOFS: Record<string, Roof> = {
   roof_ember: { k: 'iron', b: '#604650', d: '#2a1f29', l: '#86687a' },
   roof_snow: { k: 'snow', b: '#d9e8ef', d: '#a6c8db', l: '#ffffff' },
 };
-const ROOF_IDS = Object.keys(ROOFS);
-const ROOFISH = new Set([...ROOF_IDS, 'chimney']);
+export const ROOF_IDS = Object.keys(ROOFS);
 
-function shingles(p: Pix, r: Roof, tw: number, round: boolean): void {
+function shingles(p: Pix, r: Roof, tw: number, round: boolean, look: number): void {
   for (let row = 0; row < 4; row++) {
     const y = row * 4, off = row % 2 ? tw / 2 : 0;
     for (let x = 0; x < 16; x++) {
       const col = Math.floor((x + 16 - off) / tw) % (16 / tw);
-      const t = hash(col, row, 70);
+      const t = hash(col + look * 5, row, 70);
       const base = t < 0.2 ? mix(r.b, r.d, 0.22) : t > 0.8 ? mix(r.b, r.l, 0.3) : r.b;
       p.px(x, y, r.d);
       p.px(x, y + 1, mix(base, r.d, 0.3));
@@ -137,36 +138,39 @@ function shingles(p: Pix, r: Roof, tw: number, round: boolean): void {
         p.px(x, y + 2, mix(r.b, r.d, 0.6));
         p.px(x, y + 3, r.d);
         if (round) p.px(x, y + 1, mix(r.b, r.d, 0.5));
-      } else if (round && (x + 16 - off) % tw === tw - 1) p.px(x, y + 3, base);
+      } else if ((x + 16 - off) % tw === tw - 1) p.px(x, y + 3, round ? base : mix(base, r.d, 0.3));
     }
   }
 }
-function roofBody(p: Pix, r: Roof, m: number): void {
+function roofBody(p: Pix, r: Roof, look: number): void {
   switch (r.k) {
-    case 'clay': shingles(p, r, 4, true); break;
-    case 'slate': shingles(p, r, 8, false); for (const [x, y] of [[3, 2], [11, 6], [6, 10], [14, 14]] as const) p.px(x, y, r.l); break;
-    case 'slab':
-      p.fill(r.b);
-      for (let row = 0; row < 2; row++) {
-        const y = row * 8, off = row ? 4 : 0;
-        p.rect(0, y, 16, 1, r.d); p.rect(0, y + 1, 16, 1, r.l); p.rect(0, y + 7, 16, 1, mix(r.b, r.d, 0.45));
-        for (let x = off + 7; x < 16 + off; x += 8) { p.rect(x % 16, y + 1, 1, 7, r.d); p.rect((x + 1) % 16, y + 2, 1, 5, mix(r.b, r.l, 0.5)); }
-        p.px((off + 3) % 16, y + 4, mix(r.b, r.d, 0.4)); p.px((off + 12) % 16, y + 5, mix(r.b, r.l, 0.5)); p.px((off + 4) % 16, y + 4, mix(r.b, r.d, 0.4));
+    case 'clay': shingles(p, r, 4, true, look); break;
+    case 'slate': shingles(p, r, 8, false, look); for (const [x, y] of [[3, 2], [11, 6], [6, 10], [14, 14]] as const) if (hash(x, look, 71) < 0.5) p.px(x, y, r.l); break;
+    case 'slab': {
+      // split stone, laid like scales: no two of a width, each row over the one below, the lower edge lit
+      for (let row = 0; row < 4; row++) {
+        const y = row * 4, cuts = [[0, 6, 11], [3, 8, 14], [1, 7, 12], [4, 9, 15]][(row + look) % 4]!;
+        for (let i = 0; i < 3; i++) {
+          const x0 = cuts[i]!, w = ((cuts[(i + 1) % 3]! - x0 + 16) % 16) || 16, t = hash(i, row + look * 4, 74), c = t < 0.3 ? mix(r.b, r.d, 0.35) : t > 0.72 ? mix(r.b, r.l, 0.35) : r.b;
+          for (let k = 0; k < w; k++) { const x = (x0 + k) % 16; p.px(x, y, mix(c, r.d, 0.75)); p.px(x, y + 1, mix(c, r.d, 0.2)); p.px(x, y + 2, c); p.px(x, y + 3, mix(c, r.l, 0.5)); }
+          p.rect(x0, y + 1, 1, 3, mix(r.d, K, 0.15)); p.px((x0 + 1) % 16, y + 3, c); p.px((x0 + w - 1) % 16, y + 3, mix(c, r.d, 0.3));
+        }
       }
       break;
+    }
     case 'thatch':
       for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
-        const h = hash(x, (y + (x % 2)) >> 2, 72);
+        const h = hash(x + look * 16, (y + (x % 2)) >> 2, 72);
         p.px(x, y, h < 0.28 ? mix(r.b, r.d, 0.45) : h > 0.78 ? r.l : r.b);
       }
-      for (const y of [5, 11]) for (let x = 0; x < 16; x++) { const j = hash(x, y, 73) < 0.45 ? 1 : 0; p.px(x, y + j, r.d); p.px(x, y + j + 1, mix(r.b, r.d, 0.5)); p.px(x, y + j - 1, r.l); }
+      for (const y of [5, 11]) for (let x = 0; x < 16; x++) { const j = hash(x + look * 16, y, 73) < 0.45 ? 1 : 0; p.px(x, y + j, r.d); p.px(x, y + j + 1, mix(r.b, r.d, 0.5)); p.px(x, y + j - 1, r.l); }
       break;
     case 'iron':
       p.fill(r.b);
       p.speckle(mix(r.b, r.d, 0.4), 0.08, 78);
       for (const y of [0, 8]) { p.rect(0, y, 16, 1, r.d); p.rect(0, y + 1, 16, 1, r.l); }
       for (const [x, y] of [[7, 1], [15, 1], [3, 9], [11, 9]] as const) { p.rect(x, y, 1, 7, r.d); p.px((x + 1) % 16, y + 1, r.l); p.px((x + 15) % 16, y + 1, '#8e8696'); p.px((x + 15) % 16, y + 6, r.d); p.px((x + 2) % 16, y + 6, r.d); p.px((x + 2) % 16, y + 1, '#8e8696'); }
-      if (m & 16) { p.rect(4, 11, 5, 3, r.d); p.rect(5, 12, 3, 1, EMB); p.px(6, 12, FIREL); p.rect(4, 11, 5, 1, '#8e8696'); } // glowing vent
+      if (look > 5) { p.rect(4, 11, 5, 3, r.d); p.rect(5, 12, 3, 1, EMB); p.px(6, 12, FIREL); p.rect(4, 11, 5, 1, '#8e8696'); } // glowing vent
       break;
     case 'snow':
       p.fill(r.b);
@@ -177,8 +181,8 @@ function roofBody(p: Pix, r: Roof, m: number): void {
       }
       // the shingle courses still show under the snow: a soft blue fold every 8px, broken here and there
       for (const y of [6, 14]) for (let x = 0; x < 16; x++) {
-        const h = hash((x + y) >> 1, y, 79);
-        if (h < 0.16) continue;
+        if (hash((x + y) >> 2, y + look * 16, 79) < 0.62) continue;
+        const h = hash((x + y) >> 1, y + look * 16, 80);
         p.px(x, y, mix(r.b, r.d, h < 0.55 ? 0.75 : 0.5)); p.px(x, y + 1, r.l);
       }
       break;
@@ -192,7 +196,7 @@ function roofBody(p: Pix, r: Roof, m: number): void {
     case 'flat': break;
   }
 }
-function paintFlatRoof(p: Pix, r: Roof, m: number): void {
+function paintFlatRoof(p: Pix, r: Roof, m: number, look: number): void {
   // adobe terrace seen from above: packed floor inside a pale parapet
   const floor = mix(r.b, r.d, 0.18);
   p.fill(floor);
@@ -204,15 +208,20 @@ function paintFlatRoof(p: Pix, r: Roof, m: number): void {
   if (!(m & L)) { p.rect(0, 0, 1, 16, K); p.rect(1, m & U ? 0 : 1, 2, 16, rim); p.rect(1, m & U ? 0 : 1, 1, 16, rimL); p.rect(3, m & U ? 0 : 3, 1, m & D ? 16 : 8, rimD); if (!(m & D)) { p.rect(1, 14, 3, 1, rimD); p.rect(1, 15, 3, 1, mix(rimD, K, 0.45)); } }
   if (!(m & R)) { p.rect(15, 0, 1, 16, K); p.rect(13, m & U ? 0 : 1, 2, 16, rim); p.rect(12, m & U ? 0 : 4, 1, m & D ? 16 : 6, mix(floor, r.d, 0.45)); p.rect(14, m & U ? 0 : 2, 1, 16, rimD); if (!(m & D)) { p.rect(12, 14, 3, 1, rimD); p.rect(12, 15, 3, 1, mix(rimD, K, 0.45)); } }
   if (!(m & U)) { if (!(m & L)) { p.px(0, 0, null); p.px(1, 0, K); p.px(0, 1, K); } if (!(m & R)) { p.px(15, 0, null); p.px(14, 0, K); p.px(15, 1, K); } }
-  // terrace life
-  const inner = (m & (L | R)) === (L | R) && (m & 16) !== 0;
-  if (inner && !(m & U) && m & D) { p.rect(4, 7, 8, 5, '#b8493c'); p.rect(4, 7, 8, 1, GOLD); p.rect(4, 11, 8, 1, GOLD); p.dither(5, 8, 6, 3, '#d9735a'); p.rect(4, 12, 8, 1, mix(floor, r.d, 0.5)); }
-  if (inner && !(m & D) && m & U) { p.ell(5, 5, 2.2, 2.2, '#b8694a'); p.px(4, 4, '#e09a70'); p.px(5, 5, DARK); p.ell(10.5, 6, 1.6, 1.6, '#a35a48'); p.px(10, 5, '#e09a70'); p.px(7, 7, mix(floor, r.d, 0.5)); p.px(12, 7, mix(floor, r.d, 0.5)); }
+  // terrace life: one thing here and there, never the same beside itself
+  if ((m & (L | R)) !== (L | R)) return;
+  const y = m & U ? 0 : 5, sh = mix(floor, r.d, 0.5);
+  if (look === 1) { p.rect(3, y + 2, 10, 6, '#b8493c'); p.rect(3, y + 2, 10, 1, GOLD); p.rect(3, y + 7, 10, 1, GOLD); p.dither(4, y + 4, 8, 2, '#d9735a'); p.rect(3, y + 8, 10, 1, sh); }
+  else if (look === 2) { p.ell(5, y + 4, 2.2, 2.2, '#b8694a'); p.px(4, y + 3, '#e09a70'); p.px(5, y + 4, DARK); p.ell(10.5, y + 5, 1.7, 1.7, '#a35a48'); p.px(10, y + 4, '#e09a70'); p.rect(6, y + 6, 2, 1, sh); p.rect(11, y + 7, 2, 1, sh); }
+  else if (look === 3) {
+    // the way up: a hatch with the top of a ladder
+    p.rect(4, y, 8, 9, '#9a6a42'); p.rect(4, y, 8, 1, '#c99a58'); p.rect(5, y + 1, 6, 7, '#2a2028'); p.rect(6, y + 2, 1, 6, '#c99a58'); p.rect(9, y + 2, 1, 6, '#8f6a42'); for (const i of [3, 5]) p.rect(7, y + i, 2, 1, '#c99a58'); p.rect(12, y + 1, 1, 9, sh); p.rect(5, y + 9, 8, 1, sh);
+  } else if (look === 4) { p.rect(1, y + 1, 1, 7, '#6b4a2f'); p.rect(14, y + 1, 1, 7, '#6b4a2f'); for (let x = 1; x < 15; x++) p.px(x, y + 2 + (x > 4 && x < 11 ? 1 : 0), CREAM); p.rect(3, y + 3, 3, 4, '#2f8f8a'); p.rect(7, y + 4, 3, 3, CREAM); p.rect(11, y + 3, 2, 4, '#c4693e'); p.rect(3, y + 8, 10, 1, sh); }
 }
-function paintRoof(p: Pix, id: string, m: number): void {
+export function paintRoof(p: Pix, id: string, m: number, look = 0): void {
   const r = ROOFS[id] ?? ROOFS.roof_red!;
-  if (r.k === 'flat') { paintFlatRoof(p, r, m); return; }
-  roofBody(p, r, m);
+  if (r.k === 'flat') { paintFlatRoof(p, r, m, look); return; }
+  roofBody(p, r, look);
   const top = !(m & U), bot = !(m & D), lft = !(m & L), rgt = !(m & R);
   if (r.k === 'leaf') {
     // living canopy: lantern fruit, ragged silhouette on the open sides
@@ -234,15 +243,21 @@ function paintRoof(p: Pix, id: string, m: number): void {
   }
   // light: upper slope catches the sun, the right end falls into shade
   if (top) shade(p, 0, 0, 16, 8, -0.1);
-  if (bot && r.k !== 'snow') shade(p, 0, 8, 16, 8, 0.07);
+  if (bot && r.k !== 'snow') { shade(p, 0, top ? 9 : 4, 16, 16, 0.07); shade(p, 0, 10, 16, 6, 0.07); }
   if (rgt) { shade(p, 9, 0, 7, 16, 0.12); shade(p, 12, 0, 4, 16, 0.1); }
   if (lft) shade(p, 0, 0, 5, 16, -0.08);
   const cap = r.k === 'snow' ? '#ffffff' : r.k === 'iron' ? '#8e8696' : lighten(r.b, 0.38);
   if (top) {
     p.rect(0, 0, 16, 1, K);
-    p.rect(0, 1, 16, 1, cap); p.rect(0, 2, 16, 1, r.k === 'snow' ? r.b : mix(r.b, r.l, 0.6)); p.rect(0, 3, 16, 1, r.k === 'snow' ? mix(r.b, r.d, 0.5) : r.d);
-    if (r.k === 'thatch') for (let x = 0; x < 16; x++) { p.px(x, 1 + (x % 2), '#a8843c'); p.px(x, 3, x % 4 === 1 ? '#6b4a2f' : r.d); }
-    else if (r.k !== 'snow') for (let x = 3; x < 16; x += 4) { p.px(x, 1, mix(r.b, r.d, 0.3)); p.px(x, 2, r.d); }
+    if (r.k === 'snow') { p.rect(0, 1, 16, 2, r.b); p.rect(0, 3, 16, 2, cap); p.rect(0, 5, 16, 1, mix(r.b, r.d, 0.45)); for (let x = 0; x < 16; x++) if (hash(x >> 1, look, 83) < 0.4) p.px(x, 5, cap); }
+    else {
+      // a strip of the far slope, then the ridge with its row of caps
+      const far = mix(r.b, r.d, 0.55);
+      p.rect(0, 1, 16, 2, far); for (let x = 1; x < 16; x += 4) p.px(x, 2, r.d);
+      p.rect(0, 3, 16, 1, cap); p.rect(0, 4, 16, 1, mix(r.b, r.l, 0.6)); p.rect(0, 5, 16, 1, r.d);
+      if (r.k === 'thatch') for (let x = 0; x < 16; x++) { p.px(x, 3 + (x % 2), '#a8843c'); p.px(x, 5, x % 4 === 1 ? '#6b4a2f' : r.d); }
+      else for (let x = 3; x < 16; x += 4) { p.px(x, 3, mix(r.b, r.d, 0.3)); p.px(x, 4, r.d); }
+    }
   }
   if (bot) {
     if (r.k === 'snow') { p.rect(0, 11, 16, 2, '#ffffff'); p.rect(0, 13, 16, 1, r.b); p.rect(0, 14, 16, 1, r.d); for (let x = 0; x < 16; x++) if (hash(x >> 1, 5, 88) < 0.4) { p.px(x, 13, '#ffffff'); p.px(x, 14, r.b); } p.rect(0, 15, 16, 1, '#3d4a63'); }
@@ -258,7 +273,7 @@ function paintRoof(p: Pix, id: string, m: number): void {
   if (top && rgt) { p.px(15, 0, null); p.px(14, 0, null); p.px(15, 1, null); p.px(14, 1, K); p.px(13, 0, K); p.px(15, 2, K); }
   if (bot) { if (lft) p.px(0, 15, K); if (rgt) p.px(15, 15, K); }
 }
-for (const id of ROOF_IDS) variants(id, 32, (p, m) => paintRoof(p, id, m), (nb) => mask4(nb, ROOFISH) | (spot(id === 'roof_sand' ? 31 : 32) < (id === 'roof_ember' ? 0.3 : 0.4) ? 16 : 0), L | R | U | D);
+for (const id of ROOF_IDS) B[id] = (p) => paintRoof(p, id, L | R | U | D);
 
 // ================================================================ outside walls
 const STYLES = ['wood', 'stone', 'sand', 'leaf', 'reed', 'ember', 'log', 'house'] as const;
@@ -572,8 +587,22 @@ function wallOrFace(p: Pix, s: Style, m: number): void {
   if (s === 'house') paintHouseWall(p, (m & 15) | DL | DR);
   else paintWall(p, s, m);
 }
+/** Lays down only the columns `cols` of a picture, side by side, away from the corner post of the house: to the left (-1) or to the right (1) of the cell. */
+export function narrow(p: Pix, q: Pix, cols: readonly number[], side: number): void {
+  cols.forEach((x, i) => { for (let y = 0; y < 16; y++) { const c = q.get(x, y); if (c != null) p.px(side < 0 ? i : 16 - cols.length + i, y, c); } });
+}
 for (const [id, def] of [['window_wood', 'wood'], ['window_stone', 'stone']] as const) {
-  variants(id, STYLES.length * 16, (p, i) => { const s = STYLES[i >> 4]!; wallOrFace(p, s, i & 15); paintWindow(p, s); }, (nb) => {
+  variants(id, STYLES.length * 16, (p, i) => {
+    const s = STYLES[i >> 4]!;
+    wallOrFace(p, s, i & 15);
+    // beside the corner post there is room for a narrower one: whole, with both its shutters, but thinner panes
+    const cols = s === 'wood' ? [2, 3, 4, 6, 7, 8, 9, 10, 12, 13, 14] : s === 'log' ? [1, 2, 3, 5, 6, 7, 9, 10, 12, 13, 14] : s === 'stone' ? [2, 3, 4, 6, 7, 8, 9, 10, 11, 12, 13] : null;
+    const side = !cols ? 0 : !(i & R) && i & L ? -1 : !(i & L) && i & R ? 1 : 0;
+    if (!cols || !side) return paintWindow(p, s);
+    const q = new Pix(16, 16);
+    paintWindow(q, s);
+    narrow(p, q, cols, side);
+  }, (nb) => {
     const s = styleOf(nb, def);
     return STYLES.indexOf(s) * 16 + (s === 'house' ? houseMask(nb) & 15 : mask4(nb, WALLISH));
   }, STYLES.indexOf(def) * 16 + (L | R));
@@ -626,84 +655,94 @@ variants('door_tile', DOOR_STYLES.length * 16, (p, i) => paintDoor(p, DOOR_STYLE
   return STYLES.indexOf(s) * 16 + (s === 'house' ? houseMask(nb) & 15 : mask4(nb, WALLISH));
 }, 8 * 16);
 
-function paintChimney(p: Pix, roofIdx: number, m: number, f: number): void {
-  const rid = roofIdx > 0 ? ROOF_IDS[roofIdx - 1]! : null;
+/** A stack that stands in the slope: flashing at its foot, a cap with a dark mouth, thin smoke that drifts off and fades. */
+export function paintChimney(p: Pix, rid: string | null, m: number, look: number, f: number): void {
   const k = rid ? ROOFS[rid]!.k : 'clay';
-  if (rid) paintRoof(p, rid, m & 15);
+  if (rid) paintRoof(p, rid, m & 15, look > 5 ? 0 : look);
   const stone = k === 'slab' || k === 'slate', iron = k === 'iron';
   const b = iron ? '#5e5c6a' : stone ? '#99958b' : '#a35a48', d = iron ? '#33313b' : stone ? '#5e5c5a' : '#6e3a33', l = iron ? '#8e8c9a' : stone ? '#c9bca1' : '#c47a60';
-  if (rid) { for (let i = 0; i < 6; i++) p.rect(11 + Math.min(i, 2), 9 + i, 2, 1, mix(ROOFS[rid]!.d, K, 0.3)); }
-  p.rect(4, 6, 8, 9, K);
-  p.rect(5, 7, 6, 8, b); p.rect(5, 7, 1, 8, l); p.rect(9, 7, 2, 8, d);
-  if (!iron) for (let y = 9; y < 15; y += 2) { p.rect(5, y, 6, 1, d); p.px(y % 4 === 1 ? 7 : 8, y + 1, d); }
+  if (rid) for (let i = 0; i < 6; i++) p.rect(11, 9 + i, 1 + Math.min(i, 3), 1, mix(ROOFS[rid]!.d, K, 0.3));
+  p.rect(4, 7, 8, 8, K);
+  p.rect(5, 8, 6, 6, b); p.rect(5, 8, 1, 6, l); p.rect(9, 8, 2, 6, d);
+  if (!iron) for (let y = 9; y < 14; y += 2) { p.rect(5, y, 6, 1, d); p.px(y % 4 === 1 ? 7 : 8, y + 1, d); }
   else { p.rect(5, 10, 6, 1, '#8e8c9a'); p.px(6, 12, FIRE); p.px(7, 12, EMB); }
-  p.rect(3, 4, 10, 3, K); p.rect(4, 5, 8, 1, k === 'snow' ? '#ffffff' : stone || iron ? l : '#c9bca1'); p.rect(4, 6, 8, 1, k === 'snow' ? '#c5dce8' : stone || iron ? b : '#8a867c');
-  p.rect(6, 5, 4, 1, iron ? EMB : '#2a2228');
-  if (k === 'snow') { p.rect(4, 4, 2, 1, '#ffffff'); p.rect(10, 4, 2, 1, '#ffffff'); }
-  // smoke puff, two frames
-  const sm = iron ? '#6e6478' : '#e8eef0', sd = iron ? '#4a4050' : '#b8c8d0';
-  if (f % 2 === 0) { p.rect(7, 2, 3, 2, sm); p.px(8, 1, sm); p.px(9, 3, sd); p.px(10, 0, sd); if (iron) p.px(7, 1, FIRE); }
-  else { p.rect(8, 1, 3, 2, sm); p.px(7, 3, sm); p.px(8, 3, sd); p.px(10, 2, sd); p.px(11, 0, sm); if (iron) p.px(9, 0, FIRE); }
-}
-variants('chimney', 9 * 16, (p, i, f) => paintChimney(p, i >> 4, i & 15, f), (nb) => {
-  for (const [dx, dy] of [[-1, 0], [1, 0], [0, 1], [0, -1]] as const) {
-    const v = nb(dx, dy);
-    const i = typeof v === 'string' ? ROOF_IDS.indexOf(v) : -1;
-    if (i >= 0) return (i + 1) * 16 + mask4(nb, ROOFISH);
+  // the foot: lead or snow laid against the slope
+  if (rid) { p.rect(3, 14, 10, 1, k === 'snow' ? '#ffffff' : mix(ROOFS[rid]!.d, '#8e8c9a', 0.45)); p.rect(3, 15, 10, 1, mix(ROOFS[rid]!.d, K, 0.35)); } else p.rect(4, 14, 8, 1, d);
+  p.rect(3, 4, 10, 4, K); p.rect(4, 5, 8, 1, k === 'snow' ? '#ffffff' : stone || iron ? l : '#c9bca1'); p.rect(4, 6, 8, 1, k === 'snow' ? '#c5dce8' : stone || iron ? b : '#8a867c'); p.rect(4, 7, 8, 1, mix(d, K, 0.3));
+  p.rect(6, 4, 4, 1, iron ? EMB : '#0f0c14'); p.rect(6, 5, 4, 1, iron ? '#7a4a3a' : '#2a2228');
+  // smoke: one puff leaves the mouth while the last one thins out to the right
+  const sm = iron ? '#6e6478' : k === 'snow' ? '#9aa9ba' : '#e8eef0', a = ['d0', 'a0', '60', '28'];
+  for (let i = 0; i < 2; i++) {
+    const t = ((f & 3) + i * 4) / 8, x = 7 + t * 5 + Math.sin(t * 5) * 0.8, y = 3 - t * 3.6, c = sm + a[Math.min(3, Math.floor(t * 4))]!;
+    p.rect(Math.round(x), Math.round(y), 2, 1, c); p.px(Math.round(x) + (t < 0.5 ? 0 : 1), Math.round(y) - 1, c); if (t > 0.3 && t < 0.8) p.px(Math.round(x) + 2, Math.round(y) - 1, c);
   }
-  return 0;
-}, 0, 2);
+}
+B.chimney = (p, f) => paintChimney(p, null, 0, 0, f);
+BUILDING_FRAMES.chimney = 4;
 
 // ================================================================ structures
-const FENCEISH = new Set(['fence', 'gate_open']);
-function paintFence(p: Pix, m: number): void {
-  const alone = (m & 15) === 0;
-  const l = alone || m & L, r = alone || m & R;
-  if (m & U) { p.rect(7, 0, 2, 4, W); p.rect(7, 0, 1, 4, WL); }
-  if (m & D) { p.rect(7, 12, 2, 4, W); p.rect(7, 12, 1, 4, WL); p.rect(9, 12, 1, 4, WDD); }
-  for (const y of [6, 10]) {
-    if (l) { p.rect(0, y, 7, 2, W); p.rect(0, y, 7, 1, WL); p.rect(0, y + 2, 7, 1, WDD); }
-    if (r) { p.rect(9, y, 7, 2, W); p.rect(9, y, 7, 1, WL); p.rect(9, y + 2, 7, 1, WDD); }
-  }
-  p.rect(6, 3, 4, 12, WD); p.rect(6, 3, 1, 12, W); p.rect(9, 3, 1, 12, WDD); p.rect(6, 2, 4, 1, WL); p.rect(7, 1, 2, 1, WL); p.rect(6, 14, 4, 1, WDD);
-  p.px(7, 5, WDD); p.px(8, 9, WDD);
-  if (alone) { for (const x of [1, 13]) { p.rect(x, 4, 2, 11, WD); p.rect(x, 4, 1, 11, W); p.rect(x, 3, 2, 1, WL); } }
-}
-variants('fence', 16, (p, m) => { paintFence(p, m); ground(p); }, (nb) => mask4(nb, FENCEISH), 0);
-
-const MASONRY = new Set(['stone_wall', 'ruin_wall', 'arch_top']);
-function paintMasonry(p: Pix, m: number, ruin: boolean): void {
+// (Fences, walls of field stone and carts join up in joined.ts.)
+B.fence = (p) => {
+  for (const y of [6, 10]) { p.rect(0, y, 16, 2, W); p.rect(0, y, 16, 1, WL); p.rect(0, y + 2, 16, 1, WDD); }
+  for (const x of [1, 12]) { p.rect(x, 3, 3, 12, WD); p.rect(x, 3, 1, 12, W); p.rect(x, 2, 3, 1, WL); }
+  ground(p);
+};
+/** How a wall of field stone ends on one side: it goes on, a dressed end, or it has come down. */
+export type WallEnd = 'on' | 'end' | 'down';
+export interface Masonry { m: number; ruin: boolean; west: WallEnd; east: WallEnd; /** The neighbour on that side shows its face while this one runs on to the south. */ cornerW: boolean; cornerE: boolean; look: number }
+export function paintMasonry(p: Pix, o: Masonry): void {
+  const { m, ruin, look } = o;
   const b = ruin ? '#7c8275' : '#8a867c', mo = ruin ? '#3f4540' : SDD, li = ruin ? '#9aa08f' : '#a8a499', capc = ruin ? '#a4aa98' : '#b8b3a6';
-  courses(p, b, mo, li, ruin ? 95 : 94);
+  courses(p, b, mo, li, (ruin ? 95 : 94) + look * 7);
   const top = !(m & U), bot = !(m & D);
   if (!bot) {
     // wall runs on below: we look down on its top
-    p.fill(capc); p.speckle(mix(capc, mo, 0.25), 0.08, 96);
+    p.fill(capc); p.speckle(mix(capc, mo, 0.25), 0.08, 96 + look);
     for (const y of [3, 11]) { p.rect(0, y, 16, 1, mix(capc, mo, 0.45)); p.rect(0, y + 1, 16, 1, lighten(capc, 0.25)); }
-    p.rect(7, 4, 1, 7, mix(capc, mo, 0.45)); p.rect(3, 12, 1, 4, mix(capc, mo, 0.45)); p.rect(12, 0, 1, 3, mix(capc, mo, 0.45));
+    const j = look * 2; p.rect(5 + j, 4, 1, 7, mix(capc, mo, 0.45)); p.rect(3, 12, 1, 4, mix(capc, mo, 0.45)); p.rect(12 - j, 0, 1, 3, mix(capc, mo, 0.45));
+    if (o.cornerW) { p.rect(0, 6, 1, 10, K); p.rect(1, 6, 1, 10, lighten(capc, 0.35)); }
+    if (o.cornerE) { p.rect(15, 6, 1, 10, K); shade(p, 13, 6, 2, 10, 0.18); }
   } else {
     p.rect(0, 0, 16, 6, capc); p.rect(0, 0, 16, 1, lighten(capc, 0.35)); p.rect(0, 5, 16, 1, mix(capc, mo, 0.5)); p.rect(0, 6, 16, 1, mo);
-    for (const x of [5, 12]) p.rect(x, 1, 1, 4, mix(capc, mo, 0.4));
+    for (const x of [[5, 12], [3, 10], [7, 14]][look % 3]!) { p.rect(x, 1, 1, 4, mix(capc, mo, 0.4)); p.px(x + 1, 1, lighten(capc, 0.45)); }
     p.rect(0, 14, 16, 1, mix(b, mo, 0.6)); p.rect(0, 15, 16, 1, K);
   }
   if (top) p.rect(0, 0, 16, 1, K);
   if (top) p.rect(0, 1, 16, 1, lighten(capc, 0.35));
-  if (!(m & L)) { p.rect(0, 0, 1, 16, K); p.rect(1, 1, 1, bot ? 5 : 15, lighten(capc, 0.35)); }
-  if (!(m & R)) { p.rect(15, 0, 1, 16, K); shade(p, 13, 1, 2, 14, 0.18); }
+  const q = lighten(b, 0.32), qd = mix(b, mo, 0.35);
+  if (o.west !== 'on') {
+    if (bot && o.west === 'end') for (let y = 7; y < 14; y += 4) { const w = y === 7 ? 5 : 3; p.rect(1, y, w, 3, q); p.rect(1, y, w, 1, lighten(b, 0.55)); p.rect(1 + w, y, 1, 3, mo); p.rect(1, y + 3, w, 1, mo); }
+    p.rect(0, 0, 1, 16, K); p.rect(1, 1, 1, bot ? 5 : 15, lighten(capc, 0.35));
+    if (top) { p.px(0, 0, null); p.px(1, 1, K); }
+  }
+  if (o.east !== 'on') {
+    if (bot && o.east === 'end') for (let y = 7; y < 14; y += 4) { const w = y === 7 ? 3 : 5; p.rect(15 - w, y, w, 3, qd); p.rect(15 - w, y, w, 1, b); p.rect(14 - w, y, 1, 3, mo); p.rect(15 - w, y + 3, w, 1, mo); }
+    p.rect(15, 0, 1, 16, K); shade(p, 13, 1, 2, bot ? 14 : 15, 0.18);
+    if (top) { p.px(15, 0, null); p.px(14, 1, K); }
+  }
   if (ruin) {
-    p.line(10, 6, 8, 10, '#2c302d'); p.line(8, 10, 9, 14, '#2c302d');
-    for (const [x, y] of [[1, 2], [13, 3], [4, 9], [11, 12]] as const) { p.px(x, y, '#6f9f52'); p.px(x + 1, y, '#4a8348'); p.px(x, y + 1, '#4a8348'); }
+    if (look !== 1) { const x = look ? 5 : 10; p.line(x, 6, x - 2, 10, '#2c302d'); p.line(x - 2, 10, x - 1, 14, '#2c302d'); }
+    for (const [x, y] of [[[1, 2], [13, 3], [4, 9]], [[9, 1], [3, 12], [12, 10]], [[5, 3], [11, 8], [1, 11]]][look % 3]!) { p.px(x!, y!, '#6f9f52'); p.px(x! + 1, y!, '#4a8348'); p.px(x!, y! + 1, '#4a8348'); }
     if (top) {
       // broken crown
       const notch = (x0: number, w: number, depth: number): void => { for (let i = 0; i < w; i++) { const dd = Math.max(1, depth - Math.abs(i - (w >> 1))); p.rect(x0 + i, 0, 1, dd, null); p.px(x0 + i, dd, K); } };
-      if (m & 1 || !(m & R)) notch(9, 5, 3); else notch(2, 6, 4);
-      if (!(m & L)) notch(0, 3, 2);
-      if (!(m & R)) notch(13, 3, 3);
+      if (look !== 1) notch(look ? 3 : 8, 5 + (look >> 1), 3 + (look >> 1)); else notch(11, 4, 2);
     }
   }
+  // come down: the courses step off, the stones lie at the foot
+  const fall = (at: (i: number) => number, lit: boolean): void => {
+    const h = [16, 16, 13, 12, 9, 8, 4, 3, 1];
+    for (let i = 0; i < h.length; i++) { const x = at(i), t = h[i]!; for (let y = 0; y < t; y++) p.px(x, y, null); if (t < 16) { p.px(x, t, K); if (t < 14) p.px(x, t + 1, lighten(li, 0.2)); for (let y = t + 1; y < 16; y++) if (i === 2) p.px(x, y, K); } }
+    for (const [i, y, w, hh] of [[0, 12, 3, 2], [4, 6, 3, 2]] as const) {
+      const x = Math.min(at(i), at(i + w - 1));
+      p.rect(x - 1 < 0 ? 0 : x - 1, y - 1, w + 2, hh + 2, K); p.rect(x, y, w, hh, b); p.rect(x, y, w, 1, lighten(li, 0.3)); p.px(lit ? x + w - 1 : x + w - 1, y + 1, qd);
+    }
+    p.px(at(1), 15, '#6f9f52'); p.px(at(5), 15, '#6f9f52'); p.px(at(5), 14, '#8cc070'); p.px(at(3), 15, '#4a8348');
+  };
+  if (bot && o.west === 'down') fall((i) => i, false);
+  if (bot && o.east === 'down') fall((i) => 15 - i, true);
 }
-variants('stone_wall', 16, (p, m) => paintMasonry(p, m, false), (nb) => mask4(nb, MASONRY), L | R);
-variants('ruin_wall', 16, (p, m) => paintMasonry(p, m, true), (nb) => mask4(nb, MASONRY), L | R);
+for (const id of ['stone_wall', 'ruin_wall']) B[id] = (p) => paintMasonry(p, { m: L | R, ruin: id === 'ruin_wall', west: 'on', east: 'on', cornerW: false, cornerE: false, look: 0 });
 
 B.pillar = obj((p) => {
   p.rect(3, 1, 10, 2, SL); p.rect(3, 1, 10, 1, '#e6dcc4'); p.rect(4, 3, 8, 1, SD); p.rect(12, 1, 1, 2, SD);
@@ -764,22 +803,64 @@ B.anvil = obj((p) => {
   p.rect(3, 4, 11, 3, a); p.rect(3, 4, 11, 1, l); p.rect(0, 5, 3, 1, a); p.px(1, 4, l); p.rect(5, 7, 6, 1, d); p.rect(6, 8, 4, 2, a); p.rect(9, 8, 1, 2, d); p.rect(12, 6, 2, 1, d);
   p.px(13, 4, '#e3e1ee');
 });
-const BRIDGE_H = new Set(['bridge']);
-const BRIDGE_V = new Set(['bridge_v']);
-function paintBridge(p: Pix, m: number, vert: boolean): void {
+const BRIDGE_H = new Set(['bridge', 'bridge_worn', 'bridge_tip_w', 'bridge_tip_e']);
+const BRIDGE_V = new Set(['bridge_v', 'bridge_tip_n', 'bridge_tip_s']);
+/** `m`: which neighbours carry the planks on; `torn`: L or R set where the bridge breaks off over the drop. What lies below shows through. */
+function paintBridge(p: Pix, m: number, torn: number, vert: boolean): void {
   const P = new Pix(16, 16);
   // painted for the left-right bridge, then turned for the up-down one
-  const base = '#b08a5c', dk = '#7d5a38', li = '#d0aa7a';
-  P.fill(base);
-  for (let x = 0; x < 16; x += 4) { const c = hash(x, 0, 97) < 0.4 ? mix(base, dk, 0.15) : hash(x, 1, 97) > 0.6 ? mix(base, li, 0.2) : base; P.rect(x, 0, 3, 16, c); P.rect(x, 0, 1, 16, mix(c, li, 0.4)); P.rect(x + 3, 0, 1, 16, dk); }
-  for (const [x, y] of [[1, 5], [9, 10], [5, 13], [13, 3]] as const) P.px(x, y, dk);
-  const top = !(m & U), bot = !(m & D);
-  if (top) { P.rect(0, 0, 16, 1, K); P.rect(0, 1, 16, 2, WDD); P.rect(0, 1, 16, 1, W); P.rect(0, 3, 16, 1, 'rgba(21,15,31,0.3)'); for (const x of [3, 11]) { P.rect(x, 0, 3, 4, WD); P.rect(x, 0, 3, 1, WL); P.px(x + 1, 2, GOLD); } }
-  if (bot) { P.rect(0, 11, 16, 2, WDD); P.rect(0, 11, 16, 1, W); P.rect(0, 13, 16, 1, K); P.rect(0, 14, 16, 2, '#2a4766'); P.dither(0, 15, 16, 1, '#3f6a94'); for (const x of [3, 11]) { P.rect(x, 9, 3, 5, WD); P.rect(x, 9, 3, 1, WL); P.px(x + 1, 11, GOLD); P.rect(x, 14, 3, 2, '#4a3a34'); } }
+  const base = '#b08a5c', dk = '#7d5a38', li = '#d0aa7a', top = !(m & U), bot = !(m & D), y1 = bot ? 13 : 16;
+  for (let x = 0; x < 16; x += 4) { const c = hash(x, 0, 97) < 0.4 ? mix(base, dk, 0.15) : hash(x, 1, 97) > 0.6 ? mix(base, li, 0.2) : base; P.rect(x, 0, 3, y1, c); P.rect(x, 0, 1, y1, mix(c, li, 0.4)); P.rect(x + 3, 0, 1, y1, dk); }
+  for (const [x, y] of [[1, 5], [9, 10], [5, 9], [13, 5]] as const) P.px(x, y, dk);
+  const post = (x: number, y: number, w: number, h: number): void => { P.rect(x, y, w, h, WD); P.rect(x, y, w, 1, WL); P.rect(x, y, 1, h, W); P.rect(x + w - 1, y + 1, 1, h - 1, WDD); P.px(x + (w >> 1), y + 2, GOLD); };
+  if (top) { P.rect(0, 0, 16, 1, K); P.rect(0, 1, 16, 2, WDD); P.rect(0, 1, 16, 1, W); P.rect(0, 3, 16, 1, mix(base, '#150f1f', 0.35)); for (const x of [3, 11]) post(x, 0, 3, 4); }
+  if (bot) { P.rect(0, 11, 16, 2, WDD); P.rect(0, 11, 16, 1, W); P.rect(0, 13, 16, 1, K); P.rect(0, 14, 16, 2, 'rgba(21,15,31,0.42)'); for (const x of [3, 11]) { post(x, 9, 3, 5); P.rect(x, 14, 3, 1, '#3a2c26'); } }
+  for (const s of [L, R]) {
+    if (m & s) continue;
+    const at = (x: number): number => (s === L ? x : 15 - x);
+    if (torn & s) {
+      // boards of unequal length, split at the tip; the rails have gone with the rest
+      for (let y = 0; y < 16; y++) {
+        const board = Math.floor(y / 3), len = 1 + Math.floor(hash(board, s, 98) * 4) + (y % 3 === 1 ? 0 : 1 + Math.floor(hash(y, s, 99) * 2));
+        for (let x = 0; x < len; x++) P.px(at(x), y, null);
+        if (y < y1 && P.get(at(len), y) != null) { P.px(at(len), y, y % 3 === 1 ? li : WDD); P.px(at(len + 1), y, y % 3 === 1 ? mix(base, li, 0.5) : dk); }
+      }
+      continue;
+    }
+    // the first plank lies half under earth on a sill; a stout post holds each rail
+    for (let y = 0; y < y1; y++) { P.px(at(0), y, hash(y >> 1, s, 100) < 0.6 ? null : dk); P.px(at(1), y, WDD); P.px(at(2), y, li); }
+    for (const x of [3, 11]) if (at(x) < 8 === (s === L)) { /* the rail post gives way to the stout one */ if (top) P.rect(x, 3, 3, 1, mix(base, '#150f1f', 0.35)); }
+    const x0 = s === L ? 0 : 12;
+    if (top) { P.rect(x0, 0, 4, 6, K); P.rect(x0, 0, 4, 5, WD); P.rect(x0, 0, 4, 2, WL); P.rect(x0, 2, 1, 3, W); P.rect(x0 + 3, 2, 1, 3, WDD); P.rect(x0, 3, 4, 1, GOLD); }
+    if (bot) { P.rect(x0, 8, 4, 8, K); P.rect(x0, 8, 4, 7, WD); P.rect(x0, 8, 4, 2, WL); P.rect(x0, 10, 1, 5, W); P.rect(x0 + 3, 10, 1, 5, WDD); P.rect(x0, 12, 4, 1, GOLD); }
+  }
   for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) p.px(x, y, vert ? P.get(y, x) : P.get(x, y));
 }
-variants('bridge', 16, (p, m) => paintBridge(p, m, false), (nb) => mask4(nb, BRIDGE_H), 0);
-variants('bridge_v', 16, (p, m) => paintBridge(p, ((m & L ? U : 0) | (m & R ? D : 0)), true), (nb) => mask4(nb, BRIDGE_V), 0);
+const DROP = new Set(['water', 'current', 'void', 'pit', 'lava', 'blackwater']);
+/** Neighbours as the left-right bridge sees them, and 16 or 32 more where it ends in the air. */
+function bridgeEnds(nb: Neighbour, s: ReadonlySet<string>, vert: boolean): number {
+  const k = mask4(nb, s), m = vert ? (k & U ? L : 0) | (k & D ? R : 0) | (k & L ? U : 0) | (k & R ? D : 0) : k;
+  if (curMap?.kind !== 'overworld') return m;
+  const open = (d: number): boolean => { const x = vert ? 0 : d, y = vert ? d : 0; return inSet(DROP, nb(x, y, 'ground')) && !nb(x, y, 'objects'); };
+  return m | (!(m & L) && open(-1) ? 16 : 0) | (!(m & R) && open(1) ? 32 : 0);
+}
+/** Two beams and what still clings to them, seen as if it grew from the left edge; the other sides are turned. */
+function paintTip(p: Pix, side: 'n' | 's' | 'w' | 'e', v: number): void {
+  const P = new Pix(16, 16), n = v === 1 ? 2 : 1;
+  for (const [y, len] of ([[[2, 9], [11, 13]], [[2, 12], [11, 6]], [[2, 5], [11, 8]]] as const)[v]!) {
+    P.rect(0, y, len, 3, WDD); P.rect(0, y, len, 1, WD); P.px(len, y + 1, WL); P.px(len + 1, y + 1, WD); P.rect(0, y + 3, len - 1, 1, K);
+  }
+  [[[0, 0, 15], [4, 1, 11]], [[0, 0, 15], [4, 5, 14]], [[0, 3, 15]]][v]!.forEach(([x, a, b]) => {
+    P.rect(x!, a!, 3, b! - a!, '#b08a5c'); P.rect(x!, a!, 1, b! - a!, '#d0aa7a'); P.rect(x! + 3, a!, 1, b! - a!, K);
+    P.px(x! + 1, a! - 1, '#d0aa7a'); P.px(x!, b!, '#d0aa7a'); P.px(x! + 2, b!, WDD); P.px(x! + 1, a! + 4, '#7d5a38');
+  });
+  // a torn rope
+  if (v < 2) for (const [x, y] of [[9, 5], [10, 6], [10, 7], [9, 8]] as const) P.px(n > 1 ? x + 2 : x, y, '#cdb98a');
+  for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) p.px(x, y, side === 'w' ? P.get(x, y) : side === 'e' ? P.get(15 - x, y) : side === 'n' ? P.get(y, x) : P.get(15 - y, x));
+}
+for (const s of ['n', 's', 'w', 'e'] as const) variants(`bridge_tip_${s}`, 3, (p, m) => paintTip(p, s, m), () => (curX * 2 + curY) % 3, 0);
+variants('bridge', 64, (p, m) => paintBridge(p, m & 15, m >> 4, false), (nb) => bridgeEnds(nb, BRIDGE_H, false), L | R);
+variants('bridge_v', 64, (p, m) => paintBridge(p, m & 15, m >> 4, true), (nb) => bridgeEnds(nb, BRIDGE_V, true), L | R);
 B.dock = (p) => {
   planks(p, '#a08460', '#6e5840', '#c0a47e', 98);
   p.rect(0, 12, 16, 1, '#6e5840'); p.rect(0, 13, 16, 1, K); p.rect(0, 14, 16, 2, '#2a4766'); p.dither(0, 15, 16, 1, '#3f6a94');

@@ -107,7 +107,7 @@ export function standIn(id: string): Screen {
     };
     const x = Array.from({ length: SCREEN_W - w + 1 }, (_, i) => i).sort((p, q) => Math.abs(p + w / 2 - 5) - Math.abs(q + w / 2 - 5)).find(fits);
     if (x === undefined) throw new Error(`${id}: no room for the front of ${dungeon}`);
-    stamps.push(gateway(dungeon, x, 0));
+    stamps.push(gateway(dungeon, x, 0, true));
     landing = [x + (w - 1) / 2, h];
     for (let j = 0; j < h; j++) for (let i = x; i < x + w; i++) take(i, j);
     for (let j = h; j < h + 3; j++) take(landing[0], j);

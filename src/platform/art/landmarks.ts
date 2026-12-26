@@ -8,42 +8,35 @@ import { LEAF, limb, lump, OAK, piece, planks, TIMBER, type Tone } from './south
 import { TILE_PAINTERS as T } from './tiles';
 
 const SAND: Tone = { deep: '#6c4233', dark: '#8d5c3c', base: '#b98350', light: '#d9a96c', hi: '#f3d49c' };
-const BONE: Tone = { deep: '#8d7860', dark: '#b9a486', base: '#e2d3b4', light: '#f5ebd2', hi: '#ffffff' };
-const COAL: Tone = { deep: '#17141b', dark: '#29242f', base: '#3f3846', light: '#5d5466', hi: '#857a8c' };
 const IRON: Tone = { deep: '#231f2b', dark: '#3a3542', base: '#5a5361', light: '#837a86', hi: '#b3aab0' };
 const MARBLE: Tone = { deep: '#6f6590', dark: '#a298bd', base: '#d5cfe0', light: '#ece7f4', hi: '#ffffff' };
-const HOT = ['#a8432a', '#e4762e', '#ffd27a'] as const;
 const ring = (p: Pix, cx: number, cy: number, rx: number, ry: number, c: string, from = 0, to = 1): void => {
   for (let k = Math.floor(from * 160); k < to * 160; k++) p.px(cx + Math.cos((k / 160) * 6.283) * rx, cy + Math.sin((k / 160) * 6.283) * ry, c);
 };
 /** Drifted sand over the foot of something: a soft uneven line, lit on top. */
 const drift = (p: Pix, y0: number, amp: number, seed: number, x0 = 0, x1 = p.w): void => {
   for (let x = x0; x < x1; x++) {
-    const y = Math.round(y0 + Math.sin(x * 0.17 + seed) * amp + Math.sin(x * 0.41 + seed * 2) * amp * 0.4);
-    for (let j = y; j < p.h; j++) p.px(x, j, j === y ? '#f3d49c' : j < y + 3 ? '#e6be80' : '#dcae6a');
-  }
-};
-
-/** Whatever stands in lava: cut off along the surface, with a hot line where it goes under. */
-const sink = (p: Pix, y0: number, f: number): void => {
-  for (let x = 0; x < p.w; x++) {
-    const y = Math.round(y0 + Math.sin(x * 0.35 + f * 0.8) * 1.4);
-    const wet = p.get(x, y) !== null;
-    for (let j = y; j < p.h; j++) p.d[j * p.w + x] = null;
-    if (wet) { p.px(x, y, HOT[2]); p.px(x, y - 1, HOT[1]); if (p.get(x, y - 2) !== null) p.px(x, y - 2, HOT[0]); }
+    // (it runs out to nothing at both ends and has no straight foot)
+    const u = Math.abs((x + 0.5 - (x0 + x1) / 2) / ((x1 - x0) / 2)), end = Math.max(0, u - 0.7) / 0.3;
+    const y = Math.round(y0 + Math.sin(x * 0.17 + seed) * amp + Math.sin(x * 0.41 + seed * 2) * amp * 0.4 + end * end * 3);
+    const low = p.h - 1 - Math.round(end * end * 2.4 + (Math.sin(x * 0.3 + seed) + 1) * 0.7);
+    for (let j = y; j <= low; j++) p.px(x, j, j === y ? '#f1d69b' : j < y + 3 ? '#e6be80' : '#dbad68');
+    for (let j = low + 1; j < p.h; j++) p.px(x, j, null);
   }
 };
 
 const PAINT: Record<string, (p: Pix, f: number) => void> = {
   /** 3 x 3. A giant's face cut into the red rock, asleep, sand on its lips. */
-  sleeper(p) {
+  sleeper(sheet) {
+    // (He lies four pixels deep in the sand; the rock has weathered, so his rim is soft.)
+    const p = new Pix(48, 48);
     piece(p, (q) => {
       q.poly([4, 14, 10, 4, 24, 1, 38, 4, 44, 14, 43, 34, 36, 45, 12, 45, 5, 34], SAND.base);
       q.map((x, y) => (hash(x >> 2, y >> 1, 201) < 0.12 ? mix(SAND.base, SAND.dark, 0.35) : x < 12 && y < 34 ? mix(SAND.base, SAND.light, 0.7) : x > 36 ? SAND.dark : undefined));
       // a band round the brow
       for (let x = 6; x < 43; x++) { q.rect(x, 9, 1, 5, x % 6 < 3 ? SAND.dark : '#4f8f8a'); q.px(x, 8, SAND.hi); q.px(x, 14, SAND.deep); }
       q.ball(24, 11, 3.4, 3.4, '#5fb0a8', '#33655f', '#a9dcd2');
-    });
+    }, '#51302a');
     for (const s of [0, 1]) {
       const X = (x: number): number => (s ? 47 - x : x);
       // brow, closed lid, lashes
@@ -54,35 +47,18 @@ const PAINT: Record<string, (p: Pix, f: number) => void> = {
     p.poly([22, 18, 26, 18, 29, 31, 19, 31], SAND.light); p.rect(26, 19, 2, 11, SAND.dark); p.rect(19, 31, 10, 1, SAND.deep); p.rect(20, 32, 2, 1, SAND.deep); p.rect(26, 32, 2, 1, SAND.deep); p.rect(22, 19, 1, 10, SAND.hi);
     p.rect(15, 36, 18, 2, SAND.dark); p.rect(16, 38, 16, 1, SAND.deep); p.rect(17, 39, 14, 2, SAND.light); p.px(14, 35, SAND.deep); p.px(33, 35, SAND.deep);
     p.line(34, 14, 31, 21, SAND.deep); p.line(31, 21, 34, 28, SAND.deep); p.px(35, 29, SAND.deep);
-    drift(p, 43, 1.6, 2);
-  },
-  /** 3 x 4. The skull of something as long as the gully, still held by the rock it died in. */
-  wyrm(p) {
-    for (let i = 0; i < 4; i++) for (const s of [-1, 1]) {
-      const y = 3 + i * 6;
-      piece(p, (q) => limb(q, [24 + s * 3, y, 24 + s * (12 + i * 1.6), y + 2, 24 + s * (17 + i), y + 10], 2.4, 1, BONE), BONE.deep);
+    for (let y = 0; y < 44; y++) for (let x = 0; x < 48; x++) { const c = p.get(x, y); if (c !== null) sheet.px(x, y + 4, c); }
+    // sand banked against his cheeks, higher in the west where the wind comes from, lying on his lip, running out on both sides
+    for (let x = 0; x < 48; x++) {
+      const top = Math.round(48 - 8.5 * Math.exp(-(((x - 11) / 9) ** 2)) - 5.5 * Math.exp(-(((x - 36) / 9) ** 2)) + 0.7 * Math.sin(x * 0.55));
+      for (let y = top; y < 48; y++) sheet.px(x, y, y === top && x > 2 && x < 45 ? '#f3d49c' : y < top + 3 && x < 40 ? '#e6be80' : '#dbad68');
     }
-    for (let i = 0; i < 5; i++) piece(p, (q) => lump(q, 24, 3 + i * 5.4, 4.4, 3.4, BONE, i), BONE.deep);
-    piece(p, (q) => {
-      q.poly([10, 30, 16, 24, 32, 24, 38, 30, 36, 42, 31, 47, 29, 59, 19, 59, 17, 47, 12, 42], BONE.base);
-      q.map((x, y) => (x < 17 ? BONE.light : x > 32 ? BONE.dark : y < 28 ? BONE.hi : hash(x >> 1, y >> 1, 211) < 0.1 ? BONE.dark : undefined));
-      q.rect(22, 30, 4, 26, BONE.light); q.rect(23, 30, 1, 26, BONE.hi);
-    });
-    for (const s of [-1, 1]) {
-      const X = 24 + s * 8;
-      p.ell(X - 0.5, 36, 3.6, 4.4, '#1f1a24'); p.ell(X - 0.5, 37.5, 2, 2, '#3a2a30');
-      p.rect(24 + s * 3 - (s < 0 ? 1 : 0), 53, 2, 3, '#3a2a30');
-      piece(p, (q) => limb(q, [24 + s * 13, 28, 24 + s * 20, 22, 24 + s * 21, 14], 2.6, 0.7, BONE));
-      for (let i = 0; i < 4; i++) p.poly([24 + s * (7 + (i < 2 ? 1 : 0) - i) - 1, 48 + i * 3, 24 + s * (7 + (i < 2 ? 1 : 0) - i) + 1, 48 + i * 3, 24 + s * (9 - i), 53 + i * 3], BONE.hi);
-    }
-    p.line(19, 26, 21, 31, BONE.deep); p.line(21, 31, 19, 34, BONE.deep);
-    drift(p, 58, 1.2, 5, 6, 42);
   },
   /** 3 x 2. An ore wagon the dune has half swallowed: one great wheel, a torn cover on bent hoops. */
   wagon(p) {
     piece(p, (q) => planks(q, [3, 13, 38, 7, 42, 22, 6, 28], OAK, -0.17, 5, 7));
-    for (const x of [8, 19, 30]) piece(p, (q) => { for (let k = 0; k <= 26; k++) { const t = Math.PI * (k / 26); q.rect(x + 4 - Math.cos(t) * 5, 12 - x * 0.17 - Math.sin(t) * 10, 2, 2, IRON.light); } });
-    piece(p, (q) => { q.poly([10, 3, 24, 0, 25, 9, 20, 7, 18, 12, 13, 8, 11, 13], '#cdbb98'); q.map((x, y) => ((x + y) % 7 === 0 ? '#a8957a' : y < 3 ? '#efe2c4' : undefined)); });
+    for (const x of [8, 19, 30]) piece(p, (q) => { for (let k = 0; k <= 26; k++) { const t = Math.PI * (k / 26); q.rect(x + 4 - Math.cos(t) * 5, 13 - x * 0.17 - Math.sin(t) * (10 - x * 0.17), 2, 2, Math.cos(t) > 0.4 || t < 0.6 ? IRON.light : IRON.hi); } });
+    piece(p, (q) => { q.poly([9, 5, 12, 3, 23, 3, 26, 5, 25, 11, 20, 8, 18, 13, 13, 9, 11, 14], '#cdbb98'); q.map((x, y) => ((x + y) % 7 === 0 ? '#a8957a' : y < 5 ? '#efe2c4' : undefined)); });
     piece(p, (q) => {
       for (const r of [10.5, 9.6, 8.8]) ring(q, 34, 20, r, r, r > 10 ? IRON.light : OAK.base);
       for (let i = 0; i < 4; i++) { const a = i * 0.785 + 0.3; q.line(34 - Math.cos(a) * 9, 20 - Math.sin(a) * 9, 34 + Math.cos(a) * 9, 20 + Math.sin(a) * 9, OAK.light); }
@@ -92,54 +68,17 @@ const PAINT: Record<string, (p: Pix, f: number) => void> = {
     for (const [x, y] of [[21, 25], [26, 27], [15, 28]] as const) piece(p, (q) => lump(q, x, y, 2.6, 2.2, { ...IRON, light: '#c98f4e', hi: '#ffd27a' }, x));
     drift(p, 27, 1.8, 1);
   },
-  /** 3 x 3. Lava that came over the cliff and stopped: ropes of black stone, still red in the cracks. */
-  lavafall(p, f) {
-    const wide = (y: number): number => (y < 8 ? 12 : y < 30 ? 12 + Math.sin(y * 0.3) * 1.5 : 13 + (y - 30) * 0.55);
-    for (let y = 0; y < 47; y++) for (let x = 0; x < 48; x++) {
-      const w = wide(y) + Math.sin(y * 0.9) * 0.7, u = (x - 23.5) / w;
-      if (Math.abs(u) > 1) continue;
-      const strand = Math.sin(u * 9 + Math.sin(y * 0.16) * 1.1), roll = Math.sin(y * 0.55 + Math.abs(u) * 4 + Math.floor(u * 3));
-      const seam = strand < -0.86 && Math.sin(y * 0.33 + u * 5) > -0.35;
-      p.px(x, y, seam ? HOT[Math.min(2, Math.floor((1 + Math.sin(y * 0.5 + f * 1.6)) * 1.5))]! : Math.abs(u) > 0.93 ? COAL.deep : strand > 0.75 ? (roll > 0.5 ? COAL.hi : COAL.light) : strand > 0 ? COAL.base : COAL.dark);
-    }
-    for (const [x, y, rx, ry, k] of [[10, 41, 7, 5, 1], [37, 41, 8, 5, 2], [23, 43, 8, 4.4, 3]] as const) piece(p, (q) => { lump(q, x, y, rx, ry, COAL, k); ring(q, x, y + 1, rx * 0.6, ry * 0.5, COAL.hi, 0.5, 1); ring(q, x, y + 1, rx * 0.8, ry * 0.75, HOT[f % 2 ? 1 : 0], 0.05, 0.4); }, COAL.deep);
-  },
-  /** 4 x 2. Three carts of the ore line that ran out of rail, burnt black and going down in the crust. */
-  burnttrain(p, f) {
-    [[1, 5, 0.12], [22, 8, -0.1], [43, 13, 0.3]].forEach(([x, y, s], i) => {
-      const X = x!, Y = y!, S = s!;
-      piece(p, (q) => {
-        q.poly([X, Y, X + 18, Y + 18 * S, X + 16, Y + 13 + 16 * S, X + 2, Y + 13 + 2 * S], COAL.base);
-        for (let k = 0; k < 18; k++) { q.rect(X + k, Y + k * S - 1, 1, 2, IRON.light); q.px(X + k, Y + k * S + 1, COAL.deep); }
-        q.map((a, b) => (hash(a >> 1, b >> 1, 221 + i) < 0.12 ? '#7a4a38' : a < X + 4 ? COAL.light : undefined));
-        for (const k of [4, 9, 14]) q.line(X + k, Y + 2 + k * S, X + k, Y + 11 + k * S, COAL.deep);
-      });
-      if (i < 2) p.line(X + 18, Y + 9 + 18 * S, X + 23, Y + 11, IRON.hi);
-      for (const k of [4, 13]) piece(p, (q) => { q.ell(X + k + 0.5, Y + 14 + k * S, 3, 3, IRON.dark); q.px(X + k, Y + 14 + k * S, IRON.hi); });
-      // coals that never went out
-      for (let k = 0; k < 6; k++) p.px(X + 3 + k * 2, Y + 1 + k * 2 * S - (k % 2), HOT[(k + f + i) % 3]!);
-    });
-    sink(p, 25, f);
-  },
-  /** 4 x 2. A hand of cooled stone, as long as three men, that got hold of the step and no further. */
-  gianthand(p, f) {
-    const G = COAL, L: Tone = { deep: '#231f2b', dark: '#3b3441', base: '#5b5262', light: '#80758a', hi: '#aaa0b0' };
-    piece(p, (q) => { limb(q, [30, 34, 31, 22], 11, 12, L); });
-    for (const [x, x1, r, y] of [[17, 12, 4, 4], [26, 24, 4.4, 1.5], [35, 36, 4.3, 2.5], [43, 47, 3.7, 6]] as const) piece(p, (q) => limb(q, [x, 20, (x + x1) / 2, y + 7, x1, y + 5, x1, y + 11], r, r * 0.75, L));
-    piece(p, (q) => limb(q, [21, 27, 11, 24, 7, 17], 4.4, 3, L));
-    // broken nails, cracked knuckles, heat in the cracks
-    for (const [x, y] of [[12, 12], [24, 9], [36, 10], [47, 14], [7, 17]] as const) { p.rect(x - 2, y, 4, 3, G.hi); p.rect(x - 2, y + 2, 4, 1, G.dark); }
-    for (const pts of [[22, 18, 26, 22, 24, 27], [35, 17, 33, 22, 38, 26], [29, 21, 30, 28, 28, 31]]) for (let i = 2; i < pts.length; i += 2) p.line(pts[i - 2]!, pts[i - 1]!, pts[i]!, pts[i + 1]!, HOT[(i / 2 + f) % 3]!);
-    sink(p, 28, f);
-  },
   /** 6 x 1. A rope over the brook with a basket on it: whoever lived here sent his bread across. */
   ropeferry(p, f) {
-    for (const x of [8, 88]) piece(p, (q) => { limb(q, [x, 15, x, 2], 2.2, 2, TIMBER); q.rect(x - 3, 3, 7, 2, TIMBER.light); });
-    const y = (x: number): number => 4 + 5 * Math.sin(((x - 8) / 80) * Math.PI);
+    const y = (x: number): number => 2 + 2.4 * Math.sin(((x - 8) / 80) * Math.PI);
     for (let x = 9; x < 88; x++) { p.px(x, y(x), '#e8d6ae'); p.px(x, y(x) + 1, '#7c6345'); }
-    const bx = 44 + (f ? 1 : 0);
-    piece(p, (q) => { q.poly([bx - 6, 11, bx + 6, 11, bx + 4, 16, bx - 4, 16], '#b58a5a'); for (let i = -5; i < 6; i += 2) q.px(bx + i, 13, '#6b4a2f'); q.rect(bx - 6, 10, 13, 1, '#d9b484'); q.ell(bx - 2, 9, 2, 1.6, '#e6b45e'); q.ell(bx + 2, 9, 2.2, 1.8, '#c4493e'); });
-    p.line(bx - 6, 10, bx, 8, '#7c6345'); p.line(bx + 6, 10, bx, 8, '#7c6345');
+    for (const x of [8, 88]) piece(p, (q) => { limb(q, [x, 15, x, 1], 2.2, 2, TIMBER); q.rect(x - 3, 1, 7, 2, TIMBER.light); q.rect(x - 2, 4, 5, 1, '#e8d6ae'); });
+    // the basket hangs below the rope from a block, on two cords
+    const bx = 45 + (f ? 1 : 0);
+    p.ell(bx + 1, 15, 6, 1, '#1b34505c');
+    p.line(bx, 6, bx - 5, 10, '#d9c697'); p.line(bx, 6, bx + 5, 10, '#7c6345');
+    piece(p, (q) => { q.rect(bx - 1, 3, 3, 3, '#8f6a42'); q.px(bx, 4, '#2b1d15'); });
+    piece(p, (q) => { q.poly([bx - 5, 10, bx + 6, 10, bx + 4, 15, bx - 3, 15], '#b58a5a'); q.ell(bx - 1.5, 9.4, 2, 1.4, '#e6b45e'); q.ell(bx + 2, 9.4, 2, 1.4, '#c4493e'); q.rect(bx - 5, 10, 11, 1, '#e2c48c'); for (let i = -4; i < 5; i += 2) { q.px(bx + i, 12, '#7c5634'); q.px(bx + i + 1, 13, '#7c5634'); } });
   },
   /** 2 x 2. An acorn as big as a shed, with a window in it and a stove pipe. Nobody is in. */
   acorn(p, f) {
@@ -159,10 +98,11 @@ const PAINT: Record<string, (p: Pix, f: number) => void> = {
       lump(q, 16, 18, 13, 11.5, { deep: '#a8432a', dark: '#d2702f', base: '#f1a64e', light: '#ffd27a', hi: '#fff1b0' }, 3);
       for (const k of [-0.72, -0.36, 0, 0.36, 0.72]) for (let y = 7; y < 30; y++) { const d = Math.sqrt(Math.max(0, 1 - ((y - 18) / 11.5) ** 2)); q.px(16 + k * 13 * d, y, '#d2702f'); }
     }, '#6b3324');
-    p.poly([18, 13, 26, 16, 24, 26, 19, 23], '#fff1b0'); p.poly([20, 15, 25, 17, 23, 24, 20, 22], f ? '#ffffff' : '#fffbe0'); p.line(18, 13, 19, 23, '#a8432a'); p.line(26, 16, 24, 26, '#a8432a');
-    piece(p, (q) => { limb(q, [15, 8, 13, 3, 6, 1], 2, 1, OAK); q.poly([15, 7, 24, 2, 27, 5, 21, 8], LEAF.base); q.line(16, 7, 25, 4, LEAF.light); });
-    // moths
-    for (const [x, y] of f ? [[28, 9], [3, 12], [29, 21]] as const : [[27, 11], [4, 9], [30, 19]] as const) { p.px(x, y, '#fffbe6'); p.px(x - 1, y - 1, '#d9cdb4'); p.px(x + 1, y - 1, '#d9cdb4'); }
+    // the split: thick rind bent outwards, the light inside, a few seeds in it
+    piece(p, (q) => { q.poly([18, 13, 23, 12, 27, 17, 26, 24, 21, 26, 17, 21], '#f8c868'); q.map((x, y) => (x + y > 46 ? '#d2702f' : undefined)); }, '#8a3a22');
+    p.poly([19, 14, 23, 14, 25, 18, 24, 23, 21, 24, 19, 20], '#f1a64e'); p.poly([20, 15, 23, 15, 24, 18, 23, 22, 21, 22, 20, 19], f ? '#fffbe0' : '#fff1b0');
+    for (const [x, y] of [[21, 20], [23, 19], [22, 17]] as const) p.px(x, y, '#c98a3c');
+    piece(p, (q) => { limb(q, [15, 8, 14, 5, 11, 3], 2, 1.3, OAK); q.poly([15, 7, 22, 3, 26, 5, 21, 8], LEAF.base); q.line(16, 7, 24, 5, LEAF.light); });
   },
   /** 3 x 2. The stump of the oldest oak of the wood, with an axe left in it: whoever swung it stopped here. */
   greatstump(p) {
@@ -175,7 +115,11 @@ const PAINT: Record<string, (p: Pix, f: number) => void> = {
       for (const [r, c] of [[1, '#8f6a42'], [0.9, '#ecd0a4'], [0.74, '#b98f5c'], [0.6, '#c8a06c'], [0.45, '#b98f5c'], [0.3, '#c8a06c'], [0.15, '#a8824f']] as const) ring(q, 23.5, 10.5, 21 * r, 8.5 * r, c);
       q.line(24, 11, 40, 14, '#8f6a42');
     });
-    for (const [x, y] of [[4, 24], [43, 23], [15, 27]] as const) { p.rect(x - 2, y, 5, 3, '#6f9f52'); p.px(x, y - 1, '#98c264'); }
+    // moss creeps up the bark from the roots, in tongues, lighter along its upper rim
+    for (const [cx, n, base] of [[5, 4, 29], [17, 5, 28], [42, 5, 29]] as const) for (let x = cx - n; x <= cx + n; x++) {
+      const h = Math.round((1 - Math.abs(x - cx) / (n + 1)) * 5 + hash(x, cx, 231) * 3);
+      for (let j = 0; j < h; j++) if (p.get(x, base - j) !== null && hash(x >> 1, j >> 1, 232) > 0.18) p.px(x, base - j, j > h - 2 ? '#98c264' : x % 3 === 0 ? '#4f8048' : '#6f9f52');
+    }
     piece(p, (q) => { limb(q, [18, 9, 32, 0], 1.2, 1.2, OAK); q.poly([13, 5, 20, 7, 18, 13, 13, 12], '#b8b2a2'); q.line(13, 5, 13, 12, '#ffffff'); });
     p.rect(12, 12, 7, 1, '#8f6a42');
   },

@@ -6,11 +6,12 @@
 // line and drops a step at every border.
 
 import { defineRegion } from '../compose';
-import { cave, gateway, spread, well, type Stamp, landmark } from '../stamps';
+import { cave, gateway, spread, type Stamp, landmark } from '../stamps';
 
 /**
  * A large picture, laid down by a mask of one character per tile:
  * '#' solid, 'o' drawn on the ground and walked over, '^' in front of the hero,
+ * a digit laid down over ground of that terrain kind (it stays what it is),
  * '.' left out (nothing painted there, or something else stands there).
  */
 const pic = (id: string, x: number, y: number, mask: readonly string[]): Stamp => (p) => {
@@ -19,7 +20,7 @@ const pic = (id: string, x: number, y: number, mask: readonly string[]): Stamp =
     if (c === '^') p.over(x + i, y + j, tile);
     else if (c !== '.') {
       p.object(x + i, y + j, tile);
-      if (c === 'o') p.terrain(x + i, y + j, 0);
+      if (c !== '#') p.terrain(x + i, y + j, c === 'o' ? 0 : Number(c));
     }
   }));
 };
@@ -43,14 +44,18 @@ const hollowTrunk = (x: number, y: number, w: number): Stamp => (p) => {
   for (let i = 0; i < w; i++) {
     p.ground(x + i, y, 'cave_floor');
     p.object(x + i, y, null);
-    p.over(x + i, y, i === 0 ? 'log_hole_w' : i === w - 1 ? 'log_hole_e' : 'log_mid');
+    p.over(x + i, y, i === 0 ? 'log_hole_w' : i === w - 1 ? 'log_hole_r' : 'log_mid');
   }
+};
+/** Berry bushes in one bed of turned earth. */
+const berryRow = (x: number, y: number, w: number): Stamp => (p) => {
+  for (let i = 0; i < w; i++) p.object(x + i, y, i === 0 ? 'berry_w' : i === w - 1 ? 'berry_e' : 'berry_m');
 };
 export default defineRegion({
   region: 2,
   base: 'moss',
   legend: {
-    '%': 'cliff_snow',
+    '%': { g: 'snow', o: 'cliff_snow' },
     ',': 'tallgrass',
     y: 'fern',
     J: 'floor_leaves',
@@ -73,16 +78,16 @@ export default defineRegion({
     C3: {
       map: [
         'P$##F###PP',
-        'P##$W#.##S',
-        'SP$KW#.##P',
+        'P##$W#.###',
+        'SP#$W#.###',
         'P.kwww..yT',
         'S.w~~w...P',
-        'TQyw~qJ..S',
+        'T.ywq~J..S',
         'TS..~k...T',
         'PTSk~T...P',
         'PPTTFT...P',
       ],
-      stamps: [spread('cattail', [2, 5]), spread('mushroom_glow', [2, 6])],
+      stamps: [spread('cattail', [5, 4]), spread('toadstools', [7, 5])],
       put: [['chest_17', 6, 1], ['nook_17', 6, 2]],
     },
 
@@ -92,15 +97,15 @@ export default defineRegion({
       map: [
         '%%%%%%%%%%',
         '%%Y*B**Y**',
-        '%%*****+++',
-        '%%***t++++',
-        '##......##',
-        '##.J.J.yT#',
-        '#S.y....T#',
-        '#TTQ.J..y#',
-        '##TTTP...#',
+        '%%********',
+        '%%***t****',
+        '%%......#%',
+        '##.J.:JyT%',
+        '#S.y.::.T#',
+        '#TTQ.J::y#',
+        '##TTTP.:.#',
       ],
-      stamps: [spread('snow_drift', [3, 5], [6, 5], [3, 2]), spread('snow_rock', [2, 2])],
+      stamps: [(p) => { for (const x of [0, 1, 9]) p.ground(x, 4, 'snow'); }, spread('thaw_patch', [3, 5], [6, 5], [7, 4]), spread('snow_drift', [3, 2]), spread('snow_pine', [2, 2])],
       put: [['gate_roots_ws_elderwood', 2, 3, { w: 6, h: 2 }], ['dig_26', 2, 5]],
       foes: [['dusk_bat', 5, 2], ['dusk_bat', 4, 6]],
     },
@@ -108,18 +113,18 @@ export default defineRegion({
     // One pale tree with a nest as wide as a cart, and a ring path round it.
     B4: {
       map: [
-        'PPSPbPPSPP',
+        'PPSPbPTSPT',
         'P........P',
-        'P........P',
+        'T........S',
         'P.........',
         'S.........',
         'P.........',
-        'PyQ.J...yP',
-        'PPS.y...PP',
-        'PPPPP...PP',
+        'T...J....P',
+        'PPS.....PT',
+        'PTPPT...TP',
       ],
       stamps: [
-        pic('nest', 2, 1, ['^^^^^^', '######', '######', '..###.', '######']),
+        pic('nesttree', 2, 1, ['^^^^^^', '######', '######', '..###.', '######']),
         spread('floor_leaves', [7, 6], [1, 2]),
       ],
       put: [['frag_03', 3, 4], ['nook_03', 2, 4]],
@@ -140,27 +145,26 @@ export default defineRegion({
         'TSTTFFTTTT',
       ],
       // The west trunk: a dark door that looks at the brook.
-      stamps: [spread('stepping_stone', [6, 4], [5, 4], [4, 4]), spread('log_mid', [0, 6], [1, 6]), spread('log_hole_e', [2, 6]), spread('mushroom_glow', [2, 5]), spread('cattail', [6, 2], [6, 6])],
+      stamps: [spread('stepping_stone', [6, 4], [5, 4], [4, 4]), spread('rootplate_w', [0, 6]), spread('log_mid', [1, 6]), spread('log_hole_e', [2, 6]), spread('mushroom_glow', [2, 5]), spread('cattail', [6, 2], [6, 6])],
       foes: [['meadow_slime', 5, 4], ['meadow_slime', 7, 2], ['meadow_slime', 7, 6]],
     },
 
     // The oldest tree of all. The waystone hums inside it.
     D4: {
       map: [
-        '.........T',
-        '.........P',
+        '.......:.T',
+        '.......:.P',
         'S......:.S',
-        'T......:yT',
-        '...:...:.P',
-        '...:::::..',
-        'J...::....',
+        'T.....::yT',
+        '...:..:..P',
+        '...::::...',
+        'J..:::....',
         '...J::...T',
         'T...:::TPS',
       ],
       stamps: [
-        pic('elder', 0, -1, ['......', '######', '######', '.##o##', '.##o##']),
+        pic('elder', 0, -1, ['......', '######', '######', '.##o##', '.##o##']), spread('dirt_path', [3, 3]),
         pic('rootse', 7, 5, ['..#', '.##', '###', '###']), pic('rootsw', 0, 7, ['###.', '####']),
-        (p) => { p.ground(3, 2, 'cave_floor'); p.ground(3, 3, 'cave_floor'); },
         spread('mushroom_glow', [2, 4], [4, 4]),
       ],
       put: [['ws:elderwood', 3, 2]],
@@ -175,12 +179,12 @@ export default defineRegion({
         'TT.......T',
         'SP.......P',
         'T.y......T',
-        'P..I...I.S',
-        'T........P',
-        'SK,.==..,T',
+        'P..I...I.P',
+        'P........P',
+        'SK..===..P',
         'TPTT===TTP',
       ],
-      stamps: [gateway('d01', 2, 0), pic('roofroot', 2, 0, ['^^^^^^.', '^^^^^^^', '..^..^^']), spread('fern', [1, 5], [8, 4])],
+      stamps: [gateway('d01', 2, 0)],
       put: [['door_scene_d01', 4, 5, { w: 3 }], ['d01_rift_1', 1, 6], ['d01_rift_2', 8, 7], ['d01_scar_1', 2, 6], ['d01_scar_2', 1, 5], ['d01_scar_3', 8, 6]],
     },
 
@@ -195,13 +199,13 @@ export default defineRegion({
         'P...xx.J.#',
         'T..xx..TT#',
         'P,..xx.TT$',
-        'T..J#KTTT#',
+        'T..JrKTTT#',
         'P...TTTPT#',
       ],
       stamps: [
         pic('oakl', 0, 0, ['####', '####', '####', '.###']),
         pic('oakr', 6, 0, ['####', '####', '####', '#o##']),
-        spread('driftwood', [4, 2]), // one limb still reaches over
+        pic('oakbough', 4, 2, ['44']), // one limb still reaches over
         spread('floor_leaves', [1, 4], [2, 5], [8, 4]),
       ],
       put: [['chest_26', 7, 3], ['gate_blink_f4', 3, 4, { to: [6, 4] }]],
@@ -211,20 +215,20 @@ export default defineRegion({
     // Wood ends, sea begins. Everything leans inland.
     A5: {
       base: 'grass',
-      legend: { X: { g: 'water', o: 'rock' }, Z: 'water', E: { g: 'shallows', o: 'rock' }, c: { g: 'shallows', o: 'moss_rock' } },
+      legend: { X: { g: 'water', o: 'rock' }, Z: 'water', E: { g: 'sand', o: 'rock' }, c: { g: 'sand', o: 'moss_rock' } },
       map: [
-        'ZZZ#K...PT',
-        'ZZZ##...PT',
-        'ZXZ#....TP',
-        'ZZZ#.....T',
-        'ZZ##,,...T',
-        'ZXZ#..,..T',
-        'ZZ##,,.TTP',
-        'XZ#...TPTT',
-        'EcE...TTPT',
+        'ZZZ.K...PT',
+        'ZZZ.R...PT',
+        'ZXZ.....TP',
+        'ZZZ......T',
+        'ZZZ.,,...T',
+        'ZXZ...,..T',
+        'ZZZ.,,.TTP',
+        'XZZs..TPTT',
+        'EcEs..TTPT',
       ],
       // What hangs in the fork is reached from the bench.
-      stamps: [pic('bent', 5, 0, ['###', '#o#', '#..']), spread('low_bench', [6, 2]), pic('bent2', 7, 3, ['^^', '^^', '#.'])],
+      stamps: [pic('seacliff', 2, 0, ['11', '21', '21', '21', '11', '21', '11', '1o']), pic('bent', 5, 0, ['###', '#o#', '#..']), spread('low_bench', [6, 2]), pic('bent2', 7, 3, ['^^', '^^', '#.'])],
       put: [['keep_05', 6, 1]],
       foes: [['dusk_bat', 5, 4]],
       terrain: [[1, 0, 1], [2, 0, 1], ...[0, 1, 2, 3, 4, 5, 6].map((y) => [0, y, 1] as const)],
@@ -236,15 +240,15 @@ export default defineRegion({
       map: [
         'PTSTT...TP',
         'T........S',
-        'P.HT.HT..T',
-        'T.HT.HT..S',
-        'S.HT.HT...',
-        'T.HT.HT...',
-        'P.HT.HT...',
-        'TH.....PTT',
-        'PT...TTTPT',
+        'P.HT.bT..T',
+        'T.HH.TT..S',
+        'S.TH.HT.::',
+        'T.TT.HH...',
+        'P.bT:HT...',
+        'Tb.::..PTT',
+        'PT:::TTTPT',
       ],
-      stamps: [landmark('acorn', 8, 1, ['##', '##']), spread('fern', [4, 1], [2, 7], [6, 7])],
+      stamps: [landmark('acorn', 8, 1, ['##', '##']), spread('path_worn', [7, 4], [4, 5]), spread('path_faint', [7, 3], [4, 4], [7, 5]), spread('fern', [4, 1], [2, 7], [6, 7])],
       put: [['dig_06', 1, 6]],
       foes: [['field_beetle', 1, 3], ['field_beetle', 4, 4], ['field_beetle', 7, 5]],
     },
@@ -255,11 +259,11 @@ export default defineRegion({
         'TSTTWWTTPT',
         'PTg~~~~STT',
         'Tg.g~~~y.S',
-        'T.g~~q~...',
+        'T.g~~~~...',
         ':::~~~~:::',
-        '::.~~~w...',
-        '..y~~~wJ.S',
-        'TSQ~~~kSTT',
+        '...~~~w...',
+        '..y~q~wJ.S',
+        'TSQ~~~TSTT',
         'TTTFFTTTPT',
       ],
       stamps: [
@@ -279,14 +283,14 @@ export default defineRegion({
         'TTT..::T.P',
         '...T.::..T',
         ':::::::.PT',
-        '...y.:::DT',
+        '.....:::DT',
         'TSTPTT::.P',
         'PTTTTS:::T',
         'TPTSTP:::P',
       ],
       stamps: [
         landmark('greatfruit', 3, 2, ['##', '##']),
-        spread('light_warm', [5, 3], [3, 4], [4, 4], [7, 3]), // on the ground under each lamp
+        spread('light_warm', [5, 3], [7, 3]), // beside the split fruit, and under the lamp
         hang('fruit_lamp', [2, 1], [7, 2]), hang('fruit_dark', [5, 6], [8, 5]),
       ],
       put: [['dig_05', 8, 6]],
@@ -299,15 +303,15 @@ export default defineRegion({
       map: [
         'TPTT===TPT',
         'Sww,==,wwT',
-        'Pqw,==,wqS',
-        '$,,I==I,,K',
+        'Pww,==,wwP',
+        'T,,I==I,,K',
         'T=========',
         'P=========',
-        'Tww,==.cc.',
-        'Swq,==.ccT',
-        'TbKbTT:::T',
+        'Tww,===..,',
+        'Sww,===..T',
+        'Tb$$$$===T',
       ],
-      legend: { q: { g: 'shallows', o: 'lilypad' }, c: { g: 'cave_floor', o: 'cracked_earth' } },
+      stamps: [pic('gardenbed', 1, 1, ['33', '33']), pic('gardenbedb', 7, 1, ['33', '33']), pic('gardenbedb', 1, 6, ['33', '33']), pic('gardendry', 7, 6, ['oo', 'oo'])],
       put: [
         ['gate_flame_e5s', 6, 8, { w: 3 }], ['d01_rift_3', 2, 5], ['d01_rift_4', 8, 3],
         ['d01_scar_4', 1, 4], ['d01_scar_5', 2, 4], ['d01_scar_6', 3, 5], ['d01_scar_7', 1, 5],
@@ -318,38 +322,37 @@ export default defineRegion({
     // The picking rows.
     F5: {
       base: 'grass',
-      legend: { B: { g: 'farm', o: 'berry_bush' } },
       map: [
         'T...TTPTST',
-        'P........b',
-        'TBBBB.BBBT',
-        'S........b',
-        '...BBBBB.T',
+        'P........P',
+        'T........b',
+        'P........T',
+        '.........P',
+        '.........S',
         '.........b',
-        '...BB.BBBT',
-        'T,.......P',
+        'T,.......T',
         'TTPTTT...T',
       ],
-      stamps: [spread('market_crate_fruit', [8, 1]), spread('sack', [7, 1]), spread('scarecrow', [8, 3])],
+      stamps: [berryRow(1, 2, 4), berryRow(6, 2, 3), berryRow(3, 4, 5), berryRow(3, 6, 2), berryRow(6, 6, 3), spread('slab_loose', [0, 4], [1, 5]), spread('market_crate_fruit', [8, 3]), spread('sack', [7, 1]), spread('scarecrow', [8, 1])],
       put: [['toy_berries', 5, 5]],
       foes: [['meadow_slime', 5, 3], ['meadow_slime', 7, 5], ['meadow_slime', 4, 5]],
     },
 
     // Three great trunks thrown by one storm. The middle one is hollow.
     A6: {
-      legend: { e: 'farm', X: 'dead_bush' },
+      legend: { X: 'brash' },
       map: [
         'TPT...TTPT',
         'P.......yP',
-        'S......e.T',
-        'P.yXbKXb.T',
+        'S........T',
+        'P.yXXKbX.T',
         'T.........',
-        'P..XbXbJ..',
+        'P..bXXrJ..',
         'S.........',
         'Tb.....uJT',
         'PTbKbbbTPT',
       ],
-      stamps: [trunk(2, 2, 5, 'rootplate'), hollowTrunk(2, 4, 6), trunk(2, 7, 2), spread('dead_bush', [4, 7]), trunk(5, 7, 2), spread('bush', [8, 7])],
+      stamps: [trunk(2, 2, 5, 'rootplate'), hollowTrunk(2, 4, 6), trunk(2, 7, 2), spread('brash', [4, 7]), spread('log_jag_w', [5, 7]), spread('log_butt_e', [6, 7]), spread('bush', [8, 7])],
       put: [['dig_30', 7, 2]],
       foes: [['dusk_bat', 2, 5], ['dusk_bat', 7, 1], ['field_beetle', 4, 6]],
     },
@@ -359,17 +362,17 @@ export default defineRegion({
       map: [
         'TP:::T####',
         'PT::.b#$##',
-        'TS::.K$$$$',
-        'TK::.#$.$T',
+        'TS::.#$$$$',
+        'TK::.#$.$#',
         '..::.....T',
         '..::::::..',
-        '..::...y..',
+        '..::......',
         'TT::..J...',
         'PS:::TTPTT',
       ],
       stamps: [
         cave('cave_01', 7, 3), spread('mushroom_glow', [6, 4], [8, 4]),
-        spread('light_green', [7, 4], [7, 5]), spread('slime_trail', [6, 5], [5, 5], [5, 6], [4, 6]),
+        pic('slimeway', 4, 4, ['...o', '.ooo', 'oo..']),
       ],
       foes: [['meadow_slime', 4, 6]],
     },
@@ -379,9 +382,9 @@ export default defineRegion({
       base: 'grass',
       map: [
         'TSKWW.....',
-        'PT}}}.....',
-        'TP}}}.....',
-        'S#}}}.....',
+        '##}}}.....',
+        '##}}}.....',
+        '##}}}.....',
         'TK}}}:::::',
         '..}}}:::::',
         '.y}}}..:::',
@@ -391,8 +394,8 @@ export default defineRegion({
       stamps: [
         grown('stumpshop', 'shop', 5, 0),
         spread('rock', [2, 3], [4, 2]), spread('driftwood', [2, 2], [4, 1]),
-        hang('laundry_line', [7, 7], [8, 7]), spread('washtub', [6, 6]),
-        (p) => { for (let y = 0; y < 9; y++) for (let x = 0; x < 2; x++) p.ground(x, y, 'moss'); },
+        hang('laundry_line', [7, 7], [8, 7]), spread('tub_back', [6, 6]),
+        (p) => { p.ground(2, 0, 'moss'); for (let y = 0; y < 9; y++) for (let x = 0; x < 2; x++) p.ground(x, y, 'moss'); },
       ],
     },
 
@@ -406,12 +409,12 @@ export default defineRegion({
         '::::::::::',
         ':........:',
         ':........:',
-        'TP......KT',
+        'TP......Kb',
         'TSbKbbTPTT',
       ],
       stamps: [
         grown('bower', 'elder', 1, 0), hang('fruit_lamp', [0, 1], [9, 1]), spread('low_bench', [8, 7]),
-        spread('floor_moss', [4, 5], [3, 6], [4, 6], [5, 6], [4, 7]), spread('mushroom_glow', [3, 5], [5, 5], [2, 6], [6, 6], [3, 7], [5, 7]),
+        pic('fairyring', 2, 5, ['ooooo', 'ooooo', 'ooooo']),
       ],
       put: [['sign_leafhollow', 7, 6], ['poi_leafhollow', 5, 4], ['npc_6', 7, 7], ['npc_8', 2, 7], ['npc_9', 2, 4]],
     },
@@ -420,7 +423,7 @@ export default defineRegion({
     E6: {
       base: 'grass',
       map: [
-        '.....T:::D',
+        '.....T:::T',
         '.....,:::P',
         '......::"T',
         '....."::"K',
@@ -431,8 +434,9 @@ export default defineRegion({
         'TT.:::.TTT',
       ],
       stamps: [
-        grown('oakhouse', 'house1', 0, 0), well(4, 6), spread('cobble', [3, 6], [4, 6], [5, 6], [3, 5], [4, 5], [5, 5], [3, 7], [4, 7], [5, 7]),
-        pic('rootsw', 0, 7, ['###.', '###.']), pic('rootse', 7, 5, ['...', '...', '###', '###']),
+        grown('oakhouse', 'house1', 0, 0), (p) => { for (let y = 5; y < 8; y++) for (let x = 3; x < 6; x++) p.ground(x, y, 'dirt_path'); },
+        pic('wellround', 3, 5, ['ooo', 'o1o', 'ooo']), pic('wellroof', 3, 5, ['^^^']),
+        pic('rootloop2', 0, 7, ['###', '###']), pic('rootloop', 7, 7, ['###', '###']),
         spread('stump', [6, 8]), hang('fruit_lamp', [5, 0], [9, 2]), spread('low_bench', [2, 6]), spread('woodpile', [5, 1]),
       ],
       put: [['ws:leafhollow', 6, 6], ['npc_7', 5, 3]],
@@ -449,14 +453,13 @@ export default defineRegion({
         'S..:::::.T',
         'P..:.....T',
         '##K.....uT',
-        '####b...##',
-        '#######b##',
+        '####b,,y##',
+        '##########',
       ],
       stamps: [
         pic('turfhut', 5, 1, ['####', '####', '####']), pic('kiln', 1, 3, ['^^', '##']),
-        spread('floor_scorch', [3, 3], [1, 5], [2, 5], [3, 4]),
+        pic('soot', 1, 3, ['ooo', '..o', 'ooo']),
         spread('woodpile', [6, 5], [7, 5], [7, 6], [8, 6]), spread('trough', [5, 6]), spread('dog_bowl', [4, 3]),
-        spread('cattail', [5, 7], [6, 7], [7, 7]),
       ],
       put: [['rest_2', 3, 5], ['frag_12', 8, 5], ['npc_burner', 4, 4]],
     },
@@ -464,21 +467,20 @@ export default defineRegion({
     // The brook drops to the marsh. Somebody could walk behind it.
     C7: {
       map: [
-        '##FFF#TTPT',
+        '##RRR#TTPT',
         '#$RRR$b.ST',
-        '##RRR##.yT',
-        '$#RRR#..SP',
+        '##RRR#K.yT',
+        '$#FFF#..SP',
         '#.......TT',
         '#~www~....',
         '#~~q~~====',
-        '##~~~w==..',
-        '$#K#.===.T',
+        '##~~~===..',
+        '####.===.T',
       ],
-      legend: { R: { g: 'current', t: 1 } },
+      legend: { R: { g: 'current', t: 1 }, F: { g: 'current', o: 'waterfall_top' } },
       stamps: [
-        (p) => { for (let x = 1; x < 6; x++) p.ground(x, 4, 'cave_floor'); for (let x = 2; x < 5; x++) p.over(x, 4, 'waterfall_bottom'); },
-        spread('floor_frost', [2, 5], [3, 5], [4, 5]),
-        pic('oldarch', 4, 7, ['^^^^^', '#...#']),
+        (p) => { for (let x = 0; x < 6; x++) p.ground(x, 4, 'cave_floor'); for (let x = 2; x < 5; x++) p.over(x, 4, 'waterfall_bottom'); },
+        (p) => { p.ground(3, 8, 'ruin_floor'); p.ground(4, 8, 'ruin_floor'); p.ground(8, 8, 'ruin_floor'); }, pic('sunkroad', 4, 6, ['22', '2.']), spread('passage_end', [6, 4]), pic('oldarch', 4, 7, ['^^^^^', '#...#']), hang('arch_rubble', [3, 8]),
       ],
       put: [['keep_06', 3, 4]],
       foes: [['dusk_bat', 5, 4], ['dusk_bat', 6, 4]],
@@ -489,15 +491,15 @@ export default defineRegion({
       map: [
         'PTTPTSTPTT',
         'TPSTPTSTTP',
-        'TTSTDTP.yT',
+        'TTSTTTP..T',
         'PT.DTSTT.S',
-        'T==.......',
-        '==..=.::::',
-        '===.==.J..',
-        '==DbKb.TTT',
+        'T........G',
+        '.====:::::',
+        '===....JGG',
+        '..TbKb.TTT',
         'TTSTTDPTTP',
       ],
-      stamps: [hang('ribbon', [3, 3], [4, 3], [5, 3], [6, 3])],
+      stamps: [spread('slab_loose', [3, 4], [4, 6], [0, 7]), hang('ribbon', [3, 3], [4, 3], [5, 3], [6, 3])],
       put: [['gate_fog_ws_forgotten_causeway', 3, 4, { w: 3, h: 3 }]],
       foes: [['dusk_bat', 6, 4], ['dusk_bat', 6, 6]],
     },
@@ -513,14 +515,14 @@ export default defineRegion({
         '...:::::..',
         '::::::....',
         '..........',
-        'Sl......DT',
-        'TTTTPTTTPT',
+        'ST......TT',
+        'TTTTPTTbPT',
       ],
       stamps: [
         (p) => { for (let y = 0; y < 3; y++) for (let x = 6; x < 10; x++) p.ground(x, y, 'dirt_path'); },
         pic('drag', 2, 3, ['oooooo', 'oooooo', 'oooooo']), // roots, and the mark of something heavy between them
-        pic('maw', 0, 0, ['......####', '##....####', '.##...####']), cave('cave_02', 7, 2),
-        spread('dead_tree', [7, 7], [8, 7]),
+        pic('maw', 0, 0, ['......####', '##....####', '.##...####']), cave('cave_02', 7, 2, 'maw_72'),
+        spread('dead_tree', [7, 7]),
       ],
       foes: [['field_beetle', 5, 4]],
     },

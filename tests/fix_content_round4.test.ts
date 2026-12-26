@@ -206,7 +206,10 @@ describe('dungeon fronts', () => {
   const W = world.width;
   const tile = (layer: 'ground' | 'objects', x: number, y: number): string => world.palette[world.layers[layer][y * W + x]! - 1] ?? '';
   const HALF: Record<string, [hw: number, ht: number]> = { d01: [3, 3], d02: [3, 3], d03: [3, 2], d04: [2, 3], d05: [4, 2], d06: [2, 2], d07: [4, 3], d08: [3, 3] };
-  const MARK: Record<string, string> = { d01: 'wall_roots', d02: 'wall_waterfall', d03: 'wall_ore_vein', d04: 'ice_pillar', d05: 'wall_conduit_node', d06: 'sarcophagus', d07: 'forge_fire', d08: 'rift_shard' };
+
+  // The ground of the walk, from the door outwards: the slabs of the house, or what lies before this one (snow, sand, a mine road).
+  const three = (t: string): string[] => [t, t, t];
+  const WALK: Record<string, string[]> = { d01: three('d01_floor2'), d02: three('d02_floor2'), d03: three('dirt_path'), d04: three('snow'), d05: ['d05_floor', 'sand', 'sand'], d06: three('d06_floor2'), d07: three('d07_floor'), d08: three('d08_floor2') };
 
   for (const [id, [hw, ht]] of Object.entries(HALF)) {
     it(`${id} has a front of its own, closed all round, with an open way to the door`, () => {
@@ -222,7 +225,10 @@ describe('dungeon fronts', () => {
         used.add(t);
         if (t === `${id}_wall`) plain++;
       }
-      expect(used.has(MARK[id]!), [...used].join(' ')).toBe(true);
+      // Its mark is its own picture (src/platform/art/fronts.ts): most of the front is that, and nothing of another gateway's.
+      const own = [...used].filter((t) => t.startsWith(`front_${id}_`)), foreign = [...used].filter((t) => /^front_d\d\d_/.test(t) && !own.includes(t));
+      expect(own.length, [...used].join(' ')).toBeGreaterThan(((ht + 1) * (hw * 2 + 1)) / 2);
+      expect(foreign, id).toEqual([]);
       expect(used.size).toBeGreaterThanOrEqual(6);
       expect(plain).toBeLessThan(((ht + 1) * (hw * 2 + 1)) / 2);
       // The paved walk is clear, and walking up it goes in.
@@ -230,7 +236,7 @@ describe('dungeon fronts', () => {
       relics(s.g, 8);
       for (let t = 1; t <= 4; t++) s.g.setFlag(`seen.story_tier_${t}`);
       for (let y = door.y + 1; y <= door.y + 3; y++) {
-        expect(tile('ground', door.x, y)).toBe(`${id}_floor2`);
+        expect(tile('ground', door.x, y)).toBe(WALK[id]![y - door.y - 1]);
         expect(tileFree(s.g, door.x, y), `${door.x},${y}`).toBe(true);
       }
       s.place(door.x, door.y + 3);

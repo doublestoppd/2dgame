@@ -900,7 +900,8 @@ BEHAVIORS.fishing = {
 BEHAVIORS.rest = {
   init(a) {
     a.solid = true;
-    a.sprite = 'rest';
+    // (`bare`: the fire is part of a larger picture on the map)
+    a.sprite = a.props.bare === true ? '' : 'rest';
   },
   update(a, g) {
     a.frame = Math.floor(g.time * 6) % 2;

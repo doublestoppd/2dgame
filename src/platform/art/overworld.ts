@@ -2,7 +2,8 @@
 // Rook's boat, turned earth, the cork vest and the keepsakes.
 
 import { groundShadow, rim } from './creatures';
-import { darken, hash, lighten, type Pal, type Pix } from './draw';
+import { K, Pix, darken, hash, lighten, type Pal } from './draw';
+import { growth } from './growth';
 import { OBJECTS } from './objects';
 import { TILE_PAINTERS as T, TILE_VARIANTS } from './tiles';
 
@@ -47,9 +48,6 @@ const side = (c: Step, flip: boolean) => (p: Pix, _f: number, v = 0): void => {
 };
 const STEPS: Record<string, Step> = {
   '': { top: '#7fae5c', light: '#c2d98a', face: '#a5835c', faceD: '#6d5340', faceL: '#c9a878' },
-  _rock: { top: '#aaa69a', light: '#cfcabb', face: '#7f7a70', faceD: '#5a564f', faceL: '#99958b' },
-  _ash: { top: '#5a5562', light: '#7d7787', face: '#36313b', faceD: '#231f28', faceL: '#4a4550' },
-  _marble: { top: '#d9d4ea', light: '#ffffff', face: '#a99cc4', faceD: '#74688f', faceL: '#c8bedd' },
 };
 for (const [stone, c] of Object.entries(STEPS)) {
   T[`ledge_s${stone}`] = south(c);
@@ -62,62 +60,41 @@ for (const [stone, c] of Object.entries(STEPS)) {
 // Bracken grown over a path: broad, soft, pale leaves with the path showing
 // between them, never still. Reeds are upright and dark, bushes are round and
 // dark; this is neither, and one can see that it is only leaves.
-def('obstacle:brush', 3, (p, f) => {
-  const g = '#a9cf5e', gl = '#dcee92', gd = '#5f9442', stem = '#7fae4a';
-  const frond = (x: number, y: number, dx: number, len: number, up: number): void => {
-    let px = x;
-    let py = y;
-    for (let i = 0; i <= len; i++) {
-      const k = i / len;
-      px = x + dx * i;
-      py = y - up * Math.sin(k * 2.1);
-      const w = k < 0.2 ? 1 : Math.round(3 * (1 - k) + 1);
-      p.rect(px, py, 1, 1 + w, i % 2 ? g : gd);
-      if (i % 2) p.px(px, py - 1, gl);
-      p.px(px, py, k > 0.8 ? gl : stem);
-    }
-    p.px(px, py + 1, gl);
-  };
-  const s = f === 1 ? 0 : f === 2 ? -0.08 : 0.08;
-  frond(8, 13, -0.75 + s, 9, 8 + (f === 1 ? 1 : 0));
-  frond(8, 13, 0.75 + s, 9, 8);
-  frond(8, 14, -0.95 + s, 7, 3.5);
-  frond(8, 14, 0.95 + s, 7, 3.5);
-  frond(8, 13, 0.12 + s * 2, 6, 12 + (f === 1 ? 0 : 1));
-  // a few pale heads of flowers on top
-  for (const [x, y] of [[4, 5], [11, 4]] as const) { p.px(x + (f === 2 ? -1 : 0), y, '#fffbe6'); p.px(x + 1 + (f === 2 ? -1 : 0), y, '#f6e27a'); }
-}, 16, 16, true, (p) => groundShadow(p, 8, 7));
-def('gate:stubble', 3, (p, f) => {
-  for (let i = 0; i < 9; i++) { const x = 1 + Math.floor(hash(i, f, 61) * 14), y = 3 + Math.floor(hash(i, f, 62) * 11); p.px(x, y, '#7fae4a'); if (i % 3 === 0) p.px(x + 1, y - 1, '#c6dc82'); }
-}, 16, 16, false);
-def('gate:scorch', 3, (p, f) => {
-  for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
-    const d = Math.hypot(x - 7.5 + hash(f, 1, 63) * 3 - 1.5, (y - 8) * 1.2) + hash(x >> 1, y >> 1, 64 + f) * 3.4;
-    if (d < 5.5) p.px(x, y, hash(x, y, 65) < 0.4 ? 'rgba(31,24,28,0.62)' : 'rgba(48,38,38,0.5)');
-    else if (d < 8 && (x + y) % 2 === 0) p.px(x, y, 'rgba(48,38,38,0.4)');
-  }
-  for (let i = 0; i < 5; i++) p.px(2 + hash(i, f, 66) * 12, 3 + hash(i, f, 67) * 10, i % 2 ? '#b9b3ae' : '#8a8280');
-  p.line(4, 10, 8, 9, '#2b2226'); p.line(9, 5, 11, 6, '#2b2226');
-}, 16, 16, false);
+// (Over several tiles it is one thicket: growth.ts, cut into tiles by src/platform/gates.ts.)
+const one = (kind: string, seed: number, frames = 1): void => def(kind, frames, (p, f) => { const q = growth(kind, 1, 1, seed, f); for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) p.px(x, y, q.get(x + 4, y + 9)); }, 16, 16, false);
+one('obstacle:brush', 3, 3);
+one('gate:stubble', 3);
+one('gate:scorch', 1);
 
 // ---------------------------------------------------------------- mist
-def('mist:puff', 2, (p, f) => {
-  // One soft roll of mist, thin at its rim, with a curl of paler air in it.
-  for (let y = 0; y < 16; y++) for (let x = 0; x < 24; x++) {
-    const u = (x - 11.5) / 11.5, v = (y - 8) / 7.6, d = u * u + v * v + (hash(x >> 1, y >> 1, 71 + f) - 0.5) * 0.18;
-    if (d > 1) continue;
-    const a = Math.min(0.94, (1 - d) * 1.7);
-    p.px(x, y, v > 0.35 ? `rgba(158,186,180,${a.toFixed(2)})` : v > -0.2 ? `rgba(212,226,228,${a.toFixed(2)})` : `rgba(240,248,244,${a.toFixed(2)})`);
+// A bank of fog is laid from three sizes of the same soft roll: round shoulders,
+// lit from above, grey below, thinner in two steps to its rim.
+const roll = (lobes: readonly (readonly [number, number, number])[], thick: number): Paint => (p) => {
+  const low = Math.max(...lobes.map(([, y, r]) => y + r)), top = Math.min(...lobes.map(([, y, r]) => y - r));
+  for (let y = 0; y < p.h; y++) for (let x = 0; x < p.w; x++) {
+    let deep = -1, lit = 0;
+    for (const [cx, cy, r] of lobes) {
+      const dx = x + 0.5 - cx, dy = (y + 0.5 - cy) * 1.25, d = r - Math.hypot(dx, dy);
+      if (d > deep) { deep = d; lit = -(dx * 0.5 + dy * 0.85) / r; }
+    }
+    if (deep < 0) continue;
+    const a = (deep < 1.2 ? 0.2 : deep < 2.6 ? 0.45 : 0.7) * thick, k = (y - top) / (low - top);
+    const c = lit > 0.42 && deep < 4.5 ? '246,250,250' : k > 0.74 ? '176,194,202' : k > 0.5 ? '204,218,223' : '226,236,238';
+    p.px(x, y, `rgba(${c},${a.toFixed(2)})`);
   }
-  // (The curl is the pale green of Gale, with a dark side to it, so that a bank of mist reads on snow as well.)
-  const c = '#8fcfa6', k = 'rgba(78,128,104,0.8)';
-  for (const [x, y] of f ? [[7, 9], [8, 10], [9, 10], [10, 10], [11, 9], [12, 8], [12, 7], [11, 6], [10, 6], [9, 7]] : [[9, 6], [10, 5], [11, 5], [12, 5], [13, 6], [14, 7], [15, 8], [16, 8], [17, 8]]) { p.px(x!, y! + 1, k); p.px(x!, y!, c); }
-}, 24, 16, false);
+};
+def('mist:bank', 2, (p, f) => roll(f ? [[9, 14, 7], [18, 9, 8.5], [28, 12, 8], [35, 15, 5], [20, 15, 7]] : [[7, 15, 5.5], [14, 11, 8], [24, 8, 7.5], [32, 13, 7.5], [22, 15, 7]], 1)(p, f), 40, 22, false);
+def('mist:puff', 2, (p, f) => roll(f ? [[7, 9, 6], [14, 7, 6.5], [19, 10, 4.5]] : [[5, 10, 4.5], [11, 7, 6.5], [18, 9, 5.5]], 0.85)(p, f), 24, 16, false);
+def('mist:shred', 2, (p, f) => roll(f ? [[4, 5, 3], [9, 4, 3.6], [13, 5, 2.6]] : [[5, 4, 3.6], [10, 5, 3]], 0.6)(p, f), 16, 9, false);
+/** The slow turn of air in a bank: long, thin and nearly white, with a breath of shade under it. */
+def('mist:curl', 2, (p, f) => {
+  const pts: [number, number][] = f ? [[0, 6], [1, 5], [2, 4], [3, 4], [4, 3], [5, 3], [6, 3], [7, 3], [8, 3], [9, 4], [10, 4], [11, 5], [12, 5], [13, 5], [14, 5], [15, 4], [16, 3], [16, 2], [15, 1], [14, 1], [13, 2]] : [[0, 3], [1, 3], [2, 4], [3, 4], [4, 5], [5, 5], [6, 5], [7, 5], [8, 5], [9, 4], [10, 4], [11, 3], [12, 2], [12, 1], [11, 0], [10, 0], [9, 1], [9, 2]];
+  for (const [x, y] of pts) p.px(x, y + 1, 'rgba(120,150,150,0.4)');
+  for (const [x, y] of pts) p.px(x, y, 'rgba(250,255,252,0.9)');
+}, 18, 8, false);
 def('mist:wisp', 1, (p) => {
-  const c = 'rgba(196,232,208,0.95)', e = 'rgba(232,246,236,0.7)';
-  for (let x = 0; x < 13; x++) p.px(x, 5 + Math.round(Math.sin(x * 0.55) * 1.3), x < 3 ? e : c);
-  for (const [x, y] of [[13, 3], [13, 2], [12, 1], [11, 1], [10, 2], [10, 3]] as const) p.px(x, y, c);
-}, 16, 8, false);
+  for (let x = 0; x < 20; x++) { const y = 3 + Math.round(Math.sin(x * 0.42) * 1.2); p.px(x, y, `rgba(238,246,246,${x < 3 || x > 16 ? 0.35 : 0.7})`); if (x > 3 && x < 14) p.px(x, y + 1, 'rgba(200,216,220,0.45)'); }
+}, 20, 7, false);
 
 // ---------------------------------------------------------------- beacon
 def('beacon', 3, (p, f) => {
@@ -132,11 +109,15 @@ def('beacon', 3, (p, f) => {
 }, 16, 16, true, (p) => groundShadow(p, 8, 6));
 
 // ---------------------------------------------------------------- Rook's boat
+// (Of one family with the rowing boats in the harbour: seen from the side and a little above.)
 def('boat', 3, (p, f) => {
-  const w = '#b58a5a', wd = '#6b4a2f', wl = '#dcb888';
-  p.poly([1, 9, 23, 9, 20, 15, 4, 15], w); p.rect(1, 8, 22, 1, wl); p.rect(3, 12, 18, 1, wd); p.rect(5, 14, 14, 1, wd); p.rect(1, 9, 22, 1, wd);
-  p.rect(0, 7, 2, 2, w); p.rect(22, 7, 2, 2, w);
-  if (f === 2) { p.rect(8, 9, 2, 3, wl); p.rect(14, 9, 2, 3, wl); return; }
+  const W = ['#4f3622', '#6b4a2f', '#8f6a42', '#b58a5a', '#d9b684'] as const, home = f === 2;
+  for (let x = 0; x < 24; x++) {
+    const u = (x + 0.5 - 12) / 12, top = 6 - Math.round(2.2 * u ** 4), low = Math.round(14.6 - 6.2 * Math.abs(u) ** 3.2), rim = top + 4 - Math.round(1.6 * u * u);
+    for (let y = top; y <= low; y++) p.px(x, y, y === top ? W[3] : y < rim ? (y === top + 1 ? '#3a2a20' : '#5a4230') : y === rim ? W[4] : y === rim + 1 ? W[3] : y === low ? W[0] : (y - rim) % 3 === 0 || x > 19 ? W[1] : W[2]);
+  }
+  p.rect(5, 7, 2, 2, W[3]); p.rect(5, 7, 2, 1, W[4]); p.rect(16, 7, 2, 2, W[3]); p.rect(16, 7, 2, 1, W[4]);
+  if (home) { p.line(3, 6, 14, 9, '#d9ccb0'); p.line(3, 7, 14, 10, '#8f7f66'); p.rect(14, 8, 3, 2, '#d9ccb0'); p.rect(19, 6, 3, 2, '#e0b040'); p.px(19, 6, '#f6d76a'); return; }
   // a small boy in an oilskin too big for him, waving
   p.rect(9, 5, 6, 5, '#e0b040'); p.rect(9, 5, 1, 5, '#f6d76a'); p.rect(14, 6, 1, 4, '#a8842f');
   p.rect(9, 1, 5, 4, '#f0c8a0'); p.rect(9, 0, 5, 2, '#7a4a2a'); p.rect(8, 1, 1, 3, '#7a4a2a'); p.px(10, 3, '#1f1a24'); p.px(13, 3, '#1f1a24'); p.px(12, 4, '#8a4030');
@@ -144,18 +125,74 @@ def('boat', 3, (p, f) => {
 }, 24, 16, true, (p) => { for (let x = 2; x < 22; x++) if (x % 5 < 3) p.px(x, 15, '#abdcd8'); });
 
 // ---------------------------------------------------------------- turned earth, blink marks
-def('dig', 2, (p, f) => {
-  const e = '#8f6a42', d = '#5f452e', l = '#b9905c';
-  if (f === 0) {
-    // four crumbs and a soft hump: easy to miss
-    p.ell(8, 9, 4.6, 2.4, e); p.rect(5, 8, 5, 1, l); p.px(6, 7, l);
-    for (const [x, y] of [[3, 7], [12, 8], [4, 12], [11, 12]] as const) p.px(x, y, d);
-    for (const [x, y] of [[6, 10], [9, 9], [10, 11]] as const) p.px(x, y, d);
-  } else {
-    p.ell(8, 9, 5, 3, e); p.ell(8, 9.4, 3.8, 2, '#3a2a20'); p.rect(5, 7, 5, 1, l);
-    for (const [x, y] of [[2, 7], [13, 7], [3, 13], [12, 13], [14, 10]] as const) p.rect(x, y, 2, 1, e);
-  }
+// Freshly turned earth: a low round heap, dark where it is damp, dry crumbs thrown
+// to one side, a bent blade on top. Frame 1 is the hole when it has been dug out.
+// (light, middle, dark, deepest, blade), by the ground it lies on.
+const SOIL: Record<string, readonly [string, string, string, string, string]> = {
+  dig: ['#a97f50', '#7f5b39', '#5a3f29', '#3b291d', '#a9d06a'],
+  'dig:sand': ['#d9a765', '#b07f48', '#865c36', '#603f28', '#c9b45e'],
+  'dig:snow': ['#a89684', '#7d6a5c', '#5a4a42', '#3f332f', '#ffffff'],
+  'dig:ash': ['#8a8088', '#5f5560', '#423a45', '#2b252f', '#d98a4a'],
+  'dig:mud': ['#8a7050', '#614a35', '#443325', '#2d2119', '#8fa35a'],
+  'dig:rock': ['#a5947c', '#7b6b58', '#574a3e', '#3a312b', '#8cb862'],
+  'dig:veil': ['#d3b3e2', '#9a76b4', '#46305c', '#1f1430', '#65d7d4'],
+};
+for (const [id, [l, m, d, k, blade]] of Object.entries(SOIL)) {
+  def(id, 2, (p, f) => {
+    const rows = f === 0
+      ? ['......ll.....', '....lllmm....', '..lllmmmmd...', '.lmmmdkkmmd..', '.mmddkkkkmdd.', '..ddkkkddddk.', '...kkkkkkkk..']
+      : ['...mlllmm....', '..lmddddmmd..', '.lmdkkkkkdmd.', '.mdkkkkkkkdd.', '.mmdkkkkkddl.', '..mmddddmmll.', '...ddmmmdd...'];
+    p.stamp(rows, { l, m, d, k }, 1, 5);
+    // crumbs, thrown to the right and up: never in a row under it
+    for (const [x, y, c] of f === 0 ? [[13, 7, m], [14, 10, d], [1, 7, d], [12, 5, d]] as const : [[13, 5, m], [15, 8, d], [14, 12, m], [1, 5, d], [11, 3, m]] as const) p.px(x, y, c);
+    if (id === 'dig:snow') for (const [x, y] of [[4, 6], [8, 5], [3, 8], [12, 9], [13, 12]] as const) p.px(x, y, '#ffffff');
+    if (f === 0) { p.px(9, 5, blade); p.px(9, 4, blade); p.px(10, 3, blade); p.px(11, 3, blade); p.px(10, 6, d); }
+    // the shade it throws, down and to the right
+    for (const [x, y, w] of [[5, 12, 8], [13, 11, 1]] as const) for (let i = 0; i < w; i++) if (p.get(x + i, y) == null) p.px(x + i, y, SHADE);
+  }, 16, 16, false);
+}
+// On paving: two flags have been lifted out and laid down again askew; between them and round them lies dark earth.
+def('dig:stone', 2, (p, f) => {
+  const [h, l, m, d, k] = ['#e2dccb', '#c2bbaa', '#a49d90', '#66615b', '#2b2019'];
+  // the bed they came out of, square like the paving
+  p.rect(2, 4, 12, 10, k); p.rect(1, 6, 1, 6, k); p.rect(14, 5, 1, 7, k); p.rect(3, 6, 10, 7, '#4a3324'); p.rect(4, 8, 8, 4, '#5f422c');
+  for (const [x, y, c] of [[6, 7, '#7f5b39'], [8, 10, '#7f5b39'], [10, 12, '#6d4c32'], [5, 12, '#6d4c32'], [12, 7, '#6d4c32']] as const) p.rect(x, y, 2, 1, c);
+  const flag = (x: number, y: number, w: number, n: number, slip: number): void => {
+    // seen from above and a little from the front, one side propped up
+    for (let i = 0; i < w; i++) { const t = y + Math.round((i / w) * slip); p.rect(x + i, t, 1, n, i === 0 ? l : m); p.px(x + i, t, h); p.rect(x + i, t + n, 1, 2, d); p.px(x + i, t + n + 2, '#1c1410'); }
+    p.px(x + w - 1, y + slip + 1, l); p.px(x + (w >> 1), y + (slip >> 1) + 2, d); p.px(x + (w >> 1) + 1, y + (slip >> 1) + 3, d);
+  };
+  if (f === 0) { flag(1, 3, 6, 5, 2); flag(9, 8, 6, 4, -2); } else { p.rect(4, 7, 8, 5, '#1a1210'); p.rect(4, 7, 8, 1, '#0f0a0a'); flag(0, 2, 5, 4, 1); flag(11, 10, 5, 3, -1); }
+  p.px(0, 13, '#7f5b39'); p.px(8, 14, '#7f5b39'); p.px(15, 6, '#5a3f29');
 }, 16, 16, false);
+
+// ---------------------------------------------------------------- the toll pole of K6, standing open
+/** Red and white, from its pivot on the post up over two more tiles; (x, y) counts from the upper left corner of the topmost. */
+const pole = (oy: number): Paint => (p) => {
+  const R = '#c4493e', RL = '#e0735a', RD = '#8f2f33', W = '#f4efd0', WL = '#ffffff', WD = '#c9bca1';
+  for (let y = 3; y < 48; y++) {
+    const x = Math.round(14.5 - ((y - 3) / 37) * 6.5), red = Math.floor((y - 3) / 5) % 2 === 0;
+    p.px(x - 1, y - oy, K); p.px(x + 3, y - oy, K);
+    p.px(x, y - oy, red ? RL : WL); p.px(x + 1, y - oy, red ? R : W); p.px(x + 2, y - oy, red ? RD : WD);
+  }
+  if (oy === 0) p.rect(13, 2, 4, 1, K);
+};
+T.toll_pole_0 = (p, f) => { pole(0)(p, f); };
+T.toll_pole_1 = (p, f) => { pole(16)(p, f); };
+const post: Paint = (p) => { p.rect(5, 4, 5, 11, '#8a6440'); p.rect(5, 4, 1, 11, '#c49a68'); p.rect(9, 4, 1, 11, '#5a3f28'); p.px(7, 8, '#5a3f28'); p.px(7, 9, '#5a3f28'); };
+T.toll_post = (p) => {
+  post(p, 0); p.outline();
+  // the pole goes through the post; its short end carries a stone
+  const q = new Pix(16, 16); pole(32)(q, 0);
+  for (let y = 0; y < 9; y++) for (let x = 0; x < 16; x++) { const c = q.get(x, y); if (c) p.px(x, y, c); }
+  p.ell(7.5, 6.5, 1.6, 1.6, '#5e5c6a'); p.px(7, 6, '#a8a6b4');
+  p.rect(2, 9, 6, 5, '#7f7b72'); p.rect(2, 9, 6, 1, '#c9c4b4'); p.rect(2, 9, 1, 5, '#a8a499'); p.rect(3, 13, 5, 1, '#5a564f'); p.rect(1, 9, 1, 5, K); p.rect(2, 14, 6, 1, K); p.rect(2, 8, 5, 1, K);
+  p.rect(6, 15, 7, 1, SHADE);
+};
+T.toll_fork = (p) => {
+  post(p, 0); p.rect(3, 1, 2, 5, '#a8a6b4'); p.rect(10, 1, 2, 5, '#5e5c6a'); p.rect(3, 5, 9, 2, '#8a8896'); p.rect(3, 5, 9, 1, '#a8a6b4'); p.rect(5, 1, 5, 4, null);
+  p.outline(); p.rect(6, 15, 7, 1, SHADE);
+};
 
 // ---------------------------------------------------------------- small pictures
 const P: Pal = {
@@ -189,7 +226,7 @@ const keep: Record<string, string[]> = {
   kite_tail: ['P.........', '.P.rr.....', '..PrRr....', '..r.P.bb..', '.....PbB..', '...b.b.P..', '....ee..P.', '....eEeP..', '.....P.yy.', '....P..yoy', '...P......'],
   comb: ['ppppppppp.', 'pPPPPPPPPp', 'pppppppppp', 'p.pp...ppp', 'p.pp...p.p', 'p.pp...p.p', 'P.PP...P.P'],
   boot: ['..eEEee...', '..eEeee...', '..eEeeG...', '..eEeeG...', '..eEeeG...', '..eEeeee..', '..eEeeeeee', '..eeeeeeeG', '..GGGGGGGG', '..kk..kkkk'],
-  half_kite: ['....yy....', '...yyyk...', '..yyyyk...', '.yykyyk...', 'yyyyyyk...', '.yyyyyk...', '..ykkkk...', '...yyyk...', '....yyk...', '.....yP...', '.......P..'],
+  half_kite: ['....yy....', '...yyyy...', '..yyyy....', '.yykyyy...', 'yyyyykNNn.', '.yyyyyy...', '..ykky....', '...yyyy...', '....yy....', '.....yP...', '....P..P..', '.....PP...'],
   fish_wheels: ['...NNNN...', '.NNNNNNn.n', 'NNkNNnNnnn', 'NNNNNNNnnn', '.nNNNnnn.n', '..nnnnn...', '.ii...ii..', '.iI...iI..', '.ii...ii..'],
   key: ['.rr.......', 'rRrlgg....', '.rlg..g...', 'r..g..g...', '...gggg...', '......lg..', '.......lg.', '......gglg', '.......g.g'],
   mitten: ['...eEee...', '..eEeeee..', '..eEeeee..', '.eeEeeee..', 'eEeeEeee..', 'eeeeeeEe..', '.eeeeeee..', '..ppppp...', '..PpPpP...', '..ppppp...'],

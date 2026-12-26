@@ -65,6 +65,15 @@ const lighthouse = (x: number, y: number): Stamp => pic('lighthouse', x, y, ['^^
   for (let i = 0; i < 4; i++) for (const j of [4, 5]) p.object(x + i, y + j, 'wall_stone');
 });
 
+/** Rocks in the surf where two screens of the beach meet: half of a picture at the right edge of one, half at the left edge of the next. */
+const reef = (id: string, side: 'w' | 'e', y = 6, h = 2): Stamp => (p) => {
+  for (let j = 0; j < h; j++) p.object(side === 'w' ? 9 : 0, y + j, DRAWN ? `${id}_${side === 'w' ? 0 : 1}${j}` : 'rock');
+};
+/** The swell at the rim of the sea, on row 8; it runs through from screen to screen (`column`: A is 0). */
+const swell = (column: number, ...at: readonly number[]): Stamp => (p) => {
+  if (DRAWN) for (const x of at) p.object(x, 8, `swell_${(column * 10 + x) % 4}0`);
+};
+
 const MUD = DRAWN ? 'quagmire' : 'poison';
 
 export default defineRegion({
@@ -80,6 +89,7 @@ export default defineRegion({
     9: { g: 'water', o: 'moss_rock' },
     '|': { g: 'water', o: 'dock_post' },
     '&': { g: 'water', o: 'tall_reeds' },
+    $: { g: 'water', o: 'tall_reeds', t: 1 }, // a bed of reeds too thick to swim through
     '%': { g: 'water', t: 1 }, // the open sea at the rim of the map: nobody swims out
     c: { g: 'shallows', o: 'cattail' },
     q: { g: 'water', o: 'lilypad' },
@@ -91,20 +101,19 @@ export default defineRegion({
     H9: {
       map: [
         '.....b:::T',
-        '......:::b',
+        '.....b:::b',
         '......:::b',
         '......:::b',
         '::::::::::',
-        '::::::::::',
-        '::==:..:::',
+        ':===::::::',
+        ':===:..:::',
         'b===..:::b',
-        'TbffbT:::T',
+        'TbTbbT:::T',
       ],
       stamps: [
         house(0, 0, 5, 4, 'tackle', { roof: 'roof_blue', sign: 'shop', chimney: false }),
         pic('bigfish', 1, 0, ['^^^', '^^^'], over('mounted_fish', [2, 1])),
-        one('fence_loose', 'fence', [5, 1]),
-        spread('market_crate_fish', [3, 7]),
+        spread('lantern_post', [3, 7]),
         spread('bench', [4, 7]),
       ],
       put: [
@@ -120,19 +129,19 @@ export default defineRegion({
         '.::#######',
         'T::#######',
         'b::##..###',
-        'T::.....eb',
-        'b::.....eT',
+        'T::......b',
+        'b::......T',
         'T::.....::',
         'b.::::::::',
         'T.,.....::',
         'TTbTbTbTbT',
       ],
       stamps: [
-        pic('landslide', 2, 0, ['..##..', '..##..', '.###..', '.#####', '.#####', '######', 'ooooo.', '#####.', '######'], all(
+        (p) => { for (const y of [0, 1, 2, 3, 4, 5, 6, 7, 8]) p.ground(0, y, 'marsh'); p.ground(1, 6, 'marsh'); p.ground(1, 7, 'marsh'); p.ground(1, 8, 'marsh'); }, // the last of the marsh
+        pic('landslide', 2, 0, ['.^##^.', '.^##^.', '^###^^', '^#####', '^#####', '######', 'ooooo^', '#####^', '######'], all(
           spread('boulder', [4, 2], [5, 2], [4, 3], [5, 3], [4, 4], [5, 4], [3, 5], [4, 5], [5, 5], [3, 7], [4, 7], [5, 7], [4, 8], [5, 8]),
           spread('rock', [3, 3], [3, 4], [6, 3], [2, 5], [6, 5], [2, 7], [6, 7]), spread('cart', [6, 4]), spread('floor_rubble', [3, 6], [5, 6]),
         )),
-        spread('crop_young', [8, 3], [8, 4]),
       ],
       put: [['gate_rubble_willowbrook_w', 4, 6]],
       foes: [['field_beetle', 7, 7]],
@@ -142,19 +151,21 @@ export default defineRegion({
     F10: {
       map: [
         '...bS%.b.b',
-        'b..~~~....',
-        'T..~~~....',
+        '#..~~~%...',
+        '#..~~~%..b',
         'b.::~~~..b',
-        'f..c~~~:::',
+        'b.:c~~~:::',
         ':::::HH:::',
         ':::::HH:::',
         '::::y~~y.b',
-        'T:::b%%bTT',
+        'T:::#%%###',
       ],
       stamps: [
         pic('watermill', 6, 0, ['####', '####', '####'], all(house(7, 0, 3, 3, '', { roof: 'roof_thatch', wall: 'wall_stone', window: 'window_stone', chimney: false }), spread('wall_gear', [6, 1]), spread('boulder', [6, 0], [6, 2]))),
         dock(3, 3, 2, 1),
-        one('mallard', 'lilypad', [3, 1], [4, 1], [5, 1]),
+        one('mallard', 'lilypad', [4, 1]),
+        one('mallard_hen', null, [3, 2]),
+        one('culvert_00', 'boulder', [5, 0]),
         spread('reeds', [3, 4]),
         spread('bench', [1, 4]),
         spread('flower_white', [8, 3]),
@@ -165,15 +176,15 @@ export default defineRegion({
     // The elder's thatch, the shop beside it, and hens: one of them is out.
     G10: {
       map: [
-        '....f....T',
+        '....b....T',
         '.........b',
-        '.........T',
+        '.........b',
         '.........b',
         '::::::::::',
         '::::::::::',
         '..fff:::::',
-        '.feef:::.b',
-        'bfeef:::bT',
+        'bfeef:::.b',
+        '#feef:::bT',
       ],
       stamps: [
         house(0, 0, 4, 4, 'elder', { roof: 'roof_thatch', flowers: true }),
@@ -181,7 +192,7 @@ export default defineRegion({
         spread('awning_red', [6, 2], [8, 2]),
         spread('flower_bed', [4, 1], [4, 2], [4, 3]),
         spread('market_crate_fruit', [5, 4]),
-        one('gatepost', 'fence', [0, 7]),
+        one('rail_down', null, [1, 6]),
         spread('trough', [2, 8]),
         one('coop', 'hay_bale', [3, 8]),
         one('hen', null, [2, 7]),
@@ -196,10 +207,10 @@ export default defineRegion({
         'b.....:::T',
         'T.....:::b',
         'b.....:::T',
-        'f.....:::b',
+        'b.....:::b',
         '.::::===::',
         ':::::===::',
-        '.:::.===.:',
+        '.:::.....:',
         'b::eee....',
         ':::ffffffT',
       ],
@@ -217,15 +228,15 @@ export default defineRegion({
     // A man on the bridge, and something long under it.
     I10: {
       map: [
-        'TSTb|||TST',
+        'TSTb980TST',
         'S..c~~~c.b',
         'b.,~~~~~.S',
         'T..w~~~w,b',
         ':::HHHHH::',
         ':::HHHHH::',
         ':::HHHHH::',
-        'b,.w~~~c.T',
-        'TSb|||bTTT',
+        'b,.w~~~c.b',
+        'TSb%%%bTbT',
       ],
       legend: { H: { g: 'water', o: 'bridge' } },
       stamps: [
@@ -233,6 +244,7 @@ export default defineRegion({
         spread('flower_white', [1, 2], [8, 2]),
         spread('flower_blue', [2, 7]),
         spread('reeds', [3, 2]),
+        pic('weir', 3, 8, ['###'], 'dock_post'),
       ],
       put: [['old_man', 6, 5], ['opening_road', 5, 5], ['legend_common', 5, 4]],
     },
@@ -241,23 +253,23 @@ export default defineRegion({
     J10: {
       map: [
         '::r~~~~~~~',
-        'b:.~~~~~~0',
-        'S....~~..9',
-        'b...w~~~~0',
-        '...ssw~~::',
-        '.....sss::',
-        '.........r',
+        'b:.~~~~~~$',
+        'S:...~~..9',
+        'b:.sw~~~~$',
+        '::.ssw~~ss',
+        ':::sssssss',
+        '::.......r',
         'b........b',
-        'Tbrbb0bbrT', // (Low things only, here and in the row above: a crown would hide whoever fights behind it.)
+        'TbrbbrbbrT', // (Low things only, here and in the row above: a crown would hide whoever fights behind it.)
       ],
       stamps: [
         spread('tree', [8, 2]),
         spread('cattail', [4, 3]),
         spread('stool', [2, 1]),
         spread('flower_white', [7, 7], [1, 7]),
-        spread('flower_blue', [1, 1]),
-        spread('grass_tuft', [3, 7], [8, 6], [0, 4]),
-        spread('pebbles', [4, 5]),
+        spread('flower_blue', [2, 2]),
+        spread('grass_tuft', [3, 7], [8, 6], [2, 6]),
+        spread('pebbles', [5, 6]),
         spread('shells', [6, 5]),
       ],
       put: [
@@ -273,24 +285,25 @@ export default defineRegion({
     // Flat stones, flat water, and a tin hat to throw at.
     K10: {
       map: [
-        'bb0890%080',
-        'T~~~~~~~~9',
-        'b~~~~~~~~0',
-        'Tsww~~~~w8',
-        ':sddwwwss.',
-        '::sssssss.',
-        'b.ss,.....',
+        'bb$ZZ0zZ9$',
+        'T~~~~~~~~$',
+        'b~~~~~~~~8',
+        'Tsww~~~~w0',
+        'ssddwwwss:',
+        'ssssssss::',
+        'b.ss,..:::',
         'T.ss..bb!T',
         'bT.s.bT!TT',
       ],
       plain: true,
+      legend: { Z: { g: 'water', o: 'lily_mat' }, z: { g: 'water', o: 'lily_mat_flower' } }, // the last of the lilies of the lake
       stamps: [
+        one('bramble', 'thorn_bush', [8, 7], [7, 8]),
         one('ringpost', 'dock_post', [4, 2]),
         one('hatpost', 'dock_post', [7, 2]),
         one('flatstones', 'rock', [2, 4]),
         spread('berry_bush', [6, 7]),
         spread('grass_tuft', [0, 5], [5, 6]),
-        spread('ash_pile', [8, 6], [9, 4]),
       ],
       put: [['toy_skip', 3, 4]],
     },
@@ -301,12 +314,12 @@ export default defineRegion({
       map: [
         'TbTTKKKKKK',
         'TT.bLLKKKK',
-        'bT.aLLVaKK',
+        'bT..LLVaKK',
         'T...LLVaaK',
         '::::LLVaaa',
         '::::LLVaaa',
         '::::LLVaaa',
-        'bTa.LLraDK',
+        'bT..LLraDK',
         'TTbTLLKKKK',
       ],
       plain: true,
@@ -315,9 +328,10 @@ export default defineRegion({
         V: { g: 'ash', t: 1 }, // the foot of the planks standing on end: they are drawn by the patches below
       },
       stamps: [
-        pic('sparkcable', 3, 3, ['#^^^'], 'dock_post'),
+        pic('lavacrack', 4, 0, ['##'], () => {}),
+        pic('sparkcable', 2, 3, ['^#^^^'], 'dock_post'),
         ...(DRAWN ? [] : [spread('cliff_dark', [6, 2], [6, 3]), spread('bridge_v', [6, 4], [6, 6])]),
-        spread('ash_pile', [0, 5], [8, 3]), spread('cracked_earth', [3, 2], [8, 5]),
+        spread('ash_pile', [8, 3]), spread('cracked_earth', [8, 5]),
       ],
       put: [['gate_barrier_willowbrook_e', 6, 5, { props: { cond: '!bridge_l10' } }]],
       // The coil whose cable runs across, or the crystal that wedges the foot: a bolt at either lets the bridge down for good.
@@ -325,7 +339,7 @@ export default defineRegion({
         ['conduit', 'coil', 2, 3, { flag: 'bridge_l10', run: '4,0 4,1' }],
         ['patch', 'span', 4, 4, { cond: 'gone.overworld.gate_barrier_willowbrook_e|bridge_l10', terrain: 0, tile: 'bridge_iron', falls: true }, 2, 3],
         ...[2, 3, 4, 5, 6].map((y) => ['patch', `stand_${y}`, 6, y, {
-          cond: 'gone.overworld.gate_barrier_willowbrook_e|bridge_l10', terrain: y < 4 ? 1 : 0, tile: y < 4 ? 'cliff_dark' : 'bridge_iron', ...(DRAWN ? { offTile: `upbridge_0${y - 2}` } : {}),
+          cond: 'gone.overworld.gate_barrier_willowbrook_e|bridge_l10', terrain: y < 4 ? 1 : 0, tile: y >= 4 ? 'bridge_iron' : DRAWN ? `gallows_0${y - 2}` : 'cliff_dark', ...(DRAWN ? { offTile: `upbridge_0${y - 2}` } : {}),
         }] as const),
       ],
       foes: [['ember_crawler', 7, 3]],
@@ -334,8 +348,8 @@ export default defineRegion({
     // A jetty that ends, and lamps that do not.
     E11: {
       map: [
-        'SbTTbTffff',
-        'BBBj.,...f',
+        'SbrRbTffff',
+        'BBBj.,.eef',
         'BBB...,eef',
         'BBBJ-..eef',
         'BBBJ-....:',
@@ -350,12 +364,14 @@ export default defineRegion({
         J: DRAWN ? { g: MUD, o: 'jetty_end', t: 0 } : 'dock_floor',
       },
       stamps: [
+        (p) => { p.ground(0, 0, 'marsh'); p.ground(1, 0, 'marsh'); },
         spread('crop_young', [7, 2], [8, 2]),
-        spread('crop_ripe', [7, 3]),
+        spread('crop_ripe', [7, 1], [8, 1], [7, 3]),
         spread('lantern_post', [3, 2]),
         spread('mud_puddle', [4, 1], [3, 6]),
         // The lamps go on over the bog, one after the other, each deeper than the last.
-        one('lamp_sunk', 'lantern_post', [1, 2], [1, 5]),
+        one('lamp_sunk', 'lantern_post', [1, 2]),
+        one('lamp_sunk2', 'lantern_post', [1, 5]),
         one('post_sunk', 'dock_post', [2, 1], [0, 3], [2, 6]),
       ],
       put: [['dig_04', 8, 3]],
@@ -387,7 +403,8 @@ export default defineRegion({
           p.put('out_cave_03', 7, 4);
           p.put('poi_cave_03', 7, 3);
         },
-        pic('grottomouth', 7, 2, ['##', 'oo'], () => {}),
+        pic('grottomouth', 7, 3, ['oo'], () => {}),
+        ...([[0, 0], [1, 0], [0, 1], [1, 1]] as const).map(([i, j]) => one(`undertow_${i}${j}`, null, [5 + i, 4 + j])),
         spread('fern', [7, 5]),
         spread('toadstools', [3, 2]),
       ],
@@ -398,20 +415,21 @@ export default defineRegion({
     // Greta's yard: beans on poles, a crooked chimney, a pie with one slice gone.
     G11: {
       map: [
-        'TbTbb:::fT',
-        'b....:::Bf',
-        'T....:::Bf',
+        '#bTbb:::bT',
+        '#....:::Bf',
+        '#....:::Bf',
         'b....::.Bf',
         'f....::...',
         '::::::::::',
-        ':..B.B.:..',
+        ':..BeB....',
         ':,.BeB...b',
         'fffffffbST',
       ],
       stamps: [
         house(1, 1, 4, 4, 'house1', { roof: 'roof_thatch', flowers: false, chimney: !DRAWN }),
         overDrawn('chimney_bent', [2, 1]),
-        one('pie', null, [4, 3]),
+        overDrawn('pie', [4, 3]),
+        (p) => { if (DRAWN) p.terrain(4, 3, 0); }, // one can step up to the pie, as ever; the wall behind it is only drawn
         over('flower_box', [2, 3]),
         spread('sunflower', [7, 7]),
         spread('beehive', [8, 7]),
@@ -425,14 +443,14 @@ export default defineRegion({
     H11: {
       map: [
         ':::......T',
-        'f::......S',
+        'b::......S',
         'b::......b',
-        'f::......S',
+        'b::......S',
         '.:::::::s9',
-        '.::...sw~~',
-        '.::...-~~~',
-        'b.:::sw~~~',
-        'Tb:::b||||',
+        ':::...--~~',
+        '.::...s~~~',
+        'b.::::s~~~',
+        'Tb:::bbrbb',
       ],
       stamps: [
         house(3, 0, 6, 4, 'boatshop', { roof: 'roof_blue' }),
@@ -447,10 +465,10 @@ export default defineRegion({
     // A chest between two waters.
     I11: {
       map: [
-        'TSTbSTTSTb',
+        'TST0$8TSTb',
         'S&~~~~~~0T',
-        '0~~~~~~~..',
-        'S&~w..~~..',
+        'r~~~~~~~..',
+        'S&~w..~~::',
         '9~~...w~..',
         '~~~&..~~.S',
         '~~~~~~~&bT',
@@ -459,9 +477,8 @@ export default defineRegion({
       ],
       stamps: [
         spread('swamp_tree', [5, 3]),
-        over('swamp_canopy', [4, 2], [6, 2]),
         over('tall_reeds', [4, 3], [6, 3]),
-        spread('flower_white', [5, 5], [8, 3]),
+        spread('flower_white', [5, 5], [8, 2]),
         spread('dead_tree', [2, 3]),
         spread('lilypad', [6, 6], [2, 1]),
       ],
@@ -495,20 +512,20 @@ export default defineRegion({
         '##.::#####',
         '#r.::####9',
         'Tss:s..w~%',
-        '.sssssw~~%',
-        '.sssssw~~%',
+        ':sssssw~~%',
+        ':sssssw~~%',
         '..sssssw~0',
         'r0www~~~~%',
-        '%%%8%%%0%%',
+        '%%%%%%%%%%',
       ],
       plain: true,
       legend: { '.': {} },
       stamps: [
         spread('sand', [5, 3], [6, 3]),
         pic('holedboat', 3, 4, ['###', '###'], boat(3, 4)),
-        spread('crate', [5, 3]), spread('barrel', [6, 3]), over('fishing_net', [5, 3]),
-        one('fireglow', null, [9, 3], [9, 4], [9, 5], [8, 4]),
-        one('fireglow_far', null, [8, 3], [8, 5], [7, 4], [7, 5]),
+        spread('crate', [5, 3]), spread('barrel', [6, 3]), over('net_over', [5, 3]),
+        ...([[1, 0], [2, 0], [0, 1], [1, 1], [2, 1], [0, 2], [1, 2], [2, 2]] as const).map(([i, j]) => one(`firepath_${i}${j}`, null, [7 + i, 3 + j])),
+        swell(10, 1, 2, 5, 6, 7, 9), pic('reeff', 3, 8, ['##'], 'rock'), one('reefg_00', 'rock', [8, 8]),
       ],
       put: [['dig_02', 5, 6]],
     },
@@ -526,7 +543,7 @@ export default defineRegion({
         '%ww.......',
         '%ww......0',
         '0~w......0',
-        '%%0%%%%%%%',
+        '%%%%%%%%%%',
       ],
       legend: { ',': 'oasis_grass' },
       stamps: [
@@ -534,6 +551,7 @@ export default defineRegion({
           spread('dock_post', [3, 4], [4, 4], [5, 4], [6, 4], [7, 4], [3, 5], [7, 5], [8, 6], [3, 7], [8, 7]), over('dock_post', [5, 3], [5, 2]),
         )),
         pic('wreckfront', 3, 7, ['^^^^^^', '######'], 'dock_post'),
+        reef('reefa', 'w'), one('reefg_00', 'rock', [0, 4]), one('reefe_10', 'rock', [0, 7]), swell(4, 0, 1, 2, 9),
         spread('driftwood', [8, 2]), spread('shells', [7, 2]),
       ],
       put: [['chest_15', 7, 6]],
@@ -551,11 +569,14 @@ export default defineRegion({
         '..........',
         '..........',
         '..........',
-        '0ww....ww0',
-        '0~~wwww~~0',
-        '%%0%%%%0%%',
+        '0ww.....w0',
+        '0~~w..w~~0',
+        '%%%%%%%%%%',
       ],
-      stamps: [lighthouse(3, 0), spread('oasis_grass', [1, 3], [8, 3]), spread('sand_ripple', [2, 4], [7, 5])],
+      stamps: [
+        lighthouse(3, 0), reef('reefa', 'e'), reef('reefb', 'w'), swell(5, 0, 1, 3, 4, 5, 6, 7, 8, 9), one('reefg_00', 'rock', [2, 8]),
+        spread('oasis_grass', [1, 3], [9, 3], [8, 2]), spread('sand_ripple', [2, 4], [7, 4]), spread('shells', [8, 5]), spread('driftwood', [1, 5]),
+      ],
       put: [['landmark_lighthouse', 4, 5]],
       foes: [['field_beetle', 2, 2], ['field_beetle', 7, 6]],
     },
@@ -570,13 +591,14 @@ export default defineRegion({
         'Qd.....dQQ',
         '..........',
         '..........',
-        '.wwwwwwwww',
+        '..wwwwww..',
         '0~~~~~~~~0',
         '0~~~~~~~~0',
-        '%%%0%%%0%%',
+        '%%%%%%%%%%',
       ],
       stamps: [
         pic('sealrock1', 2, 5, ['##', '##'], 'moss_rock'), pic('sealrock2', 4, 6, ['##', '##'], 'rock'), pic('sealrock3', 7, 7, ['oo'], spread('highland', [7, 7])),
+        reef('reefb', 'e'), reef('reefc', 'w'), swell(6, 0, 1, 2, 3, 6, 7, 8, 9), pic('reeff', 4, 8, ['##'], 'rock'),
         spread('driftwood', [3, 4]), spread('shells', [4, 4]), spread('oasis_grass', [5, 1], [4, 1]),
       ],
       put: [['frag_01', 7, 7], ['dig_03', 2, 4]],
@@ -596,13 +618,14 @@ export default defineRegion({
         '.....--...',
         '0wwww--ww0',
         '0~~~|-~|~0',
-        '%8%%%%%%0%',
+        '%%%%%%%%%%',
       ],
       stamps: [
         (p) => p.object(8, 1, null),
         pic('keelboats', 5, 0, ['^^^^', '^^^^', '####'], all(boat(5, 2), boat(7, 2))),
         spread('market_crate_fish', [4, 5]), spread('fishing_net', [4, 4]),
-        overDrawn('gull', [7, 7]), one('gull', null, [2, 4]),
+        overDrawn('gull', [7, 6]), one('gull', null, [2, 4]),
+        reef('reefc', 'e'), reef('reefd', 'w'), swell(7, 0, 2, 3, 4, 5, 6, 7, 8, 9), one('reefg_00', 'rock', [1, 8]),
         spread('oasis_grass', [1, 2]),
         spread('footprints', [3, 3], [4, 3], [5, 3]), // somebody walked here, and the prints stop
       ],
@@ -616,15 +639,15 @@ export default defineRegion({
       map: [
         'QT9~~~9bTQ',
         'Q&~~~~~.dQ',
-        'Qdw~~~~w.Q',
-        '..w~~~~w..',
-        '...~~~w...',
-        '...~..~w..',
+        'Qd.~~~~w.Q',
+        '...~~~~w..',
+        '...~~~ww..',
+        '..w~..~ww.',
         '0ww~~~~wwr',
         '0w~~~~~~w0',
-        '%%0%%%%0%%',
+        '%%%%%%%%%%',
       ],
-      stamps: [spread('driftwood', [8, 5]), spread('palm', [8, 2]), spread('shells', [1, 5]), spread('starfish', [7, 6]), spread('oasis_grass', [1, 2], [8, 3])],
+      stamps: [reef('reefd', 'e'), reef('reefe', 'w', 7, 1), swell(8, 0, 1, 2, 3, 4, 5, 6, 8, 9), one('reefg_00', 'rock', [7, 8]), spread('driftwood', [8, 4]), spread('bush', [8, 2]), spread('shells', [1, 5]), spread('starfish', [7, 6]), spread('oasis_grass', [1, 2], [8, 3])],
       put: [['keep_03', 5, 5]],
       foes: [['field_beetle', 2, 4]],
     },
@@ -635,18 +658,19 @@ export default defineRegion({
       base: 'sand',
       plain: true,
       map: [
-        'QTbTb...TQ',
-        'QQ.ww....Q',
-        'QQ.ww....Q',
-        '..QQQQQ..Q',
+        'QTbTbdddTQ',
+        'QQdwwwdddQ',
+        'QQdddddddQ',
+        '..RRRRR..Q',
         '........QQ',
-        '...QQQQQQQ',
-        '0..www.QQ0',
-        '0w.www..w0',
-        '%8%%%%0%%%',
+        '...RRRRQQQ',
+        'r...ww.QQ0',
+        '0wwwwww.w0',
+        '%%%%%%%%%%',
       ],
       // Wet footprints cross dry sand and stop.
-      stamps: [one('footprints', 'puddle', [2, 4], [3, 4], [4, 4]), one('hermit', 'starfish', [7, 7]), spread('shells', [2, 6])],
+      stamps: [reef('reefe', 'e', 7, 1), one('reefe_00', 'rock', [9, 6]), one('reefg_00', 'rock', [9, 7]),
+        pic('sandstep', 1, 3, ['o#####o'], 'boulder'), pic('sandstep2', 2, 5, ['o####'], 'boulder'), swell(9, 0, 1, 4, 5, 6, 7, 8, 9), pic('reeff', 2, 8, ['##'], 'rock'), one('footprints', 'puddle', [2, 4], [3, 4], [4, 4]), one('hermit', 'starfish', [7, 7]), spread('shells', [2, 6]), spread('starfish', [4, 1])],
       put: [['frag_11', 5, 4]],
       foes: [['field_beetle', 7, 3], ['field_beetle', 2, 5]],
     },

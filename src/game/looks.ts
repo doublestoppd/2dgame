@@ -135,6 +135,8 @@ export function lookOf(a: Actor, g: Game): Look | null {
     // (Whatever stands in the way, and its end, may cover many tiles: src/platform/gates.ts draws them.)
     case 'torch':
       // (The beacon of Stillwater is a torch with a picture of its own.)
+      // (The bowl of the beacon stands on top of its tower.)
+      if (a.sprite === 'beacon') return look(a.sprite, a.frame, { dx, dy: -18 });
       if (a.sprite !== 'torch') return dx === 0 ? null : look(a.sprite, a.frame, { dx });
       return look('torch', spellFrame('torch', t, state(timeLeft(a)), seed(a)), { dx });
     case 'turbine':

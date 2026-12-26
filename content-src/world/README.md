@@ -72,8 +72,8 @@ a tile id or `{ g: ground, o: object, f: foreground, t: terrain }`. Tile ids: `s
 ### Stamps (`stamps.ts`)
 
 `houses(town)` gives `house(x, y, w, h, place, look?)`: with y 0 and h 4 the door is in row 3 and the street in row 4;
-place `''` is a house nobody opens. `gateway(dungeon, x, y)`: the front of a dungeon with its door and a paved walk of
-three tiles. `cave(id, x, y)`: a mouth, put it into a cliff. `fill`, `ring` (fences with gaps), `spread` (one tile at
+place `''` is a house nobody opens. `gateway(dungeon, x, y)`: the front of a dungeon with its door and the walk of
+three tiles before it. The front is one picture; where it stands and what the walk is made of is in `facades.ts`. `cave(id, x, y)`: a mouth, put it into a cliff. `fill`, `ring` (fences with gaps), `spread` (one tile at
 several places), `bridge`, `dock`, `boat`, `windmill`, `waterfall`, `well`. A stamp is a small function; write your own at
 the top of your file when you draw the same thing twice.
 
@@ -81,7 +81,23 @@ the top of your file when you draw the same thing twice.
 
 Do not draw these: soft edges between grounds, shores and foam, cliff tops, faces and corners, tree crowns, joined fences,
 roof edges, shade under walls, and variants of each tile. So a cliff is just a block of `#`: at least two tiles thick
-where it should look high. On bare ground the builder strews a few tufts and pebbles; `plain: true` stops that.
+where it should look high.
+
+- **Rock, water, paving** are drawn from the whole neighbourhood, across the screen border too. One rock can touch another
+  or end at a border without a seam; do not put a row of boulders in front of it to hide one.
+- **Trees** choose kind, height and side step by themselves, and step aside for a find or a small plant next to them. Leave a
+  long row uneven all the same: two equal files behind one another still read as a hedge.
+- **Things that join** (fences, walls, decks, rails, ruts, stairs, roofs, cloths, cables): lay the same id cell after cell. The
+  ends, corners and posts come by themselves, and a run that meets rock or a house ends there without a post.
+- **Small things** (rocks, bushes, bales, logs, prints) never show the same look twice side by side and follow their ground:
+  the same `rock` wears snow on snow and stands in foam in the shallows.
+- **Big pictures** are cut into cells named `<name>_<column><row>`. Lay them with the stamps of the region files
+  (`flat`, `pic`, `lies`, `front`, `spread`), whole, and never use a single cell for something else.
+- **The other phase and places not yet restored** are drawn from the patch: name the picture that is there (`tile`) and the
+  one that is there before (`offTile`); the ghost outline is made from them.
+- **Forest floor** (`moss`) and the marsh's dark ground end with their screen in a straight line. Put trees, water or rock there.
+
+The hero shows through a crown or a tall thing he stands behind. On bare ground the builder strews a few tufts and pebbles; `plain: true` stops that.
 
 ## Water, ledges and gates
 
@@ -126,7 +142,8 @@ A gate must be readable without a word: the thing in the way shows what removes 
 - No creatures where the hero arrives, within four tiles of a dungeon's steps or in the two columns beside them.
 - No sign that explains. The twelve signs of the atlas are all there are, and they hold names.
 - No treasure half visible across a border: whatever tempts him is wholly on its own screen.
-- No solid thing that looks like floor, and no floor that looks solid.
+- No solid thing that looks like floor, and no floor that looks solid. The same picture is not solid here and open there
+  (reeds are the exception that is left: most stand as a wall, a few let him through).
 - Do not rename ids, and do not change `atlas.json` alone: an opening always belongs to two screens.
 
 ## Examples

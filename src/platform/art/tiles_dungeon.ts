@@ -572,14 +572,16 @@ const GENERIC: Record<string, (p: Pix, v: number) => void> = {
     if (v === 1) { p.px(3, 3, '#8f8b81'); p.px(4, 4, '#8f8b81'); }
     if (v === 3) crack(p, [[10, 10], [12, 12], [11, 14]], '#6d6961');
   },
-  ruin_floor(p, v) {
-    const t = { f: '#8f9486', fd: '#666b62', fl: '#aaae9d' } as DT;
+  // v = slabs (0-3) + 4 x damage (0: whole)
+  ruin_floor(p, look) {
+    const v = look & 3, hurt = look >> 2, t = { f: '#8f9486', fd: '#666b62', fl: '#aaae9d' } as DT;
     const joint = paved(p, v, t, 221, 0.5, 0.3);
-    p.map((x, y, c) => (c === joint && hash(x, y, 222 + v) < 0.3 ? '#5f8a4e' : undefined));
-    if (v === 0) crack(p, [[2, 3], [5, 6], [4, 9]], '#4c5049');
-    if (v === 1) { p.px(11, 4, '#6f9f52'); p.px(12, 4, '#6f9f52'); p.px(12, 3, '#8fb866'); }
-    if (v === 2) crack(p, [[11, 10], [14, 13]], '#4c5049');
-    if (v === 3) { p.rect(5, 10, 2, 2, '#666b62'); p.px(5, 10, '#4c5049'); p.px(9, 5, '#6f9f52'); }
+    p.map((x, y, c) => (c === joint && hash(x, y, 222 + look) < 0.3 ? '#5f8a4e' : undefined));
+    if (hurt === 1) crack(p, [[1, 3], [5, 5], [6, 9], [10, 12]], '#565a51');
+    if (hurt === 2) crack(p, [[14, 6], [10, 7], [8, 11]], '#565a51');
+    if (hurt === 3) { p.rect(9, 9, 4, 3, '#777c70'); p.rect(9, 9, 4, 1, '#565a51'); p.rect(9, 9, 1, 3, '#565a51'); p.px(11, 11, '#6f9f52'); p.px(12, 10, '#6f9f52'); }
+    if (hurt === 4) for (const [x, y] of [[3, 11], [4, 11], [5, 12], [4, 12], [6, 11]] as const) p.px(x, y, (x + y) % 3 ? '#6f9f52' : '#8fb866');
+    if (hurt === 5) { p.rect(4, 4, 3, 2, '#7d8276'); p.px(4, 4, '#aaae9d'); p.px(5, 4, '#aaae9d'); p.px(7, 6, '#666b62'); }
   },
 };
 
@@ -672,14 +674,16 @@ function paintVoid(p: Pix, v: number, nOpen: number, f: number): void {
     p.px(3 + v * 3, 2, TEALD); p.px(4 + v * 3, 3, f ? TEAL : TEALD);
   }
 }
+/** Smooth ice on a pattern of 32 x 32 px (v = odd column + 2 x odd row): mostly plain, two long reflections. */
 function paintIce(p: Pix, v: number): void {
-  const b = '#c9e6ef';
-  p.fill(b);
-  p.speckle('#b9dbe8', 0.1, 45 + v); p.speckle('#daf0f5', 0.08, 46 + v);
-  const streaks = v === 0 ? [[2, 6, 4], [8, 12, 5], [10, 4, 3]] : v === 1 ? [[4, 9, 5], [11, 6, 3], [1, 14, 3]] : [[6, 5, 4], [2, 11, 3], [11, 13, 4]];
-  for (const [x, y, n] of streaks as [number, number, number][]) for (let i = 0; i < n; i++) { p.px(x + i, y - i, '#ffffff'); if (i < n - 1) p.px(x + i + 1, y - i, '#e6f6fa'); }
-  const cracks = v === 0 ? [[5, 13, 3], [12, 9, 3]] : v === 1 ? [[8, 14, 3]] : [[12, 6, 3], [4, 15, 2]];
-  for (const [x, y, n] of cracks as [number, number, number][]) for (let i = 0; i < n; i++) p.px(x + i, y - i, '#8fbcd4');
+  p.fill('#c9e6ef');
+  const ox = (v & 1) * 16, oy = (v >> 1) * 16;
+  const px = (x: number, y: number, c: string): void => { const X = (((x - ox) % 32) + 32) % 32, Y = (((y - oy) % 32) + 32) % 32; if (X < 16 && Y < 16) p.px(X, Y, c); };
+  for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) {
+    const s = Math.sin((x + y) * (Math.PI / 16) + Math.sin(y * (Math.PI / 16)) * 1.2);
+    if (s > 0.93) px(x, y, '#d2ebf3');
+  }
+  for (const [x, y, n] of [[3, 19, 12], [6, 20, 6], [21, 29, 6]] as const) for (let i = 0; i < n; i++) { px(x + i, y - i, i === 0 || i === n - 1 ? '#e6f6fa' : '#ffffff'); if (n > 7 && i > 1 && i < n - 2) px(x + i + 1, y - i, '#e6f6fa'); }
 }
 
 // ---------------------------------------------------------------- decoration: floor overlays and props
@@ -1200,7 +1204,7 @@ const floorHandler = (paint: (p: Pix, v: number) => void, seed: number, pickV?: 
   const n = isWall(map, x, y - 1), w = isWall(map, x - 1, y);
   const s = n ? (w ? 3 : 1) : w ? 2 : isWall(map, x - 1, y - 1) ? 4 : 0;
   const v = pickV ? pickV(x, y) : pick(x, y, seed);
-  return variant(id, s * 4 + v, 1, () => (p) => { paint(p, v); floorShadow(p, s); });
+  return variant(id, s * 24 + v, 1, () => (p) => { paint(p, v); floorShadow(p, s); });
 };
 const PITLIKE = new Set(['pit']);
 const pitHandler: Handler = (id, map, x, y) => {
@@ -1226,7 +1230,7 @@ const voidHandler: Handler = (id, map, x, y) => {
   return variant(id, nOpen * 4 + v, 2, () => (p, f) => paintVoid(p, v, nOpen, f));
 };
 const iceHandler: Handler = (id, _map, x, y) => {
-  const v = (hash(x, y, 504) * 3) | 0;
+  const v = (x & 1) + (y & 1) * 2;
   return variant(id, v, 1, () => (p) => paintIce(p, v));
 };
 const wallDecorHandler = (paint: WallDecor, frames: number): Handler => (id, map, x, y) => {
@@ -1257,7 +1261,7 @@ export function registerDungeonTiles(T: Record<string, TP>): void {
   for (const id of Object.keys(GENERIC)) {
     const paint = GENERIC[id]!;
     T[id] = (p) => paint(p, 0);
-    HANDLERS.set(id, floorHandler(paint, seed++));
+    HANDLERS.set(id, floorHandler(paint, seed++, id === 'ruin_floor' ? (x, y) => ((hash(x, y, 508) * 4) | 0) + (hash(x, y, 509) < 0.7 ? 0 : 4 * (1 + ((hash(x, y, 510) * 5) | 0))) : undefined));
   }
   T.pit = (p) => paintPit(p, NEUTRAL, 1);
   T.void = (p, f) => paintVoid(p, 0, 0, f);

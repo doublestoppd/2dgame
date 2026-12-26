@@ -215,7 +215,7 @@ def('waystone', 2, (p, f) => {
 }, 16, 16, true, (p, f) => {
   groundShadow(p, 8, 7);
   if (!f) return;
-  halo(p, 8, 7, 8.5, '123,224,138', 0.26);
+  halo(p, 8, 7.5, 7.4, '123,224,138', 0.26);
   twinkle(p, 1, 3, '#d8ffd0', true); twinkle(p, 14, 6, '#d8ffd0'); twinkle(p, 14, 0, '#7be08a');
 });
 def('fishing', 2, (p, f) => {
@@ -231,7 +231,7 @@ def('rest', 2, (p, f) => {
   p.line(3, 12, 11, 9, WDD); p.line(3, 11, 11, 8, W); p.line(12, 12, 4, 9, WDD); p.line(12, 11, 4, 8, WD); p.px(3, 11, WL); p.px(12, 11, WL);
   flame(p, 8, 10, f + 1, 1.15);
 }, 16, 16, true, (p, f) => {
-  halo(p, 8, 6, 7.5, '249,190,90', 0.3);
+  halo(p, 8, 8, 7.4, '249,190,90', 0.26);
   p.px(f ? 5 : 11, f ? 2 : 1, '#f9d77a'); p.px(f ? 11 : 4, 4, '#f1a64e');
 });
 

@@ -336,7 +336,7 @@ No main dungeon boss gives a heart or a fragment (checked above: fragments from 
 
 - Characters placed on maps: 81 (81 different names). 35 stand outdoors on the overworld, 41 indoors, 5 in the Shattered Veil. Cutscenes add more at run time.
 - Scripts (dialogue and cutscenes): 196 in 27 files under `src/content/scripts/`.
-- Character looks: 61. Carryable items: 27. Ending and credit texts: 3.
+- Character looks: 62. Carryable items: 27. Ending and credit texts: 3.
 - Enemy kinds defined: 80 (in 12 files under `src/content/enemies/`); 75 of them are placed on maps; 426 enemies placed in all.
 
 Defined but not placed on any map (bosses may still summon them): breach_drifter, breach_mite, breach_ram, d06_false_copy, spore_puff.

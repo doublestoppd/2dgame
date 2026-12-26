@@ -77,9 +77,15 @@ const H = ROWS * SCREEN_H;
 
 /** Entity types that stand in the way. */
 const SOLID = new Set(['sign', 'npc', 'chest', 'waystone', 'rest', 'block', 'door', 'torch', 'turbine', 'conduit', 'switch', 'obstacle']);
-const CANOPY: Record<string, string> = { tree: 'tree_canopy', pine: 'pine_canopy', snow_pine: 'snow_canopy', veil_tree: 'veil_canopy' };
+const CANOPY: Record<string, string> = { tree: 'tree_canopy', pine: 'pine_canopy', snow_pine: 'snow_canopy', veil_tree: 'veil_canopy', swamp_tree: 'swamp_canopy', palm: 'palm_canopy', dead_tree: 'dead_canopy', mangrove: 'mangrove_canopy' };
+/** Rock a crown may stand out against. */
+const ROCK = /^(cliff|cliff_(snow|sand|dark|bluff)|icecave_wall)$/;
+/** Bodies and marks that must not vanish under a crown. */
+const PLAIN_TO_SEE = new Set([...SOLID, 'keepsake', 'pickup', 'dig', 'spawn', 'mark', 'fishing']);
 /** Object tiles that carry the hero over whatever is under them. */
 const CARRIES = /^(bridge|bridge_v|dock|stairs|stairs_down|cliff_stairs|stepping_stone|door_tile|gate_open|cave_entrance)$/;
+/** Growth that counts as a wall wherever the legend says so. */
+const SHUTS = /^(tall_reeds|cattail)$/;
 /** What the builder strews on bare ground, by ground tile: [share of cells, tiles]. */
 const STREWN: Record<string, readonly [number, readonly string[]]> = {
   grass: [0.13, ['grass_tuft', 'grass_tuft', 'clover', 'flower_white', 'flower_red', 'pebbles']],
@@ -98,7 +104,7 @@ const STREWN: Record<string, readonly [number, readonly string[]]> = {
 
 const MINI_COLORS = ['#547e9f', '#a5c46e', '#37694a', '#e0eef0', '#99958b', '#dbad68', '#78916c', '#302c35', '#74538e', '#e6d5a1', '#75b8cd', '#b6c57e', '#c4693e', '#41434a', '#15131f', '#8a6a5a'];
 const MINI: Record<string, number> = {
-  water: 0, current: 10, shallows: 10, grass: 1, grass_flowers: 1, tallgrass: 1, farm: 1, plains: 11, snow: 3, snow_path: 9, ice: 3, highland: 4, sand: 5, dune: 5,
+  water: 0, current: 10, shallows: 10, grass: 1, grass_flowers: 1, tallgrass: 1, farm: 1, plains: 11, snow: 3, snow_path: 9, ice: 3, highland: 4, sand: 5, dune: 5, glass: 5,
   marsh: 6, marsh_grass: 6, moss: 1, poison: 6, ash: 7, obsidian: 7, lava: 12, veil_ground: 8, veil_grass: 8, void: 13, pit: 13, dirt_path: 9, cobble: 9, dock_floor: 9, ruin_floor: 9,
 };
 
@@ -403,20 +409,43 @@ export function composeWorld(regions: readonly Region[]): World {
   // ---- what nobody draws by hand
   for (const e of placed) for (let y = e.y; y < e.y + e.h; y++) for (let x = e.x; x < e.x + e.w; x++) quiet[at(x, y)] = 1;
   for (const e of placed) if (e.type === 'sign' && O[at(e.x, e.y)] === null) O[at(e.x, e.y)] = 'sign_post';
+  // A tree grows into the cell above it only where that is empty, rock or another tree, never over a flower, a
+  // stone or a person, and never over the border of its screen. Where there is no room it is a short one.
+  const seen = new Uint8Array(W * H);
+  for (const e of placed) if (PLAIN_TO_SEE.has(e.type) || e.props.dimensional || /_scar_/.test(e.id)) for (let y = e.y; y < e.y + e.h; y++) for (let x = e.x; x < e.x + e.w; x++) seen[at(x, y)] = 1;
+  for (let y = 1; y < H; y++) {
+    if (y % SCREEN_H === 0) continue;
+    for (let x = 0; x < W; x++) {
+      const i = at(x, y), top = CANOPY[O[i] ?? ''], above = O[i - W] ?? null;
+      if (top && F[i - W] === null && !seen[i - W] && (above === null || CANOPY[above] || ROCK.test(above))) F[i - W] = top;
+    }
+  }
   for (let y = 0; y < H; y++) {
     for (let x = 0; x < W; x++) {
       const i = at(x, y);
-      const top = CANOPY[O[i] ?? ''];
-      if (top && y > 0 && F[i - W] === null) {
-        const above = O[i - W] ?? null;
-        // Over the border of a screen only from tree to tree: nobody wants half a crown at the foot of the next picture.
-        if (y % SCREEN_H === 0 && !CANOPY[above ?? '']) continue;
-        if (above === null || TILE_BY_ID.get(above)?.group === 'nature' || TILE_BY_ID.get(above)?.group === 'decor') F[i - W] = top;
-      }
       const strewn = STREWN[G[i]!];
-      if (!strewn || O[i] !== null || quiet[i] || TR[i]! >= 0) continue;
+      if (!strewn || O[i] !== null || quiet[i] || TR[i]! >= 0 || F[i]?.endsWith('_canopy')) continue;
       const r = hash(x, y, 501);
-      if (r < strewn[0]) O[i] = strewn[1][Math.floor((r / strewn[0]) * strewn[1].length)]!;
+      if (r >= strewn[0]) continue;
+      const what = strewn[1][Math.floor((r / strewn[0]) * strewn[1].length)]!;
+      // (nothing upright half under a crown: what lies flat may)
+      const crowned = [-1, 0, 1].some((d) => x + d >= 0 && x + d < W && (CANOPY[O[i + d] ?? ''] || CANOPY[O[i + W + d] ?? '']));
+      if (!crowned || /^(floor_leaves|snow_drift|sand_ripple|cracked_earth)$/.test(what)) O[i] = what;
+    }
+  }
+
+  // ---- what looks open must be open: hints for what a player would take for a mistake
+  const covered = new Set<number>();
+  for (const e of placed) for (let y = e.y; y < e.y + e.h; y++) for (let x = e.x; x < e.x + e.w; x++) covered.add(at(x, y));
+  for (const id of Object.keys(ATLAS)) {
+    const o = screenOrigin(id);
+    for (let y = 0; y < SCREEN_H; y++) for (let x = 0; x < SCREEN_W; x++) {
+      const i = at(o.x + x, o.y + y), g = G[i]!, ob = O[i] ?? null, solid = terr(i) === TERRAIN.solid;
+      const shown = ob ?? g;
+      if (solid && !covered.has(i) && F[i] === null && tileTerrain(g) === TERRAIN.floor && (ob === null || (tileTerrain(ob) !== TERRAIN.solid && !SHUTS.test(ob)))) say(id, `(${x}, ${y}) is solid, but shows only "${shown}"`, true);
+      if (ob && /^(cave_entrance|door_tile|stairs_down)$/.test(ob) && !covered.has(i) && !(F[i] && solid)) say(id, `(${x}, ${y}) shows "${ob}", and it leads nowhere: use cave_shut or door_shut`, true);
+      if (ob && !covered.has(i) && (ob.startsWith('lilypad') ? g !== 'water' && g !== 'shallows' && g !== 'poison' && g !== 'current' : /^(pebbles|puddle|mud_puddle|floor_frost)$/.test(ob) && /^(water|current|lava|pit|void|poison)$/.test(g))) say(id, `"${ob}" at (${x}, ${y}) lies on ${g}`, true);
+      if (seen[i] && F[i]?.endsWith('_canopy')) say(id, `something that must be seen stands under a crown at (${x}, ${y})`, true);
     }
   }
 
@@ -442,7 +471,7 @@ export function composeWorld(regions: readonly Region[]): World {
           if (obj && /^(tree|swamp_tree|pine|snow_pine)$/.test(obj)) c = 2;
           else if (obj && obj.startsWith('cliff') && obj !== 'cliff_stairs') c = 13;
           else if (obj && obj.startsWith('roof')) c = 15;
-          else if (obj && (/^wall_/.test(obj) || obj.startsWith('bridge') || /^d0\d_wall$/.test(obj))) c = 9;
+          else if (obj && (/^wall_/.test(obj) || obj.startsWith('bridge') || /^(d0\d_wall$|front_)/.test(obj))) c = 9;
           votes[c] = votes[c]! + (c === 15 ? 1.6 : c === 9 ? 1.4 : 1);
         }
       }
