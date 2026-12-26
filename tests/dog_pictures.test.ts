@@ -156,8 +156,9 @@ describe('the picture shown', () => {
         }
         return least - 1;
       };
-      put(g.p.x + dx);
-      expect(gap(), `${dx}`).toBeGreaterThanOrEqual(1);
+      // (A little higher or lower too: then it is the brim of the hat that is before his nose.)
+      for (let dy = -6; dy <= 6; dy++) { g.time += 1; put(g.p.x + dx, g.p.y + dy); expect(gap(), `${dx} ${dy}`).toBeGreaterThanOrEqual(1); }
+      g.time += 1;
       // He turns to it: no more than a pixel a frame, and never further than allowed.
       put(g.p.x + dx); d.facing = 'down'; g.time += 1;
       let last = dogView(g)!.x;

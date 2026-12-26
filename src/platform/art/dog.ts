@@ -287,15 +287,16 @@ const lie: Paint = (p, v, s) => {
 const TAIL_UP = [['cc..', 'cct.', '.tt.', '.tt.', '.tt.'], ['..cc', '.tcc', '.tt.', '.tt.', '.tt.']];
 const sniff: Paint = (p, v, s) => {
   if (v === 'down') {
-    // Towards us and turned a little: the nose on the ground, the hips small and high behind it.
-    st(p, TAIL_UP[s]!, 14, 2);
-    leg(p, 14, 13, 14, 18, true);
-    st(p, ['..TTttt..', '.TTtttttd', 'tTttttttd', 'ttttttttd', 'ttttttttd', 'ttttttddd', '...tttddd', '.......dd', '.......dd', '.......dd', '.......dd', '.......cc'], 10, 7);
-    leg(p, 5, 15, 5, 18); leg(p, 11, 15, 11, 18);
-    const q = new Pix(W, H), y = 8 + s;
-    paintHead(q, v, 3, y, 'calm', false, 0);
-    st(q, ['tTttttttdd', 'ttttttttdd', 'ttkttttkdd', '.tkccccktd', '..cccccC..', '..ccnncC..'], 3, y + 2);
-    lay(p, q); p.rect(12, y - 1, 1, 1, r); p.rect(13, y, 1, 1, r);
+    // Towards us: his head at the ground in front, both ears out, the hips small, high and in the shade behind it.
+    st(p, ['.tTttdd.', 'tTtttddD', 'ttttdddD', 'tttdddDD', 'ddddddDD', 'ddddddDD', 'ddddddDD'], 9, 5);
+    const u = new Pix(W, H); st(u, s ? ['..cc', '..ct', '.tt.', '.tt.', '.tt.'] : ['cc..', 'tc..', '.tt.', '.tt.', '.tt.'], 11, 1); lay(p, u);
+    leg(p, 7, 14, 6, 18); leg(p, 15, 14, 16, 18, true);
+    const q = new Pix(W, H), y = 9 + s;
+    st(q, ['Tt...', 'tdt..', 'tddt.', '.tddt', '..ttt'], 5, y - 2);
+    // (Tipped forward: more of the crown, eyes and nose lower.)
+    st(q, ['..tTTttt..', '.tTTttttt.', 'tTttttttdd', 'tttttttttd', 'ttkttttktd', 'ttkttttkdd', '.tccccccd.', '..ccnncC..', '...cnnC...'].slice(0, 10 - s), 7, y);
+    st(q, ['.eehe..', '.eeeee.', '..EeeeE', '...EeeE', '...EeE.', '....E..'], 14, y);
+    lay(p, q); st(p, ['rrrrR'], 10, y - 1);
   } else if (v === 'up') {
     // Away from us: the rump near and high with the tail up; beyond it, low, his head, of which only the ears look out.
     const q = new Pix(W, H); paintHead(q, v, 7, 8 + s, 'calm', false, 0); lay(p, q);
@@ -320,11 +321,14 @@ const growl: Paint = (p, v, s) => {
     st(p, ['rrrggrrR', '.ccccCC.'], 8, 16);
     head(p, v, 7, 7 + s, 'growl'); st(p, ['rrrggrrR'], 8, 16);
   } else if (v === 'up') {
-    // The same from behind.
-    leg(p, 7, 15, 6, 18); leg(p, 15, 15, 16, 18); p.rect(6, 18, 2, 1, C); p.rect(16, 18, 2, 1, C);
-    st(p, ['tTttttdd', 'tTttttdd', s ? 'tteeEeEd' : 'teeEeEdd'], 8, 15);
-    head(p, v, 7, 8 + s, 'growl'); st(p, ['rrrrrR'], 9, 16);
-    const q = new Pix(W, H); st(q, ['.cc', '.cc', '.tt', 'tt.', 'tt.'], 16, 12); lay(p, q, E);
+    // The same from behind: the hair stands up from his collar down over his back.
+    const z = s ? 1 : 0;
+    head(p, v, 7, 6 + z, 'growl');
+    const b = new Pix(W, H);
+    leg(b, 7, 14, 6, 18); leg(b, 15, 14, 16, 18, true); b.rect(6, 18, 2, 1, C); b.rect(16, 18, 2, 1, C);
+    st(b, ['..rrrrrR..', '.teeeeEdd.', s ? 'tTeeeeEddd' : 'tTeeeEeEdd', s ? 'tTteeeEddd' : 'tTeeeeEddd', 'ttttEEdddd'], 7, 12);
+    lay(p, b); if (z) st(p, ['..rrrrrR..'], 7, 12);
+    const q = new Pix(W, H); st(q, ['..cc', '.tcc', 'tt..'], 17, 12 + z); lay(p, q, E);
   } else {
     leg(p, 10, 14, 10, 18, true); leg(p, 16, 14, 15, 18, true);
     side(p, v, { hx: 1, hy: 9, mood: 'growl', tail: 'level' });
@@ -364,10 +368,10 @@ const low: Paint = (p, v, s) => {
 };
 /** Flat on his side, legs out, eyes shut. */
 const still: Paint = (p, v) => {
-  st(p, ['tt..', '.ttc', '..cc'], 19, 13);
-  st(p, ['...TTttttt...', '.tTTttttttttd', 'ttttttttttttd', 'ttttttttttttd', 'ttttttttttttd', 'cccccccttttdd', '....DDDDDttd.'], 8, 10);
-  // The near legs stretched out towards us.
-  st(p, ['tt..', '.tt.', '.ccc'], 12, 16); st(p, ['tt.', '.tt', '.cc'], 19, 16);
+  st(p, ['tt..', '.ttc', '..cc'], 19, 15);
+  st(p, ['...TTttttt...', '.tTTttttttt..', 'tTTttttttttd.', 'tttttttttttdd', 'ttttttttttddd', 'cccccccctttdd', 'CCCCCCCCddddd'], 8, 12);
+  // The near legs lie before his belly, one from the shoulder and one from the hip.
+  const l = new Pix(W, H); st(l, ['tt...', 'ttt..', '.tttc', '...cc'], 12, 15); st(l, ['tt..', 'ttt.', '.ttc', '..cc'], 18, 15); lay(p, l);
   const near = v === 'right' ? 'right' : 'left', x = near === 'left' ? 12 : 11;
   head(p, near, 1, 11, 'shut'); p.px(x, 13, R); p.rect(x, 14, 1, 2, r); p.rect(x - 1, 16, 2, 1, r); p.rect(x - 2, 17, 2, 1, r); p.rect(0, 19, W, 1, null);
 };

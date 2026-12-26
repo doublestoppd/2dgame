@@ -63,17 +63,17 @@ function pose(g: Game, d: DogState): { pic: string; beat: number } {
 const PER: Record<string, number> = { trot: 8, run: 8, leap: 1, sitting: 1, lying: 1, bow: 1 };
 
 /** The most he is drawn back from his place, and how fast that comes and goes (pixels, pixels a second). */
-export const DOG_ROOM = { most: 4, rate: 24 } as const;
+export const DOG_ROOM = { most: 5, rate: 24 } as const;
 /**
  * He stands still with his nose at the hero's side: how far back he is drawn, so that a line of ground stays between the
  * two. (To the rules his place is that of his body, and the nose is longer than that.) Positive is to the right.
  */
 function room(g: Game, d: DogState, x: number): number {
   if (d.moving || d.leap || (d.facing !== 'left' && d.facing !== 'right') || Math.abs(g.p.y - d.y) > 8) return 0;
-  // The hero with his outline takes columns 2 to 13 of his picture; the dog all 24 of his.
+  // The hero with the brim of his hat and its outline takes columns 1 to 14 of his picture; the dog all 24 of his.
   const hero = Math.round(g.p.x) - PLAYER.hitboxOffsetX;
   if (Math.sign(d.x - g.p.x) !== (d.facing === 'left' ? 1 : -1)) return 0;
-  const lacks = d.facing === 'left' ? hero + 13 + 2 - x : x + DOG_FRAME.w - 1 + 2 - (hero + 2);
+  const lacks = d.facing === 'left' ? hero + 14 + 2 - x : x + DOG_FRAME.w - 1 + 2 - (hero + 1);
   return Math.max(0, Math.min(DOG_ROOM.most, lacks)) * (d.facing === 'left' ? 1 : -1);
 }
 

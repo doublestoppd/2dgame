@@ -173,6 +173,9 @@ function near(p: Sheet, f: number, k: Look): void {
   lit((q) => { q.blob(o(123, 114, 124, 103, 130, 95, 143, 92, 157, 95, 164, 104, 165, 114), d); });
   p.stroke(o(124, 109, 144, 112, 165, 109), [4, 4, 4], m);
   lit((q) => { q.blob(o(102, 116, 122, 112, 144, 113.4, 168, 112, 188, 116, 166, 121, 144, 122.4, 120, 121), d); });
+  // In the evening nobody lies before him: he sits in the grass up to his elbows.
+  if (ev) p.blob(o(84, 150, 90, 130, 98, 119, 110, 115, 130, 116, 134, 150), d);
+  if (ev) for (let i = 0; i < 17; i++) { const x = 88 + i * 2.6, h = 25 + hash(i, 5, 12) * 9; p.stroke([x, H + 2, x + 1, H - h * 0.55, x + (hash(i, 6, 12) - 0.5) * 9, H - h], [9, 6, 0.5], i % 4 === 1 ? m : d); }
   for (let i = 0; i < 40; i++) { const x = hash(i, 1, 12) * W, h = 10 + hash(i, 2, 12) * 16; p.stroke([x, H + 2, x + 1, H - h * 0.6, x + (hash(i, 3, 12) - 0.5) * 12, H - h], [7, 6, 0.5], hash(i, 4, 12) > 0.35 ? d : m); }
 }
 
