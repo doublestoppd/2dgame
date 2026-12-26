@@ -101,8 +101,8 @@ describe('D03 Forgotten Mines', () => {
     expect(f1.entities.some((e) => e.id === 'entrance' && e.type === 'spawn')).toBe(true);
     // Nothing here may lean on the sibling spell or a later one.
     for (const e of all) {
-      expect(['gale', 'lightning', 'revelation', 'blink', 'rift']).not.toContain(String(e.props.weak ?? ''));
-      expect(e.props.hidden === true || e.props.phase === 'b').toBe(false);
+      expect(['gale', 'lightning', 'revelation', 'blink', 'echo']).not.toContain(String(e.props.weak ?? ''));
+      expect(e.props.hidden === true).toBe(false);
       expect(['turbine', 'conduit', 'raft']).not.toContain(e.type);
     }
   });

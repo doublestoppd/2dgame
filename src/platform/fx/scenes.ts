@@ -82,7 +82,7 @@ export const SCENES: Record<string, Scene> = {
   night: { map: { id: 'overworld', spawn: 'start', at: [74, 30] }, mood: 'night', cells: 4, crop: [160, 144], run: () => {} },
   lava: { map: { id: 'overworld', spawn: 'start', at: [126, 75] }, cells: 4, crop: [160, 144], run: () => {} },
   wire: spell('lightning', { foe: undefined, map: { id: 'd05_f1', spawn: 'entrance', at: [27, 4] }, facing: 'up', cells: 24, crop: [120, 104], focus: (s) => ({ x: s.g.p.x + 5, y: s.g.p.y - 10 }) }),
-  // The three ways to bend the picture: a shock ring, Rift's two colours, heat.
+  // The three ways to bend the picture: a shock ring, two colours out of step, heat.
   bend: {
     foe: 'meadow_slime', at: [6, 4], from: 0, cells: 24, crop: [160, 144],
     run(s, t) {

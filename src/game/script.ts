@@ -44,6 +44,7 @@
 // the next choice, the next ["scene"] or the end, still applying every state change, so skipping
 // is always safe.
 
+import { calmEcho } from './echo';
 import { bossEndStep } from './bossend';
 import { wayWords } from './goals';
 import { PLAYER, TILE, VIEW_H, VIEW_W } from '../core/config';
@@ -207,6 +208,11 @@ export class ScriptRunner {
   /** A scene started by ["scene", id] has the screen. */
   private filming = false;
 
+  /** Is a scene of this name still to come in what runs now? (The picture of the land asks: src/platform/rot.) */
+  toCome(id: RegExp): boolean {
+    const in_ = (steps: ScriptStep[], pc: number): boolean => steps.some((s, i) => i >= pc && s[0] === 'scene' && id.test(String(s[1] ?? '')));
+    return this.active && (in_(this.steps, this.pc) || this.stack.some((s) => in_(s.steps, s.pc)));
+  }
   /** Is it still running? A skip ends it here; its lines come back here when they have been read. */
   private stillFilming(g: Game): boolean {
     if (this.filming && this.skipping) g.cinema.skip(g);
@@ -244,6 +250,7 @@ export class ScriptRunner {
     // A swing or cast in progress must not stay drawn for the whole scene.
     g.p.attackT = 0;
     g.p.castT = 0;
+    calmEcho(g);
     this.advance(g);
   }
 

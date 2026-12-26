@@ -96,7 +96,6 @@ describe('d05 Buried Citadel', () => {
     // Nothing needs the sibling spell or a later one.
     for (const e of ents) {
       expect(e.props.hidden === true, e.id).toBe(false);
-      expect(e.props.phase ?? '', e.id).toBe('');
       if (e.type === 'obstacle') expect(['flame', 'frost', 'telekinesis', 'gale', 'lightning']).toContain(e.props.weak);
     }
   });

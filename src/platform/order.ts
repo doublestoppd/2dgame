@@ -6,7 +6,7 @@ import { PLAYER } from '../core/config';
 import type { Game } from '../game/game';
 import type { Actor } from '../game/types';
 
-export type Standing = Actor | 'hero' | 'dog';
+export type Standing = Actor | 'hero' | 'dog' | 'echo';
 
 /** Where the dog's feet are, below its position. */
 export const DOG_FEET = 8;
@@ -45,5 +45,13 @@ export function sceneOrder(g: Game, main: Actor[], out: Standing[] = []): Standi
   if (!dogDone && dogY < heroY) out.push('dog');
   if (!heroDone) out.push('hero');
   if (!dogDone && dogY >= heroY) out.push('dog');
+  if (g.echo) {
+    // His echo takes its place by its feet; where the two stand in each other he is in front.
+    const echoY = g.echo.y + PLAYER.hitboxH;
+    const under = Math.abs(g.echo.x - g.p.x) < 12 && Math.abs(echoY - heroY) < 14;
+    const y = under ? Math.min(echoY, heroY) : echoY;
+    const at = out.findIndex((it) => (it === 'hero' ? heroY >= y : it === 'dog' ? dogY > y : it !== 'echo' && it.y + it.h > y));
+    out.splice(at < 0 ? out.length : at, 0, 'echo');
+  }
   return out;
 }

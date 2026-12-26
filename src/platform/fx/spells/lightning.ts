@@ -308,11 +308,12 @@ on('kill', (e: FxEvent, fx, g) => {
 // ------------------------------------------------------------- wires
 /** Tiles (or half tiles) a frame that the power runs: the same as WIRE_SPEED in game/wires.ts. */
 const RUN = (20 * 16) / 60;
-on('wire', (e, fx) => {
-  if (!e.path || e.kind === 'chain' || e.kind === 'line') return;
+export interface Leg { x0: number; y0: number; x1: number; y1: number; at: number; end: number; last: boolean }
+/** The way along a wire, in legs: when each begins and ends, in frames. */
+export function legsOf(e: FxEvent): Leg[] {
   // Every point hangs on the nearest one before it, so a wire that forks runs both ways.
-  const p = e.path;
-  const legs: { x0: number; y0: number; x1: number; y1: number; at: number; end: number; last: boolean }[] = [];
+  const p = e.path!;
+  const legs: Leg[] = [];
   const when = [0];
   if (e.kind === 'wire') legs.push({ x0: e.x, y0: e.y, x1: p[0]!, y1: p[1]!, at: 0, end: (when[0] = Math.hypot(p[0]! - e.x, p[1]! - e.y) / RUN), last: p.length === 2 });
   for (let i = 1; i < p.length / 2; i++) {
@@ -329,15 +330,23 @@ on('wire', (e, fx) => {
     for (const l of legs) if (l.x1 === p[best * 2] && l.y1 === p[best * 2 + 1]) l.last = false;
     legs.push({ x0: p[best * 2]!, y0: p[best * 2 + 1]!, x1: p[i * 2]!, y1: p[i * 2 + 1]!, at: when[best]!, end: when[i]!, last: true });
   }
+  return legs;
+}
+/** Where on its way it is. */
+export function onLeg(l: Leg, t: number): Point {
+  const k = Math.min(1, (t - l.at) / (l.end - l.at || 1));
+  return { x: l.x0 + (l.x1 - l.x0) * k, y: l.y0 + (l.y1 - l.y0) * k };
+}
+
+on('wire', (e, fx) => {
+  // (A line between bells is no wire: echo.ts.)
+  if (!e.path || e.kind === 'chain' || e.kind === 'line') return;
+  const legs = legsOf(e);
   const total = Math.ceil(Math.max(0, ...legs.map((l) => l.end)));
   const heads = (t: number): typeof legs => legs.filter((l) => t >= l.at && t < l.end);
-  const spot = (l: (typeof legs)[number], t: number): Point => {
-    const k = Math.min(1, (t - l.at) / (l.end - l.at || 1));
-    return { x: l.x0 + (l.x1 - l.x0) * k, y: l.y0 + (l.y1 - l.y0) * k };
-  };
   fx.act(total + 2, (t) => {
     for (const l of legs) {
-      const h = spot(l, t);
+      const h = onLeg(l, t);
       if (l.last && t >= l.end && t < l.end + 1) {
         // It arrives.
         fx.play('impact:bolt', l.x1, l.y1 - 2, { every: 2, layer: 'over' });
@@ -352,7 +361,7 @@ on('wire', (e, fx) => {
     }
   }, (ctx, cx, cy, t) => {
     for (const l of heads(t)) {
-      const h = spot(l, t);
+      const h = onLeg(l, t);
       const x = Math.round(h.x - cx);
       const y = Math.round(h.y - cy);
       const dx = Math.sign(l.x1 - l.x0);

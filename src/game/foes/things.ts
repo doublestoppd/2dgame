@@ -6,6 +6,7 @@
 import { TERRAIN } from '../../core/mapFormat';
 import type { Game } from '../game';
 import type { Actor, Behavior } from '../types';
+import { untouched } from './answers';
 import { thingOf } from './cast';
 import { clearLine, disc, heroIn, touching, type Shape } from './shapes';
 import { heroX, heroY, midX, midY, shoveHero, slowHero } from './turns';
@@ -26,6 +27,8 @@ export interface ThingDef {
   struck?: 'kick' | 'break';
   /** What a kicked one does to creatures in its way (default 2). */
   back?: number;
+  /** A piece of the one who threw it: against its owner no coat helps. */
+  own?: boolean;
   /** Lands and is gone at once. */
   bursts?: boolean;
   sfx?: string;
@@ -102,7 +105,7 @@ function hurtHim(g: Game, t: Actor, def: ThingDef, x: number, y: number): void {
 }
 /** The first creature a kicked thing runs into. */
 function meets(t: Actor, g: Game): Actor | null {
-  for (const a of g.actors) if (a.team === 'enemy' && a.id !== t.d.not && !a.dead && !a.off && !a.remove && a.d.hid !== true && a.d.air !== true && a.x < t.x + t.w && a.x + a.w > t.x && a.y < t.y + t.h && a.y + a.h > t.y) return a;
+  for (const a of g.actors) if (a.team === 'enemy' && a.id !== t.d.not && !a.dead && !a.off && !a.remove && !untouched(a, g) && a.x < t.x + t.w && a.x + a.w > t.x && a.y < t.y + t.h && a.y + a.h > t.y) return a;
   return null;
 }
 function rest(t: Actor): void {
@@ -146,9 +149,14 @@ export const FOETHING: Behavior = {
       }
       const foe = mine ? meets(t, g) : null;
       if (foe) {
-        g.damage(foe, def.back ?? 2, vx * 0.6, vy * 0.6);
-        foe.stun = Math.max(foe.stun, 0.6);
-        def.meets?.(t, g, foe);
+        // A blow like any other: a coat or a shield turns it, unless it is the creature's own piece.
+        const hp = foe.hp;
+        if (t.d.of === foe.id || (def.own && t.d.by === foe.id)) g.damage(foe, def.back ?? 2, vx * 0.6, vy * 0.6);
+        else g.hitActor(foe, { dmg: def.back ?? 2, kx: vx * 0.6, ky: vy * 0.6, spell: null, kind: 'ranged' });
+        if (foe.hp < hp) {
+          foe.stun = Math.max(foe.stun, 0.6);
+          def.meets?.(t, g, foe);
+        }
         t.remove = def.bursts === true;
       }
       const over = g.terrainAtPx(midX(t), midY(t));
@@ -181,7 +189,7 @@ export const FOETHING: Behavior = {
         t.remove = true;
         return;
       }
-      if (def.lie && heroIn(g, disc(midX(t), midY(t), def.lie.r)) && g.p.dodgeT <= 0) {
+      if (def.lie && t.d.mine !== true && heroIn(g, disc(midX(t), midY(t), def.lie.r)) && g.p.dodgeT <= 0) {
         if (def.lie.slow) slowHero(g, def.lie.slow);
         if (def.lie.dmg && t.t > 0.1) g.hurt(def.lie.dmg, midX(t), midY(t));
       }
@@ -214,6 +222,13 @@ export const FOETHING: Behavior = {
     return true;
   },
 };
+/** Fetched with Telekinesis: it lies still and is his. It hurts him no more, and the next blow sends it off. */
+export function fetched(t: Actor): Actor {
+  t.state = 'lie';
+  t.t = 0;
+  Object.assign(t.d, { vx: 0, vy: 0, z: 0, back: false, home: false, mine: true, shone: true, done: true });
+  return t;
+}
 /** Loose and small enough for Telekinesis to fetch. */
 export const canKick = (t: Actor): boolean => t.type === 'foething' && thingOf(String(t.props.thing))?.struck === 'kick';
 /** Can he see (and be hit by) this spot from there? */

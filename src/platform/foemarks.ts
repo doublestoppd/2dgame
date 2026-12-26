@@ -11,6 +11,8 @@ import type { Actor } from '../game/types';
 
 export const DANGER = '#ff3b2a';
 const EDGE = '#7a1420';
+/** Here nothing hurts: a lamp will hang, sand will lie. */
+export const MILD = '#ffe08a';
 /** In how many steps a mark fills. */
 const STEPS = 6;
 const MOST = 6;
@@ -81,7 +83,7 @@ export function drawMarks(ctx: CanvasRenderingContext2D, g: Game, cx: number, cy
   for (const a of g.actors) {
     if (a.off || a.remove || (a.type !== 'enemy' && a.type !== 'foething')) continue;
     if (a.type === 'enemy' && (!a.def?.moves || a.frozen > 0 || a.stun > 0)) continue;
-    for (const m of marksOf(a, g)) if (n++ < MOST) put(ctx, m.shape, Math.min(STEPS, Math.floor(m.k * (STEPS + 1))), DANGER, cx, cy);
+    for (const m of marksOf(a, g)) if (n++ < MOST) put(ctx, m.shape, Math.min(STEPS, Math.floor(m.k * (STEPS + 1))), m.mild ? MILD : DANGER, cx, cy);
     // What lasts (a ring, a wind, a wire) is seen in the creature's own light color.
     // (A wind runs outwards, again and again.)
     for (const s of deedsOf(a, g)) put(ctx, s, s.k === 'wedge' ? 1 + (Math.floor(g.time * 14) % (STEPS - 1)) : STEPS, light(a), cx, cy);

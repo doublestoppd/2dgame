@@ -6,8 +6,9 @@
 import { TILE } from '../core/config';
 import { ENEMIES } from './data';
 import { SPELL_ANIM, spellFrame, spellHitFrame } from '../platform/art/spellanim';
+import { bellState, isHand } from './bells';
+import { isKept } from './echo';
 import type { Game } from './game';
-import { shieldDown } from './foes/answers';
 import type { Actor } from './types';
 
 export interface Look {
@@ -40,28 +41,33 @@ export function flagsOf(cond: unknown): string[] {
     .filter((t) => t !== '' && !t.startsWith('!') && !/[:<>=]/.test(t));
 }
 
-const DEVICES = new Set(['switch', 'plate', 'torch', 'conduit', 'turbine', 'mechanism']);
+const DEVICES = new Set(['bell', 'switch', 'plate', 'torch', 'conduit', 'turbine', 'mechanism']);
+
+/** The flag a thing sets. (All bells of a set set one together.) */
+export const flagSet = (a: { type: string; props: Actor['props'] }): string => String((a.type === 'bell' ? a.props.set : a.props.flag) ?? '');
 
 /** The things on this map that set a flag. */
 export function settersOf(g: Game, flag: string): Actor[] {
-  return g.actors.filter((o) => o.props.flag === flag && o.type !== 'door');
+  return g.actors.filter((o) => flagSet(o) === flag && o.type !== 'door');
 }
 
 /** The picture of a `cond` door: it carries the likeness of whatever opens it. */
 export function doorSprite(a: Actor, g: Game): string {
-  if (/(^|[,|])\s*(phase:|spell:rift)/.test(prop(a, 'cond'))) return 'obstacle:barrier:rift';
-  const kinds = new Set(flagsOf(a.props.cond).flatMap((f) => settersOf(g, f)).map((s) => s.type));
+  // (What shuts it, when it is open unless something is done.)
+  const named = flagsOf(a.props.cond);
+  const flags = named.length > 0 ? named : flagsOf(prop(a, 'cond').replaceAll('!', ''));
+  const kinds = new Set(flags.flatMap((f) => settersOf(g, f)).map((s) => s.type));
   if (kinds.has('mechanism') && kinds.has('conduit')) return 'door:cond:mechanism+conduit';
-  for (const f of flagsOf(a.props.cond)) {
+  for (const f of flags) {
     for (const s of settersOf(g, f)) {
       if (DEVICES.has(s.type)) return `door:cond:${s.type}`;
       if (s.type === 'enemy' || s.type === 'boss') return 'door:shutter';
     }
   }
   // The device may stand on another floor.
-  for (const f of flagsOf(a.props.cond)) {
+  for (const f of flags) {
     for (const m of g.maps.values()) {
-      const far = m.entities.find((e) => e.props.flag === f && DEVICES.has(e.type));
+      const far = m.entities.find((e) => flagSet(e) === f && DEVICES.has(e.type));
       if (far) return `door:cond:${far.type}`;
     }
   }
@@ -109,6 +115,7 @@ export function flagLeft(g: Game, flag: string): number {
 
 /** Is a conditional piece of ground about to give way? */
 export function patchWarns(g: Game, a: Actor): boolean {
+  if (isKept(g, a)) return false;
   const cond = prop(a, 'cond');
   if (cond.includes('is:revealed')) return g.revealT > 0 && g.revealT < WARN;
   const all = flagsOf(cond).filter((f) => g.flag(f));
@@ -138,6 +145,10 @@ export const SHAVINGS: Readonly<Record<string, readonly [string, string]>> = {
   'obstacle:brush:sheaf': ['#cdb478', '#f1e0a8'],
   'obstacle:brush:hollow': ['#8a7f74', '#f1ede0'],
 };
+
+/** First of the two frames of a creature behind its shield. (To the left it is drawn turned over.) */
+const SHIELD_SIDE = { down: 0, up: 2, left: 4, right: 4 } as const;
+const GUARD_HEAD = { down: 0, up: 1, left: 2, right: 3 } as const;
 
 /** Seconds the knock of a block that will not go is seen. */
 const KNOCKED = 0.07;
@@ -208,6 +219,15 @@ export function lookOf(a: Actor, g: Game): Look | null {
       const thump = spellHitFrame('block_heavy', t - Number(a.d.landed ?? -9));
       return look('block_heavy', thump >= 0 ? thump : spellFrame('block_heavy', t, 'idle', seed(a)), { dx });
     }
+    case 'bell': {
+      const now = bellState(a, g);
+      const thud = t - Number(a.d.thud ?? -9);
+      const more = isHand(a) ? { dy: -8 } : { dx: thud < WOBBLE ? (Math.floor(thud * 30) % 2 ? 1 : -1) : 0 };
+      if (now === 'hood') return look(a.sprite, isHand(a) ? 3 : 5, more);
+      // (It swings from the moment it was struck.)
+      return look(a.sprite, now === 'ring' ? spellFrame(a.sprite, t - Number(a.d.rung), 'on') : spellFrame(a.sprite, t, now === 'hum' ? 'warn' : 'idle', seed(a)), more);
+    }
+    case 'stoneguard': return look(a.sprite, GUARD_HEAD[a.facing] + (a.d.lit === true ? 4 : 0));
     case 'plate':
       return look(a.props.blockOnly === true ? 'plate:block' : 'plate', a.frame === 0 && a.d.light === true ? (t - Number(a.d.lightAt ?? -9) < LIGHT.dip ? 3 : 2) : a.frame);
     case 'switch':
@@ -224,7 +244,6 @@ export function lookOf(a: Actor, g: Game): Look | null {
     case 'door': {
       if (prop(a, 'lock') !== 'cond') return dx === 0 ? null : look(a.sprite, a.solid ? 0 : 1, { dx });
       const id = String(a.d.art ?? 'door:cond');
-      if (id === 'obstacle:barrier:rift') return look(id, a.solid ? spellFrame(id, t, 'idle', seed(a)) : 4, { dx });
       const since = t - Number(a.d.openAt ?? -9);
       if (!a.solid && since >= DOOR_LIT) return look(id, 1);
       const all = id === 'door:cond:torch';
@@ -250,7 +269,8 @@ export function lookOf(a: Actor, g: Game): Look | null {
     case 'enemy': {
       const def = a.def ?? ENEMIES[prop(a, 'kind')];
       // The coat is off: the body without it.
-      const off = (def?.armor && Number(a.d.bare ?? 0) >= t) || (def?.riftShield && shieldDown(a, g));
+      const off = def?.armor && Number(a.d.bare ?? 0) >= t;
+      if (def?.faceShield && !def.moves) return look(a.sprite, SHIELD_SIDE[a.facing] + a.frame % 2);
       return off ? look(`${a.sprite}:bare`, a.frame) : null;
     }
     default:

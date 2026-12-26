@@ -20,7 +20,7 @@ const maps = shippedMaps();
 type Dir = 'up' | 'down' | 'left' | 'right';
 type Pt = { x: number; y: number };
 const VEC: Record<Dir, Pt> = { up: { x: 0, y: -1 }, down: { x: 0, y: 1 }, left: { x: -1, y: 0 }, right: { x: 1, y: 0 } };
-const ALL_SPELLS = ['flame', 'frost', 'telekinesis', 'gale', 'lightning', 'revelation', 'blink', 'rift'];
+const ALL_SPELLS = ['flame', 'frost', 'telekinesis', 'gale', 'lightning', 'revelation', 'blink', 'echo'];
 const MOVES = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]] as const;
 /** Wyrm dive lanes, by `a.d.card` (the side of the hero it hovers on). */
 const CARDS = [[1, 0], [-1, 0], [0, 1], [0, -1]] as const;
@@ -575,7 +575,7 @@ describe('d04 boss fights, played with the controller', () => {
           const [mx, my] = MOVES[Math.floor(rnd() * MOVES.length)]!;
           move = { x: mx, y: my };
         }
-        if (i % 300 === 0) g.save.spell = ALL_SPELLS.filter((x) => x !== 'rift' && x !== 'blink')[Math.floor(rnd() * 6)]!;
+        if (i % 300 === 0) g.save.spell = ALL_SPELLS.filter((x) => x !== 'echo' && x !== 'blink')[Math.floor(rnd() * 6)]!;
         const held: Action[] = [];
         const r = rnd();
         if (r < 0.05) held.push('melee');

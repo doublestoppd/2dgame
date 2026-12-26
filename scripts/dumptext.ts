@@ -132,7 +132,7 @@ for (const id of mapIds) {
   // Entity positions are in tiles; on the overworld the atlas cell (A1..X24, 10 x 9 tiles) is added so directions can be checked.
   const cellOf = (e: Ent): string => (id === 'overworld' ? ` ${String.fromCharCode(65 + Math.floor(e.x / 10))}${Math.floor(e.y / 9) + 1}` : '');
   const at = (e: Ent): string => `${e.id} @${Math.floor(e.x)},${Math.floor(e.y)}${cellOf(e)}`;
-  const extra = (e: Ent): string => [e.props.cond ? `cond ${str(e.props.cond)}` : '', e.props.hidden === true ? 'hidden' : '', e.props.phase ? `phase ${str(e.props.phase)}` : ''].filter((x) => x !== '').join(', ');
+  const extra = (e: Ent): string => [e.props.cond ? `cond ${str(e.props.cond)}` : '', e.props.hidden === true ? 'hidden' : ''].filter((x) => x !== '').join(', ');
   for (const e of m.entities) {
     const x = extra(e) === '' ? '' : `   (${extra(e)})`;
     if (e.type === 'sign') line(`sign ${at(e)}`, str(e.props.text) + x);

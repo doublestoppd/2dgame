@@ -79,13 +79,22 @@ describe('a creature with a trick', () => {
 
   it('is one at first, and the shutter does not open between the first and the rest', () => {
     for (const [map, room, x, y] of [['d06_f2', 'r0_1', 3, 0], ['d08_f2', 'r2_0', 6, 3]] as const) {
+      // (The Warded Cell has no shutter: its way back, south, is never shut. Only its key door is.)
+      const free = map === 'd08_f2';
       const s = open(map);
       enter(s, room, x, y);
       s.step(40);
       const here = () => s.g.actors.filter((a) => a.type === 'enemy' && a.room === room && !a.off && !a.dead);
       const shut = s.g.actors.filter((a) => a.type === 'door' && a.room === room && a.props.lock === 'shutter');
       expect(here().length, map).toBe(1);
-      expect(shut.length, map).toBeGreaterThan(0);
+      if (free) expect(shut.length, map).toBe(0);
+      else expect(shut.length, map).toBeGreaterThan(0);
+      const back = (): boolean => {
+        const o = s.g.rooms.find((q) => q.id === room)!;
+        const ways = Array.from({ length: Math.round(o.w / TILE) }, (_, i) => [Math.round(o.x / TILE) + i, Math.round((o.y + o.h) / TILE) - 1] as const);
+        return ways.some(([tx, ty]) => s.g.terrain(tx, ty) === TERRAIN.floor && !s.g.actors.some((a) => a.solid && !a.off && a.x < tx * TILE + TILE && a.x + a.w > tx * TILE && a.y < ty * TILE + TILE && a.y + a.h > ty * TILE));
+      };
+      if (free) expect(back(), 'the way back').toBe(true);
       expect(shut.every((d) => d.solid), map).toBe(true);
       s.g.sfx.length = 0;
       s.g.kill(here()[0]!);
@@ -93,6 +102,7 @@ describe('a creature with a trick', () => {
       for (let i = 0; i < 30; i++) {
         s.step(1);
         expect(shut.every((d) => d.solid), `${map} frame ${i}`).toBe(true);
+        if (free) expect(back(), `the way back, frame ${i}`).toBe(true);
       }
       expect(s.g.sfx).not.toContain('open');
     }

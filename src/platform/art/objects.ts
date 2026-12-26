@@ -7,6 +7,7 @@
 import { groundShadow, rim } from './creatures';
 import { registerCritters } from './critters';
 import { registerDog } from './dog';
+import { registerEchoArt } from './echoart';
 import { registerPoses } from './poses';
 import { registerSpellArt } from './spellart';
 import { K, Pix, type Pal, type SpriteDef, darken, lighten } from './draw';
@@ -745,6 +746,26 @@ shot('shot:spore', '#e6f4a0', '#8cc070', '#4a8a55', '#23452f', 'puff');
 shot('shot:fire', '#fff0b0', '#f1a64e', '#d8503c', '#6e1f24', 'flame');
 shot('shot:rock', SL, S, '#5e5c5a', K, 'rock');
 shot('shot:void', CY, '#2a1d38', '#74538e', '#d9a8f4', 'orb');
+// What the creatures of the fortress, the temple and the Veil send: each its own thing.
+def('shot:page', 2, (p, f) => { // (a leaf out of the hymnal, tumbling)
+  if (f) p.poly([1, 5, 6, 1, 9, 4, 4, 9], '#fffaf0'); else p.poly([1, 2, 8, 3, 9, 7, 2, 7], '#fffaf0');
+  p.outline('#8a4a6a');
+  if (f) { p.line(4, 4, 6, 6, '#8a4a6a'); p.px(3, 6, '#b39c78'); } else { p.rect(3, 4, 4, 1, '#8a4a6a'); p.rect(4, 6, 4, 1, '#b39c78'); }
+}, 10, 10, false);
+def('shot:seed', 2, (p, f) => { // (brown, with a sprout that waves)
+  p.ell(5, 6.4, 2.8, 2.2, '#9a6a3c'); p.rect(3, 5, 2, 1, '#dcb07a'); p.rect(5, 2, 1, 3, '#7fc46a'); p.rect(f ? 6 : 3, f ? 1 : 2, 2, 1, '#c8e88a');
+  p.outline('#3a2418');
+}, 10, 10, false);
+def('shot:spark', 2, (p, f) => { // (gold, from the tip of the pole)
+  if (f) { p.line(2, 2, 7, 7, GOLD); p.line(7, 2, 2, 7, GOLD); } else { p.rect(4, 1, 2, 8, GOLD); p.rect(1, 4, 8, 2, GOLD); }
+  p.rect(3, 3, 4, 4, '#fff6c0'); p.outline('#7a3a18'); p.rect(4, 4, 2, 2, '#ffffff');
+}, 10, 10, false);
+def('shot:lamp', 2, (p, f) => { // (the light alone, without its lamp)
+  p.ell(5, 5, 3.4, 3.4, '#f0b040'); p.ell(5, 5, 2.4 - f * 0.4, 2.4 - f * 0.4, '#fff0a0'); p.outline('#4a4668'); p.rect(4, 4, 2, 2, '#ffffff'); p.px(f ? 1 : 8, f ? 2 : 1, '#ffe08a');
+}, 10, 10, false);
+def('shot:gaze', 2, (p, f) => { // (somebody's look: white, turquoise, a pupil)
+  p.ell(5, 5, 3.6, 2.8, '#f4fffc'); p.ell(5, 5, 1.9, 1.9, '#1fb0a0'); p.outline('#1c2c48'); p.rect(4 + f, 4, 1, 2, '#10202c'); p.px(3, 3, '#ffffff');
+}, 10, 10, false);
 
 // ---------------------------------------------------------------- wand slash arcs
 for (const [dir, rot] of [['right', 0], ['down', 1], ['left', 2], ['up', 3]] as const) {
@@ -841,5 +862,6 @@ registerPoses(OBJECTS);
 registerDog(OBJECTS);
 registerCritters(OBJECTS);
 registerSpellArt(OBJECTS); // everything a spell works on
+registerEchoArt(OBJECTS); // ... and what Echo works on
 
 export const OBJECT_IDS = Object.keys(OBJECTS);

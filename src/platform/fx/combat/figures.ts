@@ -165,7 +165,7 @@ export function eyes(ctx: Ctx, x: number, y: number, open: number, c: string, ap
   }
 }
 /** The colours of the eight stones, in the order they were won. */
-export const EIGHT: readonly Ramp[] = [RAMPS.flame, RAMPS.frost, RAMPS.telekinesis, RAMPS.gale, RAMPS.lightning, RAMPS.revelation, RAMPS.blink, RAMPS.riftB];
+export const EIGHT: readonly Ramp[] = [RAMPS.flame, RAMPS.frost, RAMPS.telekinesis, RAMPS.gale, RAMPS.lightning, RAMPS.revelation, RAMPS.blink, RAMPS.echo];
 /** One of them: a cut gem of 7 pixels. `lit` 0 dead and grey, 1 its colour, 2 shining. */
 export function stone(ctx: Ctx, x: number, y: number, r: Ramp, lit: number): void {
   const px = Math.round(x);

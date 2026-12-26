@@ -6,12 +6,13 @@
 
 import { TILE } from '../../core/config';
 import { FACE, type Game } from '../game';
+import { inDoorway, turnShield } from '../shield';
 import type { Actor, EnemyDef, MoveDef } from '../types';
-import { flee, foeSeen, heLooks, overEdge, special, specialStep } from './answers';
+import { back, flee, foeSeen, heLooks, overEdge, special, specialStep } from './answers';
 import { rides, seekSeat } from './bonds';
 import { codeOf, type Piece } from './cast';
 import { notices } from './life';
-import { D, friends, go, mover, partOf, say, stepOf, target } from './parts';
+import { D, friends, go, mover, partOf, runner, say, stepOf, target } from './parts';
 import { clearLine, landing, reach, type Shape } from './shapes';
 import { heroX, heroY, inPicture, LATE, LEAST_TELL, living, mayStart, midX, midY, tellTime, TIERS, worldOf, type FoeWorld } from './turns';
 import { thingShape } from './things';
@@ -85,6 +86,8 @@ export const moveOf = (a: Actor): MoveDef | undefined => a.def?.moves?.find((m) 
 /** The way it can strike that is nearest to (ux, uy): along his row or column for a creature with a front, any of 32 for one without. */
 function axis(a: Actor, ux: number, uy: number): [number, number] {
   const view = a.def!.view;
+  // (A shield bearer strikes where its shield is.)
+  if (a.def!.faceShield && view === '3') return [FACE[a.facing].x, FACE[a.facing].y];
   if (view === 'S' || (view === '3' && Math.abs(ux) >= Math.abs(uy))) return [ux < 0 ? -1 : 1, 0];
   if (view === '3') return [0, uy < 0 ? -1 : 1];
   const t = (Math.round((Math.atan2(uy, ux) * 16) / Math.PI) * Math.PI) / 16;
@@ -118,10 +121,12 @@ function point(a: Actor, g: Game, m: MoveDef): void {
   if (turned || a.d.len === undefined || Math.floor(a.t * 8) !== a.d.lenAt) {
     a.d.lenAt = Math.floor(a.t * 8);
     const far = m.part === 'line' || m.part === 'row' ? (m.n ?? 5) * (m.step ?? 14) : (m.far ?? m.r ?? 60);
-    a.d.len = reach(a, g, ax, ay, Math.max(8, far), runs(m) ? mover(a) : 'fly');
+    a.d.len = reach(a, g, ax, ay, Math.max(8, far), runs(m) ? runner(a) : 'fly');
   }
 }
 export function turn(a: Actor, x: number, y: number): void {
+  // (It turns its shield in its own time: see shield.ts.)
+  if (a.def?.faceShield) return;
   if (Math.abs(x) > Math.abs(y)) a.facing = x < 0 ? 'left' : 'right';
   else if (y !== 0) a.facing = y < 0 ? 'up' : 'down';
   if (Math.abs(x) > 0.2) a.d.side = x < 0 ? -1 : 1;
@@ -132,7 +137,9 @@ export function fits(a: Actor, g: Game, m: MoveDef): boolean {
   const w = m.when ?? {};
   const to = target(a, g);
   if (g.time < D(a, `at_${m.id}`)) return false;
-  if ((w.near !== undefined && to.dist > w.near) || (w.far !== undefined && to.dist < w.far)) return false;
+  // (He has come after it while it made room: good enough.)
+  const far = w.far !== undefined && a.d.want === m.id ? w.far * 0.55 : w.far;
+  if ((w.near !== undefined && to.dist > w.near) || (far !== undefined && to.dist < far)) return false;
   if (w.hp !== undefined && a.hp > a.maxHp * w.hp) return false;
   if ((w.is && !a.d[w.is]) || (w.not && a.d[w.not])) return false;
   if (w.swims !== undefined && w.swims !== g.p.swim) return false;
@@ -145,6 +152,7 @@ export function fits(a: Actor, g: Game, m: MoveDef): boolean {
     const col = dx <= w.line / 2 + 1;
     if (a.def!.view === 'S' ? !row : a.def!.view === '3' ? !row && !col : false) return false;
   }
+  if (a.def!.faceShield && a.def!.view === '3' && to.ux * FACE[a.facing].x + to.uy * FACE[a.facing].y < 0.7) return false;
   if (w.alone && living(g) > 1) return false;
   if (w.friend !== undefined && friends(a, g, w.friend).length === 0) return false;
   if (codeOf(a).when?.[m.id]?.(a, g) === false) return false;
@@ -152,7 +160,7 @@ export function fits(a: Actor, g: Game, m: MoveDef): boolean {
   if (runs(m)) {
     const [ax, ay] = axis(a, to.ux, to.uy);
     const need = Math.min(20, to.dist - a.w / 2);
-    if (need > 4 && reach(a, g, ax, ay, need, mover(a)) < need - 4) return false;
+    if (need > 4 && reach(a, g, ax, ay, need, runner(a)) < need - 4) return false;
   }
   return m.over === true || m.part === 'friend' || m.part === 'hold' || clearLine(g, midX(a), midY(a), to.x, to.y);
 }
@@ -161,6 +169,8 @@ export function begin(a: Actor, g: Game, id: string, w: FoeWorld = worldOf(g)): 
   const m = a.def!.moves!.find((o) => o.id === id);
   if (!m) throw new Error(`${String(a.props.kind)} has no move "${id}"`);
   go(a, 'windup');
+  a.d.rep = a.d.mv === id ? D(a, 'rep') + 1 : 1;
+  Object.assign(a.d, { tried: false, want: '' });
   a.d.mv = id;
   a.d.tell = Math.max(LEAST_TELL, tellTime(a, m, w));
   a.d.lock = false;
@@ -187,7 +197,24 @@ function choose(a: Actor, g: Game, w: FoeWorld): boolean {
   }
   if (!first || !mayStart(a, g, w)) return false;
   // Two that fit: rather not the same again.
-  const m = other && (first.id === a.d.mv ? g.rand() < 0.75 : g.rand() < 0.35) ? other : first;
+  let m = other && (first.id === a.d.mv ? g.rand() < 0.75 : g.rand() < 0.35) ? other : first;
+  // Never the same three times running if it knows something else: it takes another, or makes room for another.
+  if (m.id === a.d.mv && D(a, 'rep') >= 2 && list.length > 1) {
+    if (other) m = first.id === m.id ? other : first;
+    else if (a.d.tried !== true) {
+      a.d.tried = true;
+      const to = target(a, g);
+      const want = list.find((o) => o.id !== m.id && (o.when?.far ?? 0) > to.dist && (!o.when?.is || a.d[o.when.is]) && (!o.when?.not || !a.d[o.when.not]) && codeOf(a).when?.[o.id]?.(a, g) !== false);
+      if (a.def!.speed > 0 && want && back(a, g, -to.ux, -to.uy, Math.min(56, want.when!.far! - to.dist + 26), 0.55)) {
+        // (For two seconds it means that other move and no other.)
+        a.d.want = want.id;
+        a.d.wantTill = g.time + 2.2;
+        return true;
+      }
+      a.d.cool = 0.8;
+      return false;
+    } else if (a.d.want && g.time < D(a, 'wantTill')) return false;
+  }
   begin(a, g, m.id, w);
   return true;
 }
@@ -203,6 +230,8 @@ function endMove(a: Actor, g: Game, m: MoveDef): void {
 function walk(a: Actor, g: Game, dt: number, vx: number, vy: number, speed: number): boolean {
   let px = vx;
   let py = vy;
+  // (On its way round something it squeezes past them.)
+  const push = D(a, 'roundT') > 0 ? 0.2 : 0.8;
   for (const o of g.actors) {
     if (o === a || o.type !== 'enemy' || o.dead || o.off || o.room !== a.room || o.d.hid === true || a.d.on === o.id || o.d.on === a.id) continue;
     const dx = midX(a) - midX(o);
@@ -211,8 +240,8 @@ function walk(a: Actor, g: Game, dt: number, vx: number, vy: number, speed: numb
     const d = Math.hypot(dx, dy);
     if (d >= near) continue;
     // (On the very same spot: apart by the order of their homes.)
-    px += d < 0.5 ? (a.homeX <= o.homeX ? -1 : 1) : (dx / d) * 0.8;
-    py += d < 0.5 ? 0 : (dy / d) * 0.8;
+    px += d < 0.5 ? (a.homeX <= o.homeX ? -1 : 1) : (dx / d) * push;
+    py += d < 0.5 ? 0 : (dy / d) * push;
   }
   const n = Math.hypot(px, py);
   if (n < 0.05 || speed <= 0) return false;
@@ -224,6 +253,11 @@ function walk(a: Actor, g: Game, dt: number, vx: number, vy: number, speed: numb
   const x = a.x;
   const y = a.y;
   const r = g.move(a, px * s, py * s, mover(a), a);
+  // (A shield in the doorway would leave him no way in: its bearer stops short of it.)
+  if (a.def!.faceShield && inDoorway(a, g) && !inDoorway({ ...a, x, y }, g)) {
+    [a.x, a.y] = [x, y];
+    return true;
+  }
   const went = Math.hypot(a.x - x, a.y - y);
   a.d.gone = D(a, 'gone') + went;
   // (It looks where it goes, not where it only pushes against something.)
@@ -241,6 +275,9 @@ function wayRound(a: Actor, g: Game, x: number, y: number): { x: number; y: numb
   const start = cell(midX(a), midY(a));
   const goal = cell(x, y);
   const m = mover(a);
+  // (Others who stand about are in the way as well: whoever finds the near side taken comes round the other.)
+  const taken = new Set<number>();
+  for (const o of g.actors) if (o !== a && o.type === 'enemy' && !o.dead && !o.off && o.room === a.room && o.d.hid !== true && Math.hypot(midX(o) - midX(a), midY(o) - midY(a)) > 8) taken.add(cell(midX(o), midY(o)));
   // From the goal outwards, so that the first cell beside the creature is the next step.
   const from = new Int16Array(w * h).fill(-1);
   const queue = [start];
@@ -260,7 +297,7 @@ function wayRound(a: Actor, g: Game, x: number, y: number): { x: number; y: numb
     for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
       const nx = cx + dx;
       const ny = cy + dy;
-      if (nx < 0 || ny < 0 || nx >= w || ny >= h || from[ny * w + nx] !== -1) continue;
+      if (nx < 0 || ny < 0 || nx >= w || ny >= h || from[ny * w + nx] !== -1 || (taken.has(ny * w + nx) && ny * w + nx !== goal)) continue;
       if (g.blocked((x0 + nx) * TILE + (TILE - a.w) / 2, (y0 + ny) * TILE + (TILE - a.h) / 2, a.w, a.h, m, a)) continue;
       from[ny * w + nx] = c;
       queue.push(ny * w + nx);
@@ -272,16 +309,21 @@ function wayRound(a: Actor, g: Game, x: number, y: number): { x: number; y: numb
 }
 /** Walks to a point, round what is in the way. */
 export function walkTo(a: Actor, g: Game, dt: number, x: number, y: number, speed: number): void {
+  const long = 3 * Math.max(1, 30 / Math.max(8, speed));
   let gx = x;
   let gy = y;
   a.d.roundT = D(a, 'roundT') - dt;
   if (D(a, 'roundT') > 0) {
     if (Math.hypot(D(a, 'rx') - midX(a), D(a, 'ry') - midY(a)) < 3) {
       const n = wayRound(a, g, x, y);
-      if (n) Object.assign(a.d, { rx: n.x, ry: n.y });
+      if (n) Object.assign(a.d, { rx: n.x, ry: n.y, roundT: Math.max(D(a, 'roundT'), long * 0.5) });
       else a.d.roundT = 0;
     }
     [gx, gy] = [D(a, 'rx'), D(a, 'ry')];
+    // (First into the middle of the gap, then through it: no corner catches it.)
+    if (Math.abs(gx - midX(a)) > Math.abs(gy - midY(a))) {
+      if (Math.abs(gy - midY(a)) > 1.5) gx = midX(a);
+    } else if (Math.abs(gx - midX(a)) > 1.5) gy = midY(a);
   }
   const dx = gx - midX(a);
   const dy = gy - midY(a);
@@ -293,7 +335,7 @@ export function walkTo(a: Actor, g: Game, dt: number, x: number, y: number, spee
   if (D(a, 'wantT') > (speed < 12 ? 3 : 1.5)) {
     if (Math.hypot(a.x - D(a, 'wx0'), a.y - D(a, 'wy0')) < 6) {
       const n = wayRound(a, g, x, y);
-      if (n) Object.assign(a.d, { rx: n.x, ry: n.y, roundT: 3 });
+      if (n) Object.assign(a.d, { rx: n.x, ry: n.y, roundT: long });
     }
     Object.assign(a.d, { wantT: 0, wx0: a.x, wy0: a.y });
   }
@@ -361,6 +403,9 @@ function takePlace(a: Actor, g: Game, dt: number, w: FoeWorld): void {
     turn(a, to.ux, to.uy);
     return;
   }
+  // (Something stands between them for a second: round it.)
+  a.d.blindT = clearLine(g, midX(a), midY(a), to.x, to.y) ? 0 : D(a, 'blindT') + dt;
+  if (D(a, 'blindT') > 1 || (D(a, 'cool') < -3 && to.dist > 22)) return walkTo(a, g, dt, to.x, to.y, v);
   const want = coming ? 24 : dist;
   if (to.dist > want + 6) return walkTo(a, g, dt, to.x, to.y, v);
   // There: round him, slowly, one way and then the other.
@@ -399,6 +444,10 @@ export function foeUpdate(a: Actor, g: Game, dt: number): void {
   const y = a.y;
   code.always?.(a, g, dt);
   if (a.dead || a.remove) return;
+  if (def.faceShield && (a.state === 'idle' || a.state === 'notice' || a.state === 'special') && (a.d.saw === true || a.d.met === true)) {
+    const to = target(a, g);
+    turnShield(a, { x: to.ux, y: to.uy }, dt);
+  }
   seekSeat(a, g);
   const up = rides(a, g);
   if (D(a, 'hasteT') > 0) a.d.hasteT = D(a, 'hasteT') - dt;
@@ -419,7 +468,7 @@ export function foeUpdate(a: Actor, g: Game, dt: number): void {
       a.d.trips = false;
       a.d.spPose = '';
       go(a, 'idle');
-      a.d.cool = 0.4;
+      a.d.cool = a.d.sp === 'away' ? Math.min(D(a, 'cool'), 0.05) : 0.4;
     }
   } else if (a.state === 'notice') {
     if (a.t > 0.3) go(a, 'idle');
@@ -484,12 +533,12 @@ export function dressPlain(a: Actor, g: Game): void {
 export function piecesOf(a: Actor, g: Game): (Piece & { frame: number })[] {
   return (codeOf(a).pieces?.(a, g) ?? []).map((p) => ({ ...p, frame: indexOf(a.def!).get(p.q) ?? 0 }));
 }
-export interface Mark { shape: Shape; /** 0 to 1: how much of the warning is over. */ k: number }
+export interface Mark { shape: Shape; /** 0 to 1: how much of the warning is over. */ k: number; /** It will not hurt there: something is laid, or it only slows. */ mild?: boolean }
 /** The marks on the floor that belong to this actor right now. (Pure; the renderer draws them.) */
 export function marksOf(a: Actor, g: Game): Mark[] {
   if (a.type === 'foething') {
     const s = thingShape(a);
-    return s && a.d.mine !== true ? [{ shape: s, k: Math.min(1, a.t / D(a, 'air')) }] : [];
+    return s && a.d.mine !== true ? [{ shape: s, mild: Number(a.d.dmg ?? 1) === 0, k: Math.min(1, a.t / D(a, 'air')) }] : [];
   }
   if (!a.def?.moves || a.dead || a.off) return [];
   const m = moveOf(a);
@@ -499,7 +548,7 @@ export function marksOf(a: Actor, g: Game): Mark[] {
   const under = a.state === 'strike' && m.part === 'step' && a.d.st === 1;
   if (!warns && !under) return [];
   const k = under ? 1 : Math.min(1, a.t / Math.max(0.05, D(a, 'tell')));
-  return ((codeOf(a).shapes?.[m.id] ?? partOf(a, m).shapes)?.(a, g, m) ?? []).map((shape) => ({ shape, k }));
+  return ((codeOf(a).shapes?.[m.id] ?? partOf(a, m).shapes)?.(a, g, m) ?? []).map((shape) => ({ shape, k, mild: m.dmg === 0 }));
 }
 /** What burns, blows or runs over the floor at this moment, to be drawn in its own light. */
 export function deedsOf(a: Actor, g: Game): Shape[] {

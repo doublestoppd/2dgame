@@ -3,11 +3,11 @@ import type { Actor } from '../../types';
 import type { Game } from '../../game';
 import { special } from '../answers';
 import type { FoeCode } from '../cast';
-import { D, friends, strikeIn, target } from '../parts';
+import { D, friends, PARTS, strikeIn, target } from '../parts';
 import { ring, type Shape } from '../shapes';
-import { turn } from '../table';
+import { begin, turn } from '../table';
 import type { ThingDef } from '../things';
-import { midX, midY } from '../turns';
+import { inPicture, midX, midY } from '../turns';
 
 // ---- Fold Cranes: a ring that closes round the place where he stood
 const WIDE = 48;
@@ -31,6 +31,13 @@ const flight = (a: Actor, g: Game): Actor[] => friends(a, g, 90).filter((o) => o
 
 const circle = (a: Actor, m: { r?: number }): Shape => ring(midX(a), midY(a), (m.r ?? 48) - 13, m.r ?? 48);
 
+/** The place where its foot will come down: before it, a step toward him at most. */
+function ahead(a: Actor, g: Game): void {
+  if (D(a, 'tell') - a.t < 0.14 || a.d.lock === true) return;
+  const to = target(a, g);
+  const n = Math.min(26, to.dist);
+  Object.assign(a.d, { tx: midX(a) + to.ux * n, ty: midY(a) + to.uy * n });
+}
 export const CAST: Record<string, FoeCode> = {
   veil_mote: {
     when: { round: (a, g) => flight(a, g).length === 2 },
@@ -159,8 +166,34 @@ export const CAST: Record<string, FoeCode> = {
     always(a, g) {
       if (a.d.saw === true && a.d.sandT === undefined) a.d.sandT = g.time + 7;
       a.d.dry = a.d.sandT !== undefined && g.time > D(a, 'sandT');
-      // Turning over, its one weak place stands open for once.
-      if (a.d.mv === 'turn' && a.state === 'strike') Object.assign(a.d, { ajar: g.time + 1.2, sandT: g.time + 9 });
+      if (a.d.mv === 'turn' && a.state === 'strike') a.d.sandT = g.time + 9;
+      if (a.state === 'windup' && a.d.mv !== 'foot2') a.d.second = false;
+    },
+    // Turning over, its one weak place stands open for once, from all sides.
+    open: (a) => a.d.mv === 'turn' && (a.state === 'strike' || a.state === 'rest'),
+    tell: { foot: ahead, foot2: ahead },
+    moves: {
+      // The one foot, and at once the other after him.
+      foot(a, g, m, dt) {
+        if (!PARTS.area!.run(a, g, m, dt)) return false;
+        if (!inPicture(a, g)) return true;
+        a.d.second = true;
+        begin(a, g, 'foot2');
+        return true;
+      },
+      foot2(a, g, m, dt) {
+        a.d.second = false;
+        return PARTS.area!.run(a, g, m, dt);
+      },
+    },
+    // Before the glass it carries a plate of brass; it is always between them.
+    pieces(a) {
+      if (a.d.mv === 'turn' && (a.state === 'strike' || a.state === 'rest')) return [];
+      const y = a.y + a.h - D(a, 'z');
+      if (a.facing === 'up') return [{ q: 'plate', x: midX(a), y: y - 7, over: false }];
+      if (a.facing === 'down') return [{ q: 'plate', x: midX(a), y: y + 1, over: true }];
+      const s = a.facing === 'left' ? -1 : 1;
+      return [{ q: 'plate_e', x: midX(a) + s * 17, y: y + 1, over: true, flip: s > 0 }];
     },
     pose(a, g) {
       if (a.state !== 'idle' || a.flash > 0 || a.stun > 0 || a.d.sandT === undefined || Math.floor(D(a, 'gone') / 7) % 2 === 1) return undefined;
@@ -173,8 +206,9 @@ export const CAST: Record<string, FoeCode> = {
     tell: {
       // The spot of light stays where he was, and has to be left.
       light(a) { if (a.t > 0.4) a.d.lock = true; },
-      stamp(a) { a.d.z = 0; },
     },
+    // The floor shakes from its shell outwards. Close to the shell nothing happens.
+    shapes: { stamp: (a, _g, m) => [ring(midX(a), midY(a), 22, m.far ?? 52)] },
   },
 };
 function ropeOf(a: Actor, m: { r?: number; w?: number }): Shape {
@@ -183,6 +217,7 @@ function ropeOf(a: Actor, m: { r?: number; w?: number }): Shape {
 
 export const THINGS: Record<string, ThingDef> = {
   slow_sand: { w: 36, h: 18, life: 2.4, flat: true, lie: { r: 17, slow: 0.4 }, fps: 5 },
+  root: { w: 10, h: 8, life: 0.7, fps: 6 },
   light_spot: { w: 20, h: 10, life: 0.4, flat: true, fps: 9 },
   pages: { w: 18, h: 10, life: 1.6, fps: 6, goes: 'sail' },
 };

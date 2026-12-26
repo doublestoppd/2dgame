@@ -64,7 +64,8 @@ A cell of the overworld is seldom one fixed picture. The renderer (`src/platform
 | `joined.ts` | what runs on from cell to cell: decks, bridges, fences, walls, ledges (an open end dies away; one that meets rock goes on to its outline, see `stepBeside` in `terrain.ts`), stairs, rails, roofs |
 | `props.ts` | small things, several looks each, matched to the ground they lie on |
 | `openings.ts`, `fronts.ts` | cave mouths and boarded doors; the fronts of the dungeons |
-| `growth.ts`, `otherworld.ts` | hedges, bracken and driftwood that a spell removes; the outlines of the other phase |
+| `growth.ts`, `scars.ts` | hedges, bracken and driftwood that a spell removes; the stains and cracks a gateway leaves in the ground |
+| `echoart.ts` | the echo and the ring round it, bells, the statue on its rail, the shield, the lines of the bells |
 | `landmarks.ts`, `outdoors.ts`, `overworld.ts` and one or two files per region | the large pictures and the things made for one place |
 | `tiles.ts` | the plain tile of each id: the start for the files above, and what the editor's palette shows |
 
@@ -78,6 +79,36 @@ Rules for new pictures:
 - Pictures larger than a cell are painted whole and cut: `<name>_<column><row>`.
 - Look at the result with `npx tsx scripts/preview.ts <screen ids>`, together with the neighbouring screens, and with
   `--after=restored.d01` for the changed world.
+
+### The sickness of the open gateways
+
+As long as the gateway of a dungeon is open, dark roots grow over its rooms and over the land round its door. When it is
+shut they die. It is a picture and nothing else, painted by `src/platform/rot/`: it reads the maps and the flags
+`restored.d0N` and changes nothing in the game. No map holds any of it.
+
+| File | What it does |
+|---|---|
+| `land.ts` | where it may grow, what it must leave alone, and how sick each room is (doors to the gateway, over all floors) |
+| `net.ts` | one net of roots for a whole map, thicker toward the gateway |
+| `paint.ts`, `broken.ts` | one screen of it in pixels, the slow beat in it, the dying |
+| `flora.ts`, `nests.ts` | sick trees and plants; pods and eyes |
+| `strains.ts` | what each dungeon makes of it: skin, growths, colours, haze, and the plants that come up afterwards |
+| `index.ts` | when what is painted, the dying, haze and motes |
+
+Rules:
+
+- To change how it looks at one dungeon, change its entry in `STRAINS` (`strains.ts`), nothing else. The violet, magenta
+  and black (`INK`) and the shape of the roots are the same everywhere.
+- A new object on a map that is read, used, pushed, lit or hit must be known to `land.ts`: anything placed as an entity is
+  left free by itself; a mere tile with a meaning goes into `DEAR_OBJECT`. `tests/rot.test.ts` checks every map.
+- It never looks like something to act on: nothing on a floor as bright as a shot or an item, no solid-looking arms on a
+  floor or on a wall that stands free, no haze on screens with purple fog or during a fight with a guardian.
+- Where it is cut off it runs to a point; a short piece that leads nowhere is left out.
+- The first village and the first shore stay clean. In other villages a finger crosses the edge at most.
+- Out of doors a screen dies when the hero sees it, never under a fade or a painted scene, and for each gateway by itself.
+- All work is cut into small steps (generators with `yield`). Keep it so: no step above a millisecond on a desktop machine.
+- Look at it in the built game with `node scripts/rotshots.mjs <folder> E4,d01_f1/r2_3` (the head of the file lists the
+  options: `off=1` without it, `shut=d01` the dying, `take=N` the whole closing, `slow=4` a slow phone).
 
 To look at all the art at once, run `npm run dev` and open `/artcheck.html` (a developer
 preview; it is not included in the published build).

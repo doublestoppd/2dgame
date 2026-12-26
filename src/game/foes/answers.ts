@@ -8,7 +8,7 @@ import { FACE, type Game } from '../game';
 import type { Actor, AnswerDef, Hit } from '../types';
 import { codeOf } from './cast';
 import { D, mover, say, target } from './parts';
-import { noise } from './life';
+import { noise, rise } from './life';
 import { reach } from './shapes';
 import { pushIce, thrown } from './spells';
 import { leave } from './things';
@@ -18,11 +18,48 @@ import { heroX, heroY, midX, midY, struckGrip, worldOf } from './turns';
 export const untouched = (a: Actor, g: Game): boolean => a.def?.moves !== undefined && (a.d.air === true || a.d.under === true || a.d.hid === true || (a.def.ghost === true && g.revealT <= 0));
 
 /**
- * Is the cover of a creature with a rift shield open? (Until the merge with Echo: in the other world. Then: while it
- * goes for the figure of light, and a moment after. Only this function has to change.)
- * Until a.d.ajar it is open by itself: a moment that its own code gives him (the glass turning over, the bell swung back).
+ * Is it open by itself, whatever coat or shield it has: the glass turning over, the snake without its drums?
+ * Asked in the moment of the blow, so that ice or a stun cannot close what he has just opened.
  */
-export const shieldDown = (a: Actor, g: Game): boolean => g.phase !== 'a' || Number(a.d.ajar ?? 0) > g.time;
+export const openNow = (a: Actor, g: Game): boolean => a.def?.moves !== undefined && (Number(a.d.ajar ?? 0) > g.time || codeOf(a).open?.(a, g) === true);
+/** Does a blow count double right now? */
+export const softNow = (a: Actor, g: Game): boolean => Number(a.d.soft ?? 0) > g.time || (a.def?.moves !== undefined && codeOf(a).soft?.(a, g) === true);
+
+/**
+ * The first blow on one that posed as a statue, a door, a stump only finds it out: chips fly, it hops back and is
+ * there. (A spell does what it always does.) True: that is what happened.
+ */
+export function unmask(a: Actor, g: Game, hit: Hit): boolean {
+  if (a.d.mask !== true || hit.spell || hit.dmg >= a.hp + 10) return false;
+  rise(a, g);
+  a.d.met = true;
+  g.sfx.push('clang');
+  for (let i = 0; i < 6; i++) g.pop(midX(a), midY(a), '~puff', a.def!.colors[0]);
+  const d = Math.hypot(hit.kx, hit.ky) || 1;
+  if (a.def!.speed > 0) back(a, g, hit.kx / d, hit.ky / d, 14, 0.18);
+  a.d.cool = 0.3;
+  a.inv = 0.2;
+  return true;
+}
+/** Back along (ux, uy) by up to `far` pixels, or past him to the side: in short hops. False: no room. */
+export function back(a: Actor, g: Game, ux: number, uy: number, far: number, time: number): boolean {
+  const m = mover(a);
+  const s = (D(a, 'side') || 1) * 0.7071;
+  let best = 0;
+  for (const [x, y] of [[ux, uy], [(ux - uy) * s, (uy + ux) * s], [(ux + uy) * s, (uy - ux) * s], [-uy, ux], [uy, -ux]] as const) {
+    const n = Math.hypot(x, y) || 1;
+    const r = reach(a, g, x / n, y / n, far, m);
+    if (r <= best + 4) continue;
+    best = r;
+    a.d.hx = x / n;
+    a.d.hy = y / n;
+  }
+  if (best < Math.min(12, far)) return false;
+  special(a, 'away', time);
+  a.d.left = best;
+  a.d.pace = best / time;
+  return true;
+}
 
 /** Begin a special state: `name` is one of those below or of the creature's own `states`. */
 export function special(a: Actor, name: string, seconds: number, pose = ''): void {
@@ -195,6 +232,11 @@ export function specialStep(a: Actor, g: Game, dt: number, walk: (vx: number, vy
   if (name === 'hop') {
     g.move(a, D(a, 'hx') * 110 * dt, D(a, 'hy') * 110 * dt, mover(a), a);
     a.d.z = Math.sin(Math.min(1, a.t / 0.14) * Math.PI) * 4;
+  } else if (name === 'away') {
+    const n = Math.min(D(a, 'pace') * dt, D(a, 'left'));
+    a.d.left = D(a, 'left') - n;
+    g.move(a, D(a, 'hx') * n, D(a, 'hy') * n, mover(a), a);
+    a.d.z = Math.abs(Math.sin((a.t / D(a, 'spT')) * Math.PI * Math.max(1, Math.round(D(a, 'spT') / 0.28)))) * (a.w >= 15 ? 6 : 4);
   } else if (name === 'over') a.d.z = Math.sin(Math.min(1, a.t / 0.35) * Math.PI) * 12;
   else if (name === 'flee') {
     const to = target(a, g);

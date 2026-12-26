@@ -2,7 +2,7 @@
 // (What holds for every creature is in foes_base.test.ts.)
 import { describe, expect, it } from 'vitest';
 import { ENEMIES } from '../src/game/data';
-import { shieldDown } from '../src/game/foes/answers';
+import { openNow } from '../src/game/foes/answers';
 import { begin, deedsOf, marksOf } from '../src/game/foes/table';
 import { within } from '../src/game/foes/shapes';
 import { lob, roll } from '../src/game/foes/things';
@@ -187,7 +187,7 @@ describe('Shattered Fortress', () => {
 
 describe('Fractured Temple', () => {
   it('Torn Snag: the halves meet in him, and whole it takes double', () => {
-    const { s, a } = face('d08_phase_mite', -34);
+    const { s, a } = face('d08_hum_mite', -34);
     begin(a, s.g, 'meet');
     s.step(30);
     expect(things(s, 'snag_lower').length).toBe(1);
@@ -199,7 +199,7 @@ describe('Fractured Temple', () => {
     s.g.hitActor(a, hit(null));
     expect(a.hp).toBe(a.maxHp - 2);
   });
-  it('Torn Snag: "through" comes first, for the guardian calls it', () => expect(ENEMIES.d08_phase_mite!.moves![0]!.id).toBe('through'));
+  it('Torn Snag: "through" comes first, for the guardian calls it', () => expect(ENEMIES.d08_hum_mite!.moves![0]!.id).toBe('through'));
   it('Lamplighter: a lamp shoots once, two at most, and a struck one flies at him', () => {
     const { s, a } = face('d08_veil_acolyte', -60);
     begin(a, s.g, 'hang');
@@ -216,7 +216,7 @@ describe('Fractured Temple', () => {
     until(s, () => a.hp < a.maxHp, 60);
   });
   it('Riftbound Sentinel: the first swing is nothing; the man behind has no armor', () => {
-    const { s, a } = face('d08_riftbound_sentinel', -30);
+    const { s, a } = face('d08_shield_sentinel', -30);
     s.g.hitActor(a, hit(null));
     expect(a.hp).toBe(a.maxHp);
     begin(a, s.g, 'cut');
@@ -231,7 +231,7 @@ describe('Fractured Temple', () => {
     expect(a.hp).toBe(a.maxHp - 1);
   });
   it('Bell Child: safe close by and between the rings; a hand on it, and it is silent', () => {
-    const { s, a } = face('d08_echo_wisp', -34);
+    const { s, a } = face('d08_wisp', -34);
     begin(a, s.g, 'rings');
     s.step(3);
     expect([8, 21, 34, 47, 60].map((n) => marked(a, s, midX(a) - n, midY(a)))).toEqual([false, true, false, true, false]);
@@ -239,7 +239,7 @@ describe('Fractured Temple', () => {
     until(s, () => a.state === 'rest');
     expect(s.g.save.hp).toBe(6);
     until(s, () => a.state === 'idle');
-    expect(shieldDown(a, s.g)).toBe(false);
+    expect(openNow(a, s.g)).toBe(false);
     begin(a, s.g, 'rings');
     s.step(4);
     s.g.hitActor(a, hit(null));
@@ -361,7 +361,7 @@ describe('Shattered Veil', () => {
     expect(a.hp).toBe(a.maxHp - 1);
     expect(a.d.dry).toBe(false);
     s.step(200);
-    expect(shieldDown(a, s.g)).toBe(false);
+    expect(openNow(a, s.g)).toBe(false);
   });
   it('Ruin Tortoise: the light stays where he was half a second before', () => {
     const { s, a } = face('veil_husk', -60);

@@ -251,22 +251,21 @@ const TITAN: Shot = {
 // ---------------------------------------------------------- D15, Veilkeeper
 const RIM: Ramp = ['#17111f', '#2a2234', '#443052', '#6e6480', '#d0c4dc'];
 const CX = 80, CY = 70, R = 52, IN = 39;
-type Hue = 'grey' | 'teal' | 'gold';
-const HALL: Record<Hue, Ramp> = { grey: ['#120e1a', '#1c1628', '#282036', '#352c48'], teal: ['#1f5058', '#3a8088', '#65b7bc', '#c8f4ec'], gold: ['#2a1f1a', '#40301e', '#5c4522', '#8a6a2c'] };
-/** The same hall in one world's colours or the other's: a far wall, floor and ceiling, clean lines that run to one point. */
+type Hue = 'dark' | 'lit';
+const HALL: Record<Hue, Ramp> = { dark: ['#120e1a', '#1c1628', '#282036', '#352c48'], lit: ['#2c2440', '#4a3d62', '#74658c', '#a896b8'] };
+/** The hall, dark or in the light of its eye: a far wall, floor and ceiling, clean lines that run to one point. */
 function room(p: Sheet, hue: Hue): void {
   const r = HALL[hue], c = scr(p);
   p.rect(0, 0, W, H, r[1]!); p.poly([-20, 160, 62, 80, 98, 80, 180, 160].map(o), r[2]!); p.poly([-20, -20, 62, 58, 98, 58, 180, -20].map(o), r[0]!);
   c.poly([62, 58, 98, 58, 98, 80, 62, 80], r[3]!); c.poly([74, 80, 74, 66, 77, 62, 83, 62, 86, 66, 86, 80], r[0]!);
   for (const x of [-60, -20, 20, 60]) p.line(Math.round(80 + x * 0.3) + X, 80 + Y, Math.round(80 + x * 2) + X, 160 + Y, r[1]!);
   for (const y of [84, 91, 103, 124]) { const w = (y - 69) * 1.62; p.rect(Math.round(80 - w) + X, y + Y, Math.round(w * 2), 1, r[1]!); }
-  // One window on each side, so that the two are plainly the same place.
+  // One window on each side.
   for (const m of [-1, 1]) c.poly([80 + m * 28, 54, 80 + m * 34, 50, 80 + m * 34, 74, 80 + m * 28, 73], r[3]!);
 }
-/** The ring: dark iron, hammered flat in sixteen places, eight notches, one bright edge. */
-function hoop(p: Sheet, hue: number): void {
-  // Its inside takes the light of whatever it holds: 0 teal, 1 gold, 2 nothing.
-  const near = ['#8fe0dc', '#ffe08a', RIM[1]!][hue]!, soft = ['#3f6c78', '#8a6838', RIM[1]!][hue]!;
+/** The ring: dark iron, hammered flat in sixteen places, eight notches, one bright edge. Its inside takes the light of the eye. */
+function hoop(p: Sheet, shut: number): void {
+  const near = shut ? RIM[1]! : '#f4efe0', soft = shut ? RIM[1]! : '#74538e';
   const CHIP = [[0.35, 53, 5], [2.05, 53, 6], [3.5, 54, 5], [4.55, 53, 7]] as const;
   piece(p, (s) => {
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
@@ -284,10 +283,12 @@ function hoop(p: Sheet, hue: number): void {
     }
   }, INK);
 }
-/** The eye behind the room. f 0 open, 1 half, 2 shut; gold turns its pupil on its corner. */
-function keeper(p: Sheet, f: number, gold: boolean): void {
-  const I: Ramp = gold ? ['#6a4218', '#b8842c', '#ffd84e', '#fff6c0'] : ['#1c4a52', '#3a8088', '#65c4c8', '#d0fbf2'];
-  const open = [1, 0.42, 0][f]!;
+/** Where the eye looks in each of its pictures: down the hall to the left, half shut, shut, to the right, at us. */
+const LOOK = [[-9, 3], [0, 3], [0, 0], [9, 2], [0, 0]] as const;
+/** The eye in the ring. */
+function keeper(p: Sheet, f: number): void {
+  const I: Ramp = ['#3b1a63', '#74538e', '#b994d6', '#f0dcff'];
+  const open = f === 1 ? 0.42 : f === 2 ? 0 : 1, [lx, ly] = LOOK[f]!, wide = f === 4 ? 7 : 9;
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const dx = x + 0.5 - X - CX, dy = y + 0.5 - Y - CY, d = Math.hypot(dx, dy);
     if (d >= IN + 1) continue;
@@ -297,37 +298,33 @@ function keeper(p: Sheet, f: number, gold: boolean): void {
       p.px(x, y, dy < top ? (dy > top - 2 ? INK : dy > top - 6 ? RIM[3]! : dx < 6 - dy * 0.3 ? RIM[2]! : RIM[1]!) : dy < Math.max(low, top) + 1.4 ? INK : RIM[1]!);
       continue;
     }
-    if (d > 26) p.px(x, y, dy < -arc + 9 + dx * 0.12 ? '#8f849c' : Math.hypot(dx + 9, dy + 9) > 40 ? '#a89eac' : '#d8d2d0');
-    else if (d > 23.4) p.px(x, y, INK);
+    const ix = dx - lx, iy = dy - ly, q = Math.hypot(ix, iy);
+    if (q > 23) p.px(x, y, dy < -arc + 9 + dx * 0.12 ? '#8f849c' : Math.hypot(dx + 9, dy + 9) > 40 ? '#a89eac' : '#d8d2d0');
+    else if (q > 20.4) p.px(x, y, INK);
     else {
-      const a = ((Math.atan2(dy, dx) + Math.PI) / (Math.PI * 2)) * 12 + (gold ? 0.5 : 0), w = Math.floor(a) % 12;
-      const sq = gold ? (Math.abs(dx) + Math.abs(dy)) * 0.7071 : Math.max(Math.abs(dx), Math.abs(dy));
-      p.px(x, y, sq < 8.4 ? INK : sq < 10 ? I[0]! : I[w % 3 === 0 ? 0 : w % 3 === 1 ? 2 : 1]!);
-      if (sq >= 10 && d > 19 && dy > 6 && w % 3 === 1) p.px(x, y, I[3]!);
+      const w = Math.floor(((Math.atan2(iy, ix) + Math.PI) / (Math.PI * 2)) * 12) % 12;
+      p.px(x, y, q < wide ? INK : q < wide + 2 ? I[0]! : q > 17 && iy > 5 && w % 3 === 1 ? I[3]! : I[w % 3 === 0 ? 0 : w % 3 === 1 ? 2 : 1]!);
     }
   }
-  if (f === 0) { p.rect(CX + X - 17, CY + Y - 17, 7, 5, '#ffffff'); p.rect(CX + X - 17, CY + Y - 17, 4, 8, '#ffffff'); p.rect(CX + X + 13, CY + Y + 13, 3, 3, '#ffffff'); }
+  if (f !== 1 && f !== 2) { const x = CX + X + lx, y = CY + Y + ly; p.rect(x - 14, y - 14, 6, 4, '#ffffff'); p.rect(x - 14, y - 14, 4, 7, '#ffffff'); p.rect(x + 10, y + 10, 3, 3, '#ffffff'); }
 }
-/** A lid closes over the room, and opens on an eye; it shuts once more, and is another. */
-const shutter = (e: Env): number => { const t = e.t; return t < 0.46 ? 1 : t < 0.56 ? 2 : t < 0.63 ? 1 : t < 1.0 ? 0 : t < 1.06 ? 1 : t < 1.15 ? 2 : t < 1.21 ? 1 : 0; };
-const isGold = (e: Env): boolean => e.t > 1.1;
+/** The lid comes up; it looks for whoever came in, to the left, to the right; it blinks, and has found us. */
+const lid = (e: Env): number => { const t = e.t; return t < 0.48 ? 2 : t < 0.55 ? 1 : t < 0.8 ? 0 : t < 1.06 ? 3 : t < 1.12 ? 1 : t < 1.21 ? 2 : t < 1.27 ? 1 : 4; };
+const seen = (e: Env): number => Math.max(0, Math.min(1, (e.t - 1.3) / 0.3));
 const KEEPER: Shot = {
-  id: 'guardian:d08_veilkeeper', size: [W, H], ground: '#120e1a', accent: '#65b7bc',
+  id: 'guardian:d08_veilkeeper', size: [W, H], ground: '#120e1a', accent: '#c9a8e8',
   layers: [
-    { name: 'room', by: [], paint: (p) => room(p, 'grey'), push: [-8, 0] },
-    // (And last of all the room itself turns, like an echo.)
-    { name: 'echo', by: [], paint: (p) => room(p, 'gold'), push: [-8, 0], show: (e) => e.t > 1.36 },
-    { name: 'other', by: [], paint: (p) => room(p, 'teal'), push: [6, 0], show: (e) => e.t < 0.56, mask: (e) => { const x = CX + Math.round(2 * e.k), r = IN + 1; return (y) => { const d = (y + 0.5 - CY) / r; return d * d >= 1 ? null : [Math.round(x - r * Math.sqrt(1 - d * d)), Math.round(x + r * Math.sqrt(1 - d * d))]; }; } },
-    // The first lid, over the room only.
-    { name: 'lid', by: [], frames: 2, frame: (e) => stage(e.t, 0.46), show: (e) => e.t > 0.39 && e.t < 0.56, push: [2, 0], paint: (p, f) => { keeper(p, f + 1, false); if (!f) p.map((x, y) => { const dx = x + 0.5 - X - CX, dy = y + 0.5 - Y - CY, arc = Math.sqrt(Math.max(0, 1 - (dx / (IN + 1)) ** 2)) * (IN + 1); return dy > -arc * 0.42 + 4 && dy < arc * 0.71 ? null : undefined; }); } },
-    ...[false, true].map((gold) => ({ name: gold ? 'gold' : 'teal', by: [], frames: 3, frame: shutter, push: [2, 0] as const, show: (e: Env) => e.t >= 0.56 && isGold(e) === gold, paint: (p: Sheet, f: number) => keeper(p, f, gold) })),
-    { name: 'hoop', by: [], frames: 3, frame: (e) => (shutter(e) === 2 ? 2 : isGold(e) ? 1 : 0), paint: hoop, push: [2, 0] },
+    { name: 'room', by: [], paint: (p) => room(p, 'dark'), push: [-8, 0] },
+    // Its light falls down the hall, narrow first, then over all of it.
+    { name: 'light', by: [], paint: (p) => room(p, 'lit'), push: [-8, 0], show: (e) => seen(e) > 0, mask: (e) => { const u = seen(e); return (y) => { const w = Math.round((8 + Math.max(0, y - CY + 40) * 1.3) * u); return y < CY - 40 && u < 1 ? null : [CX - w, CX + w]; }; } },
+    { name: 'eye', by: [], frames: 5, frame: lid, push: [2, 0], paint: keeper },
+    { name: 'hoop', by: [], frames: 2, frame: (e) => (lid(e) === 2 ? 1 : 0), paint: hoop, push: [2, 0] },
     {
       name: 'shards', live: (b, e) => {
-        // Four cubes of four sizes, always outside the ring; when it blinks they are thrown outward and drift back.
+        // Four pieces broken out of the ring, always outside it; when it blinks they are thrown outward and drift back.
         const u = e.t - 1.12, kick = u < 0 ? 0 : Math.min(1, u / 0.08) * Math.exp(-Math.max(0, u - 0.08) * 3) * 9;
-        const gold = e.t > 1.24;
-        for (const [i, x0, y0, s] of [[0, 14, 50, 7], [1, 21, 90, 3], [2, 146, 88, 5], [3, 140, 45, 2]] as const) { const x = x0 + Math.round(Math.sin(e.loop * 1.6 + i * 1.7) * 2 + (x0 < 80 ? -kick : kick)), y = y0 + Math.round(Math.cos(e.loop * 2.1 + i * 1.3) * 3); b.rect(x - s - 1, y - s - 1, s * 2 + 2, s * 2 + 2, INK); b.rect(x - s, y - s, s * 2, s * 2, gold ? '#e8b840' : '#4fa4ac'); b.rect(x - s, y - s, s * 2, 2, gold ? '#fff6c0' : '#d0fbf2'); b.rect(x + s - 3, y - s + 2, 3, s * 2 - 2, gold ? '#8a5f20' : '#2a6870'); }
+        const [dark, face, edge] = seen(e) > 0.5 ? ['#443052', '#8f7fa6', '#f4efe0'] : ['#2a2234', '#6e6480', '#d0c4dc'];
+        for (const [i, x0, y0, s] of [[0, 14, 50, 7], [1, 21, 90, 3], [2, 146, 88, 5], [3, 140, 45, 2]] as const) { const x = x0 + Math.round(Math.sin(e.loop * 1.6 + i * 1.7) * 2 + (x0 < 80 ? -kick : kick)), y = y0 + Math.round(Math.cos(e.loop * 2.1 + i * 1.3) * 3); b.rect(x - s - 1, y - s - 1, s * 2 + 2, s * 2 + 2, INK); b.rect(x - s, y - s, s * 2, s * 2, face); b.rect(x - s, y - s, s * 2, 2, edge); b.rect(x + s - 3, y - s + 2, 3, s * 2 - 2, dark); }
       },
     },
   ],

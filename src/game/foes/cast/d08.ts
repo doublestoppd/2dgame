@@ -1,12 +1,12 @@
 // Fractured Temple: things that fell in from the other side, or were left half way.
 import type { Actor } from '../../types';
 import type { Game } from '../../game';
-import { fromFront, special } from '../answers';
+import { special } from '../answers';
 import type { FoeCode } from '../cast';
 import { D, land, mover, PARTS, say, strikeIn, target } from '../parts';
-import { disc, landing, lane, ring, type Shape } from '../shapes';
+import { disc, landing, lane, reach, ring, type Shape } from '../shapes';
 import { stroll, turn, walkTo } from '../table';
-import { lay, leave, type ThingDef } from '../things';
+import { fetched, lay, leave, type ThingDef } from '../things';
 import { heroX, heroY, midX, midY, shoveHero } from '../turns';
 
 const thingsOf = (g: Game, name: string): Actor[] => g.actors.filter((t) => t.type === 'foething' && t.props.thing === name && !t.remove);
@@ -38,16 +38,18 @@ const rung = (a: Actor): number => (a.t < 0.14 ? 0 : a.t >= 0.5 && a.t < 0.64 ? 
 const drums = (a: Actor): number => Number(a.d.drums ?? 2);
 
 export const CAST: Record<string, FoeCode> = {
-  d08_phase_mite: {
+  d08_hum_mite: {
     tell: {
       meet(a, g) {
         const k = a.t / D(a, 'tell');
-        if (k < 0.7) {
+        if (a.t < 0.02) delete a.d.ox;
+        // (He is gone in an instant: it goes on to where he was.)
+        if (k < 0.7 && (a.d.lock !== true || a.d.ox === undefined)) {
           const to = target(a, g);
           const n = Math.max(20, Math.min(44, to.dist));
           const s = landing(a, g, to.x + to.ux * n, to.y + to.uy * n, mover(a));
           Object.assign(a.d, { ox: s.x, oy: s.y });
-        } else a.d.lock = true;
+        } else if (k >= 0.7) a.d.lock = true;
         // The lower half creeps round to the other side.
         const e = Math.min(1, k / 0.65);
         const bow = Math.sin(e * Math.PI) * 26;
@@ -125,10 +127,8 @@ export const CAST: Record<string, FoeCode> = {
     },
   },
 
-  d08_riftbound_sentinel: {
+  d08_shield_sentinel: {
     always(a, g) {
-      // Half of him is on this side after all: the half with his back.
-      if (!fromFront(a, g) && target(a, g).dist < 60) a.d.ajar = g.time + 0.05;
       if (a.state === 'windup' && a.d.mv === 'cut' && a.d.sham !== true && a.t > D(a, 'tell') * 0.42) {
         a.d.sham = true;
         g.sfx.push('swing');
@@ -142,11 +142,9 @@ export const CAST: Record<string, FoeCode> = {
     },
   },
 
-  d08_echo_wisp: {
+  d08_wisp: {
     always(a, g) {
       a.d.mute = D(a, 'muteT') > g.time;
-      // Swung wide open: now one can get at the clapper.
-      if (a.state === 'windup' && a.d.mv === 'rings') a.d.ajar = g.time + 0.12;
     },
     idle(a, g) {
       if (g.time > D(a, 'callT')) {
@@ -163,20 +161,30 @@ export const CAST: Record<string, FoeCode> = {
         if (i >= 0 && a.d.st === i) {
           a.d.st = i + 1;
           a.d.got = false;
-          g.sfx.push('foe_d08_echo_wisp_ring');
+          g.sfx.push('foe_d08_wisp_ring');
         }
         if (i >= 0 && a.d.got !== true && strikeIn(a, g, m, [bell(a, i)])) a.d.got = true;
         return a.t >= 0.66;
       },
     },
-    answer(a, g) {
+    answer(a, g, hit) {
       if (a.state !== 'windup' || a.d.mv !== 'rings') return false;
-      // His hand on it: not a sound.
-      special(a, 'held', 1.6, 'held');
-      a.d.ajar = g.time + 1.6;
-      a.d.muteT = g.time + 4;
-      return false;
+      // His hand on the clapper, for a moment. The next time it knows, swings out of the way and rings all the same.
+      if (a.d.wise !== true) {
+        a.d.wise = true;
+        special(a, 'held', 0.6, 'held');
+        return false;
+      }
+      const d = Math.hypot(hit.kx, hit.ky) || 1;
+      const n = Math.min(14, reach(a, g, hit.kx / d, hit.ky / d, 14, 'fly'));
+      a.x += (hit.kx / d) * n;
+      a.y += (hit.ky / d) * n;
+      g.sfx.push('dodge');
+      a.inv = 0.2;
+      return true;
     },
+    // Both rings are out and the clapper hangs still: now.
+    soft: (a) => a.state === 'rest' && a.d.mv === 'rings',
     spells: { frost: (a, g) => { a.d.muteT = g.time + 6; return false; } },
   },
 
@@ -184,10 +192,12 @@ export const CAST: Record<string, FoeCode> = {
     when: { bowl: (a) => drums(a) > 0 },
     always(a, g) {
       if (a.d.drums === undefined) a.d.drums = 2;
-      // With both pieces gone there is only the thin one left that held them.
+      // (For its picture; what counts is `open`.)
       if (drums(a) === 0) a.d.bare = Math.max(D(a, 'bare'), g.time + 0.1);
       a.d.swift = drums(a) === 0 ? 2 : 1;
     },
+    // With both pieces gone there is only the thin one left that held them.
+    open: (a) => drums(a) === 0,
     idle(a, g, dt) {
       if (drums(a) > 0) {
         a.d.lackT = 0;
@@ -227,8 +237,9 @@ export const CAST: Record<string, FoeCode> = {
       telekinesis(a, g) {
         if (drums(a) === 0) return false;
         a.d.drums = drums(a) - 1;
+        if (drums(a) === 0) a.d.bare = g.time + 2;
         const to = target(a, g);
-        leave(g, 'drum', midX(a) + to.ux * Math.max(14, to.dist - 18), midY(a) + to.uy * Math.max(14, to.dist - 18));
+        fetched(leave(g, 'drum', midX(a) + to.ux * Math.max(14, to.dist - 18), midY(a) + to.uy * Math.max(14, to.dist - 18))).d.of = a.id;
         g.sfx.push('stuck');
         a.stun = Math.max(a.stun, 0.8);
         return true;
@@ -274,16 +285,17 @@ export const CAST: Record<string, FoeCode> = {
 export const THINGS: Record<string, ThingDef> = {
   snag_lower: { w: 10, h: 7, life: 1.2, update: (t, g) => { t.frame = Math.floor(g.time * 8) % 2; } },
   sky_lamp: {
-    w: 11, h: 14, life: 3.4, struck: 'kick', back: 2,
+    w: 11, h: 14, life: 3.4, struck: 'kick', back: 5,
     update(t, g) {
       t.d.z = t.state === 'lie' ? 6 + Math.sin(t.t * 4) * 1.5 : 4;
       if (t.state !== 'lie' || t.d.mine === true) return;
+      // Three blinks, then it shoots.
       const left = 1.2 - t.t;
-      t.frame = left > 0.5 ? 0 : left > 0 ? (Math.floor(t.t * 12) % 2 ? 1 : 0) : left > -0.15 ? 2 : 3;
+      t.frame = left > 0.6 ? 0 : left > 0 ? (Math.floor(left * 10) % 2 ? 0 : 1) : left > -0.15 ? 2 : 3;
       if (left > 0 || t.d.shone === true) return;
       t.d.shone = true;
       const to = target(t, g);
-      g.shoot({ x: midX(t), y: midY(t), vx: to.ux * 74, vy: to.uy * 74, dmg: 1, kind: 'orb', reflect: true, life: 2.2 });
+      g.shoot({ x: midX(t), y: midY(t), vx: to.ux * 74, vy: to.uy * 74, dmg: 1, kind: 'lamp', reflect: true, life: 2.2 });
       g.sfx.push('enemy_shot');
     },
     hit(t, _g, spell) {
@@ -292,6 +304,6 @@ export const THINGS: Record<string, ThingDef> = {
       return true;
     },
   },
-  drum: { w: 14, h: 12, life: 7, dmg: 1, push: 8, struck: 'kick', back: 2, fps: 9 },
+  drum: { w: 14, h: 12, life: 7, dmg: 1, push: 8, struck: 'kick', back: 8, own: true, fps: 9 },
   tall_hat: { w: 14, h: 10, life: 2, fps: 3, goes: 'rock' },
 };

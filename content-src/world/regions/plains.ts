@@ -315,31 +315,23 @@ export default defineRegion({
       foes: [['dusk_bat', 3, 3], ['dusk_bat', 2, 5]],
     },
 
-    // Half a house. The table is laid.
+    // Half a house. The table is laid, and two bells call the field in to eat.
     G7: {
       map: [
         'TbTTbTTTbT',
-        'b.888888RT',
-        'b.8F98x98b',
-        '...999xx88',
+        'b.8888888T',
+        'b.8F98898b',
+        '...9999988',
         '..8t9988..',
-        '..88988R..',
+        '..889888..',
         'b.........',
         'b.555....b',
         'TbbbTb...T',
       ],
-      legend: { F: { g: 'wood_floor', o: 'hearth_cold' }, t: { g: 'wood_floor', o: 'table' }, R: { t: 1 } },
+      legend: { F: { g: 'wood_floor', o: 'hearth_cold' }, t: { g: 'wood_floor', o: 'table' } },
       stamps: [fill('grass', 0, 3, 1, 3), fill('grass', 1, 4), spread('wood_floor', [5, 2], [5, 5], [6, 4], [8, 2])],
-      put: [['chest_27', 7, 2], ['gate_rift_g7', 6, 2, { h: 2, props: { tile: 'wood_floor' } }]],
-      // The other half of the house, where it still stands.
-      add: [
-        // The hearth is cold here, and lit there.
-        ['patch', 'hearth', 2, 2, { cond: 'phase:b', terrain: 1, tile: 'fireplace', offTile: 'wall_niche' }],
-        ['patch', 'floor', 7, 3, { cond: 'phase:b', terrain: 0, tile: 'wood_floor' }],
-        ['patch', 'wall_west', 2, 3, { cond: 'phase:b', terrain: 1, tile: 'stone_wall' }],
-        ['patch', 'wall_east', 8, 1, { cond: 'phase:b', terrain: 1, tile: 'stone_wall', offTile: 'floor_rubble' }],
-        ['patch', 'wall_south', 7, 5, { cond: 'phase:b', terrain: 1, tile: 'stone_wall', offTile: 'floor_rubble' }],
-      ],
+      put: [['chest_27', 7, 2], ['gate_echo_g7', 6, 3]],
+      add: [['bell', 'bell_w', 3, 6, { set: 'gone.g7' }], ['bell', 'bell_e', 7, 6, { set: 'gone.g7' }]],
       foes: [['field_beetle', 4, 3], ['field_beetle', 5, 4]],
     },
 

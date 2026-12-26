@@ -1,50 +1,71 @@
-// Veilkeeper - guardian of the Fractured Temple gateway (D08). It lives in
-// one of the two worlds at a time (a.d.ph) and can only be hurt while the
-// temple is shifted to that same world, so the fight cannot be won without
-// Rift: every floor starts in phase A and the Veilkeeper starts in phase B.
-// After taking a few blows (or a few seconds face to face) it slips to the
-// other world, announced by 0.9 s of flicker, and Rift must be cast again.
-// Right after each slip it winds up an attack from the other side.
-// Each shift also changes the arena: pillars (cover from its shots) stand
-// only in our world, holes open only in the far world.
+// Veilkeeper - guardian of the Fractured Temple gateway (D08), a ring that
+// hovers with an eye in it. One law: whoever it looks at cannot hurt it. Its
+// look is a pale cone on the floor, and it goes for the echo if there is one.
+// While it looks at the hero it follows him without a slip, so without Echo
+// nothing he has ever reaches its back.
 //
-// Stage 1: aimed fans of three.   Stage 2: fans of five, rings, mites.
-// Stage 3: adds the Tear, two crossing bands marked 0.8 s ahead.
-// Every attack has a wind-up of at least 0.6 s.
+//   stage 1  it drifts up to the one it looks at and closes a ring of light
+//            there. Struck in the back it reels: the opening. Then it knows
+//            him and looks at him for a while, and the echo stands at its back.
+//   stage 2  its look becomes a stare: a thin line, then a light that puts the
+//            echo out and burns him. He must be behind it before the light.
+//   stage 3  two eyes, one on him and one on the echo. It hangs between the
+//            two; only his blow and the echo's in the same strike reach it.
+//
+// One opening is worth `CAP`, two of them a stage. Between openings its lid is
+// down: it draws off and throws a ring of eight shots. Every attack is
+// announced for at least 0.6 s.
 
-import { PLAYER } from '../../core/config';
-import { aim, go, registerBoss, ringShots, touch } from '../bossapi';
+import { TERRAIN } from '../../core/mapFormat';
+import { go, inView, registerBoss, ringShots } from '../bossapi';
+import { aimHero, angerAt, dropEcho, echoAt, mark } from '../echo';
+import { struck } from '../fx/events';
 import type { Game } from '../game';
-import { defineSprite, rimmed } from '../sprites';
-import type { Actor } from '../types';
+import { defineSprite } from '../sprites';
+import type { Actor, Draw, Hit } from '../types';
 
 const ID = 'd08_veilkeeper';
 const SPR = `boss:${ID}`;
-const WARN = `${SPR}:warn`;
 const SIZE = 24;
-/** Damage after which it slips to the other world. */
-const SHIFT_CAP = 8;
-const TEAR_WARN = 0.8;
-const TEAR_LIVE = 0.35;
-const TEAR_W = 14;
+export const KEEPER = {
+  /** Most damage of one opening. */
+  cap: 10,
+  /** It stops this far in front of the one it looks at (middle to middle). */
+  near: 22,
+  speed: [26, 30, 40],
+  /** Seconds its look takes from one to the other. */
+  turn: 0.4,
+  /** Whoever stands this far off its look (radians) is behind it. */
+  behind: (70 / 180) * Math.PI,
+  /** The ring it closes: warning, size, damage. */
+  ring: 0.8, ringR: 24, ringDmg: 2,
+  shots: 0.8, fan: 0.6,
+  /** The stare: the thin line, how long before its end it stops following, and the light. */
+  line: 0.8, fixed: 0.3, light: 0.6,
+  /** Stage 3: how long it hangs between the two before it closes the ring on both. */
+  hold: 1.1,
+  open: 1.6, flinch: 2, both: 3.4,
+} as const;
+/** How far its look is seen on the floor, and half its width (radians). */
+const CONE = 58;
+const HALF = (32 / 180) * Math.PI;
 
 defineSprite(
   SPR,
-  // o: the outline it shows from the other world - dark violet, to stand out on the temple's pale floor.
-  { k: '#1f1a24', p: '#74538e', d: '#443052', c: '#65b7bc', w: '#e8e4d8', g: '#ffe066', o: '#3d2a6b', r: '#e8e4d8' },
-  // 0: eye open
+  { k: '#1f1a24', p: '#74538e', d: '#443052', c: '#65b7bc', w: '#e8e4d8' },
+  // 0: its eye open (the iris is painted where it looks)
   [
     '.........kkkkkk.........',
     '.......kkppppppkk.......',
     '......kppddddddppk......',
     '..k..kpdd......ddpk..k..',
     '.kck.kpd..kkkk..dpk.kck.',
-    '.kck.kp..kcccck..pk.kck.',
-    '..k.kpd.kcwwwwck.dpk.k..',
-    '....kpd.kcwkkwck.dpk....',
-    '....kpd.kcwkkwck.dpk....',
-    '..k.kpd.kcwwwwck.dpk.k..',
-    '.kck.kp..kcccck..pk.kck.',
+    '.kck.kp..kwwwwk..pk.kck.',
+    '..k.kpd.kwwwwwwk.dpk.k..',
+    '....kpd.kwwwwwwk.dpk....',
+    '....kpd.kwwwwwwk.dpk....',
+    '..k.kpd.kwwwwwwk.dpk.k..',
+    '.kck.kp..kwwwwk..pk.kck.',
     '.kck.kpd..kkkk..dpk.kck.',
     '..k..kpdd......ddpk..k..',
     '......kppddddddppk......',
@@ -59,332 +80,538 @@ defineSprite(
     '..........c..c..........',
     '...........cc...........',
   ],
-  // 1: eye narrowed (wind-up)
+  // 1: the lid down: nothing gets in
   [
     '.........kkkkkk.........',
     '.......kkppppppkk.......',
     '......kppddddddppk......',
-    '.kk..kpdd......ddpk..kk.',
-    'kcck.kpd........dpk.kcck',
-    'kcck.kp..kkkkkk..pk.kcck',
-    '.kk.kpd.kggggggk.dpk.kk.',
-    '....kpd.kgwkkwgk.dpk....',
-    '....kpd.kgwkkwgk.dpk....',
-    '.kk.kpd.kggggggk.dpk.kk.',
-    'kcck.kp..kkkkkk..pk.kcck',
-    'kcck.kpd........dpk.kcck',
-    '.kk..kpdd......ddpk..kk.',
+    '..k..kpdd......ddpk..k..',
+    '.kck.kpd..kkkk..dpk.kck.',
+    '.kck.kp..kppppk..pk.kck.',
+    '..k.kpd.kppppppk.dpk.k..',
+    '....kpd.kppppppk.dpk....',
+    '....kpd.kkkkkkkk.dpk....',
+    '..k.kpd.kddddddk.dpk.k..',
+    '.kck.kp..kddddk..pk.kck.',
+    '.kck.kpd..kkkk..dpk.kck.',
+    '..k..kpdd......ddpk..k..',
     '......kppddddddppk......',
     '.......kkppppppkk.......',
     '........kpkkkkpk........',
     '.......kpdk..kdpk.......',
     '......kpdk....kdpk......',
-    '.....kpdk..gg..kdpk.....',
-    '.....kpk..g..g..kpk.....',
-    '......k....gg....k......',
-    '...........gg...........',
-    '..........g..g..........',
-    '...........gg...........',
+    '.....kpdk..cc..kdpk.....',
+    '.....kpk..c..c..kpk.....',
+    '......k....cc....k......',
+    '...........cc...........',
+    '..........c..c..........',
+    '...........cc...........',
   ],
-  // 2: in the other world (outline only)
-  rimmed([
-    '.........o.o.o..........',
-    '.......o........o.......',
-    '......o..........o......',
-    '.....o............o.....',
-    '..o..o............o..o..',
-    '.....o...o.oo.o...o.....',
-    '..o.o...o......o...o.o..',
-    '....o...o..oo..o...o....',
-    '....o...o..oo..o...o....',
-    '..o.o...o......o...o.o..',
-    '.....o...o.oo.o...o.....',
-    '..o..o............o..o..',
-    '.....o............o.....',
-    '......o..........o......',
-    '.......o........o.......',
-    '........o.o..o.o........',
-    '.......o........o.......',
-    '......o..........o......',
-    '.....o.....oo.....o.....',
-    '.....o............o.....',
-    '......o....oo....o......',
+  // 2: struck from behind, reeling
+  [
     '........................',
-    '...........oo...........',
     '........................',
-  ], 'o', 'r'),
-);
-
-/** The second picture of a wind-up (it blinks between this and the plain one), so an attack is announced in either world. */
-defineSprite(
-  WARN,
-  { k: '#1f1a24', p: '#74538e', d: '#443052', c: '#65b7bc', w: '#e8e4d8', g: '#ffe066', o: '#3d2a6b', r: '#e8e4d8', y: '#ffd21f' },
-  // 0: winding up in the other world: the outline burns yellow and the eye shows through
-  rimmed([
-    '.........y.y.y..........',
-    '.......y........y.......',
-    '......y..........y......',
-    '.....y............y.....',
-    '..y..y............y..y..',
-    '.....y...kkkkkk...y.....',
-    '..y.y...kggggggk...y.y..',
-    '....y...kgwkkwgk...y....',
-    '....y...kgwkkwgk...y....',
-    '..y.y...kggggggk...y.y..',
-    '.....y...kkkkkk...y.....',
-    '..y..y............y..y..',
-    '.....y............y.....',
-    '......y..........y......',
-    '.......y........y.......',
-    '........y.y..y.y........',
-    '.......y........y.......',
-    '......y..........y......',
-    '.....y.....yy.....y.....',
-    '.....y............y.....',
-    '......y....yy....y......',
-    '........................',
-    '...........yy...........',
-    '........................',
-  ], 'y', 'k'),
-  // 1: winding up in this world: the body flares yellow inside its dark edge
+    '.........kkkkkk.........',
+    '.......kkppppppkk.......',
+    '......kppddddddppk......',
+    '..k..kpdd......ddpk..k..',
+    '.kck.kpd..kkkk..dpk.kck.',
+    '.kck.kp..kddddk..pk.kck.',
+    '..k.kpd.kkkkkkkk.dpk.k..',
+    '....kpd.kwwwwwwk.dpk....',
+    '....kpd.kwwwwwwk.dpk....',
+    '..k.kpd.kwwwwwwk.dpk.k..',
+    '.kck.kp..kwwwwk..pk.kck.',
+    '.kck.kpd..kkkk..dpk.kck.',
+    '..k..kpdd......ddpk..k..',
+    '......kppddddddppk......',
+    '.......kkppppppkk.......',
+    '........kpkkkkpk........',
+    '.......kpdk..kdpk.......',
+    '......kpdk....kdpk......',
+    '.....kpdk..cc..kdpk.....',
+    '.....kpk..c..c..kpk.....',
+    '......k....cc....k......',
+    '...........cc...........',
+  ],
+  // 3: two of them
   [
     '.........kkkkkk.........',
-    '.......kkyyyyyykk.......',
-    '......kyyddddddyyk......',
-    '.kk..kydd......ddyk..kk.',
-    'kcck.kyd........dyk.kcck',
-    'kcck.ky..kkkkkk..yk.kcck',
-    '.kk.kyd.kggggggk.dyk.kk.',
-    '....kyd.kgwkkwgk.dyk....',
-    '....kyd.kgwkkwgk.dyk....',
-    '.kk.kyd.kggggggk.dyk.kk.',
-    'kcck.ky..kkkkkk..yk.kcck',
-    'kcck.kyd........dyk.kcck',
-    '.kk..kydd......ddyk..kk.',
-    '......kyyddddddyyk......',
-    '.......kkyyyyyykk.......',
-    '........kykkkkyk........',
-    '.......kydk..kdyk.......',
-    '......kydk....kdyk......',
-    '.....kydk..gg..kdyk.....',
-    '.....kyk..g..g..kyk.....',
-    '......k....gg....k......',
-    '...........gg...........',
-    '..........g..g..........',
-    '...........gg...........',
+    '.......kkppppppkk.......',
+    '......kppddddddppk......',
+    '..k..kpdd......ddpk..k..',
+    '.kck.kp.kkk..kkk.pk.kck.',
+    '.kck.kpkwwwkkwwwkpk.kck.',
+    '..k.kpdkwwwkkwwwkdpk.k..',
+    '....kpdkwwwkkwwwkdpk....',
+    '....kpdkwwwkkwwwkdpk....',
+    '..k.kpdkwwwkkwwwkdpk.k..',
+    '.kck.kpkwwwkkwwwkpk.kck.',
+    '.kck.kp.kkk..kkk.pk.kck.',
+    '..k..kpdd......ddpk..k..',
+    '......kppddddddppk......',
+    '.......kkppppppkk.......',
+    '........kpkkkkpk........',
+    '.......kpdk..kdpk.......',
+    '......kpdk....kdpk......',
+    '.....kpdk..cc..kdpk.....',
+    '.....kpk..c..c..kpk.....',
+    '......k....cc....k......',
+    '...........cc...........',
+    '..........c..c..........',
+    '...........cc...........',
   ],
 );
 
-const stage = (a: Actor): number => (a.hp > a.maxHp * 0.66 ? 1 : a.hp > a.maxHp * 0.33 ? 2 : 3);
-const same = (a: Actor, g: Game): boolean => g.phase === a.d.ph;
-const open = (a: Actor, g: Game): boolean => same(a, g) && a.state !== 'slip' && a.state !== 'sleep';
+const num = (a: Actor, k: string): number => Number(a.d[k] ?? 0);
+export const keeperStage = (a: Actor): number => (a.hp > (a.maxHp * 2) / 3 ? 1 : a.hp > a.maxHp / 3 ? 2 : 3);
+const mid = (a: Actor): Spot => ({ x: a.x + a.w / 2, y: a.y + a.h / 2 });
+type Spot = { x: number; y: number };
+const heroAt = (a: Actor, g: Game): Spot => {
+  const to = aimHero(a, g);
+  const c = mid(a);
+  return { x: c.x + to.x * to.dist, y: c.y + to.y * to.dist };
+};
+/** The echo, if it stands in this room. */
+const echoHere = (a: Actor, g: Game): Spot | null => (g.echo && g.echo.room === a.room ? echoAt(g) : null);
+const angleTo = (a: Actor, p: Spot): number => Math.atan2(p.y - a.y - a.h / 2, p.x - a.x - a.w / 2);
+const apart = (p: number, q: number): number => Math.abs(Math.atan2(Math.sin(p - q), Math.cos(p - q)));
+
+/** Is its lid down? Then nothing gets in from any side. */
+export const lidDown = (a: Actor): boolean => a.state === 'sleep' || a.state === 'shut' || a.state === 'gather';
+/** Where its looks go (angles): none, one, or two. */
+export function looks(a: Actor, g: Game): number[] {
+  if (lidDown(a) || a.state === 'open') return [];
+  if (keeperStage(a) < 3) return [num(a, 'look')];
+  const e = echoHere(a, g);
+  return [angleTo(a, heroAt(a, g)), e ? angleTo(a, e) : angleTo(a, heroAt(a, g))];
+}
 
 function bounds(a: Actor, g: Game): { x: number; y: number; w: number; h: number } {
   const r = g.rooms.find((o) => o.id === a.room);
-  return r ? { x: r.x + 16, y: r.y + 16, w: r.w - 32, h: r.h - 32 } : { x: a.homeX - 64, y: a.homeY - 64, w: 128, h: 128 };
+  return r ? { x: r.x + 18, y: r.y + 18, w: r.w - 36, h: r.h - 36 } : { x: a.homeX - 64, y: a.homeY - 64, w: 148, h: 148 };
 }
 
-function minions(a: Actor, g: Game): number {
-  let n = 0;
-  for (const o of g.actors) if (o.type === 'enemy' && o.ent === null && !o.dead && o.room === a.room) n++;
-  return n;
-}
-
-function fan(a: Actor, g: Game, n: number): void {
-  const to = aim(a, g);
-  const base = Math.atan2(to.y, to.x);
-  for (let i = 0; i < n; i++) {
-    const ang = base + (i - (n - 1) / 2) * 0.3;
-    g.shoot({ x: a.x + a.w / 2, y: a.y + a.h / 2, vx: Math.cos(ang) * 62, vy: Math.sin(ang) * 62, dmg: 1, kind: 'orb', life: 2.6, reflect: false });
+/** Its look goes after the one it watches: over to another in `turn` seconds, and from then on it never leaves him. */
+function watchHim(a: Actor, g: Game, dt: number): void {
+  const m = mark(a, g);
+  const who = m.echo ? 1 : 0;
+  if (a.d.who !== who) {
+    a.d.who = who;
+    a.d.from = num(a, 'look');
+    a.d.over = KEEPER.turn;
   }
+  const want = angleTo(a, m);
+  a.d.over = Math.max(0, num(a, 'over') - dt);
+  const k = 1 - num(a, 'over') / KEEPER.turn;
+  const from = num(a, 'from');
+  a.d.look = k >= 1 ? want : from + Math.atan2(Math.sin(want - from), Math.cos(want - from)) * k * k * (3 - 2 * k);
+}
+
+/** Toward a point; true when it is there. */
+function drift(a: Actor, g: Game, x: number, y: number, speed: number, dt: number): boolean {
+  const c = mid(a);
+  const d = Math.hypot(x - c.x, y - c.y);
+  if (d < 1) return true;
+  const s = Math.min(d, speed * dt);
+  g.move(a, ((x - c.x) / d) * s, ((y - c.y) / d) * s, 'fly', a);
+  return false;
+}
+
+/** Where it hangs in stage 3: on the line from the echo to him. */
+function between(a: Actor, g: Game, e: Spot): Spot {
+  const h = heroAt(a, g);
+  const d = Math.hypot(h.x - e.x, h.y - e.y) || 1;
+  const b = bounds(a, g);
+  return {
+    x: Math.max(b.x + a.w / 2, Math.min(b.x + b.w - a.w / 2, e.x + ((h.x - e.x) / d) * KEEPER.near)),
+    y: Math.max(b.y + a.h / 2, Math.min(b.y + b.h - a.h / 2, e.y + ((h.y - e.y) / d) * KEEPER.near)),
+  };
+}
+
+/** The ring is about to close here (and, in stage 3, round the other one too). */
+function markRings(a: Actor, p: Spot, q: Spot | null): void {
+  a.d.cx = p.x;
+  a.d.cy = p.y;
+  a.d.two = q !== null;
+  a.d.ex = q?.x ?? 0;
+  a.d.ey = q?.y ?? 0;
+}
+const rings = (a: Actor): Spot[] => [{ x: num(a, 'cx'), y: num(a, 'cy') }, ...(a.d.two === true ? [{ x: num(a, 'ex'), y: num(a, 'ey') }] : [])];
+
+function closeRings(a: Actor, g: Game): void {
+  const h = heroAt(a, g);
+  for (const r of rings(a)) {
+    if (Math.hypot(h.x - r.x, h.y - r.y) < KEEPER.ringR + 3) g.hurt(KEEPER.ringDmg, r.x, r.y);
+    for (let i = 0; i < 8; i++) g.pop(r.x, r.y, 'spark', '#e8dcf8');
+  }
+  g.sfx.push('slam');
+  g.shake = Math.max(g.shake, 0.15);
+  a.d.n = num(a, 'n') + 1;
+  // Twice it has closed its ring on nothing but light: it comes after him for a while.
+  a.d.fooled = a.d.who === 1 && a.d.two !== true ? num(a, 'fooled') + 1 : 0;
+  if (num(a, 'fooled') >= 2) {
+    a.d.fooled = 0;
+    angerAt(a, g);
+  }
+  go(a, 'rest');
+}
+
+function fan(a: Actor, g: Game): void {
+  const c = mid(a);
+  const base = num(a, 'look');
+  for (let i = -2; i <= 2; i++) g.shoot({ x: c.x, y: c.y, vx: Math.cos(base + i * 0.3) * 62, vy: Math.sin(base + i * 0.3) * 62, dmg: 1, kind: 'orb', life: 2.6 });
   g.sfx.push('enemy_shot');
+}
+
+/** Is this spot in its light? */
+function inLight(a: Actor, p: Spot, wide: number): boolean {
+  const c = mid(a);
+  const f = { x: Math.cos(num(a, 'look')), y: Math.sin(num(a, 'look')) };
+  const along = (p.x - c.x) * f.x + (p.y - c.y) * f.y;
+  return along > 0 && Math.abs((p.x - c.x) * f.y - (p.y - c.y) * f.x) < wide;
+}
+/** How far its stare reaches: to the wall. */
+export function stareLength(a: Actor, g: Game): number {
+  const c = mid(a);
+  for (let l = 14; l < 240; l += 4) if (g.terrainAtPx(c.x + Math.cos(num(a, 'look')) * l, c.y + Math.sin(num(a, 'look')) * l) === TERRAIN.solid) return l;
+  return 240;
+}
+
+/** Struck where it did not look: it reels, and everything reaches it for a while. */
+function reel(a: Actor, g: Game, seconds: number): void {
+  a.d.for = seconds;
+  a.d.took = 0;
+  go(a, 'open');
+  g.shake = Math.max(g.shake, 0.2);
+  g.sfx.push('emerge');
+}
+
+/** The lid falls; it draws off to where neither of the two is. */
+function shut(a: Actor, g: Game): void {
+  const b = bounds(a, g);
+  const h = heroAt(a, g);
+  const e = echoHere(a, g);
+  let best = -1;
+  // Beside him or above him, never far below: its shots must be seen coming.
+  for (const [u, v] of [[0, -1], [1, -0.4], [-1, -0.4], [0.8, -0.9], [-0.8, -0.9], [1, 0.3], [-1, 0.3], [0, 0.8]] as const) {
+    const x = Math.max(b.x + a.w / 2, Math.min(b.x + b.w - a.w / 2, h.x + u * 56));
+    const y = Math.max(b.y + a.h / 2, Math.min(b.y + b.h - a.h / 2, h.y + v * 56));
+    if (g.blocked(x - a.w / 2, y - a.h / 2, a.w, a.h, 'fly', a)) continue;
+    // (Back to the middle rather than into a corner: whoever is to get behind it needs room on every side.)
+    const tight = [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([u, v]) => g.terrainAtPx(x + u! * 30, y + v! * 30) === TERRAIN.solid).length;
+    const worth = Math.min(50, Math.hypot(x - h.x, y - h.y)) + (e ? Math.min(40, Math.hypot(x - e.x, y - e.y)) * 0.5 : 0) - tight * 18 - Math.abs(x - b.x - b.w / 2) * 0.3;
+    if (worth <= best) continue;
+    best = worth;
+    a.d.tx = x;
+    a.d.ty = y;
+  }
+  a.d.took = 0;
+  go(a, 'shut');
+  g.sfx.push('shut');
+}
+
+function hurtIt(a: Actor, g: Game, hit: Hit): void {
+  const st = keeperStage(a);
+  const floor = (a.maxHp * (3 - st)) / 3;
+  const dmg = Math.min(hit.dmg, KEEPER.cap - num(a, 'took'), a.hp - floor);
+  if (dmg <= 0) return;
+  a.hp -= dmg;
+  a.d.took = num(a, 'took') + dmg;
+  a.inv = 0.25;
+  a.flash = 0.15;
+  struck(g, a, dmg, hit.kx, hit.ky);
+  g.sfx.push('hit');
+  g.pop(a.x + a.w / 2, a.y, '~spark', '#ffffff');
+  if (a.hp <= 0) return g.kill(a);
+  if (a.hp <= floor || num(a, 'took') >= KEEPER.cap) {
+    a.d.grown = a.hp <= floor;
+    shut(a, g);
+  }
 }
 
 registerBoss(ID, {
   name: 'Veilkeeper',
   w: 20,
   h: 20,
-  /** Nine shifts of `SHIFT_CAP`. */
-  hp: 72,
-  /** In the other world it cannot be touched. */
-  body: (a, g) => same(a, g),
+  hp: 60,
   ownCap: true,
+  /** Drawing off, it glides over whoever stands in its way. */
+  body: (a) => a.state !== 'shut',
+  /** It looks at an echo as long as it stands, unless he has just struck it. */
+  echo: 'always',
+  bothBlows: true,
   init(a) {
-    a.d.ph = 'b';
-    a.d.mark = a.hp;
-    a.d.sync = 0;
-    a.d.next = 1.2;
+    a.d.look = Math.PI / 2;
+    a.d.from = Math.PI / 2;
+    a.d.over = 0;
+    // (Its first look has yet to find him.)
+    a.d.who = -1;
     a.d.n = 0;
-    a.d.stg = 1;
-    a.d.atk = '';
-    a.d.wp = 0;
-    a.d.tx = a.x;
-    a.d.ty = a.y;
-    a.d.cx = 0;
-    a.d.cy = 0;
-    a.d.stag = 0;
+    a.d.took = 0;
+    a.d.alone = -9;
+    a.d.mites = false;
   },
   update(a, g, dt) {
-    if (a.state === 'sleep') {
-      a.frame = 2;
-      if (a.t > 1) go(a, 'idle');
-      return;
+    const st = keeperStage(a);
+    const t = a.t;
+    // One blow without the other: the lonely note (told only now, since both come in the same tick).
+    if (num(a, 'alone') > 0) {
+      a.d.alone = -9;
+      g.sfx.push('bell_a');
+      g.pop(a.x + a.w / 2, a.y, 'spark', '#ffe9b0');
     }
-    const st = stage(a);
-    const inSync = same(a, g);
-    a.frame = !inSync ? 2 : a.state === 'wind' || a.state === 'tear' ? 1 : 0;
-
-    // Slip to the other world after enough blows or enough time face to face.
-    if (a.state === 'slip') {
-      if (a.t > 0.9) {
-        a.d.ph = a.d.ph === 'a' ? 'b' : 'a';
-        a.d.mark = a.hp;
-        a.d.sync = 0;
-        // A parting shot from the other world: it attacks soon after every
-        // slip, so quick blows between shifts cannot keep it silent.
-        a.d.next = stage(a) === 1 ? 0.6 : stage(a) === 2 ? 0.4 : 0.3;
-        g.sfx.push('spell_rift');
-        for (let i = 0; i < 10; i++) g.pop(a.x + a.w / 2, a.y + a.h / 2, 'ring', '#c77dff');
-        go(a, 'idle');
-      }
-      return;
-    }
-    if (inSync) {
-      a.d.sync = Number(a.d.sync) + dt;
-      const took = Number(a.d.mark) - a.hp;
-      if (a.state === 'idle' && (took >= SHIFT_CAP || Number(a.d.sync) > (st === 1 ? 7 : st === 2 ? 6 : 5))) {
-        go(a, 'slip');
-        g.sfx.push('emerge');
-        return;
-      }
-    } else {
-      a.d.sync = 0;
-      a.d.mark = a.hp;
-    }
-    // Its own stagger clock: the engine's generic stun (Telekinesis adds 1.5 s
-    // to anything hostile) must not freeze a gateway guardian mid wind-up.
-    if (Number(a.d.stag) > g.time) return;
-
-    // Body contact only matters while it shares the player's world.
-    if (inSync) touch(g, a.x + 2, a.y + 2, a.w - 4, a.h - 4, 1);
-
-    if (a.state === 'wind') {
-      const atk = String(a.d.atk);
-      if (a.t > (atk === 'ring' ? 0.7 : 0.6)) {
-        if (atk === 'fan') fan(a, g, st === 1 ? 3 : 5);
-        else if (atk === 'ring') {
-          ringShots(g, a.x + a.w / 2, a.y + a.h / 2, st === 3 ? 10 : 8, 50, { dmg: 1, life: 2.6, offset: g.rand() * Math.PI });
-          g.sfx.push('burst');
-        } else if (atk === 'summon') {
-          const m = g.spawn('enemy', a.x + a.w / 2 - 6, a.y + a.h + 2, { kind: 'd08_phase_mite' });
-          m.stun = 0.6;
-          g.sfx.push('emerge');
+    if (a.state !== 'light' && !(a.state === 'line' && t > KEEPER.line - KEEPER.fixed)) watchHim(a, g, dt);
+    const c = mid(a);
+    switch (a.state) {
+      case 'sleep':
+        if (t > 1) go(a, 'seek');
+        break;
+      case 'seek': {
+        const e = echoHere(a, g);
+        const speed = KEEPER.speed[st - 1]!;
+        if (st === 3 && e) {
+          const to = between(a, g, e);
+          if (drift(a, g, to.x, to.y, speed * 1.6, dt) || Math.hypot(to.x - c.x, to.y - c.y) < 2 || t > 2.5) go(a, 'hang');
+          break;
         }
-        a.d.next = st === 1 ? 2.2 : st === 2 ? 1.7 : 1.3;
-        go(a, 'idle');
+        const m = mark(a, g);
+        const d = Math.hypot(m.x - c.x, m.y - c.y) || 1;
+        const there = d <= KEEPER.near + 1;
+        if (!there && num(a, 'over') <= 0) drift(a, g, m.x - ((m.x - c.x) / d) * KEEPER.near, m.y - ((m.y - c.y) / d) * KEEPER.near, speed, dt);
+        // (Nothing begins outside his picture.)
+        if (num(a, 'over') > 0) break;
+        if (!inView(a, g)) {
+          // He has gone off and left it with his echo: it has had enough of that and comes after him.
+          if (m.echo && t > 3) angerAt(a, g);
+          break;
+        }
+        if (st === 2 && t > 0.7) {
+          // It has learned what an echo is.
+          if (m.echo || num(a, 'n') % 3 === 0) {
+            go(a, 'line');
+            g.sfx.push('spin_1');
+            break;
+          }
+          if (num(a, 'n') % 3 === 1) {
+            go(a, 'fan');
+            break;
+          }
+        }
+        if (there && num(a, 'n') % 3 !== 2) {
+          markRings(a, m, null);
+          go(a, 'ring');
+          g.sfx.push('power');
+        } else if (there || t > (st === 1 ? 4 : 2.6)) go(a, 'gather');
+        break;
       }
-      return;
-    }
-    if (a.state === 'tear') {
-      // Two crossing bands through the spot where the player stood.
-      if (a.t > TEAR_WARN && a.t <= TEAR_WARN + TEAR_LIVE) {
-        const b = bounds(a, g);
-        touch(g, b.x, Number(a.d.cy) - TEAR_W / 2, b.w, TEAR_W, 2);
-        touch(g, Number(a.d.cx) - TEAR_W / 2, b.y, TEAR_W, b.h, 2);
-      } else if (a.t > TEAR_WARN + TEAR_LIVE) {
-        a.d.next = 1.4;
-        go(a, 'idle');
+      case 'ring':
+        if (t >= KEEPER.ring) closeRings(a, g);
+        break;
+      case 'rest':
+        if (t > (st === 1 ? 0.8 : 0.6)) go(a, 'seek');
+        break;
+      case 'gather':
+        if (t >= KEEPER.shots) {
+          ringShots(g, c.x, c.y, 8, 50, { life: 2.8, offset: g.rand() * Math.PI });
+          g.sfx.push('burst');
+          a.d.n = num(a, 'n') + 1;
+          go(a, 'rest');
+        }
+        break;
+      case 'fan':
+        if (t >= KEEPER.fan) {
+          fan(a, g);
+          a.d.n = num(a, 'n') + 1;
+          go(a, 'rest');
+        }
+        break;
+      case 'line':
+        if (t >= KEEPER.line) {
+          go(a, 'light');
+          g.sfx.push('cast_revelation');
+        }
+        break;
+      case 'light': {
+        const e = echoHere(a, g);
+        if (e && inLight(a, e, 12)) dropEcho(g, 'stare');
+        if (inLight(a, heroAt(a, g), 7)) g.hurt(1, c.x, c.y);
+        if (t >= KEEPER.light) {
+          a.d.n = num(a, 'n') + 1;
+          go(a, 'rest');
+        }
+        break;
       }
-      return;
+      case 'hang': {
+        const e = echoHere(a, g);
+        if (!e) {
+          go(a, 'seek');
+          break;
+        }
+        const to = between(a, g, e);
+        drift(a, g, to.x, to.y, 40, dt);
+        if (t >= KEEPER.hold) {
+          markRings(a, heroAt(a, g), e);
+          go(a, 'close');
+          g.sfx.push('power');
+        }
+        break;
+      }
+      case 'close':
+        if (t >= KEEPER.ring) closeRings(a, g);
+        break;
+      case 'open':
+        if (t >= num(a, 'for')) shut(a, g);
+        break;
+      case 'shut':
+        drift(a, g, num(a, 'tx'), num(a, 'ty'), 90, dt);
+        if (t < (a.d.grown === true ? 1.5 : 0.9)) break;
+        a.d.grown = false;
+        if (st === 2 && a.d.mites !== true) {
+          a.d.mites = true;
+          a.d.n = 0;
+          for (const s of [-1, 1]) g.spawn('enemy', c.x + s * 16 - 6, c.y + 6, { kind: 'd08_hum_mite' }).stun = 0.6;
+        }
+        go(a, 'gather');
+        break;
+      default:
+        go(a, 'seek');
     }
-
-    // Idle: hover around the player at arm's length, then pick an attack.
-    a.d.wp = Number(a.d.wp) - dt;
-    const b = bounds(a, g);
-    if (Number(a.d.wp) <= 0) {
-      a.d.wp = 2.4;
-      const ang = g.rand() * Math.PI * 2;
-      a.d.tx = Math.max(b.x, Math.min(b.x + b.w - a.w, g.p.x + PLAYER.hitboxW / 2 + Math.cos(ang) * 50 - a.w / 2));
-      a.d.ty = Math.max(b.y, Math.min(b.y + b.h - a.h, g.p.y + PLAYER.hitboxH / 2 + Math.sin(ang) * 50 - a.h / 2));
-    }
-    const dx = Number(a.d.tx) - a.x;
-    const dy = Number(a.d.ty) - a.y;
-    const dist = Math.hypot(dx, dy);
-    if (dist > 1) {
-      const sp = (st === 1 ? 26 : st === 2 ? 32 : 40) * dt;
-      g.move(a, (dx / dist) * Math.min(sp, dist), (dy / dist) * Math.min(sp, dist), 'fly', a);
-    }
-    a.d.next = Number(a.d.next) - dt;
-    if (Number(a.d.next) > 0) return;
-    // Each stage opens with its own move, so even a short fight shows all of them.
-    if (a.d.stg !== st) {
-      a.d.stg = st;
-      a.d.n = 0;
-    }
-    const n = Number(a.d.n);
-    a.d.n = n + 1;
-    let atk = 'fan';
-    if (st === 2) atk = n % 3 === 0 ? 'ring' : n % 3 === 1 && minions(a, g) < 2 ? 'summon' : 'fan';
-    else if (st === 3) atk = n % 3 === 0 ? 'tear' : n % 3 === 1 ? 'ring' : 'fan';
-    if (atk === 'tear') {
-      a.d.cx = g.p.x + PLAYER.hitboxW / 2;
-      a.d.cy = g.p.y + PLAYER.hitboxH / 2;
-      go(a, 'tear');
-      g.sfx.push('power');
-    } else {
-      a.d.atk = atk;
-      go(a, 'wind');
-    }
+    a.d.tele = ['ring', 'gather', 'fan', 'line', 'close'].includes(a.state);
+    a.frame = lidDown(a) ? 1 : a.state === 'open' ? 2 : st === 3 ? 3 : 0;
   },
-  hit(a, g) {
-    if (open(a, g)) {
-      // One shift is worth `SHIFT_CAP` damage: struck that often in the middle of a wind-up, it braces and finishes the attack before it slips.
-      if (Number(a.d.mark) - a.hp < SHIFT_CAP) return false;
-      g.sfx.push('clang');
-      if (Number(a.d.msg ?? 0) <= g.time) {
-        a.d.msg = g.time + 0.8;
-        g.pop(a.x + a.w / 2, a.y - 8, 'text', '#9fd3e6', 'GUARD');
-      }
+  hit(a, g, hit) {
+    if (a.dead || hit.dmg <= 0) return true;
+    if (a.state === 'open') {
+      if (a.inv <= 0) hurtIt(a, g, hit);
       return true;
     }
-    g.sfx.push('clang');
-    g.pop(a.x + a.w / 2, a.y, 'spark', '#65b7bc');
-    if (!same(a, g) && a.state !== 'sleep' && Number(a.d.msg ?? 0) <= g.time) {
-      a.d.msg = g.time + 0.8;
-      g.pop(a.x + a.w / 2, a.y - 6, 'text', '#c77dff', 'OUT OF PHASE');
+    if (a.inv > 0) return true;
+    const e = echoHere(a, g);
+    // (While its light burns nothing gets near the eye.)
+    const sealed = lidDown(a) || a.state === 'light';
+    if (!sealed && keeperStage(a) === 3) {
+      if (hit.by === 'hero') {
+        a.d.hero = g.time;
+        a.d.alone = g.time;
+      } else if (hit.by === 'echo') {
+        a.d.alone = g.time;
+        if (num(a, 'hero') === g.time) {
+          // The two of them in one strike.
+          a.d.alone = -9;
+          g.sfx.push('bell_chord');
+          g.emit('echo_pair', a.x + a.w / 2, a.y + a.h / 2, { kind: ID, who: 'hero', power: 2, actor: a });
+          reel(a, g, KEEPER.both);
+          hurtIt(a, g, hit);
+          return true;
+        }
+      }
+    } else if (!sealed) {
+      const from = hit.by === 'echo' && e ? e : heroAt(a, g);
+      const onHim = a.d.who === 0 && num(a, 'over') <= 0 && hit.by !== 'echo';
+      const open = !onHim && apart(angleTo(a, from), num(a, 'look')) > KEEPER.behind;
+      if (open) {
+        reel(a, g, a.state === 'line' ? KEEPER.flinch : KEEPER.open);
+        hurtIt(a, g, hit);
+        if (hit.by !== 'echo') angerAt(a, g);
+        return true;
+      }
+      if (hit.by !== 'echo') angerAt(a, g);
     }
+    g.sfx.push('clang');
+    g.pop(a.x + a.w / 2, a.y, 'spark', '#9fd3e6');
     return true;
   },
-  spell(a, g, spell) {
-    // A Rift cast close by, landing in its world, staggers it briefly.
-    if (spell === 'rift' && open(a, g) && a.state === 'idle') a.d.stag = g.time + 0.6;
+  floor(a, g, d) {
+    if (a.dead) return;
+    const c = mid(a);
+    // Its look: whoever stands in it cannot hurt it.
+    for (const an of looks(a, g)) cone(d, c, an, a.state === 'line' || a.state === 'light');
+    if (a.state === 'ring' || a.state === 'close') {
+      const k = a.t / KEEPER.ring;
+      for (const r of rings(a)) ringOn(d, r, KEEPER.ringR, k, g.time);
+    }
+    if (a.state === 'line') {
+      const l = stareLength(a, g);
+      const fixed = a.t > KEEPER.line - KEEPER.fixed;
+      const [x, y] = [Math.cos(num(a, 'look')), Math.sin(num(a, 'look'))];
+      for (let i = 12; i < l; i += 2) if (fixed || (i + Math.floor(g.time * 30) * 2) % 8 < 5) {
+        d.rect(Math.round(c.x + x * i) - 1, Math.round(c.y + y * i) - 1, 3, 3, '#443052');
+        d.rect(Math.round(c.x + x * i), Math.round(c.y + y * i), fixed ? 2 : 1, fixed ? 2 : 1, '#ffffff');
+      }
+    }
   },
   draw(a, g, d) {
-    const x = a.x + a.w / 2 - SIZE / 2;
-    const y = a.y + a.h / 2 - SIZE / 2;
-    if (a.state === 'tear') {
-      const b = bounds(a, g);
-      const live = a.t > TEAR_WARN;
-      const alpha = live ? 0.75 : 0.15 + 0.25 * (Math.floor(g.time * 10) % 2);
-      const color = live ? '#e8e4d8' : '#c77dff';
-      d.rect(b.x, Number(a.d.cy) - TEAR_W / 2, b.w, TEAR_W, color, alpha);
-      d.rect(Number(a.d.cx) - TEAR_W / 2, b.y, TEAR_W, b.h, color, alpha);
-      // Hard edges, so the warning bands stand out from the pale floor.
-      const edge = live ? '#ffffff' : Math.floor(g.time * 10) % 2 ? '#c77dff' : '#5b2a86';
-      d.rect(b.x, Number(a.d.cy) - TEAR_W / 2, b.w, 1, edge);
-      d.rect(b.x, Number(a.d.cy) + TEAR_W / 2 - 1, b.w, 1, edge);
-      d.rect(Number(a.d.cx) - TEAR_W / 2, b.y, 1, b.h, edge);
-      d.rect(Number(a.d.cx) + TEAR_W / 2 - 1, b.y, 1, b.h, edge);
+    const x = Math.round(a.x + a.w / 2 - SIZE / 2);
+    const y = Math.round(a.y + a.h / 2 - SIZE / 2) + Math.round(Math.sin(g.time * 2.4)) - (a.state === 'open' ? 0 : 1);
+    const c = mid(a);
+    if (a.state === 'light') {
+      const l = stareLength(a, g);
+      const [ux, uy] = [Math.cos(num(a, 'look')), Math.sin(num(a, 'look'))];
+      const n = a.t < 0.06 || a.t > KEEPER.light - 0.08 ? 5 : 9;
+      for (const [w, col] of [[n + 2, '#74538e'], [n, '#e8dcf8'], [n - 4, '#ffffff']] as const) for (let i = 9; i < l; i += 2) d.rect(Math.round(c.x + ux * i - w / 2), Math.round(c.y + uy * i - w / 2), w, w, col);
     }
-    if (a.state === 'slip') {
-      // Flicker between solid and outline while it slips away.
-      const f = Math.floor(g.time * 14) % 2 === 0 ? 2 : 0;
-      d.sprite(SPR, f, x, y, {});
-      return;
+    d.sprite(SPR, a.frame, x, y, { flash: a.flash > 0 });
+    if (a.flash > 0) return;
+    if (a.frame === 0) iris(d, x + 12, y + 8, num(a, 'look'), 4, a.state === 'line' || a.state === 'light');
+    else if (a.frame === 3) looks(a, g).forEach((an, i) => iris(d, x + (i ? 14.5 : 9.5), y + 8, an, 2, false));
+    else if (a.frame === 2) {
+      iris(d, x + 12, y + 11, g.time * 9, 2, false);
+      for (let i = 0; i < 3; i++) {
+        const an = g.time * 5 + (i / 3) * Math.PI * 2;
+        const sx = Math.round(c.x + Math.cos(an) * 12);
+        const sy = Math.round(y - 1 + Math.sin(an) * 3);
+        d.rect(sx - 2, sy - 2, 4, 4, '#1f1a24');
+        d.rect(sx - 1, sy - 1, 2, 2, '#ffd21f');
+      }
     }
-    const warn = (a.state === 'wind' || a.state === 'tear') && Math.floor(g.time * 10) % 2 === 0;
-    if (a.frame === 2) d.sprite(warn ? WARN : SPR, warn ? 0 : 2, x, y);
-    else if (warn && a.flash <= 0) d.sprite(WARN, 1, x, y);
-    else d.sprite(SPR, a.frame, x, y, { flash: a.flash > 0 });
   },
 });
+
+/** The iris in the white of its eye, on the side it looks to. */
+function iris(d: Draw, x: number, y: number, an: number, n: number, hot: boolean): void {
+  const px = Math.round(x + Math.cos(an) * (n > 2 ? 1.4 : 0.8) - n / 2);
+  const py = Math.round(y + Math.sin(an) * (n > 2 ? 1.4 : 1.6) - n / 2);
+  d.rect(px, py, n, n, hot ? '#c77dff' : '#65b7bc');
+  if (n > 2) d.rect(Math.round(px + 1 + Math.cos(an) * 0.6), Math.round(py + 1 + Math.sin(an) * 0.6), 2, 2, '#1f1a24');
+  else d.rect(px + (Math.cos(an) > 0 ? 1 : 0), py + (Math.sin(an) > 0 ? 1 : 0), 1, 1, '#1f1a24');
+}
+
+/** A cone of pale light on the floor, whole rows of it, thinning out toward its end. */
+function cone(d: Draw, c: Spot, an: number, hot: boolean): void {
+  const y0 = Math.round(c.y);
+  const x0 = Math.round(c.x);
+  for (let j = -CONE; j <= CONE; j++) {
+    let from = 0;
+    let to = 0;
+    let on = false;
+    for (let i = -CONE; i <= CONE + 1; i++) {
+      const r = Math.hypot(i, j);
+      const lit = i <= CONE && r > 8 && r < CONE && apart(Math.atan2(j, i), an) < HALF;
+      if (lit && !on) from = i;
+      if (!lit && on) {
+        to = i;
+        d.rect(x0 + from, y0 + j, to - from, 1, hot ? '#f0d0ff' : '#fffdf0', j % 2 ? 0.62 : 0.46);
+        // Hard edges, so that it is plain where it ends.
+        if ((j + 200) % 4 > 1) {
+          d.rect(x0 + from, y0 + j, 1, 1, '#74538e');
+          d.rect(x0 + to - 1, y0 + j, 1, 1, '#74538e');
+        }
+      }
+      on = lit;
+    }
+  }
+}
+
+/** The ring that closes: the edge of what it will catch, and a second one that runs in on the middle. */
+function ringOn(d: Draw, c: Spot, r: number, k: number, time: number): void {
+  const blink = Math.floor(time * 12) % 2 === 0;
+  const n = 48;
+  for (let i = 0; i < n; i++) {
+    const an = (i / n) * Math.PI * 2;
+    const put = (q: number, s: number, col: string): void => d.rect(Math.round(c.x + Math.cos(an) * q - s / 2), Math.round(c.y + Math.sin(an) * q - s / 2), s, s, col);
+    put(r, 4, '#443052');
+    put(r, 2, blink ? '#ffffff' : '#ffd21f');
+    if (i % 2 === 0) put(r * (1 - k) + 2, 2, '#e8dcf8');
+  }
+}

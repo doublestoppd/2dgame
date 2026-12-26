@@ -80,6 +80,9 @@ function pikeSide(p: Pix, q: string): void | (() => void) {
   };
 }
 function pikeFace(p: Pix, q: string): () => void {
+  // The thrust itself, up or down: longer than he is tall, so it is a picture of its own (see `pieces`).
+  if (q === 'pike_down') { pike(p, 28, 0, 28, 26, false); return () => { for (const x of [23, 34]) p.rect(x, 21, 1, 6, WHITE); }; }
+  if (q === 'pike_up') { pike(p, 28, 35, 28, 9, false); return () => { for (const x of [23, 34]) p.rect(x, 9, 1, 6, WHITE); }; }
   const back = q.startsWith('back');
   const wind = q.endsWith('wind');
   const hit = q.endsWith('attack');
@@ -92,16 +95,16 @@ function pikeFace(p: Pix, q: string): () => void {
   p.poly([23, y + 11, 33, y + 11, 32, 28, 24, 28], back ? SLAG.d : SLAG.b);
   if (back) {
     if (wind) pike(p, 40, 35, 40, 15, true);
-    else if (hit) pike(p, 40, 24, 40, 9, false);
+    else if (hit) { p.rect(35, 6, 1, 18, SHAFT.b); p.rect(36, 6, 1, 18, SHAFT.d); }
     else pike(p, 41, 34, 41, 9 - (s ? 1 : 0), false);
     limb(p, [[24, y + 13], [17, y + 17], [18, y + 21]], SLAG.l, SLAG.d);
-    limb(p, [[32, y + 13], [38, y + (hit ? 10 : wind ? 22 : 17)], [40, y + (hit ? 13 : wind ? 24 : 16)]], SLAG.d, SLAG.dd);
+    limb(p, [[32, y + 13], [hit ? 39 : 38, y + (hit ? 11 : wind ? 22 : 17)], [hit ? 36 : 40, y + (hit ? 5 : wind ? 24 : 16)]], SLAG.d, SLAG.dd);
     bucket(p, 21, y, 2);
     return () => { p.rect(27, y + 3, 2, 5, SLAG.dd); cracks(p, [[26, 22], [29, 26]]); };
   }
   bucket(p, 21, y, 1);
-  if (wind) { limb(p, [[23, y + 13], [18, y + 17], [25, 24]], SLAG.l, SLAG.d); limb(p, [[33, y + 13], [37, y + 17], [31, 24]], SLAG.d, SLAG.dd); p.ell(28, 24, 3.4, 3.4, SHAFT.d); p.poly([28, 32, 24, 23, 28, 20, 32, 23], WHITE); }
-  else if (hit) { limb(p, [[23, y + 13], [22, 24]], SLAG.l, SLAG.d); limb(p, [[33, y + 13], [34, 24]], SLAG.d, SLAG.dd); p.poly([28, 36, 21, 24, 28, 18, 35, 24], EMBER); p.poly([28, 34, 25, 24, 28, 20, 29, 24], WHITE); }
+  if (wind) { limb(p, [[23, y + 13], [18, y + 17], [25, 24]], SLAG.l, SLAG.d); limb(p, [[33, y + 13], [37, y + 17], [31, 24]], SLAG.d, SLAG.dd); pike(p, 39, 3, 29, 24, true); p.ell(31, 21, 2, 2, SLAG.l); }
+  else if (hit) { limb(p, [[23, y + 13], [22, 24]], SLAG.l, SLAG.d); limb(p, [[33, y + 13], [34, 24]], SLAG.d, SLAG.dd); p.rect(28, 17, 1, 19, SHAFT.b); p.rect(29, 17, 1, 19, SHAFT.d); p.ell(26, 24, 2, 2, SLAG.l); p.ell(31, 26, 2, 2, SLAG.d); }
   else { pike(p, 14, 34, 14, 9 - (s ? 1 : 0), false); limb(p, [[23, y + 13], [18, y + 18], [15, y + 16]], SLAG.l, SLAG.d); limb(p, [[33, y + 13], [38, y + 17], [37, y + 21]], SLAG.d, SLAG.dd); }
   return () => { p.rect(22, y + 6, 13, 1, HOT); p.rect(24, y + 6, 3, 1, GLOW); p.rect(30, y + 6, 3, 1, GLOW); if (wind) p.rect(22, y + 5, 13, 1, HOT); if (!hit && !wind) cracks(p, [[26, 20], [29, 24]]); };
 }
@@ -234,6 +237,27 @@ const carrierFace = (p: Pix, x: number, y: number, dir: number, scared: boolean)
 function wallGuard(p: Pix, q: string, bare: boolean): void | (() => void) {
   const view = q.startsWith('front') ? 0 : q.startsWith('back') ? 1 : -1;
   const s = q.endsWith('walk') ? 2 : 0;
+  if (q === 'slab' || q === 'slab_back') {
+    // The wall as it lies there, seen from above, its battlements away from him.
+    const far = q === 'slab' ? 1 : -1;
+    const y = far > 0 ? 2 : 7;
+    p.rect(2, y, 30, 23, WALL.b);
+    for (const x of [2, 14, 26]) p.rect(x, far > 0 ? y + 23 : y - 5, 6, 5, WALL.b);
+    courses(p, 2, y, 30, 23);
+    p.rect(2, far > 0 ? y : y - 5, 1, 28, WALL.ll);
+    p.rect(2, y, 30, 1, WALL.l);
+    p.rect(30, y, 2, 23, WALL.d);
+    p.rect(16, y + 7, 2, 10, K);
+    p.rect(13, y + 11, 8, 2, K);
+    return () => { for (const [x, yy] of [[0, 1], [32, 2], [0, 29], [31, 30]] as const) p.rect(x, yy, 2, 1, '#cfc0b0'); };
+  }
+  if (q === 'front_flat' || q === 'back_flat') {
+    // He stands behind it in his shirt and pulls.
+    const v = q === 'front_flat' ? 0 : 1;
+    carrier(p, 12, 11, v, 0, v ? 'up' : 'out');
+    if (!v) { p.rect(21, 20, 5, 2, SKIN.b); p.rect(20, 23, 5, 2, SKIN.d); }
+    return () => { carrierFace(p, 12, 11, v, true); for (const x of [9, 25]) p.px(x, 13, '#9fd3e6'); };
+  }
   if (bare && q !== 'flat') {
     // Without his wall: he alone, and it lies about him in pieces.
     const run = s || q === 'push' ? 2 : 0;
@@ -303,7 +327,37 @@ function mortar(p: Pix, q: string): void | (() => void) {
   const i = tone('#6a6a80');
   const b = tone('#b8883e');
   const T = 6;
-  if (q === 'leap' || q === 'flop') {
+  if (q === 'crouch') {
+    // Pressed flat and wide, its hind legs folded high beside it, its eyes on the spot.
+    for (const [x, c, u] of [[4, i.b, i.l], [30, i.d, i.b]] as const) { p.ell(x, 23, 4, 5.4, c); p.ell(x, 21, 2, 2, u); p.rect(x - 4, 28, 8, 2, i.dd); }
+    p.ball(17, 25, 12.4, 5.6, i.b, i.dd, i.l);
+    p.poly([10, 22, 24, 22, 23, 18, 11, 18], i.b);
+    p.rect(9, 15, 16, 3, b.b);
+    p.rect(9, 15, 6, 1, b.ll);
+    for (const x of [9, 20]) p.rect(x, 29, 5, 2, i.l);
+    return () => {
+      p.rect(12, 15, 10, 1, K);
+      for (const x of [9, 21]) { p.rect(x, 21, 4, 3, K); p.rect(x + 1, 22, 2, 1, GOLD); p.rect(x, 20, 4, 1, i.dd); }
+      p.rect(11, 27, 12, 1, K);
+    };
+  }
+  if (q === 'leap') {
+    // In the air: one body, its long legs hanging down from it.
+    limb(p, [[9, 19], [4, 23], [7, 29]], i.b, i.dd);
+    limb(p, [[25, 19], [30, 23], [27, 29]], i.d, i.dd);
+    p.rect(3, 28, 6, 2, i.l);
+    p.rect(26, 28, 6, 2, i.d);
+    limb(p, [[13, 21], [12, 27]], i.l, i.d);
+    limb(p, [[21, 21], [22, 27]], i.b, i.dd);
+    p.ball(17, 17, 10.4, 6.6, i.b, i.dd, i.l);
+    p.poly([11, 13, 23, 13, 22, 7, 12, 7], i.b);
+    p.rect(12, 7, 3, 6, i.l);
+    p.rect(10, 5, 14, 3, b.b);
+    p.rect(10, 5, 5, 1, b.ll);
+    p.ell(17, 21, 6, 2.4, '#9a8a80');
+    return () => { p.rect(12, 5, 10, 1, K); for (const x of [9, 21]) { p.rect(x, 14, 4, 3, K); p.rect(x + 1, 15, 2, 2, GOLD); } p.rect(12, 19, 10, 1, K); };
+  }
+  if (q === 'flop') {
     const flat = q === 'flop';
     const y = flat ? 25 : 17;
     for (const [x, c] of [[1, i.b], [23, i.d]] as const) p.poly(flat ? [x, 28, x + 9, 28, x + 9, 31, x, 31] : [x, 31, x + 2, 25, x + 7, 25, x + 9, 31], c);
@@ -353,6 +407,14 @@ function mortar(p: Pix, q: string): void | (() => void) {
 // --------------------------------------------------------- Drain Gargoyle
 const ROCK = tone('#8c8496');
 function gargoyle(p: Pix, q: string): void | (() => void) {
+  if (q === 'jet' || q === 'jet2') {
+    // The slag, from its mouth (27, 6) outward and down to the end of what it burns.
+    const s = q === 'jet2' ? 2 : 0;
+    p.poly([29, 5, 29, 9, 20, 15, 10, 20 + s, 4, 25, 3, 20 - s, 2, 14 + s, 6, 9, 16, 5], HOT);
+    p.poly([28, 6, 28, 8, 18, 12, 9, 18 + s, 5, 22, 5, 17, 8, 11 - s, 17, 7], EMBER);
+    p.poly([27, 6, 26, 8, 17, 10, 11, 14 + s, 10, 12, 17, 8], GLOW);
+    return () => { for (const [x, y] of [[1, 11], [0, 19], [7, 25], [14, 22], [3, 7]] as const) p.rect(x + (s ? 1 : 0), y - (s ? 1 : 0), 2, 2, (x + s) % 2 ? GLOW : EMBER); p.px(20, 8, WHITE); p.px(12, 12 + s, WHITE); };
+  }
   if (q === 'cling' || q === 'land') {
     // Crosswise on the wall: claws in the stone behind it, its head turned back into the room.
     p.poly([20, 5, 26, 1, 31, 4, 30, 10, 33, 13, 24, 15], ROCK.d);
@@ -420,18 +482,20 @@ function gargoyle(p: Pix, q: string): void | (() => void) {
 export const FOES: FoePainter[] = [
   {
     id: 'd07_slag_crawler', w: 56, h: 36, shadow: 8,
-    poses: ['rest', 'walk', 'sleep', 'sleep2', 'wind', 'attack', 'march', 'march2', 'brace', 'aside', 'stunned', 'hurt', 'bare', 'bare2', 'bare_wind', 'bare_attack', 'bare_hurt', 'front', 'front_walk', 'front_wind', 'front_attack', 'back', 'back_walk', 'back_wind', 'back_attack'],
-    paint: (p, q) => (/^(front|back)/.test(q) ? pikeFace(p, q) : pikeSide(p, q)),
+    poses: ['rest', 'walk', 'sleep', 'sleep2', 'wind', 'attack', 'march', 'march2', 'brace', 'aside', 'stunned', 'hurt', 'bare', 'bare2', 'bare_wind', 'bare_attack', 'bare_hurt', 'front', 'front_walk', 'front_wind', 'front_attack', 'back', 'back_walk', 'back_wind', 'back_attack', 'pike_down', 'pike_up'],
+    noShadow: ['pike_down', 'pike_up'],
+    paint: (p, q) => (/^(front|back|pike)/.test(q) ? pikeFace(p, q) : pikeSide(p, q)),
   },
   { id: 'd07_cinder_bat', w: 31, h: 28, shadow: 6, poses: ['rest', 'walk', 'wind', 'bare', 'bare2', 'gape', 'attack', 'stuck', 'fetch', 'hurt'], paint: tongs },
   { id: 'd07_rift_turret', w: 32, h: 34, shadow: 5, poses: ['rest', 'hidden', 'walk', 'raise', 'wind', 'attack', 'low', 'sulk', 'burnt', 'burnt2', 'burnt_wind', 'hurt'], paint: banner },
   {
     id: 'd07_bastion_guard', w: 34, h: 32, shadow: 12, bare: true,
-    poses: ['rest', 'walk', 'polish', 'push', 'attack', 'lean', 'flat', 'hurt', 'front', 'front_walk', 'front_wind', 'front_attack', 'back', 'back_walk', 'back_wind', 'back_attack'],
+    poses: ['rest', 'walk', 'polish', 'push', 'attack', 'lean', 'flat', 'hurt', 'front', 'front_walk', 'front_wind', 'front_attack', 'back', 'back_walk', 'back_wind', 'back_attack', 'front_flat', 'back_flat', 'slab', 'slab_back'],
+    noShadow: ['slab', 'slab_back'],
     paint: wallGuard,
   },
-  { id: 'd07_magma_golem', w: 34, h: 32, shadow: 12, noShadow: ['flop'], poses: ['rest', 'walk', 'count', 'wind', 'attack', 'load', 'load2', 'burst', 'leap', 'flop', 'hurt'], paint: mortar },
-  { id: 'd07_seam_mite', w: 34, h: 27, shadow: 10, noShadow: ['attack', 'attack2', 'cling', 'land'], poses: ['rest', 'walk', 'hidden', 'lick', 'wind', 'attack', 'attack2', 'cling', 'land', 'fill', 'spout', 'hurt'], paint: gargoyle },
+  { id: 'd07_magma_golem', w: 34, h: 32, shadow: 12, noShadow: ['flop', 'leap'], poses: ['rest', 'walk', 'count', 'wind', 'attack', 'load', 'load2', 'burst', 'leap', 'flop', 'hurt', 'crouch'], paint: mortar },
+  { id: 'd07_seam_mite', w: 34, h: 27, shadow: 10, noShadow: ['attack', 'attack2', 'cling', 'land', 'jet', 'jet2'], poses: ['rest', 'walk', 'hidden', 'lick', 'wind', 'attack', 'attack2', 'cling', 'land', 'fill', 'spout', 'hurt', 'jet', 'jet2'], paint: gargoyle },
 ];
 
 export const THINGS: ThingPainter[] = [

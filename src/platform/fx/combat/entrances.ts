@@ -5,6 +5,7 @@
 
 import type { Game } from '../../../game/game';
 import type { Actor } from '../../../game/types';
+import { drawSprite } from '../../art';
 import { type Fx } from '../core';
 import { inkOf, RAMPS, ramp, type Ramp } from '../palette';
 import type { Spray } from '../particles';
@@ -231,14 +232,14 @@ const WAYS: Record<string, (fx: Fx, s: Stand) => Entrance> = {
       if (t < 38) fx.cell(ctx, 'mask', 0, x + Math.sin(t * 0.22) * 9 * (1 - k), b.y + 6 - 46 * (1 - k) ** 1.5, 0, t > 32 ? 2 : 0, cx, cy);
     } };
   },
-  // A slit of light, and he steps through it out of two worlds at once.
+  // A slit of light, and he steps through it.
   d07_rift_knight(_fx, { b, x }) {
     return { draw(ctx, cx, cy, t) {
       const px = Math.round(x - cx);
       if (t < 14) {
         const h = Math.round((b.h + 12) * Math.min(1, t / 9));
         const y = Math.round(b.y + b.h / 2 - h / 2 - cy);
-        for (const [o, c] of [[-1, '#d0389a'], [1, '#1fb0a0'], [0, '#ffffff']] as const) {
+        for (const [o, c] of [[-1, '#c77dff'], [1, '#74538e'], [0, '#ffffff']] as const) {
           ctx.fillStyle = c;
           ctx.fillRect(px + o * (t > 10 ? 2 : 1), y, 1, h);
         }
@@ -249,8 +250,8 @@ const WAYS: Record<string, (fx: Fx, s: Stand) => Entrance> = {
       const off = Math.round((1 - k) * 9 + (t < 36 ? 2 : 0));
       const y = Math.round(b.y - cy);
       if (off > 0) {
-        ctx.drawImage(inkedBody(b, '#d0389a'), px - (w >> 1) - off, y, w, b.h);
-        ctx.drawImage(inkedBody(b, '#1fb0a0'), px - (w >> 1) + off, y, w, b.h);
+        ctx.drawImage(inkedBody(b, '#c77dff'), px - (w >> 1) - off, y, w, b.h);
+        ctx.drawImage(inkedBody(b, '#74538e'), px - (w >> 1) + off, y, w, b.h);
       }
       ctx.drawImage(b.img, px - (w >> 1), y, w, b.h);
     } };
@@ -275,15 +276,25 @@ const WAYS: Record<string, (fx: Fx, s: Stand) => Entrance> = {
       },
     };
   },
-  // Here? There? Between two places, until it has made up its mind.
-  d08_betweenwalker(_fx, { b }) {
-    return { draw(ctx, cx, cy, t) {
-      const k = Math.min(1, t / 34);
-      const left = Math.floor(t / (3 + (t >> 4))) % 2 === 0;
-      const off = Math.round((left ? -1 : 1) * 30 * (1 - k) ** 1.5);
-      faint(ctx, b, k < 0.7 ? 0.5 : 1, cx, cy, left ? '#d0389a' : '#1fb0a0', off + (left ? -2 : 2));
-      faint(ctx, b, k < 0.4 ? 0.5 : 1, cx, cy, null, off);
-    } };
+  // Two of light come in from both sides, step by step and in time. They lift their batons, and are one.
+  d08_choirmaster(fx, { b, x }) {
+    const id = `${b.key.split('|')[0]!}:copy`;
+    const y = b.y;
+    return {
+      step(t) {
+        if (t < 24 && t % 8 === 1) puffs(fx, 1, x + fx.rr(-24, 24), b.y + b.h - 3);
+        if (t === 26) fx.sound('bell_chord');
+        if (t === 32) fx.ring(x, b.y + b.h - 5, 4, 34, 18, RAMPS.echo, { thick: 3, flat: 0.6, layer: 'floor' });
+      },
+      draw(ctx, cx, cy, t) {
+        // Four steps, each with a halt.
+        const n = Math.min(4, Math.floor(t / 7) + Math.min(1, (t % 7) / 3));
+        const far = t < 24 ? 34 - n * 7 : Math.max(0, 13 - (t - 24) * 1.6);
+        if (far < 1) return rows(ctx, b.img, b, 0, b.h, cx, cy);
+        for (const s of [-1, 1]) drawSprite(ctx, id, t < 20 ? 0 : 1, Math.round(b.x + s * far - cx), Math.round(y - (t % 7 < 3 && t < 24 ? 1 : 0) - cy), { flip: s > 0 });
+        if (t > 26) faint(ctx, b, (t - 26) / 8, cx, cy);
+      },
+    };
   },
   // Long pale bands come in from every side and wind themselves into a figure.
   d08_veilkeeper(fx, { b, x, y, r }) {

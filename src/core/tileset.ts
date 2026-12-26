@@ -37,6 +37,7 @@ add('water', 'ground', TERRAIN.current, 'current', 4);
 add('water', 'ground', TERRAIN.poison, 'poison', 4);
 add('water', 'ground', TERRAIN.lava, 'lava', 4);
 add('water', 'ground', TERRAIN.pit, 'pit');
+add('water', 'ground', TERRAIN.pit, 'rail_groove');
 add('water', 'ground', TERRAIN.pit, 'void', 2);
 add('water', 'ground', TERRAIN.ice, 'ice');
 // --- built floors
@@ -76,13 +77,14 @@ add('dungeon walls', 'objects', S, 'wall_pipe wall_window_slit wall_gear wall_cr
 add('foreground', 'foreground', F, 'pillar_top cobweb_corner cobweb_corner_r chain_hang');
 add('dungeon decor', 'objects', F, 'floor_frost floor_scorch floor_sand_drift floor_leaves');
 add('dungeon decor', 'objects', F, 'mushroom_glow', 2);
-add('dungeon props', 'objects', S, 'ore_pile');
+add('dungeon props', 'objects', S, 'ore_pile choir_book choir_bench');
 add('dungeon walls', 'objects', S, 'wall_shackles wall_ore_vein wall_skull_shelf wall_icicles');
-add('dungeon walls', 'objects', S, 'wall_magma_crack wall_waterfall wall_conduit_node wall_rift_seam', 2);
+add('dungeon walls', 'objects', S, 'wall_magma_crack wall_waterfall wall_conduit_node wall_rift_seam wall_seam', 2);
 add('foreground', 'foreground', F, 'lantern_hang', 2);
 
 // --- settlement dressing (art in src/platform/art/tiles_buildings.ts)
-add('town props', 'objects', S, 'bench cart woodpile scarecrow market_crate_fruit market_crate_fish hay_bale sack trough beehive dock_post boat_l boat_r windmill_tl windmill_tr windmill_ml windmill_mr windmill_bl windmill_br');
+add('town props', 'objects', F, 'handcart_down');
+add('town props', 'objects', S, 'handcart bench cart woodpile scarecrow market_crate_fruit market_crate_fish hay_bale sack trough beehive dock_post boat_l boat_r windmill_tl windmill_tr windmill_ml windmill_mr windmill_bl windmill_br');
 add('town props', 'objects', S, 'lantern_post', 2);
 add('town props', 'objects', F, 'fishing_net doormat rug_round flower_bed');
 // overlays for the foreground layer: put them over a wall / roof / well tile
@@ -212,11 +214,9 @@ add('marsh', 'objects', F, 'reeds_dry purse_lost wet_rubble paving_loose walk_en
 add('marsh', 'objects', F, 'candle_stubs', 2);
 add('far', 'foreground', F, 'wire_torn mangrove_canopy purse_front');
 add('far', 'foreground', F, 'wire_box', 2);
-add('far', 'objects', S, 'lean lean_small wall_teal');
-add('far', 'objects', F, 'sky_stair wall_teal_off');
-add('far', 'objects', F, 'ghost_trunk', 2);
-add('far', 'foreground', F, 'lean_top');
-add('far', 'foreground', F, 'ghost_canopy', 2);
+add('far', 'objects', S, 'lean lean_small');
+add('far', 'objects', F, 'sky_stair cut_trunk');
+add('far', 'foreground', F, 'lean_top cut_crown');
 add('structures', 'objects', S, 'toll_post toll_fork');
 add('structures', 'foreground', F, 'toll_pole_0 toll_pole_1');
 // region 4: the Great Lake (art in src/platform/art/lake.ts). Reefs and rafts of lilies are drawn as heaps over all their cells.

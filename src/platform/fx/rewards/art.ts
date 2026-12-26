@@ -17,7 +17,7 @@ export const SKY = ramp('#ffffff', '#dcecff', '#8ab4ff', '#4f78c8', '#2f4a86');
 export function rampOf(spec: string): Ramp {
   const [kind, id = ''] = spec.split(':');
   if (id === 'flame') return AMBER;
-  if (kind === 'spell') return (id === 'rift' ? RAMPS.riftA : (RAMPS as Record<string, Ramp>)[id]) ?? RAMPS.gold;
+  if (kind === 'spell') return (RAMPS as Record<string, Ramp>)[id] ?? RAMPS.gold;
   return kind === 'fragment' || kind === 'heal' ? ROSE : kind === 'keepsake' ? SKY : RAMPS.gold;
 }
 

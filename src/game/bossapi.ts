@@ -4,6 +4,7 @@
 // rift closure and relic. The boss file only describes how it fights.
 
 import { PLAYER, VIEW_H, VIEW_W } from '../core/config';
+import { mark } from './echo';
 import type { Game } from './game';
 import type { Actor, BossDef } from './types';
 
@@ -13,10 +14,14 @@ export function registerBoss(id: string, def: BossDef): void {
   BOSSES[id] = def;
 }
 
-/** Unit vector from the actor's centre to the player's centre, plus distance. */
+/**
+ * Unit vector from the actor's centre to the one it goes for (the hero, or his echo), plus distance.
+ * For moving and aiming only: what decides whether the hero is hurt asks `aimHero` (echo.ts).
+ */
 export function aim(a: Actor, g: Game): { x: number; y: number; dist: number } {
-  const dx = g.p.x + PLAYER.hitboxW / 2 - (a.x + a.w / 2);
-  const dy = g.p.y + PLAYER.hitboxH / 2 - (a.y + a.h / 2);
+  const to = mark(a, g);
+  const dx = to.x - (a.x + a.w / 2);
+  const dy = to.y - (a.y + a.h / 2);
   const dist = Math.hypot(dx, dy) || 1;
   return { x: dx / dist, y: dy / dist, dist };
 }

@@ -10,6 +10,7 @@ import { TILE } from '../../core/config';
 import { TERRAIN } from '../../core/mapFormat';
 import { aim } from '../bossapi';
 import type { Game } from '../game';
+import { inDoorway, ranIn } from '../shield';
 import type { Actor, MoveDef } from '../types';
 import { codeOf, type Step } from './cast';
 import { lay, lob, roll } from './things';
@@ -17,6 +18,8 @@ import { clearLine, disc, heroIn, landing, lane, ring, touching, wedge, type Sha
 import { gripHero, heroX, heroY, midX, midY, pushHero, shoveHero, slowHero, TIERS } from './turns';
 
 export const mover = (a: Actor): 'fly' | 'swim' | 'ground' => (a.def?.flying ? 'fly' : a.def?.swims ? 'swim' : 'ground');
+/** How it goes when it runs: some do not stop at an edge. */
+export const runner = (a: Actor): 'fly' | 'swim' | 'ground' => (a.def?.fallsIn ? 'fly' : mover(a));
 export const D = (a: Actor, k: string): number => Number(a.d[k] ?? 0);
 export const go = (a: Actor, state: string): void => {
   a.state = state;
@@ -137,8 +140,14 @@ export const PARTS: Record<string, Part> = {
       const n = Math.min(v * dt, D(a, 'left'));
       const x = a.x;
       const y = a.y;
-      const r = g.move(a, D(a, 'ax') * n, D(a, 'ay') * n, mover(a), a);
+      const r = g.move(a, D(a, 'ax') * n, D(a, 'ay') * n, runner(a), a);
       a.d.left = D(a, 'left') - n;
+      // (One that runs without looking: out over a pit, and down.)
+      if (ranIn(a, g)) return true;
+      if (a.def?.faceShield && inDoorway(a, g) && !inDoorway({ ...a, x, y }, g)) {
+        [a.x, a.y] = [x, y];
+        return true;
+      }
       if (a.d.got !== true && touching(a, g)) {
         const got = land(a, g, m, D(a, 'ax'), D(a, 'ay'));
         if (got || g.p.dodgeT <= 0) a.d.got = true;

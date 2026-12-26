@@ -404,7 +404,7 @@ describe('boss fights on the shipped maps', () => {
     expect(g.boss).toBe(a);
     a.hp = 30;
     a.d.ph = 3;
-    const hall = g.rooms.find((r) => r.name === 'Hall of Echoes')!;
+    const hall = g.rooms.find((r) => r.name === 'Hall of Watchers')!;
     w.place(hall.x / TILE + 5, hall.y / TILE + 4);
     w.step(40);
     expect(g.room?.id).toBe(hall.id);

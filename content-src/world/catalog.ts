@@ -31,10 +31,9 @@ for (const id of CAVE_IDS) {
   spawn(`out_${id}`);
   add(`poi_${id}`, 'poi', { name: CAVE_NAMES[id]!, icon: 'cave' });
 }
-/** Pieces of the rift around a gateway: which of its enemies are shades, how many scars. */
+/** Creatures of the rift around a gateway, and which of them are shades. (The sick land itself is painted by src/platform/rot.) */
 const SHADES: Record<string, readonly number[]> = { d01: [4], d02: [5], d03: [3], d04: [3], d05: [2, 4], d06: [3], d07: [3], d08: [3] };
 const RIFTS: Record<string, number> = { d01: 4 };
-const SCARS: Record<string, number> = { d02: 4 };
 for (const d of DUNGEON_SITES) {
   // The Sunken Palace lies under deep water: whoever stands at its door has the vest. (And the first stone has to be in
   // the wand: it would be lying forgotten in the woods for the rest of the game otherwise.)
@@ -43,7 +42,6 @@ for (const d of DUNGEON_SITES) {
   spawn(`from_${d.id}`);
   add(`poi_${d.id}`, 'poi', { name: d.name, icon: 'dungeon', dungeon: d.id });
   for (let i = 1; i <= (RIFTS[d.id] ?? 5); i++) add(`${d.id}_rift_${i}`, 'enemy', { kind: SHADES[d.id]!.includes(i) ? 'veil_shade' : 'rift_mite', dimensional: d.id });
-  for (let i = 1; i <= (SCARS[d.id] ?? 7); i++) add(`${d.id}_scar_${i}`, 'patch', { cond: `!restored.${d.id}`, terrain: 0, tile: i % 3 === 0 ? 'rift_crack' : 'corruption' });
 }
 
 // ---- towns and people
@@ -115,6 +113,15 @@ add('trig_vest', 'trigger', { script: 'vest_scene', once: 'vest_scene', cond: 'r
 
 // ---- gates. Brush: the wand. Everything else: one spell each.
 const GATE: Record<string, readonly [string, string]> = { brush: ['brush', 'strike'], roots: ['roots', 'flame'], flame: ['roots', 'flame'], rubble: ['rubble', 'telekinesis'], tele: ['rubble', 'telekinesis'], fog: ['fog', 'gale'], gale: ['fog', 'gale'], barrier: ['barrier', 'lightning'] };
+/** The ways that take two: one of him and one of his echo. (Their plates, bells and statues stand in the region files.) */
+const ECHO: Record<string, readonly [string, Props]> = {
+  gate_echo_n3: ['patch', { cond: 't.n3_w|t.n3_e', terrain: 0, tile: 'bridge' }],
+  gate_echo_g7: ['door', { lock: 'cond', cond: 'gone.g7' }],
+  gate_echo_o8: ['patch', { cond: 't.o8_a,t.o8_b', stays: true, terrain: 0, tile: 'handcart_down', offTile: 'handcart' }],
+  gate_echo_p2: ['patch', { cond: 't.p2', terrain: 0, tile: 'bridge' }],
+  gate_echo_p5: ['door', { lock: 'cond', cond: 't.p5_a' }],
+  gate_echo_p5b: ['door', { lock: 'cond', cond: 't.p5_b' }],
+};
 const obstacle = (id: string, look: string): void => add(id, 'obstacle', { kind: GATE[look]![0], weak: GATE[look]![1] });
 for (const [id, look] of Object.entries({ nook_03: 'roots', nook_05: 'rubble', nook_06: 'fog', nook_07: 'barrier', nook_17: 'roots', nook_21: 'rubble', nook_23: 'barrier', nook_25: 'fog', nook_35: 'barrier', nook_36: 'rubble' })) obstacle(id, look);
 for (const s of Object.values(atlas.screens)) {
@@ -123,7 +130,7 @@ for (const s of Object.values(atlas.screens)) {
     if (look === undefined) continue;
     if (GATE[look]) obstacle(id, look);
     else if (look === 'blink') add(id, 'mark');
-    else if (look === 'rift') add(id, 'patch', { cond: 'phase:b', terrain: 0, tile: 'bridge_v' });
+    else if (look === 'echo') add(id, ...ECHO[id]!);
     else if (look === 'light') add(id, 'conduit', { flag: id });
     else throw new Error(`catalogue: no idea what "${id}" is`);
   }
@@ -133,14 +140,14 @@ for (const id of ['patch_1', 'patch_2']) add(id, 'patch', { cond: 'is:revealed',
 // ---- treasure
 for (let i = 1; i <= 14; i++) {
   const id = `frag_${String(i).padStart(2, '0')}`;
-  add(id, 'pickup', { item: 'fragment', ...(id === 'frag_08' || id === 'frag_11' ? { hidden: true } : id === 'frag_10' ? { phase: 'b' } : {}) });
+  add(id, 'pickup', { item: 'fragment', ...(id === 'frag_08' || id === 'frag_11' ? { hidden: true } : {}) });
 }
 const CROWNS: Record<number, number> = { 15: 0, 16: 30, 17: 0, 18: 0, 19: 0, 20: 0, 21: 80, 22: 70, 23: 0, 24: 120, 25: 0, 26: 0, 27: 0, 28: 150 };
 // The chests at the places one remembers hold something that has a name and helps for good.
 const TREASURES: Record<string, string> = {
   15: 'spyglass', 17: 'acorn_whistle', 18: 'cork_float', 19: 'seal_boots', 20: 'owl_feather', 23: 'miner_helmet', 25: 'weathervane', 26: 'oak_heart', 27: 'farm_quilt',
 };
-for (const [n, c] of Object.entries(CROWNS)) add(`chest_${n}`, 'chest', { item: TREASURES[n] ? `item:${TREASURES[n]}` : `crowns:${c}`, ...(n === '20' ? { hidden: true } : n === '24' || n === '27' || n === '28' ? { phase: 'b' } : {}) });
+for (const [n, c] of Object.entries(CROWNS)) add(`chest_${n}`, 'chest', { item: TREASURES[n] ? `item:${TREASURES[n]}` : `crowns:${c}`, ...(n === '20' ? { hidden: true } : {}) });
 for (const id of ['crack_l3', 'crate_h11', 'glass_o11', 'log_f6', 'raft_k9', 'wash_i5']) add(`pickup_${id}`, 'pickup', { item: 'crowns:20' });
 for (const [id, k] of Object.entries(keepsakes.keepsakes)) add(id, 'keepsake', { kind: k.kind });
 for (const [id, item] of Object.entries(atlas.digItems)) add(id, 'dig', { item });

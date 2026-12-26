@@ -198,7 +198,6 @@ const COND_CHEATSHEET = [
   'dungeon:d01 - that dungeon is complete',
   'boss:d01 - that dungeon\'s guardian is beaten',
   'quest:ID=STAGE - a quest is at that stage',
-  'phase:b - the Rift spell has switched the map to phase b',
   'is:revealed - Revelation is active',
   'Join with , for AND and | for OR. Put ! in front for NOT.',
   'Example: flag:gate_open,spell:frost',

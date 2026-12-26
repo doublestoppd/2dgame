@@ -22,7 +22,7 @@ const MAP = 'd02_f1';
 type Dir = 'up' | 'down' | 'left' | 'right';
 interface Zone { x: number; y: number; w: number; h: number; }
 interface Pt { x: number; y: number; }
-const ALL_SPELLS = ['flame', 'frost', 'telekinesis', 'gale', 'lightning', 'revelation', 'blink', 'rift'];
+const ALL_SPELLS = ['flame', 'frost', 'telekinesis', 'gale', 'lightning', 'revelation', 'blink', 'echo'];
 const OTHER_SPELLS = ALL_SPELLS.filter((s) => s !== 'frost');
 const MOVES = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]] as const;
 const cell = (cx: number, cy: number, c: number, r: number): [number, number] => [cx * 10 + 1 + c, cy * 9 + 1 + r];

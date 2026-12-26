@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { cellIndex, setTile, TERRAIN } from '../src/core/mapFormat';
 import { ENEMIES } from '../src/game/data';
-import { shieldDown, slips, untouched } from '../src/game/foes/answers';
+import { slips, untouched } from '../src/game/foes/answers';
 import { thingNames } from '../src/game/foes/cast';
 import { noise } from '../src/game/foes/life';
 import { disc, lane, ring, wedge, within } from '../src/game/foes/shapes';
@@ -67,7 +67,7 @@ describe('every creature with moves', () => {
           const at = (n: string): Pix => draw(f!.poses.indexOf(n.split(',')[0]!));
           expect(at(m.pose).d.filter((c, k) => c !== rest.d[k]).length, `${m.id}: the warning can be seen`).toBeGreaterThan(24);
         }
-        if (def.armor || def.riftShield) expect(foeSprite(`en:${id}:bare`), 'a picture without its coat').not.toBeNull();
+        if (def.armor) expect(foeSprite(`en:${id}:bare`), 'a picture without its coat').not.toBeNull();
       });
       it('has its voices, stuff and leftovers', () => {
         for (const v of def.voice ?? []) expect(FOE_VOICES[`foe_${def.sprite ?? kind}_${v}`], v).toBeDefined();
@@ -477,7 +477,6 @@ describe('the rest of the engine', () => {
     expect(untouched(a, s.g)).toBe(false);
     expect(marksOf(a, s.g)).toEqual([]);
     expect(a.d.mv).toBeUndefined();
-    expect(shieldDown(a, s.g)).toBe(s.g.phase !== 'a');
   });
   it('pictures are found by name and view, and what is missing falls back', () => {
     const ram = ENEMIES.ledge_ram!;

@@ -3,7 +3,7 @@
 // The solver flood-fills all three floors (following the stairs), tracking
 // keys, key doors, the gateway key, flags and spells, and proves:
 //   (a) the miniboss and the spell chest are reachable without Blink, without
-//       Rift (sibling) and with nothing but the guaranteed earlier spells;
+//       Echo (sibling) and with nothing but the guaranteed earlier spells;
 //   (b) the boss door and the relic are reachable with those plus Blink;
 //   (c) every order of opening key doors ends with every door open;
 //   (d) every chest is reachable;
@@ -24,7 +24,7 @@ import { shippedMaps, sim, type Sim } from './helpers';
 
 const maps = shippedMaps();
 const FLOORS = ['d07_f1', 'd07_f2', 'd07_f3'];
-type EnemyRow = { ghost?: boolean; armor?: string; riftShield?: boolean; hp: number; dmg: number; weak?: string[]; immune?: string[] };
+type EnemyRow = { ghost?: boolean; armor?: string; hp: number; dmg: number; weak?: string[]; immune?: string[] };
 const ENEMIES = JSON.parse(readFileSync(resolve(import.meta.dirname, '../src/content/enemies/d07.json'), 'utf8')) as Record<string, EnemyRow | string>;
 const SCRIPTS = JSON.parse(readFileSync(resolve(import.meta.dirname, '../src/content/scripts/d07.json'), 'utf8')) as Record<string, unknown>;
 const SPELLS = JSON.parse(readFileSync(resolve(import.meta.dirname, '../src/content/spells/spells.json'), 'utf8')) as Record<string, { duration?: number; range?: number; cooldown?: number }>;
@@ -32,7 +32,7 @@ const SPELLS = JSON.parse(readFileSync(resolve(import.meta.dirname, '../src/cont
 /** Guaranteed when the hero arrives (tiers 1-3). */
 const BASE = ['flame', 'frost', 'telekinesis', 'gale', 'lightning', 'revelation'];
 const THIS = 'blink';
-const SIBLING = 'rift';
+const SIBLING = 'echo';
 /** What it takes to beat each boss (null: nothing special). */
 const BOSS_NEEDS: Record<string, string | null> = { d07_rift_knight: null, d07_severed_titan: THIS };
 
@@ -130,7 +130,6 @@ function solve(o: Opts): Result {
       if (t.startsWith('flag:')) t = t.slice(5);
       if (t.startsWith('is:')) return t === 'is:revealed' ? has('revelation') : false;
       if (t.startsWith('spell:')) return has(t.slice(6));
-      if (t.startsWith('phase:')) return t === 'phase:a' || has('rift');
       if (t === 'boss:d07' || t === 'dungeon:d07') return flags.has('d07.boss');
       if (/[:>=]/.test(t)) return false;
       return flags.has(t);
@@ -139,7 +138,6 @@ function solve(o: Opts): Result {
   /** Is the entity there to be used right now? */
   const present = (e: MapEntity): boolean => {
     if (e.props.hidden === true && !has('revelation')) return false;
-    if (e.props.phase === 'b' && !has('rift')) return false;
     return e.type === 'door' || e.type === 'patch' || cond(e.props.cond);
   };
   const clearable = (f: Floor, room: MapEntity | undefined): boolean => {
@@ -270,9 +268,10 @@ function solve(o: Opts): Result {
         if (touched(f, e, 5)) set(str(e, 'flag'));
       } else if (e.type === 'plate') {
         const room = roomOf(f, e.x, e.y);
+        // (An echo weighs as much as a block, and the way he goes then stays open.)
         const plates = f.map.entities.filter((p) => p.type === 'plate' && p.props.latch !== true && roomOf(f, p.x, p.y) === room).length;
         const blocks = f.map.entities.filter((b) => b.type === 'block' && roomOf(f, b.x, b.y) === room && (b.props.heavy !== true || has('telekinesis'))).length;
-        if (cells.has(node(f, e.x, e.y)) && (e.props.latch === true || blocks >= plates)) set(str(e, 'flag'));
+        if (cells.has(node(f, e.x, e.y)) && (e.props.latch === true || blocks + (has('echo') ? 1 : 0) >= plates)) set(str(e, 'flag'));
       } else if (e.type === 'torch') {
         const flag = str(e, 'flag');
         if (flag === '' || !has('flame')) continue;
@@ -330,14 +329,12 @@ describe('Shattered Fortress (d07) static solver', () => {
   it('uses only monotone, known gating (so the solver is sound)', () => {
     for (const { e } of ents) {
       expect(String(e.props.cond ?? ''), e.id).not.toContain('!');
-      expect(String(e.props.cond ?? ''), e.id).not.toMatch(/phase|rift|spell:|is:/);
-      expect(String(e.props.phase ?? ''), e.id).toBe('');
+      expect(String(e.props.cond ?? ''), e.id).not.toMatch(/rift|echo|spell:|is:/);
       if (e.type === 'boss') expect(Object.keys(BOSS_NEEDS), e.id).toContain(str(e, 'boss'));
       if (e.type === 'enemy') {
         const def = ENEMIES[str(e, 'kind')];
         expect(typeof def, `${e.id} kind ${str(e, 'kind')}`).toBe('object');
         if (typeof def === 'object') {
-          expect(def.riftShield ?? false, e.id).toBe(false);
           expect(def.ghost ?? false, e.id).toBe(false);
           expect([undefined, THIS], e.id).toContain(def.armor);
         }
@@ -373,7 +370,7 @@ describe('Shattered Fortress (d07) static solver', () => {
     }
   });
 
-  it('(a) miniboss and spell chest are reachable without Blink, Rift or anything later', () => {
+  it('(a) miniboss and spell chest are reachable without Blink, Echo or anything later', () => {
     const r = solve({ spells: BASE, learn: false, opened: null });
     expect(reaches(r, 'rift_knight')).toBe(true);
     expect(r.bossSeen.has('d07_rift_knight')).toBe(true);
@@ -410,7 +407,7 @@ describe('Shattered Fortress (d07) static solver', () => {
     expect(onTwo.keys - f1Doors.size).toBe(1);
   });
 
-  it('(b) boss door and relic are reachable with the guaranteed spells plus Blink, never Rift', () => {
+  it('(b) boss door and relic are reachable with the guaranteed spells plus Blink, never Echo', () => {
     const r = solve({ spells: BASE, learn: true, opened: null });
     expect(r.spells.has(THIS)).toBe(true);
     expect(r.spells.has(SIBLING)).toBe(false);
@@ -422,7 +419,7 @@ describe('Shattered Fortress (d07) static solver', () => {
     // If the spell chest is ignored the boss is out of reach.
     const skip = solve({ spells: BASE, learn: false, opened: null });
     expect(skip.flags.has('d07.boss')).toBe(false);
-    // Having Rift as well changes nothing that can be reached or collected.
+    // Having Echo as well changes nothing that can be reached or collected.
     const both = solve({ spells: [...BASE, SIBLING], learn: true, opened: null });
     expect(both.cells.size).toBe(r.cells.size);
     expect(both.items.size).toBe(r.items.size);
@@ -468,8 +465,9 @@ describe('Shattered Fortress (d07) static solver', () => {
     }
   });
 
-  it('(e) no one-way traps: the entrance is reachable from every reachable cell, also after re-entry', () => {
-    const full = solve({ spells: BASE, learn: true, opened: null });
+  it.each([['as he comes', []], ['with Echo', ['echo']]])('(e) no one-way traps, %s: the entrance is reachable from every reachable cell, also after re-entry', (_, more: string[]) => {
+    const had = [...BASE, ...more];
+    const full = solve({ spells: had, learn: true, opened: null });
     expect(full.cells.size).toBeGreaterThan(1000);
     const spells = [...full.spells];
     // Timed platforms have faded again; everything else is as the hero left it.
@@ -493,9 +491,9 @@ describe('Shattered Fortress (d07) static solver', () => {
     // More than one patch: islands, ledges and platforms are each proven on their own.
     expect(prove(full.cells, spells, full.opened, steady, true, '')).toBeGreaterThan(10);
     // The same before Blink is learned (the hero has not opened the chest yet).
-    const early = solve({ spells: BASE, learn: false, opened: null });
+    const early = solve({ spells: had, learn: false, opened: null });
     const earlySteady = new Set([...early.flags].filter((f) => !TIMED.has(f)));
-    expect(prove(early.cells, BASE, early.opened, earlySteady, false, ' before Blink')).toBeGreaterThanOrEqual(1);
+    expect(prove(early.cells, had, early.opened, earlySteady, false, ' before Blink')).toBeGreaterThanOrEqual(1);
     // After leaving / dying (t. flags cleared), from every arrival point, at every stage of progress.
     const stages: { name: string; spells: string[]; opened: Set<string>; flags: Set<string>; bosskey: boolean; cells: Set<string> }[] = [];
     const seen = new Set<string>();
@@ -503,7 +501,7 @@ describe('Shattered Fortress (d07) static solver', () => {
       const k = [...opened].sort().join('|');
       if (seen.has(k)) return;
       seen.add(k);
-      const r = solve({ spells: BASE, learn: true, opened });
+      const r = solve({ spells: had, learn: true, opened });
       stages.push({ name: k, spells: [...r.spells], opened, flags: new Set([...r.flags].filter((f) => !f.startsWith('t.'))), bosskey: r.bosskey, cells: r.cells });
       for (const d of r.frontier) if (r.keys - opened.size > 0) walk(new Set([...opened, d]));
     };
@@ -547,7 +545,7 @@ describe('Shattered Fortress (d07) static solver', () => {
     const items = chests.map(({ e }) => str(e, 'item'));
     for (const one of ['map', 'compass', 'bosskey', 'fragment', 'ring:nimble', 'spell:blink']) expect(items.filter((i) => i === one).length, one).toBe(1);
     expect(items.filter((i) => i === 'key').length).toBe(6);
-    expect(items.some((i) => /rift/.test(i))).toBe(false);
+    expect(items.some((i) => /rift|echo/.test(i))).toBe(false);
     expect(ents.filter(({ e }) => e.type === 'pickup').length).toBe(0);
     expect(new Set(ents.map(({ f, e }) => uid(f, e))).size).toBe(ents.length);
     expect(ents.filter(({ e }) => e.type === 'relic' && e.props.dungeon === 'd07').length).toBe(1);

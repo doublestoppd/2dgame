@@ -13,10 +13,11 @@
 // Losing a third of its health makes it tear free and dive at once.
 // Without Frost nothing can ever be frozen, so the body is never exposed.
 
-import { PLAYER, TILE } from '../../core/config';
+import { TILE } from '../../core/config';
 import { cellIndex, inBounds, TERRAIN } from '../../core/mapFormat';
 import { BEHAVIORS } from '../behaviors';
 import { go, registerBoss, ringShots, touch } from '../bossapi';
+import { mark } from '../echo';
 import type { Game } from '../game';
 import { defineSprite } from '../sprites';
 import type { Actor } from '../types';
@@ -304,8 +305,7 @@ BEHAVIORS[TENTACLE] = {
 function raise(a: Actor, g: Game): void {
   const ph = phaseOf(a);
   const want = ph === 1 ? 2 : ph === 2 ? 3 : 4;
-  const px = g.p.x + PLAYER.hitboxW / 2;
-  const py = g.p.y + PLAYER.hitboxH / 2;
+  const { x: px, y: py } = mark(a, g);
   const dist = (s: Slot): number => {
     const z = zoneOf(s);
     return Math.hypot(z.x + z.w / 2 - px, z.y + z.h / 2 - py);
@@ -335,8 +335,7 @@ const SPIT_R = 10;
 
 /** True when the hero stands on floor that no tentacle slam in the room could ever reach. */
 function outOfReach(a: Actor, g: Game): boolean {
-  const px = g.p.x + PLAYER.hitboxW / 2;
-  const py = g.p.y + PLAYER.hitboxH / 2;
+  const { x: px, y: py } = mark(a, g);
   const k = g.terrainAtPx(px, py);
   if (k === TERRAIN.deep || k === TERRAIN.ice) return false;
   return !slots(a, g).some((s) => {
@@ -390,8 +389,9 @@ registerBoss('d02_abyssal_maw', {
         } else if (a.t >= Number(a.d.spitAt ?? 0) && outOfReach(a, g)) {
           a.d.spit = true;
           a.d.spitAt = a.t + SPIT_WIND;
-          a.d.spitX = g.p.x + PLAYER.hitboxW / 2;
-          a.d.spitY = g.p.y + PLAYER.hitboxH / 2;
+          const m = mark(a, g);
+          a.d.spitX = m.x;
+          a.d.spitY = m.y;
           g.sfx.push('power');
         }
         const frozen = arms.filter((t) => t.frozen > 0).length;

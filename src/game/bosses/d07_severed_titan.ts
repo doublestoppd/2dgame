@@ -16,6 +16,7 @@
 
 import { PLAYER } from '../../core/config';
 import { aim, go, registerBoss, touch } from '../bossapi';
+import { mark } from '../echo';
 import type { Game } from '../game';
 import { defineSprite } from '../sprites';
 import type { Actor, Room } from '../types';
@@ -236,8 +237,9 @@ registerBoss('d07_severed_titan', {
           if (kind === 'bar') raiseBarriers(a, g, phase >= 3 ? 2 : 1);
           if (kind === 'slam') {
             a.d.st = 0.001;
-            a.d.sx = pcx(g);
-            a.d.sy = pcy(g);
+            const m = mark(a, g);
+            a.d.sx = m.x;
+            a.d.sy = m.y;
           }
           go(a, `wind_${kind}`);
         }

@@ -30,23 +30,23 @@ export const VOICES: Record<string, SfxLayer[]> = {
   foe_d07_seam_mite_die: [o('triangle', 480, 220, 0.12, 0.2), n('lowpass', 800, 200, 0.4, 0.26, 0.08, { q: 4 })],
 
   // Cloth, slowly torn.
-  foe_d08_phase_mite_tell: [n('highpass', 1200, 4200, 0.3, 0.12), o('sine', 500, 1100, 0.26, 0.09, 0.05)],
-  foe_d08_phase_mite_hit: [o('sine', 1250, 640, 0.09, 0.18), n('highpass', 3000, 2000, 0.05, 0.12)],
-  foe_d08_phase_mite_die: [n('highpass', 4200, 900, 0.34, 0.14), o('sine', 1100, 160, 0.3, 0.14)],
+  foe_d08_hum_mite_tell: [n('highpass', 1200, 4200, 0.3, 0.12), o('sine', 500, 1100, 0.26, 0.09, 0.05)],
+  foe_d08_hum_mite_hit: [o('sine', 1250, 640, 0.09, 0.18), n('highpass', 3000, 2000, 0.05, 0.12)],
+  foe_d08_hum_mite_die: [n('highpass', 4200, 900, 0.34, 0.14), o('sine', 1100, 160, 0.3, 0.14)],
   // A flint, twice, and the lamp takes.
   foe_d08_veil_acolyte_tell: [n('highpass', 4000, 3600, 0.03, 0.2), n('highpass', 4400, 4000, 0.03, 0.2, 0.12), o('sine', 620, 980, 0.18, 0.12, 0.2)],
   foe_d08_veil_acolyte_hit: [n('lowpass', 1500, 600, 0.09, 0.26), o('triangle', 440, 330, 0.08, 0.12)],
   foe_d08_veil_acolyte_die: [o('sine', 980, 320, 0.4, 0.13), n('highpass', 3400, 1200, 0.3, 0.1, 0.1)],
   // The same step twice, once from here and once from there.
-  foe_d08_riftbound_sentinel_tell: [o('sawtooth', 130, 200, 0.18, 0.1), o('sawtooth', 260, 400, 0.2, 0.05, 0.2)],
-  foe_d08_riftbound_sentinel_hit: [o('triangle', 620, 580, 0.1, 0.18), o('triangle', 940, 900, 0.12, 0.08, 0.07)],
-  foe_d08_riftbound_sentinel_die: [o('triangle', 620, 300, 0.2, 0.2), o('triangle', 930, 450, 0.26, 0.1, 0.16), n('highpass', 2600, 800, 0.3, 0.12, 0.1)],
+  foe_d08_shield_sentinel_tell: [o('sawtooth', 130, 200, 0.18, 0.1), o('sawtooth', 260, 400, 0.2, 0.05, 0.2)],
+  foe_d08_shield_sentinel_hit: [o('triangle', 620, 580, 0.1, 0.18), o('triangle', 940, 900, 0.12, 0.08, 0.07)],
+  foe_d08_shield_sentinel_die: [o('triangle', 620, 300, 0.2, 0.2), o('triangle', 930, 450, 0.26, 0.1, 0.16), n('highpass', 2600, 800, 0.3, 0.12, 0.1)],
   // It draws back its bell; a child laughs in there.
-  foe_d08_echo_wisp_tell: [o('sine', 660, 880, 0.24, 0.13), o('sine', 1320, 1760, 0.24, 0.05)],
-  foe_d08_echo_wisp_ring: [o('sine', 1046, 1040, 0.5, 0.2), o('sine', 2093, 2080, 0.3, 0.07), o('triangle', 1568, 1560, 0.16, 0.06)],
-  foe_d08_echo_wisp_call: [0, 0.09, 0.18, 0.3].map((t, i) => o('triangle', [1200, 1350, 1200, 1500][i]!, [1300, 1250, 1300, 1420][i]!, 0.06, 0.07, t)),
-  foe_d08_echo_wisp_hit: [o('sine', 880, 860, 0.2, 0.2), o('triangle', 1870, 1840, 0.08, 0.06)],
-  foe_d08_echo_wisp_die: [o('sine', 880, 420, 0.5, 0.2), o('sine', 1320, 640, 0.4, 0.07, 0.05)],
+  foe_d08_wisp_tell: [o('sine', 660, 880, 0.24, 0.13), o('sine', 1320, 1760, 0.24, 0.05)],
+  foe_d08_wisp_ring: [o('sine', 1046, 1040, 0.5, 0.2), o('sine', 2093, 2080, 0.3, 0.07), o('triangle', 1568, 1560, 0.16, 0.06)],
+  foe_d08_wisp_call: [0, 0.09, 0.18, 0.3].map((t, i) => o('triangle', [1200, 1350, 1200, 1500][i]!, [1300, 1250, 1300, 1420][i]!, 0.06, 0.07, t)),
+  foe_d08_wisp_hit: [o('sine', 880, 860, 0.2, 0.2), o('triangle', 1870, 1840, 0.08, 0.06)],
+  foe_d08_wisp_die: [o('sine', 880, 420, 0.5, 0.2), o('sine', 1320, 640, 0.4, 0.07, 0.05)],
   // Stone on stone, each piece settling on the next.
   foe_d08_fracture_golem_tell: [n('lowpass', 240, 700, 0.4, 0.34), o('sawtooth', 60, 110, 0.38, 0.1)],
   foe_d08_fracture_golem_hit: knock(180, 0.28),

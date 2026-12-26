@@ -225,22 +225,24 @@ export const STYLES: Record<string, DungeonStyle> = {
       [/Cell|Vault/, { wall: ['wall_shackles', 'wall_shackles', 'wall_crack'], cobweb: 0.6 }],
     ],
   },
-  // Fractured Temple: pale stone, the rift showing through.
+  // Fractured Temple: pale stone, cracked by the machines; the singers of the two choirs stand in it still.
   d08: {
     ...BASE,
-    crest: ['wall_rift_seam', 'wall_crystal', 'wall_banner'],
-    wall: ['wall_rift_seam', 'wall_crystal', 'wall_crack', 'wall_niche'],
+    crest: ['wall_seam', 'wall_banner'],
+    wall: ['wall_seam', 'wall_niche', 'wall_crack', 'wall_niche'],
     corner: [['floor_rubble', ''], ['candle_cluster', ''], ['floor_rubble', 'floor_crack2']],
     cobweb: 0,
     scatter: ['floor_crack2', 'floor_rubble'],
     scatterCount: 1,
-    stub: ['rift_shard', 'rift_shard', 'pillar', 'broken_pillar'],
+    stub: ['statue', 'pillar', 'statue', 'broken_pillar'],
     beside: ['floor_crack', ''],
-    centre: ['mosaic', 'rune4', ''],
+    // (No rings on the floor: beside echoes, which are the same blue, they look like places that mean something.)
+    centre: ['mosaic', '', ''],
+    sigil: '',
     rooms: [
-      [/Frozen/, FROZEN],
       [/Drowned/, { scatter: ['puddle', 'floor_crack'], wall: ['wall_waterfall', 'wall_moss', 'wall_crack'] }],
-      [/Storm/, { wall: ['wall_conduit_node', 'wall_rift_seam', 'wall_crack'] }],
+      [/Storm/, { wall: ['wall_conduit_node', 'wall_seam', 'wall_crack'] }],
+      [/Choir|Voices|Answers/, { stub: ['statue'], crest: ['wall_banner'], centre: [''] }],
     ],
   },
   // Vaelkor's citadel.
@@ -430,7 +432,7 @@ function dressRoom(c: Ctx, room: MapEntity, base: DungeonStyle, index: number): 
     }
     // sigils stand just inside the frame corners; floor2 cells are not "free floor", so test by hand
     const mx = Math.floor((fx0 + fx1) / 2), my = Math.floor((fy0 + fy1) / 2);
-    quad(c, st.sigil, [[fx0 + 1, fy0 + 1, fx1 - 1, fy1 - 1], [fx0 + 2, fy0 + 1, fx1 - 2, fy1 - 1], [fx0 - 1, fy0 - 1, fx1 + 1, fy1 + 1]]);
+    if (st.sigil !== '') quad(c, st.sigil, [[fx0 + 1, fy0 + 1, fx1 - 1, fy1 - 1], [fx0 + 2, fy0 + 1, fx1 - 2, fy1 - 1], [fx0 - 1, fy0 - 1, fx1 + 1, fy1 + 1]]);
     if (w > 10 && h > 9) {
       // candles in matched pairs: before and behind, left and right
       quad(c, 'candle_cluster', [[mx, fy0 + 1, mx + 1, fy1 - 1]]);
@@ -440,7 +442,7 @@ function dressRoom(c: Ctx, room: MapEntity, base: DungeonStyle, index: number): 
     if (!ents.some((e) => e.type === 'wayring')) mosaic(c, cx, cy) || mosaic(c, cx, cy + 2) || mosaic(c, cx, cy - 2);
   } else if (spell || boss) {
     // four quiet sigils around the middle of the room
-    quad(c, st.sigil, [[cx - 2, cy - 1, cx + 3, cy + 2], [cx - 1, cy - 1, cx + 2, cy + 2], [cx - 2, cy - 2, cx + 3, cy + 3], [cx - 3, cy - 1, cx + 4, cy + 2], [cx - 1, cy - 2, cx + 2, cy + 3]]);
+    if (st.sigil !== '') quad(c, st.sigil, [[cx - 2, cy - 1, cx + 3, cy + 2], [cx - 1, cy - 1, cx + 2, cy + 2], [cx - 2, cy - 2, cx + 3, cy + 3], [cx - 3, cy - 1, cx + 4, cy + 2], [cx - 1, cy - 2, cx + 2, cy + 3]]);
   } else {
     const centre = choose(st.centre, x0, y0, seed + 11);
     if (centre === 'mosaic') mosaic(c, cx, cy) || mosaic(c, cx - 1, cy) || mosaic(c, cx, cy - 1);

@@ -301,14 +301,14 @@ function doorway(p: Pix, q: string): void | (() => void) {
 
 const VIEW = ['', '_walk', '_wind', '_pale', '_attack', '_apart', '_attack2'];
 export const FOES: FoePainter[] = [
-  { id: 'd08_phase_mite', w: 24, h: 22, shadow: 6, noShadow: ['line'], poses: ['rest', 'walk', 'wave', 'wind', 'upper', 'whole', 'line', 'hurt'], paint: tornSnag },
+  { id: 'd08_hum_mite', w: 24, h: 22, shadow: 6, noShadow: ['line'], poses: ['rest', 'walk', 'wave', 'wind', 'upper', 'whole', 'line', 'hurt'], paint: tornSnag },
   { id: 'd08_veil_acolyte', w: 44, h: 40, shadow: 8, poses: ['rest', 'walk', 'lift', 'hang', 'back', 'sweep', 'hurt'], paint: lamplighter },
   {
-    id: 'd08_riftbound_sentinel', w: 48, h: 36, shadow: 14, bare: true,
+    id: 'd08_shield_sentinel', w: 48, h: 36, shadow: 14, bare: true,
     poses: ['rest', 'walk', 'wind', 'pale', 'attack', 'apart', 'attack2', 'hurt', ...VIEW.map((v) => `front${v}`), ...VIEW.map((v) => `back${v}`)],
     paint: sentinel,
   },
-  { id: 'd08_echo_wisp', w: 28, h: 30, shadow: 6, bare: true, poses: ['rest', 'walk', 'giggle', 'far', 'ring', 'dash', 'held', 'hurt'], paint: bell },
+  { id: 'd08_wisp', w: 28, h: 30, shadow: 6, bare: true, poses: ['rest', 'walk', 'giggle', 'far', 'ring', 'dash', 'held', 'hurt'], paint: bell },
   { id: 'd08_fracture_golem', w: 84, h: 48, shadow: 20, bare: true, noShadow: ['pillar', 'rise'], poses: ['rest', 'walk', 'pillar', 'bowl', 'rise', 'fall', 'five', 'five2', 'hurt', 'stunned'], paint: columnSnake },
   { id: 'd08_gloom_eye', w: 30, h: 32, shadow: 9, poses: ['rest', 'hidden', 'crack', 'walk', 'wind', 'draw', 'attack', 'open', 'shut', 'hurt'], paint: doorway },
 ];

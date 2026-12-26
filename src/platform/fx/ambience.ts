@@ -126,6 +126,7 @@ for (let i = 0; i < 8; i++) TILE_LIGHT[`menhir_lit_${i}`] = { color: '#8ecbf4', 
 for (const c of ['21', '31', '32', '33', '23', '13', '12', '11', '22']) TILE_LIGHT[`round_lit_${c}`] = { color: '#8ecbf4', r: 12 };
 const SHOT_LIGHT: Record<string, Shine> = {
   bolt: { color: '#8fe0ea', r: 14 }, orb: { color: '#e0668a', r: 14 }, frost: { color: '#abdcf0', r: 16 }, ice: { color: '#bfe9ee', r: 12 }, spore: { color: '#a8d070', r: 10 }, fire: { color: '#ff9a4a', r: 18, flicker: true }, rock: { color: '#c0b8a8', r: 10 }, void: { color: '#b06af0', r: 14 },
+  page: { color: '#f4ecd0', r: 10 }, seed: { color: '#a8d070', r: 8 }, spark: { color: '#ffd25a', r: 14 }, lamp: { color: '#ffe08a', r: 18 }, gaze: { color: '#6fe0d0', r: 14 },
 };
 const BODY_LIGHT: Record<string, number> = { wisp: 18, crystal: 14 };
 const FIRE = '#ffab5a';
@@ -171,7 +172,7 @@ function tilesLit(g: Game): Lit[] {
   return list;
 }
 
-const LINE_GLOW: Readonly<Record<string, string>> = { plate: '#ffe6b8', switch: '#ff8a7a', torch: '#ffb347', turbine: '#a9e6bc' };
+const LINE_GLOW: Readonly<Record<string, string>> = { plate: '#ffe6b8', switch: '#ff8a7a', torch: '#ffb347', turbine: '#a9e6bc', bell: '#ffe9b0' };
 const NONE: Cells[] = [];
 let breachMap: unknown = null;
 let breachEnt: MapEntity | null = null;
@@ -195,6 +196,8 @@ export function gather(fx: Fx, g: Game): void {
   const dark = g.room?.dark === true;
   const room = g.dungeonId !== '' ? g.room : null;
   if (dark && !g.p.hidden) L.add(g.p.x + 5, g.p.y + 2, 48 + g.ring('glow'), '#fff2dc', 0);
+  // (His echo carries the same light, and a small one by day.)
+  if (g.echo) L.add(g.echo.x + 5, g.echo.y + 2, dark ? 48 + g.ring('glow') : 20, dark ? '#fff2dc' : '#ffe9b0', 0);
   let n = 0;
   for (const s of g.shots) {
     const l = SHOT_LIGHT[s.kind] ?? SHOT_LIGHT.orb!;

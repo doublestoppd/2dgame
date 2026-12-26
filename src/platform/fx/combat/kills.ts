@@ -266,14 +266,14 @@ const ENDS: Partial<Record<Material, Ending>> = {
       fx.light(x, my, 34, 10, inkOf(r[1]!), 10);
     });
   },
-  // Torn in from elsewhere: it is folded up and gone, two colours out of step.
+  // Torn in from elsewhere: it is folded up and gone, light and dark out of step.
   rift(fx, e, _a, b, x) {
     const life = e.kind === 'rift_mite' ? 12 : 17;
-    fold(fx, b, life, ['#d0389a', '#1fb0a0'], { delay: HOLD - 1 });
+    fold(fx, b, life, ['#e0c2ff', '#74538e'], { delay: HOLD - 1 });
     fx.later(HOLD + life - 2, () => {
       const my = b.y + b.h / 2;
-      fx.spray({ ...GLINT, ramp: RAMPS.riftA, grav: 0, up: [0, 0], speed: [30, 80] }, 4, x, my, -1, 0);
-      fx.spray({ ...GLINT, ramp: RAMPS.riftB, grav: 0, up: [0, 0], speed: [30, 80] }, 4, x, my, 1, 0);
+      fx.spray({ ...GLINT, ramp: RAMPS.breach, grav: 0, up: [0, 0], speed: [30, 80] }, 4, x, my, -1, 0);
+      fx.spray({ ...GLINT, ramp: RAMPS.breach, grav: 0, up: [0, 0], speed: [30, 80] }, 4, x, my, 1, 0);
     });
   },
   // Its fire burns down from the crown and a black little body stands there; that crumbles to a heap with two embers in it.

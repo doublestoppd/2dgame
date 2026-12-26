@@ -87,6 +87,12 @@ export const CAST: Record<string, FoeCode> = {
       },
     },
     pose: (a) => (a.d.asleep === true ? (a.t % 1.6 < 0.9 ? 'sleep' : 'sleep2') : undefined),
+    // Up and down the pike is longer than its picture: it comes as a piece of its own.
+    pieces(a) {
+      if (a.d.naked === true || a.state !== 'strike' || a.d.mv === 'punch' || (a.facing !== 'down' && a.facing !== 'up')) return [];
+      const far = Math.min(a.d.mv === 'thrust' ? 43 : 34, D(a, 'len') + 8);
+      return a.facing === 'down' ? [{ q: 'pike_down', x: midX(a), y: midY(a) + far, over: true }] : [{ q: 'pike_up', x: midX(a) + 7, y: midY(a) - far + 36 }];
+    },
   },
 
   d07_cinder_bat: {
@@ -166,8 +172,14 @@ export const CAST: Record<string, FoeCode> = {
 
   d07_bastion_guard: {
     always(a, g) {
-      // His wall lies flat, and he behind it has nothing on: that is the moment.
-      if (a.d.mv === 'drop' && a.state === 'strike') a.d.bare = Math.max(D(a, 'bare'), g.time + 1.5);
+      // His wall lies flat, and he behind it has nothing on: that is the moment. (For the picture; what counts is `open`.)
+      if (a.d.mv === 'drop' && (a.state === 'strike' || a.state === 'rest')) a.d.bare = Math.max(D(a, 'bare'), g.time + 0.02);
+    },
+    // (Stunned or frozen while it lies there: it still lies there.)
+    open: (a) => a.d.mv === 'drop' && (a.state === 'strike' || a.state === 'rest'),
+    pieces(a) {
+      if (a.d.pose !== 'flat' || (a.facing !== 'down' && a.facing !== 'up')) return [];
+      return a.facing === 'down' ? [{ q: 'slab', x: midX(a), y: midY(a) + 34, over: true }] : [{ q: 'slab_back', x: midX(a), y: midY(a) - 4 }];
     },
     idle(a, g, dt) {
       if (D(a, 'cool') < -1.5 || D(a, 'bare') > g.time) return false;
@@ -193,14 +205,13 @@ export const CAST: Record<string, FoeCode> = {
   },
 
   d07_magma_golem: {
-    always(a, g) {
-      if (a.state === 'strike' && a.d.mv === 'load') a.d.soft = g.time + 0.1;
-    },
+    pose: (a) => (a.state === 'windup' && a.d.mv === 'flop' ? (a.t < D(a, 'tell') * 0.55 ? 'crouch' : 'leap') : undefined),
+    soft: (a) => a.state === 'strike' && a.d.mv === 'load',
     tell: {
       // It really leaves the floor, just before it comes down.
       flop(a) {
         const k = a.t / D(a, 'tell');
-        a.d.z = k > 0.5 ? Math.sin((k - 0.5) * 2 * Math.PI) * 14 : 0;
+        a.d.z = k > 0.55 ? Math.sin(((k - 0.55) / 0.45) * Math.PI) * 18 : 0;
       },
     },
     moves: {
@@ -228,7 +239,7 @@ export const CAST: Record<string, FoeCode> = {
       Object.assign(a.d, { shots: 0, dry: false });
       g.sfx.push('burst');
       for (let i = 0; i < 8; i++) g.pop(midX(a), a.y - 8, '~flame', i % 2 ? '#ffd68a' : '#f1783a');
-      g.damage(a, 4);
+      g.damage(a, 10);
       return true;
     },
     spells: {
@@ -255,6 +266,8 @@ export const CAST: Record<string, FoeCode> = {
       turn(a, to.x - midX(a), 0);
       return true;
     },
+    // What runs out of its mouth, over the whole of the wedge.
+    pieces: (a) => (a.state === 'strike' && a.d.mv === 'spout' ? [{ q: Math.floor(a.t * 14) % 2 ? 'jet' : 'jet2', x: midX(a) + D(a, 'side') * 27, y: a.y + a.h + 5, over: true }] : []),
     pose(a, g) {
       if (a.d.mask === true) return (g.time * 0.6 + a.homeY * 0.13) % 5 < 0.35 ? 'lick' : 'hidden';
       if (a.state === 'rest' && a.d.after === 'stunned') return 'land';
@@ -268,7 +281,7 @@ export const CAST: Record<string, FoeCode> = {
 export const THINGS: Record<string, ThingDef> = {
   pike: { w: 26, h: 6, life: 14, flat: true, fps: 3 },
   slag_helm: { w: 12, h: 8, life: 1.8, fps: 4, goes: 'rock' },
-  coal: { w: 10, h: 8, life: 2.6, r: 14, dmg: 1, lie: { r: 6, dmg: 1 }, struck: 'kick', back: 2, sfx: 'hit', fps: 7 },
+  coal: { w: 10, h: 8, life: 2.6, r: 14, dmg: 1, lie: { r: 6, dmg: 1 }, struck: 'kick', back: 5, sfx: 'hit', fps: 7 },
   tong_halves: { w: 20, h: 6, life: 2 },
   fallen_banner: { w: 26, h: 8, life: 2, flat: true },
   // In the air the wind can have it: it goes back where it came from.
@@ -278,7 +291,7 @@ export const THINGS: Record<string, ThingDef> = {
       if (t.d.mine !== true || t.d.done === true || t.state !== 'fly' || t.t < Number(t.d.air) - 0.03) return;
       t.d.done = true;
       for (const a of [...g.actors]) if (a.type === 'enemy' && !a.dead && !a.off && Math.hypot(midX(a) - midX(t), midY(a) - midY(t)) < 22) {
-        g.damage(a, 4);
+        g.damage(a, 8);
         a.stun = Math.max(a.stun, 1);
       }
     },
@@ -291,6 +304,6 @@ export const THINGS: Record<string, ThingDef> = {
       return true;
     },
   },
-  dud: { w: 10, h: 8, life: 3, struck: 'kick', back: 2, sfx: 'stuck' },
+  dud: { w: 10, h: 8, life: 3, struck: 'kick', back: 5, sfx: 'stuck' },
   slag_pool: { w: 20, h: 10, life: 1.3, flat: true, lie: { r: 9, dmg: 1 } },
 };

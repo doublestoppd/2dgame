@@ -4,11 +4,11 @@
 // Brown mud, boards and old stone carry, and the way never breaks off. Reeds
 // standing in water are a wall; pale dry stalks on the ground part.
 // The far north-east (O1 to P5): violet grass and white paving over the void.
-// What is broken there shows where its other half would be in teal and pink.
+// What is broken there is broken clean through, and hangs where it was.
 
 import { defineRegion, type Screen } from '../compose';
 import type { Legend } from '../legend';
-import { boat, cave, gateway, houses, landmark, spread, type Stamp } from '../stamps';
+import { boat, cave, fill, gateway, houses, landmark, spread, type Stamp } from '../stamps';
 
 const home = houses('reedbank');
 /** Houses of the marsh stand on legs: under the wall there is black water, not turf. */
@@ -298,7 +298,7 @@ export default defineRegion({
         'EEEE===EEE',
       ],
       stamps: [gateway('d06', 4, 1), (p) => { for (let y = 0; y < 4; y++) for (let x = 3; x < 10; x++) p.ground(x, y, 'marsh_grass'); }, spread('floor_moss', [4, 6], [7, 5]), spread('floor_crack', [5, 5]), spread('walk_end', [6, 7]), over('wisp_lamp', [5, 4], [3, 5], [1, 4])],
-      put: [['d06_rift_1', 2, 5], ['d06_rift_2', 1, 7], ['d06_rift_3', 3, 7], ['d06_scar_1', 2, 6], ['d06_scar_2', 3, 6], ['d06_scar_3', 2, 7], ['d06_scar_4', 3, 7]],
+      put: [['d06_rift_1', 2, 5], ['d06_rift_2', 1, 7], ['d06_rift_3', 3, 7]],
     }),
 
     // Black roots in black water. Two ways go through; the third ends where the tide left something.
@@ -354,7 +354,7 @@ export default defineRegion({
         'ESEEDXXXXX',
       ],
       stamps: [spread('mud_prints', [5, 3], [6, 3]), spread('paving_loose', [2, 1], [2, 5], [3, 6], [2, 4]), spread('floor_rubble', [6, 1]), spread('floor_crack', [5, 4], [4, 2])],
-      put: [['d06_rift_4', 3, 6], ['d06_rift_5', 3, 7], ['d06_scar_5', 2, 6], ['d06_scar_6', 2, 7], ['d06_scar_7', 3, 7]],
+      put: [['d06_rift_4', 3, 6], ['d06_rift_5', 3, 7]],
       add: [['patch', 'walk_e', 7, 3, { cond: 'is:revealed', terrain: 0, tile: 'bridge' }, 3, 2]],
     }),
 
@@ -398,23 +398,25 @@ export default defineRegion({
       foes: [['rift_mite', 4, 6], ['rift_mite', 5, 6], ['rift_mite', 7, 5]],
     }),
 
-    // An orchard in rows. Here the trunks, there the crowns.
+    // An orchard in rows. Past the edge the trunks and the crowns hang apart. A statue minds the north side.
     P2: far({
-      legend: { G: { g: 'void', o: 'ghost_trunk' }, U: { g: 'veil_grass', o: 'stump' }, q: { g: 'veil_grass', o: 'rift_crack' } },
+      legend: { G: { g: 'void', o: 'cut_trunk' }, U: { g: 'veil_grass', o: 'stump' }, g: 'rail_groove' },
+      // (The rail lies one row in: under the hearts nobody would see where the statue stands.)
       map: [
         'xxxxxxxxxx',
-        'x....xxxqx',
-        'x.U.Uxxxxx',
-        'x.....xxxx',
-        '..U.U.GxGx',
+        'xggggggggx',
+        'x....xxx.x',
+        'x.U.Uxxx.x',
         '......xxxx',
-        '..U.V.GxGx',
-        'xx.....xxx',
+        '..U.U.GxGx',
+        '....V.xxxx',
+        'xxU...GxGx',
         'xxxx...xxx',
       ],
-      stamps: [over('ghost_canopy', [6, 3], [8, 3], [6, 5], [8, 5])],
-      put: [['gate_rift_p2', 5, 1, { w: 3, props: { tile: 'veil_grass' } }], ['frag_10', 8, 1]],
-      foes: [['veil_shade', 3, 3]],
+      stamps: [over('cut_crown', [6, 4], [8, 4], [6, 6], [8, 6])],
+      put: [['gate_echo_p2', 5, 2, { w: 3 }], ['frag_10', 8, 3]],
+      add: [['stoneguard', 'guard', 1, 1, {}, 8, 1], ['plate', 'plate', 1, 1, { flag: 't.p2' }]],
+      foes: [['veil_shade', 5, 5]],
     }),
 
     O3: far({
@@ -468,7 +470,7 @@ export default defineRegion({
         'xxxxxxcccc',
       ],
       stamps: [spread('floor_crack', [2, 5], [8, 7], [3, 2])],
-      put: [['d08_rift_4', 8, 3], ['d08_rift_5', 2, 5], ['d08_scar_5', 7, 1], ['d08_scar_6', 8, 1], ['d08_scar_7', 8, 2]],
+      put: [['d08_rift_4', 8, 3], ['d08_rift_5', 2, 5]],
     }),
 
     // The front, the roof that let go of it, and the third piece in the east.
@@ -485,7 +487,7 @@ export default defineRegion({
         'cxxxcccxxx',
       ],
       stamps: [gateway('d08', 1, 2), pic('tornroof', 1, 0, ['#######', 'xxxxxxx']), pic('corner', 9, 1, ['#', '#', '#'])],
-      put: [['d08_rift_1', 8, 4], ['d08_rift_2', 8, 5], ['d08_rift_3', 8, 7], ['d08_scar_1', 2, 6], ['d08_scar_2', 2, 7], ['d08_scar_3', 3, 7], ['d08_scar_4', 1, 7]],
+      put: [['d08_rift_1', 8, 4], ['d08_rift_2', 8, 5], ['d08_rift_3', 8, 7]],
     }),
 
     // A colonnade in two halves. The wire still runs from the dead coil to the bars.
@@ -509,35 +511,24 @@ export default defineRegion({
       foes: [['rift_mite', 7, 6], ['rift_mite', 7, 3]],
     }),
 
-    // One wall stands in each world. Violet: here. Teal, across it: there.
+    // A garden with a court inside it. Each gate has its plate a few steps off.
     P5: far({
-      legend: { w: { g: 'd08_floor', t: 1 }, f: { g: 'veil_grass', o: 'flower_bed' }, u: { g: 'veil_grass', o: 'stump' }, q: { g: 'veil_grass', o: 'rift_crack' }, b: { g: 'veil_grass', o: 'trough' } },
+      legend: { f: { g: 'veil_grass', o: 'flower_bed' } },
       map: [
         'xxxxcccxxx',
         'xccccccccx',
-        'xcwwwwwwcx',
-        'ccwf.fuwcx',
-        'ccw..q.wcx',
-        'ccwb.f.wcx',
-        'xcwwwwwwQx',
+        'xcWWWWWWcx',
+        'ccW..W.Wcx',
+        'ccW....Wcx',
+        'ccWf.W.Wcx',
+        'xcWWcWWWQx',
         'xccccccxxx',
         'xxxxxxxxxx',
       ],
-      stamps: [spread('d08_floor2', [4, 0]), spread('floor_crack', [4, 1])], // where the walk from the temple gives out
-      put: [['chest_24', 5, 4]],
+      stamps: [spread('d08_floor2', [4, 0]), spread('floor_crack', [4, 1]), fill('d08_floor', 5, 4), spread('veil_bloom', [3, 4], [6, 4])], // where the walk from the temple gives out
+      put: [['chest_24', 6, 3], ['gate_echo_p5', 4, 6], ['gate_echo_p5b', 5, 4]],
       foes: [['veil_shade', 6, 5], ['veil_shade', 8, 5]],
-      add: [
-        ['patch', 'here_nw', 2, 2, { cond: 'phase:b', terrain: 0, tile: 'veil_grass', offTile: 'd08_wall' }, 2, 1],
-        ['patch', 'here_ne', 5, 2, { cond: 'phase:b', terrain: 0, tile: 'veil_grass', offTile: 'd08_wall' }, 3, 1],
-        ['patch', 'here_sw', 2, 6, { cond: 'phase:b', terrain: 0, tile: 'veil_grass', offTile: 'd08_wall' }, 2, 1],
-        ['patch', 'here_se', 5, 6, { cond: 'phase:b', terrain: 0, tile: 'veil_grass', offTile: 'd08_wall' }, 3, 1],
-        ['patch', 'here_w', 2, 3, { cond: 'phase:b', terrain: 0, tile: 'veil_grass', offTile: 'd08_wall' }, 1, 3],
-        ['patch', 'here_e', 7, 3, { cond: 'phase:b', terrain: 0, tile: 'veil_grass', offTile: 'd08_wall' }, 1, 3],
-        ['patch', 'both_n', 4, 2, { cond: 'phase:b', terrain: 1, tile: 'wall_teal', offTile: 'd08_wall' }],
-        ['patch', 'both_s', 4, 6, { cond: 'phase:b', terrain: 1, tile: 'wall_teal', offTile: 'd08_wall' }],
-        ['patch', 'there', 4, 3, { cond: 'phase:b', terrain: 1, tile: 'wall_teal', offTile: 'wall_teal_off' }, 1, 3],
-        ['patch', 'there_s', 4, 7, { cond: 'phase:b', terrain: 1, tile: 'wall_teal', offTile: 'wall_teal_off' }],
-      ],
+      add: [['plate', 'plate_a', 2, 7, { flag: 't.p5_a' }], ['plate', 'plate_b', 3, 3, { flag: 't.p5_b' }]],
     }),
   },
 });

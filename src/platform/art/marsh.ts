@@ -65,37 +65,32 @@ T.lean_small = (p, _f, v = 0) => {
   p.outline(CRDD);
 };
 TILE_VARIANTS.lean_small = 2;
-/** The other half of a broken thing: two outlines that do not quite agree. */
-const TEAL = 'rgba(101,215,212,0.75)', TEALS = 'rgba(101,215,212,0.16)', PINK = 'rgba(224,96,190,0.6)';
-/** Trees that stand only over there: the trunk with its roots, the crown round and ragged below, both in two outlines that slip. */
-const slip = (p: Pix, f: number, inside: (x: number, y: number) => boolean, fill: string): void => {
-  const at = (x: number, y: number): boolean => inside(x + 0.5, y + 0.5);
-  const rim = (x: number, y: number): boolean => at(x, y) && !(at(x - 1, y) && at(x + 1, y) && (y === 0 || at(x, y - 1)) && (y === 15 || at(x, y + 1)));
-  for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
-    if (at(x, y)) p.px(x, y, fill);
-    if (rim(x - 1 - f, y)) p.px(x, y, PINK);
-    if (rim(x, y)) p.px(x, y, TEAL);
-  }
+/** A trunk cut through above its roots, hanging in the void with a clod of earth still round them. */
+T.cut_trunk = (p) => {
+  p.ell(8, 11, 6, 2, '#53437f'); p.rect(3, 11, 10, 2, '#3f2d6e'); p.rect(4, 13, 7, 1, '#33245c'); p.rect(5, 14, 2, 1, '#33245c'); p.rect(9, 14, 1, 1, '#33245c'); p.rect(3, 10, 4, 1, '#7a63ad');
+  p.rect(5, 1, 5, 9, '#5f6f9c'); p.rect(5, 1, 1, 9, '#a9bad6'); p.rect(6, 1, 1, 9, '#7f90b6'); p.rect(9, 1, 1, 9, '#46527c'); p.rect(4, 9, 7, 1, '#5f6f9c'); p.px(4, 10, '#7f90b6'); p.px(7, 10, '#5f6f9c'); p.px(11, 10, '#46527c'); p.rect(7, 5, 2, 1, '#46527c'); p.px(8, 7, '#46527c');
+  p.outline('#1d1736');
+  p.rect(5, 1, 5, 2, '#e8dcc0'); p.px(6, 1, '#c4a878'); p.px(8, 2, '#c4a878'); p.px(9, 1, '#c4a878');
 };
-T.ghost_trunk = (p, f) => {
-  slip(p, f, (x, y) => y < 15 && Math.abs(x - 7.5) < (y > 11 ? 2.1 + (y - 11) * 0.8 : 2.1), TEALS);
-  for (const [x, y] of [[8, 3], [8, 4], [7, 8], [7, 9], [9, 6]] as const) p.px(x, y, TEAL);
+const CROWNS = [
+  ['.....#####......', '...#########....', '..############..', '.#############..', '.##############.', '.##############.', '.##############.', '..#############.', '..############..', '...####.#####...', '......###.......'],
+  ['................', '.......####.....', '....#########...', '..############..', '.##############.', '.##############.', '.##############.', '.#############..', '..############..', '....###.####....', '......###.......'],
+];
+/** Its crown, cut off level a hand above the trunk. */
+T.cut_crown = (p, _f, v = 0) => {
+  CROWNS[v % 2]!.forEach((row, y) => [...row].forEach((c, x) => {
+    if (c !== '#') return;
+    p.px(x, y + 2, x + y < 8 ? '#7fd8de' : x + y < 16 ? '#4bacbb' : '#2f7f95');
+  }));
+  for (const [x, y] of v % 2 ? [[7, 4], [3, 7], [9, 7], [5, 10]] as const : [[5, 4], [9, 6], [3, 8], [8, 10]] as const) { p.rect(x, y, 3, 1, '#b4f0ec'); p.px(x - 1, y + 1, '#7fd8de'); p.rect(x + 1, y + 2, 3, 1, '#2f7f95'); }
+  p.rect(6, 12, 3, 1, '#46527c');
+  p.outline('#1b3350');
+  p.rect(6, 13, 3, 1, '#c4a878');
 };
-const CROWNS = [['.....###........', '...######.##....', '..############..', '.#############..', '.##############.', '###############.', '################', '################', '.###############', '.##############.', '################', '##############.#', '.##.########.##.', '....#..##..#....', '......####......', '......####......'],
-  // smaller ones, each with a shape of its own: they stand one behind the other, not one on the other
-  ['................', '................', '................', '......###.......', '....#######.....', '..##########....', '.#############..', '.##############.', '###############.', '.##############.', '..#############.', '..############..', '...###.#####....', '......####......', '......####......', '......####......'],
-  ['................', '................', '................', '................', '.......####.....', '....#########...', '...############.', '..#############.', '.###############', '.##############.', '.#############..', '...##########...', '....###.###.....', '......####......', '......####......', '......####......'],
-  ['................', '................', '................', '.....####.......', '...#######......', '..#########.....', '..##########.##.', '.###############', '.###############', '..#############.', '...############.', '....###.#####...', '......####......', '......####......', '......####......', '......####......']];
-T.ghost_canopy = (p, f, v = 0) => {
-  const crown = CROWNS[1 + (v % 3)]!;
-  slip(p, f, (x, y) => crown[Math.floor(y)]?.[Math.floor(x)] === '#', 'rgba(101,215,212,0.18)');
-  // clumps of leaves, lit from the left
-  for (const [x, y] of v & 1 ? [[7, 6], [4, 9], [10, 9]] as const : [[4, 6], [8, 7], [5, 9], [11, 9]] as const) { p.rect(x, y, 3, 1, TEAL); p.px(x - 1, y + 1, TEAL); p.px(x + 3, y + 1, PINK); }
-};
+TILE_VARIANTS.cut_crown = 2;
 /** Steps of white stone that stand in the air. */
 T.sky_stair = (p) => {
   p.fill('#d5cfe0');
   for (let y = 0; y < 16; y += 4) { p.rect(0, y, 16, 1, '#ffffff'); p.rect(0, y + 1, 16, 1, '#ece7f4'); p.rect(0, y + 3, 16, 1, '#8f84aa'); }
   p.rect(0, 0, 1, 16, '#f7f3ff'); p.rect(15, 0, 1, 16, '#8f84aa'); p.px(5, 6, '#a79dc0'); p.px(6, 6, '#a79dc0'); p.px(10, 13, '#a79dc0');
 };
-TILE_VARIANTS.ghost_canopy = 3;

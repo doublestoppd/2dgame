@@ -23,6 +23,8 @@ export interface MusicState {
   low: boolean;
   /** Before a guardian's door: only the hush layer. */
   hush: boolean;
+  /** An echo stands: the second voice of a piece that has one comes in. */
+  echo: boolean;
   /** 0 open .. 1 as if through a wall (indoors, under water, a menu). */
   muffle: number;
   /** 0..1: how far the music steps back for spoken lines. */
@@ -32,7 +34,7 @@ export interface MusicState {
 }
 
 export const DEFAULT_STATE: MusicState = {
-  piece: '', intensity: 1, progress: 4, phase: 1, over: false, low: false, hush: false, muffle: 0, duck: 0, ambience: '',
+  piece: '', intensity: 1, progress: 4, phase: 1, over: false, low: false, hush: false, echo: false, muffle: 0, duck: 0, ambience: '',
 };
 
 export interface CueOptions {

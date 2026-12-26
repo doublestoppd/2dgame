@@ -113,11 +113,11 @@ export function watch(kinds: readonly string[], plan: Plan, floor: Floor, second
         }
       }
     }
-    // Now and then he has the right spell for a coat, sees what is hidden, or stands in the other world.
+    // Now and then he has the right spell for a coat, sees what is hidden, or gets behind a shield.
     if (plan === 'fight' && f % 480 === 0) for (const a of all) {
       if (a.def!.ghost) g.revealT = 5;
       if (a.def!.armor) g.hitActor(a, { dmg: 1, kx: 0, ky: 0, spell: a.def!.armor, kind: 'spell' });
-      if (a.def!.riftShield) a.d.ajar = g.time + 3;
+      if (a.def!.faceShield) a.d.ajar = g.time + 3;
     }
     dodge--;
     swing--;
@@ -143,7 +143,7 @@ export function watch(kinds: readonly string[], plan: Plan, floor: Floor, second
       if (a.x < r.x + TILE - 0.01 || a.y < r.y + TILE - 0.01 || a.x + a.w > r.x + r.w - TILE + 0.01 || a.y + a.h > r.y + r.h - TILE + 0.01) fault(`${name} is outside its room at ${a.x.toFixed(1)}, ${a.y.toFixed(1)} (${a.state} ${String(a.d.mv)})`);
       if (a.d.air !== true && a.d.hid !== true && !a.d.on && g.terrainAtPx(a.x + a.w / 2, a.y + a.h / 2) === TERRAIN.solid) fault(`${name} stands in a wall (${a.state} ${String(a.d.mv)})`);
       const under = g.terrainAtPx(a.x + a.w / 2, a.y + a.h / 2);
-      if (a.d.air !== true && !def.flying && (under === TERRAIN.pit || under === TERRAIN.lava)) fault(`${name} stands over a hole (${a.state} ${String(a.d.mv)})`);
+      if (a.d.air !== true && a.d.plunge === undefined && !def.flying && (under === TERRAIN.pit || under === TERRAIN.lava)) fault(`${name} stands over a hole (${a.state} ${String(a.d.mv)})`);
       if (!Number.isInteger(a.frame) || a.frame < 0 || a.frame >= def.poses!.length) fault(`${name}: no picture ${a.frame} (${String(a.d.pose)})`);
       if ((a.d.tele === true) !== (a.state === 'windup')) fault(`${name}: tele is ${String(a.d.tele)} in ${a.state}`);
       for (const [k, v] of Object.entries(a.d)) if (!['number', 'string', 'boolean', 'undefined'].includes(typeof v) || Number.isNaN(v)) fault(`${name}: a.d.${k} is ${String(v)}`);
@@ -168,6 +168,8 @@ export function watch(kinds: readonly string[], plan: Plan, floor: Floor, second
       if (a.state === 'strike') struckAt = g.time;
       if (g.time - e.since > 9 && a.state !== 'idle') fault(`${name} has been in ${a.state} for 9 s`);
       if (a.d.met !== true || a.state === 'notice') e.free = g.time;
+      // (What cannot walk can only wait for him.)
+      if (def.speed === 0 && Math.hypot(a.x + a.w / 2 - g.p.x - 5, a.y + a.h / 2 - g.p.y - 4) > Math.max(...def.moves!.map((m) => m.when?.near ?? 0)) - 2) e.free = g.time;
       // Awake and with him in the same room it has to do something now and then.
       if ((plan === 'near' || plan === 'stand') && a.d.met === true && g.time - e.free > 14) fault(`${name} has done nothing for 14 s (${a.state}, ${Math.round(Math.hypot(a.x - g.p.x, a.y - g.p.y))} px away)`);
     }

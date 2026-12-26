@@ -194,48 +194,63 @@ function garden(p: Pix, q: string): void | (() => void) {
 }
 
 // ----------------------------------------------------------- Unmoored One
-const LOST = tone('#7c8cc8');
+const LOST = tone('#9db8ea');
 const ROPE = tone('#c08a48');
+const HAIR = '#2c3460';
 function unmoored(p: Pix, q: string): void | (() => void) {
-  const y = q === 'reach' ? 3 : q === 'hold' ? 5 : q === 'hurt' ? 3 : q === 'walk' ? 1 : 0;
-  // From his foot the rope goes up, and hangs down again past him.
-  const end = q === 'throw' ? null : [[17, 6 + y], [22, 1], [27, 6], [28, 22], [26, 37]] as At;
-  if (end) { thin(p, end, ROPE.b); thin(p, end.map(([a, b]) => [a + 1, b] as const), ROPE.d); p.rect(25, 36, 4, 3, ROPE.b); }
-  // Head down: legs, a coat that falls the wrong way, hair to the sky.
+  const y = q === 'reach' ? 2 : q === 'hold' ? 3 : q === 'hurt' ? 2 : q === 'walk' ? 1 : 0;
+  // From his foot the rope goes up, comes down again and ends in his own hand.
+  const far = (q === 'walk' ? 26 : 24);
+  if (q !== 'throw' && q !== 'pull') { const l = [[17, 5 + y], [21, 1], [27, 5], [28, 18], [far, 27 + y]] as At; thin(p, l, ROPE.b); thin(p, l.map(([a, b]) => [a + 1, b] as const), ROPE.d); }
+  // Head down: legs, a coat that falls the wrong way with a pale hem.
   p.rect(12, 2 + y, 3, 7, LOST.d);
   p.rect(17, 1 + y, 3, 8, LOST.dd);
   p.rect(11, 1 + y, 4, 2, K);
-  p.poly([10, 22 + y, 21, 22 + y, 23, 9 + y, 20, 11 + y, 18, 6 + y, 15, 10 + y, 12, 6 + y, 11, 11 + y, 8, 8 + y], LOST.b);
-  p.poly([10, 22 + y, 13, 22 + y, 12, 6 + y, 11, 11 + y, 8, 8 + y], LOST.l);
-  p.poly([18, 22 + y, 21, 22 + y, 23, 9 + y, 20, 11 + y], LOST.d);
-  p.rect(15, 11 + y, 1, 10, GOLD);
-  const c = '#c8d4f0';
-  const arm = (l: At, near: boolean): void => limb(p, l, near ? LOST.l : LOST.d, near ? LOST.b : LOST.dd);
-  if (q === 'throw') { arm([[11, 20 + y], [5, 17 + y], [3, 11 + y]], true); arm([[20, 20 + y], [26, 25 + y]], false); p.ell(4, 9 + y, 4, 3, ROPE.b); p.ell(4, 9 + y, 2, 1.2, null as unknown as string); }
-  else if (q === 'pull') { arm([[11, 20 + y], [5, 24 + y], [2, 25 + y]], true); arm([[20, 20 + y], [12, 26 + y], [4, 26 + y]], false); }
-  else if (q === 'reach') { arm([[11, 20 + y], [5, 25 + y], [4, 34]], true); arm([[20, 20 + y], [26, 25 + y], [25, 34]], false); p.rect(3, 34, 4, 3, c); p.rect(24, 34, 4, 3, c); }
-  else if (q === 'hold') { arm([[11, 20 + y], [9, 27 + y], [12, 34]], true); arm([[20, 20 + y], [23, 27 + y], [18, 34]], false); }
-  else { arm([[11, 20 + y], [8, 26 + y], [q === 'walk' ? 6 : 9, 32 + y]], true); arm([[20, 20 + y], [23, 26 + y], [q === 'walk' ? 25 : 22, 32 + y]], false); }
-  p.ball(15.5, 25.5 + y, 4.8, 4.6, c, '#8a98c8', '#ffffff');
-  // (His hair stands up to where his sky is: along his ears.)
-  p.rect(10, 20 + y, 2, 6, '#3a4060');
-  p.rect(19, 20 + y, 2, 6, '#3a4060');
-  p.poly([11, 28 + y, 20, 28 + y, 18, 31 + y, 13, 31 + y], '#3a4060');
+  p.poly([9, 21 + y, 22, 21 + y, 24, 8 + y, 20, 10 + y, 18, 5 + y, 15, 9 + y, 12, 5 + y, 11, 10 + y, 7, 7 + y], LOST.b);
+  p.poly([9, 21 + y, 13, 21 + y, 12, 5 + y, 11, 10 + y, 7, 7 + y], LOST.ll);
+  p.poly([19, 21 + y, 22, 21 + y, 24, 8 + y, 20, 10 + y], LOST.d);
+  p.rect(15, 10 + y, 1, 10, GOLD);
+  const skin = '#f4f6ff';
+  const arm = (l: At, near: boolean): void => { limb(p, l, near ? LOST.ll : LOST.b, near ? LOST.b : LOST.d); const [x, v] = l[l.length - 1]!; p.ell(x + 0.5, v + 1, 2.6, 2.4, skin); };
+  if (q === 'throw') { arm([[11, 19 + y], [5, 16 + y], [3, 9 + y]], true); arm([[20, 19 + y], [26, 24 + y]], false); p.ell(4, 5 + y, 4, 2.6, ROPE.b); p.ell(4, 5 + y, 2, 1.2, null as unknown as string); }
+  else if (q === 'pull') { arm([[11, 19 + y], [5, 23 + y], [2, 25 + y]], true); arm([[20, 19 + y], [12, 25 + y], [5, 27 + y]], false); }
+  else if (q === 'reach') { arm([[11, 19 + y], [5, 24 + y], [4, 34]], true); arm([[20, 19 + y], [26, 24 + y], [25, 34]], false); }
+  else if (q === 'hold') { arm([[11, 19 + y], [7, 27 + y], [11, 35]], true); arm([[20, 19 + y], [24, 27 + y], [19, 35]], false); }
+  else { arm([[11, 19 + y], [7, 23 + y], [q === 'walk' ? 4 : 6, 28 + y]], true); arm([[20, 19 + y], [24, 23 + y], [far, 27 + y]], false); }
+  p.ball(15.5, 26 + y, 6, 5.6, skin, '#b4c0e6', '#ffffff');
+  // (His hair falls to where the floor is, for everybody but him.)
+  p.poly([9, 28 + y, 22, 28 + y, 21, 33 + y, 18, 32 + y, 16, 35 + y, 13, 32 + y, 10, 33 + y], HAIR);
   return () => {
-    if (q === 'hurt') { p.rect(12, 25 + y, 3, 1, K); p.rect(16, 25 + y, 3, 1, K); return; }
-    p.rect(13, 25 + y, 2, 2, K);
-    p.rect(17, 25 + y, 2, 2, K);
-    p.rect(15, 23 + y, 2, 1, K);
-    if (q === 'throw') { thin(p, [[4, 6 + y], [10, 2 + y], [18, 2 + y]], ROPE.l); }
-    if (q === 'reach') { p.px(2, 37, WHITE); p.px(28, 37, WHITE); }
+    if (q === 'hurt') { p.rect(11, 26 + y, 3, 1, K); p.rect(17, 26 + y, 3, 1, K); return; }
+    p.rect(12, 25 + y, 2, 3, K);
+    p.rect(17, 25 + y, 2, 3, K);
+    p.rect(14, 22 + y, 3, 1, K);
+    if (q === 'throw') thin(p, [[4, 3 + y], [10, 1 + y], [17, 3 + y]], ROPE.l);
   };
 }
 
 // ------------------------------------------------------- Hourglass Walker
 const PLATE = tone('#6a4636');
 const GLASS = tone('#a8ccd8');
-const SAND = tone('#9a58d0');
+const SAND = tone('#dcc88c');
 function hourglass(p: Pix, q: string, bare: boolean): void | (() => void) {
+  // The plate of brass it holds before itself.
+  if (q === 'plate') {
+    p.poly([6, 21, 28, 21, 29, 32, 23, 38, 11, 38, 5, 32], BRASS.b);
+    p.poly([6, 21, 12, 21, 11, 37, 5, 32], BRASS.l);
+    p.poly([24, 21, 28, 21, 29, 32, 23, 38, 22, 38], BRASS.d);
+    p.rect(6, 21, 22, 1, BRASS.ll);
+    p.ell(17, 29, 3.4, 3.4, BRASS.d);
+    p.ell(16.6, 28.6, 2.2, 2.2, BRASS.ll);
+    return () => { for (const [x, y] of [[8, 23], [25, 23], [11, 35], [22, 35]] as const) p.px(x, y, BRASS.dd); };
+  }
+  if (q === 'plate_e') {
+    p.poly([15, 14, 18, 16, 20, 24, 18, 35, 15, 38, 13, 26], BRASS.b);
+    p.poly([15, 14, 16, 15, 15, 26, 15, 38, 13, 26], BRASS.ll);
+    p.poly([18, 16, 20, 24, 18, 35, 17, 26], BRASS.d);
+    p.rect(20, 25, 4, 2, BRASS.dd);
+    return () => { p.px(16, 19, BRASS.dd); p.px(16, 33, BRASS.dd); };
+  }
   const turn = q === 'turn' ? 1 : q === 'turn2' ? 2 : 0;
   if (turn === 1) {
     // Half way round: on its side, legs drawn in.
@@ -356,11 +371,23 @@ export const FOES: FoePainter[] = [
   { id: 'veil_wisp', w: 33, h: 30, shadow: 7, poses: ['rest', 'walk', 'half', 'open', 'leaf', 'gape', 'shut', 'burn', 'hurt'], paint: hymnal },
   { id: 'veil_shardling', w: 34, h: 40, shadow: 8, poses: ['rest', 'sway', 'wind', 'cast', 'down', 'rake', 'shut', 'burnt', 'turned', 'hurt'], paint: garden },
   { id: 'veil_lurker', w: 31, h: 40, shadow: 6, poses: ['rest', 'walk', 'throw', 'pull', 'reach', 'hold', 'hurt'], paint: unmoored },
-  { id: 'veil_warden', w: 34, h: 41, shadow: 13, bare: true, poses: ['rest', 'walk', 'half', 'empty', 'rise', 'slam', 'tip', 'turn', 'turn2', 'hurt'], paint: hourglass },
+  { id: 'veil_warden', w: 34, h: 41, shadow: 13, bare: true, noShadow: ['plate', 'plate_e'], poses: ['rest', 'walk', 'half', 'empty', 'rise', 'slam', 'tip', 'turn', 'turn2', 'hurt', 'plate', 'plate_e'], paint: hourglass },
   { id: 'veil_husk', w: 42, h: 36, shadow: 15, bare: true, noShadow: ['stamp'], poses: ['rest', 'hidden', 'walk', 'wind', 'attack', 'stamp', 'thump', 'lamp', 'shut', 'hurt'], paint: tortoise },
 ];
 export const THINGS: ThingPainter[] = [
   { id: 'slow_sand', w: 46, h: 26, frames: 3, rim: false, paint(p, f) { p.ell(23, 13, 21, 11, SAND.d); p.ell(22, 12.5, 18, 9, SAND.b); for (let i = 0; i < 26; i++) { const a = i * 2.4 + f * 0.5; const r = 3 + (i % 6) * 2.6; p.px(23 + Math.cos(a) * r * 1.1, 13 + Math.sin(a) * r * 0.55, i % 3 ? SAND.l : SAND.ll); } } },
+  // A root comes up beside him, claws the air and goes down again.
+  {
+    id: 'root', w: 18, h: 20, frames: 4,
+    paint(p, f) {
+      const h = [8, 15, 14, 6][f]!;
+      p.ell(9, 17, 6, 2.2, EARTH.d);
+      p.poly([6, 17, 12, 17, 11, 17 - h * 0.6, 13, 17 - h, 8, 17 - h * 0.7], ROOT.b);
+      p.poly([10, 17, 12, 17, 11, 17 - h * 0.6, 13, 17 - h, 10, 17 - h * 0.7], ROOT.d);
+      if (h > 10) { p.line(7, 11, 3, 7, ROOT.l); p.line(3, 7, 4, 4, ROOT.l); p.line(11, 10, 15, 8, ROOT.d); }
+      return () => { for (const [x, y] of [[2, 16], [14, 15], [4, 18], [13, 18]] as const) p.px(x, y - (f % 2), EARTH.l); };
+    },
+  },
   { id: 'light_spot', w: 32, h: 40, frames: 3, rim: false, paint(p, f) { const w = [9, 13, 6][f]!; p.ell(16, 33, w, w * 0.45, GOLD); p.ell(16, 33, w - 2, w * 0.45 - 1, WHITE); for (let y = 0; y < 33; y++) for (let x = Math.ceil(16 - w * 0.6); x < 16 + w * 0.6; x++) if ((x + y) % 2 === 0) p.px(x, y, x % 4 ? '#ffe9a0' : WHITE); } },
   { id: 'pages', w: 24, h: 20, frames: 3, paint(p, f) { for (const [x, y] of [[3, 12 - f * 2], [11, 8 - f], [16, 14 - f * 3]] as const) p.poly([x, y + 3, x + 5, y, x + 7, y + 2, x + 2, y + 5], PAGE.b); } },
 ];

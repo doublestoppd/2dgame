@@ -3,7 +3,7 @@
 // lands, 05-08 in the north (snow and highlands), 09-10 in the desert and the
 // marsh, 11-12 in the last lands (see SECRETS in overworld.ts). Every spell opens exactly one OPTIONAL secret somewhere:
 //   flame 01 · frost 03 · telekinesis 06 · gale 07 · lightning 09 ·
-//   revelation 10 · blink 11 · rift 12   (cave 11's main door also wants Flame)
+//   revelation 10 · blink 11 · echo 12   (cave 11's main door also wants Flame)
 // Six caves end in an optional boss (src/game/bosses/opt_*.ts).
 
 import type { GameMap } from '../../src/core/mapFormat';
@@ -167,7 +167,7 @@ const CAVES: Record<string, Cave> = {
   },
   // 05 - pit walkways. Main: Feather Ring. Quest: starmetal.
   cave_05: {
-    name: 'Echo Pit',
+    name: 'Windy Pit',
     rooms: {},
     rows: [
       '####################',
@@ -404,18 +404,19 @@ const CAVES: Record<string, Cave> = {
       f: ['mark', { sprite: 'blink:mark', far: true }],
     },
   },
-  // 12 - optional boss: Cinderlord. Drop: fragment. Rift secret in the pillar hall.
+  // 12 - optional boss: Cinderlord. Drop: fragment. Echo secret in the pillar hall:
+  // the crystal swaps the two gates of the closet. From inside it nobody reaches the crystal, but his echo does.
   cave_12: {
     name: 'Cinder Throne',
     rooms: {},
     rows: [
       '##############################',
-      '#..LL....##........##........#',
-      '#..LL..e.##.i....i.##........#',
-      '#.e......##...Y....##....X...#',
+      '#..LL....##YK.G....##........#',
+      '#..LL..e.######..i.##........#',
+      '#.e......##........##....X...#',
       '#...................d........#',
-      '#....LL..##........##........#',
-      '#....LL..##.i..c.i.##........#',
+      '#....LL..##.....c..##........#',
+      '#....LL..##.i.S..i.##........#',
       '#........##........##........#',
       '####D#########################',
     ],
@@ -433,7 +434,10 @@ const CAVES: Record<string, Cave> = {
     legend: {
       e: en('ember_crawler'),
       c: en('cinder_imp'),
-      Y: chest('chest_secret', 'crowns:250', { phase: 'b' }),
+      Y: chest('chest_secret', 'crowns:250'),
+      K: ['door', { lock: 'cond', cond: 't.c12', text: "It won't open." }, 'gate_in'],
+      G: ['door', { lock: 'cond', cond: '!t.c12', text: "It won't open." }, 'gate_out'],
+      S: ['switch', { flag: 't.c12' }],
       d: shutter,
       X: boss('cave_12', 'opt_cinderlord', 'fragment'),
     },

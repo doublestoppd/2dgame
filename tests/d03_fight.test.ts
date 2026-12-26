@@ -19,7 +19,7 @@ const maps = shippedMaps();
 type Dir = 'up' | 'down' | 'left' | 'right';
 interface Pt { x: number; y: number; }
 interface Zone { x: number; y: number; w: number; h: number; }
-const ALL_SPELLS = ['flame', 'frost', 'telekinesis', 'gale', 'lightning', 'revelation', 'blink', 'rift'];
+const ALL_SPELLS = ['flame', 'frost', 'telekinesis', 'gale', 'lightning', 'revelation', 'blink', 'echo'];
 const OTHER_SPELLS = ALL_SPELLS.filter((x) => x !== 'telekinesis');
 const MOVES = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]] as const;
 const SLAM_R = 34;
@@ -434,7 +434,6 @@ describe('d03 boss fights, played with the controller', () => {
       g.p.inv = 5;
       g.p.cd = {};
       g.p.facing = 'up';
-      if (g.phase !== 'a') g.phase = 'a';
       if (spell !== null && spell !== 'ranged') g.save.spell = spell;
       s.press(spell === null ? 'melee' : spell === 'ranged' ? 'ranged' : 'spell');
       s.step(40);

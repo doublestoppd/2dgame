@@ -40,7 +40,7 @@ const MAP = 'd02_f1';
 const DUNGEON = 'd02';
 const SPELL = 'frost';
 const SIBLING = 'flame';
-const LATER = ['telekinesis', 'gale', 'lightning', 'revelation', 'blink', 'rift'];
+const LATER = ['telekinesis', 'gale', 'lightning', 'revelation', 'blink', 'echo'];
 const MINI_FLAG = 'd02.sentinel';
 const BOSS_FLAG = 'd02.boss';
 /** What it takes to beat each boss, beyond standing in its room. */
@@ -137,7 +137,6 @@ class Solver {
   present(e: MapEntity, st: State, mask: number): boolean {
     const sp = this.spells(st);
     if (e.props.hidden === true && !sp.has('revelation')) return false;
-    if (e.props.phase === 'b' && !sp.has('rift')) return false;
     if (e.type !== 'door' && e.type !== 'patch' && e.type !== 'transition' && !this.cond(e.props.cond, st, mask)) return false;
     if (e.type === 'boss' && st.facts.has(String(e.props.flag))) return false;
     return true;
@@ -155,11 +154,10 @@ class Solver {
       if (!room || !covers(room, o.x, o.y)) continue;
       if (o.type === 'boss' && !st.facts.has(String(o.props.flag))) return false;
       if (o.type === 'enemy') {
-        const def = (enemies as unknown as Record<string, { armor?: string; ghost?: boolean; riftShield?: boolean }>)[String(o.props.kind)];
+        const def = (enemies as unknown as Record<string, { armor?: string; ghost?: boolean }>)[String(o.props.kind)];
         if (!def) return false;
         if (def.armor && !sp.has(def.armor)) return false;
         if (def.ghost && !sp.has('revelation')) return false;
-        if (def.riftShield && !sp.has('rift')) return false;
       }
     }
     return true;
@@ -172,7 +170,6 @@ class Solver {
     for (const e of at(x, y)) {
       if (e.type !== 'patch') continue;
       if (e.props.hidden === true && !this.spells(st).has('revelation')) continue;
-      if (e.props.phase === 'b' && !this.spells(st).has('rift')) continue;
       if (this.cond(e.props.cond, st, mask)) k = Number(e.props.terrain ?? 0);
     }
     return k;
@@ -382,7 +379,6 @@ class Solver {
       const on = out.cells.has(ci(e.x, e.y));
       if (e.type === 'chest' || e.type === 'pickup') {
         if (e.props.hidden === true && !sp.has('revelation')) continue;
-        if (e.props.phase === 'b' && !sp.has('rift')) continue;
         if (typeof e.props.cond === 'string' && e.props.cond !== '') throw new Error(`conditional chest ${e.id} is not modelled`);
         if (!(e.type === 'chest' ? near(e) : on)) continue;
         out.chests.add(e.id);
@@ -543,16 +539,16 @@ describe('d02 static solver', () => {
   it('nothing on the map reacts to Flame or to a later spell', () => {
     // No entity type or prop that another spell could operate exists here, so
     // owning Flame (the sibling) or anything later cannot open or close a path.
-    const foreign = ents.filter((e) => ['obstacle', 'torch', 'turbine', 'conduit', 'raft', 'block'].includes(e.type) || e.props.hidden === true || e.props.phase !== undefined || e.props.weak !== undefined);
+    const foreign = ents.filter((e) => ['obstacle', 'torch', 'turbine', 'conduit', 'raft', 'block'].includes(e.type) || e.props.hidden === true || e.props.weak !== undefined);
     expect(foreign.map((e) => e.id)).toEqual([]);
     for (const e of ents) {
       const cond = String(e.props.cond ?? '');
       expect(cond.includes('spell:'), `${e.id} cond ${cond}`).toBe(false);
     }
-    for (const [id, def] of Object.entries(enemies as unknown as Record<string, { armor?: string; ghost?: boolean; riftShield?: boolean }>)) {
+    for (const [id, def] of Object.entries(enemies as unknown as Record<string, { armor?: string; ghost?: boolean }>)) {
       if (id.startsWith('_')) continue;
       expect(def.armor === undefined || def.armor === SPELL, `${id} armour`).toBe(true);
-      expect(def.ghost === true || def.riftShield === true, `${id}`).toBe(false);
+      expect(def.ghost === true, `${id}`).toBe(false);
     }
     // Lava, pits and poison (the terrains other spells deal with) are absent too.
     for (const k of map.collision) expect([TERRAIN.floor, TERRAIN.solid, TERRAIN.deep, TERRAIN.shallow, TERRAIN.current]).toContain(k);
@@ -615,7 +611,7 @@ describe('d02 static solver', () => {
   });
 
   it('(e) no one-way traps: from every reachable cell in every state the entrance can be reached again', () => {
-    for (const owned of [[], [SIBLING]]) {
+    for (const owned of [[], [SIBLING], [SIBLING, 'echo']]) {
       for (const learn of [false, true]) {
         const ex = explore(new Solver(owned, learn), true);
         expect(ex.traps.slice(0, 10), `${owned.join('+')} learn ${String(learn)}`).toEqual([]);

@@ -9,12 +9,14 @@
 //   lightning    ringed copper coil, zigzag spark, a wire            yellow
 //   revelation   dotted outline with four-point sparkles             pink-white
 //   blink        a pair of diamonds, one answering the other         cyan
-//   rift         two offset copies torn along a jagged line          magenta / teal
+//   echo         two of the same figure, one full, one an outline    night blue / candle ivory
 // Things no spell works on must not use any of them.
+// (What Echo works on is painted in echoart.ts.)
 // How the frames play: spellanim.ts.
 
 import { ENEMIES } from '../../game/data';
 import { groundShadow, paintEnemy, rim } from './creatures';
+import { ECHO_INK, bellEmblem, twoOfHim } from './echoart';
 import { K, Pix, type SpriteDef, darken, hash, lighten, mix } from './draw';
 import { growth } from './growth';
 
@@ -26,7 +28,7 @@ export const SPELL_INK = {
   lightning: ['#b8862f', '#f6d72f', '#fffbd0'],
   revelation: ['#d06aa4', '#ffb8d8', '#ffffff'],
   blink: ['#1f8fa8', '#4fe0f0', '#e0ffff'],
-  rift: ['#d0389a', '#1fb0a0', '#ffe0f4'],
+  echo: ECHO_INK,
 } as const;
 type SpellId = keyof typeof SPELL_INK;
 
@@ -281,6 +283,15 @@ export function registerSpellArt(reg: Record<string, SpriteDef>): void {
     const k = run(f);
     drop(p, [1, 0, 1, 2][k]!, [6, 3, 0, 2][k]!); drop(p, [13, 14, 13, 12][k]!, [1, 4, 7, 0][k]!);
   });
+  // A saw that runs up and down its stream (kind "saw"): the stream for itself, tile by tile, and the wheel that rolls in it.
+  def('mech:saw', 7, (p, f) => { race(p, 9, run(f)); worn(p); if (f === 3 || f === 4) frosted(p, f === 4); }, false);
+  def('saw', 7, (p, f) => {
+    const ice = f === 3 || f === 4, a0 = (run(f) * Math.PI) / 16, pts: number[] = [];
+    for (let i = 0; i < 16; i++) { const a = a0 + (i * Math.PI) / 8, r = i % 2 ? 5.4 : 7.6; pts.push(8 + Math.cos(a) * r, 8 + Math.sin(a) * r); }
+    p.poly(pts, IRONL); p.ell(8, 8, 5.4, 5.4, IRON); p.ell(8, 8, 4, 4, '#8a8894'); p.ell(8, 8, 1.8, 1.8, IROND); p.px(7, 7, COPL);
+    rim(p);
+    if (ice) frosted(p, f === 4);
+  }, false);
   for (const press of [false, true]) def(press ? 'mech:crusher:press' : 'mech:crusher', 7, (p, f) => {
     const k = run(f), ice = f === 3 || f === 4, dy = ice ? 1 : [0, 1, 4, 3][k]!;
     if (press) {
@@ -571,38 +582,6 @@ export function registerSpellArt(reg: Record<string, SpriteDef>): void {
     if (f === 1) p.px(8, 9, SPELL_INK.blink[1]); if (f === 2) p.px(8, 7, SPELL_INK.blink[1]);
   }, false);
 
-  // ================================================================ RIFT
-  const [M, T] = SPELL_INK.rift;
-  /** Paint `src` twice, whole, in magenta and in teal, pulled apart by `k`. */
-  const ghosts = (p: Pix, src: Pix, k: number, a = 0.85): void => {
-    const tint = (c: string, hex: string, al: number): string => { const n = parseInt(mix(mix('#1a1424', hex, Math.min(1, lumOf(c) * 1.9)), '#ffffff', Math.max(0, lumOf(c) - 0.6)).slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${al.toFixed(2)})`; };
-    for (let y = 0; y < p.h; y++) for (let x = 0; x < p.w; x++) {
-      const l = src.get(x + k, y), r = src.get(x - k, y);
-      const torn = p.w / 2 + [0, 1, 2, 1, 0, -1, -2, -1][y % 8]!; // where both lie, the jagged tear decides
-      if (l && (!r || x < torn)) p.px(x, y, tint(l, M, a));
-      else if (r) p.px(x, y, tint(r, T, a));
-    }
-  };
-  const brick = (): Pix => { const q = new Pix(16, 16); q.rect(2, 1, 12, 13, '#8a7fa3'); q.rect(2, 1, 12, 1, '#c9c0dc'); q.rect(2, 1, 1, 13, '#c9c0dc'); q.rect(2, 13, 12, 1, '#3a3348'); q.rect(13, 2, 1, 12, '#4c4460'); for (const y of [5, 9]) q.rect(3, y, 10, 1, '#5a5070'); for (const [x, y] of [[7, 2], [10, 6], [5, 6], [8, 10]] as const) q.rect(x, y, 1, 3, '#5a5070'); return q; };
-  // The stump that is here, the whole wall that is there. 3: the other one is the real one.
-  def('rift:wall', 4, (p, f) => {
-    const w = brick();
-    if (f === 3) { for (let i = 0; i < 256; i++) p.d[i] = w.d[i]!; return; }
-    ghosts(p, w, [1, 2, 3][f]!, 0.8);
-    for (let x = 2; x < 14; x++) { const h = [4, 5, 3, 2, 3, 5, 6, 4, 2, 3, 4, 3][x - 2]!; for (let y = 14 - h; y < 14; y++) p.px(x, y, y === 14 - h ? '#c9c0dc' : w.get(x, y)); }
-  }, false, (p, f) => { if (f === 3) rim(p); p.rect(2, 14, 12, 1, SH); });
-  // Laid over a wall that the other world has not: it is torn from top to bottom, and through the tear lies open floor.
-  def('rift:seam', 3, (p, f) => {
-    for (let y = 0; y < 16; y++) {
-      const at = 8 + [0, 1, 2, 2, 1, 0, -1, -2, -2, -1, 0, 1, 1, 0, -1, -1][y]!;
-      const half = [1.5, 2.5, 3.5][f]! * (0.6 + 0.4 * Math.abs(Math.sin(y * 0.7)));
-      const x0 = Math.round(at - half), x1 = Math.round(at + half);
-      p.px(x0 - 2, y, 'rgba(208,56,154,0.5)'); p.px(x0 - 1, y, M);
-      for (let x = x0; x <= x1; x++) p.px(x, y, (x + y) % 5 === 0 ? '#c9c0dc' : '#8d83a8');
-      p.px(x1 + 1, y, T); p.px(x1 + 2, y, 'rgba(31,176,160,0.5)');
-      if ((y + f) % 5 === 0) { p.px(x0 - 1, y, '#ffffff'); p.px(x1 + 1, y, '#ffffff'); }
-    }
-  }, false);
   // Iron bars that rise out of the floor, worked by the saw in front of them. 0-3 they jump with every turn, 4 they are down.
   def('grate', 5, (p, f) => {
     p.rect(0, 12, 16, 3, '#241d2c'); p.rect(0, 12, 16, 1, IRONL);
@@ -625,37 +604,6 @@ export function registerSpellArt(reg: Record<string, SpriteDef>): void {
     const [lx, ly] = cells[Math.round(cells.length * [0.5, 0.25, 0.25][n]!)]!;
     p.rect(lx - 2, ly - 1, 5, 6, '#17121d'); p.rect(lx - 1, ly, 3, 1, IRONL); p.rect(lx - 1, ly + 1, 3, 3, IRON); p.px(lx, ly + 2, '#17121d'); p.px(lx - 1, ly + 1, IRONL);
   }, false, undefined, 20, 20));
-  def('rift:ghost_wall', 3, (p, f) => ghosts(p, brick(), [1, 2, 3][f]!, 0.7), false);
-  def('rift:ghost_floor', 3, (p, f) => {
-    const q = new Pix(16, 16); q.rect(0, 0, 16, 16, '#a89fc0'); q.rect(0, 0, 16, 1, '#e4dcf4'); q.rect(0, 0, 1, 16, '#e4dcf4'); q.rect(0, 15, 16, 1, '#3a3348'); q.rect(15, 0, 1, 16, '#3a3348'); q.line(4, 11, 10, 6, '#6a6080'); ghosts(p, q, [1, 2, 3][f]!, 0.5);
-    for (let y = 0; y < 16; y++) if ((y + f) % 4 !== 3) p.px(8 + [0, 1, 2, 1, 0, -1, -2, -1][y % 8]!, y, 'rgba(255,255,255,0.75)');
-    for (let x = f % 2; x < 16; x += 3) { p.px(x, 0, 'rgba(255,255,255,0.7)'); p.px(x, 15, 'rgba(255,255,255,0.45)'); }
-  }, false);
-  def('obstacle:barrier:rift', 5, (p, f) => {
-    const w = brick(); const k = f < 3 ? [1, 2, 3][f]! : f === 3 ? 5 : 7;
-    ghosts(p, w, k, f < 3 ? 0.9 : 0.6);
-    if (f >= 3) return;
-    // the two halves have slipped past each other, with nothing in the crack between them
-    const slip = [1, 2, 3][f]!;
-    p.d.fill(null); ghosts(p, w, k, 0.9);
-    for (let y = 0; y < 16; y++) {
-      const t = 8 + [0, 1, 2, 1, 0, -1, -2, -1][y % 8]!;
-      for (let x = 2; x < 14; x++) { const c = x < t ? w.get(x, y + slip - 1) : w.get(x, y - slip + 1); if (c && Math.abs(x - t) > 1) p.px(x, y, c); }
-      if (y > 0 && y < 15) { p.px(t - 1, y, '#ffffff'); p.px(t, y, '#0e0914'); p.px(t + 1, y, '#0e0914'); }
-    }
-  }, false);
-
-  // A torn door does not stay in its frame: whole copies of it swing out to both sides, over the floor in front of it.
-  def('rift:door_ghost', 3, (p, f) => {
-    const w = brick(), k = [3, 6, 9][f]!, a = [0.85, 0.7, 0.5][f]!;
-    for (const [dx, c] of (f === 1 ? [[k, M], [-k, T]] : [[-k, M], [k, T]]) as [number, string][]) for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
-      const v = w.get(x, y); if (!v) continue;
-      const edge = !w.get(x - 1, y) || !w.get(x + 1, y) || !w.get(x, y - 1) || !w.get(x, y + 1), l = lumOf(v);
-      const n = parseInt(mix(c, edge ? '#ffffff' : '#1a1424', edge ? 0.35 : Math.max(0, 0.75 - l)).slice(1), 16);
-      p.px(x + 10 + dx, y + 1, `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`);
-    }
-  }, false, undefined, 36, 18);
-
   // ================================================================ DOORS THAT SHOW THEIR LOCK
   // Frame 1 is the open doorway in every one of them.
   const jambs = (p: Pix, c: string): void => { for (const x of [0, 14]) { p.rect(x, 0, 2, 3, c); p.rect(x, 0, 2, 1, lighten(c, 0.3)); p.rect(x, 13, 2, 3, darken(c, 0.3)); p.rect(x, 15, 2, 1, darken(c, 0.55)); } };
@@ -693,6 +641,9 @@ export function registerSpellArt(reg: Record<string, SpriteDef>): void {
     for (let y = 2; y < 12; y++) for (let x = 3; x < 13; x++) { const dx = x + 0.5 - 8, dy = y + 0.5 - 7, r = Math.hypot(dx, dy), a = (((Math.atan2(dy, dx) - rot) / (Math.PI / 2)) % 1 + 1) % 1; if (r < 4.9 - a * 2.4 && a < 0.62) p.px(x, y, f === 2 ? (a < 0.2 ? '#ffffff' : G) : a < 0.2 ? SLL : S); }
   });
   condDoor(':mechanism', 3, (p, f) => { const pts: number[] = []; for (let i = 0; i < 16; i++) { const a = (i * Math.PI) / 8, r = i % 2 ? 3.4 : 4.9; pts.push(8 + Math.cos(a) * r, 7 + Math.sin(a) * r); } p.poly(pts, f === 2 ? '#eaf8fb' : S); p.ell(8, 7, 1.8, 1.8, '#2f2c36'); if (f === 2) { p.px(5, 5, '#ffffff'); p.rect(6, 12, 1, 2, '#eaf8fb'); p.rect(10, 12, 1, 3, '#eaf8fb'); } });
+
+  // two bells that want to be struck as one
+  condDoor(':bell', 3, bellEmblem);
 
   // Two locks on one door: the saw at the left, the coil at the right. 0 neither, 3 the saw is still, 4 the coil is live, 2 both.
   condDoor(':mechanism+conduit', 5, (p, f) => {
@@ -737,7 +688,7 @@ export function registerSpellArt(reg: Record<string, SpriteDef>): void {
     lightning: (p, y, f) => { zig(p, f % 2 ? [[10, y - 5], [6, y], [9, y], [5, y + 5]] : [[9, y - 5], [7, y - 1], [10, y], [6, y + 5]]); },
     revelation: (p, y, f) => { dotted(p, 2, y - 5, 13, 11, f, RW, RM); eye(p, 8, y, f === 0); },
     blink: (p, y, f) => { diamond(p, 4, y + 1, 2, f < 2 ? 3 : 0); diamond(p, 12, y - 1, 2, f < 2 ? 0 : 3); },
-    rift: (p, y, f) => { const q = new Pix(16, 24); q.ell(8, y, 4, 5, '#ffffff'); ghosts(p, q, 1 + (f % 3), 0.9); for (let j = -4; j <= 4; j++) p.px(8 + (Math.abs(j) % 2), y + j, '#ffffff'); },
+    echo: (p, y, f) => twoOfHim(p, 0, y + 7, f === 1 || f === 2 ? 1 : 0),
   };
   for (const id of Object.keys(motif) as SpellId[]) {
     const [, m] = SPELL_INK[id];
@@ -755,7 +706,7 @@ export function registerSpellArt(reg: Record<string, SpriteDef>): void {
   def('fx:lightning', 4, (p, f) => { if (f < 3) { zig(p, f === 1 ? [[5, 0], [9, 5], [6, 8], [11, 15]] : [[11, 0], [6, 6], [10, 8], [5, 15]]); if (f === 1) { zig(p, [[8, 8], [12, 7], [15, 10]]); } } else for (const [x, y] of [[4, 5], [11, 9], [7, 13]] as const) p.px(x, y, '#f6d72f'); }, false);
   def('fx:revelation', 4, (p, f) => { dotted(p, 7 - f * 2, 7 - f * 2, 3 + f * 4, 3 + f * 4, f, RW, RM); sparkle(p, 8, 8, [1, 3, 2, 1][f]!); }, false);
   def('fx:blink', 4, (p, f) => { diamond(p, 8, 8, [6, 5, 3, 1][f]!, f === 0 ? 3 : 1); }, false);
-  def('fx:rift', 4, (p, f) => { const q = new Pix(16, 16); q.ell(8, 8, 2 + f * 1.5, 7, '#ffffff'); ghosts(p, q, 1 + f, 0.9 - f * 0.15); for (let j = 1; j < 15; j++) if (f < 3) p.px(7 + (j % 4 < 2 ? 0 : 1), j, '#ffffff'); }, false);
+  def('fx:echo', 4, (p, f) => { if (f < 3) twoOfHim(p, 0, 14, [0, 1, 2][f]!); else for (const [x, y] of [[4, 5], [11, 9], [7, 2], [12, 3]] as const) p.px(x, y, '#ffe9b0'); }, false);
   def('fx:steam', 4, (p, f) => { for (const [x, y, r] of [[6, 10, 3], [10, 9, 3], [8, 6, 3.4]] as const) { const q = r - (f === 3 ? 1.6 : 0) + (f === 1 ? 0.6 : 0); p.ell(x + 0.6, y - f * 1.6 + 0.8, q, q * 0.8, 'rgba(120,140,155,0.55)'); p.ell(x, y - f * 1.6, q - 0.5, q * 0.7, 'rgba(244,248,250,0.85)'); } }, false);
   // a fish jumps clear of the water and drops back
   def('fx:fishjump', 6, (p, f) => { const x = 3 + f * 2, y = [11, 6, 3, 3, 6, 11][f]!, up = f < 3 ? 1 : -1; p.rect(x - 2, y, 5, 2, '#8fc0d0'); p.rect(x - 1, y + 2, 3, 1, '#eef6f2'); p.rect(x - 1, y - 1, 3, 1, '#4a7a92'); p.px(x + 3, y + (up > 0 ? 0 : 1), '#4a7a92'); p.px(x + 2, y, '#14121a'); p.px(x - 3, y + up, '#4a7a92'); p.px(x - 3, y + up + 1, '#4a7a92'); if (f > 0 && f < 5) p.px(x - 2 + (f % 2), y + 5, '#cfeaf2'); }, false);
@@ -774,22 +725,14 @@ export function registerSpellArt(reg: Record<string, SpriteDef>): void {
   icon('lightning', (p) => { p.poly([10, 1, 4, 9, 7.6, 9, 5, 15, 12.4, 6.6, 8.8, 6.6, 12, 1], '#f6d72f'); p.line(9, 2, 5, 8, '#fffbd0'); p.line(9, 9, 6, 13, '#b8862f'); });
   icon('revelation', (p) => { dotted(p, 1, 1, 14, 14, 1, RW, RM); eye(p, 8, 8); });
   icon('blink', (p) => { diamond(p, 4, 11, 3, 0); p.px(4, 11, SPELL_INK.blink[1]); diamond(p, 11, 4, 3, 3); });
-  icon('rift', (p) => {
-    for (let y = 1; y < 15; y++) for (let x = 1; x < 15; x++) {
-      const j = 8 + [0, 1, 2, 1, 0, -1, -2, -1, 0, 1, 2, 1, 0, -1, 0][y]!, left = x < j;
-      if (x === j || x === j + 1) continue;
-      const cy = left ? 7 : 9; // the halves have slipped apart
-      const r = Math.hypot(x + 0.5 - 8, y + 0.5 - cy);
-      if (r < 6) p.px(x, y, r > 4.4 ? (left ? '#ff9ad4' : '#9af4e6') : left ? M : T);
-    }
-  });
+  icon('echo', (p) => twoOfHim(p, 0, 14));
   // The bolt of cold is a flake too.
   reg['shot:frost'] = { w: 8, h: 8, frames: 2, paint: (p, f) => { const c = '#ffffff', b = '#a9dcef'; for (let i = -3; i <= 2; i++) { if (f) { p.px(4 + i, 4 + i, b); p.px(3 - i, 4 + i, b); p.px(4 + (i > 1 ? 1 : i), 4, c); } else { p.px(4 + i, 4, c); p.px(4, 4 + i, c); if (Math.abs(i) < 3) { p.px(4 + i, 4 + i, b); p.px(4 + i, 4 - i, b); } } } p.px(4, 4, c); p.outline('#35527a'); } };
 
   // ================================================================ COATS
   // An armoured enemy wears its weakness. `en:<id>` has the coat on; `en:<id>:bare` is the body once it is off.
   for (const [id, e] of Object.entries(ENEMIES)) {
-    const coat = (e.armor ?? (e.riftShield ? 'rift' : '')) as SpellId | '';
+    const coat = e.armor ?? '';
     if (!coat || !(coat in COATS) || e.moves) continue; // (with moves: art/foes)
     const big = !!e.size && (e.size[0] > 16 || e.size[1] > 16), n = big ? 24 : 16;
     const colors = e.colors ?? (['#7fb86a', '#37694a', '#c2d98a'] as const);
@@ -904,10 +847,5 @@ const COATS: Record<string, (p: Pix, f: number) => void> = {
     diamond(p, Math.min(p.w - 3, x1 + 1), y0 + 3, 2, f ? 3 : 0);
     const sx = x0 - 1; p.rect(Math.max(0, sx), y - 4, 8, 10, IROND); p.rect(Math.max(0, sx) + 1, y - 3, 6, 8, IRON); p.rect(Math.max(0, sx) + 1, y - 3, 6, 1, IRONL); p.rect(Math.max(0, sx) + 1, y - 3, 1, 8, IRONL);
     diamond(p, Math.max(0, sx) + 4, y + 1, 2, f ? 0 : 3);
-  },
-  // it is in two places, and neither is quite here
-  rift: (p, f) => {
-    const src = p.d.slice(), k = f ? 3 : 2, at = (x: number, y: number): boolean => x >= 0 && y >= 0 && x < p.w && y < p.h && src[y * p.w + x] != null && src[y * p.w + x]!.length === 7;
-    for (let y = 0; y < p.h; y++) for (let x = 0; x < p.w; x++) if (!at(x, y)) { if (at(x + k, y)) p.px(x, y, SPELL_INK.rift[0]); else if (at(x - k, y)) p.px(x, y, SPELL_INK.rift[1]); }
   },
 };

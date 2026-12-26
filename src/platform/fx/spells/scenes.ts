@@ -82,9 +82,10 @@ export const SPELLBOOK: Record<string, Scene> = {
   see_real: spell('revelation', { ...plain, ...wide, map: { id: 'd06_f1', spawn: 'entrance', at: [14, 8] }, cells: 24 }),
   blink: spell('blink', { ...plain, crop: [96, 56], focus: () => ({ x: 79, y: 72 }) }),
   blink_none: spell('blink', { ...plain, setup: (s) => s.place(3, 4), things: [thing('obstacle', 4, 4, { kind: 'roots', weak: 'flame' })], cells: 16, focus: (s) => ({ x: s.g.p.x, y: s.g.p.y }) }),
-  rift: spell('rift', { ...wide, foe: 'moss_slime', setup: (s) => { s.foe.hp = 9; }, things: [thing('patch', 6, 2, { cond: 'phase:b', tile: 'stone_floor', terrain: 0 }), thing('patch', 2, 6, { cond: 'phase:a', tile: 'stone_floor', terrain: 0 })], cells: 28 }),
-  rift_kill: spell('rift', { setup: last, cells: 32 }),
-  rift_none: spell('rift', { ...plain, ground: 'stone_floor', wall: 'wall_stone', things: [thing('patch', 3, 4, { cond: 'phase:b', tile: 'wall_stone', terrain: TERRAIN.solid })], cells: 16 }),
+  echo: spell('echo', { ...plain, crop: [64, 56], from: 3, cells: 24, focus: (s) => ({ x: s.g.p.x, y: s.g.p.y }) }),
+  echo_strike: { foe: 'moss_slime', at: [6, 4], from: 28, cells: 24, crop: [112, 64], focus: () => ({ x: 88, y: 70 }), setup(s) { sturdy(s); s.g.save.spell = 'echo'; s.place(5, 4); }, run(s, t) { s.g.save.hp = 6; s.foe.stun = 1; pressAt(s, t, 5, 'spell'); if (t === 24) (s.place(7, 4), (s.g.p.facing = 'left')); pressAt(s, t, 30, 'melee'); } },
+  echo_recast: { ...plain, from: 40, cells: 24, crop: [112, 64], focus: () => ({ x: 80, y: 70 }), setup(s) { s.g.save.spell = 'echo'; s.place(3, 4); }, run(s, t) { s.g.save.hp = 6; pressAt(s, t, 5, 'spell'); if (t === 30) (s.place(7, 4), (s.g.p.facing = 'left')); if (t === 40) s.g.p.cd.echo = 0; pressAt(s, t, 42, 'spell'); } },
+  echo_bells: { ...plain, from: 28, cells: 32, crop: [112, 64], focus: () => ({ x: 88, y: 60 }), things: [thing('bell', 4, 3, { set: 't.q' }), thing('bell', 7, 3, { set: 't.q' })], setup(s) { s.g.save.spell = 'echo'; (s.place(4, 4), (s.g.p.facing = 'up')); }, run(s, t) { pressAt(s, t, 5, 'spell'); if (t === 24) (s.place(7, 4), (s.g.p.facing = 'up')); pressAt(s, t, 30, 'melee'); } },
   shot: { foe: 'meadow_slime', at: [7, 4], from: 5, cells: 24, crop: [112, 64], focus: (s) => ({ x: s.g.p.x + 46, y: s.g.p.y }), run: (s, t) => { s.g.save.hp = 6; s.foe.stun = 1; pressAt(s, t, 5, 'ranged'); } },
   not_yet: spell('flame', { ...plain, setup: (s) => { s.g.p.cd.flame = 5; }, cells: 16 }),
   // On things: the right one, the wrong one.
@@ -115,9 +116,7 @@ export const SPELLBOOK: Record<string, Scene> = {
   see_none: spell('revelation', { ...plain, ...wide, from: 3, cells: 32 }),
   see_end: spell('revelation', { ...plain, crop: [160, 144], from: 236, cells: 64, things: [thing('patch', 6, 2, { cond: 'is:revealed', tile: 'bridge', terrain: 0 }), thing('chest', 2, 6, { cond: 'is:revealed', item: 'crowns:5' })] }),
   blink_gate: spell('blink', { ...plain, things: [thing('obstacle', 4, 4, { kind: 'barrier', weak: 'blink' })], cells: 24 }),
-  rift_live: living('rift'),
-  rift_gate: spell('rift', { ...plain, cells: 32, things: [thing('obstacle', 5, 4, { kind: 'barrier', weak: 'rift' })] }),
 };
-for (const id of ['flame', 'frost', 'telekinesis', 'gale', 'lightning', 'rift']) SPELLBOOK[`shrug_${id}`] = told('resist', id);
+for (const id of ['flame', 'frost', 'telekinesis', 'gale', 'lightning']) SPELLBOOK[`shrug_${id}`] = told('resist', id);
 SPELLBOOK.bare = told('bare', 'flame', 'moss_slime', 'bark');
 SPELLBOOK.bare_shell = told('bare', 'gale', 'd04_storm_husk', 'metal');

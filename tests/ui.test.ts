@@ -235,7 +235,7 @@ describe('shops', () => {
 });
 
 describe('spell wheel', () => {
-  const known = ['flame', 'gale', 'rift'];
+  const known = ['flame', 'gale', 'echo'];
   const wheel = (): Sim => {
     const s = world();
     s.g.save.progress.spells = [...known];
@@ -249,13 +249,13 @@ describe('spell wheel', () => {
     const s = wheel();
     expect(s.g.ui.selected).toBe(SPELL_ORDER.indexOf('gale'));
     // Slot 0 is straight up, then clockwise in eighths.
-    const i = SPELL_ORDER.indexOf('rift');
+    const i = SPELL_ORDER.indexOf('echo');
     const ang = (i / 8) * Math.PI * 2 - Math.PI / 2;
     s.step(2, { x: Math.cos(ang), y: Math.sin(ang) });
     expect(s.g.ui.selected).toBe(i);
     s.step(1, { x: Math.cos(ang), y: Math.sin(ang) }, ['interact']);
     s.step(2);
-    expect(s.g.save.spell).toBe('rift');
+    expect(s.g.save.spell).toBe('echo');
     expect(s.g.mode).toBe('play');
   });
 
@@ -282,10 +282,10 @@ describe('spell wheel', () => {
       s.press('wheel');
       seen.push(s.g.save.spell);
     }
-    expect(seen).toEqual(['rift', 'flame', 'gale', 'rift']);
+    expect(seen).toEqual(['echo', 'flame', 'gale', 'echo']);
     s.press('dodge');
     expect(s.g.mode).toBe('play');
-    expect(s.g.save.spell).toBe('rift');
+    expect(s.g.save.spell).toBe('echo');
   });
 
   it('a tap picks a slot and every slot fits the screen', () => {

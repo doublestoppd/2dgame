@@ -231,21 +231,22 @@ function citadel(): GameMap {
         },
       },
       {
-        // Blink + Rift.
-        at: [0, 2], name: 'Hall of Step and Shift', doors: { e: 'cond:phase:b' },
+        // Blink + Echo: a bell on either side of the pit.
+        at: [0, 2], name: 'Hall of Two Sides', doors: { e: 'cond:veil.c4_bells' },
         rows: [
           '........',
+          '.b......',
           '...,,...',
-          '........',
           '.,......',
           'oooooooo',
           'oooooooo',
-          '.,......',
+          '.,....b.',
         ],
+        legend: { b: ['bell', { set: 'veil.c4_bells' }] },
       },
       {
-        // The guard: a foe that hides from sight, a foe that stands in the other world.
-        at: [1, 2], name: 'Hall of Echoes', doors: { n: 'shutter' },
+        // The guard: a foe that hides from sight, a foe that hides behind its shield.
+        at: [1, 2], name: 'Hall of Watchers', doors: { n: 'shutter' },
         rows: [
           '........',
           '...a..b.',
@@ -286,12 +287,10 @@ function citadel(): GameMap {
       },
     ],
   });
-  const door = b.map.entities.find((e) => e.id === 'r0_2_door_e');
-  if (door) door.props.text = "It won't open.";
   // Words before the fight, and the finale if it was ever interrupted.
   b.ent('trigger', 11, 13, { script: 'veil_throne', once: 'veil.throne_seen', cond: '!veil.vaelkor' }, 'throne_words', 18, 4);
   b.ent('trigger', 11, 1, { script: 'veil_finale', cond: 'veil.vaelkor,!ending_seen' }, 'throne_finale', 18, 16);
-  // (The crossing is at the far side from the torn door, so that each is seen for itself.)
+  // (The crossing is at the far side from the door, so that each is seen for itself.)
   b.gaps([[2, 25, 2, 22]]);
   return dressDungeon(b.done(), 'veil');
 }

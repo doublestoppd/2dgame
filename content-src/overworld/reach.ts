@@ -33,14 +33,16 @@ const CURRENT = 7;
 const ICE = 8;
 
 /** Entity types that are solid bodies in the game (see behaviors.ts). */
-const SOLID_TYPES = new Set(['sign', 'npc', 'chest', 'waystone', 'rest', 'block', 'door', 'torch', 'turbine', 'conduit', 'switch']);
+const SOLID_TYPES = new Set(['sign', 'npc', 'chest', 'waystone', 'rest', 'block', 'door', 'torch', 'turbine', 'conduit', 'switch', 'bell']);
 
-/** Flags that only a certain tool can set: a gate taken away (`gone.<map>.<id>`), a conduit switched on. */
+/** Flags that only a certain tool can set: a gate taken away (`gone.<map>.<id>`), a conduit switched on, bells rung together, a plate that has to stay down behind him. */
 export function flagTools(map: ReachMap): Map<string, string> {
   const need = new Map<string, string>();
   for (const e of map.entities) {
     if (e.type === 'obstacle') need.set(`gone.${map.id ?? 'overworld'}.${e.id}`, String(e.props.weak ?? 'flame'));
     if (e.type === 'conduit') need.set(String(e.props.flag ?? ''), 'lightning');
+    if (e.type === 'bell') need.set(String(e.props.set ?? ''), 'echo');
+    if (e.type === 'plate' && e.props.latch !== true) need.set(String(e.props.flag ?? ''), 'echo');
     if (e.type === 'torch') need.set(String(e.props.flag ?? ''), 'flame');
   }
   return need;
@@ -54,7 +56,6 @@ export function condPossible(cond: unknown, spells: ReadonlySet<string>, need?: 
       const term = raw.trim();
       if (term === 'is:revealed') return spells.has('revelation');
       if (term.startsWith('spell:')) return spells.has(term.slice(6));
-      if (term === 'phase:b') return spells.has('rift');
       if (term === 'has_vest') return spells.has('vest');
       const tool = need?.get(term);
       if (tool !== undefined) return spells.has(tool);
@@ -69,7 +70,6 @@ export function effectiveTerrain(map: ReachMap, spells: ReadonlySet<string>): Ui
   const need = flagTools(map);
   for (const e of map.entities) {
     if (e.type !== 'patch' || !condPossible(e.props.cond, spells, need)) continue;
-    if (e.props.phase === 'b' && !spells.has('rift')) continue;
     const k = Number(e.props.terrain ?? 0);
     for (let y = e.y; y < e.y + e.h; y++) for (let x = e.x; x < e.x + e.w; x++) t[y * map.width + x] = k;
   }
@@ -86,12 +86,15 @@ export function effectiveTerrain(map: ReachMap, spells: ReadonlySet<string>): Ui
 export function moves(map: ReachMap, spells: ReadonlySet<string>): { stand: (i: number) => boolean; from: (i: number, visit: (j: number) => void) => void } {
   const { width: W, height: H } = map;
   const terr = effectiveTerrain(map, spells);
+  const need = flagTools(map);
   const block = new Uint8Array(W * H); // 1 = solid body, 2 = spell obstacle still standing
   for (const e of map.entities) {
     if (e.x < 0 || e.y < 0 || e.x >= W || e.y >= H) continue;
-    if (e.props.hidden === true || e.props.phase === 'b') continue;
+    if (e.props.hidden === true) continue;
     if (e.type === 'obstacle') {
       if (!spells.has(String(e.props.weak ?? 'flame'))) for (let y = e.y; y < e.y + e.h; y++) for (let x = e.x; x < e.x + e.w; x++) block[y * W + x] = 2;
+    } else if (e.type === 'door' && e.props.lock === 'cond') {
+      if (!condPossible(e.props.cond, spells, need)) block[e.y * W + e.x] = 2;
     } else if (SOLID_TYPES.has(e.type)) block[e.y * W + e.x] = 1;
   }
   const stand = (i: number): boolean => {
