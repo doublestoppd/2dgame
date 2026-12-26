@@ -357,19 +357,38 @@ function shake(a: Actor, g: Game): boolean {
   return true;
 }
 
+/** Seconds a stone is in the air from one touch to the next: one tile. */
+const HOP = 0.18;
+/** How many tiles off the water begins that way (at least so `wide`), over open bank or the heap and what stands by it; 0 if it does not. */
+function toWater(a: Actor, g: Game, way: Game['p']['facing'], wide: 1 | 2): number {
+  const c = hero(g);
+  const at = (n: number): [number, number] => [c.x + FACE[way].x * TILE * n, c.y + FACE[way].y * TILE * n];
+  const wet = (n: number): boolean => [TERRAIN.deep, TERRAIN.shallow].some((k) => k === g.terrainAtPx(...at(n)));
+  for (let n = 1; n <= 4; n++) {
+    if (wet(n)) return wet(n + wide - 1) ? n : 0;
+    const [x, y] = at(n);
+    if (!free(g, x, y) && !(x >= a.x && x < a.x + a.w && y >= a.y && y < a.y + a.h)) return 0;
+  }
+  return 0;
+}
 /** A flat stone, flicked out over the water. How often it skips depends on how the water lies just then. */
 function throwStone(a: Actor, g: Game): boolean {
   if (STONES.has(a)) return true;
-  const f = FACE[g.p.facing];
+  // The way he looks if there is water that way; if not (he looks at the heap), he turns to where there is.
+  const ways = [g.p.facing, 'right', 'left', 'up', 'down'] as const;
+  const way = ways.find((w) => toWater(a, g, w, 2) > 0) ?? ways.find((w) => toWater(a, g, w, 1) > 0);
+  if (!way) return false;
+  g.p.facing = way;
+  const f = FACE[way];
   const c = hero(g);
-  if (![1, 2].every((n) => g.terrainAtPx(c.x + f.x * TILE * n, c.y + f.y * TILE * n) === TERRAIN.deep || g.terrainAtPx(c.x + f.x * TILE * n, c.y + f.y * TILE * n) === TERRAIN.shallow)) return false;
+  const dry = (toWater(a, g, way, 1) - 1) * HOP;
   // The ripples come and go. Throw as they flatten.
   const calm = (Math.sin(g.time * 2.2) + 1) / 2;
-  STONES.set(a, { x: c.x, y: c.y, dx: f.x, dy: f.y, left: 1 + Math.round(calm * 6), n: 0, t: 0 });
+  STONES.set(a, { x: c.x, y: c.y, dx: f.x, dy: f.y, left: 1 + Math.round(calm * 6), n: 0, t: -dry, dry });
   noise(g, 'swing');
   return true;
 }
-interface Stone { x: number; y: number; dx: number; dy: number; left: number; n: number; t: number }
+interface Stone { x: number; y: number; dx: number; dy: number; left: number; n: number; t: number; /** The time it flies over the bank first. */ dry: number }
 const STONES = new WeakMap<Actor, Stone>();
 function skipping(a: Actor, g: Game, dt: number): void {
   const s = STONES.get(a);
@@ -377,8 +396,8 @@ function skipping(a: Actor, g: Game, dt: number): void {
   s.t += dt;
   s.x += s.dx * 90 * dt;
   s.y += s.dy * 90 * dt;
-  if (s.t < 0.18) return;
-  s.t = 0;
+  if (s.t < HOP) return;
+  s.t = s.dry = 0;
   const wet = g.terrainAtPx(s.x, s.y);
   if (wet !== TERRAIN.deep && wet !== TERRAIN.shallow) {
     // The far bank: what it did on the way still counts.
@@ -403,7 +422,7 @@ function skipped(a: Actor, g: Game, s: Stone): void {
 /** The stone on its way, for the picture. */
 export function stoneOf(a: Actor): { x: number; y: number } | null {
   const s = STONES.get(a);
-  return s ? { x: s.x, y: s.y - Math.sin((s.t / 0.18) * Math.PI) * 5 } : null;
+  return s ? { x: s.x, y: s.y - Math.sin(((s.t + s.dry) / (HOP + s.dry)) * Math.PI) * 5 } : null;
 }
 
 // ------------------------------------------------------------ the shepherd

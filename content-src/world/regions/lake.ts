@@ -408,8 +408,8 @@ export default defineRegion({
         spread('flower_blue', [1, 7]),
       ],
       put: [['fishing_4', 5, 3]],
-      // Flat stones on the bank, and the lake in front of them.
-      add: [['critter', 'stones', 2, 1, { kind: 'skip' }, 2, 2]],
+      // A heap of flat stones on the bank, and the lake beside it: he throws from anywhere round the heap.
+      add: [['critter', 'stones', 1, 1, { kind: 'skip' }, 3, 3]],
     },
 
     // A bird on one leg, looking down.

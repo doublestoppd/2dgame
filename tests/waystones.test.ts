@@ -9,6 +9,7 @@ import { WAYSTONES } from '../content-src/lib/places';
 import { moves, reach } from '../content-src/overworld/reach';
 import { TILE } from '../src/core/config';
 import { screenId } from '../src/core/world';
+import { stoneOf } from '../src/game/critters';
 import { Game } from '../src/game/game';
 import { drive, selectSpell, shippedMaps, sim, tileOf } from './helpers';
 
@@ -176,6 +177,33 @@ describe('where a waystone stood once', () => {
     }
     expect(best.every((n) => n >= 1 && n <= 7), best.join(' ')).toBe(true);
     expect(new Set(best).size).toBeGreaterThan(2);
+  });
+
+  it.each(['i9_stones', 'k10_stones'])('flat stones (%s): wherever ACT lights for them, a press throws one, also at the heap', (id) => {
+    const { s, g, e } = at(id);
+    let threw = 0;
+    const thrown = new Set<string>();
+    for (let y = e.y - 1; y <= e.y + e.h; y++) for (let x = e.x - 1; x <= e.x + e.w; x++) {
+      if (map.collision[y * W + x] !== 0) continue;
+      s.place(x, y);
+      s.step(150); // (the last one has sunk)
+      for (const f of ['up', 'down', 'left', 'right'] as const) {
+        s.place(x, y);
+        g.p.facing = f;
+        const stones = g.actor(id)!;
+        if (g.facingActors()[0] !== stones) continue;
+        delete stones.d.best;
+        s.press('interact');
+        expect(stoneOf(stones), `${x - e.x},${y - e.y} ${f}`).not.toBeNull();
+        s.step(150);
+        expect(Number(stones.d.best), `${x - e.x},${y - e.y} ${f}`).toBeGreaterThanOrEqual(1);
+        thrown.add(`${x % 10},${y % 9} ${f}`);
+        threw++;
+      }
+    }
+    expect(threw).toBeGreaterThan(3);
+    // Facing the heap from beside it and from below it.
+    if (id === 'i9_stones') for (const p of ['2,2 left', '2,2 up', '2,2 right', '1,3 up']) expect([...thrown]).toContain(p);
   });
 
   it("Veil's Edge: the last bush of home gives berries, and nine shakes in a row mend a heart", () => {

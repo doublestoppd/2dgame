@@ -93,7 +93,7 @@ export default defineRegion({
         'SEEDEEESEE',
         'E~aaaaaa~E',
         'Ej~~a~a~qS',
-        'S..0.1.2.3',
+        'E..0.1.2.3',
         'm=========',
         'mm========',
         'm=========',
@@ -103,7 +103,7 @@ export default defineRegion({
       stamps: [
         // the road's own wall with its arches, and one arch of the older road behind the stones
         pic('causeway', 0, 7, ['#######', '#######']), pic('roadpost', 9, 7, ['#']), pic('causeruin', 2, 1, ['######', '..#.#.']),
-        spread('slab_loose', [1, 3]), spread('paving_loose', [0, 4], [1, 5], [0, 6]), spread('floor_moss', [3, 4], [7, 6]), spread('floor_crack', [5, 5]), spread('clover', [4, 3]),
+        spread('milestone_slab', [1, 3]), spread('paving_loose', [0, 4], [1, 5], [0, 6]), spread('floor_moss', [3, 4], [7, 6]), spread('floor_crack', [5, 5]), spread('clover', [4, 3]),
       ],
       add: [['critter', 'frog', 1, 3, { kind: 'frog' }]],
     }),

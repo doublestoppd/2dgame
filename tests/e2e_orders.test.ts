@@ -29,7 +29,7 @@ interface Road {
 
 const ROADS: Record<string, Road> = {
   'first, second, second, first...': { order: ORDERS.alternating, early: 'd03', home: 'dark_lighthouse', far: 'emberstead', ending: 'release' },
-  'first, second, first, second, second, first...': { order: ORDERS.alternating2, early: 'd04', home: 'willowbrook', far: 'whales_ribs', ending: 'union' },
+  'first, second, first, second, second, first...': { order: ORDERS.alternating2, early: 'd04', home: 'willowbrook', far: 'stonehaven', ending: 'union' },
 };
 
 describe('end to end: alternating pair orders', () => {

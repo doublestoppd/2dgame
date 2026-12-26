@@ -197,7 +197,7 @@ add('marsh', 'ground', TERRAIN.deep, 'blackwater', 4);
 add('marsh', 'ground', F, 'boards_old');
 add('marsh', 'objects', S, 'peat_stack spade milestone_0 milestone_1 milestone_2 milestone_3 heron');
 add('marsh', 'objects', S, 'grave_lamp', 2);
-add('marsh', 'objects', F, 'mud_prints');
+add('marsh', 'objects', F, 'mud_prints milestone_slab');
 // (large ones, art in src/platform/art/marshpics.ts, are cut into tiles <picture>_<column><row>)
 export const MARSH_PICTURES: readonly (readonly [id: string, w: number, h: number, frames?: number])[] = [
   ['sunkfence', 5, 2, 2], ['sunkcrow', 1, 2, 2], ['causeway', 7, 2, 2], ['causeruin', 6, 2, 2], ['roadstub', 3, 2, 2], ['roadsteps', 3, 1, 2], ['roadend', 3, 2, 2], ['peatcut', 9, 3], ['birdhide', 3, 4, 2], ['mending', 2, 2],
