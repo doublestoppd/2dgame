@@ -115,9 +115,11 @@ describe('the finale', () => {
     a.d.open = g.time + 5;
     a.hp = 1;
     a.inv = 0;
+    g.cinema.live = true;
     g.hitActor(a, { dmg: 4, kx: 0, ky: 0, spell: null, kind: 'melee' });
     expect(a.dead).toBe(true);
-    for (let i = 0; i < 900 && !g.script.dialog; i++) w.step(1);
+    // (The first line is said over a picture; at the second one they stand in the room.)
+    for (let i = 0; i < 2400 && !/Get up/.test(g.script.dialog?.pages.flat().join(' ') ?? ''); i++) g.script.dialog ? w.press('interact') : w.step(1);
     return { w, a };
   };
 
@@ -126,7 +128,7 @@ describe('the finale', () => {
       const { w } = fall(dx, dy);
       const g = w.g;
       const v = g.actor('vaelkor_yield')!;
-      expect(g.script.dialog?.pages.flat().join(' ')).toMatch(/what you came for/);
+      expect(g.script.dialog?.pages.flat().join(' ')).toMatch(/Get up/);
       expect(g.p.facing).toBe('up');
       expect(g.p.y).toBeGreaterThan(v.y + v.h);
       expect(g.p.y - v.y).toBeLessThan(3 * TILE);
@@ -153,22 +155,30 @@ describe('the finale', () => {
     throw new Error(`never said ${String(line)}`);
   };
 
-  it('the blue light hangs over the dog while the hero says goodbye, and both endings close at the water', () => {
+  it('the blue light leaves the dog before the goodbye, and both endings close at the water', () => {
     for (const pick of [0, 1]) {
       const w = sim(maps, 'overworld', 'from_veil');
       const g = w.g;
       g.setFlag('veil.vaelkor');
       g.setFlag('veil.stabilised');
       w.step(5);
+      g.cinema.live = true;
       g.run('veil_choice');
       if (pick === 0) {
+        // The light leaves the dog in a picture of its own, before the hero says goodbye.
+        let light = false;
+        for (let i = 0; i < 6000 && !light; i++) {
+          light = g.cinema.screen(g).pic.shot === 'b7_soul';
+          const d = g.script.dialog;
+          if (d?.options) g.script.choose(g, 0);
+          else if (d) w.press('interact');
+          w.step(1);
+        }
+        expect(light).toBe(true);
         until(w, /Goodbye, Oswin/, pick);
-        w.step(60); // a second into the goodbye it is still there
-        const light = g.fx.filter((f) => f.kind === 'light');
-        expect(light.length).toBeGreaterThan(5);
-        for (const f of light) expect(Math.hypot(f.x - g.dog!.x - 6, f.y - g.dog!.y)).toBeLessThan(24);
       }
       until(w, pick === 0 ? /One more cast/ : /got a bite/, pick);
+      for (let i = 0; i < 1200 && g.cinema.active; i++) g.script.dialog ? w.press('interact') : w.step(1);
       const water = g.map.entities.find((e) => e.id === 'fishing_breach')!;
       expect(Math.hypot(g.p.x + 5 - water.x * TILE - 8, g.p.y + 4 - water.y * TILE - 8)).toBeLessThan(2 * TILE);
       expect(g.p.facing).toBe('up');

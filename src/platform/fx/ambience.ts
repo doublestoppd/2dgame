@@ -60,6 +60,8 @@ const DAY = 1500;
 const EVENING = 1140;
 /** The time of day by itself: dawn on the first morning, then long days with an evening at the end. */
 function byItself(g: Game): Mood {
+  // (A scene brings its own hour with it: two evenings on top of each other are a murky brown.)
+  if (g.cinema.bare) return 'day';
   if (openingActive(g)) return breachSize(g) === 0 ? 'dawn' : 'day';
   const t = g.save.playtime % DAY;
   return t >= EVENING ? 'evening' : 'day';

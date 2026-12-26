@@ -1215,6 +1215,7 @@ BEHAVIORS.boss = {
       g.bannerT = 2.5;
       g.emit('wake', a.x + a.w / 2, a.y + a.h / 2, { kind: str(a, 'boss'), power: 2, who: 'foe', actor: a });
     }
+    if (g.cinema.entrance(g, str(a, 'boss'), def.name)) return;
     a.frozen = Math.max(0, a.frozen - dt);
     a.stun = Math.max(0, a.stun - dt);
     // Words still to be said on the way in: it sleeps on until the hero has walked into them (or into its sight).

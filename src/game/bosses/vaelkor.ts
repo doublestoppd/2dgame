@@ -588,7 +588,7 @@ registerBoss('vaelkor', {
     let alpha = 1;
     if (a.state === 'warp_out') alpha = Math.max(0, 1 - a.t / 0.4);
     else if (a.state === 'warp_in') alpha = Math.min(1, a.t / 0.5);
-    else if (a.state === 'sleep') alpha = Math.min(1, 0.4 + a.t / 2);
+    else if (a.state === 'sleep' && !g.script.active && !g.flag('veil.throne_seen')) alpha = Math.min(1, 0.4 + a.t / 2); // (solid while he speaks)
     const hidden = ph === 3 && !isOpen && a.state !== 'shift';
     const tele = a.state === 'tele' || a.state === 'volley' || a.state === 'cage' || a.state === 'beam';
     if (hidden) {

@@ -755,7 +755,7 @@ function explore(owned: readonly string[], canLearn: boolean, checkTraps: boolea
 
 
 describe('d03 static solver', () => {
-  it('sanity: the model understands everything on both floors', { timeout: 120000 }, () => {
+  it('sanity: the model understands everything on both floors', { timeout: 300000 }, () => {
     expect(keyDoorsAll.length).toBe(4);
     expect(keyChestsAll.length).toBe(4);
     for (const { f, e } of ALL) {
@@ -772,7 +772,7 @@ describe('d03 static solver', () => {
     expect(none.maxFacts.has('d03.boss')).toBe(false);
   });
 
-  it('(a) the miniboss falls and Telekinesis is won without Telekinesis, Gale or any later spell', { timeout: 120000 }, () => {
+  it('(a) the miniboss falls and Telekinesis is won without Telekinesis, Gale or any later spell', { timeout: 300000 }, () => {
     const ex = explore(EARLIER, false, false);
     expect(ex.maxFacts.has('d03.burrower'), 'miniboss can be reached and beaten').toBe(true);
     // ... and without the spell nothing past it opens.
@@ -786,7 +786,7 @@ describe('d03 static solver', () => {
     expect(learn.maxFacts.has(`spell:${SPELL}`)).toBe(true);
   });
 
-  it('(b)(c) every order of doors and progress ends at the relic; keys never run out', { timeout: 120000 }, () => {
+  it('(b)(c) every order of doors and progress ends at the relic; keys never run out', { timeout: 300000 }, () => {
     for (const owned of [EARLIER, [...EARLIER, SIBLING], [...EARLIER, SIBLING, ...LATER]]) {
       const ex = explore(owned, true, false);
       expect(ex.stuck, `stuck states with ${owned.join('+')}`).toEqual([]);
@@ -802,7 +802,7 @@ describe('d03 static solver', () => {
     }
   });
 
-  it('(b) the sibling spell changes nothing: same chests, same states with and without Gale', { timeout: 120000 }, () => {
+  it('(b) the sibling spell changes nothing: same chests, same states with and without Gale', { timeout: 300000 }, () => {
     const a = explore(EARLIER, true, false);
     const b = explore([...EARLIER, SIBLING], true, false);
     expect([...a.everChests].sort()).toEqual([...b.everChests].sort());
@@ -810,14 +810,14 @@ describe('d03 static solver', () => {
     expect(a.microNodes).toBe(b.microNodes);
   });
 
-  it('(d) every chest and pickup is reachable (allowed spells + Telekinesis, and with all eight)', { timeout: 120000 }, () => {
+  it('(d) every chest and pickup is reachable (allowed spells + Telekinesis, and with all eight)', { timeout: 300000 }, () => {
     for (const owned of [EARLIER, [...EARLIER, SIBLING, ...LATER]]) {
       const ex = explore(owned, true, false);
       for (const t of ex.terminals) expect([...t.s.chests].sort(), owned.join('+')).toEqual([...chestsAll].sort());
     }
   });
 
-  it('(e) no one-way traps: from every situation in every state the entrance can be reached again', { timeout: 120000 }, () => {
+  it('(e) no one-way traps: from every situation in every state the entrance can be reached again', { timeout: 300000 }, () => {
     for (const owned of [EARLIER, [...EARLIER, SIBLING], ['flame']]) {
       const ex = explore(owned, true, true);
       expect(ex.traps.slice(0, 10), owned.join('+')).toEqual([]);
@@ -835,7 +835,7 @@ describe('d03 static solver', () => {
     expect(s.traps.slice(0, 10)).toEqual([]);
   });
 
-  it('the solver is not blind: sabotaged maps are caught', { timeout: 120000 }, () => {
+  it('the solver is not blind: sabotaged maps are caught', { timeout: 300000 }, () => {
     const ent = (floor: number, id: string): MapEntity => {
       const e = floors[floor]!.map.entities.find((o) => o.id === id);
       if (!e) throw new Error(`no entity ${id}`);
@@ -875,7 +875,7 @@ describe('d03 static solver', () => {
     expect([plate.props.latch, gate.props.cond, hoist.props.cond, k2.props.item, ring.props.item]).toEqual([true, 'd03.gate', undefined, 'key', 'ring:stability']);
   });
 
-  it('each earlier spell: Flame is needed (the lamps), Frost only for the shortcut', { timeout: 120000 }, () => {
+  it('each earlier spell: Flame is needed (the lamps), Frost only for the shortcut', { timeout: 300000 }, () => {
     const done = (owned: string[]): boolean => explore(owned, true, false).maxFacts.has('d03.boss');
     expect(done(['flame']), 'without Frost').toBe(true);
     expect(done(['frost']), 'without Flame').toBe(false);

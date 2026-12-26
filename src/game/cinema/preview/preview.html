@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cutscene preview</title>
+<style>
+  body { margin: 0; background: #1b1922; color: #ded8ea; font: 14px/1.5 system-ui, sans-serif; display: flex; flex-wrap: wrap; gap: 16px; padding: 16px; }
+  canvas { width: min(100%, 960px); aspect-ratio: 10 / 9; image-rendering: pixelated; background: #000; }
+  main { flex: 3 1 480px; } aside { flex: 1 1 240px; max-width: 420px; }
+  select, button, input { font: inherit; background: #2c2937; color: inherit; border: 1px solid #575069; border-radius: 4px; padding: 4px 8px; }
+  label { display: block; margin: 8px 0; } #bar { width: 100%; padding: 0; } #notes { white-space: pre-wrap; font: 12px/1.5 ui-monospace, monospace; }
+</style>
+</head>
+<body>
+<main><canvas id="screen" width="320" height="288"></canvas><input id="bar" type="range" min="0" max="1" step="0.01" value="0" aria-label="Time"></main>
+<aside>
+  <label>Show <select id="what"></select></label>
+  <label id="stateRow">State <select id="state"></select></label>
+  <button id="play">Play</button> <button id="pause">Pause</button> <button id="skip">Skip</button>
+  <label><input type="checkbox" id="calm"> Reduce flashes</label>
+  <label><input type="checkbox" id="sound" checked> Sound</label>
+  <p>Space or Enter closes a line.</p>
+  <div id="notes"></div>
+</aside>
+<script type="module" src="./preview.ts"></script>
+</body>
+</html>

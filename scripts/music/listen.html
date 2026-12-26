@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Aldermere: the music</title>
+<style>
+:root {
+  --ground: #f3efe4; --card: #fbf9f3; --ink: #24313a; --soft: #5a6670; --line: #d9d2c0;
+  --lake: #2f6f8c; --on-lake: #ffffff; --leaf: #3f7a4c; --ember: #a8482a; --chip: #e9e3d3;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --ground: #141c24; --card: #1d2730; --ink: #ebe6d8; --soft: #a5adb2; --line: #33414c;
+    --lake: #7cc0d6; --on-lake: #10202a; --leaf: #97cf95; --ember: #f0a07e; --chip: #2a3742; color-scheme: dark; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--ground); color: var(--ink); font: 1rem/1.45 "Avenir Next", Avenir, "Segoe UI", "Helvetica Neue", Arial, sans-serif; padding-bottom: 9rem; -webkit-tap-highlight-color: transparent; }
+main, header { max-width: 46rem; margin: 0 auto; padding: 0 1rem; }
+header { padding-top: 1.75rem; }
+h1 { font-size: 1.9rem; line-height: 1.15; margin: 0 0 .5rem; letter-spacing: -.01em; text-wrap: balance; }
+header p { margin: 0 0 .8rem; max-width: 38rem; }
+h2 { font-size: 1.2rem; margin: 2.2rem 0 .35rem; }
+.note { color: var(--soft); margin: 0 0 .7rem; max-width: 38rem; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; touch-action: manipulation; }
+:focus-visible { outline: 3px solid var(--lake); outline-offset: 2px; }
+.act { background: var(--lake); color: var(--on-lake); border: 0; border-radius: .6rem; padding: .7rem 1.1rem; min-height: 2.9rem; font-weight: 600; }
+.quiet { background: none; border: 1px solid var(--line); border-radius: .6rem; padding: .6rem 1rem; min-height: 2.9rem; }
+#caption { min-height: 1.5em; margin: .6rem 0 0; color: var(--leaf); font-weight: 600; }
+.row { background: var(--card); border: 1px solid var(--line); border-radius: .7rem; margin: 0 0 .5rem; }
+.row.on { border-color: var(--lake); }
+.head { display: flex; align-items: center; gap: .85rem; width: 100%; text-align: left; background: none; border: 0; padding: .65rem .8rem; min-height: 4rem; border-radius: .7rem; }
+.icon { flex: none; width: 2.75rem; height: 2.75rem; border-radius: 50%; background: var(--chip); position: relative; }
+.icon::before { content: ""; position: absolute; left: 1.08rem; top: .82rem; border-left: .85rem solid var(--ink); border-top: .55rem solid transparent; border-bottom: .55rem solid transparent; }
+.on .icon, #toggle { background: var(--lake); }
+.on .icon::before, #toggle.playing::before { left: .93rem; top: .93rem; width: .9rem; height: .9rem; border: 0; background: var(--on-lake); border-radius: .1rem; }
+.words { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.words strong { font-weight: 650; }
+.place { color: var(--soft); font-size: .9rem; }
+.mood { font-size: .9rem; }
+.len { color: var(--soft); font-variant-numeric: tabular-nums; font-size: .9rem; }
+.row[data-mark="Lovely"] .len::after, .row[data-mark="Fine"] .len::after, .row[data-mark="Change it"] .len::after, .row[data-mark="note"] .len::after { content: ""; display: block; width: .6rem; height: .6rem; border-radius: 50%; margin: .3rem 0 0 auto; background: var(--soft); }
+.row[data-mark="Lovely"] .len::after { background: var(--leaf); }
+.row[data-mark="Change it"] .len::after { background: var(--ember); }
+.more { padding: .2rem .8rem .9rem; display: grid; gap: .75rem; }
+.more[hidden] { display: none; }
+.choice { display: grid; gap: .35rem; }
+.label { font-size: .85rem; color: var(--soft); }
+.options { display: flex; flex-wrap: wrap; gap: .4rem; }
+.opt { background: var(--chip); border: 1px solid transparent; border-radius: .5rem; padding: .5rem .8rem; min-height: 2.75rem; }
+.opt[aria-pressed="true"] { background: var(--ink); color: var(--card); }
+.more input[type="text"], textarea { width: 100%; background: var(--ground); color: var(--ink); border: 1px solid var(--line); border-radius: .5rem; padding: .6rem .7rem; font: inherit; font-size: 1rem; }
+textarea { min-height: 8rem; margin-top: .7rem; }
+#bar { position: fixed; left: 0; right: 0; bottom: 0; background: var(--card); border-top: 1px solid var(--line); padding: .6rem 1rem calc(.7rem + env(safe-area-inset-bottom)); }
+.inner { max-width: 44rem; margin: 0 auto; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; column-gap: .85rem; align-items: center; }
+#toggle { position: relative; width: 3rem; height: 3rem; border-radius: 50%; border: 0; grid-row: 1 / 3; }
+#toggle::before { content: ""; position: absolute; left: 1.2rem; top: .95rem; border-left: .85rem solid var(--on-lake); border-top: .55rem solid transparent; border-bottom: .55rem solid transparent; }
+#toggle.playing::before { left: 1.05rem; top: 1.05rem; }
+#name { font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#time { color: var(--soft); font-variant-numeric: tabular-nums; font-size: .9rem; min-height: 1.3em; }
+#seek { grid-column: 2 / 4; }
+input[type="range"] { width: 100%; height: 2rem; margin: 0; accent-color: var(--lake); }
+.volume { display: flex; align-items: center; gap: .7rem; max-width: 20rem; margin-top: .6rem; }
+.volume label { color: var(--soft); }
+.end { margin-top: 2.4rem; }
+</style>
+</head>
+<body>
+<header>
+  <h1>The music of Aldermere</h1>
+  <p><span id="count"></span> pieces, played by the game itself. Tap one to start or stop it. The buttons under it do what the game does: changes come in on the next bar, so give them a moment.</p>
+  <button id="walk" class="act" type="button">Play a short walk</button>
+  <p id="caption" aria-live="polite"></p>
+  <div class="volume"><label for="vol">Volume</label><input id="vol" type="range" min="0" max="100" value="80"></div>
+  <p class="note">Silent on an iPhone? Turn the ring switch on.</p>
+</header>
+<main>
+  <div id="list"></div>
+  <div class="end">
+    <h2>Your notes</h2>
+    <p class="note">Marks and notes stay in this browser. Copy them to send them back.</p>
+    <button id="copy" class="quiet" type="button">Copy my notes</button>
+    <textarea id="notes" hidden readonly aria-label="Your notes"></textarea>
+  </div>
+</main>
+<div id="bar"><div class="inner">
+  <button id="toggle" type="button" aria-label="Play"></button>
+  <span id="name"></span><span id="time"></span>
+  <input id="seek" type="range" min="0" max="1000" value="0" aria-label="Position in the piece">
+</div></div>
+<script>/*SCRIPT*/</script>
+</body>
+</html>

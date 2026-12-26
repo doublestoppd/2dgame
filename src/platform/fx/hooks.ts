@@ -145,7 +145,8 @@ class Effects {
     if (!this.on) amount = g.flashT > 0 ? Math.min(0.7, g.flashT * 4) : 0;
     else {
       const f = this.of(g).flashNow;
-      if (f && g.mode === 'play') ({ color, amount } = f);
+      // (What flashes in the world is not seen through a picture that covers it.)
+      if (f && g.mode === 'play' && !g.cinema.covers(g)) ({ color, amount } = f);
       const level = this.quality.frame();
       if (level !== this.of(g).level) this.of(g).setLevel(level);
     }

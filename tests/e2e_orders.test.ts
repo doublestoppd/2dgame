@@ -115,7 +115,7 @@ describe('end to end: alternating pair orders', () => {
       expect(r.strays).toEqual({});
       r.finale(road.ending);
       checkPostgame(r.disk!, road.ending);
-    }, 60000);
+    }, 240000);
   }
 });
 

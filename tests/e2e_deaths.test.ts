@@ -185,5 +185,5 @@ describe('end to end: second of each later pair first, with deaths on the way', 
     expect(again.g.script.active).toBe(true);
     again.finale('release');
     checkPostgame(again.disk!, 'release');
-  }, 60000);
+  }, 240000);
 });

@@ -25,6 +25,7 @@ import { OBJECTS } from './art/objects';
 import { spellFrame, spellHitFrame } from './art/spellanim';
 import { clearBanner, drawBanner, drawCaption, drawDialog, drawGoalNote, drawHud, drawScreens, drawTip, drawSkipPrompt, drawToast, makeUiDraw, resetBanner, stepBanner } from './hud';
 import { drawBarrier, drawRemains } from './gates';
+import { filmBackdrop, filmFrame, filmWords } from './art/shots/view';
 import { sceneOrder, type Standing } from './order';
 import { newGate, stepGate } from './place';
 import { drawText } from './pixelFont';
@@ -445,7 +446,10 @@ export function renderGame(out: CanvasRenderingContext2D, g: Game, wallTime: num
   if (g.mode === 'title' || !g.map) {
     out.fillStyle = '#000';
     out.fillRect(0, 0, out.canvas.width, out.canvas.height);
-    drawScreens(out, g, wallTime);
+    // (A scene before the title plays alone; its last picture stays behind whatever the menu leaves open.)
+    filmBackdrop(out, g, wallTime);
+    filmWords(g, ui);
+    if (!g.cinema.front) drawScreens(out, g, wallTime);
     resetBanner();
     return;
   }
@@ -463,24 +467,25 @@ export function renderGame(out: CanvasRenderingContext2D, g: Game, wallTime: num
   // The simulation stands still behind menus and the game-over screen: the
   // world buffer is then reused as it is.
   const key = `${map.id}|${g.time}|${g.feel.tick}|${cx}|${cy}|${g.phase}|${g.p.x}|${g.p.y}|${g.p.dead}|${g.actors.length}|${g.script.dark}|${g.mode}`;
-  if (g.mode === 'play' || key !== worldKey) {
+  if (!g.cinema.covers(g) && (g.mode === 'play' || key !== worldKey)) {
     worldKey = key;
     paintWorld(worldCanvas, g, cx, cy);
   }
   // ---- compose, then the interface pass on the hi-res grid
-  out.drawImage(worldCanvas, 0, 0, VIEW_W * UI_SCALE, VIEW_H * UI_SCALE);
+  out.drawImage(filmFrame(worldCanvas, g, cx, cy, wallTime), 0, 0, VIEW_W * UI_SCALE, VIEW_H * UI_SCALE);
   const named = stepBanner(g);
   if (named && g.mode === 'play' && !g.script.active) drawBanner(out, g, ui);
   else clearBanner();
   // The HUD goes over the banner, so a long call-out never hides hearts or timers.
   // (The scenes of the opening have the picture to themselves, or the hearts would blink in and out with every line.)
-  if (!g.script.active || (g.script.dialog && !g.script.dialog.top && !openingActive(g))) drawHud(g, ui);
-  effects.overlay(out, g, wallTime);
+  if (!g.cinema.bare && (!g.script.active || (g.script.dialog && !g.script.dialog.top && !openingActive(g)))) drawHud(g, ui);
+  if (!g.cinema.bare) effects.overlay(out, g, wallTime);
   if (g.mode === 'play' && !g.script.active) {
     drawToast(out, g, ui);
     drawGoalNote(out, g, ui);
     drawTip(g, ui);
   }
+  filmWords(g, ui);
   drawCaption(out, g, ui);
   if (g.opts.playtest) ui.text('PLAYTEST', VIEW_W - T.margin - 2, 24, '#ffb347', { font: 'tiny', outline: true, align: 'right' });
   drawDialog(g, ui);

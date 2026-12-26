@@ -104,7 +104,9 @@ export function setRain(on: boolean): void {
 always((fx, g) => {
   const s = sight(g);
   const odds = s.life.rain ?? 0;
-  const dry = odds === 0 || openingActive(g);
+  // (Scenes have the weather they were written with: it clears for them, and no lightning strikes over a picture.)
+  const scene = g.cinema.bare;
+  const dry = odds === 0 || openingActive(g) || scene;
   if (s.region !== where) {
     // (Marsh: it may well be raining there when he arrives.)
     where = s.region;
@@ -116,12 +118,12 @@ always((fx, g) => {
     next = shower ? fx.rr(2400, 4200) : fx.rr(2400, 4200) * (1 / Math.max(0.1, odds) - 1);
   }
   const want = shower && !dry ? 1 : 0;
-  raining = !s.out ? 0 : want > raining ? Math.min(1, raining + 0.006) : Math.max(0, raining - 0.006);
+  raining = !s.out ? 0 : want > raining ? Math.min(1, raining + 0.006) : scene && g.cinema.covers(g) ? 0 : Math.max(0, raining - (scene ? 0.03 : 0.006));
   // (moodNow() 'storm' has its own tint.)
   const wet = raining > 0.66 ? (storm ? 3 : 2) : raining > 0.33 ? 2 : raining > 0 ? 1 : 0;
   setSky(blowing > 0.6 ? '#f8e6c4' : blowing > 0.2 ? '#fcf0dc' : moodNow() === 'storm' ? '#ffffff' : ['#ffffff', '#e4eaf2', '#bccada', '#acbad2'][wet]!);
   setGale(blowing > 0 ? 1.7 : stormy() && s.out ? 1.1 : 0);
-  if (stormy() && raining > 0.5 && s.out && fx.now % 560 === 200) fx.flash('#b8c8e8', 0.2, 9);
+  if (!scene && stormy() && raining > 0.5 && s.out && fx.now % 560 === 200) fx.flash('#b8c8e8', 0.2, 9);
 });
 const DROPS = 54;
 const FALL = 15;

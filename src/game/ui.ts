@@ -13,6 +13,7 @@ import { dungeonName, HINTS, ITEMS, KEEPSAKES, QUESTS, REGIONS, RINGS, SHOPS, SP
 import { bossSpots, completeDungeon, giveAllRings, giveAllSpells, gotoBoss, gotoDungeon, gotoPlace, places, wakeAllWaystones } from './debug';
 import { DUNGEONS } from './data';
 import { biteDelay, landFish } from './fishing';
+import { creditsDim, creditsExtra } from './cinema/title';
 import type { Game } from './game';
 import { goalSpot, mainGoal } from './goals';
 import { openingActive, openingCatch, skipOpening } from './opening';
@@ -188,6 +189,8 @@ export class UI {
   fish = { state: 'wait', t: 0, bite: 0, text: '' };
   // credits
   private creditT = 0;
+  /** A picture of the cinema is behind the title menu: its own backdrop and logo stay away. */
+  filmed = false;
   private message = '';
   private messageT = 0;
   // controls help
@@ -624,7 +627,7 @@ export class UI {
       }
       case 'credits':
         this.creditT += dt * (input.isHeld('interact') ? 4 : 1);
-        if (this.creditT > this.creditLines(g).length + 18 || input.wasPressed('pause')) this.enter(g, 'title', '');
+        if (this.creditT > this.creditLines(g).length + 18 + creditsExtra(g, this.arg) || input.wasPressed('pause')) this.enter(g, 'title', '');
         return;
       default:
         break;
@@ -967,6 +970,7 @@ export class UI {
 
   /** A tap / click on the game screen, in native pixels. */
   tap(g: Game, x: number, y: number): void {
+    if (g.cinema.front) return g.cinema.skip(g);
     if (g.mode === 'play') {
       const d = g.script.dialog;
       if (!d) return;
@@ -1315,6 +1319,7 @@ export class UI {
   // ------------------------------------------------------------ title
   /** The lake at dusk: drifting stars, far hills, the jetty with the fisherman and his dog. */
   private drawScene(d: Draw, people: boolean): void {
+    if (this.filmed) return;
     const t = d.time;
     const sky = ['#0f1630', '#131d3b', '#182646', '#1e3152', '#273f5f', '#33506b', '#476573', '#637c78'];
     const horizon = 86;
@@ -1386,7 +1391,7 @@ export class UI {
 
   private drawTitle(g: Game, d: Draw): void {
     this.drawScene(d, true);
-    d.sprite('title_logo', 0, 16, 4);
+    if (!this.filmed) d.sprite('title_logo', 0, 16, 4);
     // The stored adventure, summarised: who, how far, how long.
     const s = this.summary;
     if (s && this.messageT <= 0) {
@@ -1608,8 +1613,9 @@ export class UI {
 
   // ---------------------------------------------------------- credits
   private drawCredits(g: Game, d: Draw): void {
-    d.rect(0, 0, VIEW_W, VIEW_H, '#0b0a14');
-    for (let i = 0; i < 40; i++) d.rect((i * 53) % VIEW_W, (i * 37 + Math.floor(this.creditT * (2 + (i % 3)))) % VIEW_H, i % 6 === 0 ? 1 : 0.5, i % 6 === 0 ? 1 : 0.5, i % 4 ? '#55608a' : '#cfe6ef', 0.5 + 0.4 * Math.sin(d.time * 2 + i));
+    const dim = creditsDim(g, this.arg, this.creditT, this.creditLines(g).length + 16);
+    d.rect(0, 0, VIEW_W, VIEW_H, '#0b0a14', dim);
+    if (dim === 1) for (let i = 0; i < 40; i++) d.rect((i * 53) % VIEW_W, (i * 37 + Math.floor(this.creditT * (2 + (i % 3)))) % VIEW_H, i % 6 === 0 ? 1 : 0.5, i % 6 === 0 ? 1 : 0.5, i % 4 ? '#55608a' : '#cfe6ef', 0.5 + 0.4 * Math.sin(d.time * 2 + i));
     const lines = this.creditLines(g);
     lines.forEach((l, i) => {
       const y = Math.round((VIEW_H - this.creditT * 9 + i * 9) * 2) / 2;

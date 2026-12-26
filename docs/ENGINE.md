@@ -320,3 +320,33 @@ How to write one: `src/platform/fx/README.md`. What the rest of the engine has t
 - **Quality** steps down by itself when effects take over 1.6 ms a frame. `node scripts/fxstress.mjs` measures, `node scripts/fxstrip.mjs <dir> <scenes>` makes filmstrips, `/fxcheck.html` plays the scenes.
 - **After a guardian** the story waits (`FEEL.bossDown.hush`), then `boss_down_<dungeon>` runs. Its first 0.9 s end in the frame the gateway shuts, so do not change that wait alone.
 - **Sound** for a moment only the picture knows (a guardian breaking after its silence): `fx.sound(id)`.
+
+## Music
+
+Scores are text in `src/platform/audio/songs/*.ts` and `pieces/*.ts`; `src/platform/audio/README.md` explains the
+notation, the layers and the tools. `src/platform/audio.ts` is the only door to the browser's audio.
+
+Once a frame `main.ts` calls `musicDirector().step(game, dt)` and hands the answer to `audio.state()` and
+`audio.sting()`. The director only looks at the game; nothing in the game calls it.
+
+| What happens | What the music does |
+|---|---|
+| Region or settlement changes (a letter per 10 x 9 screen in `GRID`, or the map property `musicGrid`) | New piece on the next bar line, 1.2 s after the border; not in the middle of a fight |
+| An enemy within its sight | `danger` layer at once; gone 3 s after the last one |
+| Nobody hostile for 9 s; in a village, standing still for 8 s | `calm` |
+| Little health | Darker and thinner, no alarm |
+| House, menu, water, spoken line | Muffled, or turned down |
+| Dungeon | Layers `p1` to `p4`: some rooms, map or compass, its spell, the big key; `hush` before the guardian |
+| Guardian | Its piece from `BOSS_PIECE`; new form at two thirds and one third of its health; last blow, silence, fanfare |
+| New spell | Fanfare, then `wonder` (29 s, or until danger or the next map) |
+| Something found | `sting_heart`, `_keepsake`, `_stone`, `_item` (map, compass, ring, big key, things no shop sells), `_secret`, `_quest`, `_catch`, `_swap` |
+| Fishing | Its own tune, wide awake on a bite |
+| Coming back within 4 minutes | The piece goes on where it was left |
+
+Scripts: `["music", id]` plays any piece of `catalog.ts`; `["music", "none"]` is silence; `field`, `town` or `overworld` on
+the overworld mean "the music of this place". `boss` or `battle` with no guardian about is the breach. When a script is
+over, its silence lasts 18 s more and a piece that plays once 12 s, then the place has its music back. Scenes that name no
+music can get some in `src/game/musicScenes.ts`. Effects named `secret` and `swap` (`g.sfx.push('secret')`) are played as fanfares.
+
+Music volume 0 leaves the air of the place (wind, water, birds), which follows the volume of the effects.
+`__eoa.audio.now()` in the console tells what is playing and why.
