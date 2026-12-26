@@ -9,6 +9,7 @@ import { tileInfo, variantAt } from '../art/autotile';
 import { propLook } from '../art/props';
 import { inMass, standsIn } from '../art/terrain';
 import { TILE_PAINTERS } from '../art/tiles';
+import { buildingVariantAt } from '../art/tiles_buildings';
 import { treeAt, TREE_H, TREE_W, TREE_X } from '../art/trees';
 import type { Net } from './net';
 import { grain, ink, noise, SH, SW } from './tone';
@@ -16,6 +17,9 @@ import { strainOf } from './strains';
 
 /** Small plants that sicken too (one cell each, nothing over their heads). */
 const PLANTS = /^(bush|snow_bush|berry_bush|fern|grass_tuft|flower_(red|blue|white)|clover)$/;
+
+/** A bed of reeds is one plant over many cells: it sickens in patches, not cell by cell. */
+const REEDS = /^(tall_reeds|cattail|reeds)$/;
 
 const bits = new WeakMap<Pix, Uint32Array>();
 /** The same picture as bytes. */
@@ -64,6 +68,26 @@ export function* flora(net: Net, open: number, x0: number, y0: number, high: Uin
     }
     return any;
   };
+  const illOf = (u: number, v: number): number => { const q = Math.max(0, Math.min(map.height - 1, v)) * W + Math.max(0, Math.min(W - 1, u)); return (open >> net.whose[q]!) & 1 ? net.ill[q]! : 0; };
+  const bed = (id: string, tx: number, ty: number, who: number): boolean => {
+    const s: number[] = [];
+    for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) s.push(illOf(tx + a, ty + b));
+    if (Math.max(...s) < 0.2) return false;
+    const src = plant(buildingVariantAt(id, map, 'objects', tx, ty), 0), leaf = leafOf(who);
+    let any = false;
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+      const c = src[y * 16 + x]!;
+      if (c >>> 24 < 250) continue;
+      const X = tx * 16 + x, Y = ty * 16 + y, a = (x + 8) >> 4, b = (y + 8) >> 4, u = ((x + 8) & 15) / 16, v = ((y + 8) & 15) / 16, q = b * 3 + a;
+      const l = (s[q]! * (1 - u) + s[q + 1]! * u) * (1 - v) + (s[q + 3]! * (1 - u) + s[q + 4]! * u) * v + (grain(t.n16, X + 90, Y + 17) - 0.5) * 0.75 + (grain(t.n4, X * 2, Y) - 0.5) * 0.3;
+      if (l < 0.47) continue;
+      const k = (Y - y0) * SW + X - x0;
+      high[k] = sick(c, 2, 0, 0, leaf);
+      whose[k] = who; any = true;
+      if (when[k] === 0) when[k] = 1;
+    }
+    return any;
+  };
   for (let ty = Math.max(0, ty0 - 1); ty <= Math.min(map.height - 1, ty0 + 10); ty++) {
     let any = false;
     for (let tx = Math.max(0, tx0 - 1); tx <= Math.min(W - 1, tx0 + 10); tx++) {
@@ -77,6 +101,9 @@ export function* flora(net: Net, open: number, x0: number, y0: number, high: Uin
         // (One that stands in water keeps the ring round its trunk.)
         any = lay(src, TREE_W, 16 - tree.dy, tree.wet ? 25 : TREE_H, dx, tree.wet ? Y - 16 : dy, high, l, whom, (tx + ty) % 3) || any;
         if (tree.tall) any = lay(src, TREE_W, 0, 16 - tree.dy, dx, dy, crown, l, whom, (tx + ty) % 3) || any;
+      } else if (REEDS.test(id)) {
+        if (tx >= tx0 && ty >= ty0 && tx < tx0 + 10 && ty < ty0 + 9 && !net.land.dear[i] && !net.land.clean[i]) any = bed(id, tx, ty, whom) || any;
+        if (tx % 4 === 3) yield any; // (each is a picture of its own, painted here for the first time)
       } else if (level > 0 && PLANTS.test(id) && !net.land.dear[i] && !inMass(map, tx, ty) && !standsIn(map, tx, ty, id)) {
         const look = propLook(id, map, 'objects', tx, ty);
         any = lay(plant(id, look >= 0 ? look : variantAt(tileInfo(id), tx, ty)), 16, 0, 16, X, Y, high, level, whom, (tx + ty) % 3) || any;

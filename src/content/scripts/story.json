@@ -723,6 +723,7 @@
   "story_tier_1": [
     ["wait",0.9],
     ["scene","healed_d02"],
+    ["wait",1.5],
     ["move","dog","@player:0:3",0,9999],
     ["face","player","down"],
     ["move","dog","@player:0:2",0,110],
@@ -924,6 +925,7 @@
   "after_d01": [
     ["wait",0.9],
     ["scene","healed_d01"],
+    ["wait",1.5],
     ["move","dog","@player:0:4",0,9999],
     ["face","player","down"],
     ["move","dog","@player:0:2",0,110],

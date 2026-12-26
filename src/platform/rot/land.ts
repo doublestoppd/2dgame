@@ -24,6 +24,12 @@ export interface Land {
   clean: Uint8Array;
   /** Something that matters or hurts: no growth, and nothing that sits on a wall right beside it. */
   dear: Uint8Array;
+  /** Below: a piece of wall that stands free in a room. What runs there lies flat, or it would look like more wall. */
+  isle: Uint8Array;
+  /** Something stands here that hides what runs under it (a trunk does not). */
+  hid: Uint8Array;
+  /** The first village and the first shore, all of it: round them the land sickens slowly, step by step. */
+  home: Uint8Array;
 }
 
 /** Trees, stumps, logs and bushes: it runs round their feet. */
@@ -31,9 +37,9 @@ export const TREES = /^(tree|pine|snow_pine|dead_tree|palm|veil_tree|swamp_tree|
 /** Faces of rock and old stone out of doors: up these it climbs. */
 const ROCK = /^(cliff|stone_wall|ruin_wall|boulder|rock|moss_rock|snow_rock|lava_rock|vine_wall|landslide_|broken_pillar|pillar|causeruin_|front_d0\d_|d0\d_wall|fallen_block|tomb|statue|monument)/;
 /** Things a hand wants, a spell answers to or an eye reads: well away from these, in the wild and below. */
-const DEAR_OBJECT = /torch|brazier|candle|rune|mosaic|crack|plaque|conduit|coil|pipe|grate|drain|magma|waterfall|window|crystal|shard|gear|seam|sign|post|machine|minecart|stairs|lamp|lantern|fire|well|cave_|mouth|door|gate|menhir|round_|round|bridge|ore|sluice|wheel|crane|bell|kiln|vent|plate|switch|mushroom_glow|ice_pillar|corruption|rift/;
+const DEAR_OBJECT = /torch(?!_bracket)|brazier|candle|rune|mosaic|(?<!floor_)crack|plaque|conduit|coil|pipe|grate|drain|magma|waterfall|window|crystal|shard|gear|seam|sign|post|machine|minecart|stairs|lamp|lantern|fire|well|cave_|mouth|door|gate|menhir|round_|round|bridge|ore|sluice|wheel|crane|bell|kiln|vent|plate|switch|mushroom_glow|ice_pillar|corruption|rift/;
 /** What people made and use. */
-const HOMES = /^(roof|wall_(wood|stone|sand|leaf|reed|ember|log)|chimney|fence|stall|bench|cart|market|front_(hall|c12|wing|tower|step)|cottage|oakhouse|stumpshop|turfhut|bower|hut|shrine|mill|watermill|sail|digcabin|birdhide|icestore|boat|keelboats|dock|table|chair|stool|bed|crate|barrel|sack|urn|pot|yard|garden|crop|turnip|beans|hay|woodpile|trough|kennel|coop|beehive|sheep|scarecrow|anvil|forge|skydoor)/;
+const HOMES = /^(roof|wall_(wood|stone|sand|leaf|reed|ember|log)|chimney|fence|stall|bench|cart|market|front_(hall|c12|wing|tower|step)|cottage|oakhouse|stumpshop|turfhut|bower|hut|shrine|mill|watermill|sail|digcabin|birdhide|icestore|boat|keelboats|dock|table|chair|stool|bed|crate|barrel|sack|urn|pot|yard|garden|crop|turnip|beans|hay|woodpile|trough|kennel|coop|beehive|sheep|scarecrow|anvil|forge|skydoor|beacontower)/;
 /** Things the sickness does not mind lying near: creatures, marks for the hero's own scripts, and what only a map or a scene knows. */
 const QUIET = new Set(['room', 'spawn', 'poi', 'trigger', 'enemy', 'critter', 'lesson', 'boss', 'transition']);
 const FLOOR_DEAR = /^d05_floor2|ice|current|conveyor|glass|wood_floor|carpet|bridge/;
@@ -97,7 +103,9 @@ function lanes(map: GameMap, dear: Uint8Array): void {
 }
 
 /** `busy`: cells where wires, chains and the lines of plates run. `kin`: every floor of this dungeon. */
-export function survey(map: GameMap, busy: Iterable<{ x: number; y: number }>, kin: readonly GameMap[]): Land {
+export function survey(...of: Parameters<typeof surveying>): Land { const w = surveying(...of); for (;;) { const r = w.next(); if (r.done) return r.value; } }
+/** The same in slices. */
+export function* surveying(map: GameMap, busy: Iterable<{ x: number; y: number }>, kin: readonly GameMap[]): Generator<void, Land> {
   const w = map.width, h = map.height, n = w * h, wild = map.kind === 'overworld';
   const lie = new Uint8Array(n), dear = new Uint8Array(n), clean = new Uint8Array(n), pass = new Uint8Array(n), hearts: Heart[] = [];
   const mark = (to: Uint8Array, e: { x: number; y: number; w: number; h: number }): void => { for (let y = Math.max(0, e.y); y < Math.min(h, e.y + e.h); y++) for (let x = Math.max(0, e.x); x < Math.min(w, e.x + e.w); x++) to[y * w + x] = 1; };
@@ -106,16 +114,21 @@ export function survey(map: GameMap, busy: Iterable<{ x: number; y: number }>, k
     if (!QUIET.has(e.type)) mark(dear, e);
   }
   for (const c of busy) if (c.x >= 0 && c.y >= 0 && c.x < w && c.y < h) dear[c.y * w + c.x] = 1;
+  yield;
   lanes(map, dear);
+  yield;
+  const home = new Uint8Array(n);
   const mouth = new Uint8Array(n), room = new Int16Array(n).fill(-1), ill: number[] = [];
   if (wild) {
     const towns = String(map.properties.townScreens ?? ''), start = map.entities.find((e) => e.id === 'start');
     const screen = (x: number, y: number): number => Math.floor(y / 9) * Math.floor(w / 10) + Math.floor(x / 10);
-    const first = start ? (towns[screen(start.x, start.y)] ?? '') : '';
+    const first = start ? (towns[screen(start.x, start.y)] ?? '') : '', fish = map.entities.find((e) => e.id === 'intro_fish'), shore = fish ? screen(fish.x, fish.y) : -1;
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
       const t = towns[screen(x, y)] ?? '.', i = x % 10, j = y % 9;
       // the first village: nothing. Other villages: a finger over the edge at most.
-      if (t !== '.' && (t === first || Math.min(i, 9 - i, j, 8 - j) > 0)) clean[y * w + x] = 1;
+      // (and nothing on the shore where it all begins, and ends)
+      if (screen(x, y) === shore || (t !== '.' && t === first)) home[y * w + x] = 1;
+      if (home[y * w + x] || (t !== '.' && Math.min(i, 9 - i, j, 8 - j) > 0)) clean[y * w + x] = 1;
     }
     for (const e of map.entities) {
       const d = /^to_d0(\d)$/.exec(e.id);
@@ -146,10 +159,12 @@ export function survey(map: GameMap, busy: Iterable<{ x: number; y: number }>, k
       if (best) hearts.push({ x: best.x, y: best.y, who });
     }
   }
+  yield;
   // What each kind of tile is to it (asked once per kind, not once per cell).
   const pal = ['', ...map.palette], of = (r: RegExp): Uint8Array => Uint8Array.from(pal, (p) => (r.test(p) ? 1 : 0));
-  const dearObject = of(DEAR_OBJECT), front = of(/^front_d0/), dearTop = of(/well|sign|lamp|lantern|awning|door/), dearFloor = of(FLOOR_DEAR), homes = of(HOMES), trees = of(TREES), rock = of(ROCK), water = of(/^(water|shallows)$/), plainWall = of(/^d0\d_wall$|^wall_(roots|moss|niche|banner|shackles|skull_shelf|icicles)$/);
+  const dearObject = of(DEAR_OBJECT), front = of(/^front_d0/), dearTop = of(/well|sign|lamp|lantern|awning|door/), dearFloor = of(FLOOR_DEAR), homes = of(HOMES), trees = of(TREES), rock = of(ROCK), water = of(/^(water|shallows)$/), lava = of(/^lava$/), plainWall = of(/^d0\d_wall$|^wall_(roots|moss|torch_bracket|niche|banner|shackles|skull_shelf|icicles)$/);
   const { ground, objects, foreground } = map.layers;
+  yield;
   for (let i = 0; i < n; i++) {
     const t = map.collision[i]!, o = objects[i]!, g = ground[i]!;
     if (!front[o] && (dearObject[o] || dearTop[foreground[i]!])) dear[i] = 1;
@@ -157,14 +172,38 @@ export function survey(map: GameMap, busy: Iterable<{ x: number; y: number }>, k
       : mouth[i] ? LIE.mouth
       : pass[i] ? LIE.pass
       : wild ? (
-        dear[i] || homes[o] || dearFloor[g] ? LIE.never
+        dear[i] || homes[o] || dearFloor[g] || (lava[g] && !rock[o]) ? LIE.never
         : t === TERRAIN.solid ? (trees[o] || o === 0 ? LIE.under : rock[o] ? LIE.climb : water[g] ? LIE.wet : LIE.under)
         : t === TERRAIN.deep || t === TERRAIN.shallow ? LIE.wet
         : t === TERRAIN.floor ? LIE.open : LIE.never)
       : dear[i] || dearFloor[g] ? LIE.skip
+      // (still water in a dungeon: the same skin as on the lake. What flows is left alone.)
+      : water[g] && (t === TERRAIN.deep || t === TERRAIN.shallow) ? LIE.wet
       : t === TERRAIN.solid ? (plainWall[o] ? LIE.climb : LIE.under)
       : t === TERRAIN.floor ? LIE.open : LIE.skip;
   }
+  yield;
+  const hid = new Uint8Array(n), isle = new Uint8Array(n);
+  for (let i = 0; i < n; i++) if (lie[i] === LIE.under && objects[i] && !trees[objects[i]!]) hid[i] = 1;
+  if (!wild) {
+    // walls that hang together with the walls round the room; the small pieces that do not are islands
+    const seen = new Uint8Array(n), hard = (i: number): boolean => lie[i] === LIE.climb || lie[i] === LIE.under;
+    for (let i = 0; i < n; i++) {
+      if (seen[i] || room[i]! < 0 || !hard(i)) continue;
+      const own = room[i]!, line = [i];
+      let edge = false;
+      seen[i] = 1;
+      for (let q = 0; q < line.length; q++) {
+        const c = line[q]!, x = c % w, y = (c / w) | 0;
+        for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+          const u = x + a, v = y + b, o = v * w + u;
+          if (u < 0 || v < 0 || u >= w || v >= h || room[o] !== own) { edge = true; continue; }
+          if (!seen[o] && hard(o)) { seen[o] = 1; line.push(o); }
+        }
+      }
+      if (!edge && line.length < 9) for (const c of line) isle[c] = 1;
+    }
+  }
   for (const c of hearts) if (!wild) lie[c.y * w + c.x] = LIE.pass;
-  return { map, wild, lie, room, ill, hearts, clean, dear };
+  return { home, map, wild, lie, room, ill, hearts, clean, dear, isle, hid };
 }

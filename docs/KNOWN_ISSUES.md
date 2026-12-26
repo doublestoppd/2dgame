@@ -28,7 +28,7 @@ two playtest rounds are listed in `docs/TEST_REPORT.md`, not here.
 - Vaelkor was played with 7 or 10 hearts only. A player who skipped the heart fragments comes with 3, which nobody has tried since he attacks more often.
 - A block pushed into a bad spot is reset by leaving the floor and coming back. (A raft returns to its mooring when its room is entered again.) A light block that cannot be pushed any way also returns when its room is entered again.
 - Ordinary enemies and minibosses are not solid: the hero can walk through them (and take contact damage), and a miniboss's health bar can sit under its sprite.
-- Dungeon creatures stay after a region is restored; only the overworld's rift creatures and corruption leave.
+- Dungeon creatures stay after a region is restored; only the overworld's rift creatures and the sickness of the gateway (out of doors and in the dungeon) leave.
 - Three dungeons sit very close to a town (d01 Leafhollow, d05 Sunwell, d06 Reedbank); rift creatures can chase a player to the town edge.
 - The door safety on map entry does not cover room changes. The citadel guards that stood close to their doors were moved (5 and 3 tiles away); other rooms were not measured.
 - World-map markers ignore the `cond` of a map marker in some cases (the Breach marker).

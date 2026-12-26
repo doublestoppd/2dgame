@@ -13,7 +13,7 @@ export interface Nest { eye: boolean; /** Foot of a pod, middle of an eye, in ma
 /** How much a cell wants to carry one, 0 = not at all. */
 function wants(net: Net, x: number, y: number): number {
   const { land } = net, { map } = land, W = map.width, i = y * W + x;
-  if (x < 1 || y < 1 || x >= W - 1 || y >= map.height - 1) return 0;
+  if (x < 1 || y < (land.wild ? 1 : 0) || x >= W - 1 || y >= map.height - 1) return 0;
   const kind = land.lie[i]!, s = net.ill[i]!;
   if ((kind !== LIE.climb && kind !== LIE.under) || s < 0.34) return 0;
   // on bare rock, a plain wall or a trunk, with an arm on it or at its foot
@@ -27,7 +27,7 @@ function wants(net: Net, x: number, y: number): number {
   const open = land.lie[i + W] === LIE.open, beside = land.lie[i + 1] === LIE.open || land.lie[i - 1] === LIE.open;
   if (!open && !beside) return 0;
   const h = hash(x, y, 931);
-  return h < (s - 0.22) * 0.8 * strainOf(net.whose[i]!).nests ? 1 - h : 0;
+  return h < (s - 0.22) * (s >= 1 && !land.wild ? 1.2 : 0.8) * strainOf(net.whose[i]!).nests ? 1 - h : 0;
 }
 /** All of one screen. A nest is the strongest of its neighbourhood, so two never crowd each other. */
 export function nestsOf(net: Net, open: number, x0: number, y0: number): Nest[] {
@@ -62,7 +62,9 @@ function pod(p: Pix, cx: number, by: number, r: number, swell: number, s: Strain
     const ny = (y + 0.5 - cy) / h, nx = (x + 0.5 - cx) / (w * (1 - 0.34 * Math.max(0, -ny) - 0.1 * Math.max(0, ny - 0.5)));
     const d = nx * nx + ny * ny;
     if (d > 1) continue;
-    const l = -nx * 0.7 - ny * 0.75, rib = Math.abs((((nx / Math.sqrt(Math.max(0.1, 1 - ny * ny))) * 2.2 + 9.5) % 1) - 0.5);
+    // (d03: cut in faces like a stone; d02: the ribs fan out from the foot like a shell's)
+    const hard = s.touch === 'ore', fx = hard ? Math.round(nx * 1.6) / 1.6 : nx, fy = hard ? Math.round((ny + nx * 0.4) * 1.5) / 1.5 : ny;
+    const l = -fx * 0.7 - fy * 0.75, rib = hard ? 1 : s.touch === 'slime' ? Math.abs(((Math.atan2(nx, 1.25 - ny) * 3.4 + 9.5) % 1) - 0.5) * 0.8 : Math.abs((((nx / Math.sqrt(Math.max(0.1, 1 - ny * ny))) * 2.2 + 9.5) % 1) - 0.5);
     q.px(x, y, l > 0.62 && r > 3 ? rim : l > 0.22 ? INK.back : l > -0.35 ? (rib < 0.13 && r > 3.5 ? INK.deep : INK.body) : INK.deep);
   }
   const n = Math.round(h * (seam > 0 ? 1.15 : 0.7)), x0 = Math.round(cx - 0.5), y0 = Math.round(cy - h * 0.62);

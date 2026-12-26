@@ -6,6 +6,8 @@ import { TILE } from '../../../core/config';
 import { getTileId } from '../../../core/mapFormat';
 import type { Game } from '../../../game/game';
 import { drawTile } from '../../renderer';
+import { TREE_H, TREE_W, TREE_X, treeAt } from '../../art/trees';
+import { rot } from '../../rot';
 import { always, on, paint, type Fx } from '../core';
 import { RAMPS, ramp, stuff } from '../palette';
 import type { Spray } from '../particles';
@@ -215,7 +217,9 @@ always((fx, g) => {
 interface Leaf { x: number; y: number; z: number; vx: number; t: number; seed: number; hue: number; lie: number; wide: number }
 const leaves: Leaf[] = [];
 let leafMap: unknown = null;
-const HUE: readonly (readonly [string, string, string])[] = [['#d8f0a0', '#6fae4c', '#3c7340'], ['#ffe2a0', '#e09a3c', '#8f4f28'], ['#f4efd0', '#c8b884', '#8a7a52'], ['#d8fff6', '#4fc4b8', '#1a6670'], ['#c9a67a', '#7d6b4f', '#4a3a2c']];
+const HUE: readonly (readonly [string, string, string])[] = [['#d8f0a0', '#6fae4c', '#3c7340'], ['#ffe2a0', '#e09a3c', '#8f4f28'], ['#f4efd0', '#c8b884', '#8a7a52'], ['#d8fff6', '#4fc4b8', '#1a6670'], ['#c9a67a', '#7d6b4f', '#4a3a2c'], ['#9a7892', '#5d3f63', '#2c1c36']];
+/** A leaf off a tree that an open gateway has made sick. */
+const SICK = 5;
 HUE.forEach(([light, mid, dark], i) => defineFx(`world:leaf${i}`, 5, 4, 4, (p, f) => {
   if (f === 0) { p.rect(1, 1, 3, 2, mid); p.px(1, 1, light); p.px(4, 2, dark); }
   if (f === 1) { p.rect(1, 1, 2, 1, light); p.rect(2, 2, 2, 1, mid); p.px(4, 3, dark); }
@@ -262,12 +266,28 @@ function shiver(fx: Fx, g: Game, c: Cell): void {
   const top = getTileId(g.map, 'foreground', c.tx, c.ty - 1);
   const crown = top !== null && /canopy/.test(top) ? top : null;
   const side = (t: number): number => (t < 6 ? (t >> 1) & 1 ? -1 : 1 : 0);
-  const cell = (id: string, y: number) => (ctx: CanvasRenderingContext2D, cx: number, cy: number, t: number): void => {
+  const tree = treeAt(g.map, c.tx, c.ty);
+  if (tree && !tree.wet) {
+    // (its own picture, both halves of it, and what is sick on it moves with it)
+    const cut = 16 - tree.dy, x = c.x + tree.dx - TREE_X;
+    const half = (top: boolean) => (ctx: CanvasRenderingContext2D, cx: number, cy: number, t: number): void => {
+      const o = side(t), h = top ? cut : TREE_H - cut, y = top ? c.y - cut : c.y;
+      if (o === 0) return;
+      ctx.drawImage(tree.image, 0, top ? 0 : cut, TREE_W, h, Math.round(x - cx) + o, Math.round(y - cy), TREE_W, h);
+      rot.shiver(ctx, cx, cy, x, y, TREE_W, h, o, top);
+    };
+    fx.act(8, null, half(false), 'floor');
+    if (tree.tall) fx.act(8, null, half(true), 'over');
+    return;
+  }
+  const cell = (id: string, y: number, top: boolean) => (ctx: CanvasRenderingContext2D, cx: number, cy: number, t: number): void => {
     const o = side(t);
-    if (o !== 0) drawTile(ctx, id, 0, Math.round(c.x - cx) + o, Math.round(y - cy), TILE);
+    if (o === 0) return;
+    drawTile(ctx, id, 0, Math.round(c.x - cx) + o, Math.round(y - cy), TILE);
+    rot.shiver(ctx, cx, cy, c.x, y, TILE, TILE, o, top);
   };
-  fx.act(8, null, cell(c.id, c.y), 'floor');
-  if (crown) fx.act(8, null, cell(crown, c.y - TILE), 'over');
+  fx.act(8, null, cell(c.id, c.y, false), 'floor');
+  if (crown) fx.act(8, null, cell(crown, c.y - TILE, true), 'over');
 }
 
 // Snow on a branch comes down as one heavy lump, and the branch it leaves is dark.
@@ -310,7 +330,7 @@ function shake(fx: Fx, g: Game, c: Cell, region: string, n: number): void {
     unload(fx, c);
     return;
   }
-  const hue = hueOf(c.id, region, false);
+  const hue = rot.ails(g, c.tx, c.ty) ? SICK : hueOf(c.id, region, false);
   for (let i = 0; i < n; i++) fx.later(Math.floor(i * 2.5), () => drop(fx, c.x + (i % 2 ? fx.rr(12, 24) : fx.rr(-8, 4)), c.y + fx.rr(18, 26), fx.rr(12, 26), hue, 4));
 }
 on('tap', (e, fx, g) => {
@@ -331,7 +351,7 @@ always((fx, g) => {
   const every = s.life.leaves;
   if (!every || fx.now % every !== 0) return;
   const c = pick(s.trees, fx.r());
-  if (c) drop(fx, c.x + 8 + fx.rr(-6, 6), c.y + 22 + fx.rr(0, 8), fx.rr(26, 34), hueOf(c.id, s.region, true), 7);
+  if (c) drop(fx, c.x + 8 + fx.rr(-6, 6), c.y + 22 + fx.rr(0, 8), fx.rr(26, 34), rot.ails(g, c.tx, c.ty) ? SICK : hueOf(c.id, s.region, true), 7);
   else if (!s.out) {
     const o = pick(s.open, fx.r());
     if (o) drop(fx, o.x + 8, o.y + 8, 60, 0, 7);

@@ -1,7 +1,7 @@
 // Dev only: pictures of the corruption in the built game (npm run build first).
-//   node scripts/rotshots.mjs <out dir> <spec,spec,...> [off=1] [frames=1] [gap=9] [shut=d01] [sealed=d01+d02] [scale=1] [slow=1] [take=1]
+//   node scripts/rotshots.mjs <out dir> <spec,spec,...> [off=1] [frames=1] [gap=9] [shut=d01] [sealed=d01+d02] [scale=1] [slow=1] [take=1] [emit=slam]
 // spec: E4 | E4@4.6 (tile of the screen the hero stands on) | d01_f1/r2_3 | d01_f1/r2_3@5.5
-// frames: pictures one after the other, `gap` frames of play apart. shut: that gateway is shut before the first one. take: the boss is down and he touches the stone (take=N: at picture N he steps on the way out). slow: CPU slowdown; prints costs.
+// frames: pictures one after the other, `gap` frames of play apart. shut: that gateway is shut before the first one. take: the boss is down and he touches the stone (take=N: at picture N he steps on the way out). emit: that event of the effects happens where he stands. slow: CPU slowdown; prints costs.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import http from 'node:http';
 import { createRequire } from 'node:module';
@@ -9,7 +9,7 @@ import { extname, resolve } from 'node:path';
 let pw;
 try { pw = createRequire(import.meta.url)('playwright'); } catch { pw = createRequire('/')('playwright'); }
 const [out = 'rotshots', list = 'E4', ...rest] = process.argv.slice(2);
-const o = { off: 0, frames: 1, gap: 9, shut: '', sealed: '', scale: 1, slow: 1, settle: 24, take: 0, ...Object.fromEntries(rest.map((r) => r.split('='))) };
+const o = { off: 0, frames: 1, gap: 9, shut: '', sealed: '', scale: 1, slow: 1, settle: 24, take: 0, emit: '', ...Object.fromEntries(rest.map((r) => r.split('='))) };
 const root = resolve(import.meta.dirname, '../dist');
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json' };
 const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split('?')[0]); if (p === '/') p = '/index.html'; const f = root + p; if (!existsSync(f)) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': types[extname(f)] ?? 'text/plain' }); r.end(readFileSync(f)); }).listen(0);
@@ -46,16 +46,19 @@ for (const spec of list.split(',')) {
     const ok = (x, y) => { const t = g.terrain(x, y); return (t === 0 || t === 3) && !M.entities.some((e) => ['transition', 'door', 'relic', 'wayring', 'trigger'].includes(e.type) && x >= e.x && y >= e.y && x < e.x + e.w && y < e.y + e.h); };
     if (hx) best = [r.x + +hx, r.y + +hy];
     else for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) if (ok(x, y) && (!best || Math.hypot(x - r.x - 4.5, y - r.y - 5.5) < Math.hypot(best[0] - r.x - 4.5, best[1] - r.y - 5.5))) best = [x, y];
+    if (!best) return '';
     for (const a of g.actors ?? []) if (a.type === 'boss') a.removed = a.dead = true;
     g.p.x = best[0] * 16 + 3; g.p.y = best[1] * 16 + 6; g.p.facing = 'down'; g.p.safeX = g.p.x; g.p.safeY = g.p.y;
     g.room = g.rooms.find((q) => g.p.x >= q.x && g.p.x < q.x + q.w && g.p.y >= q.y && g.p.y < q.y + q.h) ?? null; g.slide = null; g.fade = null; g.snapCamera(); g.save.hp = 12;
     return `${g.map.id} ${best}`;
   }, spec);
+  if (!at) { console.log(spec, 'has nowhere to stand'); continue; }
   for (let i = 0; i < 6; i++) { await wait(5); await page.evaluate(() => { if (g.script.active) g.script.abort(g); if (g.ui.screen !== 'none') g.ui.open('none'); if (g.cinema.covers(g)) g.cinema.skip(g); g.save.hp = 12; g.p.inv = 2; }); }
   await wait(+o.settle);
   const cost = [];
-  if (o.shut) await page.evaluate((d) => { g.setFlag(`restored.${d}`); if (g.map.kind === 'overworld') { const r = window.__eoa.rot; r.tend(g); r.owed |= 1 << +d.slice(2); } }, o.shut);
+  if (o.shut) await page.evaluate((d) => { g.setFlag(`restored.${d}`); if (g.map.kind === 'overworld') { const r = window.__eoa.rot; r.tend(g); r.panels.clear(); r.job = null; r.owed |= 1 << +d.slice(2); r.job = null; r.panels.clear(); } }, o.shut);
   if (+o.take) await page.evaluate(() => { const d = g.map.properties.dungeon; g.save.progress.dungeons[d] = { bossDefeated: true, riftClosed: true, relicCollected: false }; const a = g.actors.find((v) => v.type === 'relic'); delete g.cinema.bare; for (const v of ["1","2","3"]) g.setFlag("seen.story_tier_" + v, false); a.d.seal = "off"; g.p.x = a.x; g.p.y = a.y; });
+  if (o.emit) await page.evaluate((k) => g.emit(k, g.p.x, g.p.y, { who: 'enemy' }), o.emit);
   for (let f = 0; f < +o.frames; f++) {
     if (+o.take > 1 && f === +o.take) await page.evaluate(() => { const w = g.actors.find((v) => v.type === 'wayring'); g.p.x = w.x + 11; g.p.y = w.y + 12; });
     if (+o.take > 1 && f === +o.take + 4) { await page.keyboard.press('ArrowUp', { delay: 90 }); await wait(6); await page.keyboard.press('Enter', { delay: 90 }); }

@@ -5,8 +5,9 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { TERRAIN, type GameMap } from '../src/core/mapFormat';
 import type { Action } from '../src/core/input';
 import type { Game } from '../src/game/game';
-import { openGates, rot } from '../src/platform/rot';
-import { doorsAway, survey } from '../src/platform/rot/land';
+import { infected, openGates, rot } from '../src/platform/rot';
+import { DUNGEONS, SCRIPTS } from '../src/game/data';
+import { doorsAway, LIE, survey } from '../src/platform/rot/land';
 import { growNet, whole, type Net } from '../src/platform/rot/net';
 import { EYE_H, EYE_W, nestsOf, POD_H, POD_W } from '../src/platform/rot/nests';
 import { paintBeat, paintSheet, span, wither, type Sheet } from '../src/platform/rot/paint';
@@ -42,7 +43,7 @@ beforeAll(() => { for (const m of [world, ...dungeons]) netOf(m); }, 120000);
 
 describe('where the sickness grows', () => {
   it('is the same every time', () => {
-    for (const [m, x, y] of [[world, ...screen('E4')], [maps.get('d01_f1')!, 320, 288]] as const) {
+    for (const [m, x, y] of [[world, ...screen('E4')], [maps.get('d01_f1')!, 320, 288], [maps.get('d08_f3')!, 480, 288]] as const) {
       const a = sheetOf(m, x, y), n = whole(growNet(survey(m, busyOf(m), m === world ? [m] : dungeons.filter((o) => o.properties.dungeon === m.properties.dungeon)))), b = whole(paintSheet(n, ALL, x, y));
       expect(Buffer.from(b.floor.buffer).equals(Buffer.from(a.floor.buffer))).toBe(true);
       expect(Buffer.from(b.high!.buffer).equals(Buffer.from(a.high!.buffer))).toBe(true);
@@ -70,6 +71,47 @@ describe('where the sickness grows', () => {
     }
   }, 180000);
 
+  it('gathers in the room of the gateway: nowhere in its dungeon do more roots lie on what floor is free', () => {
+    for (let d = 1; d <= 8; d++) {
+      const all: [number, number][] = [];
+      for (const m of dungeons.filter((o) => o.properties.dungeon === `d0${d}`)) m.entities.filter((e) => e.type === 'room').forEach((r, k) => {
+        const { land } = netOf(m);
+        let n = 0, free = 0;
+        for (let y = r.y; y < r.y + r.h; y += 9) for (let x = r.x; x < r.x + r.w; x += 10) n += roots(sheetOf(m, x * 16, y * 16));
+        for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) if (land.lie[y * m.width + x]! < LIE.wet) free++;
+        all.push([land.ill[k]!, n / free]);
+      });
+      const heart = all.find((a) => a[0] === 1)![1], most = Math.max(...all.map((a) => a[1]));
+      expect(heart, `d0${d}`).toBeGreaterThan(most * 0.92);
+    }
+  }, 180000);
+
+  it('runs to a point wherever something cuts it off, and is not chopped', () => {
+    let cuts = 0;
+    for (const m of dungeons) {
+      const net = netOf(m), { land, lim, flow, next, w, px, py } = net, stairs = new Set(m.entities.filter((e) => e.type === 'transition').map((e) => e.y * m.width + e.x));
+      for (let k = 0; k < flow.length; k++) {
+        const q = next[k]!, c = ((k / w) >> 1) * m.width + ((k % w) >> 1), to = q < 0 ? -1 : (py[q]! >> 4) * m.width + (px[q]! >> 4);
+        if (!(flow[k]! > 0) || q < 0 || land.lie[c]! > LIE.wet || !(land.lie[to] === LIE.skip || stairs.has(to))) continue;
+        cuts++;
+        expect(lim[k]!, `${m.id} ${c % m.width},${(c / m.width) | 0}`).toBeLessThan(0.6);
+      }
+    }
+    expect(cuts).toBeGreaterThan(40);
+  });
+
+  it('keeps the water clear that a guardian rises from', () => {
+    const m = maps.get('d02_f1')!, { land } = netOf(m);
+    let wet = 0;
+    for (let i = 0; i < land.lie.length; i++) {
+      if (land.lie[i] !== LIE.wet || land.room[i]! < 0 || land.ill[land.room[i]!] !== 1) continue;
+      const x = i % m.width, y = (i / m.width) | 0, x0 = Math.floor(x / 10) * 10, y0 = Math.floor(y / 9) * 9, s = sheetOf(m, x0 * 16, y0 * 16);
+      wet++;
+      for (let k = 0; k < 256; k++) expect(s.floor[((y - y0) * 16 + (k >> 4)) * SW + (x - x0) * 16 + (k & 15)]).toBe(0);
+    }
+    expect(wet).toBeGreaterThan(20);
+  }, 60000);
+
   it('spreads over several screens from every front door and thins on the way', () => {
     const net = netOf(world), sick = (sx: number, sy: number, who: number): number => { let a = 0; for (let y = sy * 9; y < sy * 9 + 9; y++) for (let x = sx * 10; x < sx * 10 + 10; x++) if (net.whose[y * world.width + x] === who) a += net.ill[y * world.width + x]!; return a / 90; };
     for (let d = 1; d <= 8; d++) {
@@ -90,6 +132,9 @@ describe('where the sickness grows', () => {
     const towns = String(world.properties.townScreens), start = world.entities.find((e) => e.id === 'start')!, cols = world.width / 10;
     const first = towns[Math.floor(start.y / 9) * cols + Math.floor(start.x / 10)]!;
     expect(first).toMatch(/[a-z]/);
+    // Nor does it touch the shore of the first morning and the last evening.
+    const fish = world.entities.find((e) => e.id === 'intro_fish')!, shore = sheetOf(world, Math.floor(fish.x / 10) * SW, Math.floor(fish.y / 9) * SH);
+    expect(count(shore.floor) + count(shore.high) + count(shore.crown)).toBe(0);
     for (const [x, y] of screens(world)) {
       const t = towns[(y / SH) * cols + x / SW]!;
       if (t === '.') continue;
@@ -100,6 +145,13 @@ describe('where the sickness grows', () => {
       expect(inside, `${x / SW},${y / SH}`).toBe(0);
     }
   }, 120000);
+});
+
+describe('the last chapter', () => {
+  it('has a look of its own: nothing of this in the Veil', () => {
+    for (const id of ['veil', 'veil_citadel']) expect(infected(maps.get(id)!), id).toBe(false);
+    for (const id of ['overworld', 'd08_f3']) expect(infected(maps.get(id)!), id).toBe(true);
+  });
 });
 
 describe('what it must not touch', () => {
@@ -119,6 +171,8 @@ describe('what it must not touch', () => {
           if (!bad[c]) continue;
           for (let k = 0; k < 256; k++) if (l[(cy * 16 + (k >> 4)) * SW + cx * 16 + (k & 15)]) { wrong.push(`${m.id} ${n} ${x0 / 16 + cx},${y0 / 16 + cy}`); break; }
         }
+        // (nor its haze)
+        if (s.air) for (let k = 0; k < SN; k++) if (s.air[k] && bad[(y0 / 16 + (k / SW >> 4)) * m.width + x0 / 16 + ((k % SW) >> 4)]) { wrong.push(`${m.id} haze ${x0 / 16 + ((k % SW) >> 4)},${y0 / 16 + (k / SW >> 4)}`); break; }
         for (const b of s.beat) for (let q = 0; q < b.length; q += 4) if (bad[(y0 / 16 + (b[q + 1]! >> 4)) * m.width + x0 / 16 + (b[q]! >> 4)]) wrong.push(`${m.id} beat`);
         // Pods and eyes are taller than a cell: their whole picture stays clear.
         for (const o of nestsOf(netOf(m), ALL, x0, y0)) {
@@ -130,6 +184,15 @@ describe('what it must not touch', () => {
       expect(wrong.slice(0, 12), m.id).toEqual([]);
     }
   }, 240000);
+});
+
+describe('purple fog and purple haze', () => {
+  it('no haze of it on a screen where fog lies that a gust blows away', () => {
+    const fog = world.entities.filter((e) => e.type === 'obstacle' && e.props.kind === 'fog');
+    expect(fog.length).toBeGreaterThan(3);
+    for (const e of fog) expect(sheetOf(world, Math.floor(e.x / 10) * SW, Math.floor(e.y / 9) * SH).air, e.id).toBeNull();
+    expect(sheetOf(world, ...screen('M4')).air).not.toBeNull();
+  }, 60000);
 });
 
 describe('the front of a dungeon', () => {
@@ -174,9 +237,116 @@ describe('when a gateway is shut', () => {
   }, 60000);
 });
 
+// A page of its own for the canvases: every call is taken and nothing is drawn.
+const ctx = (): unknown => new Proxy({ canvas: null as unknown }, { get: (_, k) => (k === 'createImageData' || k === 'getImageData' ? (w: number, h: number) => ({ width: w, height: h, data: new Uint8ClampedArray(w * h * 4) }) : () => ({ addColorStop: () => 0 })), set: () => true });
+const paper = <T>(work: () => T): T => {
+  const page = globalThis as { document?: unknown }, had = page.document;
+  page.document = { createElement: () => ({ width: 0, height: 0, getContext: ctx }) };
+  try { return work(); } finally { if (had === undefined) delete page.document; else page.document = had; }
+};
+
+describe('how the land is seen to heal', () => {
+  interface Shown { mask: number; dead: number; from: number; long: number; buds: unknown[] }
+  const inner = rot as unknown as { panels: Map<string, Shown>; owed: number; healed: Map<string, number>; clear(): void };
+  const page = ctx() as CanvasRenderingContext2D;
+  const draw = (g: Game): void => { const { x, y } = g.cam; rot.tend(g); rot.ground(page, g, x, y); rot.walls(page, g, x, y); rot.haze(page, g, x, y); rot.crowns(page, g, x, y); rot.air(page, g, x, y); };
+  /** Stand in the open on a screen of the world. */
+  const stand = (s: Sim, sx: number, sy: number): void => {
+    for (let i = 0; i < 90; i++) { const x = sx * 10 + 1 + (i % 8), y = sy * 9 + 1 + (i >> 3) % 7; if (s.g.terrain(x, y) === TERRAIN.floor) { s.place(x, y); break; } }
+    s.g.room = s.g.rooms.find((q) => s.g.p.x >= q.x && s.g.p.x < q.x + q.w && s.g.p.y >= q.y && s.g.p.y < q.y + q.h) ?? null;
+    s.g.fade = null; s.g.slide = null; s.g.snapCamera();
+  };
+  /** Draw until the screen is there. */
+  const ready = (s: Sim, sx: number, sy: number): Shown => { const key = `overworld:${sx * SW},${sy * SH}`; draw(s.g); for (let i = 0; i < 4000 && !inner.panels.has(key); i++) draw(s.g); const p = inner.panels.get(key); expect(p, key).toBeDefined(); return p!; };
+  const pass = (s: Sim, seconds: number): void => { for (let i = 0; i < seconds * 30; i++) { s.g.time += 1 / 30; draw(s.g); } };
+  /** Shut the gateway of a dungeon from its last room, and come out. */
+  const shut = (s: Sim, d: number): void => {
+    const m = dungeons.find((o) => o.properties.dungeon === `d0${d}` && o.entities.some((e) => e.type === 'relic'))!;
+    s.g.enterMap(m.id, m.entities.find((e) => e.type === 'spawn')!.id); draw(s.g);
+    s.g.setFlag(`restored.d0${d}`); draw(s.g);
+    s.g.enterMap('overworld', `from_d0${d}`); draw(s.g);
+  };
+
+  it('from each gateway in its turn, also where two of them share a screen', () => paper(() => {
+    const s = sim(maps, 'overworld', 'from_d01');
+    draw(s.g);
+    shut(s, 1);
+    stand(s, 5, 1);
+    expect(ready(s, 5, 1).mask & 0b10010).toBe(0b10010);
+    pass(s, 0.5);
+    expect(inner.panels.get(`overworld:${5 * SW},${SH}`)!.dead).toBe(0b10);
+    pass(s, 5);
+    expect(inner.panels.get(`overworld:${5 * SW},${SH}`)!.mask & 0b10010).toBe(0b10000);
+    // The next one: its growth is still there when he comes back, and dies then.
+    shut(s, 4);
+    inner.clear();
+    stand(s, 5, 1);
+    expect(ready(s, 5, 1).mask & 0b10010).toBe(0b10000);
+    pass(s, 0.5);
+    expect(inner.panels.get(`overworld:${5 * SW},${SH}`)!.dead).toBe(0b10000);
+    pass(s, 5);
+    expect((inner.panels.get(`overworld:${5 * SW},${SH}`)?.mask ?? 0) & 0b10010).toBe(0);
+  }), 60000);
+
+  it('another save in the same page is another land, both ways', () => paper(() => {
+    const s = sim(maps, 'overworld', 'from_d01');
+    const seen = (yes: boolean): unknown => { const d = s.g.snapshot(); d.map = 'overworld'; d.spawn = 'from_d01'; d.flags = [...d.flags.filter((f) => f !== 'seen.after_d01'), 'restored.d01', ...(yes ? ['seen.after_d01'] : [])]; return d; };
+    const still = seen(false), past = seen(true);
+    expect(s.g.loadGame(still)).toBe(true); draw(s.g);
+    expect(inner.owed).toBe(0b10);
+    expect(s.g.loadGame(past)).toBe(true); draw(s.g);
+    expect(inner.owed).toBe(0);
+    expect([...inner.panels.values()].some((p) => p.mask & 0b10)).toBe(false);
+    expect(s.g.loadGame(still)).toBe(true); draw(s.g);
+    expect(inner.owed).toBe(0b10);
+    // In the dungeon itself: shut long ago in the save that is loaded, so nothing dies there now.
+    const t = sim(maps, 'd01_f1', maps.get('d01_f1')!.entities.find((e) => e.type === 'spawn')!.id), d = t.g.snapshot();
+    draw(t.g);
+    d.flags = [...d.flags, 'restored.d01', 'seen.after_d01'];
+    expect(t.g.loadGame(d)).toBe(true); draw(t.g);
+    expect([inner.owed, inner.panels.size]).toEqual([0, 0]);
+  }), 60000);
+
+  it('only after the painted story of it, never under it', () => paper(() => {
+    // (The first two gateways have one: story.json.)
+    const told = DUNGEONS.filter((d) => JSON.stringify(SCRIPTS[`after_${d.id}`] ?? []).includes('healed_')).map((d) => d.id);
+    expect(told).toContain('d01');
+    const s = sim(maps, 'overworld', 'from_d01'), key = `overworld:${4 * SW},${3 * SH}`;
+    s.g.setFlag('opening_done');
+    draw(s.g);
+    shut(s, 1);
+    s.g.cinema.live = true; s.g.fade = null; s.g.slide = null;
+    s.g.script.start(s.g, SCRIPTS.after_d01!);
+    ready(s, 4, 3);
+    let filmed = false, after = 0, begun = -1;
+    for (let i = 0; i < 900 && begun < 0; i++) {
+      s.step(1); draw(s.g);
+      const p = inner.panels.get(key)!, film = s.g.cinema.id === 'healed_d01';
+      if (film) filmed = true;
+      if (!filmed || film) expect(p.dead, `frame ${i}`).toBe(0);
+      if (filmed && !film) { after++; if (p.dead) begun = p.from; }
+    }
+    expect(filmed).toBe(true);
+    // It begins at once then, from the door, with the circle open and before anybody speaks.
+    expect(after).toBeLessThan(20);
+    expect(begun).toBeGreaterThan(s.g.time - 0.05);
+    expect(s.g.cinema.stage.iris).toBe(1);
+    expect(s.g.script.dialog).toBeNull();
+  }), 60000);
+
+  it('a sick tree that is struck stays sick, and drops sick leaves', () => paper(() => {
+    const s = sim(maps, 'overworld', 'from_d01');
+    ready(s, 4, 3);
+    let sick = 0;
+    for (let y = 27; y < 36; y++) for (let x = 40; x < 50; x++) if (rot.ails(s.g, x, y)) sick++;
+    expect(sick).toBeGreaterThan(30);
+    shut(s, 1);
+    pass(s, 6);
+    for (let y = 27; y < 36; y++) for (let x = 40; x < 50; x++) expect(rot.ails(s.g, x, y)).toBe(false);
+  }), 60000);
+});
+
 describe('the game does not know of it', () => {
-  // A page of its own for the canvases: every call is taken and nothing is drawn.
-  const ctx = (): unknown => new Proxy({ canvas: null as unknown }, { get: (_, k) => (k === 'createImageData' || k === 'getImageData' ? (w: number, h: number) => ({ width: w, height: h, data: new Uint8ClampedArray(w * h * 4) }) : () => ({ addColorStop: () => 0 })), set: () => true });
   const state = (g: Game): string => JSON.stringify([g.save, [...g.flags].sort(), g.mode, g.phase, g.time, g.p, g.cam, g.rand(), g.map.collision.reduce((a, v, i) => (a * 31 + v * (i + 1)) % 1000003, 7), g.actors.map((a) => [a.type, a.x, a.y, a.hp, a.state, a.dead, a.off, a.frame]), g.shots.map((s) => [s.kind, s.x, s.y])]);
   const play = (s: Sim, frames: number, drawn: boolean): string => {
     const page = ctx() as CanvasRenderingContext2D, move = [{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: -1, y: 0 }, { x: 0, y: 1 }, { x: 0, y: -1 }];
@@ -191,14 +361,12 @@ describe('the game does not know of it', () => {
     return state(s.g);
   };
   it('plays the same drawn and not drawn, in the woods and in the first dungeon', () => {
-    const had = (globalThis as { document?: unknown }).document;
-    (globalThis as { document?: unknown }).document = { createElement: () => ({ width: 0, height: 0, getContext: ctx }) };
-    try {
+    paper(() => {
       for (const [id, spawn] of [['overworld', 'from_d01'], ['d01_f1', maps.get('d01_f1')!.entities.find((e) => e.type === 'spawn')!.id]] as const) {
         expect(play(sim(maps, id, spawn), 900, true), id).toBe(play(sim(maps, id, spawn), 900, false));
         expect(rot.cost.net, 'it was at work').toBeGreaterThan(0);
         expect(rot.cost.paint, 'it was at work').toBeGreaterThan(0);
       }
-    } finally { if (had === undefined) delete (globalThis as { document?: unknown }).document; else (globalThis as { document?: unknown }).document = had; }
+    });
   }, 120000);
 });

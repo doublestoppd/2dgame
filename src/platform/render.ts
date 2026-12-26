@@ -71,6 +71,7 @@ function makeDraw(ctx: CanvasRenderingContext2D, ox: number, oy: number, time: n
       const bx = sx - Math.round(c.tx * TILE - ox), by = sy - Math.round(c.ty * TILE - oy);
       if (bx < 0 || by < 0 || bx + w > BUF_W || by + depth > BUF_H) return;
       ctx.drawImage(c.canvas, bx, by, w, depth, sx, sy, w, depth);
+      rot.over(ctx, ox, oy, sx, sy, w, depth);
       const beat = Math.floor(time * (moving ? 7 : 2.5)) % 2;
       const line = (dx: number, dy: number, n: number, color: string): void => { ctx.fillStyle = color; ctx.fillRect(sx + dx, sy + dy, n, 1); };
       const a = 2 - beat;
@@ -829,8 +830,8 @@ export function paintWorld(worldCanvas: HTMLCanvasElement, g: Game, cx: number, 
       d.sprite(look?.id ?? a.sprite, look?.frame ?? a.frame, a.x, a.y + (look?.dy ?? 0), { alpha: 0.35 });
     }
   }
+  rot.haze(ctx, g, cx, cy); // (under every warning and light on the floor)
   effects.floor(ctx, g, cx, cy);
-  rot.haze(ctx, g, cx, cy);
   // The closing gateway stands behind everyone, the hero beside it included.
   const closing = effects.on && g.events !== null ? -1 : stepGate(g, gate); // (with effects: fx/rewards/places.ts)
   if (closing >= 0) drawGate(d, gate.x, gate.y, closing, g.time);
