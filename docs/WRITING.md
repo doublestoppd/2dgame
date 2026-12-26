@@ -79,7 +79,7 @@ say it, rewrite it.
   Names that already contain such a word (Whispering Tower, Echo Pit, Hall of
   Echoes, Ancient Crossroads, Echo Wisp) stay as they are.
 
-Spelling is British: traveller, colour, favourite, harbour, synthesised.
+Spelling is American: traveler, color, favorite, harbor, gray, synthesized.
 (The old text mixes "traveler" and "travellers".)
 
 ## 2. Cast sheet
