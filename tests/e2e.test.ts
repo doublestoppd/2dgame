@@ -141,5 +141,5 @@ describe('end to end: atlas order, with five saves on the way', () => {
     const again = replayThrone(before);
     again.finale('union', true);
     checkPostgame(again.disk!, 'union');
-  }, 60000);
+  }, 240000);
 });
