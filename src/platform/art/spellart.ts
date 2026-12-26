@@ -297,7 +297,8 @@ export function registerSpellArt(reg: Record<string, SpriteDef>): void {
   // A blade that runs up and down (kind "saw"): its iron track with the slot for itself, tile by tile, and the blade.
   def('mech:saw', 7, (p, f) => {
     p.rect(0, 9, 16, 6, IROND); p.rect(0, 9, 16, 1, IRON); p.rect(0, 14, 16, 1, '#1d1a24'); p.rect(0, 11, 16, 2, '#17121d'); p.rect(0, 13, 16, 1, IRON);
-    p.px(1, 10, IRONL); p.px(9, 10, IRONL);
+    // (The chain that pulls it runs in the slot.)
+    for (let x = 0; x < 16; x++) if ((x + 4 - run(f)) % 4 < 2) p.px(x, 11, (x + 4 - run(f)) % 4 ? IRON : IRONL);
     if (f === 3 || f === 4) frosted(p, f === 4);
   }, false);
   def('saw', 7, (p, f) => { disc(p, 8, run(f)); rim(p); if (f === 3 || f === 4) frosted(p, f === 4); }, false);
