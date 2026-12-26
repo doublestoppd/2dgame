@@ -21,7 +21,7 @@ The question under everything: will {hero} get his dog back? Oswin promises it o
 | The lake | Oswin keeps his promise by offering to go. The player decides: Oswin dies and {dog} is his old self, or both become someone new. | The choice, two endings |
 
 Rules for the scenes
-- Both orders of every pair work: each line stands on what every route has shown, or says it again in passing.
+- The first pair has one order (Sanctuary, vest, Palace). Both orders of every later pair work: each line stands on what every route has shown, or says it again in passing.
 - Time: the gateways have been open for about a month, all eight of them. When the ground shakes, one of them is getting wider. Nobody in the towns talks of a whole winter of it.
 - Each world stays with its own people. Vaelkor's word is that nobody comes through with a weapon; the Breach stays open for visits.
 - One goal at a time. Overgrown Sanctuary, then the cork vest from the harbourmaster at Stillwater (it takes the hero onto the water), then Sunken Palace: this first pair has one order only. In each later pair: Forgotten Mines, then Whispering Tower; Buried Citadel, then Hollow Crypt; Shattered Fortress, then Fractured Temple. If the player did the second of a later pair first, Oswin names the one that is left.

@@ -23,7 +23,7 @@ import { drawBarrier, drawRemains } from './gates';
 import { sceneOrder, type Standing } from './order';
 import { newGate, stepGate } from './place';
 import { drawText } from './pixelFont';
-import { TERRAIN, type GameMap, type LayerName, type MapEntity } from '../core/mapFormat';
+import { getTileId, TERRAIN, type GameMap, type LayerName, type MapEntity } from '../core/mapFormat';
 import { drawLayer, drawTile } from './renderer';
 
 const DIR: Record<Facing, number> = { down: 0, up: 1, left: 2, right: 3 };
@@ -464,7 +464,7 @@ export function renderGame(out: CanvasRenderingContext2D, g: Game, wallTime: num
   else clearBanner();
   // The HUD goes over the banner, so a long call-out never hides hearts or timers.
   // (The scenes of the opening have the picture to themselves, or the hearts would blink in and out with every line.)
-  if (!g.script.active || (g.script.dialog && !openingActive(g))) drawHud(g, ui);
+  if (!g.script.active || (g.script.dialog && !g.script.dialog.top && !openingActive(g))) drawHud(g, ui);
   if (g.mode === 'play' && !g.script.active) {
     drawToast(out, g, ui);
     drawGoalNote(out, g, ui);
@@ -665,8 +665,14 @@ export function paintWorld(worldCanvas: HTMLCanvasElement, g: Game, cx: number, 
     // Not there yet: what lies under it still shows, and the shadow of the deck runs ahead.
     const e = a.ent!;
     const open = Math.ceil((1 - k) * e.w * 2) / 2;
-    for (let y = e.y; y < e.y + e.h; y++) for (let x = e.x; x < e.x + open; x++) drawTile(ctx, 'lava', Math.floor(g.time * 3), x * TILE - cx, y * TILE - cy, TILE);
-    d.rect(a.x, a.y, open * TILE, a.h, '#1f1a24', 0.2 + k * 0.5);
+    const left = a.props.hinge === 'left' ? e.w - open : 0;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(a.x + left * TILE - cx, a.y - cy, open * TILE, a.h);
+    ctx.clip();
+    for (let y = e.y; y < e.y + e.h; y++) for (let x = e.x; x < e.x + e.w; x++) drawTile(ctx, getTileId(map, 'ground', x, y) ?? 'void', Math.floor(g.time * 3), x * TILE - cx, y * TILE - cy, TILE);
+    ctx.restore();
+    d.rect(a.x + left * TILE, a.y, open * TILE, a.h, '#1f1a24', 0.2 + k * 0.5);
   }
   falling.length = 0;
   for (const a of floorList) drawActor(g, a, d);

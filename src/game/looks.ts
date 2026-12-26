@@ -115,6 +115,14 @@ export function pedestalSpell(a: Actor): string {
   return a.type === 'chest' && prop(a, 'item').startsWith('spell:') ? prop(a, 'item').slice(6) : '';
 }
 
+/** The bits that fly off brush when it is cut: green from anything alive, grey from driftwood, yellow from straw, bark from the birch. */
+export const SHAVINGS: Readonly<Record<string, readonly [string, string]>> = {
+  'obstacle:brush': ['#7fb358', '#d6ea8c'],
+  'obstacle:brush:drift': ['#a89a84', '#d8ccb4'],
+  'obstacle:brush:sheaf': ['#cdb478', '#f1e0a8'],
+  'obstacle:brush:hollow': ['#8a7f74', '#f1ede0'],
+};
+
 /** How to draw an actor right now, or null when its own sprite and frame will do. */
 export function lookOf(a: Actor, g: Game): Look | null {
   const t = g.time;
@@ -124,12 +132,7 @@ export function lookOf(a: Actor, g: Game): Look | null {
   const dx = w >= 0 && w < WOBBLE ? (Math.floor(w * 30) % 2 === 0 ? 1 : -1) : 0;
   const state = (left: number): 'idle' | 'on' | 'warn' => (left <= 0 ? 'idle' : left < WARN ? 'warn' : 'on');
   switch (a.type) {
-    case 'obstacle': {
-      const id = obstacleSprite(a);
-      return look(id, spellFrame(id, t, 'idle', seed(a)), { dx });
-    }
-    case 'spent':
-      return look(a.sprite, Math.max(0, spellHitFrame(a.sprite, t - Number(a.d.at))), { flip: a.d.flip === true });
+    // (Whatever stands in the way, and its end, may cover many tiles: src/platform/gates.ts draws them.)
     case 'torch':
       // (The beacon of Stillwater is a torch with a picture of its own.)
       if (a.sprite !== 'torch') return dx === 0 ? null : look(a.sprite, a.frame, { dx });

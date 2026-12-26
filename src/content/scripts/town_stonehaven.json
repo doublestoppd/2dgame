@@ -56,7 +56,7 @@
     ["if","!quest:q_sh_warden","h3"],
     ["if","tiers>=3","c0"],
     ["if","restored.d03","c1"],
-    ["say","Warden Brakka","The mines are just east of town. I've sent everyone home. The carts were moving by themselves, and there's a purple light down there."],
+    ["say","Warden Brakka","The mines are shut. I've sent everyone home. There's a purple light down there, and nobody could tell me what it was."],
     ["end"],
     ["label","c0"],
     ["say","Warden Brakka","Olm carved your name on the wall of this hall. We only do that for friends."],

@@ -192,6 +192,7 @@ export class Game {
     this.goals.reset();
     this.mode = 'play';
     this.enterMap(this.maps.has(s.map) ? s.map : this.opts.startMap, s.spawn);
+    this.wakeInPeace();
     // Closed between Vaelkor's surrender and the choice: the scene picks up where it stopped.
     if (this.flags.has('veil.stabilised') && !this.flags.has('ending_seen') && !this.opts.playtest) {
       this.run(this.save.spawn === 'from_veil' ? 'veil_choice' : 'veil_finale');
@@ -440,6 +441,7 @@ export class Game {
         this.actors.push(this.makeActor(e));
       } else if (BEHAVIORS[e.type]) this.actors.push(this.makeActor(e));
     }
+    for (const a of this.actors) a.back = this.backOf(a);
     for (const a of this.actors) BEHAVIORS[a.type]?.init?.(a, this);
     this.doorbacks();
     this.havens = this.findHavens();
@@ -535,38 +537,42 @@ export class Game {
    * It is the same between two screens of the overworld, where brush or roots may close a whole road.
    */
   private doorbacks(): void {
-    const world = this.screens;
     for (const a of [...this.actors]) {
-      if ((a.type !== 'door' && a.type !== 'obstacle') || a.remove || !a.ent || (!world && (a.ent.w !== 1 || a.ent.h !== 1))) continue;
-      const r = this.rooms.find((o) => o.id === a.room);
-      if (!r) continue;
-      const { x, y, w, h } = a.ent;
-      const sides = [
-        [x * TILE === r.x, -w, 0], [(x + w) * TILE === r.x + r.w, w, 0],
-        [y * TILE === r.y, 0, -h], [(y + h) * TILE === r.y + r.h, 0, h],
-      ] as const;
-      const at = sides.filter(([touches]) => touches);
-      if (!world && at.length !== 1) continue;
-      const backs = at.flatMap(([, dx, dy]) => {
-        const bx = x + dx;
-        const by = y + dy;
-        const there = this.roomAt((bx + 0.5) * TILE, (by + 0.5) * TILE);
-        if (!there || there === r) return [];
-        for (let cy = by; cy < by + h; cy++) {
-          for (let cx = bx; cx < bx + w; cx++) {
-            if (!inBounds(this.map, cx, cy) || this.map.collision[cellIndex(this.map, cx, cy)] !== TERRAIN.floor) return [];
-            if (this.map.entities.some((e) => e.type !== 'room' && e.type !== 'trigger' && entityContains(e, cx, cy))) return [];
-          }
-        }
-        return [[bx, by] as const];
-      });
-      if (backs.length !== 1) continue;
-      const [bx, by] = backs[0]!;
-      const b = this.newActor('doorback', `${a.id}~back`, bx * TILE, by * TILE, w * TILE, h * TILE);
+      if (!a.back || a.remove) continue;
+      const b = this.newActor('doorback', `${a.id}~back`, a.back.x, a.back.y, a.w, a.h);
       b.twin = a;
       b.solid = a.solid;
       this.actors.push(b);
     }
+  }
+
+  /** Where the other side of a door or obstacle in a doorway stands, if it has one. */
+  private backOf(a: Actor): { x: number; y: number } | undefined {
+    const world = this.screens;
+    if ((a.type !== 'door' && a.type !== 'obstacle') || !a.ent || (!world && (a.ent.w !== 1 || a.ent.h !== 1))) return undefined;
+    const r = this.rooms.find((o) => o.id === a.room);
+    if (!r) return undefined;
+    const { x, y, w, h } = a.ent;
+    const sides = [
+      [x * TILE === r.x, -w, 0], [(x + w) * TILE === r.x + r.w, w, 0],
+      [y * TILE === r.y, 0, -h], [(y + h) * TILE === r.y + r.h, 0, h],
+    ] as const;
+    const at = sides.filter(([touches]) => touches);
+    if (!world && at.length !== 1) return undefined;
+    const backs = at.flatMap(([, dx, dy]) => {
+      const bx = x + dx;
+      const by = y + dy;
+      const there = this.roomAt((bx + 0.5) * TILE, (by + 0.5) * TILE);
+      if (!there || there === r) return [];
+      for (let cy = by; cy < by + h; cy++) {
+        for (let cx = bx; cx < bx + w; cx++) {
+          if (!inBounds(this.map, cx, cy) || this.map.collision[cellIndex(this.map, cx, cy)] !== TERRAIN.floor) return [];
+          if (this.map.entities.some((e) => e.type !== 'room' && e.type !== 'trigger' && entityContains(e, cx, cy))) return [];
+        }
+      }
+      return [{ x: bx * TILE, y: by * TILE }];
+    });
+    return backs.length === 1 ? backs[0] : undefined;
   }
 
   private findHavens(): { x: number; y: number; reach: number; spawn: MapEntity }[] {
@@ -946,12 +952,19 @@ export class Game {
     this.ui.open('gameover');
   }
 
+  /** Out in the world he wakes up where nothing is waiting for him: what prowls this screen is back the next time he comes by. */
+  private wakeInPeace(): void {
+    if (!this.screens) return;
+    for (const a of this.actors) if (a.type === 'enemy' && a.room === this.room?.id) a.dead = true;
+  }
+
   /** Continue after death: back to the last rest point used on this map, or the last door, with full health. */
   respawn(): void {
     this.save.hp = maxHp(this.save);
     this.mode = 'play';
     const rest = this.restAt;
     this.enterMap(this.save.map, this.save.spawn);
+    this.wakeInPeace();
     if (rest && rest.map === this.map.id) {
       this.restAt = rest;
       this.p.x = this.p.safeX = rest.x;

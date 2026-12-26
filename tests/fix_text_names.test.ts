@@ -126,7 +126,7 @@ describe('Corwin', () => {
   };
 
   it('says that his shop is open while his plank quest is, and does not recite the stock', () => {
-    for (const said of [during([]), during(['bought.wb_boatshop.0'])]) {
+    for (const said of [during([]), during([`bought.wb_boatshop.${shops.wb_boatshop.stock.findIndex((i) => i.item === 'ring:brook')}`])]) {
       expect(said).toMatch(/ironwood plank/);
       expect(said).toMatch(/still open/);
       expect(said).not.toMatch(/ring|tonics/);
@@ -156,6 +156,6 @@ describe('directions said once per room', () => {
     expect(idris).toMatch(/half of it spills/);
     const s = sim(maps, 'su_market', 'door');
     s.g.save.quests.q_su_scarab = 'done';
-    expect(talk(s, 'town_su_market_zafira')).toMatch(/buried citadel, north-east of here/);
+    expect(talk(s, 'town_su_market_zafira')).toMatch(/buried citadel/);
   });
 });

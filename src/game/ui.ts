@@ -972,7 +972,7 @@ export class UI {
       if (!d) return;
       if (d.options) {
         // Each choice is a row of its own; a tap anywhere else does nothing (no accidental answers).
-        const L = dialogLayout(d.speaker !== '', (d.pages[0] ?? []).length, d.options.length);
+        const L = dialogLayout(d.speaker !== '', (d.pages[0] ?? []).length, d.options.length, false, d.top);
         const i = L.options.findIndex((r) => x >= r.x && y >= r.y && x < r.x + r.w && y < r.y + r.h);
         if (i >= 0) g.script.choose(g, i);
       } else g.script.next(g);

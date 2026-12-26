@@ -36,7 +36,7 @@
   "vest_home": [
     ["sfx", "splash"],
     ["wait", 0.3],
-    ["say", "Rook", "It WAS as big as a boat."],
+    ["say", "Rook", "It really was as big as a boat."],
     ["say", "Harbourmaster Jo", "Keep the vest. You might want it. The black water comes from out there, where those posts go."],
     ["save"]
   ]

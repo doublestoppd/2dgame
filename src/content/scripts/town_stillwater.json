@@ -20,6 +20,7 @@
   "town_sw_inn_tobin": [
     ["if","quest:q_wb_dog=fetch,!q.wb_dog.item","h0"],
     ["if","!restored.d02,!met.sw_inn_tobin","meet"],
+    ["if","restored.d02,!met.sw_inn_tobin,!met.sw_inn_tobin","meet1"],
     ["if","tiers>=3","c0"],
     ["if","restored.d02","c1"],
     ["say","Jasper","Nobody wants fish out of black water, and I don't blame them. I've had turnips for supper all week."],
@@ -40,6 +41,12 @@
     ["say","Jasper","From that window. A purple light under the water, out by the Sunken Palace, that old ruin in the lake. By morning it was all ink."],
     ["say","{hero}","I'm going out there."],
     ["say","Jasper","You're not serious? You are. Well, see Harbourmaster Jo first. She's on the breakwater, south of town. I'll save you a chair."],
+    ["end"],
+    ["label","meet1"],
+    ["set","met.sw_inn_tobin"],
+    ["say","Jasper","I'm Jasper. I trade in fish, and now there are fish to trade! Was that you, out at the palace?"],
+    ["say","{hero}","It was both of us. He waited outside."],
+    ["say","Jasper","Then I'm buying supper for both of you. His can go in a bowl."],
     ["end"]
   ],
   "town_sw_shop_quill": [
@@ -116,13 +123,13 @@
     ["say","Harbourmaster Jo","Boats out at sunrise, back by noon, nets full. That's more like it!"],
     ["end"],
     ["label","c1"],
-    ["say","Harbourmaster Jo","Keep the vest. See those posts in the water? They go all the way out to the Sunken Palace. That's where the black water comes from."],
+    ["say","Harbourmaster Jo","He's not setting foot in a boat until he's thirty. Mind how you go out there, and stay by the posts."],
     ["end"],
     ["label","c2"],
     ["say","Harbourmaster Jo","He's over there, on the rocks! Swim out and get hold of the boat. It'll come along behind you."],
     ["end"],
     ["label","c3"],
-    ["say","Harbourmaster Jo","The rope's gone, and so is the boat, and Rook's in it! He's out there somewhere. I can't see a thing with the beacon out."],
+    ["say","Harbourmaster Jo","The rope's gone, and so is the boat, and my boy's in it! Rook! He's out there somewhere. I can't see a thing with the beacon out."],
     ["end"]
   ],
   "town_stillwater_pell": [
@@ -131,7 +138,7 @@
     ["say","Pell","The inn's still open, though, right behind me. They'll let you sit by the fire."],
     ["end"],
     ["label","c0"],
-    ["say","Pell","Bream! Perch! Fresh this morning! Oh, hello. If you want a fire and a chair, the inn's right behind me."],
+    ["say","Pell","Bream! Perch! Fresh this morning! Oh, hello. You don't want any, do you? You look like you catch your own."],
     ["end"]
   ],
   "town_stillwater_nan": [

@@ -89,7 +89,7 @@ describe('directions', () => {
       ['h1', 'Overgrown Sanctuary', /Leafhollow/, 'd01', /just north-east of Leafhollow/], ['h1_b', 'Sunken Palace', /Stillwater/, 'd02', /in the lake by Stillwater/],
       ['h2', 'Forgotten Mines', /Stonehaven/, 'd03', /just east of Stonehaven/], ['h2_b', 'Whispering Tower', /Frostwick/, 'd04', /just north of Frostwick/],
       ['h3', 'Buried Citadel', /Sunwell/, 'd05', /just north-east of Sunwell/], ['h3_b', 'Hollow Crypt', /Reedbank/, 'd06', /just south-east of Reedbank/],
-      ['h4', 'Shattered Fortress', /Emberstead/, 'd07', /just east of Emberstead/], ['h4_b', 'Fractured Temple', /as far north-east as you can go/i, 'd08', /in the far north-east/],
+      ['h4', 'Shattered Fortress', /Emberstead/, 'd07', /just east of Emberstead/], ['h4_b', 'Fractured Temple', /as far east as you can go/i, 'd08', /in the far east/],
     ];
     for (const [label, place, where, id, exact] of goals) {
       const h = hintAt(label);
@@ -112,7 +112,7 @@ describe('directions', () => {
     // Aetherstones collected, who she sends the hero to, and where that person lives. One place at a time.
     const visits: [relics: number, who: RegExp, where: RegExp, also: RegExp[]][] = [
       [0, /elder thistlewane/, /leafhollow/, []],
-      [1, /brisa/, /stillwater/, []],
+      [1, /harbourmaster/, /stillwater/, []],
       [2, /brakka/, /stonehaven/, [/stillwater/]], // north of Stillwater, where he has just been
       [3, /hilde/, /frostwick/, []],
       [4, /halvenne/, /sunwell/, [/stillwater/]],

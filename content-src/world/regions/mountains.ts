@@ -373,10 +373,10 @@ export default defineRegion({
       ],
       stamps: [spread('veil_bloom', [8, 4], [7, 3], [8, 6]), spread('pebbles', [0, 7])],
       put: [
-        ['gate_barrier_d03', 1, 3],
+        ['gate_barrier_d03', 1, 3, { props: { run: '0,-1 2,-1 2,2' } }],
         ['d03_rift_4', 1, 5], ['d03_rift_5', 2, 7], ['d03_scar_5', 2, 3], ['d03_scar_6', 1, 4], ['d03_scar_7', 2, 4],
       ],
-      add: [['patch', 'span', 3, 5, { cond: 'gone.overworld.gate_barrier_d03', terrain: 0, tile: 'bridge' }, 4, 2]],
+      add: [['patch', 'span', 3, 5, { cond: 'gone.overworld.gate_barrier_d03', terrain: 0, tile: 'bridge', falls: true, hinge: 'left' }, 4, 2]],
     },
 
     // Ore wagons on one side, an empty road on the other, thorns between.

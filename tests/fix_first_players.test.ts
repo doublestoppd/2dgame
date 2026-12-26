@@ -50,10 +50,15 @@ describe('where he comes back to', () => {
     expect(g.save.spawn).toBe('from_d01');
     for (const w of g.map.entities.filter((e) => e.type === 'waystone')) {
       const right = (Math.floor(w.x / 10) + 1) * 10;
-      g.save.spawn = 'start';
       s.place(right, w.y);
       g.script.abort(g);
-      s.step(1);
+      // (Nothing is looked at while the picture slides over: let it come to rest first.)
+      g.cheats.invincible = true;
+      for (let i = 0; i < 120 && (i < 5 || g.slide); i++) s.step(1);
+      expect(g.slide, w.id).toBeNull();
+      expect(g.roomAt(g.p.x, g.p.y)?.id, w.id).not.toBe(g.actor(w.id)!.room);
+      g.save.spawn = 'start';
+      s.step(5);
       expect(g.save.spawn, w.id).not.toBe(`at_${w.id}`);
     }
   });

@@ -192,8 +192,9 @@ export default defineRegion({
       ],
       stamps: [
         spread('d05_floor', [6, 1], [7, 1], [8, 1], [7, 2], [7, 3]), wire([7, 4], [6, 4], [5, 4], [4, 4], [4, 5], [3, 5], [3, 6]),
-        spread('wall_conduit_node', [2, 6]), spread('floor_sand_drift', [2, 5], [5, 5]), spread('wall_pipe', [6, 2]),
+        spread('floor_sand_drift', [2, 5], [5, 5]), spread('wall_pipe', [6, 2]),
       ],
+      add: [['conduit', 'coil', 2, 6, { flag: 'gone.overworld.nook_07', run: '1,0 1,-1 2,-1 2,-2 5,-2 5,-4' }]],
       put: [['frag_07', 7, 1], ['nook_07', 7, 2], ['d05_rift_4', 6, 5], ['d05_rift_5', 8, 4], ['d05_scar_6', 6, 6], ['d05_scar_7', 8, 5]],
     },
 
@@ -531,9 +532,10 @@ export default defineRegion({
         '%%%%%%%%%%',
       ],
       stamps: [
-        spread('chain_hang', [4, 3], [4, 4]), spread('wall_conduit_node', [7, 3]), spread('machine', [8, 3]), spread('wall_gear', [7, 2]),
+        spread('chain_hang', [4, 3], [4, 4]), spread('machine', [8, 3]), spread('wall_gear', [7, 2]),
         spread('ore_pile', [8, 7]), spread('d07_floor2', [4, 5], [5, 5]), wire([7, 4], [7, 5], [6, 5]),
       ],
+      add: [['conduit', 'coil', 7, 3, { flag: 'gone.overworld.nook_23', run: '0,2 -2,2' }]],
       put: [['chest_23', 4, 5], ['nook_23', 5, 5]],
       foes: [['ember_crawler', 1, 4], ['ember_crawler', 6, 7]],
     },

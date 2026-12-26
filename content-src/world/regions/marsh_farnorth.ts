@@ -469,13 +469,13 @@ export default defineRegion({
 
     // A colonnade in two halves. The wire still runs from the dead coil to the bars.
     O5: far({
-      legend: { '<': { g: 'd08_floor', o: 'ledge_w' }, q: { g: 'd08_floor', o: 'wall_pipe' }, o: { g: 'd08_floor', o: 'wall_conduit_node' }, M: { g: 'd08_floor', o: 'machine' } },
+      legend: { '<': { g: 'd08_floor', o: 'ledge_w' }, q: { g: 'd08_floor', o: 'wall_pipe' }, o: { g: 'd08_floor', o: 'wall_conduit_node' } },
       map: [
         'WWGxWWcccx',
         'WcxGcccccx',
         'PcGxPcPccx',
         'xxxWWqoccc',
-        'xxxPcPMccc',
+        'xxxPcPcccc',
         '<cxPcPcQcc',
         '<cxxccccxx',
         '<cxxxcccxx',
@@ -483,7 +483,8 @@ export default defineRegion({
       ],
       stamps: [cave('cave_11', 4, 3)],
       put: [['nook_35', 4, 5]],
-      add: [['mark', 'blink', 4, 6], ['mark', 'blink_far', 1, 6, { far: true }]],
+      // The coil under the end of the wire, or the bars themselves.
+      add: [['conduit', 'coil', 6, 4, { flag: 'gone.overworld.nook_35', run: '0,-1 -2,-1 -2,1' }], ['mark', 'blink', 4, 6], ['mark', 'blink_far', 1, 6, { far: true }]],
       foes: [['rift_mite', 7, 6], ['rift_mite', 7, 3]],
     }),
 

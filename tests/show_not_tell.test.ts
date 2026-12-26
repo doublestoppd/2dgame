@@ -10,6 +10,7 @@ import type { Game } from '../src/game/game';
 import { beginLesson } from '../src/game/lesson';
 import { doorSprite, flagsOf, lookOf, patchWarns } from '../src/game/looks';
 import type { Actor } from '../src/game/types';
+import { drawBarrier } from '../src/platform/gates';
 import { signOf } from '../src/platform/render';
 import { shippedMaps, sim, type Sim } from './helpers';
 
@@ -139,13 +140,24 @@ describe('things answer', () => {
     g.fx.length = 0;
     g.hitActor(a, blow('gale'));
     expect(a.remove).toBe(false);
-    expect(lookOf(a, g)!.dx).not.toBe(0);
+    // What is really drawn, not a picture nobody uses: it stands to one side, then to the other.
+    const drawn = (o: Actor): { id: string; f: number; x: number }[] => {
+      const out: { id: string; f: number; x: number }[] = [];
+      drawBarrier(g, o, { sprite: (id: string, f: number, x: number) => out.push({ id, f, x }), rect: () => {}, tint: () => {} } as never);
+      return out;
+    };
+    expect(drawn(a)[0]!.x).not.toBe(a.x);
+    g.time += 1;
+    expect(drawn(a)[0]!.x).toBe(a.x);
     expect(g.fx.length).toBeGreaterThan(0);
     g.hitActor(a, blow('flame'));
     expect(a.remove).toBe(true);
     const spent = g.actors.find((o) => o.type === 'spent')!;
     expect(spent.solid).toBe(false);
-    expect(lookOf(spent, g)!.id).toBe('obstacle:roots');
+    const frames = new Set<number>();
+    for (let i = 0; i < 40; i++, g.time += 1 / 30) for (const p of drawn(spent)) if (p.id === 'obstacle:roots') frames.add(p.f);
+    expect(frames.size, 'it goes through its end').toBeGreaterThan(2);
+    expect(drawn(spent), 'and nothing stays standing').toEqual([]);
   });
 
   it('metal and stone ring: the wrong blow clanks', () => {

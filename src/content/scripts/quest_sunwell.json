@@ -8,7 +8,7 @@
     ["quest","q_su_scarab","hunt"]
   ],
   "quest_su_scarab_remind": [
-    ["say","Zafira","That beetle's still in the Glass Warren, the cave south-east of town. Please hurry. I've got another cart due."]
+    ["say","Zafira","That beetle's still down in the Glass Warren. Please hurry. I've got another cart due."]
   ],
   "quest_su_scarab_turnin": [
     ["say","Zafira","It's dead? You're sure? You looked? Oh, that's the best news I've had all year. Here, 200 crowns!"],

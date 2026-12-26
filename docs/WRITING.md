@@ -302,7 +302,7 @@ Use these spellings and capitals exactly. One term per thing.
 | Buried Citadel | Just north-east of Sunwell. |
 | Hollow Crypt | Just south-east of Reedbank. |
 | Shattered Fortress | East of Emberstead. |
-| Fractured Temple | Far north-east of the map, just south-east of the Veil's Edge waystone, east of the Forgotten Mines. |
+| Fractured Temple | In the far east: from Stonehaven straight east, past the Forgotten Mines, to the edge of the map. From Willowbrook that is north-east. |
 | Leafhollow | North-west of Willowbrook, west of the Ancient Crossroads. |
 | Stillwater | North-east of Willowbrook, south-east of the Ancient Crossroads. |
 | Stonehaven | North of Stillwater, in the mountains. |

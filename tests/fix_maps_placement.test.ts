@@ -140,11 +140,11 @@ describe('outdoor villagers', () => {
   });
   it('Old Yarrow gives the real way to the Mossy Hollow, and a post marks the far bank', () => {
     const yarrow = m.entities.find((e) => e.type === 'npc' && e.props.name === 'Old Yarrow');
-    expect(String(yarrow?.props.text)).toMatch(/across the river.*north road, then west.*far bank south/);
+    expect(String(yarrow?.props.text)).toMatch(/across the river.*north road, then west.*path/);
     // (He may be asked before the hero can swim.)
     expect(String(yarrow?.props.text)).not.toMatch(/swim/);
     expect(String(yarrow?.props.text)).not.toContain('to the west of the village');
-    expect(ent(m, 'sign_hollow_bank').props.text).toBe('South along this bank: the Mossy Hollow.');
+    expect(ent(m, 'sign_hollow_bank').props.text).toBe('West, then south: the Mossy Hollow.');
   });
 });
 

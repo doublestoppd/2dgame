@@ -363,8 +363,10 @@ export function drawGoalNote(ctx: CanvasRenderingContext2D, g: Game, d: Draw): v
   const w = measureText(text, { bold: true }) + 19;
   const x = Math.floor((VIEW_W - w) / 2);
   let y = EDGE + 3 + Math.ceil(maxHp(g.save) / 2 / HEART_COLS) * 8;
-  const hy = g.p.y - g.cam.y;
-  if (hy - 14 < y + 12 && hy + 12 > y) y += 40;
+  const hides = (a: { x: number; y: number }, up: number, down: number): boolean => a.y - g.cam.y - up < y + 12 && a.y - g.cam.y + down > y;
+  // (Nor over the boy who is waiting to be fetched.)
+  const adrift = g.actors.find((a) => a.type === 'boat' && !a.off && !a.d.home && a.room === g.room?.id);
+  if (hides(g.p, 14, 12) || (adrift && hides(adrift, 16, adrift.h))) y += 40;
   // (He walked into a place while it was up: the name of the place keeps its spot.)
   else if (banner.text !== '') y += BANNER_H + 5;
   const k = Math.min(1, t / 0.2, (GOAL_TIME - t) / 0.35);
@@ -465,8 +467,9 @@ export function drawSkipPrompt(g: Game, d: Draw): void {
   if (!g.script.active || g.script.skipAsk <= 0 || g.mode !== 'play') return;
   const text = skipPromptText(g.ui.touch ? 'touch' : g.ui.device);
   const w = measureText(text, { bold: true }) + 10;
-  plate(d, (VIEW_W - w) / 2, 3, w, 11, T.ink, 0.9);
-  centerText(d, text, VIEW_W / 2, 6, T.gold, { bold: true });
+  const y = g.script.dialog?.top ? VIEW_H - 14 : 3;
+  plate(d, (VIEW_W - w) / 2, y, w, 11, T.ink, 0.9);
+  centerText(d, text, VIEW_W / 2, y + 3, T.gold, { bold: true });
 }
 
 export function drawDialog(g: Game, d: Draw): void {
@@ -477,7 +480,7 @@ export function drawDialog(g: Game, d: Draw): void {
   const named = dl.speaker !== '';
   const opts = dl.options;
   const card = !opts && typeof dl.item === 'string' && dl.item !== '';
-  const L = dialogLayout(named, page.length, opts?.length ?? 0, card);
+  const L = dialogLayout(named, page.length, opts?.length ?? 0, card, dl.top);
   const { box } = L;
   if (opts && L.optionsBox) {
     const ob = L.optionsBox;
@@ -493,7 +496,7 @@ export function drawDialog(g: Game, d: Draw): void {
     });
     // The touch deck has a BACK button of its own while a question can be left.
     if (dl.cancel && !g.ui.touch) {
-      const b = backHintBox(ob);
+      const b = backHintBox(ob, dl.top);
       plate(d, b.x, b.y, b.w, b.h, T.ink, 0.9);
       d.text(BACK_HINT, b.x + 4, b.y + 2.5, T.dim);
     }

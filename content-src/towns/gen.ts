@@ -97,7 +97,9 @@ function npc(town: string, map: string, key: string, spec: NpcSpec): void {
     steps.push(['choice', 'What will it be?', [['Buy', 'buy'], ['Talk', 'talk']], spec.name, 'end'], ['label', 'buy'], ['shop', spec.shop], ['end'], ['label', 'talk']);
   }
   steps.push(...talk.checks, ...chatter(spec.name, spec.lines), ...auto.bodies, ...talk.bodies);
-  for (const m of meets) steps.push(['label', m.label], ['set', m.flag], ...m.says.map((t) => (typeof t === 'string' ? spoken(spec.name, t) : t)), ['end']);
+  for (const m of meets) steps.push(['label', m.label], ['set', m.flag], ...m.says.map((t) => (typeof t === 'string' ? spoken(spec.name, t) : t)),
+    // (Whoever brings something hands it over in the same breath, and does not have to ask twice.)
+    ...(m.first ? auto.checks.filter((c) => String(c[1]).includes('item:')) : []), ['end']);
   (townScripts[town] ??= {})[id] = steps;
 }
 
@@ -179,10 +181,16 @@ quest('willowbrook', 'q_wb_dog', 'A Fish for the Dog', 'Nell', {
 }, {
   offer: [
     ['if', 'ending_seen', 'later'],
+    ['if', 'restored.d01', 'home'],
     say('Nell', "{hero}! I saw that purple light from the window. Are you hurt?"),
     say('{hero}', "No. There was an old man, Nell. He..."),
     say('Nell', "What old man? No. Sit down, you're shaking. Tell me when you can."),
     say('{hero}', "{dog}'s not himself, either."),
+    ['goto', 'see'],
+    ['label', 'home'],
+    say('Nell', "{hero}! There you are! I've been at that window ever since the light by the lake. Are you hurt?"),
+    say('{hero}', "I'm fine, Nell. But {dog}'s not himself."),
+    ['label', 'see'],
     say('Nell', "I can see that. He's staring at your almanac as if he's reading it."),
     say('Nell', "Then we'll feed him. He'd do anything for a smoked lakefish."),
     ['goto', 'ask'],
@@ -251,13 +259,16 @@ quest('willowbrook', 'q_wb_boat', 'A Plank for Corwin', 'Corwin', {
 });
 
 quest('leafhollow', 'q_lh_seed', 'The Heartseed', 'Elder Thistlewane', {
-  find: 'Elder Thistlewane of Leafhollow wants the Heartseed back from the Mossy Hollow, a cave. Leave Leafhollow by the north road, go west to the river, and follow the far bank south.',
+  find: 'Elder Thistlewane of Leafhollow wants the Heartseed back from the Mossy Hollow, a cave. Leave Leafhollow by the north road and go west across the river. On the other side, follow the path west, then south.',
   done: 'You brought the Heartseed to Elder Thistlewane. You got 70 crowns and a Red Tonic.',
 }, {
   offer: [
+    ['if', 'met.lh_elder_thistlewane', 'known'],
+    say('Elder Thistlewane', "A visitor! Come in, come in. Mind your head."),
+    ['label', 'known'],
     say('Elder Thistlewane', "The light's gone, and there are new leaves outside my window already. That was you, wasn't it? Thank you."),
     say('Elder Thistlewane', "May I ask one more thing? When the creatures came, we hid our Heartseed. A whole new grove can grow from it."),
-    say('Elder Thistlewane', "It's in a cave across the river, the Mossy Hollow. Go out by the north road, then west, and follow the far bank south."),
+    say('Elder Thistlewane', "It's in a cave across the river, the Mossy Hollow. Go out by the north road, then west. The path on the other side goes west, and then south."),
     say('Elder Thistlewane', "There are slimes in there now, and we're too small to fight. Would you bring it home?"),
     ['quest', 'q_lh_seed', 'find'],
   ],
@@ -295,7 +306,7 @@ quest('leafhollow', 'q_lh_burrow', 'The Rootmaw', 'Burrlin', {
     say('Burrlin', "It lives in the cave just south of the village, the Rootmaw Burrow. Get rid of it and I'll pay you well."),
     ['quest', 'q_lh_burrow', 'hunt'],
   ],
-  remind: [say('Burrlin', "I lost two more sacks last night. That Rootmaw's still in its burrow, just south of the village.")],
+  remind: [say('Burrlin', "I lost two more sacks last night. That Rootmaw's still down there in its burrow.")],
   turnin: [
     say('Burrlin', "No roots last night! I slept right through. You really got it? Here, this is from all of us."),
     ['give', 'crowns:80', 'q.lh_burrow.reward'],
@@ -398,7 +409,7 @@ quest('stonehaven', 'q_sh_ore', 'Starmetal Ore', 'Dorrum', {
     say('Dorrum', "Best ore there is. I'll never see another piece that size. Bring it back and I'll give you 120 crowns."),
     ['quest', 'q_sh_ore', 'find'],
   ],
-  remind: [say('Dorrum', "My starmetal's in the Echo Pit, the cave north-west of town. It's as big as your head. You can't miss it.")],
+  remind: [say('Dorrum', "My starmetal's still in the Echo Pit. It's as big as your head. You can't miss it.")],
   turnin: [
     say('Dorrum', "That's it! And you carried it all the way back? Put it down before you hurt yourself."),
     ['take', 'starmetal', 1],
@@ -423,10 +434,7 @@ quest('stonehaven', 'q_sh_warden', 'The Cragback', 'Warden Brakka', {
     ['quest', 'q_sh_warden', 'hunt'],
   ],
   remind: [
-    say('Warden Brakka', "The Cragback's still up there, in the Cragback Den, north-east of town. Don't rush it. My miners did."),
-    ['if', 'restored.d03', 'open'],
-    say('Warden Brakka', "If it's the mines you came for, they're just east of town. I've sent everyone home. The carts were moving by themselves."),
-    ['label', 'open'],
+    say('Warden Brakka', "The Cragback's still up there, in its den. Don't rush it. My miners did."),
   ],
   turnin: [
     say('Warden Brakka', "My miners took the high path this morning, and they all came back. Here's 150 crowns. You earned it."),
@@ -514,7 +522,7 @@ quest('frostwick', 'q_fw_ice', 'A Frost Pike for Sunniva', 'Sunniva', {
     say('Sunniva', "My fingers are too stiff for a rod. Could you try? The spot's north-west of the village. I'll pay you 100 crowns."),
     ['quest', 'q_fw_ice', 'fish'],
   ],
-  remind: [say('Sunniva', "No Frost Pike yet? The fishing spot's north-west of the village. Just one, that's all I need to hear.")],
+  remind: [say('Sunniva', "No Frost Pike yet? I only need one. It needn't even be a big one.")],
   turnin: [
     say('Sunniva', "A Frost Pike? So they're still down there! Eskil, run and tell Torsten and Bjarn to get the nets out!"),
     say('Sunniva', "Here's your 100 crowns. And take this tonic. You must be frozen."),
@@ -535,7 +543,7 @@ quest('sunwell', 'q_su_scarab', 'The Glass Scarab', 'Zafira', {
     say('Zafira', "I'll give 200 crowns to anyone who gets rid of it."),
     ['quest', 'q_su_scarab', 'hunt'],
   ],
-  remind: [say('Zafira', "That beetle's still in the Glass Warren, the cave south-east of town. Please hurry. I've got another cart due.")],
+  remind: [say('Zafira', "That beetle's still down in the Glass Warren. Please hurry. I've got another cart due.")],
   turnin: [
     say('Zafira', "It's dead? You're sure? You looked? Oh, that's the best news I've had all year. Here, 200 crowns!"),
     ['give', 'crowns:200', 'q.su_scarab.reward'],
@@ -582,7 +590,7 @@ quest('reedbank', 'q_rb_remedy', 'Marsh Fever', 'Elder Wenna', {
   remind: [
     say('Elder Wenna', "They're no better. We need that Frostcap, from the Frostcap Grotto. It's west of Frostwick, up in the snow."),
     ['if', 'restored.d06', 'quiet'],
-    say('Elder Wenna', "And if you see lights on the marsh tonight, don't follow them. They come from the old crypt, south-east of here."),
+    say('Elder Wenna', "And if you see lights on the marsh tonight, don't follow them."),
     ['label', 'quiet'],
   ],
   turnin: [
@@ -612,7 +620,7 @@ quest('reedbank', 'q_rb_shadows', 'Two Shadows', 'Odalie', {
     ['label', 'go'],
     ['quest', 'q_rb_shadows', 'find'],
   ],
-  remind: [say('Odalie', "I need the Soul Lantern to see any more. It's in the Whisper Vault, the cave south of the village.")],
+  remind: [say('Odalie', "I need the Soul Lantern to see any more. It's down in the Whisper Vault.")],
   turnin: [
     say('Odalie', 'On the table, please. Gently.'),
     ['take', 'soul_lantern', 1],
@@ -724,7 +732,7 @@ npc('willowbrook', 'wb_elder', 'maren', {
     { when: 'quest:q_wb_pie=deliver,item:warm_pie', run: R('q_wb_pie', 'turnin') },
     { when: 'quest:q_sw_festival=invite,!q.sw_festival.maren', run: R('q_sw_festival', 'maren') },
   ],
-  meet: { when: 'is:wand,!dungeon:d01,!dungeon:d02', first: true, says: [
+  meet: [{ when: 'is:wand,!dungeon:d01,!dungeon:d02', first: true, says: [
     "{hero}! The whole village saw that light. What happened out there?",
     '@hero A man came out of it. There was an old man there, too. Oswin. He tried to stop him.',
     'Is he all right?',
@@ -735,20 +743,36 @@ npc('willowbrook', 'wb_elder', 'maren', {
     '@hero He gave me his wand.',
     "Then take the north road to the crossroads, and go west. Ask for Elder Thistlewane. We've written to each other for years.",
     'And {hero}? Be careful.',
-  ] },
+  ] }, {
+    // He never came by before he went to the woods.
+    when: 'dungeon:d01,!tiers>=1,!met.wb_elder_maren', id: 'woods', says: [
+      ['set', 'met.wb_elder_maren'],
+      "{hero}! There you are! I've been asking after you ever since that light by the lake.",
+      "@hero There was one in the woods, too. We've closed it.",
+      "You have? I've never known you close a gate behind you, {hero}. Well done!",
+      "@hero There's another, out in the lake at Stillwater.",
+      "Then ask the harbourmaster there, north-east of here. Nobody knows that water better.",
+    ],
+  }, { when: 'dungeon:d01,!tiers>=1', id: 'woods', says: [
+    '@hero The light in the woods is gone.',
+    "Is it? Oh, well done! Let me look at you. Have you got all your fingers?",
+    "@hero There's another, out in the lake at Stillwater.",
+    "Then ask the harbourmaster there, north-east of here. Nobody knows that water better.",
+  ] }],
   lines: [
     // One place at a time, and what Maren knows is who to ask for there.
     ['ending_seen,quest:q_sw_festival=done', "My knees! I danced till two. Elder Thistlewane saw the lake, said Oh, and walked straight into it."],
     ['ending_seen', "Listen to that. Children shouting, hens, somebody dropping a bucket. I missed it. Thank you, {hero}."],
     ['is:finale', "There's only the first one left, isn't there? The one by the lake. Sleep in your own bed tonight, {hero}. Go tomorrow."],
-    ['tiers>=3,dungeon:d07', "The far north-east, past the mountains? I don't know a soul who's been there. Take plenty of tonics."],
+    ['tiers>=3,dungeon:d07', "The far east, past the mountains? I don't know a soul who's been there. Take plenty of tonics."],
     ['tiers>=3', "Emberstead? It's a forge town by the volcano, a long way east. Dagny runs it. Let her shout. She means well."],
     ['tiers>=2,dungeon:d05', "Reedbank? That's west of here, out in the marsh. Ask for Elder Wenna. Nothing happens there without her noticing."],
     ['tiers>=2', "Sunwell? It's a town in the desert, east of Stillwater. There's a sage there, Halvenne. She knows more about old ruins than anyone."],
     ['tiers>=1,dungeon:d03', "Frostwick? That's up north, in the snow. Hilde keeps the inn there. She'll feed you, hungry or not."],
     ['tiers>=1', "Stonehaven? It's in the mountains, north of Stillwater. Ask for Brakka, the Warden. She'll give you a straight answer."],
-    ['dungeon:d01', "The woods are safe? Oh, well done, both of you! Then try Stillwater next, the town on the lake, north-east of here. Brisa at the inn hears everything."],
-    ['is:wand', "North to the crossroads, then west, and you'll be in Leafhollow. Ask for Elder Thistlewane. And eat something first."],
+    ['dungeon:d01,has_vest', "What's that you're wearing? Corks? Well. I've heard worse ideas."],
+    ['dungeon:d01', "The harbourmaster in Stillwater, {hero}, north-east of here. And take a scarf. It's always windy on that breakwater."],
+    ['is:wand', "Leafhollow, {hero}. Ask for Elder Thistlewane. And eat something first."],
     [null, "Good morning, {hero}. Is {dog} behaving himself? He went off with my slipper last week."],
   ],
 });
@@ -784,7 +808,7 @@ npc('willowbrook', 'wb_tackle', 'marta', {
   ],
   talkHooks: [{ when: 'quest:q_wb_lure=fish', run: R('q_wb_lure', 'remind') }],
   lines: [
-    ['tiers>=2', "If I had your legs I'd fish everywhere. Eels in the marsh at Reedbank, pike up in the snow, and goodness knows what in that hot pool at Emberstead."],
+    ['tiers>=2', "If I had your legs I'd fish everywhere. Eels in the marsh at Reedbank, pike up in the snow, and goodness knows what in that hot pool under the volcano, at Emberstead."],
     ['restored.d02', "Go and fish at Stillwater, now it's clean. There's catfish in that lake with better whiskers than my father had."],
     [null, "Wait for a real bite, then pull at once. Too early and it's gone. You know that, {hero}. You just don't do it."],
   ],
@@ -882,11 +906,11 @@ npc('leafhollow', 'lh_elder', 'thistlewane', {
     "@hero I've come about the purple light.",
     "Oh. It's in the old sanctuary. Creatures come out of it, and every tree they touch turns black.",
     "@hero We're going to close it.",
-    "You are? With only a dog? Then leave by the east road, and turn north. You'll know it by the trees.",
+    "You are? With only a dog? Then leave by the east road, turn north, and go west when you come to the berry bushes. You'll know it by the trees.",
   ] },
   lines: [
     ['ending_seen', "Our lookout went up the tallest tree this morning. She says it's green all the way to the lake. Rest here a while."],
-    ['!restored.d01', "The sanctuary? Out by the east road, then north. I'll keep some soup warm for you."],
+    ['!restored.d01', "I'll keep some soup warm for you. It's acorn. The dog can have some, too, if he likes acorns."],
     ['is:finale', "The forest is green right to the edges. Wherever you're going next, please come back and see it."],
     ['t.seed_today', "I'm going to plant it now, before I put it down and forget where. Thank you. Thank you both."],
     [null, "The Heartseed has its first root! We sing to it every evening. {dog} may join in, if he likes."],
@@ -927,7 +951,7 @@ outside('leafhollow', 'fennel', 'Fennel', [
 ]);
 outside('leafhollow', 'sorrel', 'Sorrel', [
   ['restored.d01', "I've just been up to the sanctuary, and there were berries! I picked you some. Then I ate them. Sorry."],
-  [null, "I used to pick berries by the old sanctuary. You go out by the east road, then north. I don't go now. I can hear things moving."],
+  [null, "I used to pick berries, up on the way to the old sanctuary. I don't go now. I can hear things moving."],
 ]);
 outside('leafhollow', 'moss', 'Clover', [
   ['restored.d01', "It's going to rain. Can you smell it? The whole forest smells better."],
@@ -957,13 +981,17 @@ npc('stillwater', 'sw_inn', 'brisa', {
 npc('stillwater', 'sw_inn', 'tobin', {
   name: 'Jasper', look: look('human', '#7a5a3d', '#3b2a20', 'cap', '#3d5a8c'),
   hooks: [{ when: 'quest:q_wb_dog=fetch,!q.wb_dog.item', run: R('q_wb_dog', 'tobin') }],
-  meet: { when: '!restored.d02', says: [
+  meet: [{ when: '!restored.d02', says: [
     "I trade in fish. Or I did, until the lake turned black.",
     "@hero Did you see it happen?",
     "From that window. A purple light under the water, out by the Sunken Palace, that old ruin in the lake. By morning it was all ink.",
     "@hero I'm going out there.",
     "You're not serious? You are. Well, see Harbourmaster Jo first. She's on the breakwater, south of town. I'll save you a chair.",
-  ] },
+  ] }, { when: 'restored.d02,!met.sw_inn_tobin', says: [
+    "I'm Jasper. I trade in fish, and now there are fish to trade! Was that you, out at the palace?",
+    '@hero It was both of us. He waited outside.',
+    "Then I'm buying supper for both of you. His can go in a bowl.",
+  ] }],
   lines: [
     ['tiers>=3', "I've started trading out in Sunwell. They pay double for salt in the desert. My nose has peeled twice."],
     ['restored.d02', "Clean water, fresh fish, people with money. I could hug you! I won't. But I could."],
@@ -1005,13 +1033,13 @@ npc('stillwater', 'sw_house1', 'lisbet', {
 });
 outside('stillwater', 'jo', 'Harbourmaster Jo', [
   ['rook_home,restored.d02', "Boats out at sunrise, back by noon, nets full. That's more like it!"],
-  ['rook_home', "Keep the vest. See those posts in the water? They go all the way out to the Sunken Palace. That's where the black water comes from."],
+  ['rook_home', "He's not setting foot in a boat until he's thirty. Mind how you go out there, and stay by the posts."],
   ['has_vest', "He's over there, on the rocks! Swim out and get hold of the boat. It'll come along behind you."],
-  ['restored.d01', "The rope's gone, and so is the boat, and Rook's in it! He's out there somewhere. I can't see a thing with the beacon out."],
+  ['restored.d01', "The rope's gone, and so is the boat, and my boy's in it! Rook! He's out there somewhere. I can't see a thing with the beacon out."],
   [null, "See that water? Black, right to the bottom. I can't send a boat out in that.", "It's coming from the Sunken Palace, out in the lake. I've seen things climbing out of the water down there, at night.", "This? It's a vest full of corks. My son can't swim, and I can't keep him out of that boat."],
 ]);
 outside('stillwater', 'pell', 'Pell', [
-  ['restored.d02', "Bream! Perch! Fresh this morning! Oh, hello. If you want a fire and a chair, the inn's right behind me."],
+  ['restored.d02', "Bream! Perch! Fresh this morning! Oh, hello. You don't want any, do you? You look like you catch your own."],
   [null, "You should have seen this place a month ago. You couldn't move for fish. Nobody buys it out of black water.", "The inn's still open, though, right behind me. They'll let you sit by the fire."],
 ]);
 outside('stillwater', 'nan', 'Nan', [
@@ -1062,7 +1090,7 @@ npc('stonehaven', 'sh_hall', 'brakka', {
   lines: [
     ['tiers>=3', "Olm carved your name on the wall of this hall. We only do that for friends."],
     ['restored.d03', "The carts stay where we leave them now, and my people are back at work. Thank you. We won't forget it."],
-    [null, "The mines are just east of town. I've sent everyone home. The carts were moving by themselves, and there's a purple light down there."],
+    [null, "The mines are shut. I've sent everyone home. There's a purple light down there, and nobody could tell me what it was."],
   ],
 });
 npc('stonehaven', 'sh_hall', 'olm', {
@@ -1101,7 +1129,7 @@ npc('frostwick', 'fw_inn', 'hilde', {
     '@hero Is it always this loud?',
     "Ever since that storm got into the old tower. All night, every night. Nobody in Frostwick has slept since.",
     "@hero We're going up there.",
-    "To the tower? In this? It's the east road, then north. But you'll get warm first, and I won't hear another word!",
+    "To the tower? In this? Then you'll get warm first, and I won't hear another word!",
   ] },
   lines: [
     ['quest:q_sh_stove=done', "That new stove plate's a treasure. Feel how warm it is in here! Sit by the fire as long as you like."],
@@ -1150,13 +1178,13 @@ npc('frostwick', 'fw_house1', 'mika', {
   ],
 });
 outside('frostwick', 'inga', 'Inga', [
-  ['restored.d04', "It's so quiet! I can hear the snow. If you're cold, the inn's just north of here."],
+  ['restored.d04', "It's so quiet! I can hear the snow. I can hear my own knees."],
   [null, "You get used to the cold. You don't get used to that howling. It comes from the tower.", "The inn's just north of here, the big cabin. Go and get warm."],
 ]);
 outside('frostwick', 'bjarn', 'Bjarn', [
   ['restored.d04,!cave_08.boss', "No wind at all now. So what's that snoring, in the cave up to the north-east?"],
   ['restored.d04', "I walked up to look at the tower, and there wasn't a breath of wind. First time I've kept my scarf on up there."],
-  [null, "The tower? East road, then north. It always whispered a bit, but now it screams. It had the weathercock off my roof last week."],
+  [null, "The tower? East road, then north as far as the three standing stones, and west from there. It always whispered a bit, but now it screams. It had the weathercock off my roof last week."],
 ]);
 outside('frostwick', 'odda', 'Little Odda', [
   [null, "Look, I made a snow dog! It's just like yours. Yours is warmer, though."],
@@ -1178,7 +1206,7 @@ npc('sunwell', 'su_market', 'zafira', {
   talkHooks: [{ when: 'quest:q_su_scarab=hunt', run: R('q_su_scarab', 'remind') }],
   lines: [
     ['restored.d05', "Nothing's fallen off a shelf for days! I keep catching things that aren't falling."],
-    [null, "Did you feel that? The ground won't stop shaking. It comes from the Buried Citadel, north-east of here. That's an old city under the sand.", "Mind the broken pots. They were very good pots."],
+    [null, "Did you feel that? The ground won't stop shaking. It comes from the Buried Citadel, that old city under the sand.", "Mind the broken pots. They were very good pots."],
   ],
 });
 npc('sunwell', 'su_market', 'idris', {
@@ -1193,12 +1221,18 @@ npc('sunwell', 'su_market', 'idris', {
 npc('sunwell', 'su_sage', 'halvenne', {
   name: 'Sage Halvenne', look: look('human', '#3d4a8c', '#6b4226', 'hood', '#3d4a8c'),
   hooks: [{ when: 'quest:q_fw_apprentice=deliver,item:oswin_letter', run: R('q_fw_apprentice', 'turnin') }],
-  meet: [{ when: '!restored.d05,!quest:q_fw_apprentice', says: [
+  // (She says who she is before anything else, the letter included: the later talk stands on this one.)
+  meet: [{ when: '!restored.d05', first: true, says: [
     "Mind the books, they've all fallen down again. Have you come about the shaking?",
     "@hero Do you know what's doing it?",
-    "There's a city under the sand, just north-east of town. The Aetherians built it. They built the gateways, too, all eight of them.",
+    "There's a city under the sand. The Aetherians built it. They built the gateways, too, all eight of them.",
+    "Then one day they closed every one and left. I've spent ten years trying to find out why.",
+  ] }, { when: 'restored.d05', first: true, says: [
+    "You felt it too? It's stopped shaking! I've just put the last book back on the shelf.",
+    "I study the people who built that city under the sand, the Aetherians. They built the gateways, too, all eight of them.",
     "Then one day they closed every one and left. I've spent ten years trying to find out why.",
   ] }, { when: 'tiers>=2', id: 'why', says: [
+    "You've been looking at my notes. Did I get something wrong?",
     "@hero We know why they closed the gateways. They took so much power out that they broke another world.",
     'Were there people in it?',
     "@hero There still are. They shut the door on them.",

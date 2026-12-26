@@ -68,11 +68,11 @@ export const ENTITY_TYPES: readonly EntityTypeDef[] = [
     fields: [f('kind', 'Kind', 'enum', 'roots', { options: ['roots', 'ice', 'fog', 'rubble', 'web', 'barrier', 'brush'] }), f('weak', 'Removed by spell', 'enum', 'flame', { options: ['flame', 'frost', 'telekinesis', 'gale', 'lightning', 'revelation', 'blink', 'rift', 'strike'], help: 'Brush is always cut by a wand strike.' }), f('look', 'Brush looks like', 'enum', '', { options: ['', 'sheaf', 'drift', 'hollow', 'weeds'] }), f('text', 'What the hero notices (brush)', 'text'), f('respawn', 'Returns on re-entry', 'bool', false), cond, phase],
   },
   { type: 'turbine', label: 'Turbine (Gale)', sized: false, color: '#a8dadc', group: 'puzzle', fields: [f('flag', 'Flag', 'string', 't.turbine', { required: true }), f('timer', 'Seconds (0 = forever)', 'number', 0)] },
-  { type: 'conduit', label: 'Conduit (Lightning)', sized: false, color: '#ffe066', group: 'puzzle', fields: [f('flag', 'Flag', 'string', 't.power', { required: true }), f('timer', 'Seconds (0 = forever)', 'number', 0)] },
+  { type: 'conduit', label: 'Conduit (Lightning)', sized: false, color: '#ffe066', group: 'puzzle', fields: [f('flag', 'Flag', 'string', 't.power', { required: true }), f('timer', 'Seconds (0 = forever)', 'number', 0), f('run', 'Painted cable the spark runs along (steps from here, "dx,dy dx,dy")', 'string')] },
   { type: 'mechanism', label: 'Mechanism (Frost stops it)', sized: true, color: '#90e0ef', group: 'puzzle', fields: [f('kind', 'Kind', 'enum', 'jet', { options: ['jet', 'blade', 'crusher'] }), f('flag', 'Flag while frozen', 'string'), f('damage', 'Damage', 'number', 2)] },
   {
     type: 'patch', label: 'Conditional terrain (bridge, drained water...)', sized: true, color: '#52b788', group: 'puzzle',
-    fields: [f('cond', 'Active when', 'cond', '', { required: true }), f('terrain', 'Terrain when active', 'number', 0), f('tile', 'Tile when active', 'string', 'bridge'), f('offTile', 'Tile when inactive', 'string'), f('falls', 'Comes down with a crash', 'bool', false)],
+    fields: [f('cond', 'Active when', 'cond', '', { required: true }), f('terrain', 'Terrain when active', 'number', 0), f('tile', 'Tile when active', 'string', 'bridge'), f('offTile', 'Tile when inactive', 'string'), f('falls', 'Comes down with a crash', 'bool', false), f('hinge', 'Hinged on the', 'enum', 'right', { options: ['right', 'left'] })],
   },
   {
     type: 'boat', label: 'Boat that follows the swimming hero', sized: false, color: '#b58a5a', group: 'story',

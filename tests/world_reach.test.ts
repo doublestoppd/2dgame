@@ -102,6 +102,9 @@ describe('the breakwater at Stillwater', () => {
     s.press('pause');
     s.press('pause');
     s.step(20);
+    // All that is left of it is the card of what he was given.
+    expect(g.script.dialog?.item).toBe('item:cork_vest');
+    s.skipText();
     expect(g.script.active).toBe(false);
     expect(g.canSwim).toBe(true);
     const boat = g.actor('rook_boat')!;

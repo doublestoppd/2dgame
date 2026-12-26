@@ -51,7 +51,7 @@
     ["quest","q_fw_ice","fish"]
   ],
   "quest_fw_ice_remind": [
-    ["say","Sunniva","No Frost Pike yet? The fishing spot's north-west of the village. Just one, that's all I need to hear."]
+    ["say","Sunniva","No Frost Pike yet? I only need one. It needn't even be a big one."]
   ],
   "quest_fw_ice_turnin": [
     ["say","Sunniva","A Frost Pike? So they're still down there! Eskil, run and tell Torsten and Bjarn to get the nets out!"],

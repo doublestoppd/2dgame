@@ -8,7 +8,7 @@
     ["quest","q_sh_ore","find"]
   ],
   "quest_sh_ore_remind": [
-    ["say","Dorrum","My starmetal's in the Echo Pit, the cave north-west of town. It's as big as your head. You can't miss it."]
+    ["say","Dorrum","My starmetal's still in the Echo Pit. It's as big as your head. You can't miss it."]
   ],
   "quest_sh_ore_turnin": [
     ["say","Dorrum","That's it! And you carried it all the way back? Put it down before you hurt yourself."],
@@ -28,10 +28,7 @@
     ["quest","q_sh_warden","hunt"]
   ],
   "quest_sh_warden_remind": [
-    ["say","Warden Brakka","The Cragback's still up there, in the Cragback Den, north-east of town. Don't rush it. My miners did."],
-    ["if","restored.d03","open"],
-    ["say","Warden Brakka","If it's the mines you came for, they're just east of town. I've sent everyone home. The carts were moving by themselves."],
-    ["label","open"]
+    ["say","Warden Brakka","The Cragback's still up there, in its den. Don't rush it. My miners did."]
   ],
   "quest_sh_warden_turnin": [
     ["say","Warden Brakka","My miners took the high path this morning, and they all came back. Here's 150 crowns. You earned it."],

@@ -149,10 +149,10 @@ export interface DialogLayout {
   optionsBox: { x: number; y: number; w: number; h: number } | null;
 }
 
-/** Where the dialogue box, its portrait, its text and its choices sit. */
-export function dialogLayout(named: boolean, lines: number, options: number, card = false): DialogLayout {
+/** Where the dialogue box, its portrait, its text and its choices sit: at the foot of the picture, or at the head of it (see dialogOnTop). */
+export function dialogLayout(named: boolean, lines: number, options: number, card = false, top = false): DialogLayout {
   const h = options > 0 ? Math.max(1, Math.min(2, lines)) * UI_LINE + 9 : DIALOG_LINES * UI_LINE + 10;
-  const y = card ? 84 : VIEW_H - T.margin - h;
+  const y = card ? 84 : top ? T.margin + NAME_PLATE_RISE : VIEW_H - T.margin - h;
   const box = { x: DLG_X, y, w: DLG_W, h: card ? VIEW_H - T.margin - y : h };
   const portrait = named && options === 0 && !card ? { x: DLG_X + 4, y: y + Math.floor((h - PORTRAIT) / 2), size: PORTRAIT } : null;
   const textX = DLG_X + DLG_PAD + (portrait ? PORTRAIT + 3 : 0);
@@ -162,16 +162,26 @@ export function dialogLayout(named: boolean, lines: number, options: number, car
     const w = 112;
     const oh = options * T.row + 4;
     // A name plate straddles the top edge of the box: the choices then sit above it.
-    optionsBox = { x: VIEW_W - T.margin - 1 - w, y: y - 1 - (named ? NAME_PLATE_RISE : 0) - oh, w, h: oh };
+    optionsBox = { x: VIEW_W - T.margin - 1 - w, y: top ? y + h + 1 : y - 1 - (named ? NAME_PLATE_RISE : 0) - oh, w, h: oh };
     for (let i = 0; i < options; i++) rows.push({ x: optionsBox.x + 2, y: optionsBox.y + 2 + i * T.row, w: w - 4, h: T.row });
   }
   return { box, portrait, textX, textY: y + (card ? 26 : 5.5), options: rows, optionsBox };
 }
 
-/** Strip for BACK_HINT: just above the right end of the choices, level with nothing that can be tapped. */
-export function backHintBox(options: { x: number; y: number; w: number }): { x: number; y: number; w: number; h: number } {
+/**
+ * Does the box go at the head of the picture? Only when it hides fewer of the people talking there than at the foot.
+ * `people`: where they stand in the picture, feet and all.
+ */
+export function dialogOnTop(people: readonly Box[]): boolean {
+  const hides = (b: Box): number => people.filter((p) => p.y + p.h > b.y + 2 && p.y + 2 < b.y + b.h).length;
+  const foot = dialogLayout(true, DIALOG_LINES, 0).box;
+  return hides(foot) > hides(dialogLayout(true, DIALOG_LINES, 0, false, true).box);
+}
+
+/** Strip for BACK_HINT: just past the right end of the choices, level with nothing that can be tapped. */
+export function backHintBox(options: { x: number; y: number; w: number; h: number }, top = false): { x: number; y: number; w: number; h: number } {
   const w = measureText(BACK_HINT) + 8;
-  return { x: options.x + options.w - w, y: options.y - 11, w, h: 10 };
+  return { x: options.x + options.w - w, y: top ? options.y + options.h + 1 : options.y - 11, w, h: 10 };
 }
 
 /** The text itself when it fits `maxWidth` (game pixels), otherwise cut short with an ellipsis. */

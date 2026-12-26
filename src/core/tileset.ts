@@ -128,7 +128,7 @@ add('south', 'foreground', F, 'pie', 2);
 add('south', 'foreground', F, 'chimney_bent');
 export const SOUTH_PICTURES: readonly (readonly [id: string, w: number, h: number, frames?: number])[] = [
   ['wreck', 6, 8], ['wreckfront', 6, 2], ['sealrock1', 2, 2, 2], ['sealrock2', 2, 2, 2], ['sealrock3', 2, 1, 2], ['keelboats', 4, 3], ['boatframe', 3, 2], ['holedboat', 3, 2], ['bigfish', 3, 2],
-  ['willowtree', 3, 3], ['willowlet', 2, 2], ['sparkcable', 4, 1], ['upbridge', 1, 5], ['lighthouse', 4, 6], ['watermill', 4, 3], ['cottage', 5, 4], ['mooredcrate', 2, 2, 2], ['grottomouth', 2, 2, 2], ['landslide', 6, 9],
+  ['willowtree', 3, 3], ['willowlet', 2, 2], ['sparkcable', 4, 1], ['liftcable', 5, 1], ['upbridge', 1, 5], ['lighthouse', 4, 6], ['watermill', 4, 3], ['cottage', 5, 4], ['mooredcrate', 2, 2, 2], ['grottomouth', 2, 2, 2], ['landslide', 6, 9],
 ];
 for (const [id, w, h, frames] of SOUTH_PICTURES) for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) add('south', 'objects', S, `${id}_${x}${y}`, frames);
 add('landmarks', 'objects', F, 'bridge_iron', 2);

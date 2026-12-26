@@ -85,7 +85,7 @@ export const SIGHTS: readonly (readonly [string, number, number, string, string]
   ['B4', 4, 4, 'The Nest Tree', 'tree'], ['F4', 5, 4, 'The Split Oak', 'tree'], ['O11', 5, 4, 'The Glass Tree', 'tree'], ['L4', 5, 4, 'The Two Faces', 'stone'], ['M5', 4, 7, 'The Sleeper', 'stone'],
   ['B10', 5, 4, 'The Sunk Church', 'tower'], ['K8', 5, 4, 'The Dead Beacon', 'tower'], ['M12', 5, 4, 'The Dead Crane', 'tower'], ['O1', 4, 3, 'The Stair to Nothing', 'tower'], ['N12', 5, 4, 'The Cinder Throne', 'stone'],
 ];
-add('sign_hollow_bank', 'sign', { text: 'South along this bank: the Mossy Hollow.' });
+add('sign_hollow_bank', 'sign', { text: 'West, then south: the Mossy Hollow.' });
 add('post_gate_2', 'sign', { text: 'Ancient Crossroads. North: Frostwick. East: Stillwater, Stonehaven. South: Willowbrook. West: Leafhollow.' });
 add('post_gate_23', 'sign', { text: 'Sandstone Pass. North: Stonehaven. East: Sunwell.' });
 add('post_gate_28', 'sign', { text: 'Ashen Crossing. East: Sunwell. South: Emberstead.' });

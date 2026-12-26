@@ -39,7 +39,7 @@
 // the next choice, the next ["scene"] or the end, still applying every state change, so skipping
 // is always safe.
 
-import { PLAYER, TILE } from '../core/config';
+import { PLAYER, TILE, VIEW_H, VIEW_W } from '../core/config';
 import type { Facing } from '../core/movement';
 import { wrapUiText } from '../platform/pixelFont';
 import { QUESTS, SCRIPTS } from './data';
@@ -48,7 +48,7 @@ import { beginLesson, endLesson, stepLesson, type Lesson } from './lesson';
 import { maxHp } from './save';
 import { besideHero, openingStep } from './opening';
 import type { ScriptStep } from './types';
-import { DIALOG_LINES, dialogTextWidth } from './uikit';
+import { type Box, DIALOG_LINES, dialogOnTop, dialogTextWidth } from './uikit';
 
 export interface Dialog {
   speaker: string;
@@ -63,6 +63,8 @@ export interface Dialog {
   cancel?: { target: string; index: number };
   /** Grant spec ("ring:haste") when this text announces a find: it is shown as an item card. */
   item?: string;
+  /** The box is at the head of the picture, because somebody who is talking stands where it usually is. */
+  top?: boolean;
 }
 
 /** Letters per second of the typewriter, and how long it rests after punctuation (in letters). */
@@ -180,6 +182,10 @@ export class ScriptRunner {
   /** Words over the picture and the seconds they still stay. */
   caption: { text: string; t: number } | null = null;
   private skipping = false;
+  /** What was handed over in the part that was skipped: the cards are shown at the end, so nobody misses that he got something. */
+  private missed: ScriptStep[] = [];
+  /** Where the box of this conversation is: chosen with its first words, so that it does not jump about (null = not yet). */
+  private onTop: boolean | null = null;
   /** Seconds left in which a second Pause skips the scene (the HUD shows the prompt while above 0). */
   skipAsk = 0;
   private stack: { steps: ScriptStep[]; pc: number }[] = [];
@@ -228,6 +234,7 @@ export class ScriptRunner {
     }
     this.active = false;
     this.dialog = null;
+    this.onTop = null;
     this.camTarget = null;
     this.skipping = false;
     this.poses.clear();
@@ -241,10 +248,24 @@ export class ScriptRunner {
     // A breath before anything can hit him again.
     g.p.grace = Math.max(g.p.grace, 0.8);
     g.requestSave();
+    if (this.missed.length > 0) this.start(g, this.missed.splice(0));
   }
 
   private text(g: Game, raw: unknown): string {
     return String(raw ?? '').replace(/\{hero\}/g, g.save.hero).replace(/\{dog\}/g, g.save.dog);
+  }
+
+  /** The box must not hide the people who talk: the hero, whoever speaks, and the dog when he is with them. */
+  private place(g: Game, speaker: string): boolean {
+    if (this.onTop !== null) return this.onTop;
+    const at = (o: { x: number; y: number }, w: number, h: number): Box => ({ x: o.x - g.cam.x, y: o.y + h - 16 - g.cam.y, w, h: 16 });
+    const people: Box[] = g.p.hidden ? [] : [at(g.p, PLAYER.hitboxW, PLAYER.hitboxH)];
+    const name = speaker.toLowerCase();
+    const who = g.actors.find((a) => a.type === 'npc' && !a.off && !a.remove && (String(a.props.name ?? '').toLowerCase() === name || a.id.toLowerCase() === name));
+    if (who) people.push(at(who, who.w, who.h));
+    if (g.dog && Math.hypot(g.dog.x - g.p.x, g.dog.y - g.p.y) < 3 * TILE) people.push(at(g.dog, 12, 12));
+    this.onTop = dialogOnTop(people.filter((p) => p.x + p.w > 0 && p.y + p.h > 0 && p.x < VIEW_W && p.y < VIEW_H));
+    return this.onTop;
   }
 
   private pos(g: Game, id: string): { x: number; y: number; facing: Facing; moving?: boolean; anim?: number } | null {
@@ -327,9 +348,10 @@ export class ScriptRunner {
           if (this.skipping) break;
           const speaker = this.text(g, a);
           const words = this.text(g, b);
-          this.dialog = { speaker, pages: dialogPages(words, speaker !== ''), page: 0, options: null, targets: [], index: 0, shown: 0 };
+          this.dialog = { speaker, pages: dialogPages(words, speaker !== ''), page: 0, options: null, targets: [], index: 0, shown: 0, top: this.place(g, speaker) };
           // A line that announces something just received is presented as an item card.
-          if (speaker === '' && g.lastGrant && g.lastGrant.text === words) this.dialog.item = g.lastGrant.spec;
+          if (typeof c === 'string') this.dialog.item = c;
+          else if (speaker === '' && g.lastGrant && g.lastGrant.text === words) this.dialog.item = g.lastGrant.spec;
           return;
         }
         case 'choice': {
@@ -337,7 +359,7 @@ export class ScriptRunner {
           const opts = (b as unknown as [string, string][]) ?? [];
           // An optional fourth entry names who is asking, shown on the name plate.
           const asker = typeof c === 'string' ? this.text(g, c) : '';
-          this.dialog = { speaker: asker, pages: [wrapUiText(this.text(g, a), dialogTextWidth(asker !== '')).slice(0, 2)], page: 0, options: opts.map((o) => this.text(g, o[0])), targets: opts.map((o) => String(o[1])), index: 0, shown: 999 };
+          this.dialog = { speaker: asker, pages: [wrapUiText(this.text(g, a), dialogTextWidth(asker !== '')).slice(0, 2)], page: 0, options: opts.map((o) => this.text(g, o[0])), targets: opts.map((o) => String(o[1])), index: 0, shown: 999, top: this.place(g, asker) };
           // An optional fifth entry says what Back does here.
           const cancel = choiceCancel(opts, d);
           if (cancel) this.dialog.cancel = cancel;
@@ -354,7 +376,7 @@ export class ScriptRunner {
           const text = g.grant(String(a), typeof b === 'string' ? b : '', typeof c === 'string' ? this.text(g, c) : '');
           if (text && !this.skipping) {
             this.steps = [...this.steps.slice(0, this.pc), ['say', '', text], ...this.steps.slice(this.pc)];
-          }
+          } else if (text && !String(a).startsWith('crowns')) this.missed.push(['say', '', text, String(a)]);
           break;
         }
         case 'take':
@@ -392,6 +414,7 @@ export class ScriptRunner {
           return;
         case 'tp':
           g.enterMap(String(a), String(b));
+          this.onTop = null;
           g.p.hold = true;
           break;
         case 'spawn': {
@@ -476,6 +499,7 @@ export class ScriptRunner {
           break;
         case 'scene':
           this.skipping = false;
+          this.onTop = null;
           break;
         case 'checkpoint':
           g.save.map = g.map.id;
@@ -517,6 +541,7 @@ export class ScriptRunner {
           g.setFlag('ending_seen');
           this.active = false;
           this.dialog = null;
+          this.onTop = null;
           this.poses.clear();
           this.caption = null;
           this.stack = [];
@@ -532,6 +557,7 @@ export class ScriptRunner {
   /** Stop whatever is playing, wherever it is (debug jumps, skipping the opening). Nothing more of it is applied. */
   abort(g: Game): void {
     this.stack = [];
+    this.missed = [];
     this.waitT = 0;
     this.mover = null;
     if (this.lesson) endLesson(g, this.lesson);

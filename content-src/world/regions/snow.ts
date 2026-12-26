@@ -480,7 +480,8 @@ export default defineRegion({
         track([6, 0, 'v'], [6, 1, 'v'], [6, 2, 'nw'], [5, 3, 'h'], [4, 3, 'h']),
         stands('sledge_over', 'cart', 2, 2, 2, 2), flat('rope_cut', [4, 4]),
       ],
-      add: [['mark', 'blink', 8, 4]],
+      // (The far mark is on the next screen: once, the picture looks across at it.)
+      add: [['mark', 'blink', 8, 4], ['trigger', 'look', 6, 3, { script: 'look_across_i3', once: 'seen.look_across_i3' }, 3, 3]],
       put: [['dig_14', 3, 2]],
       foes: [['frost_wisp', 6, 5]],
     },

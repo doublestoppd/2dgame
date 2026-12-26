@@ -98,9 +98,9 @@ export const TOWNS: readonly TownPlan[] = [
     exits: { w: [0, 9], e: [23, 9], s: [11, 15] },
     npcs: [
       ['Fennel', 'sylvan', 9, 8, "Oh! You made me jump. This is Leafhollow. Elder Thistlewane lives in the house just up there.", true, 'town_leafhollow_fennel'],
-      ['Sorrel', 'sylvan', 19, 8 + 3, "I like to pick berries by the old sanctuary. You go out by the east road, then north.", false, 'town_leafhollow_sorrel'],
+      ['Sorrel', 'sylvan', 19, 8 + 3, "I like to pick berries by the old sanctuary. I don't go now.", false, 'town_leafhollow_sorrel'],
       ['Clover', 'sylvan', 6, 11, "It's going to rain. Can you smell it?", true, 'town_leafhollow_moss'],
-      ['Old Yarrow', 'sylvan_elder', 14, 6, "The Mossy Hollow? It's across the river. Go out by the north road, then west, and follow the far bank south.", false, 'town_leafhollow_yarrow'],
+      ['Old Yarrow', 'sylvan_elder', 14, 6, "The Mossy Hollow? It's across the river. Go out by the north road, then west, and stay on the path.", false, 'town_leafhollow_yarrow'],
     ],
   },
   {
@@ -154,7 +154,7 @@ export const TOWNS: readonly TownPlan[] = [
     rest: [6, 9],
     npcs: [
       ['Inga', 'villager3', 12, 8 + 1, "You look frozen. The inn's just north of here, the big cabin. Go and get warm.", false, 'town_frostwick_inga'],
-      ['Bjarn', 'villager', 3, 7, "The tower? East road, then north. I don't go up there if I can help it.", true, 'town_frostwick_bjarn'],
+      ['Bjarn', 'villager', 3, 7, "The tower? East road, north to the three standing stones, and west from there. I don't go up there if I can help it.", true, 'town_frostwick_bjarn'],
       ['Little Odda', 'child', 18, 8, "Look, I made a snow dog! It's just like yours. Yours is warmer, though.", true, 'town_frostwick_odda'],
       ['Torsten', 'fisher', 8, 9, "There's a good fishing spot north-west of the village. I've had Snow Smelt and Ice Char there.", false, 'town_frostwick_halvar'],
     ],

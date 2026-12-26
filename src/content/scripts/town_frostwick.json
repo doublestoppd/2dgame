@@ -22,7 +22,8 @@
     ["say","{hero}","Is it always this loud?"],
     ["say","Hilde","Ever since that storm got into the old tower. All night, every night. Nobody in Frostwick has slept since."],
     ["say","{hero}","We're going up there."],
-    ["say","Hilde","To the tower? In this? It's the east road, then north. But you'll get warm first, and I won't hear another word!"],
+    ["say","Hilde","To the tower? In this? Then you'll get warm first, and I won't hear another word!"],
+    ["if","quest:q_sh_stove=deliver,item:stove_plate","h0"],
     ["end"]
   ],
   "town_fw_inn_brannoch": [
@@ -96,13 +97,13 @@
     ["say","Inga","The inn's just north of here, the big cabin. Go and get warm."],
     ["end"],
     ["label","c0"],
-    ["say","Inga","It's so quiet! I can hear the snow. If you're cold, the inn's just north of here."],
+    ["say","Inga","It's so quiet! I can hear the snow. I can hear my own knees."],
     ["end"]
   ],
   "town_frostwick_bjarn": [
     ["if","restored.d04,!cave_08.boss","c0"],
     ["if","restored.d04","c1"],
-    ["say","Bjarn","The tower? East road, then north. It always whispered a bit, but now it screams. It had the weathercock off my roof last week."],
+    ["say","Bjarn","The tower? East road, then north as far as the three standing stones, and west from there. It always whispered a bit, but now it screams. It had the weathercock off my roof last week."],
     ["end"],
     ["label","c0"],
     ["say","Bjarn","No wind at all now. So what's that snoring, in the cave up to the north-east?"],

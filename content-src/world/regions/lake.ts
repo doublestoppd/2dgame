@@ -101,16 +101,15 @@ export default defineRegion({
         hut(1, 1, 'wall_log', 0),
         over('fence', [1, 2]),
         hut(7, 1, 'wall_wood', 1),
-        // The slack rope from post to post, and what is left of the lift.
-        spread('root_floor', [4, 3], [5, 3]),
-        over('chain_hang', [5, 3]),
+        // The slack cable from the coil over both posts, and what is left of the lift.
+        ...[0, 1, 2, 3, 4].map((i) => over(`liftcable_${i}0`, [3 + i, 3])),
         spread('machine', [2, 3]),
         spread('bones', [3, 6]),
       ],
-      put: [['gate_light_l6', 7, 3]],
+      put: [['gate_light_l6', 7, 3, { props: { run: '-4,0 -4,1' } }]],
       add: [
-        ['patch', 'lift', 4, 4, { cond: 'gate_light_l6', terrain: 0, tile: 'bridge' }],
-        ['patch', 'lift_far', 5, 4, { cond: 'gate_light_l6', terrain: 0, tile: 'bridge', offTile: 'crate_mine' }],
+        ['patch', 'lift', 4, 4, { cond: 'gate_light_l6', terrain: 0, tile: 'bridge', falls: true }],
+        ['patch', 'lift_far', 5, 4, { cond: 'gate_light_l6', terrain: 0, tile: 'bridge', offTile: 'crate_mine', falls: true }],
       ],
       foes: [['dusk_bat', 3, 5]],
     },

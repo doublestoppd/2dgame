@@ -107,10 +107,11 @@ def('mist:puff', 2, (p, f) => {
     const u = (x - 11.5) / 11.5, v = (y - 8) / 7.6, d = u * u + v * v + (hash(x >> 1, y >> 1, 71 + f) - 0.5) * 0.18;
     if (d > 1) continue;
     const a = Math.min(0.94, (1 - d) * 1.7);
-    p.px(x, y, v > 0.35 ? `rgba(176,196,206,${a.toFixed(2)})` : v > -0.2 ? `rgba(212,226,228,${a.toFixed(2)})` : `rgba(240,248,244,${a.toFixed(2)})`);
+    p.px(x, y, v > 0.35 ? `rgba(158,186,180,${a.toFixed(2)})` : v > -0.2 ? `rgba(212,226,228,${a.toFixed(2)})` : `rgba(240,248,244,${a.toFixed(2)})`);
   }
-  const c = 'rgba(150,186,176,0.75)';
-  for (const [x, y] of f ? [[7, 9], [8, 10], [9, 10], [10, 10], [11, 9], [12, 8], [12, 7], [11, 6], [10, 6], [9, 7]] : [[9, 6], [10, 5], [11, 5], [12, 5], [13, 6], [14, 7], [15, 8], [16, 8], [17, 8]]) p.px(x!, y!, c);
+  // (The curl is the pale green of Gale, with a dark side to it, so that a bank of mist reads on snow as well.)
+  const c = '#8fcfa6', k = 'rgba(78,128,104,0.8)';
+  for (const [x, y] of f ? [[7, 9], [8, 10], [9, 10], [10, 10], [11, 9], [12, 8], [12, 7], [11, 6], [10, 6], [9, 7]] : [[9, 6], [10, 5], [11, 5], [12, 5], [13, 6], [14, 7], [15, 8], [16, 8], [17, 8]]) { p.px(x!, y! + 1, k); p.px(x!, y!, c); }
 }, 24, 16, false);
 def('mist:wisp', 1, (p) => {
   const c = 'rgba(196,232,208,0.95)', e = 'rgba(232,246,236,0.7)';

@@ -136,6 +136,7 @@ describe('the order of the reveals', () => {
     s.g.save.quests.q_fw_apprentice = 'done';
     s.g.enterMap('su_sage', 'door');
     s.step(5);
+    expect(talk(s, 'town_su_sage_halvenne'), 'first she says who she is').not.toMatch(broke);
     expect(talk(s, 'town_su_sage_halvenne')).toMatch(broke);
     relics(s.g, 6);
     s.g.enterMap('sh_hall', 'door');

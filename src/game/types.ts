@@ -142,6 +142,8 @@ export interface Actor {
   d: Record<string, number | string | boolean>;
   /** A `doorback`: the door or obstacle whose other side this is (see doorbacks in game.ts). */
   twin?: Actor;
+  /** A door or obstacle in such a doorway: where its other side is, in pixels. */
+  back?: { x: number; y: number };
 }
 
 export interface Hit {

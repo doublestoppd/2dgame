@@ -269,6 +269,13 @@ const PAINT: Record<string, Paint> = {
     for (let x = 0; x < 64; x++) { const y = x < 9 ? 11 : 5 + Math.sin(((x - 9) / 55) * Math.PI) * 5; p.px(x, y, '#e0a060'); p.px(x, y + 1, '#8a4a30'); }
     piece(p, (q) => { q.rect(7, 2, 4, 13, OAK.base); q.rect(7, 2, 1, 13, OAK.light); q.rect(10, 2, 1, 13, OAK.dark); q.rect(6, 1, 6, 2, '#c9803e'); q.px(6, 1, '#f8d49a'); });
   },
+  /** 5 x 1. The copper cable of the lift at L6: from the coil (last tile) over both posts, slack across the gap, with the chain the basket hangs on. */
+  liftcable(p) {
+    const at = (x: number): number => (x < 8 ? 2 : x < 56 ? 2 + Math.sin(((x - 8) / 48) * Math.PI) * 6 : 2 + ((x - 56) / 15) * 4);
+    for (let x = 6; x < 72; x++) { const y = Math.round(at(x)); p.px(x, y, '#e0a060'); p.px(x, y + 1, '#8a4a30'); }
+    for (const x of [5, 53]) { p.rect(x, 0, 6, 3, '#c9803e'); p.rect(x, 0, 6, 1, '#f8d49a'); }
+    for (let y = 8; y < 16; y += 3) { p.rect(39, y, 2, 2, '#a8a6b4'); p.px(39, y + 2, '#5e5c6a'); }
+  },
   /** 1 x 5. The bridge on end: planks up into the sky, chains at both sides, wedged at its foot by a crystal (which is an entity). */
   upbridge(p) {
     for (let y = 0; y < 32; y++) p.rect(0, y, 16, 1, '#3b3541'); // the cliff behind its top

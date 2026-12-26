@@ -7,11 +7,12 @@ import { isRelicAvailable } from '../core/progression';
 import { aim, BOSSES, inView } from './bossapi';
 import { ENEMIES, KEEPSAKES, specIcon } from './data';
 import { FACE, overlap, type Game } from './game';
-import { doorSprite, flagsOf, obstacleSprite } from './looks';
+import { doorSprite, flagsOf, obstacleSprite, SHAVINGS } from './looks';
 import { openingStage } from './opening';
 import { SPELL_ANIM } from '../platform/art/spellanim';
 import { maxHp } from './save';
 import type { Actor, Behavior, Hit } from './types';
+import { WIRE_SPEED } from './wires';
 
 export const BEHAVIORS: Record<string, Behavior> = {};
 
@@ -563,8 +564,9 @@ function remains(a: Actor, g: Game): void {
   // Out of doors the earth itself is scorched; on a floor of stone only ash is left.
   const left = brush ? (str(a, 'look') === '' ? 'gate:stubble' : '') : str(a, 'kind') === 'ice' ? '' : g.screens && str(a, 'weak') === 'flame' ? 'gate:scorch' : (SPELL_ANIM[a.sprite]?.leaves ?? '');
   if (left === '') return;
-  const m = g.spawn('mark', a.x, a.y, { sprite: left });
-  Object.assign(m, { w: a.w, h: a.h });
+  // A gate on the border of a screen stands on both sides of it, and leaves the same on both, whichever side it was struck from.
+  const spots = a.back ? [{ x: a.homeX, y: a.homeY }, a.back] : [a];
+  for (const { x, y } of spots) Object.assign(g.spawn('mark', x, y, { sprite: left }), { w: a.w, h: a.h });
 }
 
 function clearObstacle(a: Actor, g: Game, sfx: string): void {
@@ -580,6 +582,7 @@ function clearObstacle(a: Actor, g: Game, sfx: string): void {
   // A wall that opens a whole country is worth a tremble and a second breath of sound.
   if (a.w * a.h >= 6 * TILE * TILE) g.shake = Math.max(g.shake, 0.35);
   if (a.w * a.h > TILE * TILE) s.d.again = sfx;
+  if (str(a, 'run') !== '') runSparks(a, g);
   remains(a, g);
 }
 
@@ -607,6 +610,8 @@ BEHAVIORS.obstacle = {
     remains(a, g);
   },
   update(a, g, dt) {
+    // A coil that is wired to it has set its flag: it goes the same way as if it had been struck itself.
+    if (!a.remove && g.flags.has(key(a, g, 'gone'))) return clearObstacle(a, g, 'burn');
     if (str(a, 'kind') !== 'brush') return;
     // Whoever leans on brush hears it give, and sees that it is only leaves.
     const near = overlap(a.x - 2, a.y - 2, a.w + 4, a.h + 4, g.p.x, g.p.y, PLAYER.hitboxW, PLAYER.hitboxH);
@@ -616,7 +621,8 @@ BEHAVIORS.obstacle = {
       g.sfx.push('step');
       const c = pc(g);
       const f = FACE[g.p.facing];
-      for (let i = 0; i < 3; i++) g.pop(c.x + f.x * 10, c.y + f.y * 10 - 4, 'puff', i % 2 ? '#d6ea8c' : '#8cc070');
+      const bits = SHAVINGS[a.sprite] ?? SHAVINGS['obstacle:brush']!;
+      for (let i = 0; i < 3; i++) g.pop(c.x + f.x * 10, c.y + f.y * 10 - 4, 'puff', bits[i % 2]!);
     }
     a.d.rustle = lean || (a.d.rustle === true && g.time - Number(a.d.shook ?? 0) < 0.4 + dt);
   },
@@ -674,6 +680,26 @@ BEHAVIORS.mark = {
   },
 };
 
+/**
+ * Out of doors a cable is painted into the screen, and `run` says how it goes: "dx,dy dx,dy ..." in tiles from the
+ * thing it starts at. When the power comes on, sparks run along it to what it feeds.
+ */
+function runSparks(a: Actor, g: Game): void {
+  let x = a.homeX + TILE / 2;
+  let y = a.homeY + TILE / 2;
+  let far = 0;
+  for (const step of str(a, 'run').split(' ').filter(Boolean)) {
+    const [dx = 0, dy = 0] = step.split(',').map(Number);
+    const [tx, ty] = [a.homeX + dx * TILE + TILE / 2, a.homeY + dy * TILE + TILE / 2];
+    const n = Math.max(1, Math.round(Math.hypot(tx - x, ty - y) / 5));
+    for (let i = 1; i <= n; i++) {
+      far += Math.hypot(tx - x, ty - y) / n / TILE;
+      g.fx.push({ kind: 'spark', x: x + ((tx - x) * i) / n, y: y + ((ty - y) * i) / n, t: -far / WIRE_SPEED, life: 0.35, vx: 0, vy: 0, color: MOTE.lightning! });
+    }
+    [x, y] = [tx, ty];
+  }
+}
+
 function timedFlag(spellId: string, sprite: string): Behavior {
   return {
     init(a) {
@@ -693,6 +719,9 @@ function timedFlag(spellId: string, sprite: string): Behavior {
       }
       if (!g.flag(f)) a.d.mine = false;
       a.frame = g.flag(f) ? 1 + (Math.floor(g.time * 8) % 2) : 0;
+      // (However it came on: struck here, or at the bars it feeds.)
+      if (g.flag(f) && a.d.live === false) runSparks(a, g);
+      a.d.live = g.flag(f);
     },
     spell(a, g, spell) {
       if (spell !== spellId) return answer(a, g, spell, spellId);
@@ -754,7 +783,7 @@ BEHAVIORS.patch = {
     if (a.d.fall === undefined || g.time - Number(a.d.fall) < 0.35) return;
     delete a.d.fall;
     g.shake = Math.max(g.shake, 0.7);
-    g.sfx.push('slam');
+    if (!g.sfx.includes('slam')) g.sfx.push('slam');
     for (let x = a.x - TILE; x <= a.x + a.w + TILE; x += 6) for (const y of [a.y, a.y + a.h]) g.pop(x, y, 'puff', (x / 6) % 2 < 1 ? '#a89f98' : '#6d6670');
     for (let i = 0; i < 14; i++) g.pop(a.x + g.rand() * a.w, a.y + g.rand() * a.h, 'spark', i % 2 ? '#ffd27a' : '#e4762e');
   },

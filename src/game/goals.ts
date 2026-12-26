@@ -14,7 +14,7 @@ export interface Goal {
   id: string;
   title: string;
   text: string;
-  /** Entity of the world map the mark goes on ('' = none): a town or an area, never the thing itself. */
+  /** Entity of the world map the mark goes on ('' = none): a town, or the area where there is no town near. */
   target: string;
 }
 
@@ -40,13 +40,19 @@ const PLACES: readonly Place[] = [
   { id: 'd05', title: 'Close the gateway near Sunwell', name: 'the Buried Citadel', where: 'just north-east of Sunwell, a town in the desert east of Stillwater', target: 'poi_sunwell' },
   { id: 'd06', title: 'Close the gateway near Reedbank', name: 'the Hollow Crypt', where: 'just south-east of Reedbank, a village in the marsh west of Willowbrook', target: 'poi_reedbank' },
   { id: 'd07', title: 'Close the gateway near Emberstead', name: 'the Shattered Fortress', where: 'just east of Emberstead, a town by the volcano south of Sunwell', target: 'poi_emberstead' },
-  { id: 'd08', title: 'Close the gateway in the north-east', name: 'the Fractured Temple', where: 'in the far north-east, well past Stonehaven and the Forgotten Mines', target: 'veils_edge' },
+  { id: 'd08', title: 'Close the gateway in the far east', name: 'the Fractured Temple', where: 'in the far east of the land, well past Stonehaven and the Forgotten Mines', target: 'poi_d08' },
 ];
 
 /** Between the first gateway and the second: somebody has to get him out onto the lake. */
 const VEST: Goal = {
   id: 'vest', title: 'Find a way out onto the lake', target: 'poi_stillwater',
   text: "The next gateway is in the Sunken Palace, out in the lake, and you can't swim. Ask the harbourmaster of Stillwater, a town north-east of Willowbrook. The harbourmaster is on the breakwater, just south of the town.",
+};
+
+/** He has the vest, and the boy it was lent for is still out there. */
+const ROOK: Goal = {
+  id: 'rook', title: 'Bring Rook back', target: 'poi_stillwater',
+  text: "Harbourmaster Jo's son is stuck on the rocks in his little boat, just off the breakwater south of Stillwater. You've got the cork vest on now.",
 };
 
 /** Has the hero begun this dungeon: learned its spell, or seen more of it than the way in? */
@@ -123,7 +129,10 @@ function gatewayGoal(g: Game): Goal | null {
   const next = nextGateway(g);
   if (!next) return null;
   const { place: p, left } = next;
-  if (p.id === 'd02' && !left && !g.canSwim && g.dungeonId === '') return VEST;
+  if (p.id === 'd02' && !left && g.dungeonId === '') {
+    if (!g.canSwim) return VEST;
+    if (g.flags.has('vest_scene') && !g.flags.has('rook_home')) return ROOK;
+  }
   // (Still in there with it: the stone is a few steps away.)
   if (left && p.id === g.dungeonId) return { id: `pick.${p.id}`, title: 'Pick up the stone', text: `The stone that held the gateway open is lying on the floor in ${p.name}. The wand needs it.`, target: '' };
   if (left) return { id: `left.${p.id}`, title: 'Go back for the stone', text: `The stone that held the gateway open is still lying in ${p.name}, ${p.where}. The wand needs it.`, target: p.target };

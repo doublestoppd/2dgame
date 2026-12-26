@@ -32,7 +32,7 @@ describe('quest wording', () => {
     expect((quests as unknown as Record<string, { stages: Record<string, string> }>).q_wb_dog!.stages.fetch).toMatch(/Stillwater is north-east of Willowbrook/);
   });
 
-  it('describes the real way to the Mossy Hollow: out by the north, across the river, south along the far bank', () => {
+  it('describes the real way to the Mossy Hollow: out by the north, across the river, then west and south', () => {
     const texts = [
       (quests as unknown as Record<string, { stages: Record<string, string> }>).q_lh_seed!.stages.find!,
       says((leafhollow as Record<string, unknown>).quest_lh_seed_offer).join(' '),
@@ -41,7 +41,7 @@ describe('quest wording', () => {
       expect(t).toMatch(/north road/);
       expect(t).toMatch(/the river/);
       expect(t, 'the quest is offered before the hero can swim').not.toMatch(/swim/);
-      expect(t).toMatch(/far bank south/);
+      expect(t).toMatch(/west, (and )?then south/);
       expect(t).not.toMatch(/a cave west of (here|Leafhollow)\./);
     }
     // The reminder does not read the log aloud, but it still names the cave and the swim.

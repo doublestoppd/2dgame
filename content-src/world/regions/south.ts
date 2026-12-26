@@ -246,9 +246,9 @@ export default defineRegion({
         'b...w~~~~0',
         '...ssw~~::',
         '.....sss::',
-        '.........T',
-        'T........b',
-        'TTbTSTTbPT',
+        '.........r',
+        'b........b',
+        'Tbrbb0bbrT', // (Low things only, here and in the row above: a crown would hide whoever fights behind it.)
       ],
       stamps: [
         spread('tree', [8, 2]),
@@ -322,7 +322,7 @@ export default defineRegion({
       put: [['gate_barrier_willowbrook_e', 6, 5, { props: { cond: '!bridge_l10' } }]],
       // The coil whose cable runs across, or the crystal that wedges the foot: a bolt at either lets the bridge down for good.
       add: [
-        ['conduit', 'coil', 2, 3, { flag: 'bridge_l10' }],
+        ['conduit', 'coil', 2, 3, { flag: 'bridge_l10', run: '4,0 4,1' }],
         ['patch', 'span', 4, 4, { cond: 'gone.overworld.gate_barrier_willowbrook_e|bridge_l10', terrain: 0, tile: 'bridge_iron', falls: true }, 2, 3],
         ...[2, 3, 4, 5, 6].map((y) => ['patch', `stand_${y}`, 6, y, {
           cond: 'gone.overworld.gate_barrier_willowbrook_e|bridge_l10', terrain: y < 4 ? 1 : 0, tile: y < 4 ? 'cliff_dark' : 'bridge_iron', ...(DRAWN ? { offTile: `upbridge_0${y - 2}` } : {}),

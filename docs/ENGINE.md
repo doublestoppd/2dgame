@@ -145,7 +145,8 @@ makes it flicker and sends sparks back along the wire, but opens nothing.
 
 Rest point on that map, else `save.spawn`: the door he came in by, or
 outdoors the last waystone (within 9 tiles) or dungeon entrance (within 4)
-he passed (`updateHaven` in `game.ts`). A lit waystone also heals.
+he passed on the same screen (past its border there may be a gate he has not opened yet;
+`updateHaven` in `game.ts`). A lit waystone also heals.
 
 ## Scripts (`src/content/scripts/*.json`)
 

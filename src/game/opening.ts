@@ -276,6 +276,9 @@ function updateFight(g: Game, dt: number): void {
       const dy = g.p.y - foe.y;
       const len = Math.hypot(dx, dy);
       if (len > 56) g.move(foe, (dx / len) * 34 * dt, (dy / len) * 34 * dt, 'ground', foe);
+      // Near him it only has to get into line: this is the one that teaches him to dodge, so it must not dither.
+      else if (Math.abs(dx) < Math.abs(dy)) g.move(foe, Math.sign(dx) * Math.min(Math.abs(dx), 40 * dt), 0, 'ground', foe);
+      else g.move(foe, 0, Math.sign(dy) * Math.min(Math.abs(dy), 40 * dt), 'ground', foe);
     }
     return;
   }

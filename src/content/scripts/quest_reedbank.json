@@ -10,7 +10,7 @@
   "quest_rb_remedy_remind": [
     ["say","Elder Wenna","They're no better. We need that Frostcap, from the Frostcap Grotto. It's west of Frostwick, up in the snow."],
     ["if","restored.d06","quiet"],
-    ["say","Elder Wenna","And if you see lights on the marsh tonight, don't follow them. They come from the old crypt, south-east of here."],
+    ["say","Elder Wenna","And if you see lights on the marsh tonight, don't follow them."],
     ["label","quiet"]
   ],
   "quest_rb_remedy_turnin": [
@@ -35,7 +35,7 @@
     ["quest","q_rb_shadows","find"]
   ],
   "quest_rb_shadows_remind": [
-    ["say","Odalie","I need the Soul Lantern to see any more. It's in the Whisper Vault, the cave south of the village."]
+    ["say","Odalie","I need the Soul Lantern to see any more. It's down in the Whisper Vault."]
   ],
   "quest_rb_shadows_turnin": [
     ["say","Odalie","On the table, please. Gently."],

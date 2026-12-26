@@ -12,7 +12,7 @@ import type { Actor, Draw } from '../game/types';
 import { spriteSize } from './art';
 import { hash } from './art/draw';
 import { SPELL_ANIM, spellFrame, spellHitFrame } from './art/spellanim';
-import { WOBBLE } from '../game/looks';
+import { SHAVINGS, WOBBLE } from '../game/looks';
 
 type D = Draw & { tint(id: string, frame: number, x: number, y: number, color: string, alpha: number, flip: boolean): void };
 
@@ -38,12 +38,12 @@ function mist(a: Actor, d: D, time: number, alpha = 1, blowX = 0, blowY = 0): vo
 
 export function drawBarrier(g: Game, a: Actor, d: D): void {
   if (a.type === 'spent') return drawSpent(g, a, d);
-  if (a.sprite === 'obstacle:fog' && g.screens) return mist(a, d, g.time);
   const frames = spriteSize(a.sprite).frames;
   const shook = g.time - Number(a.d.shook ?? -9);
   // A blow that did nothing: it shivers for a moment.
   const wob = g.time - Number(a.d.wob ?? -9);
   const sway = shook < 0.35 ? Math.round(Math.sin(shook * 40) * 1.4 * (1 - shook / 0.35)) : wob >= 0 && wob < WOBBLE ? (Math.floor(wob * 30) % 2 === 0 ? 1 : -1) : 0;
+  if (a.sprite === 'obstacle:fog' && g.screens) return mist(a, d, g.time, 1, sway * 2);
   const alive = SPELL_ANIM[a.sprite] !== undefined;
   for (let y = a.y; y < a.y + a.h; y += TILE) {
     for (let x = a.x; x < a.x + a.w; x += TILE) {
@@ -110,7 +110,7 @@ function drawSpent(g: Game, a: Actor, d: D): void {
         d.sprite(a.sprite, 0, x + fx * k * 6, y + fy * k * 6 - Math.sin(k * Math.PI) * 6, { alpha: 1 - k });
         for (let i = 0; i < 4; i++) {
           const q = hash(x + i, y, 12);
-          d.rect(x + 8 + (q - 0.5) * 26 * k + fx * k * 10, y + 8 - Math.sin(k * Math.PI) * (8 + q * 9) + k * 6, 2, 1, i % 2 ? '#d6ea8c' : '#7fb358', 1 - k * 0.6);
+          d.rect(x + 8 + (q - 0.5) * 26 * k + fx * k * 10, y + 8 - Math.sin(k * Math.PI) * (8 + q * 9) + k * 6, 2, 1, (SHAVINGS[a.sprite] ?? SHAVINGS['obstacle:brush'])![i % 2]!, 1 - k * 0.6);
         }
       } else if (how === 'telekinesis') {
         // Lifted, shaken loose, gone aside.
