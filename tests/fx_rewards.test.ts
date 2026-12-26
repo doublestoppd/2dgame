@@ -27,7 +27,7 @@ function make(): { fx: Fx; g: ReturnType<typeof sim>['g']; run: (n: number) => v
 }
 const ev = (g: ReturnType<typeof sim>['g'], name: FxEvent['name'], kind: string, more: Partial<FxEvent> = {}): FxEvent => ({ name, tick: g.feel.tick, kind, x: 60, y: 60, dx: 0, dy: 0, power: 1, mat: 'none', need: '', who: 'hero', actor: null, tx: 0, ty: 0, path: null, ...more }) as FxEvent;
 const total = (fx: Fx): number => { const l = fx.load; return l.bits + l.rings + l.decals + l.anims + l.acts; };
-const FINDS = ['crowns:50', 'key', 'bosskey', 'fragment', 'ring:haste', 'item:potion', 'keepsake:keep_03', 'spell:flame', 'spell:frost', 'spell:telekinesis', 'spell:gale', 'spell:lightning', 'spell:revelation', 'spell:blink', 'spell:rift'];
+const FINDS = ['crowns:50', 'key', 'bosskey', 'fragment', 'ring:haste', 'item:potion', 'keepsake:keep_03', 'spell:flame', 'spell:frost', 'spell:telekinesis', 'spell:gale', 'spell:lightning', 'spell:revelation', 'spell:blink', 'spell:echo'];
 
 describe('rewards', () => {
   it('listen for every find and every door', () => {

@@ -7,6 +7,7 @@
 import { groundShadow, rim } from './creatures';
 import { registerCritters } from './critters';
 import { registerDog } from './dog';
+import { registerEchoArt } from './echoart';
 import { registerPoses } from './poses';
 import { registerSpellArt } from './spellart';
 import { K, Pix, type Pal, type SpriteDef, darken, lighten } from './draw';
@@ -841,5 +842,6 @@ registerPoses(OBJECTS);
 registerDog(OBJECTS);
 registerCritters(OBJECTS);
 registerSpellArt(OBJECTS); // everything a spell works on
+registerEchoArt(OBJECTS); // ... and what Echo works on
 
 export const OBJECT_IDS = Object.keys(OBJECTS);

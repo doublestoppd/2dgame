@@ -44,6 +44,7 @@
 // the next choice, the next ["scene"] or the end, still applying every state change, so skipping
 // is always safe.
 
+import { calmEcho } from './echo';
 import { bossEndStep } from './bossend';
 import { wayWords } from './goals';
 import { PLAYER, TILE, VIEW_H, VIEW_W } from '../core/config';
@@ -244,6 +245,7 @@ export class ScriptRunner {
     // A swing or cast in progress must not stay drawn for the whole scene.
     g.p.attackT = 0;
     g.p.castT = 0;
+    calmEcho(g);
     this.advance(g);
   }
 

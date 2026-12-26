@@ -16,7 +16,7 @@ const still = { x: 0, y: 0 };
 
 /** Everything the game will act on from here. */
 function state(g: Game): string {
-  return JSON.stringify([g.save, g.flags.size, g.mode, g.phase, g.p.x, g.p.y, g.p.inv, g.p.dodgeT, g.cam, g.feel.tick, g.rand(), g.actors.map((a) => [a.type, a.x, a.y, a.hp, a.state, a.dead, a.off, a.burn, a.frozen, a.stun]), g.shots.map((s) => [s.kind, s.x, s.y])]);
+  return JSON.stringify([g.save, g.flags.size, g.mode, g.echo?.x ?? null, g.p.x, g.p.y, g.p.inv, g.p.dodgeT, g.cam, g.feel.tick, g.rand(), g.actors.map((a) => [a.type, a.x, a.y, a.hp, a.state, a.dead, a.off, a.burn, a.frozen, a.stun]), g.shots.map((s) => [s.kind, s.x, s.y])]);
 }
 /** A minute of wild but repeatable play. */
 function wild(s: Sim, frames: number, listen: boolean, heard: FxEvent[] = []): string {
@@ -32,7 +32,7 @@ function wild(s: Sim, frames: number, listen: boolean, heard: FxEvent[] = []): s
       held = dice(3) === 0 ? [] : [buttons[dice(4)]!];
     }
     s.g.save.hp = 6;
-    if (i % 200 === 0) s.g.save.spell = ['flame', 'frost', 'lightning', 'gale'][(i / 200) % 4]!;
+    if (i % 200 === 0) s.g.save.spell = ['flame', 'frost', 'lightning', 'gale', 'echo'][(i / 200) % 5]!;
     s.step(1, move, held);
     if (s.g.events) heard.push(...s.g.events.splice(0));
   }

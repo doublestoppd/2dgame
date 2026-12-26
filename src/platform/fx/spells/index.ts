@@ -5,5 +5,5 @@ import './gale';
 import './lightning';
 import './revelation';
 import './blink';
-import './rift';
+import './echo';
 import './wand';

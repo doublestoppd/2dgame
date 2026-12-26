@@ -243,7 +243,7 @@ export default defineRegion({
       add: [['torch', 'watch', 4, 3, { flag: 'watch_ashen' }], ['pickup', 'pay', 3, 2, { item: 'crowns:20', cond: 'watch_ashen' }]],
     },
 
-    // Seven carts, one fire. One of the carts is not all here.
+    // Seven carts, one fire, and a handcart on a hinge.
     O8: {
       map: [
         '####:::###',
@@ -257,10 +257,11 @@ export default defineRegion({
         '##########',
       ],
       stamps: [
-        spread('stool', [4, 3], [6, 3], [6, 5]), spread('seat_mat', [4, 5]), spread('hay_bale', [2, 1]), spread('barrel', [8, 1]), spread('sack', [1, 2]), spread('trough', [2, 7]),
-        spread('rift_crack', [6, 7]), spread('hoop_ring', [3, 6]), one('hoopstake', [4, 6], [6, 6]), one('hoopwon', [5, 7]),
+        spread('stool', [4, 3], [6, 3]), spread('seat_mat', [4, 5]), spread('hay_bale', [2, 1]), spread('barrel', [8, 1]), spread('sack', [1, 2]), spread('trough', [2, 7]),
+        spread('hoop_ring', [3, 6]), one('hoopstake', [4, 6], [6, 6]), one('hoopwon', [5, 7]),
       ],
-      put: [['rest_6', 5, 4], ['toy_hoops', 3, 6], ['chest_28', 8, 7], ['gate_rift_o8', 7, 7, { props: { offTile: 'cart', tile: 'rug' } }]],
+      put: [['rest_6', 5, 4], ['toy_hoops', 3, 6], ['chest_28', 8, 7], ['gate_echo_o8', 7, 7]],
+      add: [['plate', 'plate_a', 7, 6, { flag: 't.o8_a' }], ['plate', 'plate_b', 2, 5, { flag: 't.o8_b' }]],
       terrain: [[7, 7, 1]],
     },
 

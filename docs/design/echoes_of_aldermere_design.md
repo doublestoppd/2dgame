@@ -1,3 +1,5 @@
+> History: this is the paper the game started from. The eighth spell is now Echo, not Rift; see `docs/DECISIONS.md` and `docs/VISUAL_LANGUAGE.md`.
+
 # Echoes of Aldermere
 ## Master game design specification — v0.1
 

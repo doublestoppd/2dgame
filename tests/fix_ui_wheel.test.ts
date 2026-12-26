@@ -38,13 +38,13 @@ describe('spell wheel with single taps', () => {
   });
 
   it('Left and Right step round the learned spells only, and wrap', () => {
-    const s = wheel(['flame', 'gale', 'rift'], 'flame');
+    const s = wheel(['flame', 'gale', 'echo'], 'flame');
     const seen: string[] = [];
     for (let i = 0; i < 4; i++) { tap(s, RIGHT); seen.push(at(s)); }
-    expect(seen).toEqual(['gale', 'rift', 'flame', 'gale']);
+    expect(seen).toEqual(['gale', 'echo', 'flame', 'gale']);
     tap(s, LEFT);
     tap(s, LEFT);
-    expect(at(s)).toBe('rift');
+    expect(at(s)).toBe('echo');
     // Holding the key is still one step.
     s.step(20, LEFT);
     expect(at(s)).toBe('gale');
@@ -58,7 +58,7 @@ describe('spell wheel with single taps', () => {
   });
 
   it('a stick or drag snaps to the nearest learned spell, never a locked slot', () => {
-    const s = wheel(['flame', 'gale', 'rift'], 'gale');
+    const s = wheel(['flame', 'gale', 'echo'], 'gale');
     for (let k = 0; k < 64; k++) {
       const a = (k / 64) * Math.PI * 2;
       s.step(1, { x: Math.cos(a), y: Math.sin(a) });

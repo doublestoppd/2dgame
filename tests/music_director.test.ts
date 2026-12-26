@@ -52,6 +52,16 @@ describe('where the hero is', () => {
     expect(at({ scene: 'credits', music: 'ending' })).toBe('credits'); // the roll has a medley of its own
   });
 
+  it('answers while an echo of him stands, but not over a fight or the credits', () => {
+    expect(film().play({ ...deep, echo: true }).echo).toBe(true);
+    expect(film().play(deep).echo).toBe(false);
+    expect(film().play({ ...deep, echo: true, boss: { id: 'd01_hollow_bloom', optional: false, awake: true, phase: 1 } }).echo).toBe(false);
+    expect(film().play({ echo: true, scene: 'credits', music: 'ending' }).echo).toBe(false);
+    const f = film();
+    f.play({ ...deep, echo: true, hunting: 0 }, 2);
+    expect(f.stings).toEqual([]);
+  });
+
   it('muffles the town through a house wall, but not the shop music', () => {
     const inside = { world: false, region: '', mapMusic: 'town', music: 'town' };
     expect(film().play({ ...inside, map: 'wb_house1' }).muffle).toBeGreaterThan(0.3);

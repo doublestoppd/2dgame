@@ -616,15 +616,19 @@ describe('cave puzzles and spell secrets', () => {
     expect(s.g.p.x).toBeGreaterThanOrEqual(16 * 16);
   });
 
-  it('cave_10 Revelation and cave_12 Rift show their hidden chests', () => {
+  it('cave_10 Revelation shows its hidden chest, cave_12 wants an echo at the crystal', () => {
     let s = enter('cave_10');
     expect(s.g.actor('chest_secret')!.off).toBe(true);
     cast(s, 'revelation', 12, 6, 'down');
     expect(s.g.actor('chest_secret')!.off).toBe(false);
     s = enter('cave_12');
-    expect(s.g.actor('chest_secret')!.off).toBe(true);
-    cast(s, 'rift', 13, 4, 'up');
-    expect(s.g.actor('chest_secret')!.off).toBe(false);
+    expect([open(s, 'gate_in'), open(s, 'gate_out')]).toEqual([false, true]);
+    cast(s, 'echo', 14, 5, 'down');
+    s.place(13, 1);
+    s.g.p.facing = 'left';
+    s.press('melee');
+    s.step(10);
+    expect(open(s, 'gate_in')).toBe(true);
   });
 
   it('new ring effects change the numbers they describe', async () => {

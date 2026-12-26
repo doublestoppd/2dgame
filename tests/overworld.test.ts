@@ -30,7 +30,7 @@ const TWO = [...ONE, 'flame', 'vest', 'frost'];
 const THREE = [...TWO, 'telekinesis', 'gale'];
 const FOUR = [...THREE, 'lightning', 'revelation'];
 const TIER_TOOLS = [ONE, TWO, THREE, FOUR] as const;
-const ALL = [...FOUR, 'blink', 'rift'];
+const ALL = [...FOUR, 'blink', 'echo'];
 const flood = (spells: readonly string[]): Uint8Array => reach(map, start.x, start.y, new Set(spells));
 const seenBy = TIER_TOOLS.map((s) => flood(s));
 const seenAll = flood(ALL);

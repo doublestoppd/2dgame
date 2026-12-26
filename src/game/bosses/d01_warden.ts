@@ -11,6 +11,7 @@
 
 import { TILE } from '../../core/config';
 import { aim, go, registerBoss, ringShots, touch } from '../bossapi';
+import { aimHero } from '../echo';
 import type { Game } from '../game';
 import { defineSprite } from '../sprites';
 import type { Actor } from '../types';
@@ -108,7 +109,7 @@ function slam(a: Actor, g: Game): void {
   g.shake = Math.max(g.shake, 0.3);
   g.sfx.push('slam');
   for (let i = 0; i < 14; i++) g.pop(cx(a), cy(a), 'puff', '#c9bca1');
-  if (aim(a, g).dist < SLAM_RADIUS) g.hurt(1, cx(a), cy(a));
+  if (aimHero(a, g).dist < SLAM_RADIUS) g.hurt(1, cx(a), cy(a));
   if (enraged(a)) ringShots(g, cx(a), cy(a), 6, 55, { kind: 'thorn', life: 1.6, offset: g.rand() * Math.PI });
 }
 

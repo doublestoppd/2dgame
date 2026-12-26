@@ -15,8 +15,8 @@
 // Phase 3 (below 1/3): wider fans, shorter rests, and every dive is followed
 // by a second one. Each grounding ends when a third of its health is gone.
 
-import { PLAYER } from '../../core/config';
 import { aim, go, registerBoss, touch } from '../bossapi';
+import { aimHero, mark } from '../echo';
 import type { Game } from '../game';
 import { defineSprite } from '../sprites';
 import type { Actor } from '../types';
@@ -146,8 +146,7 @@ function startSwoop(a: Actor, g: Game): void {
   // Pick the side of the hero (up, down, left or right) closest to where the
   // wyrm already is, as long as the hover point is inside the arena.
   const ar = arena(a, g);
-  const px = g.p.x + PLAYER.hitboxW / 2;
-  const py = g.p.y + PLAYER.hitboxH / 2;
+  const { x: px, y: py } = mark(a, g);
   const cx = a.x + a.w / 2;
   const cy = a.y + a.h / 2;
   let best = 0;
@@ -193,8 +192,8 @@ registerBoss('d04_tempest_wyrm', {
     const ar = arena(a, g);
     const cx = a.x + a.w / 2;
     const cy = a.y + a.h / 2;
-    const px = g.p.x + PLAYER.hitboxW / 2;
-    const py = g.p.y + PLAYER.hitboxH / 2;
+    // The one it is after: for flying and diving, never for what hurts him.
+    const { x: px, y: py } = mark(a, g);
     const card = CARDS[Number(a.d.card ?? 0)] ?? CARDS[0];
     let alt = 1;
     // Its own squall bolts, once Gale has turned them, are drawn back to the
@@ -306,7 +305,7 @@ registerBoss('d04_tempest_wyrm', {
         alt = Math.min(0.5, a.t * 0.5);
         if (a.t > 0.7) {
           // Wing buffet: only those who stayed close are struck.
-          if (Math.hypot(px - cx, py - cy) < 30) g.hurt(1, cx, cy);
+          if (aimHero(a, g).dist < 30) g.hurt(1, cx, cy);
           for (let i = 0; i < 10; i++) g.pop(cx, cy, 'gust', '#e0eef0');
           g.sfx.push('burst');
           a.d.vol = 0;

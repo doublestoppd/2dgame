@@ -81,7 +81,7 @@ describe('d01 Overgrown Sanctuary', () => {
     expect(map.entities.filter((e) => e.type === 'relic' && e.props.dungeon === 'd01').length).toBe(1);
     expect(map.properties.dungeon).toBe('d01');
     // No chest for a key item is gated by a later spell.
-    for (const e of map.entities) if (e.type === 'chest') expect(e.props.hidden === true || 'phase' in e.props).toBe(false);
+    for (const e of map.entities) if (e.type === 'chest') expect(e.props.hidden === true).toBe(false);
     // Every enemy kind exists, and nothing needs the sibling spell.
     for (const e of map.entities) if (e.type === 'enemy') expect(ENEMIES[String(e.props.kind)], String(e.props.kind)).toBeDefined();
     for (const e of map.entities) if (e.type === 'obstacle') expect(e.props.weak).toBe('flame');

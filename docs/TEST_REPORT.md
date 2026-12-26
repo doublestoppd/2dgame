@@ -7,6 +7,10 @@ headless Chromium through Playwright. **No human has played the game by hand
 and no real phone, physical gamepad, Safari or Firefox was available**, so
 feel, difficulty and real-device behaviour are not verified.
 
+(Most of this report is older than the Echo spell. Whatever it says of Rift, the Betweenwalker and
+the Veilkeeper's fight is about parts that have since been replaced. What was tested for Echo is in the
+last section.)
+
 Automated suite at the time of writing: **65 test files, 919 tests, all
 passing** (`npm test`). In two later full runs, on a machine busy with other
 work, one and two tests of `d03_solver` timed out; that file passed when run
@@ -125,7 +129,7 @@ played.** Tuning numbers with before and after are in
 | Wheel hint hard to read; Up and Down did not step | Tests; the wheel was used in the browser smoke by keyboard and on the emulated phone |
 | No message from the wheel or Cast before the first spell | Tests; the notice was seen in the browser on desktop and on the emulated phone |
 | Missing hint signs (Windlass Dock, Beacon Loft, the Shrine current, the Warded Cell); wrong time on the Twin Relay sign | Map tests |
-| D06 mill gate off screen from its switch; D04 Echo Gallery crystal off screen; D02 Rapids Spitter firing at the door; Canopy Vault chest appearing on the player | Map tests, the D01, D02, D04 and D06 walkthroughs and solvers |
+| D06 mill gate off screen from its switch; D04 Crystal Gallery crystal off screen; D02 Rapids Spitter firing at the door; Canopy Vault chest appearing on the player | Map tests, the D01, D02, D04 and D06 walkthroughs and solvers |
 | Emberstead lava pool had no rim; the Frostwick crossing was a one-tile notch; a signpost pointed the wrong way | Map tests |
 | A crown could drop into a water channel | Test of `dropSpot` over deep water, pit, lava, poison and current |
 | Shopkeepers offered goods already sold; Oswin's two-gateway hints were long; the three fishing quests read alike; Vaelkor's surrender line; Maren repeated Oswin's directions | Text tests |
@@ -172,7 +176,7 @@ runs. **No person played and no real phone was used.**
 Seen working, keyboard:
 - Town banners in all 8 towns; the town name, not "Aldermere", on leaving a house; the closing gateway (three guardians); the two-press skip prompt in a real new game.
 - "Marta gave you the Angler's Ring!" on its card; 13 quest items and Fine Bait each with their own picture; Back on shop choices and on the ending's second question.
-- D06 mill gate and D04 Echo Gallery, each on one screen with its switch; five hint signs.
+- D06 mill gate and D04 Crystal Gallery, each on one screen with its switch; five hint signs.
 - The throne scene from its real trigger; Vaelkor back at full health after leaving; 33 of his wind-ups with the hero in far corners, 32 with him in view (the other is drawn around the hero).
 - GUARD readable on six bosses; all 23 bosses walked into without the hero getting stuck; hero and villager draw order.
 
@@ -283,3 +287,24 @@ Tests changed because they encoded the old behaviour or wording: `e2e`,
 skip), `fix_playtest2` (skip prompt names the real key; wheel hint),
 `ui_playtest` (strip opacity read from the code), `world_qa` (one crack under
 the breach, not four), `story` (new op `calm`).
+
+## Echo in place of Rift
+
+Full run at the end: **113 test files, 1853 tests, all passing**. Type check and build pass; `build:maps`: 59 maps,
+0 errors, 0 warnings.
+
+| What | How |
+|---|---|
+| The rules of Echo: one at a time, what ends it, what it holds, whom it draws, the strike in the same tick | `echo`, `lure`, `lure_creatures`, `lure_guardians`, `bells`, `stoneguard` |
+| The Fractured Temple: every state of every room searched, with and without Echo and Blink; no trap, no lost key, keys in any order | `d08_solver` (independent of the game code) |
+| The same temple from door to relic with real inputs, both optional rooms, coming back later | `d08`, `e2e*` |
+| Choirmaster and Veilkeeper won by a scripted player with 3 hearts; every warning at least 0.6 s | `d08_fights` |
+| The older dungeons with an echo in hand: no trap, no key lost | `echo_old_dungeons`, the solvers of d01 to d07 |
+| The places outside (long gap, farm, caravan ring, orchard, walled garden, pillar hall) | `echo_world` |
+| What the first players of Echo ran into: a lost press, jumping rafts, an echo stuck in a pose, a way that a stone held open, Rootmaw | `echo_fixes`, `lure_guardians` |
+| Nothing of the second world is left in code, maps, texts or scripts | `no_second_world` |
+
+Tests about Rift were replaced by tests about Echo that ask at least as much. The shutter of the Warded Cell is
+gone (a key door let the hero out anyway), so its test now asks that the fight comes in two waves and that the
+way back is never shut. Looked at in the built game in Chromium: most rooms of the temple, both guardians,
+Vaelkor's last stage, the places outside. No person has played any of it.

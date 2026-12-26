@@ -334,6 +334,8 @@ export const d08: Piece = dungeonPiece('d08', {
     cnt: { inst: 'glass', v: 0.6, pan: 0.35, echo: 0.4 },
     high: { inst: 'musicbox', v: 0.55, pan: -0.38, echo: 0.5 },
     sol: { inst: 'choir', v: 1.05, pan: -0.05, echo: 0.4 },
+    // The second voice, while his echo stands: it answers on the off beats.
+    ans: { inst: 'glass', v: 0.62, pan: -0.4, layer: 'echo', echo: 0.5 },
     floor: { inst: 'pad', v: 0.7, pan: 0.1 },
     step: { inst: 'pizz', v: 0.9, pan: 0.2, echo: 0.2 },
     ost: { inst: 'tremolo', v: 1.1, pan: 0.2 },
@@ -343,6 +345,7 @@ export const d08: Piece = dungeonPiece('d08', {
     A: {
       ch: D08.A,
       parts: {
+        ans: fig(D08.A, 'x2 . . 3 . . 2 . 1', 'a4'),
         cnt: [L('e4 - - - - - f#4 -', 'f#4 - - - d4 - - -', 'e4 - - - g#4 - - -', 'a#4 - - - f#4 - . .'), L('c5 - - - - - a#4 -', 'a#4 - - - f#4 - - -', 'g#4 - - - e4 - - -', 'd4 - - - f#4 - . .')],
         high: L('. . e6 - d6 - c6 -', 'd6 - - - - - . .', R, '. . a#5 - c6 - d6 -'), step: fig(D08.A, "x2 1' . . 3' . . 2' . | x2 . 1' . . 3' . . .", 'e2'), kit: 'x2 . z . . x . . x | . . z . . x . .', ost: fig(D08.A, shiver, 'e3'), war: 'x2 e . . b . . b . | x2 e . . b . b . .',
       },
@@ -350,6 +353,7 @@ export const d08: Piece = dungeonPiece('d08', {
     A2: {
       ch: D08.A,
       parts: {
+        ans: fig(D08.A, 'x2 . . 3 . . 2 . 1', 'a4'),
         cnt: L('e4 - - - - - f#4 -', 'f#4 - - - a#4 - - -', 'c5 - - - g#4 - - -', 'a#4 - - - f#4 - . .'), high: null, step: fig(D08.A, "x2 1' . . 3' . . 2' . | x2 . 1' . . 3' . . .", 'e2'), kit: 'x2 . z . . x . . x | . . z . . x . .', ost: fig(D08.A, shiver, 'e3'), war: 'x2 e . . b . . b . | x2 e . . b . b . .',
       },
     },
@@ -362,12 +366,14 @@ export const d08: Piece = dungeonPiece('d08', {
     B: {
       ch: D08.B,
       parts: {
+        ans: fig(D08.B, 'x2 . . 3 . . 2 . 1', 'a4'),
         cnt: L('d#4 - - - - - f4 -', 'f4 - - - c#4 - - -', 'd#4 - - - g4 - - -', 'e4 - - - g#4 - . .'), high: L('. . d#6 - c#6 - b5 -', 'c#6 - - - - - . .', R, '. . g#5 - a#5 - c6 -'), step: fig(D08.B, "x2 1' . . 3' . . 2' . | x2 . 1' . . 3' . . .", 'd2'), kit: 'x2 x . . z . . x . | . . x . . z . .', ost: fig(D08.B, shiver, 'e3'), war: 'x2 e . . b . . b . | x2 e . . b . b . .',
       },
     },
     B2: {
       ch: D08.B,
       parts: {
+        ans: fig(D08.B, 'x2 . . 3 . . 2 . 1', 'a4'),
         cnt: L('g4 - - - - - f4 -', 'f4 - - - a4 - - -', 'g4 - - - d#4 - - -', 'e4 - - - c5 - . .'), high: null, step: fig(D08.B, "x2 1' . . 3' . . 2' . | x2 . 1' . . 3' . . .", 'd2'), kit: 'x2 x . . z . . x . | . . x . . z . .', ost: fig(D08.B, shiver, 'e3'), war: 'x2 e . . b . . b . | x2 e . . b . b . .',
       },
     },
@@ -382,6 +388,7 @@ export const d08: Piece = dungeonPiece('d08', {
     A3: {
       ch: D08.A3,
       parts: {
+        ans: fig(D08.A3, 'x2 . . 3 . . 2 . 1', 'a4'),
         // One bar said twice, the second time a single note lower; and with that note the floor is there.
         l: L('g#5 - - - e5 - - f#5', 'a#5 - - - d6 - - .', 'c6 - - g#5 e5 - - .', 'b5 - - g#5 e5 - - .'), h: fig(D08.A3, 'x2 1 2 3 4 3 2 3 2', 'a#4'), b: 'x8 c2 e2 | d2 f#2 | g#1 c2 | e2 b1', d: '[x2 . . h . . h . .]*3 x2 . . h . . h o .',
         cnt: L('e4 - - - g#4 - - -', 'f#4 - - - a#4 - - -', 'c5 - - - - - - -', 'b4 - - - g#4 - . .'), high: L('e6 - d6 - c6 - - -', R, '. . c6 - d6 - e6 -', '. . . . e6 - b5 -'), step: fig(D08.A3, "x1 1' . . . . . 3' . . 2' . . 3' . . .", 'e2'), kit: 'x2 . z . x x . z x | z . z . . x z .', ost: fig(D08.A3, shiver, 'e3'), war: 'x2 e . . b . . b . | x2 e . . b . b . .',

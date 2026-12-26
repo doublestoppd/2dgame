@@ -6,6 +6,7 @@ import { chooseFacing, type Facing } from '../core/movement';
 import { hasSpell } from '../core/progression';
 import { BEHAVIORS, feel, FEEL_AGAIN, resetRaft } from './behaviors';
 import { dogAhead, interactDog } from './dog';
+import { echoIn, echoStrike, strikeBox, turnShots } from './echo';
 import { swung } from './fx/events';
 import { floorAt } from './fx/materials';
 import { FACE, type Game } from './game';
@@ -54,6 +55,8 @@ export interface PlayerState {
   spinFrom: Facing;
   spun: Set<Actor> | null;
   castT: number;
+  /** Seconds a press of SPELL is remembered while he rolls or is thrown. */
+  askT: number;
   safeX: number;
   safeY: number;
   fallT: number;
@@ -95,7 +98,7 @@ export interface PlayerState {
 
 export function newPlayer(): PlayerState {
   return {
-    x: 0, y: 0, facing: 'down', moving: false, anim: 0, inv: 0, swim: false, dodgeT: 0, dodgeCd: 0, dx: 0, dy: 0, cd: {}, attackT: 0, charge: 0, spinT: 0, spinFrom: 'down', spun: null, castT: 0,
+    x: 0, y: 0, facing: 'down', moving: false, anim: 0, inv: 0, swim: false, dodgeT: 0, dodgeCd: 0, dx: 0, dy: 0, cd: {}, attackT: 0, charge: 0, spinT: 0, spinFrom: 'down', spun: null, castT: 0, askT: 0,
     safeX: 0, safeY: 0, fallT: 0, fallDmg: 0, fallFree: false, invFall: false, stunT: 0, grace: 0, raftId: '', pushT: 0, feel: null, push: null, kx: 0, ky: 0, poisonT: -1, regenT: 0, splashT: 0, rapidAt: -9, wet: false, hop: null, ledgeT: 0, dead: false, hold: false, hidden: false,
   };
 }
@@ -119,6 +122,23 @@ export function swimmingAt(g: Game): boolean {
   return g.canSwim && g.terrainAtPx(g.p.x + PLAYER.hitboxW / 2, g.p.y + PLAYER.hitboxH / 2) === TERRAIN.deep && raftUnder(g) === null;
 }
 
+/** One strike of the wand from where he stands; his echo makes the same one. */
+export function plainStrike(g: Game): void {
+  const p = g.p;
+  const c = { x: p.x + PLAYER.hitboxW / 2, y: p.y + PLAYER.hitboxH / 2 };
+  const f = FACE[p.facing];
+  p.attackT = 0.18;
+  const box = strikeBox(c, f);
+  const met = g.strike(box.x, box.y, box.w, box.h, { dmg: meleeDamage(g), kx: f.x * 140, ky: f.y * 140, spell: null, kind: 'melee', by: 'hero' });
+  turnShots(g, c, f);
+  g.sfx.push('swing');
+  swung(g, met);
+  echoStrike(g);
+}
+
+/** Pressed in the roll or while a blow throws him: the spell comes as soon as he has his feet under him. */
+const SPELL_WAIT = 0.35;
+
 export function updatePlayer(g: Game, dt: number): void {
   const p = g.p;
   const input = g.input;
@@ -134,6 +154,7 @@ export function updatePlayer(g: Game, dt: number): void {
   }
   p.attackT = Math.max(0, p.attackT - dt);
   p.castT = Math.max(0, p.castT - dt);
+  p.askT = input.wasPressed('spell') ? SPELL_WAIT : Math.max(0, p.askT - dt);
   if (p.hop || p.fallT > 0 || p.dodgeT > 0 || p.swim || p.hold) stopSpin(p);
 
   // (Let go for a moment only, as a thumb does: still the same push.)
@@ -346,28 +367,18 @@ export function updatePlayer(g: Game, dt: number): void {
   const f = FACE[p.facing];
   if (input.wasPressed('melee') && (p.cd.melee ?? 0) <= 0) {
     p.cd.melee = TUNE.meleeCd;
-    p.attackT = 0.18;
     p.charge = Math.max(p.charge, dt);
-    const r = 18;
-    const met = g.strike(cx + f.x * 12 - r / 2, cy + f.y * 12 - r / 2 - 2, r, r, { dmg: meleeDamage(g), kx: f.x * 140, ky: f.y * 140, spell: null, kind: 'melee' });
-    for (const s of g.shots) {
-      if (s.team === 'enemy' && s.reflect && Math.abs(s.x - (cx + f.x * 12)) < 12 && Math.abs(s.y - (cy + f.y * 12)) < 12) {
-        s.team = 'player';
-        s.vx = -s.vx;
-        s.vy = -s.vy;
-        s.dmg = meleeDamage(g);
-        g.emit('parry', s.x, s.y, { kind: s.kind, dx: f.x, dy: f.y, who: 'hero' });
-      }
-    }
-    g.sfx.push('swing');
-    swung(g, met);
+    plainStrike(g);
   } else if (input.wasPressed('ranged') && (p.cd.ranged ?? 0) <= 0) {
     p.cd.ranged = TUNE.rangedCd;
     p.castT = 0.15;
     g.shoot({ x: cx + f.x * 8, y: cy + f.y * 8 - 3, vx: f.x * TUNE.shotSpeed, vy: f.y * TUNE.shotSpeed, team: 'player', dmg: rangedDamage(g), kind: 'bolt', life: TUNE.shotLife * (1 + g.ring('reach')) });
     g.sfx.push('shoot');
-  } else if (input.wasPressed('spell')) {
+  } else if (p.askT > 0) {
     const id = g.save.spell;
+    // (Thrown back by a blow nobody can leave an echo: he casts as soon as he stands.)
+    if (id === 'echo' && (p.kx !== 0 || p.ky !== 0)) return;
+    p.askT = 0;
     if (!id && g.save.progress.spells.length === 0 && g.flag('has_wand')) g.noSpells();
     else if (id && (p.cd[id] ?? 0) <= 0) castSpell(g, id);
     else {
@@ -667,7 +678,7 @@ function restingPlace(g: Game, b: Actor, dx: number, dy: number, cells: number, 
     if (kind === TERRAIN.solid) break;
     const pb = { x: g.p.x, y: g.p.y, w: PLAYER.hitboxW, h: PLAYER.hitboxH };
     const hitsPlayer = pb.x < tx * TILE + TILE && pb.x + pb.w > tx * TILE && pb.y < ty * TILE + TILE && pb.y + pb.h > ty * TILE;
-    if (hitsPlayer || taken(g, b, tx, ty) || (!float && doorway(g, b, tx, ty))) break;
+    if (hitsPlayer || echoIn(g, tx * TILE, ty * TILE, TILE, TILE) || taken(g, b, tx, ty) || (!float && doorway(g, b, tx, ty))) break;
     if (light && doorway(g, b, tx, ty)) continue;
     if (kind === TERRAIN.floor || kind === TERRAIN.ice) rest = { x: tx, y: ty };
     else if (!float) break;

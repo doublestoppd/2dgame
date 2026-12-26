@@ -3,13 +3,14 @@
 // He has 88 health in four phases of 22. In every phase he is protected by a
 // ward that plain wand attacks cannot pass; either spell of that phase's
 // pair breaks it for a few seconds ("an opening"):
-//   1  thorn-ward + rift-flame   Flame burns the thorns / Frost stills the flame
+//   1  thorn-ward + cold flame   Flame burns the thorns / Frost stills the flame
 //   2  orbiting rubble           Telekinesis tears it away / Gale scatters it
 //                                (rubble he throws can also be knocked back at him)
 //   3  hidden among copies       Revelation shows the true body / Lightning
 //                                overloads a pylon (or strikes the true body)
-//   4  half in the other world   Rift beside him drags him back / Blink out of
-//                                his closing walls (or Blink right onto him)
+//   4  held by two hands         Echo: both hands struck in one strike, or his
+//                                walls shut on the echo / Blink out of his
+//                                closing walls (or Blink right onto him)
 // One opening is worth at most 11 damage, so each phase takes two openings, and
 // after each of them he makes two attacks before the ward can be broken again.
 // Oswin and Vaelkor call out (banner text) at the start of each phase and
@@ -20,6 +21,7 @@ import { struck } from '../fx/events';
 import { PLAYER, TILE, VIEW_H, VIEW_W } from '../../core/config';
 import { aim, go, registerBoss, ringShots, touch } from '../bossapi';
 import { SCRIPTS } from '../data';
+import { dropEcho, echoAt, mark, strikeBox } from '../echo';
 import { FACE, type Game } from '../game';
 import { defineSprite } from '../sprites';
 import type { Actor, Draw, Hit } from '../types';
@@ -45,7 +47,7 @@ export const VAELKOR_PAIRS: readonly (readonly [string, string])[] = [
   ['flame', 'frost'],
   ['telekinesis', 'gale'],
   ['lightning', 'revelation'],
-  ['blink', 'rift'],
+  ['blink', 'echo'],
 ];
 
 /**
@@ -57,11 +59,14 @@ export const BARKS: readonly (readonly [string, string, string])[] = [
   ['Oswin: The wand just bounces off him!', "Vaelkor: Leave us what's left!", 'Oswin: Thorns, in here?'],
   ["Oswin: He's pulling up the floor!", "Vaelkor: I won't lose any more of them.", 'Oswin: Mind the rocks!'],
   ['Oswin: Three of him! Which one is real?', "Vaelkor: You don't belong here.", "Oswin: I can smell him. He's here."],
-  ["Oswin: He's only half here!", 'Vaelkor: Stay down!', "Oswin: Don't let him wall you in!"],
+  ["Oswin: He's holding it with both hands!", 'Vaelkor: Stay down!', "Oswin: Don't let him wall you in!"],
 ];
 
 /** Places he warps between, in tiles relative to his throne. */
 const ANCHORS: readonly (readonly [number, number])[] = [[0, 0], [-5, 3], [5, 3], [0, 6], [-5, 8], [5, 8]];
+/** The two hands that hold his last ward, in tiles from his throne, and the flag they set when both are struck at once. */
+const HANDS: readonly (readonly [string, number, number])[] = [['vk_hand_a', -3, 6], ['vk_hand_b', 3, 6]];
+const HANDS_FLAG = 't.vk_hands';
 const PYLONS: readonly (readonly [string, string, number, number])[] = [['vk_pylon_a', 't.vk_pa', -7, 5], ['vk_pylon_b', 't.vk_pb', 7, 5]];
 
 const SPR = 'boss:vaelkor';
@@ -162,6 +167,7 @@ function open(a: Actor, g: Game, seconds: number, word: string): void {
   g.pop(c.x, a.y - 14, 'text', '#ffe066', word);
   for (let i = 0; i < 10; i++) g.pop(c.x, c.y, 'spark', '#ffe066');
   for (const [, flag] of PYLONS) g.setFlag(flag, false);
+  removeHands(g);
 }
 
 function closeOpening(a: Actor, g: Game): void {
@@ -173,7 +179,34 @@ function closeOpening(a: Actor, g: Game): void {
   go(a, 'warp_out');
 }
 
+/** They hang there while the ward can be broken, and only then. */
+function hands(a: Actor, g: Game): void {
+  if (!canOpen(a, g) || a.state === 'stagger') return;
+  if (g.flag(HANDS_FLAG)) {
+    open(a, g, 4.5, 'GUARD OPEN');
+    return;
+  }
+  for (const [id, dx, dy] of HANDS) {
+    if (g.actor(id)) continue;
+    const h = g.spawn('bell', a.homeX - 1 + dx * TILE, a.homeY + dy * TILE, { set: HANDS_FLAG, look: 'hand' }, id);
+    h.room = a.room;
+    h.d.came = g.time;
+    for (let i = 0; i < 8; i++) g.pop(h.x + 8, h.y + 2, 'ring', '#ffe9b0');
+    g.sfx.push('emerge');
+  }
+}
+function removeHands(g: Game): void {
+  for (const [id] of HANDS) {
+    const h = g.actor(id);
+    if (!h || h.remove) continue;
+    h.remove = true;
+    for (let i = 0; i < 6; i++) g.pop(h.x + 8, h.y + 2, 'spark', '#ffe9b0');
+  }
+  g.setFlag(HANDS_FLAG, false);
+}
+
 function removePylons(g: Game): void {
+  removeHands(g);
   for (const [id, flag] of PYLONS) {
     const p = g.actor(id);
     if (p) p.remove = true;
@@ -273,8 +306,18 @@ function pickAttack(a: Actor, g: Game, unseen = false): string {
       a.d[`m${k}y`] = p.y + Math.sin(ang) * r;
     }
   } else if (kind === 'cage') {
-    a.d.cgx = p.x;
-    a.d.cgy = p.y;
+    // Round the one he goes for: him, or his echo.
+    a.d.choosing = true;
+    const m = mark(a, g);
+    a.d.choosing = false;
+    a.d.cgx = m.x;
+    a.d.cgy = m.y;
+    a.d.cgEcho = m.echo;
+    // An echo stands there, and he does not fall for it: Oswin sees it too.
+    if (!m.echo && a.d.wise === true && echoAt(g)) {
+      bark(g, "Oswin: He's after the real you!");
+      a.d.hintT = g.time + 6;
+    }
     a.d.cgHp = g.save.hp;
     a.d.cgBlink = false;
   }
@@ -297,10 +340,52 @@ function fireFan(a: Actor, g: Game, kind: string, spread: number): void {
   g.sfx.push('enemy_shot');
 }
 
+/** Light that runs along a line on the floor, from one end to the other. */
+function thread(d: Draw, from: { x: number; y: number }, to: { x: number; y: number }, time: number, color: string, free: (x: number, y: number) => boolean): void {
+  const l = Math.hypot(to.x - from.x, to.y - from.y) || 1;
+  for (let i = 8; i < l - 14; i += 5) {
+    const x = Math.round(from.x + ((to.x - from.x) * i) / l);
+    const y = Math.round(from.y + ((to.y - from.y) * i) / l);
+    if (!free(x, y)) continue;
+    const lit = (Math.round((i - 8) / 5) - Math.floor(time * 12)) % 6 === 0;
+    d.rect(x - 1, y - 1, lit ? 5 : 4, lit ? 5 : 4, '#1f1a24');
+    d.rect(x, y, lit ? 3 : 2, lit ? 3 : 2, lit ? '#ffffff' : color);
+  }
+}
+
 /** A bright point with a dark edge, readable on any floor. */
 function dot(d: Draw, x: number, y: number, color: string): void {
   d.rect(x - 2, y - 2, 4, 4, '#1f1a24');
   d.rect(x - 1, y - 1, 2, 2, color);
+}
+
+/** The light on the floor: from each hand to the ward it holds, and from him to the one his walls will rise round. (Not over the hero.) */
+function lines(a: Actor, g: Game, d: Draw): void {
+  const c = mid(a);
+  const h = pmid(g);
+  const free = (x: number, y: number): boolean => Math.abs(x - h.x) > 9 || Math.abs(y - h.y + 6) > 13;
+  // From each hand to the ward it holds.
+  for (const [id] of HANDS) {
+    const h = g.actor(id);
+    if (!h || a.state === 'warp_out' || a.state === 'warp_in') continue;
+    const hum = g.time - n(h, 'came') < 0.4;
+    thread(d, { x: h.x + 8, y: h.y + 4 }, { x: c.x, y: c.y }, g.time, hum ? '#ffffff' : '#ffe9b0', free);
+  }
+  // His walls will rise round this one.
+  if (a.state === 'tele' && a.d.kind === 'cage') {
+    // (It points at him first. Is it the echo they are for, it swings over to it.)
+    const over = a.d.cgEcho === true ? Math.max(0, Math.min(1, (a.t - 0.25) / 0.2)) : 1;
+    const to = { x: h.x + (n(a, 'cgx') - h.x) * over, y: h.y + (n(a, 'cgy') - h.y) * over };
+    const k = Math.min(1, a.t / 0.2);
+    const l = Math.hypot(to.x - c.x, to.y - c.y) || 1;
+    for (let i = 12; i < l * k; i += 5) {
+      const x = Math.round(c.x + ((to.x - c.x) * i) / l);
+      const y = Math.round(c.y + 6 + ((to.y - c.y - 6) * i) / l);
+      if (!free(x, y)) continue;
+      d.rect(x - 2, y - 2, 5, 5, '#1f1a24');
+      d.rect(x - 1, y - 1, 3, 3, (Math.round((i - 12) / 5) - Math.floor(a.t * 24)) % 4 === 0 ? '#ffffff' : '#a8f0f4');
+    }
+  }
 }
 
 registerBoss('vaelkor', {
@@ -311,6 +396,8 @@ registerBoss('vaelkor', {
   /** Hidden among his copies, or mid-warp, he is not there to bump into. */
   body: (a, g) => a.state !== 'warp_out' && a.state !== 'warp_in' && !(vaelkorPhase(a) === 3 && !vaelkorOpen(a, g)),
   music: 'finalboss',
+  /** The walls of phase 4 take the echo as long as one stands, and after such a cage the hero himself. All else he does goes by the common rule. */
+  echo: (a) => (a.d.choosing !== true ? 'lure' : a.d.wise === true ? 'ignore' : 'always'),
 
   init(a) {
     a.d.ph = 1;
@@ -358,6 +445,8 @@ registerBoss('vaelkor', {
       else if (g.revealT > 0) open(a, g, 5, 'REVEALED');
     }
 
+    if (ph === 4) hands(a, g);
+
     const isOpen = vaelkorOpen(a, g);
 
     // Somebody calls out again while the ward holds.
@@ -374,7 +463,14 @@ registerBoss('vaelkor', {
       const f = FACE[g.p.facing];
       const p = pmid(g);
       const swing = g.p.attackT > n(a, 'atkT');
-      if (swing) hitCopies(a, g, p.x + f.x * 12 - 9, p.y + f.y * 12 - 11, 18, 18);
+      if (swing) {
+        hitCopies(a, g, p.x + f.x * 12 - 9, p.y + f.y * 12 - 11, 18, 18);
+        const e = echoAt(g);
+        if (e) {
+          const b = strikeBox(e, FACE[g.echo!.facing]);
+          hitCopies(a, g, b.x, b.y, b.w, b.h);
+        }
+      }
       for (const s of g.shots) {
         if (s.team === 'player' && !s.dead && hitCopies(a, g, s.x - s.r, s.y - s.r, s.r * 2, s.r * 2) > 0) s.dead = true;
       }
@@ -489,7 +585,23 @@ registerBoss('vaelkor', {
           g.sfx.push('slam');
           // The walls slam shut on nothing: the backlash breaks his shell.
           attackDone(a, g);
-          if (escaped && a.d.cgBlink === true && g.save.hp >= n(a, 'cgHp') && canCounter(a, g)) open(a, g, 5, 'BACKLASH');
+          const e = echoAt(g);
+          if (a.d.cgEcho === true) {
+            // Only light was in them. He won't fall for that twice running.
+            a.d.wise = true;
+            if (e && Math.abs(e.x - x) < 14 && Math.abs(e.y - y) < 14) {
+              dropEcho(g, 'spent');
+              if (canCounter(a, g)) open(a, g, 5, 'BACKLASH');
+              // (The first time, and the next: after that it is Oswin who calls.)
+              if (a.d.tricked !== true) bark(g, "Vaelkor: There's only one of you!");
+              else if (a.d.twice !== true) {
+                bark(g, "Oswin: He's only guessing which is you!");
+                a.d.twice = true;
+              }
+              a.d.tricked = true;
+            }
+          } else a.d.wise = false;
+          if (a.d.cgEcho !== true && escaped && a.d.cgBlink === true && g.save.hp >= n(a, 'cgHp') && canCounter(a, g)) open(a, g, 5, 'BACKLASH');
         }
         break;
       }
@@ -534,7 +646,6 @@ registerBoss('vaelkor', {
       case 'lightning': open(a, g, 5, 'OVERLOADED'); break;
       case 'revelation': open(a, g, 5, 'REVEALED'); break;
       case 'blink': open(a, g, 4.5, 'GUARD OPEN'); break;
-      case 'rift': open(a, g, 5, 'PULLED BACK'); break;
     }
   },
 
@@ -579,6 +690,7 @@ registerBoss('vaelkor', {
   },
 
   draw(a, g, d) {
+    lines(a, g, d);
     const c = mid(a);
     const sx = c.x - 10;
     const sy = a.y + a.h - 24;
@@ -598,7 +710,6 @@ registerBoss('vaelkor', {
       if (n(a, 'd2gone') <= g.time) d.sprite(SPR, a.frame, n(a, 'd2x') + a.w / 2 - 10, n(a, 'd2y') + a.h - 24, { alpha: ghost, flash: tele && blink });
       alpha = ghost;
     }
-    if (ph === 4 && !isOpen && a.state !== 'shift') alpha = Math.min(alpha, 0.55);
     d.sprite(SPR, isOpen ? 2 : a.frame, sx, sy + (isOpen ? -4 : 0), { alpha, flash: a.flash > 0 || (tele && blink) });
     if (a.frozen > 0) d.rect(a.x - 2, sy + 2, a.w + 4, 22, '#abdcd8', 0.45);
 
@@ -622,11 +733,15 @@ registerBoss('vaelkor', {
         d.sprite('shot:vdebris', i % 2, c.x + Math.cos(ang) * 20 - 4, c.y + Math.sin(ang) * 20 - 4);
       }
     } else if (ward && ph === 4) {
-      const k = 0.35 + 0.2 * Math.sin(g.time * 9);
-      d.rect(a.x - 4, sy - 2, a.w + 8, 1, '#65b7bc', k);
-      d.rect(a.x - 4, a.y + a.h + 1, a.w + 8, 1, '#65b7bc', k);
-      d.rect(a.x - 4, sy - 2, 1, 28, '#c77dff', k);
-      d.rect(a.x + a.w + 3, sy - 2, 1, 28, '#c77dff', k);
+      // A shell of light in many small plates, that runs from the left and from the right and meets in front of him.
+      for (let i = 0; i < 18; i++) {
+        const ang = (i / 18) * Math.PI * 2;
+        const lit = (Math.floor(g.time * 10) + Math.abs(9 - i)) % 5 === 0;
+        const x = Math.round(c.x + Math.cos(ang) * 14);
+        const y = Math.round(c.y - 4 + Math.sin(ang) * 16);
+        d.rect(x - 2, y - 2, 4, 4, '#27407e');
+        d.rect(x - 1, y - 1, 2, 2, lit ? '#ffffff' : '#ffe9b0');
+      }
     }
     if (ph === 3 && a.state !== 'shift') {
       // Threads of power from the pylons to wherever he really stands.
@@ -650,19 +765,19 @@ registerBoss('vaelkor', {
       const k = Math.min(1, a.t / (TELE[kind] ?? 0.7));
       const at = [{ x: a.x, y: a.y }];
       if (hidden) for (const id of ['d1', 'd2']) if (n(a, `${id}gone`) <= g.time) at.push({ x: n(a, `${id}x`), y: n(a, `${id}y`) });
-      const p = pmid(g);
+      const p = mark(a, g);
       for (const o of at) {
         const x = o.x + a.w / 2;
         const y = o.y + a.h / 2;
         const base = Math.atan2(p.y - y, p.x - x);
         if (kind === 'fan') {
-          // Three rays towards the hero.
+          // Three rays towards whoever he goes for.
           for (const off of [-0.32, 0, 0.32]) for (let i = 0; i < 4; i++) dot(d, x + Math.cos(base + off) * (14 + i * 6 * k), y + Math.sin(base + off) * (14 + i * 6 * k), '#ffe066');
         } else if (kind === 'ring') {
           // A circle that draws in on him.
           for (let i = 0; i < 10; i++) dot(d, x + Math.cos((i / 10) * Math.PI * 2) * (26 - 14 * k), y + Math.sin((i / 10) * Math.PI * 2) * (26 - 14 * k), '#ffe066');
         } else {
-          // Rubble gathered on the hero's side.
+          // Rubble gathered on that side.
           for (let i = 0; i < 3; i++) d.sprite('shot:vdebris', i % 2, x + Math.cos(base) * (18 + i * 5 * k) - 4, y + Math.sin(base) * (18 + i * 5 * k) - 4);
         }
       }
@@ -684,7 +799,8 @@ registerBoss('vaelkor', {
       d.rect(r.x, c.y - (hot ? 5 : 1), r.w, hot ? 10 : 2, hot ? '#e0f7fa' : '#65b7bc', hot ? 0.9 : blink ? 0.7 : 0.3);
       d.rect(c.x - (hot ? 5 : 1), r.y, hot ? 10 : 2, r.h, hot ? '#e0f7fa' : '#65b7bc', hot ? 0.9 : blink ? 0.7 : 0.3);
     }
-    if ((a.state === 'tele' && kind === 'cage') || a.state === 'cage') {
+    // (Not before the line has settled on one of the two.)
+    if ((a.state === 'tele' && kind === 'cage' && (a.d.cgEcho !== true || a.t > 0.45)) || a.state === 'cage') {
       const hot = a.state === 'cage';
       const s = hot ? cageSize(a.t) : 40;
       const x = n(a, 'cgx');

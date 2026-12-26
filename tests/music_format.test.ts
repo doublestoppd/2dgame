@@ -116,6 +116,8 @@ describe('performing a piece', () => {
     expect(layerOn('p3|danger', st)).toBe(false);
     expect(layerOn('full', { ...st, hush: true })).toBe(false);
     expect(layerOn('full|hush', { ...st, hush: true })).toBe(true);
+    expect(layerOn('echo', st)).toBe(false);
+    expect(layerOn('echo', { ...st, echo: true })).toBe(true);
     expect(() => layerOn('loud', st)).toThrow();
   });
 });

@@ -78,7 +78,7 @@ describe('end to end: second of each later pair first, with deaths on the way', 
         expect(fresh.state).toBe('sleep');
         expect(g.actor('vk_pylon_a')).toBeUndefined();
         expect(g.shots).toEqual([]);
-        expect(g.phase).toBe('a');
+        expect(g.echo).toBeNull();
         // The halls stay open behind the hero: walk back up to the throne.
         run.step(30);
         run.walk([15, 14], 'back to the throne');
@@ -106,7 +106,7 @@ describe('end to end: second of each later pair first, with deaths on the way', 
       expect(fresh.state).toBe('sleep');
       expect(g.boss).toBeNull();
       expect(g.shots).toEqual([]);
-      expect(g.phase).toBe('a');
+      expect(g.echo).toBeNull();
       expect(g.actors.filter((a) => a.ent === null && !a.twin && a.type !== 'drop')).toEqual([]);
       expect(g.flag(String(fresh.props.flag))).toBe(false);
       expect(g.flag(`restored.${g.dungeonId}`)).toBe(false);

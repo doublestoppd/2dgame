@@ -38,7 +38,7 @@ export const BOSS_PIECE: Record<string, string> = {
   d05_arc_sentinel: 'boss', d05_living_engine: 'boss_heavy',
   d06_faceless_keeper: 'boss_swift', d06_the_unseen: 'boss_swift',
   d07_rift_knight: 'boss_swift', d07_severed_titan: 'boss_heavy',
-  d08_betweenwalker: 'boss_swift', d08_veilkeeper: 'boss',
+  d08_choirmaster: 'boss_swift', d08_veilkeeper: 'boss',
   vaelkor: 'finalboss',
 };
 export const OPTIONAL_BOSS_PIECE = 'boss_wild';

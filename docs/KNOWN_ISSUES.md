@@ -22,11 +22,14 @@ two playtest rounds are listed in `docs/TEST_REPORT.md`, not here.
 
 ## Gameplay rough edges
 - Abyssal Maw is the hardest fight for its place in the journey, going by scripted players with 3 hearts: 1 win, 2 losses and 1 unfinished run in 4 complete fights of about 80 to 90 s. Most hits came from tentacles rising under a hero who was still in the pool. The bot steers badly around the pool, so the numbers were left alone; a person should try it. After "GUARD" (0.9 s) nothing marks the body as braced.
-- Bosses in rooms larger than one screen: the Maw, Tempest Wyrm, Living Engine, The Unseen, Severed Titan, Betweenwalker and Veilkeeper were not checked for attacks begun off screen. (Hollow Bloom, Crystal Colossus, Burrowing Horror and Vaelkor follow the rule; The Unseen is now always on screen when revealed.)
+- Bosses in rooms larger than one screen: the Maw, Tempest Wyrm, Living Engine, The Unseen and Severed Titan were not checked for attacks begun off screen. (Hollow Bloom, Crystal Colossus, Burrowing Horror and Vaelkor follow the rule; The Unseen is now always on screen when revealed.)
 - Cinderlord: a hero who stays in a corner is still hit about once a second (now for half a heart). The debug menu sends a player there with 3 hearts, too few for a late-game boss. Its ERUPT attack was never seen in a play test.
 - Burrowing Horror: a hero standing in the south doorway is out of its direct reach, so it surfaces in front of him and spits; both can still hit each other.
 - Vaelkor was played with 7 or 10 hearts only. A player who skipped the heart fragments comes with 3, which nobody has tried since he attacks more often.
 - A block pushed into a bad spot is reset by leaving the floor and coming back. (A raft returns to its mooring when its room is entered again.) A light block that cannot be pushed any way also returns when its room is entered again.
+- Echo, the new Fractured Temple and its two guardians were played by scripted players and looked at in pictures; no person has played them. Least sure: whether everybody finds out that the statue has to be drawn north in The Last Choir, and whether the third stage of the Veilkeeper is understood without the hint.
+- With an echo beside them, some minibosses and cave bosses lose up to half their health to it while the hero stands off (Gloomwing 10 of 18, Faceless Keeper 12 of 24). None can be beaten that way with one echo.
+- SPELL pressed while the picture slides from room to room is lost, like every other button.
 - Ordinary enemies and minibosses are not solid: the hero can walk through them (and take contact damage), and a miniboss's health bar can sit under its sprite.
 - Dungeon creatures stay after a region is restored; only the overworld's rift creatures and corruption leave.
 - Three dungeons sit very close to a town (d01 Leafhollow, d05 Sunwell, d06 Reedbank); rift creatures can chase a player to the town edge.
@@ -48,7 +51,7 @@ The numbers, with before and after, are in `docs/DECISIONS.md` section 13.
 - Fishing: about 50 to 58 crowns a minute without bait. With Fine Bait the net is about 48 to 58 a minute after paying for it (bait is 4 crowns everywhere, the wait gain is smaller). Bait now pays in better fish, not in crowns; whether that feels worth buying is not judged.
 - New in the third round and not played by a person: boss bodies, the engine's door messages, the one-block Counterweight Room, the stuck-block reset.
 
-- Fourth round, played by scripted players only: Vaelkor's two attacks between openings and his single heart per phase, the Veilkeeper's 72 health, Cinderlord's half-heart contact. A scripted 3-heart player without relics beat the Veilkeeper in 24 of 25 random fights.
+- Fourth round, played by scripted players only: Vaelkor's two attacks between openings and his single heart per phase, Cinderlord's half-heart contact.
 
 ## Writing
 - Jasper's script ids and roster key still say `tobin`; only the shown name changed.
@@ -68,7 +71,7 @@ The numbers, with before and after, are in `docs/DECISIONS.md` section 13.
 - Editor: pinch zoom snaps between zoom steps. On phones narrower than 430 px the Pick button is hidden (long-press picks).
 
 ## Cut or simplified against the design
-- Dungeons use the directive's compact room budgets (156 rooms in total against the design's draft 236).
+- Dungeons use the directive's compact room budgets (160 rooms in total against the design's draft 236).
 - No minecarts, wind currents or enemies falling into pits.
 - The dog does not visibly wait at dungeon doors; he is simply absent inside and rejoins outside.
 - 12 caves, 20 side quests, 24 rings, 34 heart fragments, 11 fishing spots, 6 optional bosses (inside the compact ranges, below the design's upper targets).

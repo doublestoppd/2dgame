@@ -35,7 +35,14 @@ const untouchable = (w: Sim, n = 1): void => {
 };
 
 describe('Vaelkor makes his attacks between openings', () => {
-  const FIRST = ['flame', 'telekinesis', 'revelation', 'rift'];
+  const FIRST = ['flame', 'telekinesis', 'revelation'];
+  /** Both hands of light in one strike, whenever they hang there. */
+  const strikeHands = (g: Game): void => {
+    for (const [id, by] of [['vk_hand_a', 'echo'], ['vk_hand_b', 'hero']] as const) {
+      const h = g.actor(id);
+      if (h) g.hitActor(h, { dmg: 2, kx: 0, ky: 0, spell: null, kind: 'melee', by });
+    }
+  };
 
   it('a player who casts the right spell every frame still meets two attacks before each new opening', () => {
     const { w, a } = bossRoom('vaelkor');
@@ -49,7 +56,10 @@ describe('Vaelkor makes his attacks between openings', () => {
     const last = g.time;
     for (let f = 0; f < 60 * 240 && !a.dead; f++) {
       const ph = vaelkorPhase(a);
-      if (a.state !== 'sleep' && !vaelkorOpen(a, g)) BOSSES.vaelkor!.spell!(a, g, FIRST[ph - 1]!);
+      if (a.state !== 'sleep' && !vaelkorOpen(a, g)) {
+        if (ph === 4) strikeHands(g);
+        else BOSSES.vaelkor!.spell!(a, g, FIRST[ph - 1]!);
+      }
       const open = vaelkorOpen(a, g);
       if (open && !wasOpen) {
         opened++;
@@ -219,41 +229,42 @@ describe('warnings the player can see', () => {
     return { frames, d: { rect() {}, sprite(id: string, f: number) { frames.push(`${id.split(':')[2] ?? 'plain'}${f}`); } } as unknown as Draw };
   };
 
-  it('the Veilkeeper shows its wind-ups from the other world', () => {
+  it('the Veilkeeper has its own picture for each thing it is about to do', () => {
     const { w, a } = bossRoom('d08_veilkeeper');
     const g = w.g;
     const seen: Record<string, Set<string>> = {};
-    for (let i = 0; i < 60 * 8; i++) {
-      untouchable(w);
-      expect(g.phase === a.d.ph).toBe(false);
-      if (a.t < 0.05) continue; // the picture follows the state one frame later
-      const r = recorder();
-      BOSSES.d08_veilkeeper!.draw!(a, g, r.d);
-      (seen[a.state] ??= new Set()).add(r.frames.at(-1)!);
+    for (const hp of [72, 48, 24]) {
+      a.hp = hp;
+      for (let i = 0; i < 60 * 25; i++) {
+        untouchable(w);
+        if (a.t < 0.05 || a.state === 'sleep') continue; // the picture follows the state one frame later
+        const r = recorder();
+        BOSSES.d08_veilkeeper!.draw!(a, g, r.d);
+        (seen[a.state] ??= new Set()).add(r.frames.at(-1)!);
+      }
     }
-    expect([...seen.idle!]).toEqual(['plain2']);
-    expect([...seen.wind!].sort()).toEqual(['plain2', 'warn0']);
+    // The lid is down only while it draws its shots together or draws off: that is when nothing gets in.
+    expect([...seen.gather!]).toEqual(['plain1']);
+    expect([...seen.seek!].some((f) => f === 'plain1')).toBe(false);
+    expect([...seen.ring!].some((f) => f === 'plain1')).toBe(false);
   });
 
-  it('one shift costs the Veilkeeper little more than its share, even in the middle of a wind-up', () => {
+  it('one opening costs the Veilkeeper no more than its share, and never a stage it has not reached', () => {
     const { w, a } = bossRoom('d08_veilkeeper');
     const g = w.g;
-    for (let i = 0; i < 300 && a.state !== 'wind'; i++) untouchable(w);
-    g.phase = a.d.ph === 'a' ? 'a' : 'b';
-    untouchable(w);
-    expect(a.state).toBe('wind');
-    const hp = a.hp;
-    for (let i = 0; i < 6; i++) {
-      a.inv = 0;
-      g.hitActor(a, { dmg: 5, kx: 0, ky: 0, spell: null, kind: 'melee' });
+    for (const [from, to] of [[60, 50], [50, 40], [42, 40], [25, 20], [20, 10]] as const) {
+      a.hp = from;
+      a.state = 'open';
+      a.t = 0;
+      a.d.for = 3;
+      a.d.took = 0;
+      for (let i = 0; i < 12; i++) {
+        a.inv = 0;
+        g.hitActor(a, { dmg: 5, kx: 0, ky: 0, spell: null, kind: 'melee', by: 'hero' });
+      }
+      expect(a.hp, `from ${from}`).toBe(to);
+      expect(a.state).toBe('shut');
     }
-    expect(hp - a.hp).toBe(10); // two Strikes, not six
-    // It still makes the attack, then slips.
-    const before = g.shots.length;
-    for (let i = 0; i < 120 && a.state === 'wind'; i++) untouchable(w);
-    expect(g.shots.length).toBeGreaterThan(before);
-    untouchable(w, 2);
-    expect(a.state).toBe('slip');
   });
 
   it('a frozen tentacle no longer blinks as if about to slam', () => {

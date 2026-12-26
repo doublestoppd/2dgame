@@ -107,7 +107,7 @@ on('release', (e, fx) => {
 
 // The light runs along the line (drawn by the game), and strikes what it works.
 on('wire', (e, fx, g) => {
-  if (e.kind !== 'line') return;
+  if (e.kind !== 'line' || e.actor?.type === 'bell') return;
   const line = g.lines.find((w) => w.coil === e.actor);
   for (const end of line?.ends ?? []) {
     const a = g.actors.find((o) => o.id === end.id);

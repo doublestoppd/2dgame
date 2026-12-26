@@ -14,7 +14,7 @@
 //    the player owns (timing itself is covered by the walkthrough test).
 //  - Pits block (Blink: gaps of up to 3 tiles), obstacles need their weak
 //    spell, heavy blocks need Telekinesis, hidden things need Revelation,
-//    phase-b things need Rift, key doors need to be opened, the boss door
+//    key doors need to be opened, the boss door
 //    needs the boss key, cond doors and patches need their condition.
 //    Shutters let the hero in and open again once everything hostile in the
 //    room can be beaten with the spells in hand.
@@ -36,7 +36,7 @@ const FLOOR = 'd01_f1';
 const DUNGEON = 'd01';
 const SPELL = 'flame';
 const SIBLING = 'frost';
-const LATER = ['telekinesis', 'gale', 'lightning', 'revelation', 'blink', 'rift'];
+const LATER = ['telekinesis', 'gale', 'lightning', 'revelation', 'blink', 'echo'];
 /** What it takes to beat each boss, beyond standing in its room. */
 const BOSS_NEEDS: Record<string, { spell?: string }> = {
   d01_warden: {},
@@ -46,7 +46,7 @@ const BOSS_NEEDS: Record<string, { spell?: string }> = {
 const SPELL_FLAG = 'd01.warden';
 const SOLID_TYPES = new Set(['chest', 'sign', 'conduit', 'turbine', 'rest', 'torch', 'switch', 'npc', 'waystone']);
 const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]] as const;
-type EnemyInfo = { armor?: string; ghost?: boolean; riftShield?: boolean };
+type EnemyInfo = { armor?: string; ghost?: boolean };
 const ENEMY = enemies as unknown as Record<string, EnemyInfo>;
 
 interface State {
@@ -138,7 +138,6 @@ class Solver {
   present(e: MapEntity, st: State, temp: Set<string>): boolean {
     const sp = this.spells(st);
     if (e.props.hidden === true && !sp.has('revelation')) return false;
-    if (e.props.phase === 'b' && !sp.has('rift')) return false;
     if (e.type !== 'door' && e.type !== 'patch' && e.type !== 'transition' && !this.cond(e.props.cond, st, temp)) return false;
     if (e.type === 'obstacle' && st.facts.has(`gone:${e.id}`)) return false;
     if ((e.type === 'boss' || e.type === 'enemy') && typeof e.props.flag === 'string' && st.facts.has(e.props.flag)) return false;
@@ -155,7 +154,6 @@ class Solver {
     if (!def) return false;
     if (def.armor && !sp.has(def.armor)) return false;
     if (def.ghost && !sp.has('revelation')) return false;
-    if (def.riftShield && !sp.has('rift')) return false;
     return true;
   }
 
@@ -180,7 +178,6 @@ class Solver {
     for (const e of at(x, y)) {
       if (e.type !== 'patch') continue;
       if (e.props.hidden === true && !this.spells(st).has('revelation')) continue;
-      if (e.props.phase === 'b' && !this.spells(st).has('rift')) continue;
       if (this.cond(e.props.cond, st, temp)) return Number(e.props.terrain ?? 0);
     }
     return map.collision[y * map.width + x]!;
@@ -286,7 +283,8 @@ class Solver {
         }
         if (e.type === 'plate') {
           const stood = cells.has(ck(e.x, e.y));
-          let held = false;
+          // (The echo he leaves on it holds it down, and the way he goes then stays open.)
+          let held = stood && sp.has('echo') && e.props.blockOnly !== true;
           const room = roomOf(e.x, e.y);
           for (const b of map.entities) {
             if (b.type !== 'block' || !room || !covers(room, b.x, b.y)) continue;
@@ -521,7 +519,7 @@ describe('d01 static solver', () => {
   });
 
   it('(e) no one-way traps: from every reachable cell in every state the entrance can be reached again', () => {
-    for (const owned of [[], [SIBLING]]) {
+    for (const owned of [[], [SIBLING], [SIBLING, 'echo']]) {
       const ex = explore(new Solver(owned, true), true);
       expect(ex.traps.slice(0, 10), owned.join('+')).toEqual([]);
     }

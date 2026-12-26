@@ -69,7 +69,7 @@ export class Player {
     const g = (this.g = new Game(new Map([[map.id, map]]), { startMap: map.id, startSpawn: sc.map?.spawn ?? 's', playtest: false }));
     g.newGame('Finn', 'Biscuit');
     g.setFlag('has_wand');
-    for (const s of ['flame', 'frost', 'telekinesis', 'gale', 'lightning', 'revelation', 'blink', 'rift']) g.setFlag(`spell.${s}`);
+    for (const s of ['flame', 'frost', 'telekinesis', 'gale', 'lightning', 'revelation', 'blink', 'echo']) g.setFlag(`spell.${s}`);
     g.ui.open('none');
     g.mode = 'play';
     g.fade = null;

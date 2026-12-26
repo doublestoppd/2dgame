@@ -76,6 +76,7 @@ Every part has a `layer` rule; all parts run on one clock and are only faded, on
 | `danger` | when something hunts the hero, and all through a guardian fight |
 | `p1` .. `p4` | dungeon progress: some rooms seen; map or compass; its spell; the guardian's key |
 | `hush` | in front of the guardian's door, where only parts naming it sound |
+| `echo` | while his echo stands: a second voice (only volume changes) |
 | `low` | with little health (the player already darkens the whole and thins `full` and `danger`) |
 
 Combine: `p2&!danger`, `full|hush`. Write long notes in layered parts so that they are struck again at least every two bars: a layer that comes in cannot start in the middle of a note.

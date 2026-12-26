@@ -429,7 +429,7 @@ function look(a: Actor, what: string): void {
   put(`[${HERO} looks at ${what}] ${text}`);
 }
 const OBSTACLE: Record<string, string> = {
-  flame: 'roots across the way', frost: 'racing water', telekinesis: 'heavy fallen rock', gale: 'a bank of fog', lightning: 'a glowing barrier', revelation: 'a wall', blink: 'a barrier he can see through', rift: 'something half there',
+  flame: 'roots across the way', frost: 'racing water', telekinesis: 'heavy fallen rock', gale: 'a bank of fog', lightning: 'a glowing barrier', revelation: 'a wall', blink: 'a barrier he can see through', echo: 'a thing that wants two',
 };
 const DOORS: Record<string, string> = { key: 'a locked door', boss: 'a big locked door', shutter: 'a barred door', cond: 'a shut door' };
 

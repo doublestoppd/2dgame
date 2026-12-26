@@ -18,7 +18,7 @@
 //    cell with a spell the player owns (timing itself is covered by the real
 //    walkthrough in d04.test.ts and the timed crossings in d04_fight.test.ts).
 //  - Pits block (Blink: gaps of up to 3 tiles), heavy blocks need
-//    Telekinesis, hidden things need Revelation, phase-b things need Rift,
+//    Telekinesis, hidden things need Revelation,
 //    obstacles need their weak spell, blades need Frost, key doors need to be
 //    opened, the boss door needs the boss key, cond doors and patches need
 //    their condition, shutters need every foe of the room to be beatable.
@@ -41,16 +41,16 @@ const DUNGEON = 'd04';
 const SPELL = 'gale';
 const SIBLING = 'telekinesis';
 const EARLIER = ['flame', 'frost'];
-const LATER = ['lightning', 'revelation', 'blink', 'rift'];
+const LATER = ['lightning', 'revelation', 'blink', 'echo'];
 /** What it takes to beat each boss, beyond standing in its room. */
 const BOSS_NEEDS: Record<string, { spell?: string }> = {
   d04_storm_sentinel: {},
   d04_tempest_wyrm: { spell: SPELL },
 };
-const SOLID_TYPES = new Set(['chest', 'sign', 'conduit', 'turbine', 'rest', 'torch', 'switch', 'npc', 'waystone']);
+const SOLID_TYPES = new Set(['chest', 'sign', 'conduit', 'turbine', 'rest', 'torch', 'switch', 'npc', 'waystone', 'bell']);
 const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]] as const;
 const SAILS = new Set<number>([TERRAIN.pit, TERRAIN.deep, TERRAIN.current, TERRAIN.lava, TERRAIN.poison]);
-type EnemyInfo = { armor?: string; ghost?: boolean; riftShield?: boolean; shot?: unknown };
+type EnemyInfo = { armor?: string; ghost?: boolean; shot?: unknown };
 const ENEMY = enemies as unknown as Record<string, EnemyInfo>;
 
 interface State {
@@ -152,7 +152,6 @@ class View {
   /** Is the entity in the world at all right now? */
   present(e: MapEntity, cfg: Cfg, temp: Set<string>): boolean {
     if (e.props.hidden === true && !this.sp.has('revelation')) return false;
-    if (e.props.phase === 'b' && !this.sp.has('rift')) return false;
     if (e.type !== 'door' && e.type !== 'patch' && e.type !== 'transition' && !this.cond(e.props.cond, cfg, temp)) return false;
     if (e.type === 'boss' && this.st.facts.has(String(e.props.flag))) return false;
     return true;
@@ -173,7 +172,6 @@ class View {
         if (!def) return false;
         if (def.armor && !this.sp.has(def.armor)) return false;
         if (def.ghost && !this.sp.has('revelation')) return false;
-        if (def.riftShield && !this.sp.has('rift')) return false;
       }
     }
     return true;
@@ -187,7 +185,6 @@ class View {
     for (const e of at(f, x, y)) {
       if (e.type !== 'patch') continue;
       if (e.props.hidden === true && !this.sp.has('revelation')) continue;
-      if (e.props.phase === 'b' && !this.sp.has('rift')) continue;
       if (this.cond(e.props.cond, cfg, temp)) k = Number(e.props.terrain ?? 0);
     }
     return k;
@@ -333,6 +330,8 @@ class View {
           produce(flag);
           if (!(Number(e.props.timer ?? 0) > 0)) keep();
         }
+        // One bell is his, the other his echo's: he has to be able to stand at both.
+        if (e.type === 'bell' && sp.has('echo') && ENTS[f]!.filter((b) => b.type === 'bell' && b.props.set === e.props.set).every((b) => this.near(b, region).length > 0)) produce(String(e.props.set));
         if (e.type === 'conduit' && sp.has('lightning') && this.rays(f, e.x, e.y, 5, region, cfg, temp).length > 0) {
           produce(flag);
           if (!(Number(e.props.timer ?? 0) > 0)) keep();
@@ -356,7 +355,8 @@ class View {
         if (e.type === 'plate') {
           const stood = region.has(ck(e.x, e.y));
           const room = roomOf(f, e.x, e.y);
-          let held = false;
+          // (The echo he leaves on it holds it down, and the way he goes then stays open.)
+          let held = stood && sp.has('echo') && e.props.blockOnly !== true;
           for (const b of ENTS[f]!) {
             if (b.type !== 'block' || !room || !covers(room, b.x, b.y)) continue;
             if (b.props.heavy === true && !sp.has('telekinesis')) continue;
@@ -664,13 +664,15 @@ describe('d04 static solver', () => {
   it('(d) every chest is reachable (allowed spells + Gale, and with all eight)', () => {
     for (const owned of [EARLIER, [...EARLIER, SIBLING, ...LATER]]) {
       const ex = explore(new Solver(owned, true), false);
-      for (const t of ex.terminals) expect([...t.r.chests].sort(), owned.join('+')).toEqual([...chestsAll].sort());
+      // (The one between the two bells is for whoever comes back with Echo.)
+      const due = chestsAll.filter((c) => owned.includes('echo') || !c.endsWith('/d04_bell_chest'));
+      for (const t of ex.terminals) expect([...t.r.chests].sort(), owned.join('+')).toEqual([...due].sort());
     }
-    expect(chestsAll.length).toBe(11);
+    expect(chestsAll.length).toBe(12);
   });
 
   it('(e) no one-way traps: from every place in every state the way out can be reached again', () => {
-    for (const owned of [EARLIER, [...EARLIER, SIBLING]]) {
+    for (const owned of [EARLIER, [...EARLIER, SIBLING], [...EARLIER, SIBLING, 'echo']]) {
       const ex = explore(new Solver(owned, true), true);
       expect(ex.traps.slice(0, 10), owned.join('+')).toEqual([]);
       expect(ex.nodes).toBeGreaterThan(200);

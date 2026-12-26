@@ -21,7 +21,7 @@ const drawnText = (g: Game): string[] => {
 };
 
 const maps = shippedMaps();
-const NAMES = /\b(Flame|Frost|Telekinesis|Gale|Lightning|Revelation|Blink|Rift)\b/;
+const NAMES = /\b(Flame|Frost|Telekinesis|Gale|Lightning|Revelation|Blink|Rift|Echo)\b/;
 const words = (g: Game): string => g.script.dialog?.pages.flat().join(' ') ?? '';
 const rows = (s: Sim): string[] => s.g.ui.rows.map((i) => i.label);
 const inRoom = (map: string, room: string): Sim => {
@@ -105,7 +105,7 @@ describe('words describe and never instruct', () => {
     const bad: string[] = [];
     for (const m of maps.values()) for (const e of m.entities) for (const k of ['text', 'message', 'lockedText']) {
       const t = String(e.props[k] ?? '');
-      if (e.type !== 'npc' && /\b(cast|use)\b.*\b(spell|Flame|Frost|Telekinesis|Gale|Lightning|Revelation|Blink|Rift)\b|\b\w+ spell can\b/i.test(t)) bad.push(`${m.id}/${e.id}: ${t}`);
+      if (e.type !== 'npc' && /\b(cast|use)\b.*\b(spell|Flame|Frost|Telekinesis|Gale|Lightning|Revelation|Blink|Rift|Echo)\b|\b\w+ spell can\b/i.test(t)) bad.push(`${m.id}/${e.id}: ${t}`);
     }
     expect(bad).toEqual([]);
   });
@@ -295,7 +295,7 @@ describe('the wand shows each new spell once', () => {
       did.push(
         spell === 'frost' ? g.ice.size > 0
           : spell === 'revelation' ? g.revealT > 0
-          : spell === 'rift' ? g.phase === 'b'
+          : spell === 'echo' ? g.echo !== null && g.p.attackT > 0
           : spell === 'blink' ? `${g.p.x},${g.p.y}` !== start
           : spell === 'telekinesis' ? g.actors.some((a) => a.type === 'block' && a.d.moving === true)
           : spell === 'lightning' ? g.wires.some((w) => g.flag(w.flag)) || g.actors.some((a) => a.type === 'conduit' && g.flag(String(a.props.flag)))
@@ -304,7 +304,7 @@ describe('the wand shows each new spell once', () => {
     }
     expect(g.script.active, 'it ends').toBe(false);
     expect(did.some(Boolean), 'the spell did something').toBe(true);
-    expect(g.phase).toBe('a');
+    expect(g.echo).toBeNull();
     expect(g.revealT).toBeLessThanOrEqual(0);
     expect(g.flag('t.lesson')).toBe(false);
     expect(g.p.cd[spell] ?? 0).toBe(0);
@@ -320,7 +320,7 @@ describe('the wand shows each new spell once', () => {
     expect(s.g.script.lesson).toBeNull();
     expect(s.g.script.active).toBe(false);
     expect(s.g.flag('t.lesson')).toBe(false);
-    expect(s.g.phase).toBe('a');
+    expect(s.g.echo).toBeNull();
     expect(s.g.terrainAtPx(s.g.p.x + 5, s.g.p.y + 4)).toBe(0);
   });
 

@@ -15,7 +15,7 @@ import { shippedMaps, sim } from './helpers';
 
 const maps = shippedMaps();
 const at = (id: string, spawn?: string): Game => sim(maps, id, spawn ?? maps.get(id)!.entities.find((e) => e.type === 'spawn')!.id).g;
-const state = (g: Game): string => JSON.stringify([g.save, g.flags.size, g.mode, g.phase, g.time, g.p.x, g.p.y, g.cam, g.actors.map((a) => [a.type, a.x, a.y, a.hp, a.state, a.dead, a.off, a.frame, Object.keys(a.d).length]), g.shots.length, g.fx.length, [...g.ice], g.feel.tick]);
+const state = (g: Game): string => JSON.stringify([g.save, g.flags.size, g.mode, g.echo, g.time, g.p.x, g.p.y, g.cam, g.actors.map((a) => [a.type, a.x, a.y, a.hp, a.state, a.dead, a.off, a.frame, Object.keys(a.d).length]), g.shots.length, g.fx.length, [...g.ice], g.feel.tick]);
 
 describe('the living world', () => {
   it('knows every region', () => {

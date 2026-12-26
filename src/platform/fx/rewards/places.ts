@@ -33,7 +33,7 @@ function closed(a: Actor, g: Game): Picture {
 }
 const OPENING = 11;
 /** Colours of what opens a door by itself: they light its emblem and the floor before it. */
-const SIGNS: Record<string, Ramp> = { torch: RAMPS.flame.slice(0, 4), conduit: RAMPS.lightning, turbine: RAMPS.gale, mechanism: RAMPS.telekinesis };
+const SIGNS: Record<string, Ramp> = { torch: RAMPS.flame.slice(0, 4), conduit: RAMPS.lightning, turbine: RAMPS.gale, mechanism: RAMPS.telekinesis, bell: RAMPS.echo };
 /** The leaves slide into the wall (a grille goes up), light in the gap first. `wait` frames after now. */
 function leaves(fx: Fx, a: Actor, p: Picture, wait: number, r: Ramp, OPEN = OPENING): void {
   const x = a.x;
@@ -134,8 +134,6 @@ on('open', (e, fx, g) => {
   const a = e.actor;
   if (!a) return;
   const door = a.twin ?? a;
-  // (A door torn between two worlds swings in its own way.)
-  if (door.d.art === 'obstacle:barrier:rift') return;
   if (e.tick - turning.tick <= 1 && Math.abs(turning.x - e.x) + Math.abs(turning.y - e.y) < 24) return leaves(fx, a, closed(a, g), turning.wait - (e.tick - turning.tick), turning.r);
   // (Its emblem lights up first, see looks.ts; when that is over the leaves move.)
   const lit = String(door.props.lock ?? '') === 'cond';
@@ -184,7 +182,7 @@ on('shut', (e, fx, g) => {
     fx.spray(CRUMB, 5, e.x, e.y + 2);
   };
   const a = e.actor;
-  if (!a || (a.twin ?? a).d.art === 'obstacle:barrier:rift') return land();
+  if (!a) return land();
   const FALL = 4;
   const pic = closed(a, g);
   fx.hide(a, FALL + 3);
@@ -197,11 +195,11 @@ on('shut', (e, fx, g) => {
 });
 
 // ----------------------------------------------------------------- secrets
-const seen = (a: Actor): boolean => a.props.hidden === true || a.props.phase !== undefined;
+const seen = (a: Actor): boolean => a.props.hidden === true;
 on('appear', (e, fx, g) => {
   const a = e.actor;
-  // (What Revelation or Rift shows belongs to them, and a falling bridge makes its own noise.)
-  if (!a || seen(a) || g.revealT > 0 || a.props.falls === true || /phase:|is:revealed/.test(String(a.props.cond ?? ''))) return;
+  // (What Revelation shows belongs to it, and a falling bridge makes its own noise.)
+  if (!a || seen(a) || g.revealT > 0 || a.props.falls === true || /is:revealed/.test(String(a.props.cond ?? ''))) return;
   if (e.kind === 'chest' && g.map.entities.some((o) => o.type === 'bound' && o.props.for === a.id)) {
     // It stood there all along, held by chains: they fall away in dust, and it shines.
     for (const s of [-6, 6]) fx.spray(DUST, 5, e.x + s, e.y + 7, s, 0);

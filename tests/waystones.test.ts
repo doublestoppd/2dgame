@@ -16,7 +16,7 @@ import { drive, selectSpell, shippedMaps, sim, tileOf } from './helpers';
 const maps = shippedMaps();
 const map = maps.get('overworld')!;
 const W = map.width;
-const ALL = ['strike', 'flame', 'vest', 'frost', 'telekinesis', 'gale', 'lightning', 'revelation', 'blink', 'rift'];
+const ALL = ['strike', 'flame', 'vest', 'frost', 'telekinesis', 'gale', 'lightning', 'revelation', 'blink', 'echo'];
 const ent = (id: string) => map.entities.find((e) => e.id === id)!;
 const cellOf = (id: string): number => ent(id).y * W + ent(id).x;
 const screenOf = (i: number): string => screenId(Math.floor((i % W) / 10), Math.floor(Math.floor(i / W) / 9));

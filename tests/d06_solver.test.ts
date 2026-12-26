@@ -27,11 +27,11 @@ const SPELLS = JSON.parse(readFileSync(resolve(import.meta.dirname, '../src/cont
 const BASE = ['flame', 'frost', 'telekinesis', 'gale'];
 const THIS = 'revelation';
 const SIBLING = 'lightning';
-const LATER = ['blink', 'rift'];
+const LATER = ['blink', 'echo'];
 /** What it takes to beat each boss (null: nothing special). */
 const BOSS_NEEDS: Record<string, string | null> = { d06_faceless_keeper: null, d06_the_unseen: THIS };
 
-const SOLID_TYPES = new Set(['sign', 'chest', 'torch', 'switch', 'turbine', 'conduit', 'npc', 'waystone', 'rest']);
+const SOLID_TYPES = new Set(['sign', 'chest', 'torch', 'switch', 'turbine', 'conduit', 'npc', 'waystone', 'rest', 'bell']);
 const DIRS: readonly (readonly [number, number])[] = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 
 interface Floor {
@@ -125,7 +125,6 @@ function solve(o: Opts): Result {
       if (t.startsWith('flag:')) t = t.slice(5);
       if (t.startsWith('is:')) return t === 'is:revealed' ? has(THIS) : false;
       if (t.startsWith('spell:')) return has(t.slice(6));
-      if (t.startsWith('phase:')) return t === 'phase:a' || has('rift');
       if (t === 'boss:d06' || t === 'dungeon:d06') return flags.has('d06.boss');
       if (/[:>=]/.test(t)) return false;
       return flags.has(t);
@@ -134,7 +133,6 @@ function solve(o: Opts): Result {
   /** Is the entity there to be used right now? */
   const present = (e: MapEntity): boolean => {
     if (e.props.hidden === true && !has(THIS)) return false;
-    if (e.props.phase === 'b' && !has('rift')) return false;
     return e.type === 'door' || e.type === 'patch' || cond(e.props.cond);
   };
   const clearable = (f: Floor, room: MapEntity | undefined): boolean => {
@@ -264,14 +262,19 @@ function solve(o: Opts): Result {
         if (touched(f, e, 5)) set(str(e, 'flag'));
       } else if (e.type === 'plate') {
         const room = roomOf(f, e.x, e.y);
+        // (An echo weighs as much as a block, and the way he goes then stays open.)
         const plates = f.map.entities.filter((p) => p.type === 'plate' && p.props.latch !== true && roomOf(f, p.x, p.y) === room).length;
         const blocks = f.map.entities.filter((b) => b.type === 'block' && roomOf(f, b.x, b.y) === room && (b.props.heavy !== true || has('telekinesis'))).length;
-        if (cells.has(node(f, e.x, e.y)) && (e.props.latch === true || blocks >= plates)) set(str(e, 'flag'));
+        if (cells.has(node(f, e.x, e.y)) && (e.props.latch === true || blocks + (has('echo') ? 1 : 0) >= plates)) set(str(e, 'flag'));
       } else if (e.type === 'torch') {
         const flag = str(e, 'flag');
         if (flag === '' || !has('flame')) continue;
         const group = allEnts().filter((t) => t.f === f && t.e.type === 'torch' && str(t.e, 'flag') === flag);
         if (group.every((t) => t.e.props.lit === true || touched(t.f, t.e, 2))) set(flag);
+      } else if (e.type === 'bell') {
+        // One is his, one is the echo's: he has to be able to stand at both.
+        const all = allEnts().filter((t) => t.f === f && t.e.type === 'bell' && t.e.props.set === e.props.set);
+        if (has('echo') && all.length === 2 && all.every((t) => touched(t.f, t.e, 1))) set(str(e, 'set'));
       } else if (e.type === 'turbine') {
         if (has('gale') && touched(f, e, 3)) set(str(e, 'flag'));
       } else if (e.type === 'conduit') {
@@ -306,7 +309,9 @@ function solve(o: Opts): Result {
 
 const ents = allEnts();
 const keyDoors = ents.filter(({ e }) => e.type === 'door' && (str(e, 'lock') || 'key') === 'key').map(({ f, e }) => uid(f, e));
-const chests = ents.filter(({ e }) => e.type === 'chest');
+/** The chest between the two bells is for whoever comes back with Echo; the way through never needs it. */
+const LATE_CHEST = 'bell_chest';
+const chests = ents.filter(({ e }) => e.type === 'chest' && e.id !== LATE_CHEST);
 const find = (id: string): { f: Floor; e: MapEntity } => {
   const hit = ents.find(({ e }) => e.id === id);
   if (!hit) throw new Error(`no entity ${id}`);
@@ -334,7 +339,7 @@ function everyOrder(spells: string[]): { problems: string[]; states: number; end
     if (opened.size === keyDoors.length) {
       ends++;
       if (!r.relic) problems.push(`no relic after ${where}`);
-      if (r.items.size !== chests.length) problems.push(`chest out of reach after ${where}`);
+      if (chests.some(({ f, e }) => !r.items.has(uid(f, e)))) problems.push(`chest out of reach after ${where}`);
       return;
     }
     // Not finished: there must be a door in reach AND a key in hand.
@@ -350,7 +355,6 @@ describe('Hollow Crypt (d06) static solver', () => {
   it('uses only monotone, known gating (so the solver is sound)', () => {
     for (const { e } of ents) {
       expect(String(e.props.cond ?? ''), e.id).not.toContain('!');
-      expect(String(e.props.phase ?? ''), e.id).toBe('');
       if (e.type === 'boss') expect(Object.keys(BOSS_NEEDS), e.id).toContain(str(e, 'boss'));
       if (e.type === 'enemy') expect(typeof ENEMIES[str(e, 'kind')], `${e.id} kind ${str(e, 'kind')}`).toBe('object');
       if (e.type === 'obstacle') expect(BASE.concat(THIS), `${e.id} weak`).toContain(str(e, 'weak') || 'flame');
@@ -438,11 +442,14 @@ describe('Hollow Crypt (d06) static solver', () => {
     for (const spells of [[...BASE, SIBLING, THIS, ...LATER], BASE]) {
       const r = solve({ spells, learn: true, opened: null });
       for (const { f, e } of chests) expect(r.items.has(uid(f, e)), e.id).toBe(true);
+      const late = find(LATE_CHEST);
+      expect(r.items.has(uid(late.f, late.e)), 'the bells want Echo').toBe(spells.includes('echo'));
     }
   });
 
-  it('(e) no one-way traps: the entrance is reachable from every reachable cell, also after re-entry', () => {
-    const full = solve({ spells: BASE, learn: true, opened: null });
+  it.each([['as he comes', []], ['with Echo', ['echo']]])('(e) no one-way traps, %s: the entrance is reachable from every reachable cell, also after re-entry', (_, more: string[]) => {
+    const had = [...BASE, ...more];
+    const full = solve({ spells: had, learn: true, opened: null });
     expect(full.cells.size).toBeGreaterThan(900);
     const spells = [...full.spells];
     const perm = new Set([...full.flags].filter((f) => !f.startsWith('t.')));
@@ -461,7 +468,7 @@ describe('Hollow Crypt (d06) static solver', () => {
       const k = [...opened].sort().join('|');
       if (seen.has(k)) return;
       seen.add(k);
-      const r = solve({ spells: BASE, learn: true, opened });
+      const r = solve({ spells: had, learn: true, opened });
       stages.push({ name: k, spells: [...r.spells], opened, flags: new Set([...r.flags].filter((f) => !f.startsWith('t.'))), bosskey: r.bosskey, cells: r.cells });
       for (const d of r.frontier) if (r.keys - opened.size > 0) walk(new Set([...opened, d]));
     };
@@ -546,7 +553,7 @@ describe('Hollow Crypt (d06) static solver', () => {
     const items = chests.map(({ e }) => str(e, 'item'));
     for (const one of ['map', 'compass', 'bosskey', 'fragment', 'ring:shadows', 'spell:revelation']) expect(items.filter((i) => i === one).length, one).toBe(1);
     expect(items.filter((i) => i === 'key').length).toBe(5);
-    expect(items.some((i) => /lightning|blink|rift/.test(i))).toBe(false);
+    expect(items.some((i) => /lightning|blink|rift|echo/.test(i))).toBe(false);
     expect(ents.filter(({ e }) => e.type === 'relic' && e.props.dungeon === 'd06').length).toBe(1);
     expect(ents.filter(({ e }) => e.type === 'relic').length).toBe(1);
     expect(ents.filter(({ e }) => e.type === 'door' && e.props.lock === 'boss').length).toBe(1);

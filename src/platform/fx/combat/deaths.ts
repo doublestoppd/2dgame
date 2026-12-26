@@ -10,6 +10,7 @@
 import type { FxEvent } from '../../../game/fx/events';
 import type { Game } from '../../../game/game';
 import type { Actor } from '../../../game/types';
+import { drawSprite } from '../../art';
 import { on, line, type Fx, type Point } from '../core';
 import { inkOf, RAMPS, ramp, stuff, type Ramp } from '../palette';
 import type { Layer, Spray } from '../particles';
@@ -20,7 +21,7 @@ import { bodyOf, inkedBody, piecesOf, thinned, tonedBody, type Body } from './bo
 import { EIGHT, faint, grip, iceBlock, oval, ribbon, rows, stone } from './figures';
 import { GUARDS, idOf } from './guards';
 import { heap } from './kills';
-import { beams, dim, floorLight, fold, inward, jets, putTurned, shatter, splitting, struck, tumble, unravel, type Break } from './parts';
+import { beams, dim, floorLight, inward, jets, putTurned, shatter, splitting, struck, tumble, unravel, type Break } from './parts';
 
 type Ctx = CanvasRenderingContext2D;
 /** Everything a signature may need. (x, y) is the middle of the body, `foot` the floor under it. */
@@ -43,8 +44,9 @@ const ASH: Spray = { ramp: RAMPS.ash, shape: 'puff', speed: [4, 18], up: [10, 30
 const FLAKE: Spray = { ramp: RAMPS.frost, shape: 'dot', speed: [6, 30], up: [30, 70], grav: 40, drag: 0.3, sway: 5, life: [60, 110], size: [2, 1], jitter: 8 };
 const SMOKE: Spray = { ramp: RAMPS.steam, shape: 'puff', speed: [6, 24], up: [14, 34], grav: -8, drag: 0.3, life: [30, 60], size: [5, 1.6] };
 const SOOT: Spray = { ramp: RAMPS.soot, shape: 'puff', speed: [3, 12], up: [16, 30], grav: -8, drag: 0.4, sway: 3, life: [44, 74], size: [6, 2], jitter: 5 };
-const TEAL = '#1fb0a0';
-const PINK = '#d0389a';
+/** The light of the gateways, and its shadow. */
+const GLOW = '#c77dff';
+const SHADE = '#74538e';
 
 // ------------------------------------------------------------------ tools
 /** Drawn (and stepped) from frame `from` on, for `life` frames. */
@@ -506,7 +508,7 @@ const ENDS: Record<string, End> = {
     unravel(fx, b, 44, { delay: BURST + HOLDS, rise: 30, sway: 10, inks: r, dx: 1.6 });
     fx.later(BURST + HOLDS + 10, () => fx.spray(rising(r), 14, x, y));
   },
-  // Cut along a slant: one half in each world. The cut is seen first, in the dark.
+  // Cut along a slant. The cut is seen first, in the dark; then the two halves slide apart, and there is only light in the armour.
   d07_rift_knight(fx, { b, x, y }) {
     const two = piecesOf(b, 'slant', 2, '#ffffff');
     show(fx, FLASH - 6, 10, (ctx, cx, cy, t) => {
@@ -522,18 +524,18 @@ const ENDS: Record<string, End> = {
         const off = Math.min(1, t / 9) ** 0.6 * 9 + Math.max(0, t - 30) * 0.14;
         const img = thinned(p.img, t < 32 ? 0 : Math.floor((t - 32) / 9));
         if (!img) return;
-        const c = p.id === 0 ? PINK : TEAL;
+        const c = p.id === 0 ? GLOW : SHADE;
         const px = b.x + p.ox + s * off - cx;
         const py = b.y + p.oy - s * off * 0.35 - cy;
-        // Its own world has it: whole in that colour, light and dark still there.
+        // Whole in one colour, light and dark still there.
         const tint = tinted(img, c);
         for (const [ox, oy] of [[-1, 0], [1, 0], [0, -1], [0, 1]] as const) putTurned(ctx, tint[0], px + ox, py + oy, 0);
         putTurned(ctx, tint[1], px, py, 0);
       });
     });
     fx.later(BURST + 40, () => {
-      fx.spray(rising(RAMPS.riftA), 8, x - 12, y);
-      fx.spray(rising(RAMPS.riftB), 8, x + 12, y);
+      fx.spray(rising(RAMPS.breach), 8, x - 12, y);
+      fx.spray(rising(RAMPS.breach), 8, x + 12, y);
     });
   },
   // The rift let its stones float. For a moment they still do.
@@ -570,22 +572,34 @@ const ENDS: Record<string, End> = {
       ceiling(fx, g, 10);
     });
   },
-  // Here, there, here, there ... nowhere.
-  d08_betweenwalker(fx, { b, x, y }) {
-    const dark = tonedBody(b, ramp('#4a3a6a', '#33264e', '#241a3a'));
-    show(fx, BURST, 34, (ctx, cx, cy, t) => {
-      const here = Math.floor((t * t) / 26) % 2 === 0;
-      const off = (here ? -1 : 1) * Math.round(2 + t * 0.35);
-      faint(ctx, b, 1, cx, cy, here ? PINK : TEAL, off * 1.6);
-      faint(ctx, dark, 1, cx, cy, null, off * 0.8);
-      faint(ctx, b, 0.75, cx, cy, null, off * 0.8);
+  // The master falls in on itself. One copy is left, looks round for it, bows, and goes into his wand.
+  d08_choirmaster(fx, { b, x, y, r }) {
+    unravel(fx, b, 30, { delay: BURST, rise: 14, sway: 3, inks: r });
+    const s = fx.heroX > x ? -1 : 1;
+    const half = b.w / 2;
+    const at = { x: x + s * 22, y };
+    const LOOK = 26, BOW = 54, GO = 72;
+    fx.later(BURST + 2, () => fx.sound('cast_echo'));
+    show(fx, BURST, GO, (ctx, cx, cy, t) => {
+      // It has stepped out of the body before that was gone.
+      const out = Math.min(1, t / 16);
+      const bow = t >= BOW && t < GO - 4;
+      const left = t >= LOOK && t < LOOK + 14 ? true : t >= LOOK + 14 && t < BOW ? false : s > 0;
+      drawSprite(ctx, `${b.key.split('|')[0]!}:copy`, bow ? 3 : 0, Math.round(x + (at.x - x) * out - half - cx), Math.round(b.y - cy), { flip: left });
     });
-    fold(fx, b, 24, [PINK, TEAL], { delay: BURST + 34 });
-    fx.later(BURST + 34, () => fx.split(2, 14));
-    fx.later(BURST + 56, () => {
-      fx.play('glintstar', x, y, { every: 3, layer: 'over' });
-      fx.spray(rising(RAMPS.riftA), 6, x, y);
-      fx.spray(rising(RAMPS.riftB), 6, x, y);
+    fx.later(BURST + BOW, () => fx.sound('bell_a'));
+    fx.later(BURST + GO, () => {
+      fx.sound('echo_streak');
+      fx.play('glintstar', at.x, at.y, { every: 2, layer: 'over' });
+      fx.act(16, (t) => {
+        const k = ((t + 1) / 16) ** 1.4;
+        fx.spray({ ...rising(r), up: [2, 10], jitter: 3, life: [16, 30] }, 4, at.x + (fx.heroX - at.x) * k, at.y + (fx.heroY - 6 - at.y) * k);
+        if (t === 15) {
+          fx.ring(fx.heroX, fx.heroY - 4, 4, 22, 16, r, { thick: 2 });
+          fx.light(fx.heroX, fx.heroY, 34, 12, inkOf(r[1]!), 24);
+          fx.sound('bell_b');
+        }
+      });
     });
   },
   // It was only cloth: long ribbons tear loose, the outermost first, and the wind takes them up and away. An eye is left, and shuts.
@@ -978,7 +992,7 @@ const LAST: Record<string, { out: Out; quiet?: boolean; whole?: boolean }> = {
   d03_crystal_colossus: { out: 'light' }, d07_severed_titan: { out: 'light' }, opt_glass_scarab: { out: 'light', quiet: true }, opt_cragback: { out: 'light' },
   d04_storm_sentinel: { out: 'wind' }, d04_tempest_wyrm: { out: 'wind', quiet: true },
   d05_arc_sentinel: { out: 'own' }, d05_living_engine: { out: 'steam' }, d07_rift_knight: { out: 'own' },
-  d06_faceless_keeper: { out: 'inward', quiet: true }, d06_the_unseen: { out: 'own', quiet: true }, d08_betweenwalker: { out: 'inward', quiet: true }, d08_veilkeeper: { out: 'inward', quiet: true }, opt_gloomwing: { out: 'inward', quiet: true },
+  d06_faceless_keeper: { out: 'inward', quiet: true }, d06_the_unseen: { out: 'own', quiet: true }, d08_choirmaster: { out: 'own', quiet: true }, d08_veilkeeper: { out: 'inward', quiet: true }, opt_gloomwing: { out: 'inward', quiet: true },
   opt_rimefang: { out: 'own', quiet: true, whole: true }, opt_cinderlord: { out: 'own', quiet: true, whole: true },
 };
 function breaksOut(fx: Fx, s: Scene, out: Out): void {

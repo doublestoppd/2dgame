@@ -18,7 +18,7 @@ export const gap = (e: FxEvent): number => Math.hypot(e.tx - e.x, e.ty - e.y);
 
 // ------------------------------------------------------------- a body in other colours
 const dyed = new Map<string, HTMLCanvasElement>();
-/** One frame of a sprite with its light and dark taken from `inks` (light first): ice, char, the two worlds of Rift. */
+/** One frame of a sprite with its light and dark taken from `inks` (light first): ice, char, his echo. */
 export function dye(sprite: string, frame: number, flip: boolean, inks: readonly string[]): HTMLCanvasElement {
   const key = `${sprite}|${frame}|${flip}|${inks.join()}`;
   let c = dyed.get(key);

@@ -112,11 +112,14 @@ function floor1(): GameMap {
           '..M..K..',
           '........',
           '........',
-          '........',
+          '.b..C.b.',
           '........',
         ],
         legend: {
           ...COMMON,
+          // (Two bells for whoever comes back with an echo. Nobody mentions them.)
+          b: ['bell', { set: 'd06.bells' }],
+          C: ['chest', { item: 'crowns:200', id: 'bell_chest', cond: 'd06.bells' }],
           M: ['chest', { item: 'map', id: 'map_chest' }],
           K: ['chest', { item: 'key', id: 'k3' }],
         },
