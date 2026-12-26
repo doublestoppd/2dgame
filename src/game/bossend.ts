@@ -82,8 +82,9 @@ export const RELIC: Behavior = {
   },
   update(a, g, dt) {
     relicState(a, g);
-    // (The scene of the seal was cut off by something from outside: it is broken all the same.)
-    if (a.d.shown && sealed(a)) a.d.seal = 'off';
+    // (The scene of the seal was cut off by something from outside: it is broken all the same. While a scene runs
+    // it is that scene's to break: from the last blow until it cracks, the stone is seen in its seal.)
+    if (a.d.shown && sealed(a) && !g.script.active) a.d.seal = 'off';
     if (a.d.gone) return;
     const p = g.p;
     const on = (m: number): boolean => p.x < a.x + 16 - m && p.x + PLAYER.hitboxW > a.x + m && p.y < a.y + 16 - m && p.y + PLAYER.hitboxH > a.y + m - 2;

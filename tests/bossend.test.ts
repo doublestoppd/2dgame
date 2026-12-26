@@ -377,6 +377,24 @@ describe.each(HALLS.map((h) => [h.id, h] as const))('%s: around the end of it', 
     expect(sealed(stoneOf(g))).toBe(false);
     expect(g.relics).toBe(before(h));
   });
+  it('the seal stays whole from the last blow until it cracks, and is gone for good once it has burst', () => {
+    for (const h of HALLS) {
+      const s = hall(h);
+      // The blow lands in the middle of a frame, as it does in play: whatever is there still gets its turn after it.
+      const cooling = s.g.p.cd;
+      let struck = false;
+      s.g.p.cd = new Proxy(cooling, { ownKeys: (o) => { if (!struck) { struck = true; fell(s, h); } return Reflect.ownKeys(o); } });
+      const seen: string[] = [];
+      for (let i = 0; i < 3000 && (i === 0 || s.g.script.active); i++) {
+        s.step(1);
+        const now = String(stoneOf(s.g).d.seal);
+        if (seen.at(-1) !== now) seen.push(now);
+      }
+      expect(struck).toBe(true);
+      expect(seen, h.id).toEqual(['on', 'crack', 'off']);
+    }
+  });
+
   it('the great fanfare follows the last blow, and the camera never leaves the room', () => {
     const s = hall(h);
     const { g } = s;
