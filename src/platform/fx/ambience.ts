@@ -6,7 +6,9 @@ import { TILE, VIEW_H, VIEW_W } from '../../core/config';
 import { cellIndex, inBounds, TERRAIN, type LayerName, type MapEntity } from '../../core/mapFormat';
 import { regionOf, type RegionId } from '../../game/fx/regions';
 import type { Game } from '../../game/game';
+import { lookOf } from '../../game/looks';
 import { breachSize, openingActive } from '../../game/opening';
+import { lineLit } from '../../game/wires';
 import { mix } from '../art/draw';
 import type { Fx } from './core';
 import type { Pool } from './light';
@@ -121,6 +123,7 @@ export const TILE_LIGHT: Record<string, Shine> = {
   window_wood: { color: '#ffb85a', r: 30, late: true, pool: 'fall' }, window_stone: { color: '#ffb85a', r: 30, late: true, pool: 'fall' }, ore_pile: { color: '#a48cf0', r: 12 },
 };
 for (let i = 0; i < 8; i++) TILE_LIGHT[`menhir_lit_${i}`] = { color: '#8ecbf4', r: 18 };
+for (const c of ['21', '31', '32', '33', '23', '13', '12', '11', '22']) TILE_LIGHT[`round_lit_${c}`] = { color: '#8ecbf4', r: 12 };
 const SHOT_LIGHT: Record<string, Shine> = {
   bolt: { color: '#8fe0ea', r: 14 }, orb: { color: '#e0668a', r: 14 }, frost: { color: '#abdcf0', r: 16 }, ice: { color: '#bfe9ee', r: 12 }, spore: { color: '#a8d070', r: 10 }, fire: { color: '#ff9a4a', r: 18, flicker: true }, rock: { color: '#c0b8a8', r: 10 }, void: { color: '#b06af0', r: 14 },
 };
@@ -168,6 +171,7 @@ function tilesLit(g: Game): Lit[] {
   return list;
 }
 
+const LINE_GLOW: Readonly<Record<string, string>> = { plate: '#ffe6b8', switch: '#ff8a7a', torch: '#ffb347', turbine: '#a9e6bc', bell: '#ffe9b0' };
 const NONE: Cells[] = [];
 let breachMap: unknown = null;
 let breachEnt: MapEntity | null = null;
@@ -207,10 +211,21 @@ export function gather(fx: Fx, g: Game): void {
     n++;
     if (a.burn > 0) L.add(x, y, 20 + ((beat + n) % 2) * 2, FIRE, 0.7);
     switch (a.type) {
-      case 'torch': if (a.d.lit === true) L.add(x, y - 4, 38 + ((beat + n) % 3 === 0 ? 2 : 0), FIRE, dark ? 0.8 : 0.45); break;
+      case 'torch':
+        if (a.d.lit === true) L.add(x, y - 4, 38 + ((beat + n) % 3 === 0 ? 2 : 0), FIRE, dark ? 0.8 : 0.45);
+        // (A cold brazier keeps a last ember: in the dark he can see that there is one.)
+        else if (dark) L.add(x, y - 2, 12 + ((beat + n) % 3), '#d9784a', 0.5);
+        break;
+      case 'doorback':
+      case 'door': {
+        // In the dark a torch door glows by itself, and brighter with every flame that is lit for it.
+        const t = a.twin ?? a;
+        if (dark && t.d.art === 'door:cond:torch') L.add(x, y, t.solid ? 14 + 3 * (lookOf(t, g)?.frame ?? 0) + ((beat + n) % 3 === 0 ? 1 : 0) : 30, FIRE, 0.75);
+        break;
+      }
       case 'rest': L.add(x, y, 38 + ((beat + n) % 3 === 0 ? 2 : 0), FIRE, 0.8); break;
       case 'waystone': if (a.frame === 1) L.add(x, y, 24, '#8ecbf4', 0.6); break;
-      case 'relic': if (a.d.shown === true) L.add(x, y, 30 + (beat % 4 < 2 ? 2 : 0), '#d8c8ff', 1); break;
+      case 'relic': if (a.d.shown === true && a.d.seal === 'off') L.add(x, y, 30 + (beat % 4 < 2 ? 2 : 0), '#a8f4dc', 1); break;
       case 'conduit': if (a.frame > 0) L.add(x, y, 20 + ((beat + n) % 2) * 2, '#ffe066', 0.7); break;
       case 'switch': L.add(x, y, 14, a.frame > 0 ? '#ffd25a' : '#7fd6ea', 0.5); break;
       case 'enemy': {
@@ -221,6 +236,8 @@ export function gather(fx: Fx, g: Game): void {
       default: break;
     }
   }
+  // The lines that are full of light shine through the dark.
+  if (dark) for (const w of g.lines) if (w.at !== -1) for (const c of w.cells) if (lineLit(g, w, c) && fx.seen(c.x * TILE + 8, c.y * TILE + 8) && (!room || (c.x * TILE >= room.x && c.y * TILE >= room.y && c.x * TILE < room.x + room.w && c.y * TILE < room.y + room.h))) L.add(c.x * TILE + 8, c.y * TILE + 8, 10, LINE_GLOW[w.coil.type] ?? '#ffe6b8', 0.4);
   // The breach lights the land around it, and so does every gateway left open.
   const tear = g.map.properties.world === true ? breachSize(g) : 0;
   if (tear > 0) {

@@ -463,7 +463,7 @@ describe('D08 fights: the Veilkeeper', () => {
   }
 
   it('without Echo nothing reaches it: a minute of blows, bolts, spins and all other spells, in every stage', () => {
-    for (const hp of [72, 48, 24]) {
+    for (const hp of [60, 40, 20]) {
       const { s, g, a } = boot(ID, OTHER_SPELLS);
       set(a, hp);
       const seen = new Set<string>();
@@ -498,7 +498,7 @@ describe('D08 fights: the Veilkeeper', () => {
 
   it('while it looks at him it never lets him out of its look, however he runs, rolls or blinks', () => {
     const { s, g, a } = boot(ID, ['blink']);
-    set(a, 72);
+    set(a, 60);
     s.step(40);
     for (let f = 0; f < 1200; f++) {
       g.p.inv = 999;
@@ -514,7 +514,7 @@ describe('D08 fights: the Veilkeeper', () => {
 
   it('stage 1: an echo draws its look, and a blow in its back opens it for at most 12', () => {
     const { s, g, a } = boot(ID, ['echo']);
-    set(a, 72);
+    set(a, 60);
     s.step(5);
     const m = middle(a);
     leave(s, m.x, m.y + 40, 'up');
@@ -538,7 +538,7 @@ describe('D08 fights: the Veilkeeper', () => {
 
   it('stage 1: a blow turns it to him, and then the echo stands at its back and strikes when he does', () => {
     const { s, g, a } = boot(ID, ['echo']);
-    set(a, 72);
+    set(a, 60);
     s.step(5);
     const m = middle(a);
     leave(s, m.x, m.y + 24, 'up');
@@ -556,7 +556,7 @@ describe('D08 fights: the Veilkeeper', () => {
 
   it('stage 2: its stare puts the echo out and burns whoever stands in it; struck in the back before that, it flinches', () => {
     const one = boot(ID, ['echo']);
-    set(one.a, 48);
+    set(one.a, 40);
     one.a.d.mites = true;
     one.s.step(5);
     let m = middle(one.a);
@@ -569,12 +569,12 @@ describe('D08 fights: the Veilkeeper', () => {
     expect(one.g.echo, 'put out').toBeNull();
     expect(one.g.save.hp, 'he stood beside it').toBe(6);
     // The next one is for him.
-    set(one.a, 48, 'line');
+    set(one.a, 40, 'line');
     for (let f = 0; f < 240 && one.a.state !== 'rest'; f++) one.s.step(1);
     expect(one.g.save.hp).toBe(5);
 
     const two = boot(ID, ['echo']);
-    set(two.a, 48);
+    set(two.a, 40);
     two.a.d.mites = true;
     two.s.step(5);
     m = middle(two.a);
@@ -590,7 +590,7 @@ describe('D08 fights: the Veilkeeper', () => {
 
   it('stage 3: one blow alone does nothing, his or the echo\'s; both in one strike open it for long', () => {
     const { s, g, a } = boot(ID, ['echo']);
-    set(a, 24);
+    set(a, 20);
     const m = middle(a);
     leave(s, m.x, m.y, 'down');
     stand(g, m.x, m.y + 52, 'up');
@@ -601,28 +601,28 @@ describe('D08 fights: the Veilkeeper', () => {
     expect(Math.sin(looks(a, g)[1]!)).toBeLessThan(-0.9);
     // His blow does not reach: only the echo's lands. Nothing.
     s.press('melee');
-    expect(a.hp).toBe(24);
+    expect(a.hp).toBe(20);
     expect(a.state).toBe('hang');
     // The echo looks away: only his lands. Nothing.
     s.step(20);
     g.echo!.facing = 'up';
     stand(g, middle(a).x, middle(a).y + 18, 'up');
     s.press('melee');
-    expect(a.hp).toBe(24);
+    expect(a.hp).toBe(20);
     // Both.
     s.step(20);
     g.echo!.facing = 'down';
-    set(a, 24, 'hang');
+    set(a, 20, 'hang');
     stand(g, middle(a).x, middle(a).y + 18, 'up');
     s.press('melee');
     expect(a.state).toBe('open');
     expect(a.d.for).toBe(KEEPER.both);
-    expect(a.hp).toBeLessThan(24);
+    expect(a.hp).toBeLessThan(20);
   });
 
   it('no stage can be skipped, whatever hits it', () => {
     const { s, a, g } = boot(ID, ['echo']);
-    set(a, 72);
+    set(a, 60);
     const met: number[] = [];
     for (let f = 0; f < 120 * 60 && !a.dead; f++) {
       g.p.inv = 999;
@@ -643,8 +643,8 @@ describe('D08 fights: the Veilkeeper', () => {
     const seen = new Set<string>();
     let mites = 0;
     let made = 0;
-    for (const hp of [72, 48, 24]) {
-      set(a, hp, hp === 48 ? 'shut' : 'seek');
+    for (const hp of [60, 40, 20]) {
+      set(a, hp, hp === 40 ? 'shut' : 'seek');
       times.forget();
       for (let f = 0; f < 60 * 60; f++) {
         g.p.inv = 999;

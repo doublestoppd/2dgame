@@ -29,7 +29,7 @@ const SPR = `boss:${ID}`;
 const SIZE = 24;
 export const KEEPER = {
   /** Most damage of one opening. */
-  cap: 12,
+  cap: 10,
   /** It stops this far in front of the one it looks at (middle to middle). */
   near: 22,
   speed: [26, 30, 40],
@@ -44,7 +44,7 @@ export const KEEPER = {
   line: 0.8, fixed: 0.3, light: 0.6,
   /** Stage 3: how long it hangs between the two before it closes the ring on both. */
   hold: 1.1,
-  open: 1.2, flinch: 1.6, both: 3,
+  open: 1.6, flinch: 2, both: 3.4,
 } as const;
 /** How far its look is seen on the floor, and half its width (radians). */
 const CONE = 58;
@@ -298,7 +298,9 @@ function shut(a: Actor, g: Game): void {
     const x = Math.max(b.x + a.w / 2, Math.min(b.x + b.w - a.w / 2, h.x + u * 56));
     const y = Math.max(b.y + a.h / 2, Math.min(b.y + b.h - a.h / 2, h.y + v * 56));
     if (g.blocked(x - a.w / 2, y - a.h / 2, a.w, a.h, 'fly', a)) continue;
-    const worth = Math.min(50, Math.hypot(x - h.x, y - h.y)) + (e ? Math.min(40, Math.hypot(x - e.x, y - e.y)) * 0.5 : 0);
+    // (Back to the middle rather than into a corner: whoever is to get behind it needs room on every side.)
+    const tight = [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([u, v]) => g.terrainAtPx(x + u! * 30, y + v! * 30) === TERRAIN.solid).length;
+    const worth = Math.min(50, Math.hypot(x - h.x, y - h.y)) + (e ? Math.min(40, Math.hypot(x - e.x, y - e.y)) * 0.5 : 0) - tight * 18 - Math.abs(x - b.x - b.w / 2) * 0.3;
     if (worth <= best) continue;
     best = worth;
     a.d.tx = x;
@@ -332,7 +334,7 @@ registerBoss(ID, {
   name: 'Veilkeeper',
   w: 20,
   h: 20,
-  hp: 72,
+  hp: 60,
   ownCap: true,
   /** Drawing off, it glides over whoever stands in its way. */
   body: (a) => a.state !== 'shut',

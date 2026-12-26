@@ -46,10 +46,13 @@ Only `map` is required. Coordinates are local: x 0-9, y 0-8. The order is map, t
 
 - `put` takes ids from the catalogue (`catalog.ts`). Texts, names, locks and contents are already there: you
   only say where. `atlas.json` lists the ids each screen must hold (`ents`); one that is missing, or that
-  belongs elsewhere, is an error. `['ws:elderwood', 4, 3]` places a waystone and its arrival mark below it.
+  belongs elsewhere, is an error. `['ws:leafhollow', 4, 3]` places a waystone and its arrival mark below it.
   Houses, gateways and caves bring their door, arrival mark and marker with their stamp.
 - `add` is for anything the catalogue does not know: `[type, name, x, y, props, w, h]`. The id becomes
   `<screen>_<name>`, for example `j4_ramp`. Types and their fields: `src/core/entityTypes.ts`.
+- Animals are never tiles: `add: [['critter', 'ewe', 4, 5, { kind: 'ewe' }]]`. The kinds are `ewe`, `hen`, `hen_white`,
+  `mallard`, `mallard_hen` and those in `src/core/perchers.ts`, which stay on their spot. Keep them off the place where the
+  hero arrives; from doors, signs and narrow ways they keep away by themselves.
 - `foes` are the wild creatures of the atlas (`enemies`). They start afresh on every visit and never leave the screen.
 - Sizes: obstacles, patches, triggers may be wider than a tile (`{ w, h }`). One spell clears the whole of an obstacle.
 
@@ -104,7 +107,8 @@ The hero shows through a crown or a tall thing he stands behind. On bare ground 
 - **Deep water** (`~`) stops the hero until he has the cork vest: he splashes and climbs out where he was, unhurt. Show him
   things across it. Shallows (`w`) are always open.
 - **Ledges** (`_` south, `<` west, `>` east) are one-way steps: walk over one from the high side and he hops down. Several in
-  a row are one longer hop. The tile below must be free. Nobody comes back up, so the lower side needs its own way out.
+  a row are one longer hop. A run that ends in the open dies away in the ground, one that runs into rock, a wall, a tree or a
+  boulder is closed there: both come by themselves. The tile below must be free. Nobody comes back up, so the lower side needs its own way out.
 - **Brush** (`gate_brush_*`) is cut by the wand, for good. Stretch it over the whole opening. Brush looks pale and thin,
   never like a bush that stays: do not put bushes in the same row.
 - **Obstacle gates** (thorns, boulders, fog, barriers) fall to one spell and stay gone. To change the ground when one is gone

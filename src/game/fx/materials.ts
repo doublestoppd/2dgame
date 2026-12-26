@@ -59,6 +59,7 @@ const GROUND: Record<string, Material> = {
   grass: 'grass', grass_flowers: 'grass', plains: 'grass', highland: 'grass', tallgrass: 'tallgrass', marsh_grass: 'tallgrass', dirt_path: 'dirt', farm: 'dirt', sand: 'sand', dune: 'sand', snow: 'snow', snow_path: 'snow',
   marsh: 'mud', ash: 'ash', obsidian: 'rock', cobble: 'stone', veil_ground: 'veil', veil_grass: 'veil', ice: 'ice', wood_floor: 'wood', dock_floor: 'wood', stone_floor: 'stone', ruin_floor: 'stone', cave_floor: 'rock', carpet: 'cloth',
   moss: 'grass', glass: 'ice', pit: 'none', hearth_floor: 'stone', boards_old: 'wood', thaw: 'mud', hollow: 'dirt', quagmire: 'mud', blackwater: 'water', water: 'water', shallows: 'shallow', current: 'current', poison: 'poison', lava: 'lava', sky: 'none',
+  d01_pond: 'shallow', d02_pond: 'shallow', d03_pond: 'shallow', d04_pond: 'shallow', d05_pond: 'shallow', d06_pond: 'shallow', d07_pond: 'shallow', d08_pond: 'shallow',
   d01_floor: 'stone', d01_floor2: 'stone', d02_floor: 'stone', d02_floor2: 'stone', d04_floor: 'stone', d04_floor2: 'stone', d05_floor: 'stone', d06_floor: 'stone', d06_floor2: 'stone', d07_floor: 'stone', d08_floor: 'stone', d08_floor2: 'stone',
   house_floor: 'wood', house_floor2: 'wood', cave_floor2: 'rock', icecave_floor: 'ice', icecave_floor2: 'snow', d03_floor: 'rock', d03_floor2: 'rock', d05_floor2: 'sand', d07_floor2: 'rock', veil_floor: 'veil', veil_floor2: 'veil',
 };

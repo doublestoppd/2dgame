@@ -28,8 +28,8 @@ interface Road {
 }
 
 const ROADS: Record<string, Road> = {
-  'first, second, second, first...': { order: ORDERS.alternating, early: 'd03', home: 'fishermans_crossing', far: 'emberstead', ending: 'release' },
-  'first, second, first, second, second, first...': { order: ORDERS.alternating2, early: 'd04', home: 'willowbrook', far: 'veils_edge', ending: 'union' },
+  'first, second, second, first...': { order: ORDERS.alternating, early: 'd03', home: 'dark_lighthouse', far: 'emberstead', ending: 'release' },
+  'first, second, first, second, second, first...': { order: ORDERS.alternating2, early: 'd04', home: 'willowbrook', far: 'stonehaven', ending: 'union' },
 };
 
 describe('end to end: alternating pair orders', () => {
@@ -46,7 +46,7 @@ describe('end to end: alternating pair orders', () => {
         run.reload();
         let g = run.g;
         expect(g.dungeonId).toBe(where);
-        expect(g.flag(`restored.${where}`)).toBe(true);
+        expect(g.flag(`restored.${where}`)).toBe(false); // the gateway shuts with the stone in the wand
         expect(g.save.progress.dungeons[where]).toEqual({ bossDefeated: true, riftClosed: true, relicCollected: false });
         expect(g.actors.some((a) => a.type === 'boss' && a.props.dungeon === where)).toBe(false);
         expect(g.relics).toBe(relics);

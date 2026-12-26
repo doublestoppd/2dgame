@@ -149,7 +149,7 @@ export default defineRegion({
       foes: [['meadow_slime', 5, 4], ['meadow_slime', 7, 2], ['meadow_slime', 7, 6]],
     },
 
-    // The oldest tree of all. The waystone hums inside it.
+    // The oldest tree of all. You can walk into it, and somebody keeps a fire outside.
     D4: {
       map: [
         '.......:.T',
@@ -167,7 +167,7 @@ export default defineRegion({
         pic('rootse', 7, 5, ['..#', '.##', '###', '###']), pic('rootsw', 0, 7, ['###.', '####']),
         spread('mushroom_glow', [2, 4], [4, 4]),
       ],
-      put: [['ws:elderwood', 3, 2]],
+      add: [['rest', 'fire', 2, 6], ['pickup', 'hollow', 3, 2, { item: 'crowns:10' }]],
     },
 
     // A temple the wood ate.

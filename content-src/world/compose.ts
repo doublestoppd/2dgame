@@ -331,7 +331,7 @@ export function composeWorld(regions: readonly Region[]): World {
       }
       if (e.type === 'enemy' && k === TERRAIN.solid) say(id, `${e.id} at ${local} is inside ${tile ?? G[at(e.x, e.y)]}`);
       if (e.type === 'fishing' && ![TERRAIN.deep, TERRAIN.shallow, TERRAIN.current, TERRAIN.lava].some((q) => q === k)) say(id, `${e.id} at ${local} is not on water`);
-      if (e.type === 'patch' && !/_scar_/.test(e.id) && Number(e.props.terrain) === 0 && k === TERRAIN.floor) say(id, `${e.id} at ${local} covers floor that is there anyway`, true);
+      if (e.type === 'patch' && !/_scar_|_ray_/.test(e.id) && Number(e.props.terrain) === 0 && k === TERRAIN.floor) say(id, `${e.id} at ${local} covers floor that is there anyway`, true);
       if (!SOLID.has(e.type)) continue;
       for (let y = e.y; y < e.y + e.h; y++) for (let x = e.x; x < e.x + e.w; x++) {
         const was = bodies.get(at(x, y));

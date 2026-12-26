@@ -35,6 +35,7 @@
 
 import type { GameMap } from '../../src/core/mapFormat';
 import { buildFloor, type Legend } from '../lib/dungeon';
+import { bossEnd } from '../lib/bossend';
 import { dressDungeon } from '../lib/decor';
 
 const P: Legend[string] = ['tile', 'pillar'];
@@ -187,17 +188,14 @@ function floor1(): GameMap {
         at: [1, 1],
         name: 'Frozen Works',
         doors: { n: 'key', w: 'open' },
-        legend: {
-          g: golem,
-          m: mite,
-        },
+        // (The first press in the game: nothing else stirs here. The guards are next door, with the chests.)
         rows: [
           '###..###',
           '###..###',
           '.#......',
           '........',
-          '.#..m...',
-          '.#...g..',
+          '.#......',
+          '.#......',
           '.#......',
         ],
       },
@@ -207,11 +205,13 @@ function floor1(): GameMap {
         legend: {
           c: ['chest', { item: 'compass', id: 'chest_compass' }],
           d: ['chest', { item: 'crowns:40' }],
+          g: golem,
+          m: mite,
         },
         rows: [
           '...==...',
-          '.d.==...',
-          '...==...',
+          '.d.==m..',
+          '.g.==...',
           '.c.==...',
           '...==...',
           '...==...',
@@ -379,7 +379,7 @@ function floor2(): GameMap {
           h: shell,
         },
         rows: [
-          '.M..,.M.',
+          '....,...',
           '.P..,.P.',
           '..g.,...',
           ',,,,,...',
@@ -498,13 +498,12 @@ function floor2(): GameMap {
           C: ['conduit', { flag: 't.d05_core3', timer: 10, id: 'core3' }],
           D: ['conduit', { flag: 't.d05_core4', timer: 10, id: 'core4' }],
           X: ['boss', { boss: 'd05_living_engine', dungeon: 'd05', flag: 'd05.boss', id: 'living_engine' }],
-          Q: ['relic', { dungeon: 'd05', id: 'relic_d05' }],
         },
         rows: [
           '...A..........C...',
           '........X.........',
           '..................',
-          '................Q.',
+          '..................',
           '......P....P......',
           '..................',
           '...B..........D...',
@@ -524,6 +523,9 @@ function floor2(): GameMap {
   for (const e of b.map.entities) {
     if (e.id === 'r1_1_door_n') e.props.text = "It won't open.";
   }
+  // The stone hangs at the west wall, in the corner beside the boss door. It hides no coil and stands in the way of no
+  // Lightning meant for one.
+  bossEnd(b, { dungeon: 'd05', room: [2, 0], stone: [1, 2], wall: 'w', ring: [2, 5], id: 'relic_d05' });
   return dressDungeon(b.done(), 'd05');
 }
 

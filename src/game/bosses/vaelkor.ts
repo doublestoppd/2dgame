@@ -65,7 +65,7 @@ export const BARKS: readonly (readonly [string, string, string])[] = [
 /** Places he warps between, in tiles relative to his throne. */
 const ANCHORS: readonly (readonly [number, number])[] = [[0, 0], [-5, 3], [5, 3], [0, 6], [-5, 8], [5, 8]];
 /** The two hands that hold his last ward, in tiles from his throne, and the flag they set when both are struck at once. */
-const HANDS: readonly (readonly [string, number, number])[] = [['vk_hand_a', -4, 7], ['vk_hand_b', 4, 7]];
+const HANDS: readonly (readonly [string, number, number])[] = [['vk_hand_a', -3, 6], ['vk_hand_b', 3, 6]];
 const HANDS_FLAG = 't.vk_hands';
 const PYLONS: readonly (readonly [string, string, number, number])[] = [['vk_pylon_a', 't.vk_pa', -7, 5], ['vk_pylon_b', 't.vk_pb', 7, 5]];
 
@@ -313,6 +313,11 @@ function pickAttack(a: Actor, g: Game, unseen = false): string {
     a.d.cgx = m.x;
     a.d.cgy = m.y;
     a.d.cgEcho = m.echo;
+    // An echo stands there, and he does not fall for it: Oswin sees it too.
+    if (!m.echo && a.d.wise === true && echoAt(g)) {
+      bark(g, "Oswin: He's after the real you!");
+      a.d.hintT = g.time + 6;
+    }
     a.d.cgHp = g.save.hp;
     a.d.cgBlink = false;
   }
@@ -368,8 +373,10 @@ function lines(a: Actor, g: Game, d: Draw): void {
   }
   // His walls will rise round this one.
   if (a.state === 'tele' && a.d.kind === 'cage') {
-    const to = { x: n(a, 'cgx'), y: n(a, 'cgy') };
-    const k = Math.min(1, a.t / 0.35);
+    // (It points at him first. Is it the echo they are for, it swings over to it.)
+    const over = a.d.cgEcho === true ? Math.max(0, Math.min(1, (a.t - 0.25) / 0.2)) : 1;
+    const to = { x: h.x + (n(a, 'cgx') - h.x) * over, y: h.y + (n(a, 'cgy') - h.y) * over };
+    const k = Math.min(1, a.t / 0.2);
     const l = Math.hypot(to.x - c.x, to.y - c.y) || 1;
     for (let i = 12; i < l * k; i += 5) {
       const x = Math.round(c.x + ((to.x - c.x) * i) / l);
@@ -585,8 +592,12 @@ registerBoss('vaelkor', {
             if (e && Math.abs(e.x - x) < 14 && Math.abs(e.y - y) < 14) {
               dropEcho(g, 'spent');
               if (canCounter(a, g)) open(a, g, 5, 'BACKLASH');
-              // (Once: after that it is Oswin who calls.)
+              // (The first time, and the next: after that it is Oswin who calls.)
               if (a.d.tricked !== true) bark(g, "Vaelkor: There's only one of you!");
+              else if (a.d.twice !== true) {
+                bark(g, "Oswin: He's only guessing which is you!");
+                a.d.twice = true;
+              }
               a.d.tricked = true;
             }
           } else a.d.wise = false;
@@ -788,7 +799,8 @@ registerBoss('vaelkor', {
       d.rect(r.x, c.y - (hot ? 5 : 1), r.w, hot ? 10 : 2, hot ? '#e0f7fa' : '#65b7bc', hot ? 0.9 : blink ? 0.7 : 0.3);
       d.rect(c.x - (hot ? 5 : 1), r.y, hot ? 10 : 2, r.h, hot ? '#e0f7fa' : '#65b7bc', hot ? 0.9 : blink ? 0.7 : 0.3);
     }
-    if ((a.state === 'tele' && kind === 'cage') || a.state === 'cage') {
+    // (Not before the line has settled on one of the two.)
+    if ((a.state === 'tele' && kind === 'cage' && (a.d.cgEcho !== true || a.t > 0.45)) || a.state === 'cage') {
       const hot = a.state === 'cage';
       const s = hot ? cageSize(a.t) : 40;
       const x = n(a, 'cgx');

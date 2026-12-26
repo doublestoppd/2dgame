@@ -3,11 +3,13 @@
 // off, glitter in the sun, bubbles in the mire.
 
 import { PLAYER, TILE } from '../../../core/config';
-import { cellIndex, getTileId, TERRAIN } from '../../../core/mapFormat';
+import { cellIndex, getTileId, inBounds, TERRAIN } from '../../../core/mapFormat';
 import type { Facing } from '../../../core/movement';
 import { dogSprite } from '../../../game/dog';
 import type { Game } from '../../../game/game';
 import { drawSprite, spriteSize } from '../../art';
+import { isTree } from '../../art/trees';
+import { isFallTile } from '../../art/water';
 import { drawLayer } from '../../renderer';
 import { always, on, paint, type Fx } from '../core';
 import { RAMPS, ramp, stuff } from '../palette';
@@ -35,7 +37,7 @@ on('step', (e, fx) => {
   fx.bits.spray(small, 2, e.x, e.y, e.dx, e.dy);
 });
 // He stands in it, not on it: the water closes over his soles, with a bright line around his shins.
-const WADE: Record<string, readonly [string, string, string]> = { shallows: ['#75b8cd', '#5a9cba', '#e3ffff'], blackwater: ['#2c3a3a', '#1f2a2c', '#8fa89a'], poison: ['#7a4a90', '#5a3468', '#e8c8f0'], foam: ['#9fd0de', '#75b8cd', '#ffffff'], current: ['#5f9fc4', '#4a82ad', '#e3ffff'] };
+const WADE: Record<string, readonly [string, string, string]> = { pond: ['#4c6472', '#37505e', '#a8c4cc'], shallows: ['#75b8cd', '#5a9cba', '#e3ffff'], blackwater: ['#2c3a3a', '#1f2a2c', '#8fa89a'], poison: ['#7a4a90', '#5a3468', '#e8c8f0'], foam: ['#9fd0de', '#75b8cd', '#ffffff'], current: ['#5f9fc4', '#4a82ad', '#e3ffff'] };
 for (const [id, [body, dark, light]] of Object.entries(WADE)) defineFx(`world:wade_${id}`, 14, 5, 2, (p, f) => {
   p.rect(2, 1, 10, 3, body);
   p.rect(3, 4, 8, 1, dark);
@@ -50,7 +52,8 @@ paint('mid', (ctx, cx, cy, fx, g) => {
   if (p.hidden || p.dead || p.swim || p.hop || p.fallT > 0 || p.dodgeT > 0) return;
   const k = g.terrainAtPx(p.x + 5, p.y + 6);
   if (k !== TERRAIN.shallow && k !== TERRAIN.poison && k !== TERRAIN.current) return;
-  const id = k === TERRAIN.poison ? 'poison' : k === TERRAIN.current ? 'current' : getTileId(g.map, 'ground', Math.floor((p.x + 5) / TILE), Math.floor((p.y + 6) / TILE)) ?? '';
+  const under = getTileId(g.map, 'ground', Math.floor((p.x + 5) / TILE), Math.floor((p.y + 6) / TILE)) ?? '';
+  const id = k === TERRAIN.poison ? 'poison' : k === TERRAIN.current ? 'current' : under.endsWith('_pond') ? 'pond' : under;
   fx.cell(ctx, `world:wade_${WADE[id] ? id : 'shallows'}`, (fx.now >> 4) & 1, p.x + 5, p.y + 6.5, 0, 0, cx, cy);
 });
 /** In with a splash: a crown of drops, then two rings. */
@@ -94,8 +97,10 @@ on('hopland', (e, fx, g) => {
 });
 
 // ------------------------------------------------------------- reflections
-const DEEP = 'rgba(38,84,134,0.5)';
-const RH = 10;
+const DEEP = [38, 84, 134] as const;
+/** How far up the bank is looked at, and how much of it the water can show. */
+const UP = TILE * 2;
+const DOWN = TILE * 2;
 const still = new Map<string, HTMLCanvasElement | null>();
 /** The same by the cell itself, for as long as the view does not move on. */
 const seen = new WeakMap<Cell, HTMLCanvasElement | null>();
@@ -103,46 +108,103 @@ const canvas = (w: number, h: number): CanvasRenderingContext2D => {
   const c = document.createElement('canvas');
   c.width = w;
   c.height = h;
-  const x = c.getContext('2d')!;
+  const x = c.getContext('2d', { willReadFrequently: true })!;
   x.imageSmoothingEnabled = false;
   return x;
 };
 /** Turn what `c` shows (w x h) into its reflection, in place: the same picture, darker and bluer, and whole. */
 function sink(c: CanvasRenderingContext2D, w: number, h: number): void {
   c.globalCompositeOperation = 'source-atop';
-  c.fillStyle = DEEP;
+  c.fillStyle = `rgba(${DEEP.join()},0.5)`;
   c.fillRect(0, 0, w, h);
   c.globalCompositeOperation = 'source-over';
 }
-/** The water breaks it: three rows of picture, one of water, sliding from side to side and slowly down. */
-const ROWS = 4;
-const swing = (fx: Fx, y: number): number => Math.round(Math.sin(fx.now * 0.07 + y * 0.9) * 1.1);
-/** What stands on the bank above this water cell, upside down (null: nothing does). */
+/** The water sways it from side to side, two rows at a time; no row is ever left out. */
+const ROWS = 2;
+const swing = (fx: Fx, y: number): number => Math.round(Math.sin(fx.now * 0.05 + y * 0.55) * 1.1);
+/** Open water at this cell: nothing stands in it, and it is not frozen. */
+const open = (g: Game, tx: number, ty: number): boolean => {
+  if (!inBounds(g.map, tx, ty)) return false;
+  const i = cellIndex(g.map, tx, ty);
+  return isWet(g.terrain(tx, ty)) && !g.ice.has(i) && !g.map.layers.objects[i];
+};
+const isWetGround = (id: string): boolean => /^(water|shallows|current|blackwater|poison)$/.test(id);
+/** Water by its colour (bank, grass, snow and foam lie in front of a reflection). */
+const blue = (d: Uint8ClampedArray, i: number): boolean => d[i + 3]! > 0 && d[i + 2]! > d[i]! + 4 && d[i + 2]! >= d[i + 1]! - 14 && d[i]! + d[i + 1]! + d[i + 2]! < 530;
+/**
+ * What stands on the bank above this water cell, upside down (null: nothing
+ * does): with its whole outline, but without what stands further back, and on
+ * as much of the water as lies free.
+ */
 function bank(g: Game, c: Cell): HTMLCanvasElement | null {
   const had = seen.get(c);
   if (had !== undefined) return had;
-  const key = `${g.map.id}|${c.tx}|${c.ty}`;
+  const key = `${g.map.id}|${g.flagVer}|${c.tx}|${c.ty}`;
   let r = still.get(key);
-  if (r !== undefined) {
-    seen.set(c, r);
-    return r;
+  if (r === undefined) {
+    if (still.size > 160) still.clear();
+    still.set(key, (r = paintBank(g, c)));
   }
-  if (still.size > 160) still.clear();
-  r = null;
-  const above = cellIndex(g.map, c.tx, c.ty - 1);
-  if (g.map.layers.objects[above]! > 0 && g.map.collision[above] === TERRAIN.solid) {
-    const up = canvas(TILE, TILE);
-    drawLayer(up, g.map, 'objects', { originX: c.x, originY: c.y - TILE, scale: 1, width: TILE - 1, height: TILE - 1 }, 0);
-    const o = canvas(TILE, RH);
-    o.setTransform(1, 0, 0, -1, 0, TILE);
-    o.drawImage(up.canvas, 0, 0);
-    o.setTransform(1, 0, 0, 1, 0, 0);
-    sink(o, TILE, RH);
-    r = o.canvas;
-  }
-  still.set(key, r);
   seen.set(c, r);
   return r;
+}
+function paintBank(g: Game, c: Cell): HTMLCanvasElement | null {
+  const m = g.map;
+  const above = cellIndex(m, c.tx, c.ty - 1);
+  if (!m.layers.objects[above] || m.collision[above] !== TERRAIN.solid || !open(g, c.tx, c.ty)) return null;
+  const at = (layer: 'ground' | 'objects' | 'foreground', up: number): string => (c.ty >= up ? (getTileId(m, layer, c.tx, c.ty - up) ?? '') : '');
+  const id = at('objects', 1);
+  // (Falling water has no picture of itself, and a wheel that turns would leave a still one.)
+  if (isFallTile(id) || id.startsWith('watermill_')) return null;
+  const kin = (s: string): string => s.replace(/_\d\d$/, '');
+  const tree = isTree(id);
+  const same = !tree && kin(at('objects', 2)) === kin(id);
+  const tall = tree || same || at('foreground', 2) !== '' ? TILE * 2 : TILE;
+  const bathes = isWetGround(at('ground', 1));
+  const up = canvas(TILE, UP);
+  const high = { originX: c.x, originY: c.y - UP, scale: 1, width: TILE - 1, height: UP - 1 };
+  drawLayer(up, m, 'objects', high, 0);
+  drawLayer(up, m, 'foreground', high, 0);
+  // The water with everything that already lies over it, one pixel wider on both sides for the swaying.
+  const w = TILE + 2;
+  const low = canvas(w, DOWN);
+  const wide = { originX: c.x - 1, originY: c.y, scale: 1, width: w - 1, height: DOWN - 1 };
+  drawLayer(low, m, 'ground', wide, 0);
+  drawLayer(low, m, 'objects', wide, 0);
+  drawLayer(low, m, 'foreground', wide, 0);
+  const from = up.getImageData(0, 0, TILE, UP).data;
+  const under = low.getImageData(0, 0, w, DOWN).data;
+  const o = canvas(TILE, DOWN);
+  const out = o.createImageData(TILE, DOWN);
+  const deep = open(g, c.tx, c.ty + 1) ? DOWN : TILE;
+  let any = false;
+  // (Foam round the foot of a thing in the water belongs to the water.)
+  const solid = (x: number, j: number): boolean => {
+    const a = ((UP - 1 - j) * TILE + x) * 4;
+    return from[a + 3]! > 120 && !(bathes && j < 9 && from[a + 2]! > from[a]! + 24 && from[a + 1]! > from[a]! + 12);
+  };
+  const row = (j: number): boolean => Array.from({ length: TILE }, (_, x) => solid(x, j)).some(Boolean);
+  // A cliff or a house front has no top to show: the water under it stays plain.
+  if (same && Array.from({ length: TILE }, (_, x) => solid(x, tall - 1) && solid(x, tall - 4)).filter(Boolean).length > 11) return null;
+  // What ends well above the edge of its tile hangs from there, not from the edge.
+  let foot = 0;
+  while (foot < TILE && !row(foot)) foot++;
+  const lift = foot >= 6 ? foot * 2 : 0;
+  for (let x = 0; x < TILE; x++) {
+    for (let j = 0; j < Math.min(tall - lift, deep); j++) {
+      if (!solid(x, j + lift)) continue;
+      const u = (j * w + x + 1) * 4;
+      if (!blue(under, u) || !blue(under, u - 4) || !blue(under, u + 4)) continue;
+      const a = ((UP - 1 - j - lift) * TILE + x) * 4;
+      const b = (j * TILE + x) * 4;
+      for (let k = 0; k < 3; k++) out.data[b + k] = (from[a + k]! * 0.42 + under[u + k]! * 0.33 + DEEP[k]! * 0.25) | 0;
+      out.data[b + 3] = 255;
+      any = true;
+    }
+  }
+  if (!any) return null;
+  o.putImageData(out, 0, 0);
+  return o.canvas;
 }
 
 const DIR: Record<Facing, number> = { down: 0, up: 1, left: 2, right: 3 };
@@ -166,9 +228,16 @@ function mirror(ctx: CanvasRenderingContext2D, g: Game, fx: Fx, sprite: string, 
   }
   const x0 = Math.round(x);
   const y0 = Math.round(bottom);
-  for (let j = 0; j < Math.min(h, RH + 1); j += ROWS) {
-    const wave = j === 0 ? 0 : swing(fx, j);
-    for (let i = 0; i < w; i += 8) if (isWet(g.terrainAtPx(x0 + i + 4, y0 + j + 1))) ctx.drawImage(pic, i, j, 8, ROWS - 1, Math.round(x0 - cx) + i + wave, Math.round(y0 - cy) + j, 8, ROWS - 1);
+  for (let j = 0; j < h; j += ROWS) {
+    const wave = j === 0 ? 0 : swing(fx, y0 + j);
+    const ty = Math.floor((y0 + j + 1) / TILE);
+    // (Cut where the water ends, to the pixel: from one tile's edge to the next.)
+    for (let i = 0; i < w; ) {
+      const tx = Math.floor((x0 + i) / TILE);
+      const n = Math.min(w, (tx + 1) * TILE - x0) - i;
+      if (open(g, tx, ty)) ctx.drawImage(pic, i, j, n, ROWS, Math.round(x0 - cx) + i + wave, Math.round(y0 - cy) + j, n, ROWS);
+      i += n;
+    }
   }
 }
 paint('floor', (ctx, cx, cy, fx, g) => {
@@ -176,12 +245,14 @@ paint('floor', (ctx, cx, cy, fx, g) => {
   if (s.shore.length === 0) return;
   if (fx.level > 0 && s.out) {
     for (const c of s.shore) {
-      if (!inView(c, cx, cy)) continue;
+      if (!inView(c, cx, cy, TILE)) continue;
       const pic = bank(g, c);
       if (!pic) continue;
       const x = Math.round(c.x - cx);
       const y = Math.round(c.y - cy);
-      for (let j = 0; j < RH; j += ROWS) ctx.drawImage(pic, 0, j, TILE, Math.min(ROWS - 1, RH - j), x + (j === 0 ? 0 : swing(fx, j)), y + j, TILE, Math.min(ROWS - 1, RH - j));
+      if (!open(g, c.tx, c.ty)) continue;
+      const deep = open(g, c.tx, c.ty + 1) ? DOWN : TILE;
+      for (let j = 0; j < deep; j += ROWS) ctx.drawImage(pic, 0, j, TILE, ROWS, x + swing(fx, c.y + j), y + j, TILE, ROWS);
     }
   }
   const p = g.p;

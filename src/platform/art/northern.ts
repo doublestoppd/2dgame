@@ -149,7 +149,7 @@ PICTURES.hull = (p) => {
   for (const [x, l] of [[4, 4], [7, 2], [11, 3], [22, 2], [24, 5], [29, 3]] as const) { p.rect(x, 35, 1, l, ICE.light); p.px(x, 35 + l, ICE.base); }
   // a cask by the tiller
   piece(p, HULK.ink, (q) => { q.rect(4, 53, 9, 9, HULK.base); q.rect(4, 53, 2, 9, HULK.light); q.rect(11, 53, 2, 9, HULK.dark); q.rect(4, 55, 9, 1, '#4a4a58'); q.rect(4, 60, 9, 1, '#4a4a58'); q.ell(8.5, 52.5, 4.5, 2, SNOW.light); q.rect(6, 51, 4, 1, SNOW.hi); });
-  // the mast: a foot in its ring, a splintered top, what is left of the shrouds, and the flag still tied to it
+  // the mast: a foot in its ring, a splintered top, what is left of the shrouds (the flag still tied to it flies in stirring.ts)
   for (const [x0, y0, x1, y1] of [[70, 9, 47, 21], [70, 9, 57, 20], [73, 9, 90, 25]] as const) { p.line(x0, y0, x1, y1, '#57483f'); }
   p.line(52, 18, 58, 20, '#57483f');
   for (let x = 74; x < 90; x++) { const y = 49 + (x - 74) * 0.32; p.px(x, y, mix(HULK.dark, HULK.ink, 0.3)); p.px(x, y + 1, mix(HULK.dark, HULK.ink, 0.3)); if (x < 86) p.px(x, y + 2, mix(HULK.dark, HULK.ink, 0.3)); }
@@ -158,15 +158,6 @@ PICTURES.hull = (p) => {
     q.px(72, 4, HULK.hi); q.px(72, 3, HULK.hi); q.px(74, 4, HULK.base); q.px(71, 5, null); q.px(73, 5, HULK.ink); q.px(73, 6, HULK.dark); q.px(73, 8, HULK.dark); q.px(73, 9, HULK.dark);
     for (const y of [10, 26, 39]) { q.rect(69, y, 7, 2, '#c9a878'); q.rect(69, y, 3, 1, '#ecd9b0'); q.rect(69, y + 2, 7, 1, '#7a5f44'); }
     q.ell(72, 47.4, 6, 2.6, HULK.dark); q.ell(71.6, 46.8, 4.6, 1.6, HULK.light); q.rect(70, 44, 5, 3, HULK.base); q.rect(70, 44, 1, 3, HULK.hi); q.rect(74, 44, 1, 3, HULK.dark);
-  });
-  piece(p, '#1d2f45', (q) => {
-    // blown out to the east, the end in rags
-    for (let x = 77; x < 95; x++) {
-      const y0 = Math.round(5 + (x - 77) * 0.14 + Math.sin((x - 77) * 0.45) * 1.1), h = x > 91 ? 4 : x > 87 ? 8 : 9;
-      for (let y = y0; y < y0 + h; y++) { const fold = Math.cos((x - 77) * 0.45); q.px(x, y, y === y0 ? '#7fb6cc' : fold > 0.3 ? '#3f86a8' : fold > -0.4 ? '#2f6f92' : '#24587a'); }
-    }
-    q.px(94, 12, null); q.px(90, 15, null);
-    q.px(83, 8, '#f3d27a'); q.rect(82, 9, 3, 1, '#f3d27a'); q.px(83, 10, '#d9a94e');
   });
   // snow on the rail, on the lee side of things, and the ice that has crept up the planks
   for (let x = 36; x < 110; x++) { const d = Math.round(1.4 + Math.sin(x * 0.55) + Math.sin(x * 0.21) * 0.8), y = Math.floor(far(x)); if (x > 67 && x < 77) continue; for (let k = 0; k < d; k++) p.px(x, y + k - 1, k === 0 ? SNOW.hi : SNOW.dark); }

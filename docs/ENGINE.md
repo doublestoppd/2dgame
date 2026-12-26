@@ -44,7 +44,7 @@ A `dark: true` room is only lit near the player and lit torches.
 
 spawn, transition (targetMap, targetSpawn, cond, lockedText), room, sign,
 npc (name, look, script | text, wander, cond), trigger (script, cond, once),
-chest (item, big, hidden, cond), pickup, relic (dungeon),
+chest (item, big, hidden, cond), pickup, relic (dungeon, wall), wayring (dungeon, 2x2),
 door (lock: key | boss | shutter | cond), switch (flag; hit it with melee,
 wand shot or a spell), plate (flag; the hero, his echo, a stone guard or a block holds it; latch; blockOnly = the hero's
 weight does not count, only a block),
@@ -102,8 +102,17 @@ miniboss (boss entity WITHOUT `dungeon`, with `flag` and usually
 `drop: 'spell:<id>'`, or guarding the spell chest), the spell chest
 (`item: 'spell:<id>'`, big), the main boss (boss entity with `dungeon: 'd0N'`
 and `flag: 'd0N.boss'`) that cannot be beaten without that spell, and a
-`relic` entity (`dungeon: 'd0N'`) in or just past the boss room (it appears
-when the boss falls). No heart reward from bosses.
+`relic` entity (`dungeon: 'd0N'`, `wall`) and a `wayring` in the boss room, both
+set with `bossEnd()` (content-src/lib/bossend.ts). The stone hangs sealed from the
+start; the seal breaks when the boss falls; the touched stone goes into the wand,
+the gateway shuts (flag `restored.d0N`, event `gateway`) and the ring leads out
+(src/game/bossend.ts). The gateway is a standing ring of stone in the wall behind the
+seal (`gateAt`, `gateside:`/`gatefront:` in `art/seal.ts`): open and violet until
+`shutGateway`, empty afterwards. In the same frame come the flag and the event
+(`kind` = dungeon id, `x`/`y` = where the seal hung); `gateShut(g, d)` asks for the
+state. `bossDefeated` says only that the guardian is down (the music goes by that).
+What the first two do to the land (`healed_d01`, `healed_d02`) plays outside, first
+thing in `after_d01` and `story_tier_1`. No heart reward from bosses.
 Logic rules: never require the sibling spell of the same tier or any later
 spell; earlier tiers' spells MAY be required; the dungeon must be solvable
 with no rings and 3 hearts; keys must work in any order of door opening (no
@@ -191,7 +200,15 @@ hero and puts them in `Game.marks`, which win over the marks of the map while
 (who has said what, who has lost how often) belongs in one.
 **Critters** (`src/game/critters.ts`, entity type `critter`): small things that
 notice the hero, one `kind` each. `content-src/world/life.ts` strews them over
-the screens. `spot` is invisible and only runs its `script`. Conditions may
+the screens. Two families live by themselves, on their own seeded dice:
+*grazers* (`src/core/grazers.ts`, `src/game/grazers.ts`: sheep, hens, ducks)
+wander a patch of ground or water, and *perchers* (`src/core/perchers.ts`,
+`src/game/perchers.ts`: seals, gulls, herons, sitting hens) keep to one spot.
+Nobody is ever shut in by one: whoever walks at a sheep, with short taps too,
+makes her step aside or is let through, and the small ones are never solid.
+A new animal is a kind, a line in `MANNERS` and a painter; the head of
+`src/game/grazers.ts` says how. They are placed in the region files with
+`add: [['critter', name, x, y, { kind }]]`. `spot` is invisible and only runs its `script`. Conditions may
 also ask `near:<place>` (within two screens of `poi_<place>`) and `in:veil`.
 `["calm"]` clears enemies near the hero before a scene out in the
 world. Figures in a scene act with
@@ -204,6 +221,26 @@ on the world map and the notice when it changes. **Control prompts**
 and Open are counted per kind of thing (`tip.use.<type>`). Prompts that can
 wait (cast, wheel, dodge, shot) step aside after 7 s and come back 40 s later.
 In the first fight a prompt returns when no blow has landed for 5 s.
+
+**What turns and flaps** is only a picture and costs the game nothing: the map
+tile holds the part that stands still, and the moving part is laid over it from
+kept pictures. `src/platform/mills.ts` turns the sails of the windmill,
+`src/platform/stirring.ts` everything else (washing, flags, gears, fires, the
+winding wheel, which runs only once `restored.d03` is set). The gusts are the
+ones that bend the grass (`windAt`).
+
+**New versions** (`src/platform/fresh.ts`): when the page comes back from the
+background, and every ten minutes on the title screen, it asks for its own
+`index.html` past the cache and compares the names of the built files and the
+stamp of the maps (`<meta name="maps">`, from `vite.config.ts`). A newer one is
+taken by loading the page again: at once on the title screen; in play only
+within 5 s of coming back, when `calm` in `src/game/resume.ts` finds nothing
+going on, no loot on the ground and no other tab has saved meanwhile. The game is saved first, and
+a note in `sessionStorage` puts the hero back where he stood, with his last
+resting place. It never loads on an answer older than 3 s (without a net the
+running game would be lost), gives a question up after 10 s, never tries a
+version twice in one tab and loads itself at most once in 5 minutes. Not in
+`npm run dev`, not in a playtest.
 
 ## World plan (shared ids: `content-src/lib/places.ts`)
 
@@ -302,6 +339,8 @@ shows the same icon and cooldown.
 ## Added in the third fix round
 
 - **Script `choice`** takes an optional fifth entry that says what Back (Pause, Dodge or Wand shot) does: a label to go to, `"end"` to end the talk, or `false` to forbid it. Without it Back picks the last option whose words plainly decline ("No", "Not now", "Let me think", "Leave", ...); a choice with no such option must be answered (`choiceCancel()` in `src/game/script.ts`; the open dialog carries `cancel`). Shop choices are generated with `"end"`. The touch deck shows BACK while `dialog.cancel` is set (`GameView.cancel`).
+- **Script `choice`** takes an optional sixth entry, `"small"`: a short question by itself in one small box, its answers under it, in the half of the picture where the hero is not (`way_out`). Drawing and tapping pass `dialog.small` to `dialogLayout`.
+- **Cutscene cameras** (`pan`, `cam`, `bossend`) stay within the room in a dungeon, as in play (`holdOnScreen` in `game.ts`).
 - **Boss bodies**: the hero is pushed out of a boss's core (`BOSS_BODY`, `Game.bossCore()` in `game.ts`). **`BossDef.body(a, g)`** returns false while the boss has nothing to bump into (under water, airborne, hidden). Contact damage is separate and unchanged.
 - **Door words**: a `cond` door says its own `text` (alias `message`) when it has one, otherwise only "It won't open." (`SHUT`). What opens it is on its picture: `doorSprite()` in `looks.ts` finds the device that sets its flag, on this floor or another.
 - **Looks** (`looks.ts`): the frame of every puzzle thing from its state: at rest, working, in its last two seconds (`WARN`), shivering from a wrong blow (`a.d.wob`). Pure, so tests can ask `lookOf(actor, game)`.
@@ -313,7 +352,15 @@ shows the same icon and cooldown.
 - **`mark`** entity: floor marks to look at only. In map sources `b.gaps([[nearX, nearY, farX, farY]])` sets the twin marks of a Blink gap.
 - **Hints** (`src/content/hints/hints.json`: map id -> room id, or "0" -> [nudge, answer]): the HINT row of the pause menu, shown only where there is an entry.
 - **Signs in fights**: `g.pop(x, y, 'text', color, 'GUARD')` draws a picture, not the word (`signOf` in `render.ts`): turned away, wrong idea, or open.
-- **Stuck blocks**: a light block that cannot be pushed any way and is not on a plate goes back to its map position when its room is entered (`blockStuck`, `resetStuckBlocks` in `player.ts`). Heavy blocks and blocks on plates never move.
+- **Stuck blocks**: a light block that can no longer be pushed to a plate still waiting for a weight goes back to its map position when its room is entered (`resetStuckBlocks` in `player.ts`). The player watches it wait, sink, and rise (`d.back`, `BACK` in `looks.ts`): it is solid where it is seen, no spell or shoulder moves it meanwhile, and it waits below while somebody stands on its place. A loose block that lies on another's place goes home too. Blocks on plates stay, heavy blocks never reset, and neither do blocks in rooms without a plate: give such a room no way to shut the hero in (`tests/teach_blocks.test.ts` plays every push).
+- **Pushing** (`layHands` in `player.ts`): on the first frame of contact the block gives a pixel (`d.lean*`) or, when it cannot go, knocks (`d.knock*`); it slides after `PUSH_TIME`. `p.push` holds what he leans on (the `hero:push` pose). A pushed block never enters a doorway or the tile in front of one (`doorway()`: a gap in the room's edge, or anything with a `transition` on it), and a lifted or drawn one never comes to rest there. Event `push`, kind `gives`, `stuck` or `heavy`; `sink` when a block goes `down` or comes `up`.
+- **Lines** (`g.lines`, `buildLines`): the groove from a plate, crystal (`switch`), torch or wind wheel (`turbine`) to all it works; `_floor2` tiles are followed. Those of crystals, torches and wheels stay in their room and may end on the bare spot of a chest that is not there yet. Over pits, water and lava the line is a rail; it runs on under fog, roots and bridges, and is not drawn where a patch lies on it (`covered`). The light runs at `LINE_SPEED`, and a door waits for it (`lineRuns`), both ways; bridges do not wait. Where a door needs several things at once their lines meet, and no light passes the meeting point (`joint`) until all of them have power. The light of anything on a timer draws back along the line as the time runs out; once the lasting flag is set, its torches burn on. A plate with no way for a line gets `leaps`: the effect throws the light across. Sends `wire` events of kind `line`.
+- **Touch** (`feel()` in `behaviors.ts`): whoever leans on a solid thing or puts a hand to it gets an answer in that frame. `touch(a, g)` of a behavior returns its sound (empty = nothing to feel); the event `feel` draws the rest (`fx/effects/touch.ts`). Leaning on a locked door with the key in hand opens it (`leanOn` in `player.ts`), and the use button takes the one chest, crystal or sign he touches with his shoulder.
+- **Puddles** (`_` in dungeon rows): a floor tile of its theme (`d03_pond`) he can stand in and a block cannot rest in.
+- **Backs of doors** (`fromBehind` in `looks.ts`): seen from the side that has nothing to open it, a `cond` door shows plain braces (`door:back`) instead of its emblem.
+- **`bound`** entity (`for` = a chest with a `cond`): iron chains round the chest that waits. One breaks with every flag of its `cond`; no spell touches them, and a blow or a hand on them sends a glint to every keeper that still stands.
+- **Second waves**: an enemy with a `cond` stays out until that flag is set, then comes up out of the floor. Use it to show one creature, or one device, alone first. The flag must be set by something in the same room that is there from the start (`tests/teach_rest.test.ts`); a shutter does not open in between.
+- **Scuffs** (`g.scuffs`, `markScuffs`): worn tracks beside every light block, all the way where one straight push ends on a plate.
 - **Villagers** are a full tile wide; script `move` centres an actor by its own width.
 - **Fishing**: `FISHING.baitWait`, `FISHING.handling` and `catchesPerMinute()` in `fishing.ts`.
 - **Draw order** is the pure `sceneOrder()` in `src/platform/order.ts` (by the bottom of the hitbox).
@@ -345,7 +392,7 @@ How to write one: `src/platform/fx/README.md`. What the rest of the engine has t
 - **A mote kind or sprite that starts with `~`** is the old picture of something an effect has replaced. It is still made (the dice fall the same) and drawn only with effects off.
 - **Light** of a region, a lamp tile or an hour is in `ambience.ts`: `AIR`, `TILE_LIGHT`, `MOODS`, `setMood()`.
 - **Quality** steps down by itself when effects take over 1.6 ms a frame. `node scripts/fxstress.mjs` measures, `node scripts/fxstrip.mjs <dir> <scenes>` makes filmstrips, `/fxcheck.html` plays the scenes.
-- **After a guardian** the story waits (`FEEL.bossDown.hush`), then `boss_down_<dungeon>` runs. Its first 0.9 s end in the frame the gateway shuts, so do not change that wait alone.
+- **After a guardian** the story waits (`FEEL.bossDown.hush`), then `boss_down_<dungeon>` runs. For a dungeon that is the breaking of the seal (`bossend.ts`); the gateway shuts later, with the stone in the wand. Limbs of a guardian (actors without an entity) get `a.d.fell`, the time of its fall, and may draw their own end from it (the Maw's tentacles sink).
 - **Sound** for a moment only the picture knows (a guardian breaking after its silence): `fx.sound(id)`.
 
 ## Music

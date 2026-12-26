@@ -4,21 +4,27 @@
 // the water, and the thorns that grow out of a breach. None of them can be
 // hurt, pay anything or keep anybody out for good. One entity type
 // ("critter") with a kind for each; the pictures are in
-// src/platform/art/critters.ts.
+// src/platform/art/critters.ts. Animals that graze or peck on a patch of their
+// own have a file to themselves: src/game/grazers.ts, and so have those that sit on
+// one spot: src/game/perchers.ts.
 
 import { PLAYER, TILE } from '../core/config';
+import { GRAZER_KINDS } from '../core/grazers';
 import { TERRAIN } from '../core/mapFormat';
+import { PERCHER_KINDS } from '../core/perchers';
 import type { Game } from './game';
 import { FACE, overlap } from './geometry';
+import { answerGrazer, givesWay, grazes, idleGrazer, initGrazer, isLight, restGrazer, scareGrazer, updateGrazer, voiceOf } from './grazers';
+import { idlePercher, initPercher, perches, restPercher, startlePercher, updatePercher } from './perchers';
 import type { Actor, Behavior } from './types';
 
-export const CRITTERS = ['sheep', 'goose', 'thorn', 'frog', 'bird', 'crab', 'butterfly', 'hare', 'berries', 'skip', 'spot'] as const;
+export const CRITTERS = ['sheep', 'goose', 'thorn', 'frog', 'bird', 'crab', 'butterfly', 'hare', 'berries', 'skip', 'spot', ...GRAZER_KINDS, ...PERCHER_KINDS] as const;
 export type CritterKind = (typeof CRITTERS)[number];
 /** Those that nobody can walk through. */
 const SOLID = new Set<string>(['sheep', 'goose', 'thorn']);
 
 const kindOf = (a: Actor): CritterKind => String(a.props.kind ?? 'bird') as CritterKind;
-export const standsInTheWay = (a: Actor): boolean => SOLID.has(kindOf(a));
+export const standsInTheWay = (a: Actor): boolean => SOLID.has(kindOf(a)) || (grazes(a) && !givesWay(a));
 const hero = (g: Game): { x: number; y: number } => ({ x: g.p.x + PLAYER.hitboxW / 2, y: g.p.y + PLAYER.hitboxH / 2 });
 const mid = (a: Actor): { x: number; y: number } => ({ x: a.x + a.w / 2, y: a.y + a.h / 2 });
 const far = (a: Actor, g: Game): number => Math.hypot(mid(a).x - hero(g).x, mid(a).y - hero(g).y);
@@ -35,15 +41,25 @@ const noise = (g: Game, id: string): void => {
 };
 
 /** Somebody touched it, or the dog barked at it: up it goes, all four feet at once. */
-function hop(a: Actor, g: Game, loud = true): void {
+function hop(a: Actor, g: Game, loud = true, voice = 'baa'): void {
   if (g.time - Number(a.d.hop ?? -9) < 0.5) return;
   a.d.hop = g.time;
-  if (loud) noise(g, 'baa');
+  if (loud) noise(g, voice);
 }
 
-/** Every sheep in the picture gets a fright (the dog has barked). */
+/** Every sheep in the picture gets a fright (the dog has barked). Those in the open run a little way from him as well. */
 export function startleSheep(g: Game): void {
-  for (const a of g.actors) if (a.type === 'critter' && kindOf(a) === 'sheep' && !a.off && here(a, g) && far(a, g) < 70) hop(a, g, false);
+  for (const a of g.actors) {
+    if (a.type !== 'critter' || a.off || !here(a, g) || far(a, g) >= 70) continue;
+    if (kindOf(a) === 'sheep') hop(a, g, false);
+    else if (grazes(a)) fright(a, g, g.dog ?? hero(g), false);
+    else if (perches(a)) startlePercher(a, g);
+  }
+}
+
+function fright(a: Actor, g: Game, from: { x: number; y: number }, loud = true): void {
+  hop(a, g, loud, voiceOf(a));
+  scareGrazer(a, { x: from.x, y: from.y });
 }
 
 /** How high it is in the air, for the picture. */
@@ -84,14 +100,25 @@ export const CRITTER: Behavior = {
     a.solid = standsInTheWay(a);
     a.sprite = kind === 'spot' || kind === 'berries' || kind === 'skip' ? '' : `critter:${kind}`;
     if (kind === 'butterfly') a.layer = 'over';
+    if (grazes(a)) initGrazer(a);
+    else if (perches(a)) initPercher(a);
   },
   update(a, g, dt) {
     const kind = kindOf(a);
     // Out of the picture nothing moves, and what flew off is back by the next visit.
     if (!here(a, g)) {
-      if (a.d.away !== undefined || a.x !== a.homeX || a.y !== a.homeY) goHome(a);
+      if (a.d.away !== undefined || a.x !== a.homeX || a.y !== a.homeY || (grazes(a) && a.solid)) {
+        goHome(a);
+        if (grazes(a)) restGrazer(a);
+        else if (perches(a)) {
+          a.layer = 'main';
+          restPercher(a);
+        }
+      }
       return;
     }
+    if (grazes(a)) return updateGrazer(a, g, dt);
+    if (perches(a)) return updatePercher(a, g, dt);
     const c = hero(g);
     const d = far(a, g);
     const s = seed(a);
@@ -191,7 +218,8 @@ export const CRITTER: Behavior = {
       g.run(script);
       return true;
     }
-    if (kind === 'sheep') hop(a, g);
+    if (grazes(a) && !isLight(a)) answerGrazer(a, g);
+    else if (kind === 'sheep') hop(a, g);
     else if (kind === 'goose') honk(a, g);
     else if (kind === 'berries') return shake(a, g);
     else if (kind === 'skip') return throwStone(a, g);
@@ -200,7 +228,9 @@ export const CRITTER: Behavior = {
   },
   hit(a, g) {
     // (Nobody hits a sheep. It is only offended.)
-    if (kindOf(a) === 'sheep') hop(a, g);
+    if (grazes(a)) fright(a, g, hero(g));
+    else if (perches(a)) startlePercher(a, g);
+    else if (kindOf(a) === 'sheep') hop(a, g);
     else if (kindOf(a) === 'goose') honk(a, g);
     else if (kindOf(a) === 'thorn') {
       if (g.time - Number(a.d.rang ?? -9) > 0.3) {
@@ -254,12 +284,14 @@ export function burstThorns(g: Game): void {
 /** Does a thorn of the breach stand on this tile? (What it has grown through is not drawn as well.) */
 export const thornAt = (g: Game, tx: number, ty: number): boolean => g.actors.some((a) => a.type === 'critter' && kindOf(a) === 'thorn' && !a.off && !a.remove && Math.floor(mid(a).x / TILE) === tx && Math.floor(mid(a).y / TILE) === ty);
 
-/** While people talk nobody hangs in mid-air: what has flown up flies off, and butterflies go on. */
+/** While people talk nobody hangs in mid-air: what has flown up flies off, butterflies go on, and sheep chew. */
 export function flyOn(g: Game, dt: number): void {
   for (const a of g.actors) {
     if (a.type !== 'critter' || a.off || a.remove) continue;
     const kind = kindOf(a);
     if (kind === 'butterfly' || (kind === 'bird' && a.d.away === true) || (kind === 'frog' && a.d.tx !== undefined)) CRITTER.update?.(a, g, dt);
+    else if (grazes(a) && here(a, g)) idleGrazer(a, dt);
+    else if (perches(a) && here(a, g)) idlePercher(a, g, dt);
   }
 }
 
@@ -357,19 +389,38 @@ function shake(a: Actor, g: Game): boolean {
   return true;
 }
 
+/** Seconds a stone is in the air from one touch to the next: one tile. */
+const HOP = 0.18;
+/** How many tiles off the water begins that way (at least so `wide`), over open bank or the heap and what stands by it; 0 if it does not. */
+function toWater(a: Actor, g: Game, way: Game['p']['facing'], wide: 1 | 2): number {
+  const c = hero(g);
+  const at = (n: number): [number, number] => [c.x + FACE[way].x * TILE * n, c.y + FACE[way].y * TILE * n];
+  const wet = (n: number): boolean => [TERRAIN.deep, TERRAIN.shallow].some((k) => k === g.terrainAtPx(...at(n)));
+  for (let n = 1; n <= 4; n++) {
+    if (wet(n)) return wet(n + wide - 1) ? n : 0;
+    const [x, y] = at(n);
+    if (!free(g, x, y) && !(x >= a.x && x < a.x + a.w && y >= a.y && y < a.y + a.h)) return 0;
+  }
+  return 0;
+}
 /** A flat stone, flicked out over the water. How often it skips depends on how the water lies just then. */
 function throwStone(a: Actor, g: Game): boolean {
   if (STONES.has(a)) return true;
-  const f = FACE[g.p.facing];
+  // The way he looks if there is water that way; if not (he looks at the heap), he turns to where there is.
+  const ways = [g.p.facing, 'right', 'left', 'up', 'down'] as const;
+  const way = ways.find((w) => toWater(a, g, w, 2) > 0) ?? ways.find((w) => toWater(a, g, w, 1) > 0);
+  if (!way) return false;
+  g.p.facing = way;
+  const f = FACE[way];
   const c = hero(g);
-  if (![1, 2].every((n) => g.terrainAtPx(c.x + f.x * TILE * n, c.y + f.y * TILE * n) === TERRAIN.deep || g.terrainAtPx(c.x + f.x * TILE * n, c.y + f.y * TILE * n) === TERRAIN.shallow)) return false;
+  const dry = (toWater(a, g, way, 1) - 1) * HOP;
   // The ripples come and go. Throw as they flatten.
   const calm = (Math.sin(g.time * 2.2) + 1) / 2;
-  STONES.set(a, { x: c.x, y: c.y, dx: f.x, dy: f.y, left: 1 + Math.round(calm * 6), n: 0, t: 0 });
+  STONES.set(a, { x: c.x, y: c.y, dx: f.x, dy: f.y, left: 1 + Math.round(calm * 6), n: 0, t: -dry, dry });
   noise(g, 'swing');
   return true;
 }
-interface Stone { x: number; y: number; dx: number; dy: number; left: number; n: number; t: number }
+interface Stone { x: number; y: number; dx: number; dy: number; left: number; n: number; t: number; /** The time it flies over the bank first. */ dry: number }
 const STONES = new WeakMap<Actor, Stone>();
 function skipping(a: Actor, g: Game, dt: number): void {
   const s = STONES.get(a);
@@ -377,11 +428,13 @@ function skipping(a: Actor, g: Game, dt: number): void {
   s.t += dt;
   s.x += s.dx * 90 * dt;
   s.y += s.dy * 90 * dt;
-  if (s.t < 0.18) return;
-  s.t = 0;
+  if (s.t < HOP) return;
+  s.t = s.dry = 0;
   const wet = g.terrainAtPx(s.x, s.y);
   if (wet !== TERRAIN.deep && wet !== TERRAIN.shallow) {
+    // The far bank: what it did on the way still counts.
     STONES.delete(a);
+    if (s.n > 0) skipped(a, g, s);
     return;
   }
   s.n++;
@@ -389,15 +442,19 @@ function skipping(a: Actor, g: Game, dt: number): void {
   for (let i = 0; i < 4; i++) g.pop(s.x, s.y, 'splash', i % 2 ? '#ffffff' : '#abdcd8');
   if (s.n < s.left) return;
   noise(g, 'splash');
+  STONES.delete(a);
+  skipped(a, g, s);
+}
+/** How often it touched the water; gold when that is the best so far. */
+function skipped(a: Actor, g: Game, s: Stone): void {
   word(g, s.x, s.y - 6, String(s.n), s.n > Number(a.d.best ?? 0) ? '#f8e6a0' : '#fff6e0');
   a.d.best = Math.max(Number(a.d.best ?? 0), s.n);
-  STONES.delete(a);
 }
 
 /** The stone on its way, for the picture. */
 export function stoneOf(a: Actor): { x: number; y: number } | null {
   const s = STONES.get(a);
-  return s ? { x: s.x, y: s.y - Math.sin((s.t / 0.18) * Math.PI) * 5 } : null;
+  return s ? { x: s.x, y: s.y - Math.sin(((s.t + s.dry) / (HOP + s.dry)) * Math.PI) * 5 } : null;
 }
 
 // ------------------------------------------------------------ the shepherd

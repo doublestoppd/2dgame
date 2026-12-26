@@ -446,7 +446,7 @@ describe('a way he has gone stays open', () => {
       const s = start(m, 4, 13);
       cast(s);
       s.place(10, 10);
-      s.step(10);
+      s.step(40); // (the light in the floor has to get there first)
       expect(act(s, door).solid).toBe(false);
       s.g.p.facing = 'up';
       if (how === 'walk') s.step(40, { x: 0, y: -1 });

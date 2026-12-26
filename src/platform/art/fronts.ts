@@ -199,11 +199,9 @@ const PAINT: Record<string, (p: Pix) => void> = {
     piece(p, (q) => { q.rect(8, 35, 13, 11, OAK.light); q.rect(8, 35, 13, 1, OAK.hi); q.rect(8, 39, 13, 1, OAK.dark); q.rect(8, 43, 13, 1, OAK.dark); q.rect(20, 35, 1, 11, OAK.dark); q.line(9, 45, 19, 36, OAK.base); }, '#2b1d16');
     rubble(p, [[27, 45, 4], [92, 45, 4], [99, 43, 5], [107, 45, 4], [102, 38, 3.6]], { deep: '#231f2b', dark: '#3a3542', base: '#5a5361', light: '#837a86', hi: '#b3aab0' });
     for (const [x, y] of [[98, 41], [101, 37], [107, 43], [26, 43], [92, 43]] as const) { p.px(x, y, '#ffd27a'); p.px(x + 1, y, '#d99a3e'); }
-    // the headframe: two leaning legs, a wheel hung between them, the rope down into its shaft
+    // the headframe: two leaning legs; the wheel hung between them and the rope down into its shaft are laid over it (stirring.ts)
     piece(p, (q) => { q.poly([119, 40, 141, 40, 143, 46, 117, 46], OAK.base); q.rect(119, 40, 22, 1, OAK.hi); q.rect(122, 41, 16, 4, NIGHT); }, '#2b1d16');
     piece(p, (q) => { limb(q, [118, 45, 126, 6], 1.8, 1.4, OAK); limb(q, [142, 45, 134, 6], 1.8, 1.4, OAK); limb(q, [120, 32, 140, 32], 1.2, 1.2, OAK); }, '#2b1d16');
-    piece(p, (q) => { for (let k = 0; k < 120; k++) { const a = (k / 120) * 6.283; for (const r of [9.4, 8.6]) q.px(130 + Math.cos(a) * r, 14 + Math.sin(a) * r, r < 9 ? '#5a5361' : Math.sin(a) + Math.cos(a) < 0 ? '#b3aab0' : '#837a86'); } for (let i = 0; i < 4; i++) q.line(130 - Math.cos(i * 0.785 + 0.2) * 8, 14 - Math.sin(i * 0.785 + 0.2) * 8, 130 + Math.cos(i * 0.785 + 0.2) * 8, 14 + Math.sin(i * 0.785 + 0.2) * 8, i % 2 ? '#837a86' : '#5a5361'); q.ell(130.5, 14.5, 2, 2, GOLD.light); }, INK);
-    for (let y = 23; y < 44; y++) p.px(130, y, y % 2 ? '#d9c79a' : '#a58a5a'); 
   },
   /** 5 x 5. The frozen tower: its foot with a pointed door, the shaft going up out of the picture. */
   d04(p) {

@@ -14,7 +14,9 @@ describe('gateway, memory and Veil scenes', () => {
   });
   it('have one scene for each gateway and each number of stones it can bring', () => {
     const ids = new Set(gateways.map((s) => s.id));
-    expect(ids.size).toBe(16);
+    expect([...ids].filter((id) => id.startsWith('gateway_')).length).toBe(16);
+    // What the first two do to the land is shown when he stands outside again.
+    expect([...ids].filter((id) => !id.startsWith('gateway_'))).toEqual(['healed_d01', 'healed_d02']);
     for (let d = 1; d <= 8; d++) for (const n of [Math.ceil(d / 2) * 2 - 1, Math.ceil(d / 2) * 2]) expect(ids.has(`gateway_d0${d}_${n}`)).toBe(true);
   });
   it('end every pose, light and bed they begin', () => {

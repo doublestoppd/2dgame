@@ -12,7 +12,8 @@
 //   * plates are pressed by the hero, his echo, a statue on its rail or a block
 //     (`blockOnly`: by a block alone; `latch`: they stay down);
 //   * a door or patch with a `t.` flag in its condition stays open for good
-//     once he stands in it while an echo stands; a gate that shuts on the echo
+//     once he stands in it while an echo stands (not one that a stone on its
+//     plate holds open); a gate that shuts on the echo
 //     puts it out;
 //   * a statue is level with the echo if there is one, else with the hero; a
 //     bolt or a blow of his turns its head to him for a while;
@@ -48,7 +49,7 @@ const DY = [-1, 0, 1, 0];
 const NONE = 255;
 
 const SOLID_TYPES = new Set(['chest', 'sign', 'conduit', 'rest', 'bell']);
-const KNOWN_TYPES = new Set([...SOLID_TYPES, 'room', 'spawn', 'enemy', 'boss', 'relic', 'patch', 'plate', 'block', 'door', 'transition', 'mechanism', 'raft', 'stoneguard', 'lesson']);
+const KNOWN_TYPES = new Set([...SOLID_TYPES, 'room', 'spawn', 'enemy', 'boss', 'relic', 'patch', 'plate', 'block', 'door', 'transition', 'mechanism', 'raft', 'stoneguard', 'lesson', 'wayring']);
 
 interface Way { id: string; cells: number[]; cond: string; terrain: number; /** kept.* bit, or -1 */ kept: number; door: boolean }
 interface Portal { cell: number; key: string; /** map:id of the door that belongs to this room, if one stands here */ door: string; stairs: { map: string; spawn: string } | null }
@@ -105,7 +106,9 @@ function buildRoom(map: GameMap, r: MapEntity): Room {
   const mine = map.entities.filter((e) => e.type !== 'room' && inside(e));
   for (const e of mine) {
     if (!KNOWN_TYPES.has(e.type)) throw new Error(`${map.id}: the solver does not model entity type "${e.type}" (${e.id})`);
-    if (!['patch', 'door'].includes(e.type) && str(e, 'cond') !== '') throw new Error(`${map.id}: cond on ${e.type} ${e.id} is not modelled`);
+    // (The next wave of a fight waits for one of the first, in the same room, that waits for nothing: beating them all is still one thing.)
+    const wave = e.type === 'enemy' && mine.some((o) => o.type === 'enemy' && str(o, 'flag') !== '' && str(o, 'flag') === str(e, 'cond') && str(o, 'cond') === '');
+    if (!wave && !['patch', 'door'].includes(e.type) && str(e, 'cond') !== '') throw new Error(`${map.id}: cond on ${e.type} ${e.id} is not modelled`);
     if (e.props.hidden === true && !['bell', 'chest'].includes(e.type)) throw new Error(`${map.id}: hidden ${e.type} ${e.id} is not modelled`);
     if (e.props.stays === true || Number(e.props.timer ?? 0) > 0) throw new Error(`${map.id}: ${e.id} is not modelled`);
     if (SOLID_TYPES.has(e.type) && e.props.hidden !== true) room.solid.add(at(e));
@@ -248,6 +251,8 @@ function explore(R: Room, ins: number[], o: Opts, home = -1): Result {
     for (const p of R.plates) if (s.b === p.cell || (!p.blockOnly && (s.h === p.cell || s.e === p.cell || gs.includes(p.cell)))) out.add(p.flag);
     return out;
   };
+  /** Held open by the stone alone: its doing, not that of an echo, and nothing is kept. */
+  const byStone = (w: Way, b: number): boolean => !w.cond.includes('!') && w.cond.split('|').some((alt) => names(alt).every((f) => R.plates.some((p) => p.flag === f && p.cell === b)));
   interface View { gs: number[]; held: Set<string>; terr: (c: number) => number; shut: (c: number) => boolean; taken: (c: number) => boolean }
   const view = (s: State): View => {
     const gs = guardsAt(s);
@@ -275,7 +280,7 @@ function explore(R: Room, ins: number[], o: Opts, home = -1): Result {
       const v = view(s);
       let { st, k } = s;
       for (const f of v.held) if (R.stored.includes(f)) st |= 1 << R.stored.indexOf(f);
-      if (s.e !== NONE) for (const w of R.ways) if (w.kept >= 0 && w.cells.includes(s.h) && evalWith(w.cond, st, v.held)) k |= 1 << w.kept;
+      if (s.e !== NONE) for (const w of R.ways) if (w.kept >= 0 && w.cells.includes(s.h) && !byStone(w, s.b) && evalWith(w.cond, st, v.held)) k |= 1 << w.kept;
       let n: State = st === s.st && k === s.k ? s : { ...s, st, k };
       if (n.e !== NONE) {
         const w = view(n);
@@ -413,7 +418,7 @@ function explore(R: Room, ins: number[], o: Opts, home = -1): Result {
       for (let i = 0, c = s.h; i < 3; i++) {
         c = step(c, face);
         if (c < 0 || v.terr(c) === TERRAIN.solid || v.shut(c)) break;
-        if (s.e !== NONE) for (const w of R.ways) if (w.kept >= 0 && w.cells.includes(c) && evalWith(w.cond, s.st, v.held)) k |= 1 << w.kept;
+        if (s.e !== NONE) for (const w of R.ways) if (w.kept >= 0 && w.cells.includes(c) && !byStone(w, s.b) && evalWith(w.cond, s.st, v.held)) k |= 1 << w.kept;
         const t = v.terr(c);
         if (!v.taken(c) && (t === TERRAIN.floor || t === TERRAIN.shallow || t === TERRAIN.ice)) go({ ...s, h: c, k });
       }

@@ -171,6 +171,8 @@ describe('D07 Shattered Fortress', () => {
     push(w, 'r0_0_block_1', { x: 0, y: 1 }, at(0, 0, 1, 4));
     push(w, 'r0_0_block_1', { x: 0, y: 1 }, at(0, 0, 1, 5));
     expect(g.flag('t.f1_arm')).toBe(true);
+    // (The door waits for the light to run to it from the plate.)
+    w.step(45);
     expect(actor(w, 'f1_arm_gate').solid).toBe(false);
     use(w, at(0, 0, 4, 0), 'right');
     expect(keys(w)).toBe(2);
@@ -457,13 +459,14 @@ describe('D07 Shattered Fortress', () => {
     expect(titan.dead).toBe(true);
     expect(openings).toBeGreaterThanOrEqual(3);
     expect(g.flag('d07.boss')).toBe(true);
-    expect(g.flag('restored.d07')).toBe(true);
+    expect(g.flag('restored.d07')).toBe(false); // not before the stone is in the wand
     w.skipText();
     w.step(10);
     expect(isDungeonComplete(g.save.progress, 'd07')).toBe(false);
-    put(w, at(1, 0, 14, 13));
+    put(w, at(1, 0, 0, 11));
     w.step(5);
     w.skipText();
+    expect(g.flag('restored.d07')).toBe(true);
     expect(isDungeonComplete(g.save.progress, 'd07')).toBe(true);
     expect(relicCount(DUNGEONS, g.save.progress)).toBe(relicsBefore + 1);
     expect(keys(w)).toBe(0);

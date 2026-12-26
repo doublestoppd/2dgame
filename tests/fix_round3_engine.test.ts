@@ -402,7 +402,8 @@ describe('a block shoved into a corner', () => {
     w.step(40);
     for (let i = 0; i < 400 && g.room?.id !== 'left'; i++) w.step(1, { x: -1, y: 0 });
     expect(g.room?.id).toBe('left');
-    w.step(40);
+    // (The slide of the camera, and about a second for a block to sink where it lay and come up at home.)
+    w.step(110);
   };
 
   it('is back where it started when the room is entered again', () => {
@@ -446,6 +447,9 @@ describe('a block shoved into a corner', () => {
       b.y = r.y + TILE;
       if (!blockStuck(g, b)) continue;
       resetStuckBlocks(g, r.id);
+      // (He sees it sink where it lay and come up at home: about a second.)
+      w.step(80);
+      expect([b.x, b.y, b.solid]).toEqual([b.homeX, b.homeY, true]);
       expect([b.x, b.y]).toEqual([b.homeX, b.homeY]);
     }
   });

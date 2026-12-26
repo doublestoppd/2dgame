@@ -10,6 +10,7 @@ import { acquireSpell, collectRelic, completedTiers, defeatBoss, hasSpell, isDun
 import { hasScreens, regionAt, SCREEN_H, SCREEN_W, screenId, townAt } from '../core/world';
 import { BEHAVIORS, resetRaft } from './behaviors';
 import { BOSSES } from './bossapi';
+import { settle, takeSteps } from './bossend';
 import { Cinema } from './cinema/cinema';
 import { leaveTitle, titleScene } from './cinema/title';
 import { evalCond, type CondContext } from './cond';
@@ -22,8 +23,8 @@ import { dogInScene, newDog, placeDog, updateDog, type DogState } from './dog';
 import { flyOn, standsInTheWay } from './critters';
 import { FACE, overlap } from './geometry';
 import { GoalWatch, inVeil, nearPlace } from './goals';
-import { newPlayer, resetStuckBlocks, updatePlayer, type PlayerState, swimmingAt } from './player';
-import { stopSpin } from './spin';
+import { markScuffs, newPlayer, resetStuckBlocks, updatePlayer, type PlayerState, swimmingAt } from './player';
+import { breakCharge, stopSpin } from './spin';
 import { FOG_H, FOG_PER, FOG_W, loadSave, maxHp, newSave, type SaveData } from './save';
 import { newNudge, updateNudge, type Nudge } from './nudge';
 import { newMorning, updateOldMan, type Morning } from './morning';
@@ -32,7 +33,7 @@ import { ScriptRunner } from './script';
 import { usedControl, watchControls } from './tips';
 import type { Actor, Fx, Hit, Room, ScriptStep, Shot } from './types';
 import { UI } from './ui';
-import { buildWires, watchWires, type Wire } from './wires';
+import { buildLines, buildWires, watchWires, type Wire } from './wires';
 import { angerAt, dropEcho, isKept, keepWay, updateEcho, type Echo } from './echo';
 import { moveGuards } from './stoneguard';
 
@@ -79,6 +80,9 @@ export const DROP_REACH = 10;
 /** Seconds the camera takes from one room to the next. */
 const ROOM_SLIDE = 0.35;
 
+/** What he may use without looking at it, if he touches it and nothing else. */
+const BESIDE: ReadonlySet<string> = new Set(['chest', 'switch', 'sign']);
+
 export class Game {
   save: SaveData;
   flags = new Set<string>();
@@ -103,7 +107,6 @@ export class Game {
   /** Last rest point used on the current map (respawn spot after death). */
   restAt: { map: string; x: number; y: number } | null = null;
 
-  phase: 'a' | 'b' = 'a';
   /** The echo he has left standing, if any (src/game/echo.ts). */
   echo: Echo | null = null;
   /** What his own strike met, and what his echo's strike met as well: such a pair counts once. */
@@ -120,8 +123,10 @@ export class Game {
   wires: Wire[] = [];
   /** Drive chains along the floor, from each machine to the door it holds shut. */
   chains: Wire[] = [];
-  /** Painted lines along the floor, from each bell to what its set opens. */
+  /** Lines cut into the floor, from each plate, bell, crystal, torch and wind wheel to what it works. */
   lines: Wire[] = [];
+  /** Where the light blocks of this map have worn the floor (see markScuffs in player.ts). */
+  scuffs: { x: number; y: number; dx: number; dy: number; whole: boolean }[] = [];
   /** What the hero sees of the things his deeds have changed. */
   cues = new Cues();
   /** Cells whose footing can vanish (ice, patches): falling there is free. */
@@ -277,7 +282,6 @@ export class Game {
         case 'boss': return pr.dungeons[id]?.bossDefeated === true;
         case 'ring': return this.save.rings.includes(id);
         case 'item': return (this.save.items[id] ?? 0) > 0;
-        case 'phase': return this.phase === id;
         case 'tier': return isTierUnlocked(DUNGEONS, pr, Number(id));
         case 'is': return id === 'revealed' ? this.revealT > 0 : id === 'finale' ? isFinaleUnlocked(DUNGEONS, pr) : id === 'wand' ? this.flags.has('has_wand') : false;
         // Where he is: near a place of the world map (goals.ts), or in the other world.
@@ -455,11 +459,11 @@ export class Game {
     this.patchVer = -1;
     this.shots = [];
     this.fx = [];
-    this.phase = 'a';
     this.echo = null;
     this.revealT = 0;
     this.boss = null;
     this.flagVer++;
+    settle(this);
     this.rooms = [];
     this.transitions = [];
     this.triggers = [];
@@ -523,7 +527,8 @@ export class Game {
     this.requestSave();
     this.wires = buildWires(this);
     this.chains = buildWires(this, 'mechanism');
-    this.lines = buildWires(this, 'bell');
+    this.lines = buildLines(this);
+    markScuffs(this);
     this.cues.reset(this);
     if (openingActive(this)) {
       openingEnter(this);
@@ -700,12 +705,16 @@ export class Game {
     const calm = openingActive(this);
     for (const a of this.actors) {
       const pr = a.props;
-      let off = !this.cond(pr.cond) && a.type !== 'door' && a.type !== 'patch' && a.type !== 'transition';
-      if (pr.phase === 'a' || pr.phase === 'b') off ||= pr.phase !== this.phase;
+      // (A creature that a crystal or a lamp has called up does not go back when that goes out again.)
+      const called = a.type === 'enemy' && /^t\.\w+$/.test(String(pr.cond ?? ''));
+      if (called && this.cond(pr.cond)) a.d.called = true;
+      let off = !this.cond(pr.cond) && a.d.called !== true && a.type !== 'door' && a.type !== 'patch' && a.type !== 'transition';
       if (pr.hidden === true) off ||= !revealed;
       if (typeof pr.dimensional === 'string' && pr.dimensional !== '') off ||= this.flags.has(`restored.${pr.dimensional}`);
       if (calm && a.type === 'enemy' && a.ent) off = true;
       // Only Revelation is missing: the renderer lets it be glimpsed. (Not what has been emptied or struck already.)
+      // (Someone who was only waiting has come out: the fight goes on.)
+      if (a.type === 'enemy' && a.off && !off && a.ent && a.room !== '' && a.room === this.room?.id && String(pr.cond ?? '') !== '' && !a.dead && !revealed) this.sfx.push('emerge');
       a.d.veiled = off && pr.hidden === true && !revealed && this.cond(pr.cond) && a.frame !== 1 && !(typeof pr.flag === 'string' && this.flag(pr.flag)) && !a.dead;
       a.off = off;
       // (Sheep that have gone home are in nobody's way.)
@@ -721,7 +730,7 @@ export class Game {
     const stay: Actor[] = [];
     for (const a of this.actors) {
       if (a.type !== 'patch' || !a.ent) continue;
-      let on = this.cond(a.props.cond) && !(a.props.phase && a.props.phase !== this.phase);
+      let on = this.cond(a.props.cond);
       if (on && a.props.stays === true) keepWay(this, a);
       // (A way he has gone while an echo stood; it lies over whatever else would be there.)
       const kept = isKept(this, a);
@@ -966,7 +975,11 @@ export class Game {
       this.bossDefeated(a);
       return;
     }
-    if (typeof a.props.flag === 'string' && a.props.flag !== '') this.setFlag(a.props.flag);
+    if (typeof a.props.flag === 'string' && a.props.flag !== '') {
+      this.setFlag(a.props.flag);
+      // (Whoever was waiting for this one to fall is there at once, or a shutter would think the fight was over.)
+      this.refreshPresence();
+    }
     if (a.def?.crowns === 0) return;
     // Drops: crowns and the occasional heart.
     const r = this.rand();
@@ -979,29 +992,28 @@ export class Game {
     const d = String(a.props.dungeon ?? '');
     this.setFlag(String(a.props.flag ?? ''));
     this.boss = null;
+    // (A goal that has not been shown yet is out of date now.)
+    this.goals.note = this.goals.title = '';
     this.shake = 0.8;
     this.music = this.placeMusic();
-    for (const o of this.actors) if (o.team === 'enemy' && o !== a && o.room === a.room) o.dead = true;
+    for (const o of this.actors) if (o !== a && o.room === a.room) {
+      if (o.team === 'enemy') o.dead = true;
+      // (What was about to strike never does: no warning blinks on after the end. A limb of the guardian goes with it.)
+      if (o.d.tele === true) o.d.tele = false;
+      if (o.ent === null) o.d.fell = this.time;
+    }
     this.shots = [];
     if (d !== '') {
-      // Defeating the guardian severs it from the rift: the gateway closes
-      // at once and the region begins to heal. The relic then appears.
+      // The guardian is cut off from the gateway: the seal of the stone breaks. The gateway itself shuts when the
+      // hero has the stone in his wand (bossend.ts, shutGateway).
       this.save.progress = defeatBoss(this.save.progress, d);
-      this.setFlag(`restored.${d}`);
+      this.flagVer++;
       this.requestSave();
-      // (Nothing moves while people talk: without this the camera would show an empty floor.)
-      for (const o of this.actors) if (o.type === 'relic') BEHAVIORS.relic!.init?.(o, this);
-      this.emit('gateway', a.x + a.w / 2, a.y + a.h / 2, { kind: d, mat: 'rift', power: 3, actor: a });
-      // (Slow time and silence first: the words come once the last blow has been seen.)
-      const words: ScriptStep[] = SCRIPTS[`boss_down_${d}`] ? [['run', `boss_down_${d}`]] : [['say', '', "The purple light goes out. The gateway's closed, and there's a stone lying where it was."]];
-      // The camera leans over to a guardian that fell near the edge, or its gateway would close unseen.
-      // (Never past the walls: beyond them there is nothing to see.)
-      const [mx, my] = [a.x + a.w / 2, a.y + a.h / 2];
-      const r = this.rooms.find((o) => o.id === a.room);
-      const c = r ? cameraFor(mx - r.x, my - r.y, VIEW_W, VIEW_H, r.w, r.h) : { x: mx - VIEW_W / 2, y: my - VIEW_H / 2 };
-      const to = r ? { x: c.x + r.x, y: c.y + r.y } : c;
-      const far = Math.abs(to.x - this.cam.x) > 44 || Math.abs(to.y - this.cam.y) > 36;
-      this.run([...(far ? [['pan', (to.x + 72) / TILE, (to.y + 64) / TILE, 0.7] as ScriptStep] : []), ['wait', FEEL.bossDown.hush], ...words]);
+      // (Slow time first. The camera leans over to a guardian that fell near the edge.)
+      // (Hero and guardian fell in the same moment: he wakes at the door, and the seal is broken when he comes back.)
+      if (this.p.dead) return;
+      const far = Math.abs(a.x + a.w / 2 - this.cam.x - VIEW_W / 2) > 44 || Math.abs(a.y + a.h / 2 - this.cam.y - VIEW_H / 2) > 36;
+      this.run([...(far ? [['pan', `@${a.id}`, 0, 0.7] as ScriptStep] : []), ['wait', FEEL.bossDown.hush], ...(SCRIPTS[`boss_down_${d}`] ?? [['bossend', 'unseal']])]);
     } else if (typeof a.props.drop === 'string' && a.props.drop !== '') {
       const text = this.grant(a.props.drop, `got.${this.map.id}.${a.id}`);
       if (text) this.announce(a.props.drop, text, FEEL.bossDown.find);
@@ -1020,11 +1032,10 @@ export class Game {
     this.save.progress = collectRelic(this.save.progress, d);
     if (relicCount(DUNGEONS, this.save.progress) === before) return;
     this.save.hp = maxHp(this.save);
-    this.sfx.push('relic');
     this.flagVer++;
     this.requestSave();
-    // The gateway closes in a picture first: which one depends on the dungeon and on how many stones there are now.
-    this.run([['scene', `gateway_${d}_${this.relics}`], ['fx', 'relic', d], ...(SCRIPTS[`relic_${d}`] ?? [['say', '', `You picked up an Aetherstone! The wand feels stronger. You have ${this.relics} of 8.`] as ScriptStep])]);
+    // One move: the wand takes the stone in, shuts the gateway, and the way out lights up.
+    this.run(takeSteps(this, d, SCRIPTS[`relic_${d}`]));
   }
 
   /** Damage the player (half-hearts), with knockback away from a point. */
@@ -1044,6 +1055,7 @@ export class Game {
       p.kx = (dx / len) * 110;
       p.ky = (dy / len) * 110;
     }
+    breakCharge(this);
     stung(this, dmg, fromX, fromY);
     this.sfx.push('hurt');
     if (this.save.hp <= 0) this.die();
@@ -1084,6 +1096,22 @@ export class Game {
       this.transitionArmed = true;
       this.snapCamera();
     }
+  }
+
+  /** Back on the spot where he stood before the page was loaded again (src/game/resume.ts): no door, no name of the place, nothing waiting. */
+  putAt(x: number, y: number, facing: PlayerState['facing']): void {
+    const p = this.p;
+    p.x = p.safeX = x;
+    p.y = p.safeY = y;
+    p.facing = facing;
+    this.room = this.roomAt(x + 5, y + 4);
+    if (this.dog) placeDog(this, this.dog);
+    this.transitionArmed = !this.transitionUnder();
+    this.bannerT = 0;
+    this.banner = '';
+    this.snapCamera();
+    this.music = this.placeMusic();
+    this.wakeInPeace();
   }
 
   shoot(s: Partial<Shot> & { x: number; y: number; vx: number; vy: number }): Shot {
@@ -1270,7 +1298,7 @@ export class Game {
   stage(dt: number): void {
     this.timedWorld(dt);
     for (const a of this.actors) {
-      if (a.off || a.remove || a.dead || a.team === 'enemy' || a.type === 'npc' || a.type === 'pickup' || a.type === 'drop' || a.type === 'relic' || (this.room && a.room !== this.room.id)) continue;
+      if (a.off || a.remove || a.dead || a.team === 'enemy' || a.type === 'npc' || a.type === 'pickup' || a.type === 'drop' || a.type === 'relic' || a.type === 'wayring' || (this.room && a.room !== this.room.id)) continue;
       a.t += dt;
       BEHAVIORS[a.type]?.update?.(a, this, dt);
     }
@@ -1445,7 +1473,7 @@ export class Game {
     }
     // A raft left adrift is back at its mooring.
     for (const a of this.actors) if (a.type === 'raft' && a.room === r.id) resetRaft(a);
-    // A block shoved where it can never be pushed again (a corner) is back where it started.
+    // A block shoved where it is of no more use goes back to where it started, before his eyes.
     resetStuckBlocks(this, r.id);
     this.shots = [];
     // Walking out of a boss room ends the encounter display until re-entry.
@@ -1560,11 +1588,13 @@ export class Game {
     return cameraFor(px, py, VIEW_W, VIEW_H, this.map.width * TILE, this.map.height * TILE);
   }
 
-  /** A cutscene looking at a spot of the overworld sees that spot's whole screen, never half of two. */
+  /** A cutscene looking at a spot of the overworld sees that spot's whole screen, never half of two; in a dungeon it stays within the room, as in play. */
   private holdOnScreen(t: { x: number; y: number }): { x: number; y: number } {
-    if (!this.screens) return t;
     const r = this.roomAt(t.x + VIEW_W / 2, t.y + VIEW_H / 2);
-    return r ? { x: r.x, y: r.y } : t;
+    if (!r) return t;
+    if (this.screens) return { x: r.x, y: r.y };
+    const c = cameraFor(t.x + VIEW_W / 2 - r.x, t.y + VIEW_H / 2 - r.y, VIEW_W, VIEW_H, r.w, r.h);
+    return { x: c.x + r.x, y: c.y + r.y };
   }
 
   private updateCamera(): void {
@@ -1614,6 +1644,11 @@ export class Game {
       const along = Math.abs(nx * d.x) + Math.abs(ny * d.y);
       // Something wholly to one side (not ahead at all) comes after anything that is ahead.
       found.push({ a, score: across * 3 + along + (along === 0 && across > 0 ? 100 : 0) });
+    }
+    // Nothing ahead, but he stands right against one thing that wants a hand, and looks past it: he means that.
+    if (found.length === 0) {
+      const by = this.actors.filter((a) => BESIDE.has(a.type) && a.solid && !a.off && !a.remove && !a.dead && !(a.type === 'chest' && a.frame === 1) && overlap(p.x - 3, p.y - 3, PLAYER.hitboxW + 6, PLAYER.hitboxH + 6, a.x, a.y, a.w, a.h));
+      if (by.length === 1) return by;
     }
     return found.sort((m, n) => m.score - n.score).map((f) => f.a);
   }

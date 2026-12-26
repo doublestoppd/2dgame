@@ -22,10 +22,9 @@ export interface Echo {
   room: string | null;
   /** Seconds it has stood. */
   t: number;
-  /** The raft it was left on, and where that raft lay then. */
+  /** The raft it was left on; and where that raft lay when the wind took it away with nobody but the echo aboard. */
   raft: Actor | null;
-  raftX: number;
-  raftY: number;
+  raftFrom: { x: number; y: number } | null;
   /** Seconds left of its strike (for the picture). */
   swing: number;
 }
@@ -60,19 +59,36 @@ export function castEcho(g: Game): boolean {
   // (The one scene in which he casts is the one that shows him how.)
   if (g.script.active && !g.script.lesson) return false;
   const c = mid(p);
-  const raft = raftAt(g, c);
+  // (With a foot on a raft he means the raft: the echo steps aboard.)
+  const raft = raftAt(g, c) ?? footOn(g, p);
   if (!raft && !holds(g.terrainAtPx(c.x, c.y))) return false;
   dropEcho(g, 'recast');
-  g.echo = { x: p.x, y: p.y, facing: p.facing, room: g.room?.id ?? null, t: 0, raft, raftX: raft?.x ?? 0, raftY: raft?.y ?? 0, swing: 0 };
-  if (raft) aboard.set(g.echo, { x: p.x - raft.x, y: p.y - raft.y });
+  const at = raft ? { x: clamp(p.x, raft.x + 2, raft.x + raft.w - PLAYER.hitboxW - 2), y: clamp(p.y, raft.y + 2, raft.y + raft.h - PLAYER.hitboxH - 2) } : { x: p.x, y: p.y };
+  if (raft && inside(c, raft)) [at.x, at.y] = [p.x, p.y];
+  g.echo = { ...at, facing: p.facing, room: g.room?.id ?? null, t: 0, raft, raftFrom: null, swing: 0 };
+  if (raft) {
+    aboard.set(g.echo, { x: at.x - raft.x, y: at.y - raft.y });
+    raft.d.boardAt = g.time;
+    g.sfx.push('creak');
+  }
   // Whoever was after him looks at what is new: the last thing done is the one that counts. (Guardians have a rule of their own.)
   for (const a of g.actors) if (a.type !== 'boss' && a.room === g.echo.room) a.d.angry = 0;
   const f = FACE[p.facing];
   g.emit('echo_cast', c.x, c.y, { kind: p.facing, dx: f.x, dy: f.y, who: 'hero' });
   return true;
 }
+const clamp = (v: number, lo: number, hi: number): number => Math.max(lo, Math.min(hi, v));
+/** A raft lying still with one of his feet on it: 3 pixels or more. */
+const footOn = (g: Game, p: Spot): Actor | null => g.actors.find((a) => a.type === 'raft' && !a.off && !a.remove && !a.d.vx && !a.d.vy && overlap(p.x, p.y, PLAYER.hitboxW, PLAYER.hitboxH, a.x + 3, a.y + 3, a.w - 6, a.h - 6)) ?? null;
 /** Where on its raft an echo stands. */
 const aboard = new WeakMap<Echo, Spot>();
+
+/** People talk, a guardian falls: it stands still and shows it. */
+export function calmEcho(g: Game): void {
+  if (!g.echo) return;
+  g.echo.swing = 0;
+  g.echo.t = Math.max(g.echo.t, 1);
+}
 
 export function dropEcho(g: Game, why: Gone): void {
   const e = g.echo;
@@ -82,11 +98,11 @@ export function dropEcho(g: Game, why: Gone): void {
   const f = FACE[e.facing];
   const h = mid(g.p);
   g.emit('echo_gone', c.x, c.y, { kind: why, dx: f.x, dy: f.y, tx: h.x, ty: h.y, who: 'thing' });
-  // Its raft drifts back to where it was left, unless he is standing on it.
+  // A raft that sailed off with nobody but the echo comes back to where the wind took it from.
   const r = e.raft;
-  if (r && !r.remove && !inside(h, r)) {
-    r.x = e.raftX;
-    r.y = e.raftY;
+  if (r && !r.remove && e.raftFrom && !inside(h, r)) {
+    r.x = e.raftFrom.x;
+    r.y = e.raftFrom.y;
     r.d.vx = r.d.vy = 0;
   }
 }
@@ -100,12 +116,24 @@ export function rideRaft(g: Game, raft: Actor): void {
   e.y = raft.y + o.y;
 }
 
-/** A gust touches a raft that carries nobody but the echo: it sails. */
+/** A gust touches a raft he is not on: with the echo aboard it sails. */
 export function blowRaft(g: Game, x: number, y: number, w: number, h: number, f: Spot): void {
-  const r = g.echo?.raft;
-  if (!r || r.off || r.remove || inside(mid(g.p), r) || !overlap(x, y, w, h, r.x, r.y, r.w, r.h)) return;
-  r.d.vx = f.x;
-  r.d.vy = f.y;
+  for (const r of g.actors) {
+    if (r.type !== 'raft' || r.off || r.remove || inside(mid(g.p), r) || !overlap(x, y, w, h, r.x, r.y, r.w, r.h)) continue;
+    const e = g.echo?.raft === r ? g.echo : null;
+    if (e) {
+      if (!r.d.vx && !r.d.vy) e.raftFrom ??= { x: r.x, y: r.y };
+      r.d.vx = f.x;
+      r.d.vy = f.y;
+    } else if (!r.d.vx && !r.d.vy && g.time - Number(r.d.strain ?? -9) > 0.3) {
+      // Nobody aboard: the sail fills and it tugs at its rope, but it stays.
+      r.d.strain = g.time;
+      r.d.strainX = f.x;
+      r.d.strainY = f.y;
+      g.sfx.push('lean');
+      g.emit('feel', r.x + r.w / 2, r.y + r.h / 2, { kind: 'raft', dx: f.x, dy: f.y, who: 'thing', mat: 'wood', power: 0.5, actor: r });
+    }
+  }
 }
 
 /** Every tick, after the hero has moved and before anything looks at the echo. */
@@ -117,6 +145,8 @@ export function updateEcho(g: Game, dt: number): void {
   e.swing = Math.max(0, e.swing - dt);
   keepUnder(g, mid(g.p));
   if (e.raft) rideRaft(g, e.raft);
+  // (He is aboard himself: from now on it is his, and stays where he takes it.)
+  if (e.raft && inside(mid(g.p), e.raft)) e.raftFrom = null;
   if (e.raft && (e.raft.off || e.raft.remove)) e.raft = null;
   const c = mid(e);
   if (!e.raft && !holds(g.terrainAtPx(c.x, c.y))) return dropEcho(g, 'ground');
@@ -254,6 +284,20 @@ export function keepWay(g: Game, e: Actor): void {
   g.emit('way_kept', e.x + e.w / 2, e.y + e.h / 2, { kind: e.type, who: 'thing', actor: e });
 }
 
+/**
+ * Is it held open by a stone on a plate? Then it is the stone's doing, not that of an echo, and nothing is kept.
+ * (Only where no `!` is in play: what must not be pressed says nothing about who does it.)
+ */
+function stoneHolds(g: Game, a: Actor): boolean {
+  const cond = String(a.props.cond ?? '');
+  if (cond.includes('!')) return false;
+  const on = (o: Actor, b: Actor): boolean => b.type === 'block' && !b.off && !b.remove && Math.abs(b.x - o.x) < 6 && Math.abs(b.y - o.y) < 6;
+  return cond.split('|').some((alt) => alt.split(',').every((c) => {
+    const flag = c.trim().replace(/^flag:/, '');
+    return g.actors.some((o) => o.type === 'plate' && o.props.flag === flag && g.actors.some((b) => on(o, b)));
+  }));
+}
+
 /** Does it wait for something that only lasts while he is here? */
 const fleeting = (a: Actor): boolean => /(^|[,|])\s*!?(flag:)?t\./.test(String(a.props.cond ?? ''));
 const walkable = (a: Actor): boolean => [TERRAIN.floor, TERRAIN.shallow, TERRAIN.ice].some((k) => k === Number(a.props.terrain ?? 0));
@@ -262,7 +306,7 @@ const walkable = (a: Actor): boolean => [TERRAIN.floor, TERRAIN.shallow, TERRAIN
 function keepUnder(g: Game, c: Spot): void {
   if (!g.echo) return;
   for (const a of g.actors) {
-    if ((a.type !== 'door' && a.type !== 'patch') || a.off || a.remove || !inside(c, a) || !fleeting(a) || isKept(g, a)) continue;
+    if ((a.type !== 'door' && a.type !== 'patch') || a.off || a.remove || !inside(c, a) || !fleeting(a) || isKept(g, a) || stoneHolds(g, a)) continue;
     if (a.type === 'door') {
       if (!a.solid && String(a.props.lock ?? '') === 'cond') keepWay(g, a);
       continue;

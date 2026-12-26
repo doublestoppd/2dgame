@@ -110,7 +110,7 @@ export function heartStrips(hearts: number): { x: number; y: number; w: number; 
 const hud = {
   hp: -1, lostFrom: 0, hurtAt: -9,
   crowns: -1, crownAt: -9, keys: '',
-  boss: null as Actor | null, bossHp: 0,
+  boss: null as Actor | null, bossHp: 0, bossDim: 0,
   cd: 0, readyAt: -9,
 };
 
@@ -230,10 +230,6 @@ export function drawHud(g: Game, d: Draw): void {
     plate(d, EDGE, sy - 6, 38, 4, T.ink, 0.85);
     d.rect(EDGE + 1, sy - 5, Math.min(36, Math.ceil(g.revealT * 6)), 2, ending ? T.white : T.ok);
   }
-  if (g.phase === 'b') {
-    plate(d, EDGE, sy - 11, 9, 4, T.ink, 0.85);
-    d.rect(EDGE + 1, sy - 10, 7, 2, Math.floor(g.time * 2) % 2 === 0 ? '#c77dff' : '#e0c2ff');
-  }
   // ---- boss: name, phase pips, and a bar whose lost part drains after the hit
   const boss = g.boss && !g.boss.dead ? g.boss : null;
   if (boss) {
@@ -246,24 +242,30 @@ export function drawHud(g: Game, d: Draw): void {
     const w = VIEW_W - EDGE - x - 1;
     const y = VIEW_H - EDGE - 6;
     const part = (hp: number): number => Math.max(0, Math.min(w, Math.round((w * 2 * hp) / boss.maxHp) / 2));
+    // Whoever is down there is seen through it: him, the guardian, his echo, a bell.
+    const under = (px: number, py: number, pw: number, ph: number): boolean => px + pw > g.cam.x + x - 5 && px < g.cam.x + x + w + 5 && py + ph > g.cam.y + y - 12 && py < g.cam.y + VIEW_H;
+    const busy = under(g.p.x - 2, g.p.y - 8, 14, 16) || under(boss.x, boss.y, boss.w, boss.h) || (g.echo !== null && under(g.echo.x - 2, g.echo.y - 8, 14, 16)) || g.actors.some((a) => a.type === 'bell' && !a.remove && under(a.x, a.y - 8, 16, 24));
+    hud.bossDim = Math.max(0, Math.min(1, hud.bossDim + (busy ? 0.1 : -0.1)));
+    const seen = 1 - 0.65 * hud.bossDim;
+    const thin: Draw = { ...d, rect: (rx, ry, rw, rh, c, k) => d.rect(rx, ry, rw, rh, c, (k ?? 1) * seen), text: (t, tx, ty, c, o) => d.text(t, tx, ty, c, { ...o, alpha: (o?.alpha ?? 1) * seen }) };
     // The name, the pips and the bar share one soft dark strip.
-    plate(d, x - 3, y - 10, w + 6, 17.5, T.ink, STRIP_ALPHA);
-    plate(d, x - 1, y - 1, w + 2, 7, T.ink);
-    d.rect(x, y, w, 5, '#2b1422');
-    d.rect(x, y, part(hud.bossHp), 5, '#ffe3ea');
+    plate(thin, x - 3, y - 10, w + 6, 17.5, T.ink, STRIP_ALPHA);
+    plate(thin, x - 1, y - 1, w + 2, 7, T.ink);
+    thin.rect(x, y, w, 5, '#2b1422');
+    thin.rect(x, y, part(hud.bossHp), 5, '#ffe3ea');
     const fill = part(boss.hp);
-    d.rect(x, y, fill, 5, '#e0245e');
-    d.rect(x, y, fill, 1, '#ff7aa2');
-    d.rect(x, y + 4, fill, 1, '#9c1242');
-    for (let k = 1; k < 4; k++) d.rect(x + (w * k) / 4, y, 0.5, 5, T.ink, 0.45);
+    thin.rect(x, y, fill, 5, '#e0245e');
+    thin.rect(x, y, fill, 1, '#ff7aa2');
+    thin.rect(x, y + 4, fill, 1, '#9c1242');
+    for (let k = 1; k < 4; k++) thin.rect(x + (w * k) / 4, y, 0.5, 5, T.ink, 0.45);
     const name = BOSSES[String(boss.props.boss)]?.name ?? '';
     const phase = typeof boss.d.phase === 'number' ? boss.d.phase : 0;
     const pipsW = phase > 0 ? Math.max(3, phase) * 5 : 0;
-    d.text(fitText(name, w - pipsW - 2, { bold: true }), x, y - 7.5, T.text, { bold: true, outline: true });
+    thin.text(fitText(name, w - pipsW - 2, { bold: true }), x, y - 7.5, T.text, { bold: true, outline: true });
     for (let k = 0; k < (phase > 0 ? Math.max(3, phase) : 0); k++) {
       const px = x + w - pipsW + k * 5 + 1;
-      plate(d, px, y - 6.5, 4, 4, T.ink);
-      d.rect(px + 1, y - 5.5, 2, 2, k < phase ? T.gold : T.faint);
+      plate(thin, px, y - 6.5, 4, 4, T.ink);
+      thin.rect(px + 1, y - 5.5, 2, 2, k < phase ? T.gold : T.faint);
     }
   } else hud.boss = null;
 }
@@ -281,9 +283,12 @@ function bannerY(g: Game, x: number, w: number): number {
   const boss = g.boss && !g.boss.dead && !g.boss.off ? g.boss : null;
   const onBoss = (y: number): boolean => boss !== null && hits(y, boss.x - g.cam.x - 8, boss.y - g.cam.y - 16, boss.w + 16, boss.h + 24);
   const onHero = (y: number): boolean => hits(y, g.p.x - g.cam.x - 4, g.p.y - g.cam.y - 12, 18, 22);
-  if (banner.text === shown.text && !onBoss(banner.y) && !onHero(banner.y)) return banner.y;
+  // (Nor over the stone in its seal: it is what he has come for.)
+  const stone = g.actors.find((a) => a.type === 'relic' && a.d.gone !== true && a.room === g.room?.id);
+  const onStone = (y: number): boolean => stone !== undefined && hits(y, stone.x - g.cam.x - 14, stone.y - g.cam.y - 22, 44, 44);
+  if (banner.text === shown.text && !onBoss(banner.y) && !onHero(banner.y) && !onStone(banner.y)) return banner.y;
   const rowsToTry = [top, VIEW_H - 40, top + 16, 56, 76];
-  const y = rowsToTry.find((r) => !onBoss(r) && !onHero(r)) ?? rowsToTry.find((r) => !onBoss(r)) ?? top;
+  const y = rowsToTry.find((r) => !onBoss(r) && !onHero(r) && !onStone(r)) ?? rowsToTry.find((r) => !onBoss(r) && !onHero(r)) ?? rowsToTry.find((r) => !onBoss(r)) ?? top;
   banner.y = y;
   return y;
 }
@@ -380,8 +385,8 @@ const GOAL_TIME = 4.5;
 /** The main goal has changed: one line under the hearts, like the quest news but in gold. */
 export function drawGoalNote(ctx: CanvasRenderingContext2D, g: Game, d: Draw): void {
   const now = d.time;
-  // (A place name or quest news on screen goes first.)
-  if (g.goals.note !== '' && shown.t <= 0 && now - toast.at > TOAST_TIME && g.script.toasts.length === 0) {
+  // (A place name or quest news on screen goes first, and a guardian before both.)
+  if (!g.boss && g.goals.note !== '' && shown.t <= 0 && now - toast.at > TOAST_TIME && g.script.toasts.length === 0) {
     goal.text = g.goals.note;
     g.goals.note = '';
     goal.at = now;
@@ -514,10 +519,11 @@ export function drawDialog(g: Game, d: Draw): void {
   // (The find itself comes first, its card after it.)
   const age = card ? cardAge(g, now) : 9;
   if (age < 0) return;
-  const L = dialogLayout(named, page.length, opts?.length ?? 0, card, dl.top);
+  const L = dialogLayout(named, page.length, opts?.length ?? 0, card, dl.top, dl.small);
   const { box } = L;
-  if (opts && L.optionsBox) {
-    const ob = L.optionsBox;
+  if (opts) {
+    // (A small question has its answers in the box itself, under it.)
+    const ob = L.optionsBox ?? box;
     panel(d, ob.x, ob.y, ob.w, ob.h);
     opts.forEach((o, i) => {
       const r = L.options[i]!;
@@ -535,7 +541,7 @@ export function drawDialog(g: Game, d: Draw): void {
       d.text(BACK_HINT, b.x + 4, b.y + 2.5, T.dim);
     }
   }
-  panel(d, box.x, box.y, box.w, box.h);
+  if (L.optionsBox || !opts) panel(d, box.x, box.y, box.w, box.h);
   if (card) {
     // Item card: the find shown large on a plaque that straddles the top edge.
     const c = cardOf(dl.item!);
@@ -574,7 +580,7 @@ export function drawDialog(g: Game, d: Draw): void {
     const part = l.slice(0, Math.max(0, left));
     left -= l.length;
     if (card) centerText(d, part === l ? l : part, VIEW_W / 2 - (part === l ? 0 : (measureText(l) - measureText(part)) / 2), L.textY + i * UI_LINE, T.text);
-    else d.text(part, opts ? box.x + 6 : L.textX, L.textY + i * UI_LINE, T.text);
+    else d.text(part, opts && L.optionsBox ? box.x + 6 : L.textX, L.textY + i * UI_LINE, T.text);
   });
   if (!opts && left >= 0) {
     // "More": a caret that dips; on the last page a small square instead.

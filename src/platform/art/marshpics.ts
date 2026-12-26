@@ -646,6 +646,16 @@ const splinter = new Pix(16, 32);
   for (let x = 0; x < 16; x++) { const h = 30 + Math.floor(hash(x >> 1, 1, 551) * 2); for (let y = h; y < 32; y++) p.px(x, y, y === h ? '#7a5f98' : '#46305c'); }
 }
 for (const [id, y0] of [['lean', 16], ['lean_top', 0]] as const) { T[id] = (p) => { for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) p.px(x, y, splinter.get(x, y + y0)); }; delete TILE_VARIANTS[id]; }
+/** Where the milestone after the last stood: its foot, broad and pale, with the square hole it was let into. */
+T.milestone_slab = (p) => {
+  p.rect(2, 15, 13, 1, '#2f3a2c55');
+  piece(p, (q) => {
+    q.rect(1, 5, 14, 7, ROAD.light); q.rect(1, 5, 14, 1, ROAD.hi); q.rect(1, 5, 1, 7, ROAD.hi); q.rect(14, 6, 1, 6, ROAD.base);
+    q.rect(1, 12, 14, 2, ROAD.dark); q.rect(1, 12, 13, 1, ROAD.base);
+  }, INK);
+  p.rect(5, 7, 6, 4, INK); p.rect(6, 8, 5, 3, ROAD.deep); p.rect(5, 11, 6, 1, ROAD.hi);
+  p.px(3, 9, ROAD.base); p.px(12, 7, ROAD.base); p.px(13, 9, ROAD.base); p.px(0, 14, '#a7bd72'); p.px(1, 15, '#7f9450'); p.px(15, 14, '#7f9450');
+};
 /** Milestones: low blocks of the road's own stone, as many notches as miles are left. The last one has none, and has tipped. */
 for (const n of [0, 1, 2, 3]) T[`milestone_${n}`] = (p) => {
   const y0 = n === 3 ? 4 : n === 2 ? 5 : 6, x0 = n === 2 ? 3 : 2;

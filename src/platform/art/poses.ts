@@ -4,7 +4,7 @@
 // down0 down1 up0 up1 left0 left1 right0 right1, i.e. facing * 2 + beat.
 // Ids are the plain sprite's id plus ":<pose>":
 //   hum:vaelkor:kneel look strike      hum:oswin:raise run fallen reach
-//   hero:kneel back raise lift         dog:sniff growl low still tumble paws paw away bark
+//   hero:kneel back raise lift push         dog:sniff growl low still tumble paws paw away bark
 
 import { LOOKS } from '../../game/data';
 import { type Dir, DOG, HERO_LOOK, type Look, body, dogPal, groundShadow, rim } from './creatures';
@@ -206,6 +206,30 @@ export function registerPoses(reg: Record<string, SpriteDef>): void {
     else if (dir === 'down') { p.rect(4, 9, 1, 4, null); p.rect(2, 8, 2, 2, cl); p.rect(1, 6, 1, 2, cl); p.px(1, 5, skin); p.rect(1, 2, 1, 3, WOOD); x = 1; y = 1; }
     else { p.rect(11, 10, 1, 3, null); p.rect(12, 8, 2, 2, coat); p.rect(14, 6, 1, 2, coat); p.px(14, 5, skin); p.rect(14, 2, 1, 3, WOOD); x = 14; y = 1; }
     return (q) => { glow(q, x, y, step === 1); if (step) for (const [i, j] of [[-1, -1], [1, -1], [1, 1], [-1, 1]] as const) if (q.get(x + i, y + j) == null) q.px(x + i, y + j, TIPL); };
+  });
+  // Against a stone: arms straight, head down between them, one leg braced far behind; the feet change places.
+  pose(reg, 'hero:push', 5, (p, dir, step) => {
+    const L = hero(), s = base(L, dir), coat = L.coat ?? '#2f6f8f', cl = lighten(coat, 0.32), cd = darken(coat, 0.3), legs = L.legs ?? '#3b3350', skin = L.skin ?? '#f0c8a0', shoe = darken(legs, 0.4);
+    if (dir === 'side') {
+      // legs: the near one under him, the far one stretched out
+      p.rect(6 + step, 13, 2, 1, legs); p.rect(5 + step * 2, 14, 2, 1, shoe);
+      p.rect(9 + step, 12, 2, 1, legs); p.rect(10 + step, 13, 2, 1, legs); p.rect(11 + step, 14, 2, 1, shoe);
+      // the back slants into the push
+      p.rect(5, 8, 5, 2, coat); p.rect(6, 10, 5, 2, coat); p.rect(7, 12, 4, 1, cd); p.rect(9, 9, 1, 3, cd);
+      shift(p, s, 0, 7, -1, 1 + step);
+      p.rect(2, 9, 5, 1, cl); p.rect(3, 11, 4, 1, coat); p.rect(0, 8, 2, 2, skin); p.rect(1, 10, 2, 2, skin);
+      return undefined;
+    }
+    if (dir === 'up') {
+      p.rect(5, 13 - step, 2, 1 + step, legs); p.rect(5, 14 - step, 2, 1, shoe); p.rect(9, 12 + step, 2, 1, legs); p.rect(9, 13 + step, 2, 1, shoe);
+      shift(p, s, 7, 12, 0, 0); shift(p, s, 0, 7, 0, 1 - step);
+      p.rect(2, 5, 2, 5, cl); p.rect(12, 5, 2, 5, cd); p.rect(2, 3, 2, 2, skin); p.rect(12, 3, 2, 2, skin); p.px(4, 11, null); p.px(11, 11, null);
+      return undefined;
+    }
+    p.rect(5, 12 + step, 2, 1, legs); p.rect(5, 13 + step, 2, 1, shoe); p.rect(9, 13 - step, 2, 1, legs); p.rect(9, 14 - step, 2, 1, shoe);
+    shift(p, s, 7, 11, 0, 0); shift(p, s, 0, 7, 0, 1 + step);
+    p.rect(3, 9, 2, 4, cl); p.rect(11, 9, 2, 4, cd); p.rect(3, 13, 2, 2, skin); p.rect(11, 13, 2, 2, skin);
+    return undefined;
   });
   // Both arms up, holding something over his head (the thing itself is drawn above him).
   pose(reg, 'hero:lift', 5, (p, _dir, step) => {

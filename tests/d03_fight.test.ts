@@ -434,7 +434,6 @@ describe('d03 boss fights, played with the controller', () => {
       g.p.inv = 5;
       g.p.cd = {};
       g.p.facing = 'up';
-      if (g.phase !== 'a') g.phase = 'a';
       if (spell !== null && spell !== 'ranged') g.save.spell = spell;
       s.press(spell === null ? 'melee' : spell === 'ranged' ? 'ranged' : 'spell');
       s.step(40);

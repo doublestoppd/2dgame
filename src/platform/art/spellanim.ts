@@ -28,10 +28,11 @@ export const SPELL_ANIM: Readonly<Record<string, SpellAnim>> = {
   torch: { idle: [0, 3, 4, 5], fps: 4, on: [1, 2], onFps: 6, warn: [6, 1], warnFps: 6 },
   // ---- Frost
   'obstacle:steam': { idle: [0, 1, 2, 3], fps: 7, hit: [4, 5], hitFps: 5 },
-  'mech:jet': { idle: [1, 2, 5, 6], fps: 8, on: [3], onFps: 1, warn: [4, 3], warnFps: 6 },
+  'mech:jet': { idle: [1, 2, 5, 6], fps: 10, on: [3], onFps: 1, warn: [4, 3], warnFps: 6 },
   'mech:blade': { idle: [1, 2, 5, 6], fps: 12, on: [3], onFps: 1, warn: [4, 3], warnFps: 6 },
   'mech:saw': { idle: [1, 2, 5, 6], fps: 12, on: [3], onFps: 1, warn: [4, 3], warnFps: 6 },
   saw: { idle: [1, 2, 5, 6], fps: 16, on: [3], onFps: 1, warn: [4, 3], warnFps: 6 },
+  'mech:crusher:press': { idle: [1, 1, 1, 1, 1, 1, 2, 2, 6, 5], fps: 8, on: [3], onFps: 1, warn: [4, 3], warnFps: 6 },
   'mech:crusher': { idle: [1, 2, 5, 6], fps: 6, on: [3], onFps: 1, warn: [4, 3], warnFps: 6 },
   ice_sheet: { idle: [2], fps: 1, hit: [0, 1, 2], hitFps: 10, warn: [3, 4], warnFps: 5 },
   // ---- Telekinesis
@@ -58,13 +59,6 @@ export const SPELL_ANIM: Readonly<Record<string, SpellAnim>> = {
   // ---- Echo: struck (`on`, counted from the blow), humming along (`warn`)
   bell: { idle: [...rest(22), 6, 6, ...rest(8)], fps: 8, on: [1, 0, 2, 0], onFps: 9, warn: [3, 4], warnFps: 8 },
   hand: { idle: [0, 1], fps: 1.5, on: [2, 3, 3, 3], onFps: 5 },
-  line: { idle: [0], fps: 1, on: [1, 2, 3, 4], onFps: 12, warn: [5, 1, 5, 3], warnFps: 6 },
-  // ---- Ground that belongs to one of two worlds
-  'rift:wall': { idle: [0, 1, 2, 1], fps: 5, on: [3], onFps: 1, warn: [3, 0], warnFps: 6 },
-  'rift:ghost_wall': { idle: [0, 1, 2, 1], fps: 5 },
-  'rift:ghost_floor': { idle: [0, 1, 2, 1], fps: 5 },
-  'rift:door_ghost': { idle: [0, 1, 2, 1], fps: 5 },
-  'obstacle:barrier:rift': { idle: [0, 1, 2, 1], fps: 5, hit: [3, 4], hitFps: 8 },
 };
 
 /** The frame of a loop at `time` seconds. `seed` (say x + y in tiles) keeps neighbours out of step. */

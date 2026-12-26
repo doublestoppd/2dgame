@@ -4,17 +4,19 @@
 import { SIM_DT, VIEW_H, VIEW_W } from '../core/config';
 import { combineSamples, InputTracker, type InputSource } from '../core/input';
 import { createAudio } from '../platform/audio';
+import { Freshness, versionOf } from '../platform/fresh';
 import { GamepadInput } from '../platform/gamepad';
 import { KeyboardInput } from '../platform/keyboard';
 import { loadPlaytestWorld, loadShippedWorld } from '../platform/mapSource';
 import { drawText, textWidth, wrapText } from '../platform/pixelFont';
 import { renderGame } from '../platform/render';
 import { setDeckShowsSpell } from '../platform/hud';
-import { downloadSave, hasOlderSave, pickSaveFile, readSave, readSettings, writeSave, writeSettings } from '../platform/saves';
+import { downloadSave, hasOlderSave, pickSaveFile, readSave, readSettings, savedElsewhere, takeSave, writeSave, writeSettings } from '../platform/saves';
 import { TouchInput } from '../platform/touch';
 import './bosses/index';
 import { Game } from './game';
 import { musicDirector } from './musicDirector';
+import { calm, footing, standAgain } from './resume';
 import { loadSave } from './save';
 
 const params = new URLSearchParams(location.search);
@@ -86,6 +88,65 @@ touch.onSheet = (open) => {
 let errorText = '';
 const isPlaytest = params.get('playtest') === '1';
 
+// A newer version is taken up by itself: see src/platform/fresh.ts.
+const STOOD = 'eoa.fresh.stood';
+/** The player is choosing a save file: the page goes away and comes back, and must stay. */
+let picking = false;
+/** Something is held down or pushed, on whatever he plays with. */
+let pressing = false;
+const tabStore = ((): Storage | null => {
+  try {
+    return window.sessionStorage;
+  } catch {
+    return null;
+  }
+})();
+const fresh = new Freshness({
+  running: import.meta.env.DEV || isPlaytest ? '' : versionOf(document.documentElement.outerHTML),
+  page: location.origin + location.pathname,
+  fetch: (url, init) => fetch(url, init),
+  store: tabStore,
+  now: () => performance.now() / 1000,
+  clock: () => Date.now() / 1000,
+  place: () => {
+    if (!game || document.hidden || picking || touch.isSheetOpen || pressing || navigator.onLine === false) return 'busy';
+    if (game.mode === 'title') return game.ui.screen === 'title' && !game.cinema.front ? 'title' : 'busy';
+    return calm(game) ? 'calm' : 'busy';
+  },
+  keep: () => {
+    // (Somebody has played on in another tab: his save is not written over just because this one is looked at.)
+    if (!game || savedElsewhere() || !writeSave(game.snapshot())) return false;
+    try {
+      tabStore!.setItem(STOOD, JSON.stringify(footing(game)));
+      return true;
+    } catch {
+      return false;
+    }
+  },
+  reload: () => location.reload(),
+});
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) fresh.returned();
+});
+window.addEventListener('pageshow', (e) => {
+  if (e.persisted) fresh.returned();
+});
+/** Loaded again in the middle of play: straight on from where the hero stood. The note holds for one start. */
+function goOn(g: Game): void {
+  try {
+    const note = tabStore?.getItem(STOOD);
+    if (!note) return;
+    tabStore!.removeItem(STOOD);
+    const settings = { ...g.save.settings };
+    if (!g.loadGame(takeSave())) return;
+    g.save.settings = settings;
+    g.ui.open('none');
+    standAgain(g, JSON.parse(note));
+  } catch {
+    // no note, no matter: the title screen has Continue
+  }
+}
+
 canvas.addEventListener('pointerdown', (e) => {
   if (!game) return;
   const r = canvas.getBoundingClientRect();
@@ -104,10 +165,11 @@ async function boot(): Promise<void> {
     g.ui.host = {
       hasSave: () => !isPlaytest && readSave() !== null,
       hasOlderSave: () => !isPlaytest && hasOlderSave(),
-      loadSave: () => readSave(),
+      loadSave: () => takeSave(),
       exportSave: () => downloadSave(g.snapshot()),
       importSave: async () => {
-        const r = await pickSaveFile();
+        picking = true;
+        const r = await pickSaveFile().finally(() => (picking = false));
         if (r.status !== 'ok') return r.status;
         // Only a file that validated replaces anything; the old save stays as the backup copy.
         if (g.mode !== 'title' || !g.loadGame(r.save)) return 'bad';
@@ -142,6 +204,7 @@ async function boot(): Promise<void> {
       g.ui.screen = 'none';
       g.ui.open('none');
     }
+    else goOn(g);
     game = g;
   } catch (e) {
     errorText = `THE GAME COULD NOT LOAD: ${(e as Error).message}`.toUpperCase();
@@ -164,6 +227,7 @@ function frame(now: number): void {
       if (samples[0]!.held.size > 0 || samples[1]!.held.size > 0 || samples[0]!.move.x !== 0 || samples[0]!.move.y !== 0 || samples[1]!.move.x !== 0 || samples[1]!.move.y !== 0) touch.noteOtherInput(now);
       // Prompts name the button of whatever was used last.
       const busy = samples.findIndex((s) => s.held.size > 0 || s.move.x !== 0 || s.move.y !== 0);
+      pressing = busy >= 0;
       if (busy >= 0) g.ui.device = (['keys', 'pad', 'touch'] as const)[busy]!;
       else if (touch.isActive) g.ui.device = 'touch';
       input.update(combineSamples(samples));
@@ -193,6 +257,7 @@ function frame(now: number): void {
       }
       else if (!isPlaytest) g.saveDirty = true;
     }
+    fresh.step();
     renderGame(ctx, g, now / 1000);
   } else {
     ctx.fillStyle = '#14121a';

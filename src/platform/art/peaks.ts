@@ -6,6 +6,7 @@
 import { darken, hash, mix, Pix } from './draw';
 import { OAK, piece, TIMBER, type Tone } from './south';
 import { TILE_PAINTERS as T, TILE_VARIANTS, type TilePainter } from './tiles';
+import { RIBBON } from './stirring';
 import { TREE_H, TREE_X, treePix } from './trees';
 
 const INK = '#1f1a24', NIGHT = '#0f0c14';
@@ -46,20 +47,11 @@ T.setts = (p, _f, v = 0) => {
 TILE_VARIANTS.setts = 6;
 
 /** A pole at the wayside, a long ribbon on it that shows where the wind goes. */
-T.ribbon_pole = (p) => {
+T['ribbon_pole~still'] = (p) => {
   for (let x = 4; x < 12; x++) p.px(x, 15, x < 9 ? SHADE : SHADE2);
   piece(p, (q) => { q.rect(3, 1, 2, 14, TIMBER.light); q.rect(4, 1, 1, 14, TIMBER.dark); q.rect(2, 0, 4, 1, TIMBER.hi); }, INK);
-  // two ends, the long one flying, the short one hanging from the knot
-  piece(p, (q) => {
-    for (let x = 5; x < 16; x++) {
-      const a = (x - 5) * 0.7, y = Math.round(3.4 - Math.sin(a) * 1.9 + (x - 5) * 0.05), up = Math.cos(a) > 0;
-      q.rect(x, y, 1, 2, up ? '#62aecb' : '#2f6f8f'); if (x === 15) q.px(x, y + 1, null);
-    }
-    for (let y = 5; y < 12; y++) q.rect(6 + (y > 8 ? 1 : 0), y, 2, 1, y > 7 ? '#2f6f8f' : '#4a8fb0');
-    q.px(8, 11, null);
-  }, '#1b2f42');
-  p.rect(2, 3, 4, 2, '#d9a441'); p.rect(2, 3, 3, 1, '#f6dc8c');
 };
+T.ribbon_pole = (p) => { T['ribbon_pole~still']!(p, 0); RIBBON.paint(p, 8); };
 
 /** What is left of a pit prop: squared, snapped off, the splinters pale. */
 const stub = (p: Pix, x: number, top: number, w: number): void => piece(p, (q) => {

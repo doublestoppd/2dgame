@@ -74,14 +74,6 @@ function perch(g: Game, fx: Fx, list: readonly Cell[], far: number): Cell | null
   }
   return null;
 }
-/** Is this tile (number in the palette) anywhere in the picture? */
-function inSight(g: Game, id: number): boolean {
-  const m = g.map;
-  const x0 = Math.max(0, Math.floor(g.cam.x / TILE));
-  const y0 = Math.max(0, Math.floor(g.cam.y / TILE));
-  for (let y = y0; y < Math.min(m.height, y0 + 10); y++) for (let x = x0; x < Math.min(m.width, x0 + 11); x++) if (m.layers.objects[y * m.width + x] === id || m.layers.foreground[y * m.width + x] === id) return true;
-  return false;
-}
 /** A new screen has come to rest: who lives here? */
 function settle(g: Game, fx: Fx): void {
   birds.length = wings.length = 0;
@@ -90,7 +82,7 @@ function settle(g: Game, fx: Fx): void {
   const foes = nearby(g).some((a) => a.type === 'enemy' && !a.dead && !a.off && fx.seen(a.x, a.y, 0));
   if (s.life.birds && rainNow() === 0 && moodNow() !== 'night' && s.open.length > 12 && fx.r() < (foes ? 0.35 : 0.75)) {
     // (Where one of the big gulls stands, small ones would look like its chicks.)
-    const gulls = (s.life.birds === 'gull' || (s.region === 'willow' && s.sand.length > 12)) && !g.map.palette.some((id, n) => id === 'gull' && s.open.length > 0 && inSight(g, n + 1));
+    const gulls = (s.life.birds === 'gull' || (s.region === 'willow' && s.sand.length > 12)) && !nearby(g).some((a) => a.type === 'critter' && !a.off && String(a.props.kind).startsWith('gull') && fx.seen(a.x, a.y, 0));
     const c = perch(g, fx, gulls && s.sand.length > 4 ? s.sand : s.open, 60);
     if (c) for (let i = 0; i < (foes ? 1 : 2 + Math.floor(fx.r() * 2)); i++) birds.push({ kind: gulls ? 'gull' : s.life.birds === 'gull' ? 'sparrow' : s.life.birds, x: c.x + 8 + (i - 1) * 11 + fx.rr(-2, 2), y: c.y + 8 + fx.rr(-6, 6), z: 0, vx: 0, vy: 0, left: fx.r() < 0.5, t: Math.floor(fx.rr(0, 60)), pose: 0, up: -1 });
   }

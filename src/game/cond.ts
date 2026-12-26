@@ -2,13 +2,13 @@
 //   term      := [!] atom
 //   atom      := flag:NAME | NAME (bare flag) | spell:ID | dungeon:ID | boss:ID
 //                | ring:ID | quest:ID=STAGE | relics>=N | tiers>=N | crowns>=N
-//                | item:ID | phase:a|b | revealed | wand
+//                | item:ID | revealed | wand
 //   condition := term {, term}   (AND)   joined with | for OR
 
 export interface CondContext {
   flag(name: string): boolean;
   value(name: string): number; // relics, tiers, crowns, fragments, hearts
-  has(kind: string, id: string): boolean; // spell, dungeon, boss, ring, item, phase
+  has(kind: string, id: string): boolean; // spell, dungeon, boss, ring, item
   quest(id: string): string; // stage id or ''
 }
 

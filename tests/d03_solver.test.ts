@@ -59,7 +59,7 @@ const LATER = ['lightning', 'revelation', 'blink', 'echo'];
 /** What it takes to beat each boss, beyond standing in its room. */
 const BOSS_NEEDS: Record<string, string | null> = { d03_burrower: null, d03_crystal_colossus: SPELL };
 const SOLID_TYPES = new Set(['chest', 'sign', 'torch', 'switch', 'rest', 'npc', 'waystone', 'conduit', 'turbine']);
-const KNOWN_TYPES = new Set([...SOLID_TYPES, 'room', 'spawn', 'transition', 'pickup', 'relic', 'door', 'plate', 'block', 'obstacle', 'patch', 'enemy', 'boss']);
+const KNOWN_TYPES = new Set([...SOLID_TYPES, 'room', 'spawn', 'transition', 'pickup', 'relic', 'wayring', 'door', 'plate', 'block', 'obstacle', 'patch', 'enemy', 'boss']);
 const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]] as const;
 const W = 30;
 

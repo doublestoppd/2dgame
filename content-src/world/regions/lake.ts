@@ -403,16 +403,19 @@ export default defineRegion({
         landmark('ford', 4, 4, ['ooo', 'ooo', 'ooo']),
         waterfall(4, 8, 1, 3),
         spread('stool', [3, 3]),
+        spread('flatstones', [1, 2]),
         spread('cattail', [2, 7]),
         spread('flower_blue', [1, 7]),
       ],
-      put: [['ws:fishermans_crossing', 1, 2], ['fishing_4', 5, 3]],
+      put: [['fishing_4', 5, 3]],
+      // A heap of flat stones on the bank, and the lake beside it: he throws from anywhere round the heap.
+      add: [['critter', 'stones', 1, 1, { kind: 'skip' }, 3, 3]],
     },
 
     // A bird on one leg, looking down.
     J9: {
       base: 'water',
-      legend: { ...SHORE, ',': { g: 'grass', o: 'clover' }, g: { g: 'grass', o: 'cattail' }, p: { g: 'grass', o: 'heron' } },
+      legend: { ...SHORE, ',': { g: 'grass', o: 'clover' }, g: { g: 'grass', o: 'cattail' }, p: { g: 'grass', t: 1 } },
       map: [
         'b%r~~~~~~~',
         'T.J~~~~~~~',
@@ -427,8 +430,7 @@ export default defineRegion({
       // The tuft that the heron looks at.
       stamps: [fill('tallgrass', 5, 4), spread('tuft_edge', [6, 4])],
       put: [['keep_02', 5, 4]],
-      // A stone stands in for the bird until there is one; it will stand here and look at the tuft.
-      add: [['spawn', 'heron', 6, 4, { facing: 'left' }], ...murk([6, 0], [6, 1], [5, 1])],
+      add: [['spawn', 'heron', 6, 4, { facing: 'left' }], ['critter', 'bird', 6, 3, { kind: 'heron' }], ...murk([6, 0], [6, 1], [5, 1])],
       foes: [['snapper', 7, 5]],
     },
 

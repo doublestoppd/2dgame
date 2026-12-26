@@ -171,14 +171,13 @@ export default defineRegion({
       stamps: [
         pic('watermill', 6, 0, ['####', '####', '####'], all(house(7, 0, 3, 3, '', { roof: 'roof_thatch', wall: 'wall_stone', window: 'window_stone', chimney: false }), spread('wall_gear', [6, 1]), spread('boulder', [6, 0], [6, 2]))),
         dock(3, 3, 2, 1),
-        one('mallard', 'lilypad', [4, 1]),
-        one('mallard_hen', null, [3, 2]),
         one('culvert_00', 'boulder', [5, 0]),
         spread('reeds', [3, 4]),
         spread('bench', [1, 4]),
         spread('flower_white', [8, 3]),
       ],
       put: [['fishing_2', 5, 3]],
+      add: [['critter', 'drake', 4, 1, { kind: 'mallard' }], ['critter', 'duck', 3, 2, { kind: 'mallard_hen' }]],
     },
 
     // The elder's thatch, the shop beside it, and hens: one of them is out.
@@ -203,14 +202,14 @@ export default defineRegion({
         one('rail_down', null, [1, 6]),
         spread('trough', [2, 8]),
         one('coop', 'hay_bale', [3, 8]),
-        one('hen', null, [2, 7]),
-        one('hen_white', null, [3, 7], [3, 5]),
       ],
       put: [['npc_3', 4, 4], ['gate_brush_g10w', 0, 4, { h: 3 }]],
       // The first morning: Hazel's cart got as far as the hedge.
       add: [
         ['patch', 'cart_1', 1, 5, { cond: MORNING, terrain: 1, tile: 'cart_turnips_00' }], ['patch', 'cart_2', 2, 5, { cond: MORNING, terrain: 1, tile: 'cart_turnips_10' }],
         ['critter', 'cart', 1, 5, { kind: 'spot', script: 'opening_cart', cond: MORNING }, 2, 1],
+        // One pecks in the run, one sits on the coop, and one has got as far as the fence.
+        ['critter', 'hen', 2, 7, { kind: 'hen' }], ['critter', 'roost', 3, 7, { kind: 'hen_perch' }], ['critter', 'fencehen', 3, 5, { kind: 'hen_perch' }],
       ],
     },
 
@@ -450,12 +449,10 @@ export default defineRegion({
         over('flower_box', [2, 3]),
         spread('sunflower', [7, 7]),
         spread('beehive', [8, 7]),
-        one('hen', null, [4, 7]),
-        one('hen_white', null, [4, 6]),
       ],
       put: [['npc_5', 6, 5], ['gate_brush_g11w', 0, 5, { h: 3 }]],
       // The first morning: this goose belongs to nobody.
-      add: [['critter', 'goose', 1, 6, { kind: 'goose', cond: MORNING }]],
+      add: [['critter', 'goose', 1, 6, { kind: 'goose', cond: MORNING }], ['critter', 'hen_1', 4, 7, { kind: 'hen' }], ['critter', 'hen_2', 4, 6, { kind: 'hen_white' }]],
     },
 
     // A boat with no keel, and a crate nobody has fetched.
@@ -601,8 +598,8 @@ export default defineRegion({
         lighthouse(3, 0), reef('reefa', 'e'), reef('reefb', 'w'), swell(5, 0, 1, 3, 4, 5, 6, 7, 8, 9), one('reefg_00', 'rock', [2, 8]),
         spread('oasis_grass', [1, 3], [9, 3], [8, 2]), spread('sand_ripple', [2, 4], [7, 4]), spread('shells', [8, 5]), spread('driftwood', [1, 5]),
       ],
-      put: [['landmark_lighthouse', 4, 5]],
-      foes: [['field_beetle', 2, 2], ['field_beetle', 7, 6]],
+      put: [['landmark_lighthouse', 2, 5], ['ws:dark_lighthouse', 7, 3]],
+      foes: [['field_beetle', 2, 2], ['field_beetle', 2, 5]],
     },
 
     // Rocks in the surf, each a little farther out.
@@ -626,6 +623,7 @@ export default defineRegion({
         spread('driftwood', [3, 4]), spread('shells', [4, 4]), spread('oasis_grass', [5, 1], [4, 1]),
       ],
       put: [['frag_01', 7, 7], ['dig_03', 2, 4]],
+      add: [['critter', 'seal', 2, 5, { kind: 'seal' }, 2, 2], ['critter', 'pup', 4, 6, { kind: 'seal_pup' }, 2, 2]],
       foes: [['field_beetle', 3, 2]],
     },
 
@@ -648,12 +646,11 @@ export default defineRegion({
         (p) => p.object(8, 1, null),
         pic('keelboats', 5, 0, ['^^^^', '^^^^', '####'], all(boat(5, 2), boat(7, 2))),
         spread('market_crate_fish', [4, 5]), spread('fishing_net', [4, 4]),
-        overDrawn('gull', [7, 6]), one('gull', null, [2, 4]),
         reef('reefc', 'e'), reef('reefd', 'w'), swell(7, 0, 2, 3, 4, 5, 6, 7, 8, 9), one('reefg_00', 'rock', [1, 8]),
         spread('oasis_grass', [1, 2]),
         spread('footprints', [3, 3], [4, 3], [5, 3]), // somebody walked here, and the prints stop
       ],
-      add: [['pickup', 'unseen', 6, 3, { item: 'crowns:60', hidden: true }]],
+      add: [['pickup', 'unseen', 6, 3, { item: 'crowns:60', hidden: true }], ['critter', 'gull', 2, 4, { kind: 'gull' }], ['critter', 'postgull', 7, 6, { kind: 'gull_post' }]],
       put: [['fishing_1', 6, 7], ['keep_01', 8, 1]],
     },
 

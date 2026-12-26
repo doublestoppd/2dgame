@@ -122,7 +122,7 @@ describe('creatures', () => {
     const s = start(m, 10, 10);
     s.place(3, 3);
     const a = act(s, id);
-    s.g.echo = { x: a.x + 14, y: a.y, facing: 'down', room: null, t: 0, raft: null, raftX: 0, raftY: 0, swing: 0 };
+    s.g.echo = { x: a.x + 14, y: a.y, facing: 'down', room: null, t: 0, raft: null, raftFrom: null, swing: 0 };
     const from = [a.x, a.y];
     s.step(20);
     expect(Math.hypot(a.x - from[0]!, a.y - from[1]!)).toBeLessThan(14);

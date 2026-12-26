@@ -154,18 +154,31 @@ def('door:shutter', 2, (p, f) => {
   for (const y of [6, 11]) { p.rect(0, y, 16, 1, IRONL); p.rect(0, y + 1, 16, 1, IROND); for (let x = 1; x < 16; x += 3) { p.px(x, y, '#e8e8f0'); p.px(x + 1, y + 1, IRON); } }
 }, 16, 16, false);
 // ---------------------------------------------------------------- push block, fire (what spells work on is in spellart.ts)
-function block(p: Pix, base: string): void {
-  const l = lighten(base, 0.3), ll = lighten(base, 0.55), d = darken(base, 0.3), dd = darken(base, 0.55);
-  // top face, then the front face below it
-  p.rect(1, 1, 14, 9, l); p.rect(2, 2, 12, 7, base); p.rect(1, 1, 14, 1, ll); p.rect(1, 1, 1, 9, ll); p.rect(14, 2, 1, 8, base);
-  p.rect(1, 10, 14, 5, d); p.rect(1, 10, 14, 1, dd); p.rect(1, 14, 14, 1, dd); p.rect(1, 11, 1, 3, base); p.rect(14, 11, 1, 4, dd);
-  p.speckle(d, 0.05, 101, true);
-  // a plain quarried stone, square and pale: chipped corners, scuffs along the foot
-  p.rect(2, 2, 12, 7, base); p.line(4, 7, 11, 7, l); p.line(12, 3, 12, 6, l);
-  p.px(1, 1, base); p.px(14, 9, d); p.rect(4, 4, 2, 1, d); p.px(9, 5, d); p.px(5, 5, ll);
-  p.rect(2, 13, 3, 1, base); p.rect(9, 13, 4, 1, base); p.px(6, 12, dd); p.px(11, 11, dd);
+/**
+ * A block that hands can move, and the only stone of its kind: warm and pale where walls and stubs are grey, free of
+ * the floor all round, and with two hollows worn into the front by all who have pushed it.
+ */
+function block(p: Pix, f: number): void {
+  // How far it has gone down into the floor: 0, or a third, two thirds, nearly all, all of it.
+  const down = [0, 0, 4, 8, 11, 16][f]!;
+  if (f >= 2) { p.rect(1, 13, 14, 2, '#241d2c'); if (down >= 16) { p.rect(1, 12, 14, 1, 'rgba(36,29,44,0.4)'); return; } }
+  const q = new Pix(16, 16);
+  const c = '#d9c39a', l = '#efe0bd', ll = '#fff6de', d = '#b1946a', dd = '#7c6247', k = '#4a392f';
+  // the top: one flat slab, its edges worn round, a crack in one corner
+  q.rect(1, 2, 14, 8, l); q.rect(2, 1, 12, 1, ll); q.rect(1, 2, 1, 8, ll); q.rect(14, 2, 1, 8, d); q.rect(2, 9, 12, 1, ll);
+  q.rect(3, 3, 11, 5, c); q.rect(3, 3, 4, 1, l); q.px(3, 4, l); q.rect(9, 7, 4, 1, l);
+  q.px(10, 2, d); q.px(10, 3, d); q.px(11, 4, dd); q.px(12, 4, d); q.px(12, 5, d); q.px(5, 6, d); q.px(6, 6, d); q.px(4, 5, ll);
+  // the front, and two hollows for the hands
+  q.rect(1, 10, 14, 5, d); q.rect(1, 10, 14, 1, c); q.rect(1, 14, 14, 1, dd); q.rect(14, 11, 1, 4, dd);
+  for (const x of [3, 10]) { q.rect(x, 12, 3, 1, dd); q.rect(x, 11, 3, 1, k); q.rect(x, 13, 3, 1, c); }
+  q.px(1, 14, k); q.px(14, 14, k); q.px(7, 14, d); q.px(8, 12, dd); q.px(7, 13, c);
+  for (let y = 0; y + down < 15; y++) for (let x = 0; x < 16; x++) { const o = q.get(x, y); if (o) p.px(x, y + down, o); }
 }
-def('block', 1, (p) => block(p, '#99958b'));
+// 0 at rest, 1 on a plate that is down (light round its foot), 2-5 going down into the floor.
+def('block', 6, (p, f) => block(p, f), 16, 16, true, (p, f) => {
+  if (f === 1) { for (const [x, y, w, h] of [[1, 15, 14, 1], [0, 12, 1, 3], [15, 12, 1, 3]] as const) p.rect(x, y, w, h, '#fff3d2'); }
+  else if (f === 0) p.rect(2, 15, 13, 1, 'rgba(21,15,31,0.5)');
+});
 function flame(p: Pix, cx: number, by: number, f: number, s = 1): void {
   const t = f % 2 ? 1 : -1;
   p.poly([cx - 3 * s, by, cx - 2.6 * s, by - 3 * s, cx + t, by - 7.4 * s, cx + 2.6 * s, by - 3 * s, cx + 3 * s, by], '#c4493e');

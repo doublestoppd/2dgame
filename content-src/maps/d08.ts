@@ -12,7 +12,7 @@
 //   F3  The Counterweight  the echo takes the place of a stone (Telekinesis)
 //       The Bearer         a living shield drawn out of the line (Lightning)
 //       Under the Blade    weight where nobody can stay (Frost)
-//       The Last Choir     weight, lure and hand from one spot
+//       The Last Choir     lure and hand up there, weight and hand down here
 //       The Silent Room    (optional) hands at something unseen (Revelation)
 //
 // Safety rules (tests/d08_solver.test.ts searches every state for traps):
@@ -42,6 +42,7 @@
 import type { GameMap } from '../../src/core/mapFormat';
 import type { MapBuilder, Props } from '../lib/builder';
 import { buildFloor, CELL_H, CELL_W, type FloorSpec, type Legend, type RoomSpec } from '../lib/dungeon';
+import { bossEnd } from '../lib/bossend';
 import { dressDungeon } from '../lib/decor';
 
 /** A cell with something of its own under a thing, or a ground that changes while a condition holds. */
@@ -51,6 +52,8 @@ interface Cell {
   /** One or more patches; later ones win when several are active. */
   on?: { cond: string; terrain: number; tile: string }[];
   ent?: [string, Props][];
+  /** An object of the place that stands there. */
+  tile?: string;
 }
 /** A thing that covers more than one cell: [type, column, row, width, height, props]. */
 type Wide = [string, number, number, number, number, Props];
@@ -80,6 +83,7 @@ function floor(spec: Omit<FloorSpec, 'rooms' | 'dungeon' | 'theme' | 'music'> & 
           const y = y0 + ry;
           jobs.push((b) => {
             if (cell.base === 'g') b.set('ground', x, y, 'rail_groove');
+            if (cell.tile) b.set('objects', x, y, cell.tile);
             for (const p of cell.on ?? []) put(b, 'patch', x, y, { cond: p.cond, terrain: p.terrain, tile: p.tile });
             for (const [type, props] of cell.ent ?? []) put(b, type, x, y, props);
           });
@@ -91,12 +95,17 @@ function floor(spec: Omit<FloorSpec, 'rooms' | 'dungeon' | 'theme' | 'music'> & 
   });
   const b = buildFloor({ ...spec, dungeon: 'd08', theme: 'd08', music: 'd08', rooms });
   for (const job of jobs) job(b);
+  // The stone hangs at the east wall of the Hall of Voices, straight across from the boss door.
+  if (spec.id === 'd08_f3') bossEnd(b, { dungeon: 'd08', room: [3, 1], stone: [8, 13], wall: 'e', ring: [4, 14] });
   return dressDungeon(b.done(), 'd08');
 }
 
 const enemy = (kind: string, extra: Props = {}): [string, Props] => ['enemy', { kind, ...extra }];
 const chest = (item: string, id: string, extra: Props = {}): [string, Props] => ['chest', { item, id, ...extra }];
-const sign = (text: string, id: string): [string, Props] => ['sign', { text, id }];
+/** The song books of the two choirs lie open on their stands. Whoever sang here last wrote in them. */
+const book = (text: string, id: string): Cell => ({ base: '.', tile: 'choir_book', ent: [['sign', { text, id }]] });
+/** A stone bench with something scratched into its seat. */
+const bench = (text: string, id: string): Cell => ({ base: '.', tile: 'choir_bench', ent: [['sign', { text, id }]] });
 /** A door inside a room: open while its condition holds. */
 const gate = (cond: string, id: string): Cell => ({ base: '.', ent: [['door', { lock: 'cond', cond, id }]] });
 const plate = (flag: string, id: string, extra: Props = {}): [string, Props] => ['plate', { flag, id, ...extra }];
@@ -127,7 +136,7 @@ function f1(): GameMap {
           '#......#',
           '...,,...',
         ],
-        legend: { s: sign('There were two choirs. One sang from this side, and the other sang it back. After a while nobody could say who had started.', 'lore_1') },
+        px: { s: book("A song book. Two choirs used to sing from it, one on each side of the gateway. Every line is written down twice.", 'lore_1') },
       },
       {
         // The wish. The plate lies on his way in: the north door flies open in
@@ -151,13 +160,15 @@ function f1(): GameMap {
         // only while the plate is weighed down. Key 1 is across the pit.
         // A pillar and a strip of shallows stand before each doorway so the
         // block can never be pushed (or pulled by Telekinesis) out of the room.
+        // A pillar to its left as well: he comes at it from the right, and that push
+        // must not take it away from the plate.
         // The pillar on the far bank blocks the line to the plate, so the
         // block cannot be pulled off it from the side the bridge leads to.
         at: [0, 1], name: 'Split Gallery', doors: { s: 'open' },
         rows: [
           'k..o....',
           '...o....',
-          '...o.B..',
+          '...o#B..',
           '...x,.#_',
           '..#o,P..',
           '...o#...',
@@ -167,18 +178,18 @@ function f1(): GameMap {
         px: { x: bridge('t.f1_plate') },
       },
       {
-        // Earlier spell: Frost makes a path over the racing channel.
+        // Earlier spell: Frost makes a path over the two racing channels. Mites sit on the strip between them.
         at: [0, 2], name: 'Drowned Cell',
         rows: [
           '.#....#.',
           '........',
           '========',
-          '========',
+          '.m#..#m.',
           '========',
           '........',
           '.#.M..#.',
         ],
-        legend: { M: chest('map', 'f1_map') },
+        legend: { M: chest('map', 'f1_map'), m: enemy('d08_hum_mite') },
       },
       {
         // Behind door 1. North is small-key door 2 (to the Choirmaster).
@@ -237,8 +248,8 @@ function f1(): GameMap {
         ],
         legend: {
           U: ['link', { id: 'f1_up', map: 'd08_f2', spawn: 'f2_down', tile: 'stairs', out: 's' }],
-          s: sign("The other side stopped answering in spring. It was the engines, I think. We still leave a gap after each line, in case.", 'lore_2'),
         },
+        px: { s: book("The last page of a song book. The other side stopped answering in spring. I think it was the engines. We still wait after every line.", 'lore_2') },
       },
     ],
   });
@@ -332,22 +343,23 @@ function f2(): GameMap {
         px: { G: gate('t.f2_hold', 'f2_gate_hold'), K: gate('d08.f2_ring', 'f2_gate_ring') },
       },
       {
-        // The lesson of the Chapel, twice at once. They stay beaten. South
-        // shuts during the fight; west is door 4.
-        at: [2, 0], name: 'Warded Cell', doors: { s: 'shutter', w: 'key' },
+        // The lesson of the Chapel, twice at once. They stay beaten. West is
+        // door 4. (Nothing shuts behind him: with the key in hand he may go on.)
+        at: [2, 0], name: 'Warded Cell', doors: { s: 'open', w: 'key' },
         rows: [
           '........',
           '.#....#.',
           '..S..T..',
-          '........',
           '...w....',
+          '........',
           '.#....#.',
           '........',
         ],
         legend: {
           S: enemy('d08_shield_sentinel', { flag: 'd08.ward1', id: 'ward1' }),
-          T: enemy('d08_shield_sentinel', { flag: 'd08.ward2', id: 'ward2' }),
-          w: enemy('d08_wisp', { flag: 'd08.ward3', id: 'ward3' }),
+          // (One alone first: he has to find out how the shield turns.)
+          T: enemy('d08_shield_sentinel', { flag: 'd08.ward2', id: 'ward2', cond: 'd08.ward1' }),
+          w: enemy('d08_wisp', { flag: 'd08.ward3', id: 'ward3', cond: 'd08.ward1' }),
         },
       },
       {
@@ -363,8 +375,8 @@ function f2(): GameMap {
         ],
         legend: {
           U: ['link', { id: 'f2_up', map: 'd08_f3', spawn: 'f3_down', tile: 'stairs', out: 'e' }],
-          s: sign("One light, the Nexus, holds the other side together, and it's going out. A wand with all eight Aetherstones could mend it.", 'lore_4'),
         },
+        px: { s: book("A note in a song book. One light, the Nexus, holds the other side together, and it's going out. A wand with eight Aetherstones could mend it.", 'lore_4') },
       },
       {
         // Optional (Echo + Gale): the blades over the gap let nobody across who
@@ -514,8 +526,10 @@ function f3(): GameMap {
       },
       {
         // The finale. The north bell is under a hood unless the plate is down
-        // and the statue is off its two plates in the north. One echo on the
-        // plate, facing the near bell, is weight, lure and hand.
+        // and the statue stands on one of its two plates in the north. So the
+        // echo goes to the north bell, lure and hand in one, and he himself is
+        // the weight. (An echo on the plate draws the statue south: no use.
+        // A bolt at the statue from up there helps even so.)
         at: [2, 0], name: 'The Last Choir', doors: { e: 'open' },
         rows: [
           '#o#K#.b.',
@@ -528,7 +542,7 @@ function f3(): GameMap {
         ],
         legend: {
           K: chest('bosskey', 'f3_bosskey', { big: true }),
-          a: bell('d08.f3_choir', 'f3_bell_a'), b: bell('d08.f3_choir', 'f3_bell_b', { cover: 't.f3_w,!t.f3_x1,!t.f3_x2' }),
+          a: bell('d08.f3_choir', 'f3_bell_a'), b: bell('d08.f3_choir', 'f3_bell_b', { cover: 't.f3_w,t.f3_x1|t.f3_w,t.f3_x2' }),
           W: plate('t.f3_w', 'f3_plate_w'),
         },
         px: { X: railPlate('t.f3_x1', 'f3_plate_x1'), Y: railPlate('t.f3_x2', 'f3_plate_x2'), V: gate('d08.f3_choir', 'f3_gate_choir') },
@@ -561,12 +575,12 @@ function f3(): GameMap {
           '........',
         ],
         legend: {
-          s: sign("The council wouldn't let me take the wand. The gateways are closed now. I sat here all night, and nobody sang.", 'lore_5'),
           R: ['rest', { id: 'f3_rest' }],
         },
+        px: { s: bench("Scratched into the bench. The council wouldn't let me take the wand. Now the gateways are closed. I sat here all night and nobody sang.", 'lore_5') },
       },
       {
-        // Boss arena, a dead end. The relic waits at the south end.
+        // Boss arena, a dead end.
         at: [3, 1], span: [1, 2], name: 'Hall of Voices',
         rows: [
           '........',
@@ -583,12 +597,11 @@ function f3(): GameMap {
           '........',
           '........',
           '........',
-          '...*....',
+          '........',
           '........',
         ],
         legend: {
           X: ['boss', { boss: 'd08_veilkeeper', dungeon: 'd08', flag: 'd08.boss', id: 'boss' }],
-          '*': ['relic', { dungeon: 'd08', id: 'relic' }],
         },
       },
     ],

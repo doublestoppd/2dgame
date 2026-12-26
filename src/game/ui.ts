@@ -988,7 +988,7 @@ export class UI {
       if (!d) return;
       if (d.options) {
         // Each choice is a row of its own; a tap anywhere else does nothing (no accidental answers).
-        const L = dialogLayout(d.speaker !== '', (d.pages[0] ?? []).length, d.options.length, false, d.top);
+        const L = dialogLayout(d.speaker !== '', (d.pages[0] ?? []).length, d.options.length, false, d.top, d.small);
         const i = L.options.findIndex((r) => x >= r.x && y >= r.y && x < r.x + r.w && y < r.y + r.h);
         if (i >= 0) g.script.choose(g, i);
       } else g.script.next(g);
@@ -1697,6 +1697,8 @@ export class UI {
     let label = '';
     const names: { x: number; y: number; t: string }[] = [];
     if (world) {
+      // Where a lit waystone and the sign of its town fall into one square, the stone is what one looks for.
+      const lit = new Set(world.entities.flatMap((e) => (e.type === 'waystone' && g.flags.has(`ws.${e.id}`) ? [fogAt(e.x * TILE, e.y * TILE)] : [])));
       for (const e of world.entities) {
         if (e.type !== 'poi' && e.type !== 'waystone') continue;
         // A marker with a condition stays off the map until it holds.
@@ -1718,6 +1720,7 @@ export class UI {
           }));
           continue;
         }
+        if (e.props.icon === 'town' && lit.has(cell)) continue;
         plate(d, x - 2, y - 2, 4, 4, T.ink);
         d.rect(x - 1, y - 1, 2, 2, color);
         // Zoomed in, awakened waystones name their region.
@@ -1885,7 +1888,7 @@ export class UI {
     // What you carry here, as lit or unlit tokens, and how the rift stands.
     const pr = g.save.progress;
     const ty = ay + ah + 3;
-    centerText(d, isDungeonComplete(pr, dn) ? 'The gateway is closed.' : isRelicAvailable(pr, dn) ? 'The gateway is closed. Take the Aetherstone.' : 'The gateway is still open.', VIEW_W / 2, ty, T.blue);
+    centerText(d, isDungeonComplete(pr, dn) ? 'The gateway is closed.' : isRelicAvailable(pr, dn) ? 'The guardian is gone. Take the Aetherstone.' : 'The gateway is still open.', VIEW_W / 2, ty, T.blue);
     const tokens: [string, string, boolean][] = [['icon:key', `Keys ${g.save.keys[dn] ?? 0}`, (g.save.keys[dn] ?? 0) > 0], ['icon:bosskey', 'Gateway key', g.flags.has(`bosskey.${dn}`)], ['icon:map', 'Map', hasMap], ['icon:compass', 'Compass', compass]];
     // A token is named only once it is held, so the row reads as a checklist.
     const widths = tokens.map(([, name, on]) => (on ? 10 + measureText(name) : 14));

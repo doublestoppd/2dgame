@@ -22,8 +22,6 @@ export interface EnemyDef {
   tk?: boolean;
   /** Invisible and untouchable unless Revelation is active. */
   ghost?: boolean;
-  /** Cannot be hurt in rift phase A. */
-  riftShield?: boolean;
   /** Keeps a shield toward the one it goes for: a blow lands only from behind (see shield.ts). */
   faceShield?: boolean;
   /** Its lunge does not stop at the edge of a pit: it runs in and is gone (see shield.ts). */
@@ -119,7 +117,7 @@ export interface Actor {
   maxHp: number;
   team: 'enemy' | 'neutral';
   dead: boolean;
-  /** Not present right now (condition false, wrong phase, hidden). */
+  /** Not present right now (condition false, hidden). */
   off: boolean;
   remove: boolean;
   facing: Facing;
@@ -165,6 +163,8 @@ export interface Behavior {
   update?(a: Actor, g: Game, dt: number): void;
   /** Player pressed interact while facing the actor. Return true if handled. */
   interact?(a: Actor, g: Game): boolean;
+  /** The hero's hands or shoulder are on it: a sound at once, and it shivers (see `feel` in behaviors.ts). */
+  touch?(a: Actor, g: Game): string | void;
   /** Return true to cancel the default damage handling. */
   hit?(a: Actor, g: Game, hit: Hit): boolean | void;
   /** A spell effect touched the actor (in addition to any damage). */

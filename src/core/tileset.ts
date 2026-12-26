@@ -48,6 +48,8 @@ export const THEMES = ['d01', 'd02', 'd03', 'd04', 'd05', 'd06', 'd07', 'd08', '
 for (const t of THEMES) {
   add('themes', 'ground', F, `${t}_floor ${t}_floor2`);
   add('themes', 'objects', S, `${t}_wall`);
+  // A puddle on that floor: he can stand in it, a block cannot rest in it.
+  add('themes', 'ground', TERRAIN.shallow, `${t}_pond`);
 }
 
 // --- nature objects
@@ -75,15 +77,15 @@ add('dungeon walls', 'objects', S, 'wall_pipe wall_window_slit wall_gear wall_cr
 add('foreground', 'foreground', F, 'pillar_top cobweb_corner cobweb_corner_r chain_hang');
 add('dungeon decor', 'objects', F, 'floor_frost floor_scorch floor_sand_drift floor_leaves');
 add('dungeon decor', 'objects', F, 'mushroom_glow', 2);
-add('dungeon props', 'objects', S, 'ore_pile');
+add('dungeon props', 'objects', S, 'ore_pile choir_book choir_bench');
 add('dungeon walls', 'objects', S, 'wall_shackles wall_ore_vein wall_skull_shelf wall_icicles');
 add('dungeon walls', 'objects', S, 'wall_magma_crack wall_waterfall wall_conduit_node wall_rift_seam wall_seam', 2);
 add('foreground', 'foreground', F, 'lantern_hang', 2);
 
 // --- settlement dressing (art in src/platform/art/tiles_buildings.ts)
 add('town props', 'objects', F, 'handcart_down');
-add('town props', 'objects', S, 'handcart bench cart woodpile scarecrow market_crate_fruit market_crate_fish hay_bale sack trough beehive dock_post boat_l boat_r windmill_bl windmill_br');
-add('town props', 'objects', S, 'lantern_post windmill_tl windmill_tr windmill_ml windmill_mr', 2);
+add('town props', 'objects', S, 'handcart bench cart woodpile scarecrow market_crate_fruit market_crate_fish hay_bale sack trough beehive dock_post boat_l boat_r windmill_tl windmill_tr windmill_ml windmill_mr windmill_bl windmill_br');
+add('town props', 'objects', S, 'lantern_post', 2);
 add('town props', 'objects', F, 'fishing_net doormat rug_round flower_bed');
 // overlays for the foreground layer: put them over a wall / roof / well tile
 add('town overlays', 'foreground', F, 'awning_red awning_blue flower_box well_roof weathervane banner_town laundry_line signboard_shop signboard_inn signboard_smith wall_painting hanging_herbs bar_shelf mounted_fish');
@@ -116,7 +118,7 @@ add('woods', 'foreground', F, 'fruit_dark arch_rubble');
 add('woods', 'objects', F, 'path_worn path_faint passage_end');
 export const WOODS_PICTURES: readonly (readonly [id: string, w: number, h: number, frames?: number])[] = [
   ['elder', 6, 5], ['rootse', 3, 4], ['rootsw', 4, 2], ['rootloop', 3, 2], ['rootloop2', 3, 2], ['nesttree', 6, 5], ['oakl', 4, 4], ['oakr', 4, 4], ['bower', 5, 4], ['oakhouse', 5, 4], ['stumpshop', 5, 4],
-  ['turfhut', 4, 3], ['kiln', 2, 2, 2], ['maw', 10, 3], ['drag', 6, 3], ['bent', 3, 3], ['bent2', 2, 3], ['oldarch', 5, 2],
+  ['turfhut', 4, 3], ['kiln', 2, 2], ['maw', 10, 3], ['drag', 6, 3], ['bent', 3, 3], ['bent2', 2, 3], ['oldarch', 5, 2],
   ['oakbough', 2, 1], ['seacliff', 2, 8, 2], ['fairyring', 5, 3, 2], ['wellround', 3, 3], ['wellroof', 3, 1], ['gardenbed', 2, 2], ['gardenbedb', 2, 2], ['gardendry', 2, 2], ['soot', 3, 3], ['slimeway', 4, 3, 2], ['sunkroad', 2, 2],
 ];
 /** Those that lie flat on the ground and throw no shade. */
@@ -135,7 +137,8 @@ add('plains', 'objects', F, 'islet', 2);
 add('plains', 'foreground', F, 'glog_11 glog_21 glog_31 cart_down_top0 cart_down_top1 roots_lip0 roots_lip1');
 for (let i = 0; i < 8; i++) { add('plains', 'objects', S, `menhir_${i} menhir_lit_${i}`); add('plains', 'foreground', F, `menhir_top_${i}`); }
 for (let y = 0; y < 5; y++) for (let x = 0; x < 5; x++) add('plains', 'objects', F, `round_${x}${y}`);
-export const PLAINS_PICTURES: readonly (readonly [id: string, w: number, h: number, frames?: number])[] = [['mill', 4, 4, 2], ['sail', 2, 2], ['wheel', 2, 2], ['cart_down', 2, 1], ['cart_turnips', 2, 1], ['washing', 3, 1, 2]];
+for (let y = 1; y < 4; y++) for (let x = 1; x < 4; x++) add('plains', 'objects', F, `round_lit_${x}${y}`);
+export const PLAINS_PICTURES: readonly (readonly [id: string, w: number, h: number, frames?: number])[] = [['mill', 4, 4], ['sail', 2, 2], ['wheel', 2, 2], ['cart_down', 2, 1], ['cart_turnips', 2, 1], ['washing', 3, 1, 2]];
 for (const [id, w, h, frames] of PLAINS_PICTURES) for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) add('plains', 'objects', S, `${id}_${x}${y}`, frames);
 // region 1: Willowbrook and the south coast (art in src/platform/art/south.ts). Large pictures are cut into tiles <picture>_<column><row>.
 add('ground', 'ground', TERRAIN.poison, 'quagmire', 4);
@@ -198,7 +201,7 @@ add('marsh', 'ground', TERRAIN.deep, 'blackwater', 4);
 add('marsh', 'ground', F, 'boards_old');
 add('marsh', 'objects', S, 'peat_stack spade milestone_0 milestone_1 milestone_2 milestone_3 heron');
 add('marsh', 'objects', S, 'grave_lamp', 2);
-add('marsh', 'objects', F, 'mud_prints');
+add('marsh', 'objects', F, 'mud_prints milestone_slab');
 // (large ones, art in src/platform/art/marshpics.ts, are cut into tiles <picture>_<column><row>)
 export const MARSH_PICTURES: readonly (readonly [id: string, w: number, h: number, frames?: number])[] = [
   ['sunkfence', 5, 2, 2], ['sunkcrow', 1, 2, 2], ['causeway', 7, 2, 2], ['causeruin', 6, 2, 2], ['roadstub', 3, 2, 2], ['roadsteps', 3, 1, 2], ['roadend', 3, 2, 2], ['peatcut', 9, 3], ['birdhide', 3, 4, 2], ['mending', 2, 2],

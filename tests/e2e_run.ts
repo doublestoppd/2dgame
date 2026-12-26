@@ -435,6 +435,10 @@ export class Run {
   leaveDungeon(): string[] {
     const g = this.g;
     const id = g.dungeonId;
+    if (this.ringNext) {
+      const said = this.ring(id);
+      return this.outside(id, said);
+    }
     expect(g.map.id).toBe(`${id}_f1`);
     const exit = g.transitions.find((t) => t.props.targetMap === 'overworld')!;
     // Walk to the door for real when the way is open from here (shortcuts, opened doors); else teleport.
@@ -458,10 +462,44 @@ export class Run {
     this.step(3);
     this.read();
     for (let i = 0; i < 90 && g.map.id !== 'overworld'; i++) this.s.step(1, DIR_VEC.down);
+    return this.outside(id);
+  }
+
+  /** The way out by the ring in the floor of the boss room: once "stay here", then step off, on again, and out. */
+  ringNext = false;
+  private ring(id: string): string[] {
+    const g = this.g;
+    const e = this.ent('wayring');
+    const mid = (): void => { g.p.x = (e.x + 1) * TILE - 5; g.p.y = (e.y + 1) * TILE - 4; };
+    // (Off it: where the stone hung.)
+    const stone = g.actors.find((a) => a.type === 'relic')!;
+    const off = (): void => { g.p.x = stone.x + 3; g.p.y = stone.y + 8; };
+    off();
+    this.step(30);
+    mid();
+    this.step(2);
+    expect(g.script.dialog?.options?.length, `the ring of ${id} asks`).toBe(2);
+    this.read(() => 0);
+    this.step(30);
+    expect(g.dungeonId).toBe(id);
+    expect(g.script.active).toBe(false);
+    off();
+    this.step(2);
+    mid();
+    this.step(2);
+    // (Reading goes on until he can walk again: what is said outside belongs to it.)
+    const said = this.read((q) => (q.includes('leave now?') ? 1 : 0)).filter((t) => !t.includes('leave now?'));
+    for (let i = 0; i < 150 && g.map.id !== 'overworld'; i++) this.s.step(1);
+    for (let i = 0; i < 90 && !g.script.active; i++) this.s.step(1); // (the light sets him down first)
+    this.log.push(`out:${id}:ring`);
+    return said;
+  }
+  private outside(id: string, heard: string[] = []): string[] {
+    const g = this.g;
     expect(g.map.id).toBe('overworld');
     expect(g.save.spawn).toBe(`from_${id}`);
     this.s.step(2);
-    const said = this.read();
+    const said = [...heard, ...this.read()];
     this.s.step(15);
     expect(g.dog).not.toBeNull();
     // On the doorstep, or two steps down the path: in the third milestone scene he walks away from Oswin.
@@ -568,7 +606,8 @@ export class Run {
   pushUntil(from: Tile, dir: Dir, flag: string): void {
     this.go(from, dir, 4);
     for (let i = 0; i < 500 && !this.g.flag(flag); i++) this.step(1, DIR_VEC[dir]);
-    this.step(20);
+    // (The door waits for the light to run to it from the plate.)
+    this.step(45);
     expect(this.g.flag(flag), flag).toBe(true);
   }
 
@@ -729,13 +768,14 @@ export class Run {
     const d = g.dungeonId;
     const e = this.ent(id);
     const n = g.relics;
-    expect(g.flag(`restored.${d}`)).toBe(true);
+    expect(g.flag(`restored.${d}`)).toBe(false);
     expect(isDungeonComplete(g.save.progress, d)).toBe(false);
     this.s.place(e.x, e.y);
     this.step(5);
     this.read();
     this.step(3);
     expect(isDungeonComplete(g.save.progress, d)).toBe(true);
+    expect(g.flag(`restored.${d}`)).toBe(true);
     expect(g.relics).toBe(n + 1);
     expect(g.save.hp).toBe(maxHp(g.save));
     this.log.push(`relic:${d}`);
@@ -746,8 +786,10 @@ export class Run {
   spotBeside(b: Actor, gap = 1): [number, number, Dir] | null {
     const g = this.g;
     const inRoom = (x: number, y: number): boolean => g.rooms.length === 0 || (g.roomAt(x, y)?.id ?? null) === b.room;
+    // (Nobody stands where the sealed stone hangs: it would throw him back.)
+    const stone = g.actors.find((a) => a.type === 'relic');
     const ok = (x: number, y: number): boolean =>
-      inRoom(x + 5, y + 4) && inRoom(x, y) && inRoom(x + 9, y + 7) && !g.blocked(x, y, PLAYER.hitboxW, PLAYER.hitboxH, 'dodge') && [TERRAIN.floor, TERRAIN.shallow, TERRAIN.ice].includes(g.terrainAtPx(x + 5, y + 4) as 0);
+      !(stone && Math.abs(stone.x + 3 - x) < 18 && Math.abs(stone.y + 4 - y) < 18) && inRoom(x + 5, y + 4) && inRoom(x, y) && inRoom(x + 9, y + 7) && !g.blocked(x, y, PLAYER.hitboxW, PLAYER.hitboxH, 'dodge') && [TERRAIN.floor, TERRAIN.shallow, TERRAIN.ice].includes(g.terrainAtPx(x + 5, y + 4) as 0);
     const spots: [number, number, Dir][] = [
       [b.x - 10 - gap, b.y + b.h / 2 - 4, 'right'],
       [b.x + b.w + gap, b.y + b.h / 2 - 4, 'left'],

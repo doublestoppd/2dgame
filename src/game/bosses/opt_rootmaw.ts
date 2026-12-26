@@ -9,7 +9,7 @@
 // Flame makes it recoil (stunned for a moment) but is never required.
 
 import { aim, go, registerBoss, ringShots, touch } from '../bossapi';
-import { aimHero, mark } from '../echo';
+import { aimHero, dropEcho, echoAt, mark } from '../echo';
 import { defineSprite } from '../sprites';
 import type { Actor } from '../types';
 
@@ -97,6 +97,9 @@ registerBoss(ID, {
           g.sfx.push('slam');
           for (let i = 0; i < 8; i++) g.pop(cx(a), cy(a), 'puff', '#8fc46a');
           if (aimHero(a, g).dist < BITE_R) g.hurt(1, cx(a), cy(a));
+          // An echo within its reach is gone in one bite.
+          const e = echoAt(g);
+          if (e && Math.hypot(e.x - cx(a), e.y - cy(a)) < BITE_R) dropEcho(g, 'spent');
           go(a, 'idle');
         }
         break;

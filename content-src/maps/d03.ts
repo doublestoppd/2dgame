@@ -40,6 +40,7 @@
 
 import type { GameMap } from '../../src/core/mapFormat';
 import { buildFloor } from '../lib/dungeon';
+import { bossEnd } from '../lib/bossend';
 import { dressDungeon } from '../lib/decor';
 import type { MapBuilder } from '../lib/builder';
 
@@ -106,16 +107,18 @@ function floor1(): GameMap {
         },
       },
       {
+        // The block stands clear of the way in, between two posts, and a puddle lies where he has to stand (a block
+        // never goes into one): the only push there is to make sends it up towards the plate.
         at: [0, 2],
         name: 'Cart Shed',
         rows: [
           '..o.....',
           '..o,,P..',
           '..o,....',
-          'K.o,.B..',
-          '..o.#...',
+          'K.o,....',
           '..o.....',
-          '..o.....',
+          '..o.#B#.',
+          '..o.._..',
         ],
         legend: {
           P: ['plate', { id: 'shed_plate', flag: 't.shed', latch: true, blockOnly: true }],
@@ -137,7 +140,8 @@ function floor1(): GameMap {
           'T......l',
         ],
         legend: {
-          b: ['enemy', { kind: 'd03_gloom_bat' }],
+          // They hang there asleep until the last flame is lit; the way in and the lamps are his alone.
+          b: ['enemy', { kind: 'd03_gloom_bat', cond: 't.torch_r1_1' }],
           M: ['chest', { id: 'map_chest', item: 'map' }],
           // The fourth corner still burns, and lights the sockets of the other three.
           l: ['torch', { id: 'gallery_lit', lit: true, flag: '' }],
@@ -341,14 +345,13 @@ function floor2(): GameMap {
           '.oPH.Qo.',
           '.oooooo.',
           '........',
-          '...d....',
+          '........',
         ],
         legend: {
           K: ['chest', { id: 'key4', item: 'key' }],
           P: ['plate', { id: 'twin_plate_a', flag: 't.twin_a' }],
           Q: ['plate', { id: 'twin_plate_b', flag: 't.twin_b' }],
           H: ['block', { id: 'twin_block', heavy: true }],
-          d: ['enemy', { kind: 'd03_drift_eye' }],
         },
       },
       {
@@ -398,7 +401,7 @@ function floor2(): GameMap {
         rows: [
           'c................c',
           '..................',
-          '...............R..',
+          '..................',
           '..................',
           '....c........c....',
           '..................',
@@ -416,7 +419,6 @@ function floor2(): GameMap {
         legend: {
           c: ['tile', 'crystal'],
           X: ['boss', { id: 'colossus', boss: 'd03_crystal_colossus', dungeon: 'd03', flag: 'd03.boss' }],
-          R: ['relic', { id: 'relic', dungeon: 'd03' }],
         },
       },
     ],
@@ -430,6 +432,8 @@ function floor2(): GameMap {
   b.ent('patch', ...at(0, 2, 4, 1), { cond: 't.stope,t.torch_r0_2', terrain: 0, tile: 'bridge_v' }, 'stope_bridge');
   doorText(b, 'r1_2_door_w', "It won't open from this side.");
   signPosts(b);
+  // The stone hangs at the west wall, in the picture from the boss door.
+  bossEnd(b, { dungeon: 'd03', room: [1, 0], stone: [1, 12], wall: 'w', ring: [7, 11] });
   return dressDungeon(b.done(), 'd03');
 }
 

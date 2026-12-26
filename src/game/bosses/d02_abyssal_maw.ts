@@ -70,6 +70,27 @@ defineSprite(
   bodyFrame('wide'),
 );
 
+const RISEN = [
+  '.......kk.......',
+  '......kbbk......',
+  '.....kbbsk......',
+  '.....kbbbk......',
+  '.....kbsbk......',
+  '......kbbbk.....',
+  '......kbsbk.....',
+  '......kbbbk.....',
+  '.....kbbsbk.....',
+  '.....kbbbdk.....',
+  '....kbbsbdk.....',
+  '....kbbbddk.....',
+  '...ckbsbddkc....',
+  '..cckbbdddkcc...',
+  '.ccwkkkkkkkwcc..',
+  '..ccwwccwwcc....',
+];
+/** Limp, `n` rows further down in the water: only what is above the foam is seen. */
+const sunk = (n: number): string[] => RISEN.map((r, y) => (y > 12 ? r : y < n ? '.'.repeat(16) : RISEN[y - n]!));
+
 defineSprite(
   ARM,
   { w: '#d5f4f0', c: '#7fd6e0', k: '#141a2c', b: '#5a4a9a', d: '#3b2f73', s: '#f0b6c8' },
@@ -93,24 +114,7 @@ defineSprite(
     '................',
   ],
   // 1: risen, swaying
-  [
-    '.......kk.......',
-    '......kbbk......',
-    '.....kbbsk......',
-    '.....kbbbk......',
-    '.....kbsbk......',
-    '......kbbbk.....',
-    '......kbsbk.....',
-    '......kbbbk.....',
-    '.....kbbsbk.....',
-    '.....kbbbdk.....',
-    '....kbbsbdk.....',
-    '....kbbbddk.....',
-    '...ckbsbddkc....',
-    '..cckbbdddkcc...',
-    '.ccwkkkkkkkwcc..',
-    '..ccwwccwwcc....',
-  ],
+  RISEN,
   // 2: reared back, about to slam
   [
     '...kkkk.........',
@@ -149,6 +153,8 @@ defineSprite(
     '.ccwwcckkkkkkwcc',
     '..ccwwccwwccwc..',
   ],
+  // 4 to 7: the Maw is dead, and they slip back under
+  sunk(2), sunk(5), sunk(8), sunk(11),
 );
 
 // ----------------------------------------------------------------- geometry
@@ -272,6 +278,11 @@ BEHAVIORS[TENTACLE] = {
       default:
         a.frame = 1;
     }
+  },
+  // (Only asked for once the Maw is dead: no strike, no warning, they go limp and are gone before the seal breaks.)
+  draw(a, g, d) {
+    const n = Math.floor((g.time - Number(a.d.fell ?? -9) - 0.12) / 0.09);
+    if (n < 4 && a.state !== 'bubble') d.sprite(ARM, n < 0 ? 1 : 4 + n, a.x, a.y);
   },
   spell(a, g, spell) {
     if (spell !== 'frost' || a.state === 'bubble') return;

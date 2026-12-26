@@ -520,13 +520,14 @@ describe('d04 Whispering Tower', () => {
     expect(downs).toBeGreaterThanOrEqual(3);
     w.skipText();
     expect(g.flag('d04.boss')).toBe(true);
-    expect(g.flag('restored.d04')).toBe(true);
+    expect(g.flag('restored.d04')).toBe(false); // not before the stone is in the wand
     expect(isDungeonComplete(g.save.progress, 'd04')).toBe(false);
     const relic = ent(w, 'd04_relic');
     w.place(relic.x, relic.y);
     w.step(5);
     w.skipText();
     expect(isDungeonComplete(g.save.progress, 'd04')).toBe(true);
+    expect(g.flag('restored.d04')).toBe(true);
     const relics = g.relics;
     expect(relics).toBe(1);
     expect(keys(w)).toBe(0);

@@ -73,7 +73,7 @@ describe('d01 Overgrown Sanctuary', () => {
     expect(doors.filter((e) => e.props.lock === 'boss').length).toBe(1);
     for (const item of ['bosskey', 'map', 'compass', 'fragment', 'ring:ember']) expect(loot.filter((i) => i === item).length).toBe(1);
     const rooms = map.entities.filter((e) => e.type === 'room');
-    expect(rooms.length).toBe(15);
+    expect(rooms.length).toBe(17);
     expect(rooms.every((r) => String(r.props.name) !== '')).toBe(true);
     expect(map.entities.filter((e) => e.type === 'rest').length).toBe(1);
     // Three story signs. None of them explains a room.
@@ -248,17 +248,17 @@ describe('d01 Overgrown Sanctuary', () => {
     expect(flagOn('t.brazier_plate')).toBe(true);
     expect(g.terrain(plank.x, plank.y)).toBe(TERRAIN.floor);
     heal(w);
-    cast(w, 5, 21, 'up');
+    cast(w, 1, 23, 'down');
     expect(actor(w, 'r0_2_torch_4').d.lit).toBe(true);
     expect(flagOn('d01.braziers')).toBe(false);
     expect(actor(w, 'r0_2_door_n').solid).toBe(true);
-    cast(w, 1, 20, 'up'); // 70 frames later: the first lamp (5 s) still burns
+    cast(w, 1, 21, 'up'); // 70 frames later: the first lamp (5 s) still burns
     expect(flagOn('d01.braziers')).toBe(true);
     w.step(2);
     expect(actor(w, 'r0_2_door_n').solid).toBe(false);
-    // The lamps burn out but the door stays open for good.
+    // What they did is done for good: the lamps burn on, and the door stays open.
     w.step(400);
-    expect(actor(w, 'r0_2_torch_3').d.lit).toBe(false);
+    expect(actor(w, 'r0_2_torch_3').d.lit).toBe(true);
     expect(actor(w, 'r0_2_door_n').solid).toBe(false);
 
     // --- Canopy Vault: husks shrug off the wand until Flame cracks them.
@@ -313,7 +313,7 @@ describe('d01 Overgrown Sanctuary', () => {
       w.step(20);
     }
     expect(bloom.hp).toBe(full);
-    // The relic is not there yet.
+    // The relic is there, but sealed.
     w.place(relic.x, relic.y);
     w.step(10);
     expect(isDungeonComplete(g.save.progress, 'd01')).toBe(false);
@@ -346,7 +346,8 @@ describe('d01 Overgrown Sanctuary', () => {
     expect(casts).toBeGreaterThan(windows); // later phases needed extra casts
     w.skipText();
     expect(flagOn('d01.boss')).toBe(true);
-    expect(flagOn('restored.d01')).toBe(true);
+    // The gateway shuts when the stone is in the wand, not before.
+    expect(flagOn('restored.d01')).toBe(false);
     expect(g.save.progress.dungeons.d01?.bossDefeated).toBe(true);
     expect(isDungeonComplete(g.save.progress, 'd01')).toBe(false);
 
@@ -356,6 +357,7 @@ describe('d01 Overgrown Sanctuary', () => {
     w.step(5);
     w.skipText();
     expect(isDungeonComplete(g.save.progress, 'd01')).toBe(true);
+    expect(flagOn('restored.d01')).toBe(true);
     expect(g.relics).toBe(1);
     expect(keys(w)).toBe(0);
     expect(g.mode).toBe('play');

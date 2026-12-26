@@ -400,7 +400,7 @@ describe('waystones', () => {
       s.press('interact');
       s.step(2);
     };
-    // Wake all sixteen, standing on the arrival mark below each.
+    // Wake them all, standing on the arrival mark below each.
     for (const w of WAYSTONES) {
       const at = ent(`at_${w.id}`);
       s.place(at.x, at.y);

@@ -29,6 +29,7 @@
 
 import type { GameMap } from '../../src/core/mapFormat';
 import { buildFloor, CELL_H, CELL_W, type Legend } from '../lib/dungeon';
+import { bossEnd } from '../lib/bossend';
 import { dressDungeon } from '../lib/decor';
 
 const en = (kind: string): [string, { kind: string }] => ['enemy', { kind }];
@@ -294,9 +295,9 @@ function floor2(): GameMap {
         rows: [
           'l..ooooooooooo...l',
           '..,ooooooooooo....',
-          '...oooo,..oooo....',
-          '...oooo.K,oooo....',
-          '...oooo...oooo....',
+          '...ooooo,.Kooo....',
+          '...ooooo..,ooo....',
+          '...ooooo...ooo....',
           '.e.ooooooooooo,...',
           '...ooooooooooo....',
         ],
@@ -330,13 +331,14 @@ function floor2(): GameMap {
         rows: [
           '....,...',
           '.t....t.',
-          '...g....',
+          '...1....',
           '........',
           '.g....g.',
           '.t....t.',
           'K.......',
         ],
-        legend: { ...COMMON, K: ['chest', { item: 'key', id: 'k5' }] },
+        // The first that only Revelation shows is met alone; the other two rise when it has fallen.
+        legend: { ...COMMON, 1: ['enemy', { kind: 'd06_wraith', id: 'ward_first', flag: 't.ward_first' }], g: ['enemy', { kind: 'd06_wraith', cond: 't.ward_first' }], K: ['chest', { item: 'key', id: 'k5' }] },
       },
       {
         at: [1, 1], name: 'Hall of False Faces', doors: { e: 'key', s: 'key' },
@@ -394,23 +396,24 @@ function floor2(): GameMap {
           '..................',
           '..,............,..',
           '..................',
-          '.........Z......R.',
+          '.........Z........',
           '..................',
           '..,............,..',
           '..................',
         ],
         legend: {
           Z: ['boss', { boss: 'd06_the_unseen', dungeon: 'd06', flag: 'd06.boss', id: 'unseen' }],
-          R: ['relic', { dungeon: 'd06', id: 'relic' }],
         },
       },
     ],
   });
   // Veiled Bridge: east bank -> middle stone -> west bank, each leg well inside one cast.
   const bridge = { cond: 'is:revealed', terrain: 0 };
-  b.ent('patch', ...at(1, 0, 10, 5), { ...bridge, tile: 'bridge' }, 'veil_bridge1', 4, 1);
-  b.ent('patch', ...at(1, 0, 10, 3), { ...bridge, tile: 'bridge_v' }, 'veil_bridge2', 1, 2);
-  b.ent('patch', ...at(1, 0, 3, 1), { ...bridge, tile: 'bridge' }, 'veil_bridge3', 5, 1);
+  b.ent('patch', ...at(1, 0, 11, 5), { ...bridge, tile: 'bridge' }, 'veil_bridge1', 3, 1);
+  b.ent('patch', ...at(1, 0, 11, 3), { ...bridge, tile: 'bridge_v' }, 'veil_bridge2', 1, 2);
+  b.ent('patch', ...at(1, 0, 3, 1), { ...bridge, tile: 'bridge' }, 'veil_bridge3', 6, 1);
+  // Footprints that stop at the edge, as in the Shrine, at every place a walkway begins.
+  for (const [ix, iy, go] of [[14, 5, 'left'], [10, 3, 'right'], [8, 2, 'up'], [2, 1, 'right']] as const) b.ent('mark', ...at(1, 0, ix, iy), { sprite: `hidden:steps${go === 'up' ? '' : `:${go}`}` });
   // Mist Reliquary: one hidden plank over the pit, past the fog (floor marks show where, the room is dark).
   b.ent('patch', ...at(2, 1, 6, 4), { ...bridge, tile: 'bridge_v' }, 'reliq_bridge', 1, 1);
   // Footprints that stop at the edge.
@@ -418,6 +421,10 @@ function floor2(): GameMap {
   // Soul Laboratory: reading the hidden inscription is remembered for the story outside.
   // The zone rings the hidden sign, so it counts from whichever side the words are read.
   b.ent('trigger', ...at(0, 0, 0, 3), { script: 'd06_lore_merge', cond: 'is:revealed', once: 'd06.lore_merge' }, 'lore_merge', 3, 3);
+  // The stone hangs on the west wall below the boss door, clear of the name of the guardian at the top and its bar at the
+  // foot of the picture. Both stand between the spots where The Unseen and its false images appear (d06_the_unseen.ts:
+  // anchors), so no warning is ever drawn over them.
+  bossEnd(b, { dungeon: 'd06', room: [2, 2], stone: [1, 6], wall: 'w', ring: [7, 5] });
   return dressDungeon(b.done(), 'd06');
 }
 

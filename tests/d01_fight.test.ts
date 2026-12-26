@@ -432,7 +432,6 @@ describe('d01 boss fights, played with the controller', () => {
       expect(b.frozen + b.burn, `real ${what} leaves no status`).toBe(0);
     }
     // Flame itself burns the growth but never harms the core on the same cast ...
-    g.phase = 'a';
     under();
     g.save.spell = 'flame';
     s.press('spell');

@@ -135,7 +135,8 @@ for (let n = 0; n < 8; n++) {
 }
 
 // ---------------------------------------------------------------- the round floor of the crossroads, 5 x 5
-const floor = whole(80, 80, (p) => {
+const RAY_CELL = ['1,0', '1,1', '0,1', '-1,1', '-1,0', '-1,-1', '0,-1', '1,-1'];
+const roundFloor = (glow: boolean): Pix => whole(80, 80, (p) => {
   // courses of slabs round a star of eight rays; a few slabs are gone
   const RINGS = [[0, 7.6, 1], [7.6, 25, 8], [25, 34, 28], [34, 39.4, 40]] as const, SLAB = ['#aaa699', '#a29e92', '#b2ada0', '#9b978c'] as const, JOINT = '#77736b';
   const id = new Int32Array(6400).fill(-1);
@@ -155,6 +156,9 @@ const floor = whole(80, 80, (p) => {
     if (n < 0) continue;
     if (GONE.has(n)) { if (at(x - 1, y) !== n || at(x, y - 1) !== n) p.px(x, y, '#8d7b56'); continue; }
     const edge = at(x + 1, y) !== n || at(x, y + 1) !== n, lit = at(x - 1, y) !== n || at(x, y - 1) !== n;
+    // (Its root may reach into the cell beside its own, which can be lit when it is not: there it glows only faintly.)
+    const astray = (x >> 4 !== 2 || y >> 4 !== 2) && `${(x >> 4) - 2},${(y >> 4) - 2}` !== RAY_CELL[(n - 100) >> 1];
+    if (glow && (n === 0 || (n >= 100 && n < 200))) { p.px(x, y, n === 0 ? (Math.hypot(x - 39.5, y - 39.5) < 4 ? '#e6fffb' : '#8ff0ea') : edge ? '#3f9aa3' : astray ? '#6fa0a5' : n & 1 ? '#5fc6c9' : '#8ff0ea'); continue; }
     const base = n >= 100 && n < 200 ? (n & 1 ? '#7d868c' : '#939ca0') : n >= 200 && n < 1000 ? '#bdb6a2' : n >= 3000 ? '#8e8a80' : n === 0 ? '#c9c2ae' : SLAB[Math.floor(hash(n, 1, 61) * 4)]!;
     const worn = hash(x >> 1, y >> 1, 62) < 0.05;
     p.px(x, y, edge ? JOINT : lit ? mix(base, '#fff6e0', 0.32) : worn ? mix(base, JOINT, 0.4) : base);
@@ -166,7 +170,10 @@ const floor = whole(80, 80, (p) => {
   const src = p.d.slice();
   for (let y = 1; y < 80; y++) for (let x = 1; x < 80; x++) if (src[y * 80 + x] === null && src[(y - 1) * 80 + x - 1] !== null && at(x, y) < 0) p.px(x, y, SH2);
 });
+const floor = roundFloor(false), floorLit = roundFloor(true);
 for (let j = 0; j < 5; j++) for (let i = 0; i < 5; i++) T[`round_${i}${j}`] = cell(floor, i * 16, j * 16);
+// the inner nine again with the rays alight: each ray lies in a cell of its own
+for (let j = 1; j < 4; j++) for (let i = 1; i < 4; i++) T[`round_lit_${i}${j}`] = cell(floorLit, i * 16, j * 16);
 
 // ---------------------------------------------------------------- the fish cart: nose down, one wheel off, its load on the road
 const FISH = ['...aaaa...', 't.aAAAAAa.', 'ttAABBBBka', 't.bBBBBBe.', '...bbbb...'];

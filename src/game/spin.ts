@@ -35,6 +35,16 @@ export function stopSpin(p: PlayerState): void {
   p.spun = null;
 }
 
+/** A blow knocks the gathered light out of the wand: he has to press again. (A turn already begun goes on.) */
+export function breakCharge(g: Game): void {
+  const p = g.p;
+  if (p.charge > SPIN.from) {
+    g.sfx.push('spin_lost');
+    g.emit('fizzle', p.x + PLAYER.hitboxW / 2, p.y + PLAYER.hitboxH / 2, { kind: 'spin', who: 'hero' });
+  }
+  p.charge = 0;
+}
+
 const TURN: readonly Facing[] = ['down', 'right', 'up', 'left'];
 const STEPS = ['spin_1', 'spin_2', 'spin_3'] as const;
 

@@ -499,12 +499,14 @@ describe('D08 Fractured Temple', () => {
     interact(s);
     expect(keys(s)).toBe(1);
 
-    // Drowned Cell: Frost makes a path over the current to the map.
+    // Drowned Cell: Frost makes a path over both currents to the map; mites sit on the strip between them.
     goto(s, T(0, 2, 4, 1), 'down');
-    expect(terrain(s, T(0, 2, 4, 3))).toBe(TERRAIN.current);
+    for (const ry of [2, 4]) for (let rx = 0; rx < 8; rx++) expect(terrain(s, T(0, 2, rx, ry))).toBe(TERRAIN.current);
+    expect(g.actors.filter((a) => a.type === 'enemy' && a.room === 'r0_2').length).toBe(2);
     cast(s, 'frost', 'down');
     s.step(45);
-    for (const ry of [2, 3, 4]) expect(terrain(s, T(0, 2, 4, ry))).toBe(TERRAIN.ice);
+    for (const ry of [2, 4]) expect(terrain(s, T(0, 2, 4, ry))).toBe(TERRAIN.ice);
+    expect(terrain(s, T(0, 2, 4, 3))).toBe(TERRAIN.floor);
     goto(s, T(0, 2, 3, 5), 'down');
     interact(s);
     expect(g.flags.has('dmap.d08')).toBe(true);
@@ -631,13 +633,16 @@ describe('D08 Fractured Temple', () => {
     take(s, 'left');
     expect(keys(s)).toBe(1);
 
-    // Warded Cell: the door shuts, and the shields turn every blow from the front.
+    // Warded Cell: one comes alone, then two more; the shields turn every blow from the front, and the way back is never shut.
     goto(s, T(2, 0, 4, 5), 'up', 60);
-    const shutter = actor(s, 'r2_0_door_s');
-    expect(shutter.solid).toBe(true);
+    const south = g.actor('r2_0_door_s');
+    expect(south?.solid ?? false).toBe(false);
+    expect([actor(s, 'ward1').off, actor(s, 'ward2').off, actor(s, 'ward3').off]).toEqual([false, true, true]);
     const back: Record<Facing, [number, number]> = { up: [0, -60], down: [0, 60], left: [-60, 0], right: [60, 0] };
     for (const id of ['ward1', 'ward2']) {
+      s.step(2);
       const w = actor(s, id);
+      expect(w.off).toBe(false);
       const [kx, ky] = back[w.facing];
       const hp = w.hp;
       w.inv = 0;
@@ -650,13 +655,14 @@ describe('D08 Fractured Temple', () => {
       expect(w.dead).toBe(true);
     }
     s.step(5);
-    expect(shutter.solid).toBe(true);
+    expect(g.hostiles(actor(s, 'ward3').room)).toBe(1);
     for (let i = 0; i < 20 && !actor(s, 'ward3').dead; i++) {
       actor(s, 'ward3').inv = 0;
       g.hitActor(actor(s, 'ward3'), MELEE);
     }
     s.step(5);
-    expect(shutter.solid).toBe(false);
+    expect(g.hostiles(actor(s, 'ward3').room)).toBe(0);
+    expect(south?.solid ?? false).toBe(false);
     for (const f of ['d08.ward1', 'd08.ward2', 'd08.ward3']) expect(g.flags.has(f)).toBe(true);
 
     // Door 4 (Warded Cell, west), then the stairs.
@@ -716,15 +722,21 @@ describe('D08 Fractured Temple', () => {
     take(s, 'up');
     expect(keys(s)).toBe(1);
 
-    // Door 6 (Gallery, north). The Last Choir: the hood is down unless the plate is, and the statue is in the south.
+    // Door 6 (Gallery, north). The Last Choir: the hood is down unless the plate is, and the statue is in the north.
     unlock(s, T(2, 1, 4, 0), 'up', 'r2_1_door_n', 0);
     const vault = actor(s, 'f3_gate_choir');
     leave(s, T(2, 0, 3, 5), 'left'); // rings the near bell, but the plate is up
     strike(s, T(2, 0, 6, 1), 'up');
     expect(g.flag('d08.f3_choir')).toBe(false);
+    // The echo on the plate does the weight and one hand, but it holds the statue in the south.
     leave(s, T(2, 0, 4, 5), 'left');
-    strike(s, T(2, 0, 6, 1), 'up');
     goto(s, T(2, 0, 6, 1), 'up', 60);
+    s.press('melee');
+    s.step(60);
+    expect(g.flag('d08.f3_choir')).toBe(false);
+    // The other way round: lure and hand up there, weight and hand down here.
+    leave(s, T(2, 0, 6, 1), 'up');
+    goto(s, T(2, 0, 4, 5), 'left', 60);
     s.press('melee');
     s.step(60);
     expect(g.flag('d08.f3_choir')).toBe(true);
@@ -799,7 +811,7 @@ describe('D08 Fractured Temple', () => {
     expect(echoes).toBeGreaterThanOrEqual(4);
     s.skipText();
     expect(g.flags.has('d08.boss')).toBe(true);
-    expect(g.flags.has('restored.d08')).toBe(true);
+    expect(g.flags.has('restored.d08')).toBe(false); // not before the stone is in the wand
     expect(isDungeonComplete(g.save.progress, 'd08')).toBe(false);
     // The relic, at the far end of the room from the boss's start.
     const relic = actor(s, 'relic');
@@ -808,6 +820,7 @@ describe('D08 Fractured Temple', () => {
     s.step(5);
     s.skipText();
     expect(isDungeonComplete(g.save.progress, 'd08')).toBe(true);
+    expect(g.flags.has('restored.d08')).toBe(true);
     const relics = relicCount(DUNGEONS, g.save.progress);
     expect(relics).toBe(1);
     expect(keys(s)).toBe(0);

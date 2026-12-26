@@ -415,7 +415,8 @@ the white corner).
 |---|---|
 | **Chest** | Gives **Contents** once. **Big chest** for the large picture. **Needs Revelation** hides it until the Revelation spell is active. |
 | **Loose item** | The **Item** simply lies there and is picked up by walking over it, once. |
-| **Relic pedestal** | The Aetherstone of **Dungeon id**. It appears when that dungeon's boss has fallen. One per dungeon. |
+| **Relic pedestal** | The Aetherstone of **Dungeon id**, sealed until that dungeon's boss has fallen. Put it on the floor cell in front of a wall of the boss room and say in **Wall** which one (n, e, s, w). One per dungeon. |
+| **Way ring** | The ring in the floor of the boss room (2 x 2 cells). Dead until the gateway of **Dungeon id** is shut; then walking onto it asks whether to leave, and leads to the front door. One per dungeon. |
 
 ### Puzzles and doors
 

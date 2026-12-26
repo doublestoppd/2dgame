@@ -25,14 +25,14 @@ export type FxName =
   // hero and beasts on the move
   | 'step' | 'dodge' | 'dodgeend' | 'fall' | 'land' | 'swim' | 'dry' | 'push'
   // wand, spells and shots
-  | 'cast' | 'fizzle' | 'shoot' | 'shotend' | 'blink' | 'rift' | 'echo_cast' | 'echo_strike' | 'echo_gone' | 'echo_pair' | 'reveal' | 'revealend' | 'freeze' | 'thaw' | 'ice' | 'melt' | 'burn' | 'burnout' | 'stun'
+  | 'cast' | 'fizzle' | 'shoot' | 'shotend' | 'blink' | 'echo_cast' | 'echo_strike' | 'echo_gone' | 'echo_pair' | 'guard_look' | 'reveal' | 'revealend' | 'freeze' | 'thaw' | 'ice' | 'melt' | 'burn' | 'burnout' | 'stun'
   // creatures and guardians
   | 'act' | 'slam' | 'wake' | 'phase' | 'cue' | 'bossdown'
   // puzzle pieces
-  | 'bell' | 'way_kept' | 'ignite' | 'douse' | 'power' | 'unpower' | 'press' | 'release' | 'open' | 'shut' | 'unlock' | 'clear' | 'lift' | 'thump' | 'appear' | 'vanish'
+  | 'bell' | 'way_kept' | 'ignite' | 'douse' | 'power' | 'unpower' | 'press' | 'release' | 'open' | 'shut' | 'unlock' | 'clear' | 'lift' | 'thump' | 'sink' | 'feel' | 'appear' | 'vanish'
   // finds and places
   | 'gateway' | 'breach' | 'heal' | 'dig' | 'rustle' | 'splash' | 'hop' | 'hopland' | 'crash' | 'wire' | 'took' | 'wrong' | 'lure' | 'bare' | 'parry' | 'deny' | 'choose' | 'crowns'
-  | 'chest' | 'drop' | 'pickup' | 'grant' | 'relic' | 'waystone' | 'enter' | 'room';
+  | 'chest' | 'drop' | 'pickup' | 'grant' | 'relic' | 'sealed' | 'unseal' | 'wayring' | 'wayout' | 'wayin' | 'waystone' | 'enter' | 'room';
 
 export interface FxEvent {
   name: FxName;
@@ -195,7 +195,6 @@ interface Watch {
   dog: { x: number; y: number; walked: number; wet: boolean };
   ice: Set<number>;
   reveal: boolean;
-  phase: string;
   breach: number;
   hp: number;
   crowns: number;
@@ -247,7 +246,7 @@ export function watch(g: Game): void {
   const cx = heroX(g);
   const cy = heroY(g);
   if (!w || w.map !== g.map) {
-    w = { map: g.map, room: g.room, near: new Map(), hero: { x: p.x, y: p.y, walked: 0, swim: p.swim, dodge: false, fall: false, dead: p.dead }, dog: { x: g.dog?.x ?? 0, y: g.dog?.y ?? 0, walked: 0, wet: false }, ice: new Set(g.ice.keys()), reveal: g.revealT > 0, phase: g.phase, breach: g.breach.at, hp: g.save.hp, crowns: g.save.crowns, spell: g.save.spell ?? '' };
+    w = { map: g.map, room: g.room, near: new Map(), hero: { x: p.x, y: p.y, walked: 0, swim: p.swim, dodge: false, fall: false, dead: p.dead }, dog: { x: g.dog?.x ?? 0, y: g.dog?.y ?? 0, walked: 0, wet: false }, ice: new Set(g.ice.keys()), reveal: g.revealT > 0, breach: g.breach.at, hp: g.save.hp, crowns: g.save.crowns, spell: g.save.spell ?? '' };
     watches.set(g, w);
     g.emit('enter', cx, cy, { kind: regionOf(g) });
   } else if (w.room !== g.room) {
@@ -276,10 +275,6 @@ export function watch(g: Game): void {
   if (g.revealT > 0 !== w.reveal) {
     w.reveal = !w.reveal;
     g.emit(w.reveal ? 'reveal' : 'revealend', cx, cy, { kind: 'revelation' });
-  }
-  if (g.phase !== w.phase) {
-    w.phase = g.phase;
-    g.emit('rift', cx, cy, { kind: g.phase, power: 2 });
   }
   const mw = g.map.width;
   for (const i of g.ice.keys()) {
@@ -331,7 +326,7 @@ function changes(g: Game, a: Actor, s: Seen): void {
   if (a.off || a.dead) return;
   const on = isOn(a, g);
   if (a.type === 'patch') {
-    // Ground that comes and goes with a flag, Revelation or Rift.
+    // Ground that comes and goes with a flag or Revelation.
     if (on !== s.on) say(on ? 'appear' : 'vanish', { kind: 'patch', mat: floorNamed(String(a.props.tile ?? '')) });
     return;
   }

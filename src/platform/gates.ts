@@ -16,7 +16,7 @@ import { hash } from './art/draw';
 import { GROWTH, PIECE, growthSprite } from './art/growth';
 import { OBJECTS } from './art/objects';
 import { SPELL_ANIM, spellFrame, spellHitFrame } from './art/spellanim';
-import { SHAVINGS, WOBBLE } from '../game/looks';
+import { SHAVINGS, shiver, WOBBLE } from '../game/looks';
 
 type D = Draw & { tint(id: string, frame: number, x: number, y: number, color: string, alpha: number, flip: boolean): void };
 
@@ -118,8 +118,8 @@ export function drawBarrier(g: Game, a: Actor, d: D): void {
   if (a.type === 'spent') return drawSpent(g, a, d);
   const frames = spriteSize(a.sprite).frames;
   const shook = g.time - Number(a.d.shook ?? -9);
-  // A blow that did nothing: it shivers for a moment.
-  const wob = g.time - Number(a.d.wob ?? -9);
+  // A blow that did nothing, or his shoulder: it shivers for a moment.
+  const wob = shiver(a, g.time);
   const sway = shook < 0.35 ? Math.round(Math.sin(shook * 40) * 1.4 * (1 - shook / 0.35)) : wob >= 0 && wob < WOBBLE ? (Math.floor(wob * 30) % 2 === 0 ? 1 : -1) : 0;
   if (a.sprite === 'obstacle:fog' && g.screens) {
     mist(a, d, g.time, onSnow(g, a), 1, sway * 2);

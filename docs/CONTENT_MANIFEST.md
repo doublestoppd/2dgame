@@ -13,14 +13,14 @@
 | Final area | 1 | 1 | 1 | yes (full target) |
 | Geographic regions (planning grid) | 8 | - | 8 | yes (full target) |
 | Settlements | 8 | 8 | 8 | yes (full target) |
-| Waystones | 16 | 16 | 16 | yes (full target) |
+| Waystones | 9-10 (design 16; fewer and further apart) | 9 | 10 | yes (full target) |
 | Heart fragments | 48 (compact 24-48) | 24 | 34 | yes (compact minimum) |
 | Distinct rings obtainable | 30 (compact 16-30) | 16 | 24 | yes (compact minimum) |
 | Optional caves / grottos | about 24 (compact 12-24) | 12 | 12 | yes (compact minimum) |
 | Side quests | 32 (compact 16-32) | 16 | 20 | yes (compact minimum) |
 | Fishing locations | 12 (compact 8-12) | 8 | 11 | yes (compact minimum) |
 | Optional boss encounters | 8 (compact 4-8) | 4 | 6 | yes (compact minimum) |
-| Dungeon rooms, all dungeons | 236 (draft) | - | 158 | below the draft (see note) |
+| Dungeon rooms, all dungeons | 236 (draft) | - | 160 | below the draft (see note) |
 | Dungeon floors, all dungeons | 17 (draft) | - | 17 | yes (full target) |
 | Small keys, all dungeons | 36 (draft) | - | 36 | yes (full target) |
 
@@ -45,7 +45,7 @@ A new game starts on map `overworld` at spawn `start`.
 
 - Size: 160 x 108 tiles = 16 x 12 screens (one screen is 10 x 9 tiles). 167 of them can be entered; the rest is blank.
 - Regions on the planning grid (`REGION_GRID` in `content-src/lib/places.ts`): 8 - Willowbrook and the south (1, 22 cells), The Elderwood (2, 22 cells), The Crossroads (3, 19 cells), The Lake (4, 15 cells), The Mountains (5, 19 cells), The Snowfields (6, 20 cells), The Desert and the Ash (7, 26 cells), The Marsh (8, 24 cells).
-- Things placed: 216 enemies, 37 characters, 12 signs, 14 chests, 28 loose items, 38 spell obstacles, 10 rest points, 48 doors and entrances, 46 map markers.
+- Things placed: 215 enemies, 37 characters, 12 signs, 14 chests, 31 loose items, 38 spell obstacles, 11 rest points, 48 doors and entrances, 46 map markers.
 
 ### Settlements
 
@@ -63,21 +63,15 @@ A new game starts on map `overworld` at spawn `start`.
 ### Waystones (fast travel)
 
 1. Willowbrook (`willowbrook`)
-2. Fisherman's Crossing (`fishermans_crossing`)
+2. Dark Lighthouse (`dark_lighthouse`)
 3. Leafhollow (`leafhollow`)
-4. Elderwood (`elderwood`)
-5. Stillwater (`stillwater`)
-6. Ancient Crossroads (`ancient_crossroads`)
-7. Stonehaven (`stonehaven`)
-8. Summit Pass (`summit_pass`)
-9. Frostwick (`frostwick`)
-10. Sunwell (`sunwell`)
-11. Sandstone Pass (`sandstone_pass`)
-12. Reedbank (`reedbank`)
-13. Forgotten Causeway (`forgotten_causeway`)
-14. Emberstead (`emberstead`)
-15. Ashen Crossing (`ashen_crossing`)
-16. Veil's Edge (`veils_edge`)
+4. Stillwater (`stillwater`)
+5. Stonehaven (`stonehaven`)
+6. Frostwick (`frostwick`)
+7. Whale's Ribs (`whales_ribs`)
+8. Reedbank (`reedbank`)
+9. Sunwell (`sunwell`)
+10. Emberstead (`emberstead`)
 
 ### Fishing spots
 
@@ -125,24 +119,24 @@ Fish tables: common (4 kinds), lake (4 kinds), marsh (4 kinds), north (4 kinds),
 
 | Dungeon | Tier | Floors | Rooms | Compact range | Draft rooms | Rooms met? | Small keys | Key doors | Chests | Enemies | Enemy kinds | Signs |
 | --- | ---: | ---: | ---: | --- | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| D01 Overgrown Sanctuary | 1 | 1 | 15 | 10-16 | 20 | yes (compact) | 3 | 3 | 9 | 17 | 6 | 3 |
-| D02 Sunken Palace | 1 | 1 | 14 | 10-16 | 20 | yes (compact) | 3 | 3 | 8 | 18 | 6 | 4 |
-| D03 Forgotten Mines | 2 | 2 | 17 | 12-20 | 26 | yes (compact) | 4 | 4 | 8 | 18 | 6 | 4 |
+| D01 Overgrown Sanctuary | 1 | 1 | 17 | 10-16 | 20 | yes (compact) | 3 | 3 | 9 | 16 | 6 | 3 |
+| D02 Sunken Palace | 1 | 1 | 14 | 10-16 | 20 | yes (compact) | 3 | 3 | 8 | 17 | 6 | 4 |
+| D03 Forgotten Mines | 2 | 2 | 17 | 12-20 | 26 | yes (compact) | 4 | 4 | 8 | 17 | 6 | 4 |
 | D04 Whispering Tower | 2 | 3 | 18 | 12-20 | 26 | yes (compact) | 4 | 4 | 12 | 17 | 6 | 4 |
 | D05 Buried Citadel | 3 | 2 | 22 | 14-24 | 32 | yes (compact) | 5 | 5 | 13 | 19 | 6 | 4 |
 | D06 Hollow Crypt | 3 | 2 | 20 | 14-24 | 32 | yes (compact) | 5 | 5 | 12 | 20 | 5 | 4 |
-| D07 Shattered Fortress | 4 | 3 | 25 | 16-30 | 40 | yes (compact) | 6 | 6 | 13 | 28 | 6 | 4 |
-| D08 Fractured Temple | 4 | 3 | 27 | 16-30 | 40 | yes (compact) | 6 | 6 | 11 | 19 | 6 | 4 |
+| D07 Shattered Fortress | 4 | 3 | 25 | 16-30 | 40 | yes (compact) | 6 | 6 | 13 | 25 | 6 | 4 |
+| D08 Fractured Temple | 4 | 3 | 27 | 16-30 | 40 | yes (compact) | 6 | 6 | 11 | 21 | 6 | 4 |
 
-Totals: 17 floors, 158 rooms, 36 small keys, 36 key doors, 86 chests, 156 enemies placed.
+Totals: 17 floors, 160 rooms, 36 small keys, 36 key doors, 86 chests, 152 enemies placed.
 
 ### D01 - Overgrown Sanctuary (tier 1)
 
-- Floors: 1 (`d01_f1` 50 x 54 tiles, 15 rooms). Design draft: 1 floor(s), 20 rooms, 3 small keys.
+- Floors: 1 (`d01_f1` 50 x 54 tiles, 17 rooms). Design draft: 1 floor(s), 20 rooms, 3 small keys.
 - Spell: Flame - dropped by the miniboss (d01_warden).
 - Miniboss: `d01_warden`. Boss: `d01_hollow_bloom`.
 - Small keys 3 / key doors 3; gateway (boss) doors 1; gateway key yes; map yes; compass yes; relic pedestals 1; rest points 1.
-- Chests 9, signs and inscriptions 3, enemies placed 17 of 6 kinds: Husk Sentinel, Mossling, Rift Mite, Sporeling, Thorncrawler, Vine Stalker.
+- Chests 9, signs and inscriptions 3, enemies placed 16 of 6 kinds: Husk Sentinel, Mossling, Rift Mite, Sporeling, Thorncrawler, Vine Stalker.
 
 ### D02 - Sunken Palace (tier 1)
 
@@ -150,7 +144,7 @@ Totals: 17 floors, 158 rooms, 36 small keys, 36 key doors, 86 chests, 156 enemie
 - Spell: Frost - dropped by the miniboss (d02_sentinel).
 - Miniboss: `d02_sentinel`. Boss: `d02_abyssal_maw`.
 - Small keys 3 / key doors 3; gateway (boss) doors 1; gateway key yes; map yes; compass yes; relic pedestals 1; rest points 1.
-- Chests 8, signs and inscriptions 4, enemies placed 18 of 6 kinds: Drift Jelly, Brine Slime, Shellback, Snapjaw, Reef Spitter, Tide Crawler.
+- Chests 8, signs and inscriptions 4, enemies placed 17 of 6 kinds: Drift Jelly, Brine Slime, Shellback, Snapjaw, Reef Spitter, Tide Crawler.
 
 ### D03 - Forgotten Mines (tier 2)
 
@@ -158,7 +152,7 @@ Totals: 17 floors, 158 rooms, 36 small keys, 36 key doors, 86 chests, 156 enemie
 - Spell: Telekinesis - dropped by the miniboss (d03_burrower).
 - Miniboss: `d03_burrower`. Boss: `d03_crystal_colossus`.
 - Small keys 4 / key doors 4; gateway (boss) doors 1; gateway key yes; map yes; compass yes; relic pedestals 1; rest points 1.
-- Chests 8, signs and inscriptions 4, enemies placed 18 of 6 kinds: Drift Eye, Gloom Bat, Ore Beetle, Plateback, Shardling, Tunnel Mite.
+- Chests 8, signs and inscriptions 4, enemies placed 17 of 6 kinds: Drift Eye, Gloom Bat, Ore Beetle, Plateback, Shardling, Tunnel Mite.
 
 ### D04 - Whispering Tower (tier 2)
 
@@ -190,7 +184,7 @@ Totals: 17 floors, 158 rooms, 36 small keys, 36 key doors, 86 chests, 156 enemie
 - Spell: Blink - big chest past the miniboss.
 - Miniboss: `d07_rift_knight`. Boss: `d07_severed_titan`.
 - Small keys 6 / key doors 6; gateway (boss) doors 1; gateway key yes; map yes; compass yes; relic pedestals 1; rest points 1.
-- Chests 13, signs and inscriptions 4, enemies placed 28 of 6 kinds: Bastion Guard, Cinder Bat, Magma Golem, Rift Eye, Seam Mite, Slag Crawler.
+- Chests 13, signs and inscriptions 4, enemies placed 25 of 6 kinds: Bastion Guard, Cinder Bat, Magma Golem, Rift Eye, Seam Mite, Slag Crawler.
 
 ### D08 - Fractured Temple (tier 4)
 
@@ -198,7 +192,7 @@ Totals: 17 floors, 158 rooms, 36 small keys, 36 key doors, 86 chests, 156 enemie
 - Spell: Echo - dropped by the miniboss (d08_choirmaster).
 - Miniboss: `d08_choirmaster`. Boss: `d08_veilkeeper`.
 - Small keys 6 / key doors 6; gateway (boss) doors 1; gateway key yes; map yes; compass yes; relic pedestals 1; rest points 1.
-- Chests 11, signs and inscriptions 4, enemies placed 19 of 6 kinds: Fracture Golem, Gloom Eye, Hum Mite, Shield Sentinel, Veil Acolyte, Choir Wisp.
+- Chests 11, signs and inscriptions 4, enemies placed 21 of 6 kinds: Fracture Golem, Gloom Eye, Hum Mite, Shield Sentinel, Veil Acolyte, Choir Wisp.
 
 ## Spells
 
@@ -335,9 +329,9 @@ No main dungeon boss gives a heart or a fragment (checked above: fragments from 
 ## Characters, scripts and enemies
 
 - Characters placed on maps: 83 (83 different names). 37 stand outdoors on the overworld, 41 indoors, 5 in the Shattered Veil. Cutscenes add more at run time.
-- Scripts (dialogue and cutscenes): 208 in 27 files under `src/content/scripts/`.
+- Scripts (dialogue and cutscenes): 209 in 27 files under `src/content/scripts/`.
 - Character looks: 63. Carryable items: 27. Ending and credit texts: 3.
-- Enemy kinds defined: 80 (in 12 files under `src/content/enemies/`); 75 of them are placed on maps; 421 enemies placed in all.
+- Enemy kinds defined: 80 (in 12 files under `src/content/enemies/`); 75 of them are placed on maps; 416 enemies placed in all.
 
 Defined but not placed on any map (bosses may still summon them): breach_drifter, breach_mite, breach_ram, d06_false_copy, spore_puff.
 
@@ -359,5 +353,5 @@ Defined but not placed on any map (bosses may still summon them): breach_drifter
 ## Music and sound
 
 - Music tracks: 17 (title, field, town, cave, dungeon, d01, d02, d03, d04, d05, d06, d07, d08, boss, finalboss, veil, ending). 11 alternative names point at these. Maps ask for: cave, d01, d02, d03, d04, d05, d06, d07, d08, field, town, veil.
-- Sound effects: 77 (blip, charge, menu, move, tick, select, deny, error, swing, spin_1, spin_2, spin_3, spin_full, spin, hit, hurt, die, death, bite, shoot, enemy_shot, dodge, clang, slam, burst, burn, ignite, freeze, fall, emerge, splash, thunder, rumble, wind, step, push, door, open, shut, switch, unlock, bark, baa, honk, whine, ribbit, chirp, portal, item, chest, coin, heal, power, quest, relic, fanfare, magic, cast_flame, cast_frost, cast_telekinesis, cast_gale, cast_lightning, cast_revelation, cast_blink, cast_echo, echo_strike, echo_gone, echo_streak, bell_a, bell_b, bell_chord, bell_hood, bell_tick, guard_slide, guard_turn, way_kept, shield_clang).
+- Sound effects: 100 (blip, charge, menu, move, tick, select, deny, error, swing, spin_1, spin_2, spin_3, spin_full, spin_lost, spin, hit, hurt, die, death, bite, shoot, enemy_shot, dodge, clang, slam, burst, burn, ignite, freeze, fall, emerge, splash, thunder, rumble, wind, step, push, lean, scrape, settle, stuck, stuck_heavy, sink, plate_down, plate_up, plate_light, rattle, rattle_big, barred, chime, tink, whir, crackle, creak, hush, hum, door, open, shut, switch, unlock, bark, baa, honk, cluck, quack, mew, whine, ribbit, chirp, portal, item, chest, coin, heal, power, quest, relic, fanfare, magic, cast_flame, cast_frost, cast_telekinesis, cast_gale, cast_lightning, cast_revelation, cast_blink, cast_echo, echo_strike, echo_gone, echo_streak, bell_a, bell_b, bell_chord, bell_hood, bell_tick, guard_slide, guard_turn, way_kept, shield_clang).
 - All of it is synthesised by the code in `src/platform/audio.ts` from the note data in `src/platform/audio/songs.ts`; there are no audio files.

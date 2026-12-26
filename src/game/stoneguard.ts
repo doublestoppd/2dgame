@@ -11,6 +11,9 @@ import type { Actor, Behavior } from './types';
 /** Pixels a second while it glides from the one to the other. */
 export const GLIDE = 96;
 
+/** Seconds its eyes stay lit after it has turned to another. */
+export const LOOK = 0.7;
+
 interface Rail { x: number; y: number; w: number; h: number }
 const railOf = (a: Actor): Rail => {
   const e = a.ent;
@@ -41,6 +44,10 @@ function stand(a: Actor, g: Game, dt: number): void {
   if (before !== undefined && before !== who) {
     a.d.glide = true;
     if (Math.abs(to - at) > TILE / 2) g.sfx.push('guard_slide');
+    // It says so whenever it looks from one to the other: that is all there is to know about it.
+    a.d.turned = g.time;
+    g.sfx.push('guard_turn');
+    g.emit('guard_look', a.x + TILE / 2, a.y + 5, { kind: m.echo ? 'echo' : 'hero', who: 'thing', mat: 'stone', tx: m.x, ty: m.y, actor: a });
   } else if (before === undefined) a.d.glide = false;
   let now = to;
   if (a.d.glide === true) {
@@ -53,7 +60,7 @@ function stand(a: Actor, g: Game, dt: number): void {
   const dx = m.x - a.x - TILE / 2;
   const dy = m.y - a.y - TILE / 2;
   a.facing = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 'left' : 'right') : dy < 0 ? 'up' : 'down';
-  a.d.lit = Number(a.d.angry ?? 0) > g.time;
+  a.d.lit = Number(a.d.angry ?? 0) > g.time || g.time - Number(a.d.turned ?? -9) < LOOK;
 }
 
 /** All guards of the map, right after the hero and his echo have moved. */
@@ -70,7 +77,6 @@ export const STONEGUARD: Behavior = {
   hit(a, g, hit) {
     if (hit.spell === 'revelation' || hit.spell === 'blink') return;
     if (hit.by !== 'echo' && hit.dmg > 0) {
-      if (Number(a.d.angry ?? 0) <= g.time) g.sfx.push('guard_turn');
       angerAt(a, g);
     }
     if (g.time - Number(a.d.rang ?? -9) > 0.2) {

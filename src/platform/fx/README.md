@@ -93,6 +93,7 @@ Every event has `x, y`, a direction `dx, dy` (0, 0 = none), `power` (1 = ordinar
 | shoot / shotend | a shot, of the hero or a foe | shot kind |
 | reveal / revealend | Revelation begins, ends | `revelation` |
 | echo_cast / echo_strike / echo_gone | his echo stands; strikes with him (`actor`, `tx, ty` when both met the same thing); is gone (`tx, ty` = the hero) | way it faces; way it faces; why: `recast`, `left`, `ground`, `gate`, `stare`, `spent`; `copy` (one of the Choirmaster's) |
+| guard_look | a statue on a rail turns to another (`kind` echo or hero, `tx`/`ty` = whom it watches now) | the statue |
 | echo_pair | he and his echo have broken a guard in one strike (`actor` = whose) | the guardian |
 | bell | a bell was struck | `one`, `chord`, `hood`, `tick` |
 | way_kept | a way stays open for good | `patch`, `door` |
@@ -101,16 +102,22 @@ Every event has `x, y`, a direction `dx, dy` (0, 0 = none), `power` (1 = ordinar
 | act | a creature or guardian changes what it does | its new state |
 | slam / wake / phase / cue | heavy landing; guardian wakes; its next phase; a sound it made | wake: boss id; phase: number; cue: sound id |
 | ignite / douse, press / release, power / unpower, lift / thump | torches; switches and plates; coils and turbines; blocks and rafts | actor type |
-| wire | current runs (`path` = its points) | `cable`, `wire`, `chain` |
+| push, sink | hands laid on a block (`gives`, `stuck`, `heavy`); a block going home through the floor (`down`, `up`) | see column 2 |
+| feel | a hand on a thing that is shut or waits (`need` = the spell or key it wants) | actor type; `raft` = he steps aboard |
+| wire | current runs (`path` = its points) | `cable`, `wire`, `chain`; `line` = the light of a plate, crystal, torch or wind wheel |
 | unlock, open / shut | a key turns; a door moves | lock: `key`, `boss`, ... |
 | clear | a barrier gives way (`tx, ty` = tile touched, power 2 = several tiles) | the spell that did it, or `brush` |
 | wrong / took / lure | wrong spell on a thing (`need` = the right one); right one; a thing that asks for a spell | spell id |
 | bare | a creature loses its cover | spell id |
 | appear / vanish | things and patches of ground that come and go | actor type, `patch` |
 | crash, dig, rustle | falling floor; the dog digs; leaves move | |
-| drop / pickup / chest / grant / relic | finds | item (relic: dungeon) |
+| drop / pickup / chest / grant | finds | item |
 | crowns / choose | purse changes; another spell in hand | amount with sign; spell id |
-| gateway / breach / waystone | a gateway closes; the breach grows; a waystone wakes | dungeon; stage; |
+| sealed / unseal | the seal of a stone throws the hero back or a shot rings off it (power under 1); it breaks | dungeon |
+| relic | the wand takes the stone in (`tx, ty` = the stone) | dungeon |
+| gateway | a gateway is shut for good: this frame, where its seal hung | dungeon |
+| wayring / wayout / wayin | the ring in the floor wakes; the hero is lifted out; he is set down at the front door | dungeon |
+| breach / waystone | the breach grows; a waystone wakes | stage; |
 | enter / room | another map / room | region id; room id |
 
 Good to know:

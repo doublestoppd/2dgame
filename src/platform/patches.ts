@@ -1,47 +1,30 @@
-// Conditional ground on the screen: which picture each cell of it shows (scars
-// and walls join up with their neighbours), and the outline of what is there in
-// the other world but not in this one.
+// Ground that comes and goes: which picture each cell of it shows (scars and
+// walls join up with their neighbours), and the pegs of a way that stays.
 
 import { TILE, VIEW_H, VIEW_W } from '../core/config';
-import { TERRAIN, type GameMap } from '../core/mapFormat';
+import type { GameMap } from '../core/mapFormat';
 import { isKept } from '../game/echo';
 import type { Game } from '../game/game';
 import type { Draw } from '../game/types';
-import { OBJECTS } from './art/objects';
 import { isSlick, slickTile } from './art/lake';
-import { ghostSprite, isScar, maskOf, scarTile, type Ghost } from './art/otherworld';
+import { isScar, scarTile } from './art/scars';
 import { buildingVariantAt } from './art/tiles_buildings';
 import { dungeonVariant } from './art/tiles_dungeon';
 
-/** What the patches near the screen show, by cell; and where the other world shows through. Filled once a frame. */
+/** What the patches near the screen show, by cell. Filled once a frame. */
 const shown = new Map<number, string>();
-const ghosts = new Map<number, Ghost>();
 let width = 0;
-
-const kindOf = (terrain: number, tile: string): Ghost => (terrain === TERRAIN.solid ? 'wall' : tile === 'bridge_v' ? 'spanv' : tile.startsWith('bridge') ? 'span' : 'floor');
 
 export function surveyPatches(g: Game, cx: number, cy: number): void {
   shown.clear();
-  ghosts.clear();
   width = g.map.width;
   const x0 = cx / TILE - 2, y0 = cy / TILE - 2, x1 = x0 + VIEW_W / TILE + 4, y1 = y0 + VIEW_H / TILE + 4;
   for (const a of g.actors) {
     const e = a.ent;
     if (a.type !== 'patch' || !e || e.x > x1 || e.y > y1 || e.x + e.w < x0 || e.y + e.h < y0) continue;
-    const on = !!a.d.on, cond = String(a.props.cond ?? ''), terrain = Number(a.props.terrain ?? 0), tile = String(a.props.tile ?? ''), off = String(a.props.offTile ?? '');
-    const rift = (cond.includes('phase:') || a.props.phase !== undefined) && !cond.includes('is:revealed');
-    for (let y = e.y; y < e.y + e.h; y++) for (let x = e.x; x < e.x + e.w; x++) {
-      const i = y * width + x;
-      const now = on ? tile : off;
-      if (now !== '') shown.set(i, now);
-      if (!rift) continue;
-      const wall = g.map.collision[i] === TERRAIN.solid;
-      if (!on) {
-        // (Where a wall stands here and none there, the wall is all there is to see.)
-        if (terrain !== TERRAIN.pit && !(terrain !== TERRAIN.solid && wall)) ghosts.set(i, kindOf(terrain, tile));
-      } else if (terrain === TERRAIN.pit) ghosts.set(i, 'floor');
-      else if (wall && terrain !== TERRAIN.solid) ghosts.set(i, 'wall');
-    }
+    const now = String((a.d.on ? a.props.tile : a.props.offTile) ?? '');
+    if (now === '') continue;
+    for (let y = e.y; y < e.y + e.h; y++) for (let x = e.x; x < e.x + e.w; x++) shown.set(y * width + x, now);
   }
 }
 
@@ -83,14 +66,6 @@ export function patchTile(g: Game, tile: string, x: number, y: number): string {
   }
   if (JOINS.test(tile)) { const map = mapWithWalls(g.map); return buildingVariantAt(dungeonVariant(tile, { map, layer: 'objects', x, y }), map, 'objects', x, y); }
   return tile;
-}
-
-export function drawGhosts(g: Game, d: Draw): void {
-  const f = Math.floor(g.time * 2.5) % 4;
-  for (const [i, kind] of ghosts) {
-    const x = i % width, y = Math.floor(i / width);
-    d.sprite(ghostSprite(OBJECTS, kind, maskOf((dx, dy) => ghosts.get(i + dy * width + dx) === kind)), f, x * TILE, y * TILE);
-  }
 }
 
 /** Ways that stay for good (`stays`): pegs hold the planks at both ends. */

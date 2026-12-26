@@ -6,5 +6,5 @@
   "lightning": { "name": "Lightning", "cooldown": 1.5, "damage": 4, "range": 96, "desc": "A bolt of lightning. It jumps from one enemy to the next." },
   "revelation": { "name": "Revelation", "cooldown": 8, "damage": 0, "range": 0, "duration": 6, "desc": "For a few seconds, you see what's hidden." },
   "blink": { "name": "Blink", "cooldown": 1.2, "damage": 0, "range": 48, "desc": "Takes you a few steps forward in an instant." },
-  "echo": { "name": "Echo", "cooldown": 1.0, "damage": 0, "range": 0, "desc": "Leaves an echo of you where you stand. It strikes when you strike." }
+  "echo": { "name": "Echo", "cooldown": 1.0, "damage": 0, "range": 0, "desc": "Leaves an echo of you where you stand. It strikes when you strike, and foes go for it." }
 }

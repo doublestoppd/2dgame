@@ -27,7 +27,7 @@ function enter(boss: string, seed = 0): { w: Sim; a: Actor } {
 const OLD = Object.keys(BOSSES).filter((id) => !id.startsWith('d08_') && !id.startsWith('test'));
 
 /** He stands at it and strikes and strikes, with an echo on its other side or without. Damage done in `seconds`, and the room it kept to. */
-function hack(boss: string, echo: boolean, seconds: number, o: { far?: boolean; force?: { state: string; d?: Record<string, number> } } = {}): { done: number; states: Set<string>; out: number; still: number; casts: number } {
+function hack(boss: string, echo: boolean, seconds: number, o: { far?: boolean; /** One echo, and never another. */ once?: boolean; force?: { state: string; d?: Record<string, number> } } = {}): { done: number; states: Set<string>; out: number; still: number; casts: number; hp: number; byEcho: number } {
   const { w, a } = enter(boss);
   const g = w.g;
   const room = g.rooms.find((r) => r.id === a.room);
@@ -35,6 +35,15 @@ function hack(boss: string, echo: boolean, seconds: number, o: { far?: boolean; 
   let out = 0;
   let still = 0;
   let done = 0;
+  // What the echo itself does to it. (In his corner the guardian comes to him, and then his own blows land as well.)
+  let byEcho = 0;
+  const strike = g.strike.bind(g);
+  g.strike = (x, y, sw, sh, hit) => {
+    const before = a.hp;
+    const n = strike(x, y, sw, sh, hit);
+    if (hit.by === 'echo') byEcho += Math.max(0, before - a.hp);
+    return n;
+  };
   let casts = 0;
   let corner: { x: number; y: number } | null = null;
   for (let f = 0; f < seconds * 60; f++) {
@@ -43,7 +52,7 @@ function hack(boss: string, echo: boolean, seconds: number, o: { far?: boolean; 
       const cx = a.x + a.w / 2;
       const cy = a.y + a.h / 2;
       const put = (dx: number, dy: number): void => { g.p.x = cx + dx - PLAYER.hitboxW / 2; g.p.y = cy + dy - PLAYER.hitboxH / 2; g.p.kx = g.p.ky = 0; };
-      if (echo && f % 240 === 0) {
+      if (echo && f % 240 === 0 && !(o.once && casts > 0)) {
         if (side === 'up') put(0, -a.h / 2 - 8); else put(-a.w / 2 - 8, 0);
         g.p.facing = side === 'up' ? 'down' : 'right';
         g.p.cd = {};
@@ -77,7 +86,7 @@ function hack(boss: string, echo: boolean, seconds: number, o: { far?: boolean; 
     still = Math.max(still, a.t);
     if (room) out = Math.max(out, room.x - a.x, room.y - a.y, a.x + a.w - room.x - room.w, a.y + a.h - room.y - room.h);
   }
-  return { done, states, out, still, casts };
+  return { done, states, out, still, casts, hp: a.maxHp, byEcho };
 }
 
 /** Those that no plain blow hurts, and how each stands when the right spell has opened it. (The Maw lies in deep water: no echo can stand in reach of it.) */
@@ -115,6 +124,16 @@ describe('Echo and the older guardians', () => {
       lines.push(`${id} ${alone.done}/${both.done}`);
     }
     console.log(`[lure] damage alone / with an echo: ${lines.join(', ')}`);
+  });
+
+  it('one echo left beside it, and he himself keeping out of the way: no fight is won like that, nor two thirds of one', () => {
+    const lines: string[] = [];
+    for (const id of OLD) {
+      const one = hack(id, true, 120, { far: true, once: true });
+      lines.push(`${id} ${one.byEcho}/${one.hp}`);
+      expect.soft(one.byEcho, id).toBeLessThan((one.hp * 2) / 3);
+    }
+    console.log(`[lure] two minutes with one echo: ${lines.join(', ')}`);
   });
 
   it('none leaves its room, and none stands about longer than it would without an echo', () => {

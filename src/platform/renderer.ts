@@ -10,10 +10,11 @@ import { heapPiece, isHeap } from './art/lake';
 import { mouthImage, wallDoor } from './art/openings';
 import { TREE_H, TREE_W, TREE_X, isTree, treeAt, underLeaves } from './art/trees';
 import { OVER_ROCK, TILE_TOPS } from './art/tiles';
-import { isScar, scarTile } from './art/otherworld';
+import { isScar, scarTile } from './art/scars';
 import { dungeonVariant } from './art/tiles_dungeon';
 import { fallPiece, isFallTile } from './art/water';
 import { buildingVariantAt } from './art/tiles_buildings';
+import { drawStirringPlain } from './stirring';
 
 /** Light on the wall tops of dungeon stone that stands in the open. */
 const DAYLIGHT: Readonly<Record<string, string>> = { d02_wall: 'rgba(150,208,224,0.42)', d05_wall: 'rgba(246,200,130,0.5)', d07_wall: 'rgba(160,150,170,0.34)' };
@@ -55,8 +56,8 @@ function blit(ctx: CanvasRenderingContext2D, image: CanvasImageSource, frame: nu
 
 /** Cloths and strings that hang no higher than a head: part of the wall or the posts behind the walker, so they are painted with the objects and he passes in front. */
 export const LOW = /^(awning_\w+|laundry_line|kite_string|ribbon(_\d\d)?|icefront_\d\d)$/;
-/** Draw one tile layer, only the cells that are on screen. */
-export function drawLayer(ctx: CanvasRenderingContext2D, map: GameMap, layer: LayerName, view: View, time: number): void {
+/** Draw one tile layer, only the cells that are on screen. (`still`: without what moves over it; the game lays that down itself, in the wind.) */
+export function drawLayer(ctx: CanvasRenderingContext2D, map: GameMap, layer: LayerName, view: View, time: number, still = false): void {
   const size = TILE * view.scale;
   const cells = map.layers[layer];
   const pal = map.palette;
@@ -199,6 +200,7 @@ export function drawLayer(ctx: CanvasRenderingContext2D, map: GameMap, layer: La
     const img = head ? variantImage(head, v) : null;
     if (img) blit(ctx, img.image, 0, sx(tx), sy(ty - 1), size);
   }
+  if (!still && layer !== 'ground') drawStirringPlain(ctx, map, layer, view, x0, y0, x1, y1, time);
   if (layer === 'objects' || layer === 'foreground') drawTrees(ctx, map, layer, view, frame, x0, y0, x1, y1);
 }
 /** Trees reach over their cell (see art/trees.ts): the lower halves lie with the objects, the upper ones over whoever walks behind. */

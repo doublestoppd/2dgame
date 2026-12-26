@@ -1,7 +1,7 @@
-// Echo: he leaves himself standing there. It steps out of him to one side and
-// to the other, and stands; it strikes when he strikes, a breath later for the
-// ear; it closes from the feet up and is a thin line, then nothing. Two tones,
-// blue and ivory, and never a flash. The figure itself: render.ts, drawEcho.
+// Echo: he leaves himself standing there. It steps out of him to one side,
+// and back to its place; it strikes when he strikes, a breath later for the
+// ear; it closes from the feet up and is a thin line, then nothing. Blue
+// and ivory, and never a flash. The figure itself: render.ts, drawEcho.
 //
 // Also what it works on: bells, and ways that stay open.
 
@@ -24,12 +24,12 @@ const MOTE: Spray = { ramp: RAMPS.echo, shape: 'cross', speed: [2, 10], up: [16,
 const RUN: Spray = { ramp: RAMPS.echo, shape: 'cross', speed: [0, 6], up: [0, 6], z: [6, 14], grav: 0, life: [10, 18], size: [3, 1], jitter: 3 };
 
 on('echo_cast', (e, fx) => {
-  // Two outlines leave him and come to rest in one.
+  // A pale after-image goes the other way than the figure itself (render.ts, drawEcho).
   const f = DIR[e.kind] ?? 0;
-  const x = e.x - PLAYER.hitboxW / 2 - PLAYER.hitboxOffsetX;
-  const y = e.y - PLAYER.hitboxH / 2 - PLAYER.hitboxOffsetY;
-  if (!fx.calm) for (const s of [-1, 1]) fx.ghost('echo:hero', f, x, y, RAMPS.echo.slice(1, 3), 12, { vx: s * 34, layer: 'floor' });
-  fx.ring(e.x, e.y + 5, 4, 15, 16, RAMPS.echo.slice(1), { flat: 0.45, layer: 'floor' });
+  const x = e.x - PLAYER.hitboxW / 2 - PLAYER.hitboxOffsetX - 1;
+  const y = e.y - PLAYER.hitboxH / 2 - PLAYER.hitboxOffsetY - 1;
+  if (!fx.calm) fx.ghost('echo:hero', f, x, y, RAMPS.echo.slice(1, 3), 16, { vx: e.kind === 'left' ? 40 : -40, layer: 'floor' });
+  fx.ring(e.x, e.y + 5, 4, 20, 20, RAMPS.echo.slice(1), { flat: 0.45, layer: 'floor' });
   fx.spray(MOTE, 4, e.x, e.y + 4);
   fx.light(e.x, e.y, 26, 18, LIGHT, 18);
 });
@@ -59,15 +59,15 @@ function close(fx: Fx, e: FxEvent, life: number): void {
   const x = Math.round(e.x - PLAYER.hitboxW / 2) - PLAYER.hitboxOffsetX;
   const y = Math.round(e.y - PLAYER.hitboxH / 2) - PLAYER.hitboxOffsetY;
   fx.act(life, null, (ctx, cx, cy, _t, k) => {
-    const left = Math.max(0, Math.round(15 * (1 - k * 1.25)));
+    const left = Math.max(0, Math.round(17 * (1 - k * 1.25)));
     const px = x - Math.round(cx);
     const py = y - Math.round(cy);
     if (left > 0) {
       ctx.save();
       ctx.beginPath();
-      ctx.rect(px, py, 16, left);
+      ctx.rect(px - 1, py - 1, 18, left);
       ctx.clip();
-      drawSprite(ctx, 'echo:hero', f, px, py);
+      drawSprite(ctx, 'echo:hero', f, px - 1, py - 1);
       ctx.restore();
     }
     const w = left > 0 ? 12 : Math.max(2, Math.round((1 - k) * 60));
@@ -103,6 +103,30 @@ on('fizzle', (e, fx) => {
   if (e.kind === 'echo') fx.spray(MOTE, 2, fx.heroX, fx.heroY);
 });
 
+// --------------------------------------------------------------- the statue
+// It turns to another: its eyes flash, and a short look runs from them to whomever it watches from now on.
+on('guard_look', (e, fx, g) => {
+  const a = e.actor;
+  if (!a) return;
+  fx.ring(e.x, e.y, 2, 9, 10, RAMPS.echo, { thick: 1, layer: 'over' });
+  fx.light(e.x, e.y, 20, 4, LIGHT, 22);
+  fx.act(24, null, (ctx, cx, cy, t) => {
+    const x0 = a.x + 8;
+    const y0 = a.y + 5;
+    const to = e.kind === 'echo' ? (g.echo ? { x: g.echo.x + PLAYER.hitboxW / 2, y: g.echo.y } : null) : { x: fx.heroX, y: fx.heroY - 4 };
+    if (!to) return;
+    const l = Math.hypot(to.x - x0, to.y - y0) || 1;
+    const head = Math.min(l - 8, (t + 1) * 14);
+    for (let i = Math.max(9, (t - 12) * 14); i < head; i += 4) {
+      const [x, y] = [Math.round(x0 + ((to.x - x0) * i) / l - cx), Math.round(y0 + ((to.y - y0) * i) / l - cy)];
+      ctx.fillStyle = BLUE!;
+      ctx.fillRect(x - 1, y - 1, 4, 4);
+      ctx.fillStyle = i + 8 > head ? '#ffffff' : IVORY!;
+      ctx.fillRect(x, y, 2, 2);
+    }
+  }, 'over');
+});
+
 // ------------------------------------------------------------------- bells
 /** Air that trembles beside a bell: two small brackets. */
 defineFx('chime', 26, 14, 4, (p, f) => {
@@ -135,7 +159,7 @@ on('bell', (e, fx, g: Game) => {
 
 /** The note runs along the painted lines to what the bells open: a bead with a ring round it. */
 on('wire', (e, fx) => {
-  if (!e.path || e.kind !== 'line') return;
+  if (!e.path || e.kind !== 'line' || e.actor?.type !== 'bell') return;
   const legs = legsOf(e);
   fx.act(Math.ceil(Math.max(0, ...legs.map((l) => l.end))) + 2, (t) => {
     for (const l of legs) {

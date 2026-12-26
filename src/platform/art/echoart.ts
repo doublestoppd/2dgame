@@ -1,11 +1,12 @@
 // The pictures of Echo that are not part of the wheel of spells: the echo of the
 // hero, and the things his echo works on.
 //
-//   echo:hero, echo:cast   the hero in two tones (8 frames, as hum:hero)
+//   echo:hero, echo:cast   the hero in light (18 x 18, 8 frames as hum:hero, one pixel larger all round)
+//   echo:halo              the light round the two of them while he still stands in it (20 x 20)
 //   bell                   0 rest, 1-2 swings, 3-4 hums along, 5 under its hood, 6 a glint
 //   hand                   0-1 open, 2 struck, 3 pulled back
 //   stoneguard             0 down, 1 up, 2 left, 3 right; + 4 with its eyes lit
-//   line:<mask>            the painted line from the bells to what they open
+//   line_bell:<mask>           the painted line from the bells to what they open
 //   en:<id> (faceShield)   0-1 toward us, 2-3 away from us, 4-5 to the right
 // Its sign is two of the same figure, one full, one an outline.
 
@@ -16,7 +17,7 @@ import { K, Pix, type SpriteDef, darken, lighten, mix } from './draw';
 /** Night blue, candle ivory, white. */
 export const ECHO_INK = ['#27407e', '#ffe9b0', '#ffffff'] as const;
 const [BLUE, IVORY, WHITE] = ECHO_INK;
-const IVORYD = '#d9b878', MIDBLUE = '#5a6fb0';
+const IVORYD = '#d9b878';
 const S = '#99958b', SD = '#7f7b72', SDD = '#41434a', SL = '#c9bca1', SLL = '#e6dcc4';
 const BR = '#b8863c', BRD = '#6f4a24', BRL = '#f0cf7e';
 const IRON = '#5e5c6a', IROND = '#33313b', IRONL = '#a8a6b4';
@@ -24,23 +25,30 @@ type Paint = (p: Pix, f: number) => void;
 
 const LUM = (hex: string): number => { const n = parseInt(hex.slice(1), 16); return (((n >> 16) & 255) * 0.3 + ((n >> 8) & 255) * 0.59 + (n & 255) * 0.11) / 255; };
 
-/** What is painted on `p` becomes an echo: a blue edge, ivory inside, thinning out below the knees. */
-export function echoed(p: Pix): void {
-  const src = p.d.slice();
-  const at = (x: number, y: number): string | null => (x < 0 || y < 0 || x >= p.w || y >= p.h ? null : src[y * p.w + x]!);
-  const solid = (x: number, y: number): boolean => at(x, y)?.length === 7;
-  p.map((x, y, c) => {
-    if (c.length !== 7) return null;
-    if (y >= 12 && (x + y) % 2) return null;
-    const edge = !solid(x - 1, y) || !solid(x + 1, y) || !solid(x, y - 1) || !solid(x, y + 1);
-    if (edge) return BLUE;
-    const l = LUM(c);
-    if (l < 0.24) return BLUE;
-    // A dark thing under a light one: the line between hat and hair, coat and boots.
-    const up = at(x, y - 1);
-    if (l < 0.42 && up?.length === 7 && LUM(up) > 0.6) return MIDBLUE;
-    return l < 0.34 ? IVORYD : l > 0.78 ? WHITE : IVORY;
-  });
+/** The blue half of him: coat, trousers. */
+const COAT = '#a9c0f2', LEGS = '#6f8cd8', DEEP = '#3a55a0';
+/** The figure on `src` (16 x 16) as an echo on `out` (18 x 18): a line of night blue all round him, hat, face and hands in ivory, his clothes in pale blue. */
+export function echoed(src: Pix, out: Pix): void {
+  const solid = (x: number, y: number): boolean => src.get(x, y)?.length === 7;
+  for (let y = -1; y < 17; y++) for (let x = -1; x < 17; x++) {
+    if (!solid(x, y)) {
+      if (solid(x - 1, y) || solid(x + 1, y) || solid(x, y - 1) || solid(x, y + 1)) out.px(x + 1, y + 1, BLUE);
+      continue;
+    }
+    const c = src.get(x, y)!;
+    const n = parseInt(c.slice(1), 16);
+    const [r, b, l] = [n >> 16, n & 255, LUM(c)];
+    const dark = l < 0.17 ? BLUE : l > 0.62 ? WHITE : l > 0.36 ? COAT : l > 0.24 ? LEGS : DEEP;
+    const warm = l > 0.8 ? WHITE : l > 0.55 ? IVORY : l > 0.4 ? IVORYD : l > 0.17 ? IVORYD : BLUE;
+    out.px(x + 1, y + 1, b >= r - 6 ? dark : warm);
+  }
+}
+
+/** The line of light that is left round him while he stands where his echo stands. */
+export function haloed(src: Pix, out: Pix): void {
+  const solid = (x: number, y: number): boolean => src.get(x, y)?.length === 7;
+  const near = (x: number, y: number, r: number): boolean => { for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) if (Math.abs(i) + Math.abs(j) <= r && solid(x + i, y + j)) return true; return false; };
+  for (let y = -2; y < 18; y++) for (let x = -2; x < 18; x++) if (!solid(x, y) && near(x, y, 2)) out.px(x + 2, y + 2, near(x, y, 1) ? WHITE : IVORY);
 }
 
 const BODY = ['..###..', '.#####.', '#######', '.#####.', '.#####.', '..###..', '.#####.', '#######', '#######', '.#####.', '.##.##.', '.##.##.'];
@@ -100,7 +108,7 @@ function bell(p: Pix, f: number): void {
 
 function hand(p: Pix, f: number): void {
   // a gauntlet that hangs in the air, its palm to us, two rings of his light round the wrist
-  const A = '#74538e', AL = '#a583bd', AD = '#4a3360';
+  const A = '#a486c6', AL = '#e6d6f6', AD = '#5f4482';
   const back = f === 3, hit = f === 2;
   const o = f === 1 ? 1 : back ? -3 : hit ? 2 : 0;
   const skin = hit ? IVORY : A, hi = hit ? WHITE : AL, lo = hit ? IVORYD : AD;
@@ -185,14 +193,14 @@ export function registerEchoArt(reg: Record<string, SpriteDef>): void {
   });
   def('hand', 4, hand, true, (p, f) => { if (f !== 2) return; for (const [x, y] of [[1, 3], [14, 2], [15, 9], [0, 14]] as const) p.px(x, y, WHITE); }, 16, 24);
   def('stoneguard', 8, guard);
-  // `line:<mask>`: 1 up, 2 right, 4 down, 8 left. 0 dry paint, 1-4 light runs along it, 5 it fades.
-  for (let mask = 1; mask < 16; mask++) def(`line:${mask}`, 6, (p, f) => {
+  // `line_bell:<mask>`: 1 up, 2 right, 4 down, 8 left. 0 dry paint, 1-4 light runs along it.
+  for (let mask = 1; mask < 16; mask++) def(`line_bell:${mask}`, 5, (p, f) => {
     for (const [b, dx, dy] of [[1, 0, -1], [2, 1, 0], [4, 0, 1], [8, -1, 0]] as const) if (mask & b) for (let i = 0; i < 8; i++) {
       const x = dx ? (dx > 0 ? 8 + i : 7 - i) : 7, y = dy ? (dy > 0 ? 8 + i : 7 - i) : 7, ox = dy ? 1 : 0, oy = dx ? 1 : 0;
       p.px(x - ox, y - oy, 'rgba(26,18,26,0.6)'); p.px(x + 2 * ox, y + 2 * oy, 'rgba(26,18,26,0.6)');
       const n = dx < 0 || dy < 0 ? 7 - i : 8 + i, near = ((n - (f - 1) * 4 + 64) % 16) < 5;
-      const c = f === 0 ? (n % 4 === 3 ? SD : '#a9b4d8') : f === 5 ? IVORYD : near ? WHITE : IVORY;
-      p.px(x, y, c); p.px(x + ox, y + oy, f === 0 ? BLUE : f === 5 ? BLUE : near ? WHITE : IVORYD);
+      const c = f === 0 ? (n % 4 === 3 ? SD : '#a9b4d8') : near ? WHITE : IVORY;
+      p.px(x, y, c); p.px(x + ox, y + oy, f === 0 ? BLUE : near ? WHITE : IVORYD);
     }
     p.rect(7, 7, 2, 2, f === 0 ? '#a9b4d8' : IVORY);
     if (mask === 1 || mask === 2 || mask === 4 || mask === 8) { p.ell(8, 8, 3, 3, K); p.ell(8, 8, 2, 2, f === 0 ? BLUE : IVORY); p.px(7, 7, f === 0 ? IVORY : WHITE); }

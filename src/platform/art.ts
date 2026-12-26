@@ -18,6 +18,7 @@ import { HERO_LOOK, paintDog, paintEnemy, paintHeroPose, paintHumanoid } from '.
 import { Pix, type SpriteDef } from './art/draw';
 import { OBJECTS } from './art/objects';
 import './art/overworld';
+import './art/seal';
 import './art/woods';
 import './art/plains';
 import './art/south';
@@ -26,7 +27,7 @@ import './art/marshpics';
 import './art/desert';
 import './art/snow';
 import './art/marsh';
-import './art/otherworld';
+import './art/scars';
 import './art/terrain';
 import './art/joined';
 import './art/trees';
@@ -36,7 +37,7 @@ import './art/props';
 import './art/lake';
 import './art/peaks';
 import './art/northern';
-import { echoed } from './art/echoart';
+import { echoed, haloed } from './art/echoart';
 import { TILE_PAINTERS } from './art/tiles';
 import { dungeonFrames } from './art/tiles_dungeon';
 import { BUILDING_FRAMES } from './art/tiles_buildings';
@@ -88,13 +89,15 @@ function resolve(id: string): SpriteDef | null {
     return { w: 16, h: 16, frames: 8, paint: (p, f) => paintHeroPose(p, look, pose, f) };
   }
   // echo:hero, echo:cast: his echo. (Every second frame of echo:hero is a breath, not a step.)
-  if (id === 'echo:hero' || id === 'echo:cast') {
+  if (id === 'echo:hero' || id === 'echo:cast' || id === 'echo:halo') {
     const look = LOOKS.hero ?? HERO_LOOK;
-    return { w: 16, h: 16, frames: 8, paint: (p, f) => {
+    if (id === 'echo:halo') return { w: 20, h: 20, frames: 8, paint: (out, f) => { const p = new Pix(16, 16); paintHumanoid(p, look, f & ~1); haloed(p, out); } };
+    return { w: 18, h: 18, frames: 8, paint: (out, f) => {
+      const p = new Pix(16, 16);
       if (id === 'echo:cast') paintHeroPose(p, look, 'cast', f);
       else paintHumanoid(p, look, f & ~1);
       if (id === 'echo:hero' && f & 1) for (let y = 0; y < 9; y++) for (let x = 0; x < 16; x++) p.px(x, y, p.get(x, y + 1));
-      echoed(p);
+      echoed(p, out);
     } };
   }
   if (id.startsWith('en:')) {

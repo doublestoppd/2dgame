@@ -25,11 +25,11 @@ function frame(id: string, f: number): Pix {
 }
 /** His echo as art.ts makes it: a pose of his in two tones. */
 function echoPix(id: string, f: number): Pix {
-  const p = new Pix(16, 16);
+  const p = new Pix(16, 16), out = new Pix(18, 18);
   if (id === 'echo:cast') paintHeroPose(p, HERO_LOOK, 'cast', f);
   else paintHumanoid(p, HERO_LOOK, f & ~1);
-  echoed(p);
-  return p;
+  echoed(p, out);
+  return out;
 }
 const painted = (p: Pix): number => p.d.filter((c) => c != null).length;
 /** Brightness only, translucent ink by its strength: what is left without colour. */
@@ -105,7 +105,7 @@ describe('spell targets', () => {
     }
   });
   it('every armoured enemy wears a coat it can lose', () => {
-    for (const [id, e] of Object.entries(ENEMIES)) if (e.armor || e.riftShield || e.faceShield) expect(differs(frame(`en:${id}`, 0), frame(`en:${id}:bare`, 0)), id).toBeGreaterThan(20);
+    for (const [id, e] of Object.entries(ENEMIES)) if (e.armor || e.faceShield) expect(differs(frame(`en:${id}`, 0), frame(`en:${id}:bare`, 0)), id).toBeGreaterThan(20);
   });
   it('fast water does not look like still water', () => {
     const p = new Pix(16, 16), q = new Pix(16, 16);
@@ -127,11 +127,11 @@ describe('one look per spell', () => {
   it('what Echo works on wears the colours of Echo', () => {
     const own = [SPELL_INK.echo[0], SPELL_INK.echo[1]];
     // (A bell shows them at rest as well as when it is struck; a guard in its eyes, turned to us or to a side.)
-    const at: [string, number[]][] = [['bell', [0, 1, 2, 3, 4]], ['hand', [0, 1]], ['stoneguard', [0, 2, 3]], ['door:cond:bell', [0]], ['line:10', [0]], ['echo:hero', [0, 1, 2, 4, 6]], ['echo:cast', [0]]];
+    const at: [string, number[]][] = [['bell', [0, 1, 2, 3, 4]], ['hand', [0, 1]], ['stoneguard', [0, 2, 3]], ['door:cond:bell', [0]], ['line_bell:10', [0]], ['echo:hero', [0, 1, 2, 4, 6]], ['echo:cast', [0]]];
     for (const [id, frames] of at) for (const f of frames) {
       const seen = new Set(OBJECTS[id] ? frame(id, f).d : echoPix(id, f).d);
       if (id === 'bell' && f > 0) expect(seen.has(own[1]!), `${id} ${f}`).toBe(true);
-      else for (const c of own) if (!(id === 'line:10' && c === own[1])) expect(seen.has(c), `${id} ${f} ${c}`).toBe(true);
+      else for (const c of own) if (!(id === 'line_bell:10' && c === own[1])) expect(seen.has(c), `${id} ${f} ${c}`).toBe(true);
     }
     // Its eyes light up when it is angry, and it says so without colour.
     for (const f of [0, 2, 3]) expect(differs(frame('stoneguard', f), frame('stoneguard', f + 4)), `guard ${f}`).toBeGreaterThan(3);

@@ -55,6 +55,14 @@ export function completeDungeon(g: Game, id: string): void {
   for (const s of bossSpots(g)) if (s.dungeon === id && s.flag !== '') g.setFlag(s.flag);
 }
 
+/** The guardian is back, and with it everything that hangs on it (src/game/bossend.ts). The spell and the keys stay. */
+function reopenDungeon(g: Game, id: string): void {
+  const p = g.save.progress;
+  g.save.progress = { ...p, dungeons: { ...p.dungeons, [id]: { ...p.dungeons[id]!, bossDefeated: false, riftClosed: false, relicCollected: false } } };
+  const tier = DUNGEONS.find((d) => d.id === id)?.tier ?? 0;
+  for (const f of [`restored.${id}`, `seen.after_${id}`, `seen.story_tier_${tier}`]) g.setFlag(f, false);
+}
+
 /** Give the wand and finish every dungeon of the tiers before `tier`. */
 export function grantUpToTier(g: Game, tier: number): void {
   g.setFlag('has_wand');
@@ -144,6 +152,8 @@ export function gotoBoss(g: Game, spot: BossSpot): boolean {
       giveSpell(g, def.spell);
       g.save.spell = def.spell;
       g.setFlag(`bosskey.${def.id}`);
+      // The whole of it once more: the stone back in its seal, the gateway open, the ring dead, the dog's news unsaid.
+      reopenDungeon(g, def.id);
     }
   }
   if (spot.flag !== '') g.setFlag(spot.flag, false);

@@ -238,7 +238,9 @@ export default defineRegion({
       stamps: [
         one('charstump', [2, 7]), front('tower', 3, 6), front('tower', 7, 6), spread('oasis_grass', [1, 2]), spread('ash_pile', [8, 6]),
       ],
-      put: [['ws:ashen_crossing', 4, 3], ['post_gate_28', 7, 4]],
+      put: [['post_gate_28', 7, 4]],
+      // The watch of the two towers had a fire. Whoever lights it again sees what they left beside it.
+      add: [['torch', 'watch', 4, 3, { flag: 'watch_ashen' }], ['pickup', 'pay', 3, 2, { item: 'crowns:20', cond: 'watch_ashen' }]],
     },
 
     // Seven carts, one fire, and a handcart on a hinge.
@@ -255,7 +257,7 @@ export default defineRegion({
         '##########',
       ],
       stamps: [
-        spread('stool', [4, 3], [6, 3], [6, 5]), spread('seat_mat', [4, 5]), spread('hay_bale', [2, 1]), spread('barrel', [8, 1]), spread('sack', [1, 2]), spread('trough', [2, 7]),
+        spread('stool', [4, 3], [6, 3]), spread('seat_mat', [4, 5]), spread('hay_bale', [2, 1]), spread('barrel', [8, 1]), spread('sack', [1, 2]), spread('trough', [2, 7]),
         spread('hoop_ring', [3, 6]), one('hoopstake', [4, 6], [6, 6]), one('hoopwon', [5, 7]),
       ],
       put: [['rest_6', 5, 4], ['toy_hoops', 3, 6], ['chest_28', 8, 7], ['gate_echo_o8', 7, 7]],

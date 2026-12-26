@@ -1,11 +1,13 @@
 {
   "_comment": "Optional help for the Hint row of the pause menu. map id -> room id (the id of the room entity; \"0\" on a map without rooms) -> [nudge, plain answer]. The nudge points at something to notice and never names a spell. Nothing here is shown unless the player asks. tests/hints.test.ts checks that every room with a puzzle, a gate or a boss has an entry.",
   "d01_f1": {
+    "r3_5": ["The stone in the passage isn't part of the wall.", "Walk against it and keep walking. It slides along to the end, and the way north is free."],
+    "r3_4": ["The door shuts again when you step off the plate.", "Go round through the puddle and push the stone west, onto the plate. It holds the door open for you."],
     "r2_4": ["There's a line on the floor from the crystal to the door.", "Strike the crystal. The north door opens."],
     "r2_3": ["Two of the doors have a keyhole. There's a chest right here.", "The chest has a small key. There's another one east, past the Stone Cellar. Each opens either door."],
-    "r3_3": ["Follow the line on the floor from the east door.", "Push a block onto the plate in the south-east corner. The door opens."],
+    "r3_3": ["Follow the line on the floor from the east door.", "Push the block onto the plate in the south-east corner. The door opens. If it gets stuck, go out and come back in."],
     "r4_3": ["Look in the south-west corner.", "The chest there has a small key. The roots in the north doorway burn, once you have Flame."],
-    "r1_3": ["There's room for a chest here, but no chest yet.", "Beat all three thorncrawlers and a chest with a small key appears. It opens the north door."],
+    "r1_3": ["There's a chest in the corner with chains round it.", "A chain breaks with every thorncrawler. Beat all three and the small key in the chest is yours. It opens the north door."],
     "r0_3": ["The crystal is out of reach, but it isn't far.", "Use a wand shot on the crystal. A plank appears and you can walk to the chest."],
     "r2_2": ["Follow the line on the floor from the edge of the gap.", "Stand on the bottom row and use a wand shot on the crystal. A bridge appears. The big door needs the gateway key, from the Canopy Vault."],
     "r3_1": ["Watch what happens when it charges into a wall.", "Step aside when it charges. It's dazed after it hits a wall, so strike it then."],
@@ -13,7 +15,7 @@
     "r4_1": ["The torches don't burn for long.", "Light one torch with Flame, run to the other and light it before the first goes out. A bridge appears."],
     "r1_2": ["These roots are as dry as the last ones.", "Burn a way through with Flame. The crystal in the north-east corner opens the east door, which is a short cut."],
     "r0_2": ["Something has to hold that plate down while you're away.", "Burn the roots and push the block west onto the plate. Cross the plank, then light both torches with Flame before either goes out."],
-    "r0_1": ["Their bark looks as dry as the roots did.", "Cast Flame at a husk to burn its bark off, then strike it. Beat both and the gateway key appears."],
+    "r0_1": ["Their bark looks as dry as the roots did.", "Cast Flame at a husk to burn its bark off, then strike it. Then a second one comes. Beat it as well and the last chain breaks. The gateway key is in the chest."],
     "r1_0": ["The leaves around its heart are dry, except when they've just grown back.", "Cast Flame at the growth around the middle of the flower. Strike it while it's open."]
   },
   "d02_f1": {
@@ -23,7 +25,7 @@
     "r3_1": ["The steam stops for a moment between puffs.", "Swim across, wait for the steam to stop and go past. The fast water in the corner needs Frost."],
     "r4_2": ["Watch both channels when you strike a crystal.", "Strike the north crystal and walk over the first channel. Then strike the one in the middle and swim across the second."],
     "r2_1": ["Its trident gets stuck.", "Step aside when it charges. While its trident is stuck its guard is down, so strike it then."],
-    "r2_0": ["It's far too fast to swim. But it's still only water.", "Cast Frost at the fast water and walk over the ice before it melts."],
+    "r2_0": ["It's far too fast to swim. But it's still only water.", "Cast Frost at the fast water and walk over the ice before it melts. The blade in the east doorway stops for Frost as well."],
     "r3_0": ["Before you step on the ice, look for the next bit of dry floor.", "Freeze one stretch of fast water at a time with Frost. Freeze the creature with the shell too, then strike it."],
     "r4_0": ["There's a dry spot around the big chest.", "Freeze a path to the chest with Frost. It has the gateway key. The crystal in the corner opens the south door."],
     "r1_1": ["The bars shake when the pump comes down.", "Cast Frost at the pump in the south-east corner. While it's frozen, freeze the blades as well and walk through."],
@@ -64,7 +66,7 @@
     "r1_1": ["The wind around it drops when it hits a wall.", "Step aside when it rushes at you. It's dazed after it hits a wall, so strike it then."],
     "r2_1": ["The fog drifts about, and the wheel creaks a little.", "Cast Gale at the fog, then at the turbine. The south door opens."],
     "r2_2": ["The bridge is only there while the wheel turns.", "Clear the fog with Gale and cast it at the east turbine. Cross quickly, then cast Gale at the turbine in the south-west corner. The doors stay open."],
-    "r0_0": ["Your wand shots fall short. Theirs don't.", "Stand on the mark below the crystal. When a shot comes at you, cast Gale to blow it back at the crystal."]
+    "r0_0": ["Your wand shots fall short. The ones from over there don't.", "Stand on the mark below the crystal. When a shot comes at you, cast Gale to blow it back at the crystal."]
   },
   "d04_f3": {
     "r2_2": ["There's a third torch, behind the wall.", "Cast Gale at the turbine for a bridge to the third torch. Light all three with Flame before the first goes out."],
@@ -162,12 +164,12 @@
     "r2_1": ["The plate is right next to a bell.", "Stand on the plate, face the bell and cast Echo. Go through the gate and strike the other bell."]
   },
   "d08_f3": {
-    "r0_1": ["The stone is holding the gate open.", "Push the stone south from above. Stand on its plate and cast Echo. Go through the gate and pull the stone onto the other plate with Telekinesis."],
+    "r0_1": ["The stone is holding the gate open.", "Stand north of the stone and shove it off its plate with Telekinesis. Stand on that plate and cast Echo. Go through the gate, face the stone across the gap and pull it onto the other plate with Telekinesis."],
     "r1_2": ["The holes are real. They don't look where they're running.", "Cast Echo beside a hole, or strike them from behind. The small key is in the room north of the stairs."],
     "r1_1": ["It always stands between you and the coil.", "Cast Echo at one end of the room. Then stand level with the coil and cast Lightning."],
     "r1_0": ["Your echo doesn't mind the blade.", "Stop the blade with Frost, stand on the plate, cast Echo and step away."],
     "r2_1": ["Only the north door has a keyhole.", "The small key is past the statue's room, to the north of it."],
-    "r2_0": ["The bell is covered unless the plate is down and the statue is in the south.", "Stand on the plate, face the bell next to it and cast Echo. Then strike the bell in the north."],
+    "r2_0": ["The north bell is covered unless the plate is down and the statue is up north too.", "Stand at the north bell, face it and cast Echo. The statue goes up there with it. Then stand on the plate and strike the bell next to it."],
     "r2_2": ["The big door needs a big key.", "The gateway key is two rooms north of here."],
     "r3_1": ["Whoever it looks at can't hurt it.", "Cast Echo and strike it from behind. When it looks both ways, get it between you and your echo, then strike."],
     "r3_0": ["One of the lines on the floor goes to nothing.", "Cast Echo at the bell. Cast Revelation and strike the other bell."]

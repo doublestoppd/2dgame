@@ -3,6 +3,8 @@
 
 import { groundShadow, rim } from './creatures';
 import { hash, K, type Pix, type SpriteDef } from './draw';
+import { registerFlock } from './flock';
+import { registerPerched } from './perched';
 
 const WOOL = '#f1ede0', WOOLD = '#c4bba6', FACE = '#4a4048';
 
@@ -11,7 +13,11 @@ export function registerCritters(reg: Record<string, SpriteDef>): void {
     reg[`critter:${id}`] = { w: 16, h: 16, frames, paint: (p, f) => { paint(p, f); rim(p); if (shadow) groundShadow(p, shadow[0], shadow[1]); } };
   };
 
-  // Frame 0 chews, frame 1 looks at you.
+  // Those that graze have a sheet of their own, and those that keep to one spot.
+  registerFlock(reg);
+  registerPerched(reg);
+
+  // The sheep of the first morning, who stand in the lane. Frame 0 chews, frame 1 looks at you.
   def('sheep', 2, (p, f) => {
     for (const x of [3, 5, 10, 12]) p.rect(x, 12, 1, 3, '#3b3640');
     for (const [x, y, r] of [[4, 8, 3.4], [8, 6.6, 3.8], [11, 8.6, 3.2], [7, 9.6, 3.6]] as const) p.ball(x, y, r, r * 0.85, WOOL, WOOLD, '#ffffff');

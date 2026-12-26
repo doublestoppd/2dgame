@@ -252,7 +252,7 @@ describe('warnings the player can see', () => {
   it('one opening costs the Veilkeeper no more than its share, and never a stage it has not reached', () => {
     const { w, a } = bossRoom('d08_veilkeeper');
     const g = w.g;
-    for (const [from, to] of [[72, 60], [60, 48], [52, 48], [30, 24], [24, 12]] as const) {
+    for (const [from, to] of [[60, 50], [50, 40], [42, 40], [25, 20], [20, 10]] as const) {
       a.hp = from;
       a.state = 'open';
       a.t = 0;
