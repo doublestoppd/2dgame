@@ -38,7 +38,10 @@ import { newGate, stepGate } from './place';
 import { drawText, drawTextOutlined, textWidth } from './pixelFont';
 import { critterLift, stoneOf } from '../game/critters';
 import { getTileId, TERRAIN, type GameMap, type LayerName, type MapEntity } from '../core/mapFormat';
+import { drawMillSails, drawMillShades } from './mills';
 import { drawLayer, drawTile } from './renderer';
+import { drawStirring, type Drive } from './stirring';
+import { windAt } from './fx/world/wind';
 
 const DIR: Record<Facing, number> = { down: 0, up: 1, left: 2, right: 3 };
 
@@ -209,10 +212,11 @@ function drawActor(g: Game, a: Actor, d: WorldDraw, behind?: string | null): voi
     return;
   }
   if (a.type === 'critter') {
-    const x = a.x + a.w / 2 - 8;
-    const y = a.y + a.h - 16;
+    const size = spriteSize(a.sprite);
+    const x = a.x + a.w / 2 - size.w / 2;
+    const y = a.y + a.h - size.h;
     const lift = critterLift(a, g);
-    if (lift > 0) d.rect(x + 4, y + 14, 8, 2, '#1f1a24', 0.3);
+    if (lift > 0) d.rect(a.x + a.w / 2 - 4, a.y + a.h - 2, 8, 2, '#1f1a24', 0.3);
     // (Every other sheep looks the other way.)
     const flip = a.props.kind === 'sheep' ? (a.homeX / TILE + a.homeY / TILE) % 2 === 0 : a.facing === 'left';
     d.sprite(a.sprite, a.frame, x, y - lift, { flip });
@@ -474,7 +478,7 @@ function paintCells(c: LayerCache, map: GameMap, layer: LayerName, x: number, y:
   c.ox = x;
   c.oy = y;
   // One pixel short, so the range ends on the last cell inside the part.
-  drawLayer(c.pen, map, layer, { originX: c.tx * TILE + x, originY: c.ty * TILE + y, scale: 1, width: w - 1, height: h - 1 }, time);
+  drawLayer(c.pen, map, layer, { originX: c.tx * TILE + x, originY: c.ty * TILE + y, scale: 1, width: w - 1, height: h - 1 }, time, true);
   c.ctx.restore();
 }
 
@@ -726,6 +730,8 @@ function drawGlow(ctx: CanvasRenderingContext2D, g: Game): void {
   }
 }
 
+/** What moves the washing, the flags and the machines. */
+const drive: Drive & { of: Game | null } = { of: null, wind: (x, y) => (effects.on ? windAt(x, y) : 0), done: (flag) => drive.of?.flags.has(flag) === true };
 /** The world pass: native resolution, off screen. */
 export function paintWorld(worldCanvas: HTMLCanvasElement, g: Game, cx: number, cy: number): void {
   const ctx = worldCanvas.getContext('2d')!;
@@ -799,6 +805,7 @@ export function paintWorld(worldCanvas: HTMLCanvasElement, g: Game, cx: number, 
   drawGhosts(g, d);
   drawWires(g, d);
   drawLayerCached(ctx, map, 'objects', cx, cy, g.time);
+  drawMillShades(ctx, map, cx, cy, VIEW_W, VIEW_H, g.time);
   for (const [a, k] of falling) {
     // Not there yet: what lies under it still shows, and the shadow of the deck runs ahead.
     const e = a.ent!;
@@ -825,6 +832,9 @@ export function paintWorld(worldCanvas: HTMLCanvasElement, g: Game, cx: number, 
     }
   }
   effects.floor(ctx, g, cx, cy);
+  // (After the grass has been bent: it takes along whatever is painted in its cell.)
+  drive.of = g;
+  drawStirring(ctx, map, false, cx, cy, VIEW_W, VIEW_H, g.time, drive);
   // The closing gateway stands behind everyone, the hero beside it included.
   const closing = effects.on && g.events !== null ? -1 : stepGate(g, gate); // (with effects: fx/rewards/places.ts)
   if (closing >= 0) drawGate(d, gate.x, gate.y, closing, g.time);
@@ -844,6 +854,8 @@ export function paintWorld(worldCanvas: HTMLCanvasElement, g: Game, cx: number, 
   if (!effects.on) for (const s of g.shots) d.sprite(`shot:${s.kind}`, Math.floor(g.time * 10) % 2, s.x - 4, s.y - 4);
   keepBehind(worldCanvas, g, mainList, cx, cy);
   drawLayerCached(ctx, map, 'foreground', cx, cy, g.time);
+  drawMillSails(ctx, map, cx, cy, VIEW_W, VIEW_H, g.time);
+  drawStirring(ctx, map, true, cx, cy, VIEW_W, VIEW_H, g.time, drive);
   showBehind(ctx, (a) => drawActor(g, a, d));
   for (const a of overList) drawActor(g, a, d);
   if (closing >= 0 && closing < 0.12 && !g.save.settings.reduceFlash) {

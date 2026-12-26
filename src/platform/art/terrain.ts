@@ -913,7 +913,7 @@ const overAir = (map: GameMap, x: number, y: number): boolean => y < map.height 
 const hollowUnder = (map: GameMap, x: number, y: number): boolean => isWild(map) && x >= 0 && x < map.width && y + 1 < map.height && inMass(map, x, y) && hollowAt(map, x, y + 1) && !inMass(map, x, y + 1);
 /** Pixels of the top that still show in the cell of the wall when nothing lies behind it. */
 const CREST = 5;
-function paintRock(map: GameMap, tx: number, ty: number): Sheet {
+export function paintRock(map: GameMap, tx: number, ty: number): Sheet {
   const known: (boolean | undefined)[] = [], masses: (number[] | undefined)[] = [];
   const m = (dx: number, dy: number): boolean => (known[(dy + 2) * 5 + dx + 2] ??= beyond(map, tx + dx, ty + dy, tx, ty) || inMass(map, tx + dx, ty + dy));
   const mass: number[] = [], kinds: (Rock | null)[] = [];
@@ -942,6 +942,23 @@ function paintRock(map: GameMap, tx: number, ty: number): Sheet {
   };
   const air = overAir(map, tx, ty + 1) || hollowUnder(map, tx, ty);
   const sheet = new Sheet(1);
+  // the pictures of the low steps that end at this cell, by side
+  const steps: { i: number; j: number; p: Pix }[] = [];
+  for (const [i, j, way] of [[-1, 0, 'ledge_s'], [1, 0, 'ledge_s'], [0, -1, 'ledge_w'], [0, -1, 'ledge_e'], [0, 1, 'ledge_w'], [0, 1, 'ledge_e']] as const) {
+    if (at(map, 'objects', tx + i, ty + j) !== way || beyond(map, tx + i, ty + j, tx, ty) || !isWild(map)) continue;
+    const p = new Pix(16, 16);
+    TILE_PAINTERS[buildingVariantAt(way, map, 'objects', tx + i, ty + j)]?.(p, 0, 0);
+    steps.push({ i, j, p });
+  }
+  /** What a step beside this cell shows here if it runs on (its last pixels, turned over): never further than half the cell. */
+  function stepBeside(x: number, y: number): C | null {
+    for (const { i, j, p } of steps) {
+      if ((i < 0 && x > 7) || (i > 0 && x < 8) || (j < 0 && y > 7) || (j > 0 && y < 8)) continue;
+      const c = p.get(i ? 15 - x : x, j ? 15 - y : y);
+      if (c && HEX.test(c)) return hex(c);
+    }
+    return null;
+  }
   for (let x = 0; x < 16; x++) {
     const b0 = ownWall ? brink(x, 0) : 99, b1 = under ? 16 + brink(x, 1) : 99;
     for (let y = 0; y < 16; y++) {
@@ -956,7 +973,10 @@ function paintRock(map: GameMap, tx: number, ty: number): Sheet {
       if (ownWall) d -= Math.abs(gx) * (y / 16) * 1.6;
       if (F > 0.999) d = 9;
       if (d <= 0) {
-        // outside: only the shade at the foot and on the far side
+        // outside: a low step that runs up to the rock goes on to its outline ...
+        const c = stepBeside(x, y);
+        if (c !== null) { sheet.set(0, x, y, c); continue; }
+        // ... and else only the shade at the foot and on the far side
         if (!wet && g?.fam.kind !== 'sky' && g?.fam.kind !== 'pit') { const k = shadeAt(map, tx, ty, wx, wy, masses); if (k) shadeOn(sheet, x, y, k, SNOWY.has(g?.id ?? '')); }
         continue;
       }

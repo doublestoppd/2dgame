@@ -359,17 +359,15 @@ const PAINT: Record<string, (p: Pix, f: number) => void> = {
     p.outline(OUT);
     for (let x = 0; x < 64; x += 3) if (hash(x, 1, 86) < 0.7 && (x < 26 || x > 38) && p.get(x, 46)) { p.px(x, 47, '#4a7845'); p.px(x, 46, '#6a9549'); p.px(x + 1, 47, '#5f8f4b'); }
   },
-  /** 2 x 2. The charcoal stack, breathing. */
-  kiln(p, f) {
+  /** 2 x 2. The charcoal stack. (Its smoke: fx/world/places.ts; its embers breathe: stirring.ts.) */
+  kiln(p) {
     p.ell(16, 25, 15, 13, '#3f3638'); 
     for (let y = 8; y < 32; y++) for (let x = 0; x < 32; x++) if (p.get(x, y)) {
       const lit = -((x - 16) / 15 * 0.5 + (y - 24) / 13 * 0.8) + (hash(x >> 1, y >> 1, 83) - 0.5) * 0.6;
       p.px(x, y, y > 30 ? null : lit > 0.55 ? '#857566' : lit > 0.1 ? '#5f534c' : lit > -0.4 ? '#463c3c' : '#2f282c');
     }
-    for (const [x, y] of [[8, 22], [15, 26], [23, 21], [12, 17]] as const) { p.rect(x, y, 2, 2, f ? '#ff9a3c' : '#d9582f'); p.px(x, y, '#ffd97a'); }
+    for (const [x, y] of [[8, 22], [15, 26], [23, 21], [12, 17]] as const) { p.rect(x, y, 2, 2, '#d9582f'); p.px(x, y, '#ffd97a'); }
     p.outline(OUT);
-    const s = '#d8d4cc', d = '#aaa49c';
-    for (const [x, y, r] of f ? [[16, 7, 3], [19, 3, 2.4]] as const : [[15, 8, 2.6], [17, 4, 3], [21, 1, 1.6]] as const) { p.ell(x, y, r, r, d); p.ell(x - 0.6, y - 0.6, r * 0.7, r * 0.7, s); }
   },
   /** 10 x 3. Rootmaw: every root on the screen points at the hole (column 7, row 2); each comes out of the ground by itself. */
   maw(p) {

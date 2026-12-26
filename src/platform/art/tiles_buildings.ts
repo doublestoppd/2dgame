@@ -5,6 +5,7 @@
 // id to the sprite id to draw (roof edges, wall corners, connected fences...).
 // Variant sprite ids look like `roof_red~a`; they are never stored in maps.
 
+import { FORGE, HEARTH } from './stirring';
 import type { GameMap, LayerName } from '../../core/mapFormat';
 import { K, Pix, darken, hash, lighten, mix } from './draw';
 
@@ -39,6 +40,8 @@ export function buildingVariantAt(id: string, map: GameMap, layer: LayerName, x:
   return f(mapNeighbour);
 }
 
+/** On a map only the still part of these lies in the tiles: what moves is laid over it (stirring.ts). */
+for (const id of ['fireplace', 'forge_fire', 'ribbon_pole', 'kite_string', 'rag_pole', 'rag_top', 'rag_pole_b', 'rag_top_b']) VARIANT.set(id, () => (curMap ? `${id}~still` : id));
 /** Another file decides which sprite a tile gets from the map around it (see joined.ts). */
 export function joinBy(id: string, pick: (map: GameMap, x: number, y: number, layer: LayerName) => string): void {
   VARIANT.set(id, () => (curMap ? pick(curMap, curX, curY, curLayer) : id));
@@ -962,15 +965,14 @@ B.pot = obj((p) => {
   p.ball(8, 10, 5, 4.6, '#b8694a', '#7a3f33', '#e09a70'); p.rect(5, 4, 6, 2, '#b8694a'); p.rect(5, 4, 6, 1, '#e09a70'); p.rect(6, 5, 4, 1, DARK); p.rect(10, 4, 1, 2, '#7a3f33');
   p.rect(4, 9, 8, 1, '#f1d69b'); for (let x = 4; x < 12; x += 2) p.px(x, 10, '#f1d69b'); p.px(3, 9, '#f1d69b'); p.px(12, 9, '#c89858');
 });
-B.fireplace = (p, f) => {
+B['fireplace~still'] = (p) => {
   courses(p, '#8a867c', SDD, '#a8a499', 99);
   p.rect(0, 0, 16, 3, '#c9bca1'); p.rect(0, 0, 16, 1, '#e6dcc4'); p.rect(0, 3, 16, 1, SM); p.rect(0, 15, 16, 1, K);
   p.rect(3, 7, 10, 9, '#17141b'); p.rect(4, 6, 8, 1, '#17141b'); p.rect(2, 7, 1, 9, '#b3ab9a'); p.rect(13, 7, 1, 9, SM);
   p.rect(3, 14, 10, 2, '#2b2228'); p.rect(4, 14, 8, 1, WDD); p.rect(5, 13, 6, 1, WK); p.px(4, 14, WD);
-  if (f % 2 === 0) { p.poly([4, 14, 6, 9, 8, 12, 9, 7, 12, 14], EMB); p.poly([6, 14, 8, 10, 10, 14], FIRE); p.px(8, 12, FIREL); p.px(7, 13, FIREL); p.px(11, 8, FIRE); }
-  else { p.poly([4, 14, 7, 8, 8, 11, 10, 9, 12, 14], EMB); p.poly([6, 14, 7, 11, 9, 12, 10, 14], FIRE); p.px(7, 12, FIREL); p.px(8, 13, FIREL); p.px(5, 8, FIRE); }
   p.rect(5, 1, 2, 1, GOLD); p.rect(10, 1, 1, 1, RED); p.px(10, 0, '#e09a70');
 };
+B.fireplace = (p, f) => { B['fireplace~still']!(p, 0); HEARTH.paint(p, f * 2); };
 BUILDING_FRAMES.fireplace = 2;
 B.bookshelf = obj((p) => {
   p.rect(1, 0, 14, 15, WD); p.rect(1, 0, 14, 1, WL); p.rect(1, 1, 1, 14, W); p.rect(14, 1, 1, 14, WDD); p.rect(1, 15, 14, 1, WDD);
@@ -1058,30 +1060,13 @@ const boat = sheet(32, 16, 1, (p) => {
 });
 B.boat_l = boat(0, 0);
 B.boat_r = boat(1, 0);
-const mill = sheet(32, 48, 2, (p, f) => {
-  // tower
+// (The tower alone: its sails turn, see mill.ts.)
+const mill = sheet(32, 48, 1, (p) => {
   p.poly([9, 46, 11, 14, 21, 14, 23, 46], '#e6d5a1'); p.poly([17, 14, 21, 14, 23, 46, 18, 46], '#c9b488'); p.poly([9, 46, 11, 14, 12, 14, 10, 46], CREAM);
   for (const y of [22, 30, 38]) { p.rect(10, y, 13, 1, '#b9a67c'); }
   p.poly([8, 15, 16, 5, 24, 15], REDD); p.poly([8, 15, 16, 5, 16, 15], RED); p.line(15, 6, 9, 14, '#e0735a'); p.rect(8, 15, 16, 1, '#6e2a2e');
   p.rect(13, 37, 6, 9, WDD); p.rect(14, 38, 4, 8, DARK); p.rect(13, 36, 6, 1, WL); p.rect(14, 38, 1, 8, WD); p.rect(14, 26, 4, 4, '#284b73'); p.rect(14, 26, 4, 1, WD); p.px(15, 27, '#abdcd8'); p.rect(13, 30, 6, 1, WL);
   p.rect(7, 46, 18, 1, '#8a867c'); p.rect(7, 47, 18, 1, SDD);
-  // sails: four lattice arms about the hub; upright cross, then turned an eighth
-  const cx = 16, cy = 14;
-  const cloth = (x: number, y: number, i: number, j: number): void => p.px(x, y, (i % 3 === 2 || j === 0) ? '#b9a67c' : j === 3 ? '#d6c49a' : CREAM);
-  for (let a = 0; a < 4; a++) {
-    // unit vectors along the arm (ax, ay) and across it (bx, by)
-    const [ax, ay] = [[0, -1], [1, 0], [0, 1], [-1, 0]][a] as [number, number];
-    const bx = -ay, by = ax;
-    if (f === 0) {
-      for (let t = 1; t <= 13; t++) p.px(cx + ax * t, cy + ay * t, WK);
-      for (let t = 4; t <= 13; t++) for (let j = 0; j < 4; j++) cloth(cx + ax * t + bx * (j + 1), cy + ay * t + by * (j + 1), t, j);
-    } else {
-      const dx = ax + bx, dy = ay + by; // diagonal
-      for (let t = 1; t <= 10; t++) { p.px(cx + dx * t, cy + dy * t, WK); p.px(cx + dx * t + bx, cy + dy * t + by, WK); }
-      for (let t = 3; t <= 10; t++) for (let j = 0; j < 4; j++) { const x = cx + dx * t - ax * (j + 1) + bx, y = cy + dy * t - ay * (j + 1) + by; cloth(x, y, t, j); cloth(x + bx, y + by, t, j); }
-    }
-  }
-  p.ell(cx, cy, 1.8, 1.8, WDD); p.px(cx - 1, cy - 1, GOLD);
   p.outline();
 });
 for (const [n, tx, ty] of [['windmill_tl', 0, 0], ['windmill_tr', 1, 0], ['windmill_ml', 0, 1], ['windmill_mr', 1, 1], ['windmill_bl', 0, 2], ['windmill_br', 1, 2]] as const) B[n] = mill(tx, ty);
@@ -1203,15 +1188,13 @@ B.loom = obj((p) => {
   for (let x = 3; x < 13; x++) p.rect(x, 3, 1, 9, x % 2 ? CREAM : '#d6ccb4');
   p.rect(3, 7, 10, 5, RED); for (let x = 3; x < 13; x += 2) p.px(x, 8, GOLD); p.rect(3, 10, 10, 1, '#2f6f8f'); p.rect(3, 7, 10, 1, '#e0735a'); p.rect(4, 5, 6, 1, WDD); p.px(10, 5, GOLD);
 });
-B.forge_fire = (p, f) => {
+B['forge_fire~still'] = (p) => {
   courses(p, '#5e5a62', '#221f29', '#8a8490', 103);
   p.rect(0, 0, 16, 1, K); p.rect(0, 1, 16, 2, '#8a8490'); p.rect(0, 1, 16, 1, '#b8b6c4'); p.rect(0, 3, 16, 1, '#33313b'); p.rect(0, 15, 16, 1, K); p.rect(0, 0, 1, 16, K); p.rect(15, 0, 1, 16, K);
   p.rect(3, 5, 10, 9, '#1c1418'); p.rect(4, 4, 8, 1, '#1c1418');
-  p.rect(3, 11, 10, 3, '#7a2f2a'); p.rect(4, 12, 8, 2, EMB); for (let x = 4; x < 12; x++) if ((x + f) % 2) p.px(x, 12, FIRE); p.rect(6, 13, 4, 1, f % 2 ? FIREL : FIRE);
-  if (f % 2 === 0) { p.poly([5, 11, 7, 7, 8, 9, 10, 6, 11, 11], FIRE); p.poly([7, 11, 8, 9, 9, 11], FIREL); p.px(6, 6, EMB); p.px(11, 5, FIRE); }
-  else { p.poly([5, 11, 6, 8, 8, 10, 9, 6, 11, 11], FIRE); p.poly([7, 11, 9, 9, 10, 11], FIREL); p.px(10, 5, EMB); p.px(5, 6, FIRE); }
   for (const x of [2, 13]) p.px(x, 8, '#b8b6c4');
 };
+B.forge_fire = (p, f) => { B['forge_fire~still']!(p, 0); FORGE.paint(p, f * 3); };
 B.bellows = obj((p) => {
   // big forge bellows lying on a stand, nozzle to the right
   p.rect(3, 12, 2, 3, WDD); p.rect(10, 12, 2, 3, WK); p.rect(2, 11, 11, 1, WD);

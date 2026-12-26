@@ -16,6 +16,7 @@
 
 import type { GameMap, LayerName } from '../../core/mapFormat';
 import { K, Pix, darken, hash, lighten, mix } from './draw';
+import { GEAR } from './stirring';
 
 type TP = (p: Pix, frame: number) => void;
 
@@ -1060,16 +1061,8 @@ const WALL_DECOR: Record<string, WallDecor> = {
     p.rect(6, 14, 4, 1, mix(t.w, t.wl, 0.6));
     p.px(8, 10, '#3d6a94');
   },
-  wall_gear(p, f, face) {
-    if (!face) return;
-    const cx = 8, cy = 9.5;
-    for (let y = 4; y < 15; y++) for (let x = 2; x < 14; x++) {
-      const dx = x + 0.5 - cx, dy = y + 0.5 - cy, r = Math.hypot(dx, dy), a = Math.atan2(dy, dx) + f * (Math.PI / 8);
-      const tooth = Math.cos(a * 8) > 0.2;
-      if (r < (tooth ? 5.4 : 4.2)) p.px(x, y, r < 1.3 ? K : r < 2.4 ? BRONZED : dx + dy > 2.5 ? BRONZED : dx + dy < -3 ? BRONZEL : BRONZE);
-    }
-    p.px(7, 9, '#2a2531'); p.px(8, 9, '#2a2531');
-  },
+  // (On its own; on a map it turns, see stirring.ts, and the wall behind it is bare.)
+  wall_gear(p, f, face) { if (face) GEAR.paint(p, f); },
   wall_crystal(p, f, face) {
     const shard = (x: number, y: number, h: number, c: string, l: string, d: string): void => { for (let i = 0; i < h; i++) { const w = i < 2 ? 1 : 2; p.rect(x, y - i, w + (i > 1 && i < h - 2 ? 1 : 0), 1, c); p.px(x, y - i, l); if (i > 1 && i < h - 2) p.px(x + 2, y - i, d); } p.px(x, y - h, l); };
     if (face) {
@@ -1180,6 +1173,8 @@ function variant(base: string, key: number, frames: number, make: () => TP): str
 type Handler = (id: string, map: GameMap, x: number, y: number) => string;
 const HANDLERS = new Map<string, Handler>();
 const WALLISH = new Set<string>();
+/** Does this object count as wall (so that one above it shows no face)? */
+export const isWallish = (id: string): boolean => WALLISH.has(id);
 
 function tileAt(map: GameMap, layer: LayerName, x: number, y: number): string | null {
   if (x < 0 || y < 0 || x >= map.width || y >= map.height) return null;
@@ -1287,7 +1282,7 @@ export function registerDungeonTiles(T: Record<string, TP>): void {
   for (const id of WALL_DECOR_IDS) {
     const paint = WALL_DECOR[id]!;
     T[id] = (p, f) => { paintWall(p, NEUTRAL, WALL_ALONE, 0, f); paint(p, f, true, NEUTRAL); };
-    HANDLERS.set(id, wallDecorHandler(paint, DECOR_FRAMES[id] ?? 1));
+    HANDLERS.set(id, id === 'wall_gear' ? wallDecorHandler(() => {}, 1) : wallDecorHandler(paint, DECOR_FRAMES[id] ?? 1));
     WALLISH.add(id);
   }
 }

@@ -195,7 +195,15 @@ hero and puts them in `Game.marks`, which win over the marks of the map while
 (who has said what, who has lost how often) belongs in one.
 **Critters** (`src/game/critters.ts`, entity type `critter`): small things that
 notice the hero, one `kind` each. `content-src/world/life.ts` strews them over
-the screens. `spot` is invisible and only runs its `script`. Conditions may
+the screens. Two families live by themselves, on their own seeded dice:
+*grazers* (`src/core/grazers.ts`, `src/game/grazers.ts`: sheep, hens, ducks)
+wander a patch of ground or water, and *perchers* (`src/core/perchers.ts`,
+`src/game/perchers.ts`: seals, gulls, herons, sitting hens) keep to one spot.
+Nobody is ever shut in by one: whoever walks at a sheep, with short taps too,
+makes her step aside or is let through, and the small ones are never solid.
+A new animal is a kind, a line in `MANNERS` and a painter; the head of
+`src/game/grazers.ts` says how. They are placed in the region files with
+`add: [['critter', name, x, y, { kind }]]`. `spot` is invisible and only runs its `script`. Conditions may
 also ask `near:<place>` (within two screens of `poi_<place>`) and `in:veil`.
 `["calm"]` clears enemies near the hero before a scene out in the
 world. Figures in a scene act with
@@ -208,6 +216,26 @@ on the world map and the notice when it changes. **Control prompts**
 and Open are counted per kind of thing (`tip.use.<type>`). Prompts that can
 wait (cast, wheel, dodge, shot) step aside after 7 s and come back 40 s later.
 In the first fight a prompt returns when no blow has landed for 5 s.
+
+**What turns and flaps** is only a picture and costs the game nothing: the map
+tile holds the part that stands still, and the moving part is laid over it from
+kept pictures. `src/platform/mills.ts` turns the sails of the windmill,
+`src/platform/stirring.ts` everything else (washing, flags, gears, fires, the
+winding wheel, which runs only once `restored.d03` is set). The gusts are the
+ones that bend the grass (`windAt`).
+
+**New versions** (`src/platform/fresh.ts`): when the page comes back from the
+background, and every ten minutes on the title screen, it asks for its own
+`index.html` past the cache and compares the names of the built files and the
+stamp of the maps (`<meta name="maps">`, from `vite.config.ts`). A newer one is
+taken by loading the page again: at once on the title screen; in play only
+within 5 s of coming back, when `calm` in `src/game/resume.ts` finds nothing
+going on, no loot on the ground and no other tab has saved meanwhile. The game is saved first, and
+a note in `sessionStorage` puts the hero back where he stood, with his last
+resting place. It never loads on an answer older than 3 s (without a net the
+running game would be lost), gives a question up after 10 s, never tries a
+version twice in one tab and loads itself at most once in 5 minutes. Not in
+`npm run dev`, not in a playtest.
 
 ## World plan (shared ids: `content-src/lib/places.ts`)
 

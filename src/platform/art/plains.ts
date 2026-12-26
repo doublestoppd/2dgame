@@ -8,6 +8,7 @@ import { hash, K, Pix } from './draw';
 import { growth } from './growth';
 import { OBJECTS } from './objects';
 import { birchFoot } from './fields';
+import { PENNONS } from './stirring';
 import { TILE_PAINTERS as T, TILE_VARIANTS } from './tiles';
 import { paintMasonry } from './tiles_buildings';
 
@@ -25,7 +26,8 @@ function large(name: string, paint: (p: Pix, f: number) => void): void {
 const shade = (p: Pix, x: number, y: number, w: number): void => { for (let i = 0; i < w; i++) if (p.get(x + i, y) === null) p.px(x + i, y, 'rgba(21,15,31,0.28)'); };
 
 // ---------------------------------------------------------------- the great mill
-large('mill', (p, f) => {
+// (The tower alone: its sails turn, see mill.ts.)
+large('mill', (p) => {
   // a stout tower on a stone foot
   p.poly([17, 60, 22, 24, 42, 24, 47, 60], LIME);
   for (let y = 24; y < 60; y++) {
@@ -43,21 +45,6 @@ large('mill', (p, f) => {
   p.rect(27, 46, 11, 12, WOODK); p.rect(28, 47, 9, 11, WOODD); p.rect(32, 47, 1, 11, WOODK); p.rect(28, 47, 1, 11, WOOD); p.rect(26, 45, 13, 1, WOODL); p.px(35, 52, '#e0c070');
   p.rect(21, 58, 23, 1, ROCKL);
   for (const [x, y] of [[23, 34], [38, 34], [30, 38]] as const) { p.rect(x, y, 4, 5, WOODK); p.rect(x + 1, y + 1, 2, 3, '#4a6fa5'); p.px(x + 1, y + 1, '#abdcd8'); }
-  // Three sails; of the fourth only a splintered spar is left.
-  const [cx, cy] = [32, 23];
-  for (let a = 0; a < 4; a++) {
-    const an = (Math.PI / 2) * a + (f ? Math.PI / 4 : 0.12);
-    const [ax, ay] = [Math.sin(an), -Math.cos(an)];
-    const [bx, by] = [-ay, ax];
-    const gone = a === 1;
-    if (!gone) for (let t = 6; t <= 20; t += 0.5) for (let j = 1.5; j <= 7.5; j += 0.5) {
-      const edge = j >= 7 || t >= 19.5 || Math.round(t) % 5 === 2;
-      p.px(cx + ax * t + bx * j, cy + ay * t + by * j, edge ? '#a8895c' : j > 5 ? '#e0cfa4' : CREAM);
-    }
-    for (let t = 0; t <= (gone ? 9 : 20); t += 0.5) { p.px(cx + ax * t, cy + ay * t, WOODD); p.px(cx + ax * t + bx, cy + ay * t + by, WOODK); }
-    if (gone) p.px(cx + ax * 10 + bx * 2, cy + ay * 10 + by * 2, WOODL);
-  }
-  p.ell(cx, cy, 2.6, 2.6, WOODK); p.rect(cx - 1, cy - 1, 2, 2, '#e0c070');
   p.outline();
   shade(p, 18, 63, 34);
 });
@@ -157,7 +144,8 @@ T.hare = (p) => {
 
 // ---------------------------------------------------------------- field things
 T.ruts = (p) => { for (let y = 0; y < 16; y++) for (const x of [0, 13]) { const w = hash(y >> 2, x, 91) < 0.4 ? 1 : 0; p.rect(x + w, y, 2, 1, '#c4aa74'); p.px(x + w + 2, y, '#efe0b4'); } for (const [x, y] of [[6, 4], [8, 11]] as const) { p.px(x, y, '#7fae58'); p.px(x + 1, y - 1, '#a5c46e'); p.px(x + 2, y, '#7fae58'); } };
-T.kite_string = (p) => { for (let x = 0; x < 16; x++) p.px(x, 5 + Math.round(Math.sin((Math.PI * x) / 15) * 2), '#fff6e0'); for (const [x, y, c] of [[4, 8, '#c4493e'], [11, 8, '#4a8db5']] as const) { p.rect(x - 1, y, 3, 2, c); p.px(x, y + 2, c); } };
+T['kite_string~still'] = () => {};
+T.kite_string = (p) => PENNONS.paint(p, 2);
 
 // ---------------------------------------------------------------- what the wand knocks apart, each with its own look
 type Paint = (p: Pix) => void;

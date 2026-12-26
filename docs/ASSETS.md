@@ -38,6 +38,10 @@ files for `http`.)
 | The hero, townspeople, Sylvans, Cairnfolk, Veil folk, Oswin, Vaelkor (walking figures) | One drawing routine per species; each character is that routine plus a "look" (skin, hair, coat, legs, hat colours). | Routines: `src/platform/art/creatures.ts`. Looks: `src/content/looks/*.json`. |
 | The dog | Trot and run (4 steps for each way), sit, lie, wag, shake and scratch at a door; acting poses (paw, growl, pressed to the ground and so on) in `poses.ts`; standing, sniffing and swimming in `creatures.ts`. | `src/platform/art/dog.ts`, `src/platform/art/creatures.ts` |
 | Small animals, the thorns of the breach, the blanket | Painted by drawing routines, 2 to 5 frames each. | `src/platform/art/critters.ts` |
+| Sheep, hens, ducks | Painted from three sides (left is right turned over), 9 or more poses each: standing, four steps, eating, chewing, looking, a fright. | `src/platform/art/flock.ts`, `src/platform/art/fowl.ts` |
+| Seals, gulls, herons, hens that sit | One painter per animal, one picture per small act. | `src/platform/art/perched.ts` |
+| The sails of the windmill | Drawn anew at every angle, not a turned picture, so that they stay crisp and keep their length. One of the four is missing on purpose. | `src/platform/art/mill.ts` |
+| Washing, flags, ribbons, gears, the winding wheel, fires, embers | The moving part only, in as many pictures as it needs; the tile holds the still part (`<id>~still`). | `src/platform/art/stirring.ts` |
 | Ordinary enemies (77 kinds) | Generated from a body shape (blob, crawler, floater, plant, knight, bat, mite, wisp, golem, fish, serpent, eye, shade, beetle, spider, crystal, turret) and three colours given in the enemy table. | Shapes: `src/platform/art/creatures.ts`. Colours: `src/content/enemies/*.json`. |
 | Bosses and minibosses (23) | **ASCII sprites**: each picture is typed as rows of letters in the boss's own file, one letter per pixel, with a small colour key. | `src/game/bosses/*.ts` (look for `defineSprite`); the mechanism is `src/game/sprites.ts`. |
 | Objects, items, icons, hearts, projectiles, effects, the title emblem (62 sprites) | Painted by drawing routines. | `src/platform/art/objects.ts` |
@@ -57,7 +61,7 @@ A cell of the overworld is seldom one fixed picture. The renderer (`src/platform
 | `terrain.ts` | grounds and their borders, shores, rock (tops, faces, rims), chasms, shade |
 | `water.ts` | fast water, waterfalls, frozen falls, lava falls |
 | `trees.ts` | trees as whole pictures: kind, height and side step from the place |
-| `joined.ts` | what runs on from cell to cell: decks, bridges, fences, walls, ledges, stairs, rails, roofs, cloths |
+| `joined.ts` | what runs on from cell to cell: decks, bridges, fences, walls, ledges (an open end dies away; one that meets rock goes on to its outline, see `stepBeside` in `terrain.ts`), stairs, rails, roofs |
 | `props.ts` | small things, several looks each, matched to the ground they lie on |
 | `openings.ts`, `fronts.ts` | cave mouths and boarded doors; the fronts of the dungeons |
 | `growth.ts`, `otherworld.ts` | hedges, bracken and driftwood that a spell removes; the outlines of the other phase |

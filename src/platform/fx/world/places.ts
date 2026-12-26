@@ -33,6 +33,11 @@ paint('floor', (ctx, cx, cy, fx, g) => {
     for (let i = 3; i >= 0; i--) {
       const k = (((fx.now + c.h * 400) / 190 + i / 4) % 1);
       const lean = k * k * (12 + windAt(c.x, c.y) * 22);
+      if (c.id === 'cottage_40') {
+        // No room above it: the smoke rolls over the rim and drifts off low along the roof.
+        fx.cell(ctx, 'world:smoke', Math.min(4, Math.floor(k * 5)), c.x + 8 + k * 30 + lean * 0.5, c.y + 2 + Math.sin(k * 5 + c.h * 9) * 1.5 + k * 5, 0, 0, cx, cy);
+        continue;
+      }
       fx.cell(ctx, 'world:smoke', Math.min(4, Math.floor(k * 5)), c.x + 8 + lean + Math.sin(k * 7 + c.h * 9) * 1.5, c.y + 2 - k * 27, 0, 0, cx, cy);
     }
   }

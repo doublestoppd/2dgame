@@ -119,6 +119,9 @@ export function sight(g: Game): Sight {
       if ((FALLS.test(object) || FALLS.test(top)) && !(inBounds(m, x, y + 1) && isFallTile(getTileId(m, 'objects', x, y + 1) ?? ''))) now.falls.push({ ...c, id: FALLS.test(top) ? top : object });
       if (TREE.test(object)) now.trees.push(c);
       if (object === 'chimney' || top === 'chimney' || top === 'chimney_bent') now.smoke.push(c);
+      // The cottage's chimney is part of its picture and stands at the very top of the screen; the charcoal stack smokes from its crown.
+      if (object === 'cottage_40') now.smoke.push({ ...c, x: c.x - 4, y: c.y + 1 });
+      if (top === 'kiln_00') now.smoke.push({ ...c, id: top, x: c.x + 8, y: c.y + 10 });
       if (FIRE.test(object)) now.fires.push(c);
       if (object === 'cauldron') now.steam.push(c);
       if (/^window_(wood|stone)$|^wall_window_slit$/.test(object)) now.windows.push(c);

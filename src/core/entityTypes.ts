@@ -8,6 +8,9 @@
 // Item specs ("item" fields):  key | bosskey | map | compass | crowns:50 |
 //   fragment | ring:<id> | spell:<id> | item:<id> | heal:N
 
+import { GRAZER_KINDS } from './grazers';
+import { PERCHER_KINDS } from './perchers';
+
 export type PropKind = 'string' | 'text' | 'facing' | 'mapRef' | 'spawnRef' | 'number' | 'bool' | 'cond' | 'item' | 'enum';
 
 export interface PropField {
@@ -48,7 +51,7 @@ export const ENTITY_TYPES: readonly EntityTypeDef[] = [
   },
   {
     type: 'critter', label: 'Small creature / toy', sized: true, color: '#b5e48c', group: 'story',
-    fields: [f('kind', 'Kind', 'enum', 'bird', { options: ['sheep', 'goose', 'thorn', 'frog', 'bird', 'crab', 'butterfly', 'hare', 'berries', 'skip', 'spot'] }), f('script', 'Script when touched', 'string'), cond],
+    fields: [f('kind', 'Kind', 'enum', 'bird', { options: ['sheep', 'goose', 'thorn', 'frog', 'bird', 'crab', 'butterfly', 'hare', 'berries', 'skip', 'spot', ...GRAZER_KINDS, ...PERCHER_KINDS] }), f('script', 'Script when touched', 'string'), cond],
   },
   { type: 'trigger', label: 'Script trigger zone', sized: true, color: '#c77dff', group: 'story', fields: [f('script', 'Script id', 'string', '', { required: true }), cond, f('once', 'Once (flag)', 'string')] },
   {

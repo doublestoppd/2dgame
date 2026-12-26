@@ -9,6 +9,7 @@
 import type { GameMap, LayerName } from '../../core/mapFormat';
 import { K, Pix, darken, hash, lighten, mix } from './draw';
 import { inMass, rockOf } from './terrain';
+import { propLook } from './props';
 import { BUILDING_FRAMES, ROOF_IDS, joinBy, narrow, paintChimney, paintMasonry, paintRoof, type WallEnd } from './tiles_buildings';
 import { GROUND_BASE, OVER_ROCK, TILE_PAINTERS as T } from './tiles';
 
@@ -272,6 +273,22 @@ function bend(a: readonly [number, number, number], c: readonly [number, number]
   for (let i = 0; i <= 16; i++) { const t = i / 16, u = 1 - t; out.push([u * u * a[0] + 2 * u * t * c[0] + t * t * b[0], u * u * a[1] + 2 * u * t * c[1] + t * t * b[1], a[2] + (b[2] - a[2]) * t]); }
   return out;
 }
+/** The open end of a run, from its last pixel to where it is whole: from (x0, y0) it rises to (x1, y1), slowly at first. */
+function dieAway(x0: number, y0: number, x1: number, y1: number): Way {
+  const out: Way = [];
+  for (let i = 0; i <= 12; i++) { const t = i / 12; out.push([x0 + (x1 - x0) * t, y0 + (y1 - y0) * Math.sin((t * Math.PI) / 2), t * (0.5 + 0.5 * t)]); }
+  return out;
+}
+/** Grass that has closed over the last of a step: a few blades across its thin end. `sx`, `sy`: the way it comes from. */
+function overgrow(p: Pix, x: number, y: number, sx: number, sy: number, c: Step, look: number): void {
+  if (c.stone) return;
+  const dark = darken(c.top, 0.24);
+  for (const [k, side, h] of [[1, 0, 2], [4, 1, 2], [6, look === 1 ? 0 : 2, 1]] as const) {
+    const bx = Math.round(x + sx * k + (sy ? side * (look === 2 ? -1 : 1) : 0)), by = Math.round(y + sy * k + (sx ? side : 0));
+    for (let i = 0; i < h; i++) p.px(bx, by - i, dark);
+    p.px(bx, by - h, c.light); p.px(bx + 1, by, dark);
+  }
+}
 function paintStep(p: Pix, way: Way, high: readonly [number, number], c: Step, look: number, ends: readonly [boolean, boolean] = [false, false]): void {
   // `high` is a point on the upper ground, to know which side is which
   const pts: { x: number; y: number; h: number; lx: number; ly: number }[] = [];
@@ -287,13 +304,18 @@ function paintStep(p: Pix, way: Way, high: readonly [number, number], c: Step, l
     let best = pts[0]!, bd = 1e9;
     for (const q of pts) { const d = (q.x - x - 0.5) ** 2 + (q.y - y - 0.5) ** 2; if (d < bd) { bd = d; best = q; } }
     const lx = best.lx * flip, ly = best.ly * flip, side = (x + 0.5 - best.x) * lx + (y + 0.5 - best.y) * ly, h = best.h;
-    if (h <= 0.08) continue;
+    if (h <= 0.06) continue;
     const s = Math.abs(ly) > Math.abs(lx) ? x : y, off = Math.sqrt(bd);
     if (off > Math.abs(side) + 1.2) continue; // past the end of the line
     const d = side + (hash(s >> 1, look, 11) < 0.4 && s > 0 && s < 15 ? 0.9 : 0);
     const sideways = c.stone && Math.abs(lx) > 0.7, tall = Math.max(0, (3 + 2.4 * Math.max(0, ly) + (sideways ? 2.4 : 0)) * h), up = -(lip - 1) * Math.min(1, h * 1.3);
     if (d < up - 1) continue;
-    if (d < up) p.px(x, y, c.light);
+    if (h < 0.3) {
+      // the last of it: no more than a line in the turf that gets lighter
+      if (d >= 0 && d < 1 + tall) p.px(x, y, d < 1 ? (c.cold ? '#8ea9c2' : darken(c.top, 0.12 + h)) : mix(c.top, d > tall ? c.faceD : c.face, 0.35 + h * 2));
+      continue;
+    }
+    if (d < up) { if (h > 0.6 || ((x + y) & 1) === 0) p.px(x, y, c.light); }
     else if (d < 0) p.px(x, y, c.top);
     else if (d < 1) p.px(x, y, c.cold ? '#8ea9c2' : darken(c.top, 0.42));
     else if (d < 1 + tall) {
@@ -325,7 +347,9 @@ const LEDGE = /^ledge_/;
 /** The rounded corner between two steps that meet only at a corner (it lies flat, one can stand on it). */
 const turn = (dx: number, dy: number): boolean => obj(dx, dy) === 'turf_turn';
 /** Something a step can run up against: rock, a wall, stairs, a tree. */
-const firm = (dx: number, dy: number): boolean => { const o = obj(dx, dy); return at('objects', dx, dy) === undefined || inMass(M, X + dx, Y + dy) || /^(cliff|wall_|stone_wall|ruin_wall|roof_|d\d\d_|tree|pine|snow_pine|swamp_tree|boulder)/.test(o); };
+const firm = (dx: number, dy: number): boolean => { const o = obj(dx, dy); return at('objects', dx, dy) === undefined || inMass(M, X + dx, Y + dy) || /^(cliff|wall_|stone_wall|ruin_wall|roof_|d\d\d_|tree|pine|snow_pine|swamp_tree)/.test(o); };
+/** A round stone at the end of a step: the step runs on underneath it (see `boulder` below). */
+const knob = (dx: number, dy: number): boolean => obj(dx, dy) === 'boulder';
 /** The floor of the temple ends over the desert: broken slabs with a lit lip, a face of stone, its shade, and sand blown up against it. */
 function slabsOverSand(p: Pix, north: boolean, south: boolean, v: number): void {
   const S = { base: '#d9ac66', light: '#e2b872', hi: '#f1d69b', dark: '#b3874c' };
@@ -351,36 +375,63 @@ join('ledge_s ledge_w ledge_e', (id) => {
   const look = many ? ((X + Y) & 1) * 3 + Math.floor(spot(41) * 3) : Math.floor(spot(41) * 3), stop = [firm(-1, 0) && !is('s', -1, 0), firm(1, 0) && !is('s', 1, 0)] as const;
   let a: string, b: string;
   if (way === 's') {
-    a = is('s', -1, 0) || firm(-1, 0) || turn(-1, 0) ? '=' : is('w', 0, -1) ? 'u' : is('e', 0, 1) ? 'd' : is('w', -1, -1) ? 'U' : is('e', -1, 1) ? 'D' : '.';
-    b = is('s', 1, 0) || firm(1, 0) || turn(1, 0) ? '=' : is('e', 0, -1) ? 'u' : is('w', 0, 1) ? 'd' : is('e', 1, -1) ? 'U' : is('w', 1, 1) ? 'D' : '.';
+    a = is('s', -1, 0) || firm(-1, 0) || knob(-1, 0) || turn(-1, 0) ? '=' : is('w', 0, -1) ? 'u' : is('e', 0, 1) ? 'd' : is('w', -1, -1) ? 'U' : is('e', -1, 1) ? 'D' : '.';
+    b = is('s', 1, 0) || firm(1, 0) || knob(1, 0) || turn(1, 0) ? '=' : is('e', 0, -1) ? 'u' : is('w', 0, 1) ? 'd' : is('e', 1, -1) ? 'U' : is('w', 1, 1) ? 'D' : '.';
   } else {
     // in: towards the high ground, where a south step above or below may meet it
     const i = way === 'w' ? 1 : -1;
-    a = is(way, 0, -1) || firm(0, -1) || turn(0, -1) || is('s', 0, -1) ? '=' : is('s', -i, -1) ? 'U' : '.';
-    b = is(way, 0, 1) || firm(0, 1) || turn(0, 1) || is('s', 0, 1) ? '=' : is('s', i, 1) ? 'D' : '.';
+    a = is(way, 0, -1) || firm(0, -1) || knob(0, -1) || turn(0, -1) || is('s', 0, -1) ? '=' : is('s', -i, -1) ? 'U' : '.';
+    b = is(way, 0, 1) || firm(0, 1) || knob(0, 1) || turn(0, 1) || is('s', 0, 1) ? '=' : is('s', i, 1) ? 'D' : '.';
   }
+  const from = way !== 's' || a === 'd' || b === 'd' || a === 'u' || b === 'u' ? '' : is('w', 0, 1) ? 'wd' : is('e', 0, 1) ? 'ed' : is('w', 0, -1) ? 'wu' : is('e', 0, -1) ? 'eu' : '';
   if (way === 'w' && c === 'marble' && /^(sand|dune)$/.test(ground(-1, 0))) { const v = Y % 3; return piece(`ledge~wsand${a}${b}${v}`, (p) => slabsOverSand(p, a === '=', b === '=', v)); }
-  return piece(`ledge~${way}${a}${b}${c}${look}${way === 's' ? `${stop[0] ? 'l' : ''}${stop[1] ? 'r' : ''}` : ''}`, (p) => {
+  return piece(`ledge~${way}${a}${b}${c}${look}${way === 's' ? `${stop[0] ? 'l' : ''}${stop[1] ? 'r' : ''}${from}` : ''}`, (p) => {
     const s = STEPS[c]!;
     if (way === 's') {
       const end = (e: string, l: boolean): Way => {
-        const x0 = l ? 0 : 16, m = 8, col = l ? (e === 'u' ? LW : LE) : e === 'u' ? LE : LW;
+        const x0 = l ? 0 : 16, m = (l ? b : a) === '.' ? (l ? 4 : 12) : 8, // (a thin end takes three quarters of its cell)
+          col = l ? (e === 'u' ? LW : LE) : e === 'u' ? LE : LW;
         if (e === '=') return [[x0, LS, 1], [m, LS, 1]];
         if (e === 'u') return bend([col, 0, 1], [col, LS], [l ? 16 : 0, LS, 1]);
         if (e === 'd') return bend([col, 16, 1], [col, LS], [l ? 16 : 0, LS, 1]);
         if (e === 'U') return bend([x0, 0, 0.75], [x0, LS], [m, LS, 1]);
         if (e === 'D') return bend([x0, 16, 0.75], [x0, LS], [m, LS, 1]);
-        return [[l ? 0.5 : 15.5, LS - 1, 0], [l ? 7 : 9, LS, 1], [m, LS, 1]];
+        return dieAway(l ? 0.5 : 15.5, LS + 3, (l ? b : a) === '=' ? (l ? 12 : 4) : 8, LS);
       };
       const l = end(a, true), r = end(b, false).reverse();
-      const w: Way = a === '=' && b === '=' ? [[0, LS, 1], [16, LS, 1]] : /[ud]/.test(a) ? l : /[ud]/.test(b) ? r : [...l, ...r];
+      const w: Way = a === '.' && b === '.' ? [...dieAway(0.5, LS + 3, 8, LS), ...dieAway(15.5, LS + 3, 8, LS).reverse()] : a === '=' && b === '=' ? [[0, LS, 1], [16, LS, 1]] : /[ud]/.test(a) ? l : /[ud]/.test(b) ? r : [...l, ...r];
       paintStep(p, w, a === 'd' ? [1, 1] : b === 'd' ? [15, 1] : a === 'u' ? [15, 0] : b === 'u' ? [1, 0] : [8, -20], s, look, stop);
+      // a side step that starts under this one, or ends on it, goes on to its foot or to its brink
+      if (from) {
+        const col = from[0] === 'w' ? LW : LE, y0 = from[1] === 'd' ? LS + 4 : 0, y1 = from[1] === 'd' ? 16 : LS, q = new Pix(16, 16);
+        paintStep(q, [[col, y0, 1], [col, y1, 1]], [from[0] === 'w' ? 40 : -24, 8], s, look);
+        for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const own = p.get(x, y), c = q.get(x, y); if (c != null && (own == null || (own.length > 7 && c.length < 8))) p.px(x, y, c); }
+      }
+      if (a === '.') overgrow(p, 1, LS + 4, 1, 0, s, look);
+      if (b === '.') overgrow(p, 14, LS + 4, -1, 0, s, look);
     } else {
-      const col = way === 'w' ? LW : LE, out = way === 'w' ? 0 : 16;
-      const top: Way = a === '=' ? [[col, 0, 1], [col, 8, 1]] : a === 'U' ? bend([out, 0, 0.75], [col, 0], [col, 8, 1]) : [[col + (way === 'w' ? 1 : -1), 0.5, 0], [col, 7, 1], [col, 8, 1]];
-      const low: Way = b === '=' ? [[col, 8, 1], [col, 16, 1]] : b === 'D' ? bend([col, 8, 1], [col, 16], [16 - out, 16, 0.75]) : [[col, 8, 1], [col, 9, 1], [col + (way === 'w' ? 1 : -1), 15.5, 0]];
+      const col = way === 'w' ? LW : LE, out = way === 'w' ? 0 : 16, tip = col + (way === 'w' ? -3 : 3);
+      const top: Way = a === '=' ? [[col, 0, 1], [col, b === '.' ? 4 : 8, 1]] : a === 'U' ? bend([out, 0, 0.75], [col, 0], [col, 8, 1]) : dieAway(tip, 0.5, col, b === '=' ? 12 : 8);
+      const low: Way = b === '=' ? [[col, a === '.' ? 12 : 8, 1], [col, 16, 1]] : b === 'D' ? bend([col, 8, 1], [col, 16], [16 - out, 16, 0.75]) : dieAway(tip, 15.5, col, a === '=' ? 4 : 8).reverse();
       paintStep(p, a === '=' && b === '=' ? [[col, 0, 1], [col, 16, 1]] : [...top, ...low], [way === 'w' ? 40 : -24, 8], s, look);
+      if (a === '.') overgrow(p, tip, 3, 0, 1, s, look);
+      if (b === '.') overgrow(p, tip, 14, 0, -1, s, look);
     }
+  });
+});
+join('boulder', (id, layer) => {
+  const is = (q: string, dx: number, dy: number): boolean => obj(dx, dy) === `ledge_${q}`;
+  const ends = (['w', 'e'] as const).flatMap((q) => [-1, 1].filter((d) => is(q, 0, d)).map((d) => q + (d < 0 ? 'u' : 'd'))).concat([-1, 1].filter((d) => is('s', d, 0)).map((d) => (d < 0 ? 'sl' : 'sr')));
+  if (ends.length === 0) return id;
+  const g = ground(0, 0), c = STEPS[g] ? g : (STEP_OF[g] ?? 'grass'), look = Math.floor(spot(41) * 3), v = propLook(id, M, layer, X, Y);
+  return piece(`boulder~${ends.join('')}${c}${look}_${v}`, (p) => {
+    for (const e of ends) {
+      const col = e[0] === 'w' ? LW : LE, from = e[1] === 'u' || e[1] === 'l' ? 0 : 16;
+      paintStep(p, e[0] === 's' ? [[from, LS, 1], [8, LS, 1]] : [[col, from, 1], [col, 8, 1]], e[0] === 's' ? [8, -20] : [e[0] === 'w' ? 40 : -24, 8], STEPS[c]!, look);
+    }
+    const q = new Pix(16, 16);
+    T.boulder!(q, 0, v);
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const o = q.get(x, y), under = p.get(x, y); if (o != null) p.px(x, y, o.length > 7 && under != null && under.length < 8 ? darken(under, 0.3) : o); }
   });
 });
 
@@ -389,7 +440,7 @@ join('turf_turn', () => {
   const side = is('s', 1, 0) ? 1 : -1, down = is('w', 0, 1) || is('e', 0, 1), col = is('w', 0, down ? 1 : -1) ? LW : LE;
   const g = ground(side, 0), c = STEPS[g] ? g : (STEP_OF[g] ?? 'grass'), look = Math.floor(spot(41) * 3), x1 = side > 0 ? 16 : 0;
   // cut across the corner, so that the ground on its open side stays free
-  const way: Way = down ? bend([x1, LS, 1], [col + side * 1.5, LS + 1.5], [col, 16, 1]) : bend([col, 0, 1], [col + side * 3, LS - 2], [x1, LS, 1]);
+  const way: Way = down ? bend([x1, LS, 1], [col + side * 1.5, LS + 1.5], [col, 16, 1]) : [[col, 0, 1], ...bend([col, 2, 1], [col + side * 1.5, LS - 0.5], [x1, LS, 1])];
   return piece(`turn~${side}${down ? 1 : 0}${col}${c}${look}`, (p) => paintStep(p, way, down ? [8 - side * 7, 1] : [8 + side * 7, 0], STEPS[c]!, look));
 });
 
@@ -589,26 +640,8 @@ join('dock_post', () => {
     if (!wet) cast(p, 12);
   });
 });
-const CLOTHES: readonly ((p: Pix, x: number, y: number) => number)[] = [
-  (p, x, y) => { p.rect(x, y, 5, 7, CREAM); p.rect(x, y, 5, 1, '#ffffff'); p.rect(x + 4, y + 1, 1, 6, '#d6ccb4'); p.px(x + 1, y + 4, '#e6dcc4'); return 5; }, // a sheet
-  (p, x, y) => { p.rect(x, y, 6, 2, RED); p.rect(x + 1, y, 4, 6, RED); p.rect(x + 1, y, 4, 1, '#e0735a'); p.rect(x + 4, y + 2, 1, 4, '#8f2f33'); p.px(x + 2, y, null); p.px(x + 3, y, null); return 6; }, // a shirt
-  (p, x, y) => { p.rect(x, y, 4, 7, '#4a6fa5'); p.rect(x, y, 4, 1, '#75a0cd'); p.rect(x + 1, y + 3, 2, 4, null); p.px(x + 3, y + 5, '#2f456e'); return 4; }, // trousers
-  (p, x, y) => { for (const i of [0, 3]) { p.rect(x + i, y, 2, 4, '#e0c070'); p.px(x + i, y, '#f8e6b8'); p.px(x + i + 1, y + 4, '#b98a3a'); } return 5; }, // socks
-  (p, x, y) => { p.poly([x + 1, y, x + 4, y, x + 6, y + 7, x - 0.4, y + 7], '#6f9f7a'); p.rect(x + 1, y, 3, 1, '#a5cfa8'); p.rect(x, y + 6, 6, 1, '#4a7a5a'); return 6; }, // a dress
-];
-join('laundry_line', () => {
-  const line = (dx: number): boolean => fore(dx, 0) === 'laundry_line', pole = (dx: number): boolean => obj(dx, 0) === 'dock_post', m = (line(-1) ? 1 : 0) | (line(1) ? 2 : 0) | (pole(0) ? 4 : 0), look = (X + Y * 3) % 5;
-  return piece(`line~${m}${look}`, (p) => {
-    // one line that sags over its whole length; both ends reach the poles
-    const y = (x: number): number => (m === 4 ? 2 : m & 4 ? (Math.abs(x - 8) / 8) * 1.5 + 2 : 2 + Math.round(2 * Math.sin((((m & 1 ? 1 : 0) + x / 16) / (1 + (m & 1 ? 1 : 0) + (m & 2 ? 1 : 0))) * Math.PI)));
-    let x = m & 4 ? 1 : 2;
-    for (let i = 0; x < 13 && i < 3; i++) { const c = CLOTHES[(look + i * 2) % 5]!, y0 = Math.round(y(x + 2)); const w = c(p, x, y0 + 1); x += w + 1; }
-    // a cloth or two on a single pole hang from a crossbar
-    if (m === 4) { p.rect(1, 2, 14, 1, WL); p.px(14, 2, W); p.outline(); return; }
-    p.outline();
-    for (let i = 0; i < 16; i++) p.px(i, Math.round(y(i)), '#f1e4b8');
-  });
-});
+// (The line and what hangs on it move in the wind: stirring.ts lays them over the map.)
+join('laundry_line', () => piece('line~still', () => {}));
 
 // ================================================================ rails, and the wagons on them
 const TRACK = /^minecart_track_/;

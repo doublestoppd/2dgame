@@ -160,8 +160,9 @@ export default defineRegion({
         'D~mmm~n---',
         'ESmmmEEEEE',
       ],
-      stamps: [pic('birdhide', 0, 2, ['###', '###', '###', '#~#']), boat(6, 4), spread('heron', [7, 1])],
+      stamps: [pic('birdhide', 0, 2, ['###', '###', '###', '#~#']), boat(6, 4), (p) => p.terrain(7, 1, 1)],
       put: [['rest_7', 3, 4]],
+      add: [['critter', 'heron', 7, 1, { kind: 'heron_fisher' }]],
     }),
 
     B9: marsh({
