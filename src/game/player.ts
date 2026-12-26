@@ -5,6 +5,7 @@ import { cellIndex, TERRAIN } from '../core/mapFormat';
 import { chooseFacing, type Facing } from '../core/movement';
 import { BEHAVIORS, resetRaft } from './behaviors';
 import { interactDog } from './dog';
+import { swung } from './fx/events';
 import { FACE, type Game } from './game';
 import { castSpell } from './spells';
 import type { Actor } from './types';
@@ -273,7 +274,7 @@ export function updatePlayer(g: Game, dt: number): void {
     p.cd.melee = TUNE.meleeCd;
     p.attackT = 0.18;
     const r = 18;
-    g.strike(cx + f.x * 12 - r / 2, cy + f.y * 12 - r / 2 - 2, r, r, { dmg: meleeDamage(g), kx: f.x * 140, ky: f.y * 140, spell: null, kind: 'melee' });
+    const met = g.strike(cx + f.x * 12 - r / 2, cy + f.y * 12 - r / 2 - 2, r, r, { dmg: meleeDamage(g), kx: f.x * 140, ky: f.y * 140, spell: null, kind: 'melee' });
     for (const s of g.shots) {
       if (s.team === 'enemy' && s.reflect && Math.abs(s.x - (cx + f.x * 12)) < 12 && Math.abs(s.y - (cy + f.y * 12)) < 12) {
         s.team = 'player';
@@ -283,6 +284,7 @@ export function updatePlayer(g: Game, dt: number): void {
       }
     }
     g.sfx.push('swing');
+    swung(g, met);
   } else if (input.wasPressed('ranged') && (p.cd.ranged ?? 0) <= 0) {
     p.cd.ranged = TUNE.rangedCd;
     p.castT = 0.15;

@@ -10,6 +10,7 @@ import { FACE, type Game } from '../game/game';
 import type { Actor, Draw } from '../game/types';
 import { THEME as T } from '../game/uikit';
 import { drawSprite, spriteSize } from './art';
+import { effects } from './fx/hooks';
 import { clearBanner, drawBanner, drawDialog, drawHud, drawScreens, drawSkipPrompt, drawToast, makeUiDraw, resetBanner, stepBanner } from './hud';
 import { sceneOrder, type Standing } from './order';
 import { newGate, stepGate } from './place';
@@ -42,7 +43,7 @@ function makeDraw(ctx: CanvasRenderingContext2D, ox: number, oy: number, time: n
 
 /** Burning / stunned markers over a sprite whose top-centre is (cx, top). */
 function drawStatus(g: Game, a: Actor, d: Draw, cx: number, top: number): void {
-  if (a.burn > 0) {
+  if (a.burn > 0 && !effects.on) {
     // Three little tongues of flame licking upwards.
     for (let i = 0; i < 3; i++) {
       const k = (g.time * 5 + i * 0.37) % 1;
@@ -102,7 +103,7 @@ function drawActor(g: Game, a: Actor, d: WorldDraw): void {
   }
   // (Nothing frozen is about to strike, so the wind-up blink stops under the ice.)
   const tele = a.d.tele === true && a.frozen <= 0 && Math.floor(g.time * 12) % 2 === 0;
-  d.sprite(a.sprite, frame, sx, sy, { flip, alpha, flash: a.flash > 0 || tele });
+  d.sprite(a.sprite, frame, sx, sy, effects.body(g, a, { flip, alpha, flash: a.flash > 0 || tele }));
   const foe = a.type === 'enemy' || a.type === 'boss';
   // (A boss's own parts, such as the Maw's tentacles, are glazed like any foe.)
   if (!foe && a.frozen <= 0) return;
@@ -140,8 +141,8 @@ function drawPlayer(g: Game, d: Draw): void {
     d.sprite('hero:roll', rf ^ 1, x - f.x * 5, y - f.y * 5, { alpha: 0.3 });
     d.sprite('hero:roll', rf, x, y);
   } else if (p.castT > 0 || p.attackT > 0) d.sprite('hero:cast', DIR[p.facing] * 2 + (Math.floor(g.time * 14) % 2), x, y);
-  else d.sprite('hum:hero', frame, x, y);
-  if (p.attackT > 0) {
+  else d.sprite('hum:hero', frame, x, y, effects.hero(g));
+  if (p.attackT > 0 && !effects.on) {
     const f = FACE[p.facing];
     d.sprite(`slash:${p.facing}`, p.attackT > 0.09 ? 0 : 1, x + f.x * 12, y + 2 + f.y * 12);
   }
@@ -336,13 +337,14 @@ export function renderGame(out: CanvasRenderingContext2D, g: Game, wallTime: num
     worldCanvas.width = VIEW_W;
     worldCanvas.height = VIEW_H;
   }
-  const shake = g.shake > 0 && !g.save.settings.reduceFlash ? Math.round(Math.sin(g.time * 90) * 2) : 0;
-  const cx = g.cam.x + shake;
-  const cy = g.cam.y;
+  effects.frame(g);
+  const shake = g.feel.offset(g);
+  const cx = g.cam.x + shake.x;
+  const cy = g.cam.y + shake.y;
   const map = g.map;
   // The simulation stands still behind menus and the game-over screen: the
   // world buffer is then reused as it is.
-  const key = `${map.id}|${g.time}|${cx}|${cy}|${g.phase}|${g.p.x}|${g.p.y}|${g.p.dead}|${g.actors.length}|${g.script.dark}|${g.mode}`;
+  const key = `${map.id}|${g.time}|${g.feel.tick}|${cx}|${cy}|${g.phase}|${g.p.x}|${g.p.y}|${g.p.dead}|${g.actors.length}|${g.script.dark}|${g.mode}`;
   if (g.mode === 'play' || key !== worldKey) {
     worldKey = key;
     paintWorld(worldCanvas, g, cx, cy);
@@ -364,10 +366,7 @@ export function renderGame(out: CanvasRenderingContext2D, g: Game, wallTime: num
     out.fillStyle = `rgba(0,0,0,${Math.min(1, Math.ceil(t * 8) / 8)})`;
     out.fillRect(0, 0, out.canvas.width, out.canvas.height);
   }
-  if (g.flashT > 0) {
-    out.fillStyle = `rgba(255,255,255,${Math.min(0.7, g.flashT * 4)})`;
-    out.fillRect(0, 0, out.canvas.width, out.canvas.height);
-  }
+  effects.screen(out, g);
 }
 
 /** "The gateway closes": a violet oval where the guardian stood draws shut (`closing` runs from 0 to 1). */
@@ -414,6 +413,7 @@ export function paintWorld(worldCanvas: HTMLCanvasElement, g: Game, cx: number, 
   }
   drawLayerCached(ctx, map, 'objects', cx, cy, g.time);
   for (const a of floorList) drawActor(g, a, d);
+  effects.floor(ctx, g, cx, cy);
   // The closing gateway stands behind everyone, the hero beside it included.
   const closing = stepGate(g, gate);
   if (closing >= 0) drawGate(d, gate.x, gate.y, closing, g.time);
@@ -423,6 +423,8 @@ export function paintWorld(worldCanvas: HTMLCanvasElement, g: Game, cx: number, 
     else if (it === 'dog') drawDog(g, d);
     else drawActor(g, it, d);
   }
+  // (Shots over it: danger is never hidden by an effect.)
+  effects.mid(ctx, g, cx, cy);
   for (const s of g.shots) d.sprite(`shot:${s.kind}`, Math.floor(g.time * 10) % 2, s.x - 4, s.y - 4);
   drawLayerCached(ctx, map, 'foreground', cx, cy, g.time);
   for (const a of overList) drawActor(g, a, d);
@@ -430,9 +432,14 @@ export function paintWorld(worldCanvas: HTMLCanvasElement, g: Game, cx: number, 
     ctx.fillStyle = `rgba(224,194,255,${(0.45 * (1 - closing / 0.12)).toFixed(2)})`;
     ctx.fillRect(0, 0, VIEW_W, VIEW_H);
   }
+  // The light of the place and what shines in it, then the effects in the air.
+  const lit = effects.light(ctx, g, cx, cy);
   for (const f of g.fx) {
+    // ('~' marks a mote that an effect has replaced: drawn only in the old look.)
+    const kind = effects.on ? f.kind : f.kind.replace('~', '');
+    if (kind[0] === '~') continue;
     const k = 1 - f.t / f.life;
-    if (f.kind === 'text') {
+    if (kind === 'text') {
       // Floating words: dark-edged so they read on any floor, and kept on screen.
       const text = (f.text ?? '').toUpperCase();
       const w = textWidth(text);
@@ -440,15 +447,15 @@ export function paintWorld(worldCanvas: HTMLCanvasElement, g: Game, cx: number, 
       const ty = Math.round(f.y - cy);
       if (tx > -w - 16 && tx < VIEW_W + 16 && ty > -16 && ty < VIEW_H + 16) drawTextOutlined(ctx, text, Math.max(2, Math.min(VIEW_W - w - 2, tx)), Math.max(12, Math.min(VIEW_H - 18, ty)), f.color);
     }
-    else if (f.kind === 'light') {
+    else if (kind === 'light') {
       // A mote of light that hangs in the air and rises (cutscenes).
       const c = Math.min(1, k * 2);
       d.rect(f.x - 2, f.y - 1, 5, 3, f.color, c * 0.7);
       d.rect(f.x - 1, f.y - 2, 3, 5, f.color, c * 0.7);
       d.rect(f.x, f.y - 1, 1, 2, '#ffffff', c);
     }
-    else if (f.kind === 'ring') d.rect(f.x + f.vx * f.t * 2, f.y + f.vy * f.t * 2, k > 0.5 ? 2 : 1, k > 0.5 ? 2 : 1, f.color, k);
-    else if (f.kind === 'puff' || f.kind === 'gust') {
+    else if (kind === 'ring') d.rect(f.x + f.vx * f.t * 2, f.y + f.vy * f.t * 2, k > 0.5 ? 2 : 1, k > 0.5 ? 2 : 1, f.color, k);
+    else if (kind === 'puff' || kind === 'gust') {
       // a soft round puff that thins to a speck
       if (k > 0.4) { d.rect(f.x - 1, f.y, 3, 1, f.color, k); d.rect(f.x, f.y - 1, 1, 3, f.color, k); }
       else d.rect(f.x, f.y, 1, 1, f.color, Math.min(1, k + 0.3));
@@ -458,7 +465,7 @@ export function paintWorld(worldCanvas: HTMLCanvasElement, g: Game, cx: number, 
       d.rect(f.x - 1, f.y - 1, 1, 1, '#ffffff', k * 0.7);
     } else d.rect(f.x, f.y, 1, 1, f.color, Math.min(1, k + 0.25));
   }
-  if (g.room?.dark && g.revealT <= 0) drawDarkness(ctx, g, cx, cy);
+  if (!lit && g.room?.dark && g.revealT <= 0) drawDarkness(ctx, g, cx, cy);
   if (g.phase === 'b') {
     // The far side of the rift: a violet cast and a shimmering frame.
     ctx.fillStyle = 'rgba(116,83,142,0.2)';

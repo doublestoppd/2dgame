@@ -6,6 +6,7 @@ import { getTileId, TERRAIN } from '../core/mapFormat';
 import { isRelicAvailable } from '../core/progression';
 import { aim, BOSSES, inView } from './bossapi';
 import { ENEMIES, specIcon, SPELLS } from './data';
+import { cues } from './fx/events';
 import { overlap, type Game } from './game';
 import { maxHp } from './save';
 import type { Actor, Behavior, Hit } from './types';
@@ -335,7 +336,7 @@ BEHAVIORS.obstacle = {
     a.solid = false;
     if (a.props.respawn !== true) g.setFlag(key(a, g, 'gone'));
     g.sfx.push('burn');
-    for (let i = 0; i < 8; i++) g.pop(a.x + 8, a.y + 8, 'puff', '#c9bca1');
+    for (let i = 0; i < 8; i++) g.pop(a.x + 8, a.y + 8, spell === 'flame' ? '~puff' : 'puff', '#c9bca1');
   },
   hit(a, g, hit) {
     if (hit.spell === null) g.pop(a.x + 8, a.y + 4, 'spark', '#8a867c');
@@ -596,7 +597,7 @@ BEHAVIORS.enemy = {
       a.d.bt = Number(a.d.bt ?? 0) + dt;
       if (Number(a.d.bt) > 0.5) {
         a.d.bt = 0;
-        g.pop(a.x + a.w / 2, a.y, 'flame', '#f1a64e');
+        g.pop(a.x + a.w / 2, a.y, '~flame', '#f1a64e');
         a.hp -= 0.5;
         if (a.hp <= 0) return g.kill(a);
       }
@@ -786,6 +787,7 @@ BEHAVIORS.boss = {
       g.music = def.music ?? 'boss';
       g.banner = def.name;
       g.bannerT = 2.5;
+      g.emit('wake', a.x + a.w / 2, a.y + a.h / 2, { kind: str(a, 'boss'), power: 2, who: 'foe', actor: a });
     }
     a.frozen = Math.max(0, a.frozen - dt);
     a.stun = Math.max(0, a.stun - dt);
@@ -794,7 +796,9 @@ BEHAVIORS.boss = {
       a.t = 0;
       return;
     }
+    const heard = g.sfx.length;
     def.update?.(a, g, dt);
+    cues(g, a, heard);
   },
   hit(a, g, hit) {
     return BOSSES[str(a, 'boss')]?.hit?.(a, g, hit);
