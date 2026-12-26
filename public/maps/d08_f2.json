@@ -166,7 +166,7 @@
     {"id":"f2_gate_x","type":"door","x":7,"y":11,"w":1,"h":1,"props":{"cond":"!t.f2_x","lock":"cond"}},
     {"id":"f2_gate_hold","type":"door","x":26,"y":14,"w":1,"h":1,"props":{"cond":"t.f2_hold","lock":"cond"}},
     {"id":"f2_gate_ring","type":"door","x":23,"y":15,"w":1,"h":1,"props":{"cond":"d08.f2_ring","lock":"cond"}},
-    {"id":"lore_4","type":"sign","x":17,"y":2,"w":1,"h":1,"props":{"text":"A note in a song book. One light, the Nexus, holds the other side together, and it's going out. A wand with eight Aetherstones could mend it."}},
+    {"id":"lore_4","type":"sign","x":17,"y":2,"w":1,"h":1,"props":{"text":"One light, the Nexus, holds the other side together, and it's going out. A wand with all eight Aetherstones could mend it."}},
     {"id":"f2_ferry_blades","type":"mechanism","x":34,"y":10,"w":2,"h":1,"props":{"damage":2,"kind":"blade"}},
     {"id":"f2_raft","type":"raft","x":33,"y":10,"w":1,"h":1,"props":{}},
     {"id":"f2_guard_w","type":"stoneguard","x":31,"y":19,"w":1,"h":5,"props":{}},

@@ -54,7 +54,7 @@ removes it; permanent unless respawn), turbine (Gale sets flag; timer),
 conduit (Lightning sets flag; timer), mechanism (jet | blade | crusher hurts;
 Frost freezes it 6 s and sets its flag meanwhile), patch (area whose terrain
 and tile change while `cond` is true: bridges, drained water...), bell (set;
-all of a set struck in one strike, by two different hands), stoneguard (slides on its rail level with
+all of a set struck in one strike, by two different hands; `cover` = condition that lifts its hood, shown by lines in the floor), stoneguard (slides on its rail level with
 the echo, else the hero), raft (stand on it and cast Gale to sail across water / pits;
 it returns to its mooring when the room is entered again, and to where the
 hero boarded it after a fall off it),
@@ -68,7 +68,10 @@ Common props on most types: `cond` (present only while true), `hidden: true`
 **Echo** (`src/game/echo.ts`, one place for its rules): `g.echo` is the one echo he has left; it holds
 plates, strikes with him and draws creatures. **Kept ways**: a `cond` door or patch with a `t.` flag gets
 `kept.<map>.<entity id>` when he walks through it while the echo stands, or as soon as it opens with
-`stays: true`, and is open from then on.
+`stays: true`, and is open from then on. Not while a block on a plate holds it open: that is the stone's
+doing. An echo left on a raft is carried along; if Gale sends the raft off with nobody but the echo aboard,
+it comes back when the echo goes. SPELL pressed in a roll or while a blow throws the hero is remembered for
+0.35 s (`SPELL_WAIT` in `player.ts`).
 
 ### Conditions
 

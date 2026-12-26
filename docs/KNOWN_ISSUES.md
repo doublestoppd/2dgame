@@ -27,6 +27,9 @@ two playtest rounds are listed in `docs/TEST_REPORT.md`, not here.
 - Burrowing Horror: a hero standing in the south doorway is out of its direct reach, so it surfaces in front of him and spits; both can still hit each other.
 - Vaelkor was played with 7 or 10 hearts only. A player who skipped the heart fragments comes with 3, which nobody has tried since he attacks more often.
 - A block pushed into a bad spot is reset by leaving the floor and coming back. (A raft returns to its mooring when its room is entered again.) A light block that cannot be pushed any way also returns when its room is entered again.
+- Echo, the new Fractured Temple and its two guardians were played by scripted players and looked at in pictures; no person has played them. Least sure: whether everybody finds out that the statue has to be drawn north in The Last Choir, and whether the third stage of the Veilkeeper is understood without the hint.
+- With an echo beside them, some minibosses and cave bosses lose up to half their health to it while the hero stands off (Gloomwing 10 of 18, Faceless Keeper 12 of 24). None can be beaten that way with one echo.
+- SPELL pressed while the picture slides from room to room is lost, like every other button.
 - Ordinary enemies and minibosses are not solid: the hero can walk through them (and take contact damage), and a miniboss's health bar can sit under its sprite.
 - Dungeon creatures stay after a region is restored; only the overworld's rift creatures and corruption leave.
 - Three dungeons sit very close to a town (d01 Leafhollow, d05 Sunwell, d06 Reedbank); rift creatures can chase a player to the town edge.
@@ -68,7 +71,7 @@ The numbers, with before and after, are in `docs/DECISIONS.md` section 13.
 - Editor: pinch zoom snaps between zoom steps. On phones narrower than 430 px the Pick button is hidden (long-press picks).
 
 ## Cut or simplified against the design
-- Dungeons use the directive's compact room budgets (156 rooms in total against the design's draft 236).
+- Dungeons use the directive's compact room budgets (160 rooms in total against the design's draft 236).
 - No minecarts, wind currents or enemies falling into pits.
 - The dog does not visibly wait at dungeon doors; he is simply absent inside and rejoins outside.
 - 12 caves, 20 side quests, 24 rings, 34 heart fragments, 11 fishing spots, 6 optional bosses (inside the compact ranges, below the design's upper targets).

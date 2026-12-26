@@ -178,7 +178,7 @@
     {"id":"f3_gate_choir","type":"door","x":24,"y":2,"w":1,"h":1,"props":{"cond":"d08.f3_choir","lock":"cond"}},
     {"id":"f3_plate_x2","type":"plate","x":21,"y":3,"w":1,"h":1,"props":{"flag":"t.f3_x2"}},
     {"id":"f3_gate_silent","type":"door","x":34,"y":2,"w":1,"h":1,"props":{"cond":"d08.f3_silent","lock":"cond"}},
-    {"id":"lore_5","type":"sign","x":22,"y":20,"w":1,"h":1,"props":{"text":"Scratched into the bench. The council wouldn't let me take the wand. Now the gateways are closed. I sat here all night and nobody sang."}},
+    {"id":"lore_5","type":"sign","x":22,"y":20,"w":1,"h":1,"props":{"text":"The council wouldn't let me take the wand. The gateways are closed now. I sat here all night, and nobody sang."}},
     {"id":"relic","type":"relic","x":38,"y":22,"w":1,"h":1,"props":{"dungeon":"d08","wall":"e"}},
     {"id":"wayring","type":"wayring","x":34,"y":23,"w":2,"h":2,"props":{"dungeon":"d08"}}
   ]

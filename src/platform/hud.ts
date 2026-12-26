@@ -233,7 +233,8 @@ export function drawHud(g: Game, d: Draw): void {
   // ---- boss: name, phase pips, and a bar whose lost part drains after the hit
   const boss = g.boss && !g.boss.dead ? g.boss : null;
   if (boss) {
-    if (hud.boss !== boss) {
+    const fresh = hud.boss !== boss;
+    if (fresh) {
       hud.boss = boss;
       hud.bossHp = boss.hp;
     }
@@ -245,7 +246,8 @@ export function drawHud(g: Game, d: Draw): void {
     // Whoever is down there is seen through it: him, the guardian, his echo, a bell.
     const under = (px: number, py: number, pw: number, ph: number): boolean => px + pw > g.cam.x + x - 5 && px < g.cam.x + x + w + 5 && py + ph > g.cam.y + y - 12 && py < g.cam.y + VIEW_H;
     const busy = under(g.p.x - 2, g.p.y - 8, 14, 16) || under(boss.x, boss.y, boss.w, boss.h) || (g.echo !== null && under(g.echo.x - 2, g.echo.y - 8, 14, 16)) || g.actors.some((a) => a.type === 'bell' && !a.remove && under(a.x, a.y - 8, 16, 24));
-    hud.bossDim = Math.max(0, Math.min(1, hud.bossDim + (busy ? 0.1 : -0.1)));
+    // (A new guardian's name shows in full first.)
+    hud.bossDim = fresh ? 0 : Math.max(0, Math.min(1, hud.bossDim + (busy ? 0.1 : -0.1)));
     const seen = 1 - 0.65 * hud.bossDim;
     const thin: Draw = { ...d, rect: (rx, ry, rw, rh, c, k) => d.rect(rx, ry, rw, rh, c, (k ?? 1) * seen), text: (t, tx, ty, c, o) => d.text(t, tx, ty, c, { ...o, alpha: (o?.alpha ?? 1) * seen }) };
     // The name, the pips and the bar share one soft dark strip.

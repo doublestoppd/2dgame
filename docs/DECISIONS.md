@@ -147,7 +147,7 @@ order inside a pair".
 
 | Decision | Why | Where to change it |
 |---|---|---|
-| **Compact room budgets:** 15, 14, 17, 18, 22, 20, 25 and 25 rooms (156 in all) against the design's draft of 236. Floors (17) and small keys (36) match the draft exactly. | The directive: room counts are "stretch content budgets, not reasons to leave the game incomplete"; every dungeon is inside the compact range for its tier. | Each `content-src/maps/d0N.ts`. |
+| **Compact room budgets:** 17, 14, 17, 18, 22, 20, 25 and 27 rooms (160 in all) against the design's draft of 236. Floors (17) and small keys (36) match the draft exactly. | The directive: room counts are "stretch content budgets, not reasons to leave the game incomplete"; every dungeon is inside the compact range for its tier. | Each `content-src/maps/d0N.ts`. |
 | Every dungeon has the full kit: small keys and key doors (equal numbers), gateway key and gateway door, map, compass, miniboss, spell, one rest point, boss, relic. | Design's standard rules. | Same files; the manifest script reports anything missing. |
 | The spell is won from the miniboss directly (D01, D02, D03, D08) or from a big chest just past it (D04 to D07). | Either satisfies "spell reward during exploration"; the chest variant gives a quiet room to try the spell *(inferred)*. | `drop` on the miniboss entity, or the `spell:` chest. |
 | No dungeon needs its sibling's spell or any later spell; earlier tiers' spells may be needed. | Confirmed design rule. Dungeon tests solve each dungeon with only the allowed spells. | Layouts; `tests/d0N_solver.test.ts`. |
@@ -224,7 +224,7 @@ design left them open. Vaelkor's four spell pairs are the ones the design propos
 
 Collected here so nothing is hidden in the tables above.
 
-- Dungeons are compact: 156 rooms instead of the 236 in the design's draft.
+- Dungeons are compact: 160 rooms instead of the 236 in the design's draft.
 - Optional content is at the lower end of the compact ranges: 12 caves (design target
   about 24), 20 quests (32), 24 rings (30), 34 heart fragments (48), 11 fishing spots
   (12), 6 optional bosses (8).
@@ -290,6 +290,9 @@ browser smoke run (see `docs/TEST_REPORT.md`).
 | Vaelkor's ward | Could be broken again 1.5 s after an opening closed, before he had made one attack. A scripted player won in 37 to 52 s and lost no hearts. | He finishes 2 attacks first (at most 12 s); a spell cast too early says TOO SOON. Turning his own attack on him (rubble knocked back, a Blink out of the cage) still works after 1.5 s, and the first ward of the fight can be broken at once. The same player now needs 87 to 110 s and loses 0 to 1.5 hearts. | `VAELKOR.attacks`, `lock`, `lockMax` in `src/game/bosses/vaelkor.ts`. |
 | Vaelkor's heart drops | 2 hearts at each of the three phase changes (6 in all). A player who never dodged won with 3 of 7 hearts. | 1 heart each (3 in all). The one who never dodges takes 8.5 hearts of damage and wins with 1.5 left. | `hit()` in the same file. |
 | Veilkeeper (its old fight, with Rift) | Health 56; blows during a wind-up had no limit, so a shift was worth up to 13. Won in 16 to 21 s. | Health 72, and it braces (GUARD) once a shift has cost it 8, then slips: 9 shifts. Won in 25 to 27 s, 1 to 5 hearts of 6 lost. (With the limit alone: 18 and 25 s. 80 health was tried: the scripted 3-heart player lost 1 fight of 5.) | `SHIFT_CAP` and `hp` in `src/game/bosses/d08_veilkeeper.ts`. |
+| Veilkeeper (with Echo) | 72 health, 12 a time, open for 1.2 to 3 s. The scripted player won, but the fight dragged and it wedged itself into corners. | 60 health, 10 a time (still two openings to a stage), open for 1.6 to 3.4 s, and it draws off toward the middle of the hall. | `KEEPER` and `shut` in `src/game/bosses/d08_veilkeeper.ts`. |
+| Vaelkor's hands | 8 tiles apart: never both in the picture | 6 tiles apart. His aiming line starts at the hero and swings over to the echo before the walls rise. | `HANDS`, `lines` in `src/game/bosses/vaelkor.ts`. |
+| Rootmaw and an echo | It cannot walk: one echo at its side beat it while the hero stood off | Its bite puts out the echo beside it | `biteWind` in `src/game/bosses/opt_rootmaw.ts`. |
 | Cinderlord's touch | 1 heart about once a second: 6 hearts gone in 5.5 s for a hero held in a corner | Half a heart; his fire still costs 1. The same corner now takes 10.5 s from the first hit to the last. | `src/game/bosses/opt_cinderlord.ts`. |
 
 ## After the first-time players

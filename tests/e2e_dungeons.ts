@@ -799,7 +799,8 @@ function d08(r: Run): void {
   const g = r.g;
   /** An echo left on a tile, looking some way, with the real button. */
   const leave = (t: Tile, dir: 'up' | 'down' | 'left' | 'right'): void => {
-    r.castAt('echo', t, dir, 20);
+    // (The light of a plate needs a moment to its door.)
+    r.castAt('echo', t, dir, 45);
     expect(g.echo, `an echo stands at ${t.join(',')}`).not.toBeNull();
   };
   const strike = (t: Tile, dir: 'up' | 'down' | 'left' | 'right'): void => {
@@ -814,9 +815,10 @@ function d08(r: Run): void {
   expect(r.keys()).toBe(1);
   r.at('key');
   // Hall of Answers: the north door is open only while he stands on the plate.
-  r.go(C(1, 1, 4, 5), 'up', 5);
+  // (The door waits for the light of the plate, both ways.)
+  r.go(C(1, 1, 4, 5), 'up', 45);
   expect(shut('r1_1_door_n')).toBe(false);
-  r.go(C(1, 1, 4, 3), 'up', 5);
+  r.go(C(1, 1, 4, 3), 'up', 45);
   expect(shut('r1_1_door_n')).toBe(true);
   r.unlock('r1_1_door_e');
   // Storm Vault: Lightning wakes the conduit and the bridge; key 2; door north.
@@ -870,6 +872,7 @@ function d08(r: Run): void {
   expect(r.keys()).toBe(0);
   r.stairs('to_f2_up', 'd08_f3', 'f3_down');
   // f3. The Counterweight: he shoves the stone off its plate, the echo stands in for it, the stone goes to the other one; key 5.
+  r.step(60);
   expect(shut('f3_gate_stone')).toBe(false);
   r.castAt('telekinesis', C(0, 1, 1, 0), 'down', 60);
   expect(shut('f3_gate_stone')).toBe(true);

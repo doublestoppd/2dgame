@@ -376,7 +376,7 @@ function f2(): GameMap {
         legend: {
           U: ['link', { id: 'f2_up', map: 'd08_f3', spawn: 'f3_down', tile: 'stairs', out: 'e' }],
         },
-        px: { s: book("A note in a song book. One light, the Nexus, holds the other side together, and it's going out. A wand with eight Aetherstones could mend it.", 'lore_4') },
+        px: { s: book("One light, the Nexus, holds the other side together, and it's going out. A wand with all eight Aetherstones could mend it.", 'lore_4') },
       },
       {
         // Optional (Echo + Gale): the blades over the gap let nobody across who
@@ -577,7 +577,7 @@ function f3(): GameMap {
         legend: {
           R: ['rest', { id: 'f3_rest' }],
         },
-        px: { s: bench("Scratched into the bench. The council wouldn't let me take the wand. Now the gateways are closed. I sat here all night and nobody sang.", 'lore_5') },
+        px: { s: bench("The council wouldn't let me take the wand. The gateways are closed now. I sat here all night, and nobody sang.", 'lore_5') },
       },
       {
         // Boss arena, a dead end.

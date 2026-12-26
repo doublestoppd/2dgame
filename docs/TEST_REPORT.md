@@ -7,8 +7,9 @@ headless Chromium through Playwright. **No human has played the game by hand
 and no real phone, physical gamepad, Safari or Firefox was available**, so
 feel, difficulty and real-device behaviour are not verified.
 
-(This report is older than the Echo spell. Whatever it says of Rift, the Betweenwalker and
-the Veilkeeper's fight is about parts that have since been replaced.)
+(Most of this report is older than the Echo spell. Whatever it says of Rift, the Betweenwalker and
+the Veilkeeper's fight is about parts that have since been replaced. What was tested for Echo is in the
+last section.)
 
 Automated suite at the time of writing: **65 test files, 919 tests, all
 passing** (`npm test`). In two later full runs, on a machine busy with other
@@ -286,3 +287,24 @@ Tests changed because they encoded the old behaviour or wording: `e2e`,
 skip), `fix_playtest2` (skip prompt names the real key; wheel hint),
 `ui_playtest` (strip opacity read from the code), `world_qa` (one crack under
 the breach, not four), `story` (new op `calm`).
+
+## Echo in place of Rift
+
+Full run at the end: **113 test files, 1853 tests, all passing**. Type check and build pass; `build:maps`: 59 maps,
+0 errors, 0 warnings.
+
+| What | How |
+|---|---|
+| The rules of Echo: one at a time, what ends it, what it holds, whom it draws, the strike in the same tick | `echo`, `lure`, `lure_creatures`, `lure_guardians`, `bells`, `stoneguard` |
+| The Fractured Temple: every state of every room searched, with and without Echo and Blink; no trap, no lost key, keys in any order | `d08_solver` (independent of the game code) |
+| The same temple from door to relic with real inputs, both optional rooms, coming back later | `d08`, `e2e*` |
+| Choirmaster and Veilkeeper won by a scripted player with 3 hearts; every warning at least 0.6 s | `d08_fights` |
+| The older dungeons with an echo in hand: no trap, no key lost | `echo_old_dungeons`, the solvers of d01 to d07 |
+| The places outside (long gap, farm, caravan ring, orchard, walled garden, pillar hall) | `echo_world` |
+| What the first players of Echo ran into: a lost press, jumping rafts, an echo stuck in a pose, a way that a stone held open, Rootmaw | `echo_fixes`, `lure_guardians` |
+| Nothing of the second world is left in code, maps, texts or scripts | `no_second_world` |
+
+Tests about Rift were replaced by tests about Echo that ask at least as much. The shutter of the Warded Cell is
+gone (a key door let the hero out anyway), so its test now asks that the fight comes in two waves and that the
+way back is never shut. Looked at in the built game in Chromium: most rooms of the temple, both guardians,
+Vaelkor's last stage, the places outside. No person has played any of it.
