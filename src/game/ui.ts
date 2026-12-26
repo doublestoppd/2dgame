@@ -6,25 +6,31 @@
 
 import { TILE, VIEW_H, VIEW_W } from '../core/config';
 import type { GameMap } from '../core/mapFormat';
+import { regionAt } from '../core/world';
 import { isDungeonComplete, isRelicAvailable } from '../core/progression';
 import { measureText, UI_LINE, wrapUiText } from '../platform/pixelFont';
-import { dungeonName, ITEMS, QUESTS, RINGS, SHOPS, SPELL_ORDER, SPELLS, TEXT } from './data';
+import { dungeonName, HINTS, ITEMS, KEEPSAKES, QUESTS, REGIONS, RINGS, SHOPS, SPELL_ORDER, SPELLS, TEXT } from './data';
 import { bossSpots, completeDungeon, giveAllRings, giveAllSpells, gotoBoss, gotoDungeon, gotoPlace, places, wakeAllWaystones } from './debug';
 import { DUNGEONS } from './data';
 import { biteDelay, landFish } from './fishing';
 import { creditsDim, creditsExtra } from './cinema/title';
 import type { Game } from './game';
+import { goalSpot, mainGoal } from './goals';
+import { openingActive, openingCatch, skipOpening } from './opening';
 import { FOG_H, FOG_W, loadSave, maxHp, NAME_MAX, type SaveData, type Settings } from './save';
+import { keyName, type Device } from './tips';
 import type { Draw } from './types';
 import { centerText, dialogLayout, fitText, icon, itemIcon, panel, placeMapNames, type Box, plate, rightText, THEME as T, well } from './uikit';
 
 /** Services the platform provides to menus (storage, files, navigation). */
 export interface Host {
   hasSave(): boolean;
+  /** Only a save from an older version is there: it cannot be continued. */
+  hasOlderSave?(): boolean;
   loadSave(): unknown;
   exportSave(): void;
   /** May resolve with the outcome so the menu can tell the player. */
-  importSave(): void | Promise<'ok' | 'bad' | 'cancel'>;
+  importSave(): void | Promise<'ok' | 'bad' | 'old' | 'cancel'>;
   openEditor(): void;
   /** Write the save right now (used before leaving to the title screen). */
   saveNow?(): void;
@@ -77,7 +83,7 @@ const TAB_ALIAS: Record<string, { tab: string; icon: string; name: string }> = {
   rings: { tab: 'items', icon: 'ring', name: 'Rings' },
   debug: { tab: 'pause', icon: 'bug', name: 'Debug' },
 };
-const PAUSE_ICONS: Record<string, string> = { RESUME: 'play', 'ITEMS AND RINGS': 'bag', 'QUEST LOG': 'scroll', 'DUNGEON MAP': 'map', 'WORLD MAP': 'map', SETTINGS: 'sliders', CONTROLS: 'pad', DEBUG: 'bug', 'SAVE AND QUIT TO TITLE': 'exit', 'RESTART PLAYTEST': 'exit' };
+const PAUSE_ICONS: Record<string, string> = { RESUME: 'play', 'ITEMS AND RINGS': 'bag', 'QUEST LOG': 'scroll', 'DUNGEON MAP': 'map', 'WORLD MAP': 'map', HINT: 'eye', 'SHOW THE ANSWER': 'eye', SETTINGS: 'sliders', CONTROLS: 'pad', 'SKIP THE OPENING': 'play', DEBUG: 'bug', 'SAVE AND QUIT TO TITLE': 'exit', 'RESTART PLAYTEST': 'exit' };
 const TITLE_ICONS: Record<string, string> = { CONTINUE: 'play', 'NEW GAME': 'star', 'IMPORT SAVE FILE': 'save', SETTINGS: 'sliders', CONTROLS: 'pad', 'MAP EDITOR': 'map' };
 
 /** Panel that frames the menu screens, and where its rows begin. */
@@ -87,6 +93,11 @@ const PW = VIEW_W - T.margin * 2;
 const PH = VIEW_H - T.margin * 2;
 const LIST_TOP = PY + T.header + 0.5;
 const FOOT_W = PW - 12;
+
+/** The hint for the room the hero is in, if it has one. */
+export function hintFor(g: Game): readonly string[] | null {
+  return HINTS[g.map?.id ?? '']?.[g.room?.id ?? '0'] ?? null;
+}
 
 type ScreenId = 'title' | 'name' | 'confirm' | 'help' | 'pause' | 'items' | 'quests' | 'map' | 'wheel' | 'settings' | 'shop' | 'waystone' | 'fishing' | 'gameover' | 'credits' | 'debug' | 'none';
 
@@ -120,13 +131,33 @@ export const HELP_PAGES: { title: string; rows: [string, string][]; note: string
   },
 ];
 
+/** The first fish of the opening: seconds until it bites, and how long it hangs on. */
+const FIRST_BITE = 1.6;
+const FIRST_WINDOW = 2.5;
+
 const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 const MAX_PINS = 24;
+/** The goal's mark on the world map, an arrow pointing down at the place: [x, y, width] of each row. */
+const GOAL_FLAG: readonly [number, number, number][] = [[-1, -7, 2], [-1, -6, 2], [-3, -5, 6], [-2, -4, 4], [-1, -3, 2]];
+
+/** Signs of the great landmarks on the world map, one pixel to a character. */
+const MAP_SIGNS: Record<string, readonly string[]> = {
+  ship: ['...#...', '...##..', '...###.', '...#...', '#######', '.#####.'],
+  bones: ['.#####.', '#######', '#..#..#', '#######', '..###..', '..#.#..'],
+  tree: ['..###..', '.#####.', '.#####.', '..###..', '...#...', '..###..'],
+  stone: ['..###..', '.#####.', '.#.#.#.', '.#####.', '.##.##.', '.#####.'],
+  tower: ['..###..', '..#.#..', '..###..', '..#.#..', '..###..', '.#####.'],
+  mill: ['#.....#', '.#...#.', '..###..', '..###..', '.#####.', '#.###.#'],
+};
 
 export class UI {
   host: Host | null = null;
   /** True while the touch deck is on screen: prompts then name its buttons instead of keys. */
   touch = false;
+  /** How much of the room's hint has been asked for since the menu was opened: 0 nothing, 1 the nudge, 2 the answer. */
+  private hintStage = 0;
+  /** The device used last, for prompts that name a button. */
+  device: Device = 'keys';
   /** Cursor row of each parent menu, so coming back from a sub-screen lands where the player left. */
   private memo = new Map<string, number>();
   screen: ScreenId = 'title';
@@ -142,6 +173,8 @@ export class UI {
   private pageRows = 6;
   // title: the stored adventure, summarised beside Continue
   private summary: SaveData | null = null;
+  /** The stored save is from an older version: the title says so above NEW GAME. */
+  private older = false;
   // naming
   private nameStep = 0;
   private names = ['', ''];
@@ -152,7 +185,8 @@ export class UI {
   /** Dungeon floor (map id) shown on the dungeon map. */
   private floor = '';
   // fishing
-  private fish = { state: 'wait', t: 0, bite: 0, text: '' };
+  /** The float in the water (read by tests and tools). */
+  fish = { state: 'wait', t: 0, bite: 0, text: '' };
   // credits
   private creditT = 0;
   /** A picture of the cinema is behind the title menu: its own backdrop and logo stay away. */
@@ -199,7 +233,7 @@ export class UI {
     if (screen === 'waystone' && this.awakeStones(g) < 2) {
       // Nowhere to travel to yet: one line instead of a list that only says HERE.
       this.enter(g, 'none', '');
-      g.say('', 'No other waystone is awake yet. Wake a second one to travel between them.');
+      g.say('', 'No other waystone is lit yet.');
       return;
     }
     const from = this.screen;
@@ -209,6 +243,7 @@ export class UI {
     this.screen = screen;
     this.arg = arg;
     this.index = 0;
+    if (from === 'none') this.hintStage = 0;
     this.armed = -1;
     this.scroll = 0;
     this.message = '';
@@ -218,7 +253,7 @@ export class UI {
       g.mode = 'play';
       return;
     }
-    const fromTitle = screen === 'title' || screen === 'name' || screen === 'confirm' || ((screen === 'settings' || screen === 'help') && arg === 'title');
+    const fromTitle = screen === 'title' || screen === 'name' || (screen === 'confirm' && arg !== 'opening') || ((screen === 'settings' || screen === 'help') && arg === 'title');
     g.mode = fromTitle ? 'title' : screen === 'gameover' ? 'gameover' : screen === 'credits' ? 'ending' : 'menu';
     if (screen === 'title') g.music = 'title';
     if (screen === 'name') {
@@ -231,7 +266,7 @@ export class UI {
       this.zoom = 1;
       this.floor = g.map?.id ?? '';
     }
-    if (screen === 'fishing') this.fish = { state: 'wait', t: 0, bite: biteDelay(g), text: '' };
+    if (screen === 'fishing') this.fish = { state: 'wait', t: 0, bite: arg === 'opening' ? FIRST_BITE : biteDelay(g), text: '' };
     if (screen === 'credits') this.creditT = 0;
     if (screen === 'wheel') this.index = Math.max(0, SPELL_ORDER.indexOf((g.save.spell ?? 'flame') as 'flame'));
     // The controls help opens on the page for the device in use.
@@ -272,8 +307,8 @@ export class UI {
     if (!r) return;
     void r.then((res) => {
       if (this.screen !== 'title') return;
-      if (res === 'bad') {
-        this.say('That file is not a save file. Nothing was changed.');
+      if (res === 'bad' || res === 'old') {
+        this.say(res === 'old' ? 'That save is from an older version of the game. Nothing was changed.' : 'That file is not a save file. Nothing was changed.');
         g.sfx.push('deny');
       }
     });
@@ -309,8 +344,16 @@ export class UI {
         if (!g.opts.playtest) items.push({ label: 'MAP EDITOR', act: () => this.host?.openEditor() });
         for (const it of items) it.icon = TITLE_ICONS[it.label];
         this.summary = this.host?.hasSave() ? loadSave(this.host.loadSave()) : null;
+        this.older = this.host?.hasOlderSave?.() ?? false;
         break;
       case 'confirm':
+        if (this.arg === 'opening') {
+          this.title = 'SKIP THE OPENING?';
+          const info = "You'll start by the lake, where the adventure begins.";
+          items.push({ label: 'NO, KEEP PLAYING', icon: 'back', info, act: () => this.close(g) });
+          items.push({ label: 'YES, SKIP IT', icon: 'play', info, act: () => { this.close(g); skipOpening(g); } });
+          break;
+        }
         if (this.arg === 'import') {
           this.title = 'IMPORT A SAVE FILE?';
           const info = 'The save file you choose will replace your saved game.';
@@ -328,8 +371,20 @@ export class UI {
         items.push({ label: 'ITEMS AND RINGS', act: go('items', 'pause') });
         items.push({ label: 'QUEST LOG', act: go('quests') });
         items.push({ label: g.dungeonId ? 'DUNGEON MAP' : 'WORLD MAP', act: go('map', 'pause') });
+        // Help with the room he is in, only for those who ask: a nudge first, the plain answer when asked again.
+        if (hintFor(g)) {
+          const [nudge = '', plain = ''] = hintFor(g)!;
+          items.push({
+            label: this.hintStage === 1 ? 'SHOW THE ANSWER' : 'HINT', info: ['A nudge for the room you are in.', nudge, plain][this.hintStage]!,
+            act: () => {
+              this.hintStage = Math.min(2, this.hintStage + 1);
+              this.build(g);
+            },
+          });
+        }
         items.push({ label: 'SETTINGS', act: go('settings') });
         items.push({ label: 'CONTROLS', act: go('help') });
+        if (openingActive(g)) items.push({ label: 'SKIP THE OPENING', info: 'GO STRAIGHT TO WHERE THE ADVENTURE BEGINS', act: go('confirm', 'opening') });
         items.push({ label: 'DEBUG', info: 'TESTING TOOLS: TELEPORT, BOSSES, CHEATS', act: go('debug') });
         // An editor playtest has no title screen worth going to: it starts over instead.
         if (this.host?.restartPlaytest) items.push({ label: 'RESTART PLAYTEST', act: () => this.host?.restartPlaytest?.() });
@@ -359,7 +414,7 @@ export class UI {
                 g.requestSave();
                 this.say(`You used a ${def.name}.`);
               } else {
-                this.say(def.heal ? 'Your hearts are already full.' : 'You cannot use this from the menu.');
+                this.say(def.heal ? 'Your hearts are already full.' : "You can't use this here.");
                 g.sfx.push('deny');
               }
               this.build(g);
@@ -388,6 +443,9 @@ export class UI {
       }
       case 'quests': {
         this.title = 'QUEST LOG';
+        // The main story always comes first, worked out from the game as it stands.
+        const goal = mainGoal(g);
+        items.push({ label: goal.title, info: goal.text, icon: 'star', kind: 'tag', act: () => undefined });
         const ids = Object.keys(s.quests).sort((a, b) => Number(s.quests[a] === 'done') - Number(s.quests[b] === 'done'));
         for (const id of ids) {
           const q = QUESTS[id];
@@ -395,7 +453,7 @@ export class UI {
           const done = s.quests[id] === 'done';
           items.push({ label: q.name, right: done ? 'DONE' : '', dim: done, info: q.stages[s.quests[id]!] ?? '', icon: done ? 'check' : 'scroll', kind: 'tag', act: () => undefined });
         }
-        if (items.length === 0) items.push({ label: 'NO QUESTS YET', dim: true, info: 'Talk to people in the towns. Some of them need help.', act: () => undefined });
+        if (items.length === 1) items.push({ label: 'NO SIDE QUESTS YET', dim: true, info: 'Talk to people in the towns. Some of them need help.', act: () => undefined });
         items.push({ label: 'BACK', icon: 'back', act: () => this.back(g) });
         break;
       }
@@ -425,6 +483,7 @@ export class UI {
         const shop = SHOPS[this.arg];
         this.title = shop?.name ?? 'SHOP';
         for (const [i, st] of (shop?.stock ?? []).entries()) {
+          if (st.cond !== undefined && !g.cond(st.cond)) continue;
           const flag = `bought.${this.arg}.${i}`;
           const sold = st.once === true && g.flags.has(flag);
           const [kind, id = ''] = st.item.split(':');
@@ -436,7 +495,7 @@ export class UI {
             act: () => {
               if (sold) return;
               if (s.crowns < st.price) {
-                this.say('You do not have enough crowns.');
+                this.say("You don't have enough crowns.");
                 g.sfx.push('deny');
                 return;
               }
@@ -595,6 +654,7 @@ export class UI {
     if (this.screen === 'title' || this.screen === 'gameover') return;
     if (this.screen === 'pause' || this.screen === 'shop' || this.screen === 'waystone') this.close(g);
     else if (this.screen === 'debug' && this.arg !== '') this.enter(g, 'debug', '');
+    else if (this.screen === 'confirm' && this.arg === 'opening') this.enter(g, 'pause', '');
     else if (this.screen === 'confirm' || (this.screen === 'settings' && this.arg === 'title')) this.enter(g, 'title', '');
     // Items opened straight from play (its own button) closes straight back to play.
     else if (this.screen === 'items' && this.arg !== 'pause') this.close(g);
@@ -827,7 +887,10 @@ export class UI {
     f.t += dt;
     if (f.state === 'wait') {
       if (back) return this.close(g);
-      if (press) {
+      if (press && this.arg === 'opening') {
+        // That morning nothing is lost by pulling too soon: the float stays in the water.
+        if (f.t > 0.3) f.text = 'Not yet. Watch the float.';
+      } else if (press) {
         f.state = 'done';
         f.t = 0;
         f.text = 'Too early. The fish swam away.';
@@ -837,8 +900,14 @@ export class UI {
         g.sfx.push('bite');
       }
     } else if (f.state === 'bite') {
-      const window = 0.6 + g.ring('angler');
-      if (press) {
+      const window = this.arg === 'opening' ? FIRST_WINDOW : 0.6 + g.ring('angler');
+      if (press && this.arg === 'opening') {
+        g.sfx.push('splash');
+        this.close(g);
+        openingCatch(g);
+      } else if (f.t > window && this.arg === 'opening') {
+        this.fish = { state: 'wait', t: 0, bite: FIRST_BITE, text: 'It got away. Here comes another.' };
+      } else if (press) {
         const got = landFish(g, this.arg);
         if (got) {
           const { fish, pay } = got;
@@ -877,7 +946,7 @@ export class UI {
   private rowPitch(): number {
     if (!this.touch) return T.row;
     if (this.screen !== 'title') return TOUCH_ROW;
-    const room = VIEW_H - 4 - TITLE_LOGO_BOTTOM - (this.summary ? 19 : 0);
+    const room = VIEW_H - 4 - TITLE_LOGO_BOTTOM - (this.summary || this.older ? 19 : 0);
     return Math.max(T.row, Math.min(TOUCH_ROW, Math.floor(room / Math.max(1, Math.min(this.items.length, 6)))));
   }
 
@@ -907,7 +976,7 @@ export class UI {
       if (!d) return;
       if (d.options) {
         // Each choice is a row of its own; a tap anywhere else does nothing (no accidental answers).
-        const L = dialogLayout(d.speaker !== '', (d.pages[0] ?? []).length, d.options.length);
+        const L = dialogLayout(d.speaker !== '', (d.pages[0] ?? []).length, d.options.length, false, d.top);
         const i = L.options.findIndex((r) => x >= r.x && y >= r.y && x < r.x + r.w && y < r.y + r.h);
         if (i >= 0) g.script.choose(g, i);
       } else g.script.next(g);
@@ -1023,7 +1092,7 @@ export class UI {
 
   /** Dim whatever is behind (the game, or the title scene). */
   private drawBackdrop(d: Draw, alpha: number): void {
-    if (this.arg === 'title' || this.screen === 'name' || this.screen === 'confirm') this.drawScene(d, false);
+    if (this.arg === 'title' || this.screen === 'name' || (this.screen === 'confirm' && this.arg !== 'opening')) this.drawScene(d, false);
     d.rect(0, 0, VIEW_W, VIEW_H, T.ink, alpha);
   }
 
@@ -1121,7 +1190,8 @@ export class UI {
     const all = Object.keys(g.save.quests).filter((id) => QUESTS[id]);
     const done = all.filter((id) => g.save.quests[id] === 'done').length;
     icon(d, 'scroll', PX + 6, y, T.teal, T.text);
-    d.text(`Active ${all.length - done}`, PX + 16, y + 2, T.text);
+    // (The story is a task like any other.)
+    d.text(`Active ${all.length - done + (mainGoal(g).id === 'end' ? 0 : 1)}`, PX + 16, y + 2, T.text);
     const t = `Completed ${done}`;
     rightText(d, t, PX + PW - 6, y + 2, done > 0 ? T.ok : T.faint);
     icon(d, 'check', PX + PW - 17 - measureText(t), y, done > 0 ? T.ok : T.faint);
@@ -1341,6 +1411,12 @@ export class UI {
       stat('star', `${relicsOf(s)}/8`, T.gold, T.gold);
       stat('clock', playtime(s.playtime), T.dim, T.ink);
     }
+    if (this.older && this.messageT <= 0) {
+      const y = VIEW_H - 4 - Math.min(this.items.length, 6) * this.rowPitch() - 19;
+      plate(d, 62, y, 94, 18, T.ink, 0.8);
+      d.text(fitText('Your saved game is from', 88), 66, y + 3, T.dim);
+      d.text(fitText('an older version.', 88), 66, y + 10, T.dim);
+    }
     this.drawRows(g, d);
     if (this.messageT > 0) {
       const lines = wrapUiText(nice(this.message), VIEW_W - 24);
@@ -1471,9 +1547,9 @@ export class UI {
     plate(d, cx - 31, cy - 10, 62, 20, T.ink, 0.7);
     centerText(d, has ? fitText(SPELLS[id]!.name, 62, { bold: true }) : 'Not yet learned', cx, cy - 6, has ? T.gold : T.dim, { bold: has });
     centerText(d, !has ? 'Locked' : id === g.save.spell ? 'Selected' : 'Select', cx, cy + 3, !has ? T.faint : id === g.save.spell ? T.ok : T.teal);
-    const lines = wrapUiText(has ? SPELLS[id]!.desc : 'You have not found this spell yet.', VIEW_W - 20).slice(0, 3);
+    const lines = wrapUiText(has ? SPELLS[id]!.desc : "You haven't found this spell yet.", VIEW_W - 20).slice(0, 3);
     // The hint sits on its own dark strip: the dimmed ground behind the wheel can still be bright.
-    const hint = this.touch ? 'Tap a spell, or point and press OK' : 'Left/Right: choose   Interact: ready';
+    const hint = this.touch ? 'Tap a spell, or point and press OK' : `${keyName('wheel', this.device)}: choose next   ${keyName('talk', this.device)}: ready it`;
     const hw = measureText(hint) + 8;
     plate(d, cx - hw / 2, 112.5, hw, 8, T.ink, 0.85);
     centerText(d, hint, cx, 114.5, T.dim);
@@ -1510,11 +1586,17 @@ export class UI {
     plate(d, fx - 2, fy + 2, 4, 3, T.white);
     const ty = wy + 27;
     if (f.state === 'wait') {
-      centerText(d, 'Your line is in the water.', VIEW_W / 2, ty, T.text);
-      centerText(d, 'Wait for a bite.', VIEW_W / 2, ty + 9, T.dim);
+      if (this.arg === 'opening') {
+        centerText(d, f.text === '' ? 'When the float goes under,' : f.text, VIEW_W / 2, ty, T.text);
+        const how = this.touch ? 'tap REEL.' : `press ${keyName('fish', this.device)}.`;
+        centerText(d, f.text === '' ? how : `When the float goes under, ${how}`, VIEW_W / 2, ty + 9, T.text);
+      } else {
+        centerText(d, 'Your line is in the water.', VIEW_W / 2, ty, T.text);
+        centerText(d, 'Wait for a bite.', VIEW_W / 2, ty + 9, T.dim);
+      }
     } else if (bite) {
       centerText(d, '!', fx + 9, wy + 3, T.bad, { bold: true, size: 2 });
-      centerText(d, this.touch ? 'Tap REEL now!' : 'Press Interact now!', VIEW_W / 2, ty + 3, T.gold, { bold: true });
+      centerText(d, this.touch ? 'Tap REEL now!' : `Press ${keyName('fish', this.device)} now!`, VIEW_W / 2, ty + 3, T.gold, { bold: true });
     } else wrapUiText(nice(f.text), w - 16).slice(0, 2).forEach((l, i) => centerText(d, l, VIEW_W / 2, ty + i * UI_LINE, T.text));
     // Two buttons, also for thumbs: cast / strike, and stop.
     const by = y + h - 18;
@@ -1556,30 +1638,33 @@ export class UI {
     this.drawTabs(g, d, 'map');
     const dn = g.dungeonId;
     if (dn) return this.drawDungeonMap(g, d, dn);
-    // World map: 48 x 48 fog cells in a 120 px square; zoomed in, 24 x 24 of them around the cursor.
+    // World map: 48 x 36 cells (3 x 3 a screen) in 120 x 90 px; zoomed in, a quarter of them around the cursor.
+    // Below it, the name of the region under the cursor.
     const world = [...g.maps.values()].find((m) => m.properties.world === true);
     const mini = String(world?.properties.minimap ?? '');
     const pal = String(world?.properties.minimapColors ?? '').split(',');
     const ox = PX + 3;
     const oy = PY + T.header + 2;
     const size = 120;
+    const high = (size * FOG_H) / FOG_W;
     const z = this.zoom;
     const cs = (size / FOG_W) * z;
     const span = FOG_W / z;
+    const rows = FOG_H / z;
     const cur = this.cursor >= 0 ? this.cursor : (FOG_H / 2) * FOG_W + FOG_W / 2;
     const vx = z === 1 ? 0 : Math.max(0, Math.min(FOG_W - span, (cur % FOG_W) - span / 2));
-    const vy = z === 1 ? 0 : Math.max(0, Math.min(FOG_H - span, Math.floor(cur / FOG_W) - span / 2));
+    const vy = z === 1 ? 0 : Math.max(0, Math.min(FOG_H - rows, Math.floor(cur / FOG_W) - rows / 2));
     const sx = (cell: number): number => ox + ((cell % FOG_W) - vx) * cs;
     const sy = (cell: number): number => oy + (Math.floor(cell / FOG_W) - vy) * cs;
-    const shown = (cell: number): boolean => cell >= 0 && (cell % FOG_W) >= vx && (cell % FOG_W) < vx + span && Math.floor(cell / FOG_W) >= vy && Math.floor(cell / FOG_W) < vy + span;
-    d.rect(ox - 1, oy - 1, size + 2, size + 2, T.ink);
+    const shown = (cell: number): boolean => cell >= 0 && (cell % FOG_W) >= vx && (cell % FOG_W) < vx + span && Math.floor(cell / FOG_W) >= vy && Math.floor(cell / FOG_W) < vy + rows;
+    d.rect(ox - 1, oy - 1, size + 2, high + 2, T.ink);
     const fog = g.save.fog;
     // The grid only changes when the hero explores or the view moves: where the renderer can keep
     // a picture of it, it is painted once and reused.
     const grid = (gd: Draw, gx: number, gy: number): void => {
-    for (let y = 0; y < span; y++) {
+    for (let y = 0; y < rows; y++) {
       // Unexplored land is a soft weave of rows rather than a flat hole. Cells of one colour that
-      // touch are drawn as one strip: a few hundred rectangles a frame instead of 2,304.
+      // touch are drawn as one strip: a few hundred rectangles a frame instead of 1,728.
       const dark = (vy + y) % 2 ? '#1d1b2c' : '#201e31';
       let from = 0;
       let run = '';
@@ -1593,7 +1678,7 @@ export class UI {
       }
     }
     };
-    if (d.cached) d.cached('worldmap', `${z}|${vx}|${vy}|${mini.length}|${fog}`, ox, oy, size, size, (gd) => grid(gd, 0, 0));
+    if (d.cached) d.cached('worldmap', `${z}|${vx}|${vy}|${mini.length}|${fog}`, ox, oy, size, high, (gd) => grid(gd, 0, 0));
     else grid(d, ox, oy);
     const fogAt = (px: number, py: number): number => (world ? Math.floor((py / (world.height * TILE)) * FOG_H) * FOG_W + Math.floor((px / (world.width * TILE)) * FOG_W) : -1);
     const mid = cs / 2;
@@ -1605,7 +1690,8 @@ export class UI {
         // A marker with a condition stays off the map until it holds.
         if (!g.cond(e.props.cond)) continue;
         const cell = fogAt(e.x * TILE, e.y * TILE);
-        if (g.save.fog[cell] !== '1') continue;
+        // Whoever carries the spyglass sees the great landmarks from anywhere.
+        if (g.save.fog[cell] !== '1' && !(e.props.icon === 'landmark' && g.ring('spyglass') > 0)) continue;
         const near = cell === this.cursor || Math.abs((cell % FOG_W) - (this.cursor % FOG_W)) + Math.abs(Math.floor(cell / FOG_W) - Math.floor(this.cursor / FOG_W)) <= 1;
         if (near) label = String(e.props.name ?? '');
         if (!shown(cell)) continue;
@@ -1613,6 +1699,13 @@ export class UI {
         const y = sy(cell) + mid;
         const dung = String(e.props.dungeon ?? '');
         const color = e.type === 'waystone' ? (g.flags.has(`ws.${e.id}`) ? T.ok : T.dim) : dung ? (isDungeonComplete(g.save.progress, dung) ? T.blue : T.bad) : T.white;
+        const sign = MAP_SIGNS[String(e.props.mark ?? '')];
+        if (sign) {
+          for (const [c, o] of [[T.ink, 1], ['#ffe9a8', 0]] as const) sign.forEach((row, j) => [...row].forEach((ch, i) => {
+            if (ch === '#') d.rect(x - 3.5 + i - o * 0.5, y - 3.5 + j - o * 0.5, 1 + o, 1 + o, c);
+          }));
+          continue;
+        }
         plate(d, x - 2, y - 2, 4, 4, T.ink);
         d.rect(x - 1, y - 1, 2, 2, color);
         // Zoomed in, awakened waystones name their region.
@@ -1621,13 +1714,23 @@ export class UI {
       // Names that would run into each other, the cursor or the caption move above their marker or stay off.
       const avoid: Box[] = [];
       if (shown(this.cursor)) avoid.push({ x: sx(this.cursor) + mid - 6, y: sy(this.cursor) + mid - 6, w: 12, h: 12 });
-      if (label !== '' || g.map !== world) avoid.push({ x: ox, y: oy + size - 11, w: size, h: 11 });
-      for (const n of placeMapNames(names, { x: ox, y: oy, w: size, h: size }, avoid, (t) => measureText(t, { bold: true }))) {
+      if (label !== '' || g.map !== world) avoid.push({ x: ox, y: oy + high - 11, w: size, h: 11 });
+      for (const n of placeMapNames(names, { x: ox, y: oy, w: size, h: high }, avoid, (t) => measureText(t, { bold: true }))) {
         d.text(n.t, n.x, n.y, T.white, { outline: true, bold: true });
       }
       for (const pin of g.save.pins) {
         if (!shown(pin)) continue;
         plate(d, sx(pin) + mid - 1.5, sy(pin) + mid - 1.5, 3, 3, '#ff66cc');
+      }
+      // Where the main story goes next: known by name, so it shows even where the land is still dark.
+      const aim = goalSpot(g);
+      const at = aim ? fogAt(aim.x * TILE, aim.y * TILE) : -1;
+      if (shown(at)) {
+        const x = sx(at) + mid;
+        const y = sy(at) + mid - 1 - (Math.floor(d.time * 2) % 2);
+        for (const [dx, dy, w] of GOAL_FLAG) plate(d, x + dx - 1, y + dy - 1, w + 2, 3, T.ink);
+        for (const [dx, dy, w] of GOAL_FLAG) d.rect(x + dx, y + dy, w, 1, T.teal);
+        if (at === this.cursor) label = mainGoal(g).title;
       }
       if (g.map === world) {
         // You are here: a gold marker with a ring that breathes.
@@ -1654,14 +1757,21 @@ export class UI {
     }
     // One tap target per cell (per 2 x 2 cells when zoomed out).
     const stepc = z === 1 ? 2 : 1;
-    for (let y = 0; y < span; y += stepc) for (let x = 0; x < span; x += stepc) this.hot.push({ x: ox + x * cs, y: oy + y * cs, w: cs * stepc, h: cs * stepc, i: (vy + y) * FOG_W + vx + x });
+    for (let y = 0; y < rows; y += stepc) for (let x = 0; x < span; x += stepc) this.hot.push({ x: ox + x * cs, y: oy + y * cs, w: cs * stepc, h: cs * stepc, i: (vy + y) * FOG_W + vx + x });
     // What the cursor is on, over the bottom edge of the map.
     const caption = label !== '' ? label : g.map !== world ? 'You are indoors' : '';
     if (caption !== '') {
       const w = Math.min(size - 4, measureText(caption, { bold: true }) + 10);
-      plate(d, ox + (size - w) / 2, oy + size - 11, w, 10, T.ink, 0.88);
-      centerText(d, fitText(caption, w - 6, { bold: true }), ox + size / 2, oy + size - 8, label !== '' ? T.gold : T.dim, { bold: true });
+      plate(d, ox + (size - w) / 2, oy + high - 11, w, 10, T.ink, 0.88);
+      centerText(d, fitText(caption, w - 6, { bold: true }), ox + size / 2, oy + high - 8, label !== '' ? T.gold : T.dim, { bold: true });
     }
+    // The region the cursor is in (once some of it has been seen), and what has been picked up on the way.
+    const land = (r: string): string => (REGIONS[r]?.east && (this.cursor % FOG_W) / 3 >= REGIONS[r]!.east!.from ? REGIONS[r]!.east!.name : (REGIONS[r]?.name ?? ''));
+    const at = world && this.cursor >= 0 ? regionAt(world, Math.floor((((this.cursor % FOG_W) + 0.5) / FOG_W) * world.width), Math.floor(((Math.floor(this.cursor / FOG_W) + 0.5) / FOG_H) * world.height)) : '';
+    plate(d, ox - 1, oy + high + 3, size + 2, size - high - 2, T.ink, 0.6);
+    centerText(d, at !== '' && fog[this.cursor] === '1' ? land(at) : 'Not yet explored', ox + size / 2, oy + high + 8, at !== '' && fog[this.cursor] === '1' ? T.text : T.dim);
+    const kept = g.save.keepsakes.length;
+    if (kept > 0) centerText(d, `Keepsakes ${kept}/${Object.keys(KEEPSAKES).length}`, ox + size / 2, oy + high + 19, T.dim);
     // Side column: zoom, legend, pins, back.
     const cx = ox + size + 3;
     const cw = PX + PW - 3 - cx;
@@ -1674,9 +1784,9 @@ export class UI {
       this.hot.push({ x: bx, y: oy - 1, w: half + (k ? 3 : 0), h: 15, i: -5, act: () => this.setZoom(g, to) });
     });
     centerText(d, 'Zoom', cx + cw / 2, oy + 16, T.faint);
-    const legend: [string, string][] = [[T.gold, 'You'], [T.ok, 'Stone'], [T.white, 'Place'], [T.bad, 'Open'], [T.blue, 'Closed'], ['#ff66cc', 'Pin']];
+    const legend: [string, string][] = [[T.gold, 'You'], [T.ok, 'Stone'], [T.white, 'Place'], [T.bad, 'Open'], [T.blue, 'Closed'], ['#ff66cc', 'Pin'], [T.teal, 'Goal']];
     legend.forEach(([color, name], i) => {
-      const y = oy + 26 + i * 7;
+      const y = oy + 24.5 + i * 6.3;
       plate(d, cx + 1, y, 4, 4, T.ink);
       d.rect(cx + 2, y + 1, 2, 2, color);
       d.text(name, cx + 8, y, T.dim);
@@ -1740,7 +1850,7 @@ export class UI {
         if (Math.floor(d.time * 3) % 2) plate(d, x + w / 2 - 1.5, y + h / 2 - 1.5, 3, 3, T.gold);
       }
     }
-    if (!any) centerText(d, 'You have not explored this floor yet.', ax + aw / 2, ay + ah / 2 - 2, T.faint);
+    if (!any) centerText(d, "You haven't been on this floor yet.", ax + aw / 2, ay + ah / 2 - 2, T.faint);
     if (compass && here) {
       for (const a of g.actors) {
         const x = snap(ox + (a.x + 8) * sc);
@@ -1748,6 +1858,17 @@ export class UI {
         if (a.type === 'chest' && a.frame === 0) d.rect(x - 1, y - 1, 2, 2, T.ok);
         if (a.type === 'boss' && typeof a.props.dungeon === 'string' && a.props.dungeon !== '' && !a.dead) plate(d, x - 1.5, y - 1.5, 3, 3, T.bad);
       }
+    }
+    // Doors that are still shut, in the rooms he has seen: gold wants a small key, red the big one, blue something else.
+    const known = (x: number, y: number): boolean => floor.entities.some((r) => r.type === 'room' && x >= r.x && y >= r.y && x < r.x + r.w && y < r.y + r.h && g.flags.has(`vis.${floor.id}.${r.id}`));
+    for (const e of floor.entities) {
+      if (e.type !== 'door' || e.props.lock === 'shutter' || g.flags.has(`open.${floor.id}.${e.id}`)) continue;
+      if (![[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => known(e.x + dx!, e.y + dy!))) continue;
+      if (e.props.lock === 'cond' && (!here || g.actor(e.id)?.solid !== true)) continue;
+      const x = snap(ox + (e.x * TILE + 8) * sc);
+      const y = snap(oy + (e.y * TILE + 8) * sc);
+      plate(d, x - 2, y - 2, 4, 4, T.ink);
+      d.rect(x - 1, y - 1, 2, 2, e.props.lock === 'boss' ? T.bad : e.props.lock === 'cond' ? T.blue : T.gold);
     }
     // What you carry here, as lit or unlit tokens, and how the rift stands.
     const pr = g.save.progress;

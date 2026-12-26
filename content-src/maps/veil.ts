@@ -51,7 +51,7 @@ function veil(): GameMap {
   put('crystal', [[16, 29], [24, 29]]);
   tree(16, 32);
   tree(24, 33);
-  b.ent('sign', 22, 30, { text: 'The crossing. The breach to the south leads back to Aldermere.' }, 'sign_crossing');
+  b.ent('sign', 22, 30, { text: 'The crossing. South: the way back to Aldermere.' }, 'sign_crossing');
 
   // ---- The Hub: bridges west, east and (fallen) north.
   path(19, 24, 21, 27);
@@ -61,12 +61,12 @@ function veil(): GameMap {
   put('crystal', [[15, 18], [25, 18], [15, 23]]);
   tree(17, 19);
   tree(24, 23);
-  b.ent('sign', 22, 19, { text: 'North: the Nexus (the bridge has fallen). East: the Fields of Ruin. West: the Broken Settlement. South: the breach.' }, 'sign_hub');
+  b.ent('sign', 22, 19, { text: 'North: the Nexus. East: the Fields of Ruin. West: the Broken Settlement.' }, 'sign_hub');
   b.ent('npc', 17, 22, { name: 'Keeper Arlen', look: 'veil_keeper', script: 'veil_keeper' }, 'keeper');
   // The fallen bridge: two tiles of nothing. Blink crosses it.
   path(19, 17, 21, 17);
   path(19, 13, 21, 14);
-  b.ent('sign', 18, 18, { text: 'The bridge to the Nexus has fallen. Cast Blink to cross the gap, or go round through the Fields of Ruin to the east.' }, 'sign_gap');
+  b.gaps([[20, 17, 20, 14]]);
 
   // ---- Broken Settlement (west): people who did not march.
   path(12, 20, 14, 21);
@@ -84,10 +84,10 @@ function veil(): GameMap {
   b.ent('rest', 7, 20, {}, 'settlement_fire');
   b.ent('npc', 5, 18, { name: 'Elder Ysmere', look: 'veil_elder', script: 'veil_elder' }, 'elder');
   b.ent('npc', 9, 21, { name: 'Nim', look: 'veil_child', script: 'veil_child', wander: true }, 'child');
-  b.ent('npc', 8, 24, { name: 'Orra', look: 'veil_farmer', script: 'veil_farmer', facing: 'down' }, 'farmer');
+  b.ent('npc', 8, 24, { name: 'Senna', look: 'veil_farmer', script: 'veil_farmer', facing: 'down' }, 'farmer');
   b.ent('npc', 9, 18, { name: 'Vaelkor', look: 'vaelkor', script: 'veil_vaelkor_after', cond: 'ending_seen' }, 'vaelkor_builder');
   b.ent('chest', 4, 23, { item: 'crowns:60', hidden: true }, 'settlement_cache');
-  b.ent('sign', 11, 19, { text: 'The Broken Settlement. We did not go to war. Travellers may rest at our fire.' }, 'sign_settlement');
+  b.ent('sign', 11, 19, { text: "The Broken Settlement. We didn't go to war. Come in and sit by the fire." }, 'sign_settlement');
 
   // ---- Fields of Ruin (east): what the war left behind.
   path(26, 20, 28, 21);
@@ -110,7 +110,8 @@ function veil(): GameMap {
   b.fill('ground', 36, 22, 37, 22, 'veil_ground');
   b.fill('ground', 39, 21, 39, 23, 'veil_ground');
   b.ent('chest', 39, 21, { item: 'crowns:100' }, 'splinter_cache');
-  b.ent('sign', 32, 20, { text: 'The Fields of Ruin. This was farmland before the Aetherians opened their gateways.' }, 'sign_fields');
+  b.gaps([[37, 22, 39, 22]]);
+  b.ent('sign', 32, 20, { text: "The Fields of Ruin. My grandmother grew wheat here." }, 'sign_fields');
 
   // ---- Dimensional Nexus (north) and the citadel gate.
   path(26, 9, 28, 10);
@@ -123,7 +124,7 @@ function veil(): GameMap {
   tree(13, 9);
   tree(25, 5);
   b.ent('trigger', 18, 9, { script: 'veil_nexus', once: 'veil.nexus_seen' }, 'nexus_seen', 5, 3);
-  b.ent('sign', 22, 11, { text: 'The Nexus. It holds all the islands of the Veil together.' }, 'sign_nexus');
+  b.ent('sign', 22, 11, { text: "The Nexus. It holds our islands together. Every year it holds fewer." }, 'sign_nexus');
   // The citadel facade along the north edge.
   b.fill('ground', 15, 1, 25, 3, 'veil_floor');
   b.fill('objects', 15, 1, 25, 2, 'veil_wall');
@@ -189,10 +190,9 @@ function citadel(): GameMap {
           '========',
           '========',
           '........',
-          'S.,..,..',
+          '..,..,..',
           '........',
         ],
-        legend: { S: ['sign', { text: 'Cast Frost at the fast water to freeze it. Then cast Flame at the roots on the door.' }] },
       },
       {
         // Telekinesis + Gale.
@@ -201,13 +201,12 @@ function citadel(): GameMap {
           '..######',
           '.HooooP#',
           '..######',
-          '........',
-          '......##',
-          'S.....fW',
+          ',.......',
+          ',.....##',
+          ',,,,,,fW',
           '......##',
         ],
         legend: {
-          S: ['sign', { text: 'Cast Telekinesis at the heavy block from close by to push it onto the far plate. Cast Gale at the fog to spin the turbine behind it.' }],
           P: ['plate', { flag: 'veil.c2_plate', latch: true }],
           W: ['turbine', { flag: 'veil.c2_wind', timer: 0 }],
           f: ['obstacle', { kind: 'fog', weak: 'gale' }],
@@ -222,11 +221,10 @@ function citadel(): GameMap {
           '..g.....',
           '........',
           'oooo....',
-          'oCoo..S.',
+          'oCoo....',
           'oooo....',
         ],
         legend: {
-          S: ['sign', { text: 'Cast Lightning at the relay across the pits. Then cast Revelation to find the hidden crystal, and strike it.' }],
           C: ['conduit', { flag: 'veil.c3_power', timer: 0 }],
           X: ['switch', { flag: 'veil.c3_seen', once: true, hidden: true }],
           g: ['enemy', { kind: 'veil_lurker', flag: 'veil.c3_lurker' }],
@@ -239,12 +237,11 @@ function citadel(): GameMap {
           '........',
           '...,,...',
           '........',
-          '........',
+          '.,......',
           'oooooooo',
           'oooooooo',
-          'S.......',
+          '.,......',
         ],
-        legend: { S: ['sign', { text: 'Cast Blink to cross the pits. The east door only opens in the other world. Cast Rift to go there.' }] },
       },
       {
         // The guard: a foe that hides from sight, a foe that stands in the other world.
@@ -256,10 +253,9 @@ function citadel(): GameMap {
           '...,,...',
           '........',
           '...c..R.',
-          'S.......',
+          '........',
         ],
         legend: {
-          S: ['sign', { text: 'Beat the three guards to open the door. Cast Revelation so you can strike the ghost. If you cannot hurt the knight, cast Rift.' }],
           a: ['enemy', { kind: 'veil_lurker', flag: 'veil.c5_a' }],
           b: ['enemy', { kind: 'veil_warden', flag: 'veil.c5_b' }],
           c: ['enemy', { kind: 'veil_stalker', flag: 'veil.c5_c' }],
@@ -291,10 +287,12 @@ function citadel(): GameMap {
     ],
   });
   const door = b.map.entities.find((e) => e.id === 'r0_2_door_e');
-  if (door) door.props.text = 'This door only opens in the other world. Cast Rift to go there.';
+  if (door) door.props.text = "It won't open.";
   // Words before the fight, and the finale if it was ever interrupted.
   b.ent('trigger', 11, 13, { script: 'veil_throne', once: 'veil.throne_seen', cond: '!veil.vaelkor' }, 'throne_words', 18, 4);
   b.ent('trigger', 11, 1, { script: 'veil_finale', cond: 'veil.vaelkor,!ending_seen' }, 'throne_finale', 18, 16);
+  // (The crossing is at the far side from the torn door, so that each is seen for itself.)
+  b.gaps([[2, 25, 2, 22]]);
   return dressDungeon(b.done(), 'veil');
 }
 

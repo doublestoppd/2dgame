@@ -439,7 +439,7 @@ function d05(r: Run): void {
   r.chest('key_store');
   expect(r.keys()).toBe(1);
   r.at('key');
-  // Guard Post / Map Room: second key. Relay Hall: door north.
+  // Guard Post / Map Room: second key. Copper Hall: door north.
   r.go(C(3, 2, 1, 3), 'right', 60);
   r.clear();
   r.chest('key_map');
@@ -463,13 +463,13 @@ function d05(r: Run): void {
   r.chest('chest_spell');
   expect(r.has('lightning')).toBe(true);
   r.at('miniboss');
-  // Dead Relay: the first relay. Lift Shaft: the dead lift refuses, its relay wakes it.
+  // Silent Coil: the first relay. Lift Shaft: the dead lift refuses, its relay wakes it.
   r.castAt('lightning', C(2, 0, 4, 1), 'right');
   expect(r.g.flag('t.d05_teach')).toBe(true);
   if (!r.g.flag('d05.lift')) {
     r.go(C(3, 0, 4, 3), 'right', 5);
     for (let i = 0; i < 60 && !r.g.script.active; i++) r.step(1, { x: 1, y: 0 });
-    expect(r.read().join(' ')).toMatch(/lift is dead/);
+    expect(r.read().join(' ')).toMatch(/lift doesn't move/);
     expect(r.g.map.id).toBe('d05_f1');
   }
   r.castAt('lightning', C(3, 0, 5, 1), 'right');

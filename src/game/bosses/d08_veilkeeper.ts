@@ -351,7 +351,7 @@ registerBoss(ID, {
     g.pop(a.x + a.w / 2, a.y, 'spark', '#65b7bc');
     if (!same(a, g) && a.state !== 'sleep' && Number(a.d.msg ?? 0) <= g.time) {
       a.d.msg = g.time + 0.8;
-      g.pop(a.x + a.w / 2, a.y - 6, 'text', '#c77dff', 'CAST RIFT');
+      g.pop(a.x + a.w / 2, a.y - 6, 'text', '#c77dff', 'OUT OF PHASE');
     }
     return true;
   },

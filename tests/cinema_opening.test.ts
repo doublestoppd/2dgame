@@ -39,7 +39,7 @@ describe('the opening', () => {
   });
   it('ends alike watched, skipped or unseen, with the stranger on his mark and the breach open', () => {
     const unseen = run(false);
-    expect(unseen).toMatchObject({ open: true, stranger: [133, 172, 'left'] });
+    expect(unseen).toMatchObject({ open: true, stranger: [97, 86, 'left'] });
     expect(run(true)).toEqual(unseen);
     expect(run(true, 6)).toEqual(unseen);
   });

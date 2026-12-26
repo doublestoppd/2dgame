@@ -118,7 +118,7 @@ function f1(): GameMap {
           '#......#',
           '...,,...',
         ],
-        legend: { s: sign('We built this temple in two worlds at once. Some of its walls and floors are only in the other world.', 'lore_1') },
+        legend: { s: sign('We built this temple with the people of the other world, and it stands in both. When they sing over there, you can hear it in here.', 'lore_1') },
       },
       {
         // Hub. West is free, east is small-key door 1.
@@ -146,8 +146,8 @@ function f1(): GameMap {
           'k..o....',
           '...o....',
           '...o.B..',
-          '...x..#_',
-          '..#o.P..',
+          '...x,.#_',
+          '..#o,P..',
           '...o#...',
           '...o_...',
         ],
@@ -189,7 +189,7 @@ function f1(): GameMap {
           '....oo.k',
           '....oo..',
           '....oo..',
-          '....yy.c',
+          '....yy,c',
           '....oo..',
           '....oo..',
           '....ooe.',
@@ -210,7 +210,7 @@ function f1(): GameMap {
         ],
         legend: {
           U: ['link', { id: 'f1_up', map: 'd08_f2', spawn: 'f2_down', tile: 'stairs', out: 's' }],
-          s: sign('We built the eight gateways to explore another world. We planned that work in this temple.', 'lore_2'),
+          s: sign("They don't sing much these days. Every engine we run puts another crack in their sky, and they know it's us.", 'lore_2'),
         },
       },
     ],
@@ -252,8 +252,8 @@ function f2(): GameMap {
           '...ooo.k',
           '...ooo..',
           '#.PoooH#',
-          '...ooo..',
-          '...xxx..',
+          '..,ooo..',
+          '..,xxx..',
           '...._###',
         ],
         legend: { k: chest('key', 'f2_key_a'), P: ['plate', { flag: 't.f2_weigh', id: 'f2_plate' }] },
@@ -263,7 +263,7 @@ function f2(): GameMap {
         // Combat. The golem's armour only drops to Lightning. North: door 3.
         at: [1, 2], name: 'Chapel of Echoes', doors: { n: 'key' },
         rows: [
-          's.......',
+          '........',
           '.##..##.',
           '........',
           '...g....',
@@ -272,7 +272,6 @@ function f2(): GameMap {
           '........',
         ],
         legend: {
-          s: sign('Record of the keepers. Each gateway we opened cracked the sky of the other world a little more. The people there called it the Shattering.', 'lore_3'),
           g: enemy('d08_fracture_golem'), e: enemy('d08_veil_acolyte'),
         },
       },
@@ -295,14 +294,14 @@ function f2(): GameMap {
         at: [3, 1], name: 'First Step', doors: { n: 'open', s: 'open' },
         rows: [
           '..oo....',
-          '.s.o....',
+          '...o....',
           '..oo....',
           '..bb....',
           '..oo....',
           '...o....',
           '..oo....',
         ],
-        legend: { s: sign('Cast Rift to move this room into the other world. The bridge is whole there. If the spell fails, take a step and cast it again.', 'teach_rift') },
+        legend: { },
       },
       {
         // Practice 1: a wall of our world, then a wall of the far world.
@@ -330,10 +329,9 @@ function f2(): GameMap {
           '........',
           '...w....',
           '.#....#.',
-          '.......s',
+          '........',
         ],
         legend: {
-          s: sign('The wardens in this room cannot be hurt in this world. Cast Rift, then strike them in the other world.', 'teach_ward'),
           S: enemy('d08_riftbound_sentinel', { flag: 'd08.ward1', id: 'ward1' }),
           T: enemy('d08_riftbound_sentinel', { flag: 'd08.ward2', id: 'ward2' }),
           w: enemy('d08_echo_wisp', { flag: 'd08.ward3', id: 'ward3' }),
@@ -352,7 +350,7 @@ function f2(): GameMap {
         ],
         legend: {
           U: ['link', { id: 'f2_up', map: 'd08_f3', spawn: 'f3_down', tile: 'stairs', out: 'e' }],
-          s: sign('While even one gateway is open, the other world keeps breaking. All eight must be closed.', 'lore_4'),
+          s: sign("One light, the Nexus, holds their whole world together, and it's going out. A wand with all eight Aetherstones could mend it.", 'lore_4'),
         },
       },
       {
@@ -378,7 +376,7 @@ function f2(): GameMap {
 // ------------------------------------------------------------------ floor 3
 // Grid 4 x 3.   . M K .      M Frozen Moment     K Keeper's Vault
 //               W X G V      W Hall of Weights   X Crossing of Storms   G Gallery of Halves
-//               L N R V      L Fracture Stair    N Sundered Nave        R Last Vigil   V Veil Nexus (boss)
+//               L N R V      L Fracture Stair    N Sundered Nave        R Last Vigil   V Hall of Voices (boss)
 function f3(): GameMap {
   // Racing water in our world, open void in the far world.
   const channel = { cond: 'phase:b', terrain: 4, tile: 'void' };
@@ -413,7 +411,7 @@ function f3(): GameMap {
           '..h..ZZZ',
           'oooooo+o',
           'oooooo+o',
-          '..P.....',
+          '..P,,,,.',
           '....#...',
           '..#._...',
         ],
@@ -446,7 +444,7 @@ function f3(): GameMap {
           '.....oo.',
           '.AAA.oo.',
           '.AcA.oo.',
-          '.AAA.++.',
+          '.AAA,++.',
           '.....oo.',
           '.....oo.',
           '.....oo.',
@@ -522,14 +520,14 @@ function f3(): GameMap {
           '........',
         ],
         legend: {
-          s: sign('Last record. We closed the gateways, but the other world kept falling apart. The wand and all eight Aetherstones can steady the Nexus that holds it together. We never took them there.', 'lore_5'),
+          s: sign("The council wouldn't let me take the wand. The gateways are closed now. I sat here all night, and nobody sang.", 'lore_5'),
           R: ['rest', { id: 'f3_rest' }],
         },
       },
       {
         // Boss arena, a dead end. Pillars stand only in our world; holes
         // open only in the far world. The relic waits at the south end.
-        at: [3, 1], span: [1, 2], name: 'Veil Nexus',
+        at: [3, 1], span: [1, 2], name: 'Hall of Voices',
         rows: [
           '........',
           '........',

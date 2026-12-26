@@ -1,5 +1,12 @@
 # Decision log
 
+> **The design document is no longer the authority on story, wording and the opening.** The
+> owner said so: the text assumed things a player has no reason to know, the opening was weak,
+> and signs explained what the game should show. What a stranger understands on a first
+> playthrough decides now. `docs/PLAYER_KNOWLEDGE.md` and `docs/WRITING.md` hold the rules. The
+> design document still describes mechanics and world structure where nothing newer replaces it.
+> Entries below that quote it on story or text are history.
+
 The design document left many things open and the directive authorised the implementer to
 decide them. This file records what was decided, why, and where to change it. It was
 compiled from the code and data as they are now, so every entry describes something that
@@ -86,7 +93,7 @@ wheel button again cycles to the next known spell.
 |---|---|---|
 | Falling loses nothing. CONTINUE returns the hero with full hearts to the last **rest point** used on that map, otherwise to the door he last came through. | Design: "respawn at dungeon entrance or last appropriate safe checkpoint; restore health". | `die()` / `respawn()` in `src/game/game.ts`. |
 | Rest points (fires) heal fully and act as the checkpoint. Each dungeon has one, on the boss's floor; the Glass Warren (cave_09) has one outside its boss door; 9 stand outdoors; the two inns and the hero's house have one; the Veil and the citadel have one each. | "Rest points are proposed" in the design; a checkpoint near each boss avoids replaying a whole dungeon. | `rest` entities on the maps (editor: "Rest point"). |
-| One save slot in the browser's localStorage, written automatically, with the previous save kept as a backup; export and import as a JSON file; the format carries a version number. | Directive: versioned local saves with import/export and validation. Damaged fields fall back to safe values instead of discarding the save; a file from a newer version is refused. | `src/game/save.ts`, `src/platform/saves.ts`. |
+| One save slot in the browser's localStorage, written automatically, with the previous save kept as a backup; export and import as a JSON file; the format carries a version number. | Directive: versioned local saves with import/export and validation. Damaged fields fall back to safe values instead of discarding the save; a file from another version is refused; for an older one the title says so and offers only a new game, and nothing is erased until that starts. | `src/game/save.ts`, `src/platform/saves.ts`. |
 | The rest-point position is not stored in the save. | Keeps the save simple: after reopening the game you start at the last door, which is always a safe place *(inferred)*. | `restAt` in `src/game/game.ts`. |
 | Saving is postponed during cutscenes and while the hero is down. | An interrupted cutscene can never leave a half-finished story state in the save. | Main loop in `src/game/main.ts`. |
 | Editor playtests never read or write the real save. | Directive requirement. | `isPlaytest` in `src/game/main.ts`. |
@@ -262,7 +269,7 @@ browser smoke run (see `docs/TEST_REPORT.md`).
 | Vaelkor | Could be left mid-fight and found wounded on return; copies ignored hits; could telegraph off screen | Leaving the throne room resets him (full health, phase 1). Phase 3 copies scatter for 2.5 s when hit. An attack due while he is not fully in view makes him warp into view first, or use only attacks drawn around the hero. A cage bites once per cast, so it costs one heart at most (`CAGE_DMG`); a hero knocked back inside used to be hit again when it shut. Telegraph times were reviewed and kept (fan 0.7, ring 0.8, erupt 0.9, volley 0.7, cross 0.9, cage 1.0 s): each can be walked out of. | `src/game/bosses/vaelkor.ts`; `leave` hook on `BossDef`. |
 | Debug jump hearts | Always 3 | 3 plus one per finished tier (3 / 4 / 5 / 6 for tier 1 to 4 dungeons, 7 for Vaelkor); never lowers a save that has more | `src/game/debug.ts`. |
 | D04 Echo Gallery | Crystal 10 rows from the firing cell, off screen | 7 rows, on one screen. A plain wand shot still falls short; with the Farsight Ring it now reaches. | `content-src/maps/d04.ts`. |
-| Twin Relay Cache sign | Said a different time from the timer | Says 3.5 seconds, which is what the timer is | `content-src/maps/d05.ts`. |
+| Twin Coil Cache sign | Said a different time from the timer | Says 3.5 seconds, which is what the timer is | `content-src/maps/d05.ts`. |
 | Skipping a scene | One press of Pause | Two presses: the first shows a prompt for 3 s | `SKIP_ASK_TIME` in `src/game/script.ts`. |
 | Imported saves | Values taken as found | Hearts capped at 20, crowns at 99999, item and key counts 0 to 999, names 8 plain characters | `loadSave` in `src/game/save.ts`. |
 | Drops | Fell where the enemy died, also into water or a pit | Moved to the nearest floor, shallows or ice of the same room within 10 tiles (first 3, which is less than a wand bolt flies) | `DROP_REACH`, `dropSpot()` in `src/game/game.ts`. |
@@ -284,3 +291,34 @@ browser smoke run (see `docs/TEST_REPORT.md`).
 | Vaelkor's heart drops | 2 hearts at each of the three phase changes (6 in all). A player who never dodged won with 3 of 7 hearts. | 1 heart each (3 in all). The one who never dodges takes 8.5 hearts of damage and wins with 1.5 left. | `hit()` in the same file. |
 | Veilkeeper | Health 56; blows during a wind-up had no limit, so a shift was worth up to 13. Won in 16 to 21 s. | Health 72, and it braces (GUARD) once a shift has cost it 8, then slips: 9 shifts. Won in 25 to 27 s, 1 to 5 hearts of 6 lost. (With the limit alone: 18 and 25 s. 80 health was tried: the scripted 3-heart player lost 1 fight of 5.) | `SHIFT_CAP` and `hp` in `src/game/bosses/d08_veilkeeper.ts`. |
 | Cinderlord's touch | 1 heart about once a second: 6 hearts gone in 5.5 s for a hero held in a corner | Half a heart; his fire still costs 1. The same corner now takes 10.5 s from the first hit to the last. | `src/game/bosses/opt_cinderlord.ts`. |
+
+## After the first-time players
+
+| Topic | Before | Now | Where to change it |
+|---|---|---|---|
+| Defeat outdoors | Back at the last door, often the lake after a long walk | Back at the last waystone or dungeon entrance passed | `updateHaven` in `src/game/game.ts` |
+| Doors seen from the far side | A bare doorway that acted as a wall | The door is there on both sides | `doorbacks` in `src/game/game.ts` |
+| Lightning on a coil door | Nothing visible | The coil flickers and sparks run back along the wire; the door stays shut | `lure` in `src/game/behaviors.ts` |
+| Door with several needs | Looked the same until all were met | One lamp for each | `doorLamps` in `src/game/looks.ts` |
+| Way to the lake | A goal line only | The dog runs ahead and waits | `leadOn` in `src/game/dog.ts` |
+| Water in the opening | He could swim off, or slip in beside the fishing spot | He stops at the edge | `terrainBlocks` in `src/game/game.ts` |
+| First fight | Began wherever the scene ended, sometimes against the water | Always on the grass, facing the light; the flying creature stays in the picture | `src/game/opening.ts` |
+| Skipping the opening | No word of what was missed | Eight short lines | `opening_skipped` in `src/content/scripts/story.json` |
+| Waystones | Travel only | They also heal | `warm` in `src/game/behaviors.ts` |
+| Storm Turbine coil | Could be hit across the pit, skipping the wheel | A pillar stands in the way | `content-src/maps/d05.ts` |
+
+## 14. The rebuilt overworld
+
+The owner found the first overworld large and empty and asked for a rebuild in the manner of the
+old hand-held adventures: every screen a picture of its own. Everything in it is original. He also
+said that old saves need not carry over.
+
+| Decision | Why | Where to change it |
+|---|---|---|
+| 160 x 108 tiles: 16 x 12 screens, 167 of them used, instead of 240 x 216. The camera holds on a screen and slides to the next. | A screen that is seen whole can be composed; a smaller map has no empty stretches and more shortcuts. | `content-src/world/`, `src/core/world.ts`. |
+| Deep water outdoors is closed until the hero has the **cork vest**, which Harbourmaster Jo gives him after dungeon 1. | The lake becomes something to look forward to, and the first country has an edge. | `Game.canSwim`, `src/content/scripts/vest.json`. |
+| **Dungeon 1 before dungeon 2.** The later pairs can still be done in either order. | Follows from the vest: the palace lies in deep water. | `after` in `src/content/dungeons.json`. |
+| Saves of version 1 and 2 are recognised but not loaded. Nothing is erased until a new game is saved. | Places, sizes and the story changed; the owner allowed it. | `SAVE_VERSION` in `src/game/save.ts`. |
+| Brush that the bare wand cuts closes the short cuts around Willowbrook. | From the first swing of the wand the home country folds together. It is pale, soft and moves, so that it is not taken for reeds. | `gate_brush_*` in `content-src/world/`. |
+| Nine landmark chests and the Dripping Grotto hold a named treasure instead of crowns. It works while it is carried and takes no ring slot. Its values are small (about half of the matching ring). | Walkers found crowns everywhere and remembered none of them. | `TREASURES` in `content-src/world/catalog.ts`, `src/content/items/items.json`. |
+| One large thing to a screen in the countries that looked alike (sleeping face, great skull, half-buried wagon, stopped lava fall, burnt train, stone hand, sky door, acorn house, rope with a basket, giant lamp fruit, great stump). | A screen should be nameable from memory. | `src/platform/art/landmarks.ts`. |

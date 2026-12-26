@@ -116,7 +116,8 @@ Good to know:
   FILE. The browser downloads `aldermere-save-<name>.json`. Keep that file somewhere safe.
   (This entry is only in the pause menu's settings, not in the title screen's.)
 - **Import (load a file):** on the title screen choose IMPORT SAVE FILE and pick the file.
-  It is checked first; a file that is not a save changes nothing. A good file replaces the
+  It is checked first; a file that is not a save, or one from an older
+  version of the game, changes nothing. A good file replaces the
   current save and the game starts from it.
 - **Moving to another device or browser:** export there, import here.
 - **NEW GAME** asks before replacing an existing save. Export first if you want to keep the
@@ -124,7 +125,7 @@ Good to know:
 - **When the hero falls,** nothing is lost: every item, key, spell, opened chest, quest
   step, map discovery and crown is kept. CONTINUE puts you back with full hearts at the
   last rest point (a fire you rested at) you used on that map, or else at the door you last came
-  in by. Enemies and unfinished puzzles of the area start over; opened doors and beaten
+  in by. Outdoors that is the last waystone or dungeon entrance you walked past. Enemies and unfinished puzzles of the area start over; opened doors and beaten
   bosses stay as they are.
 - **After closing the browser,** CONTINUE starts at the last door, waystone or entrance you
   came through (rest-point positions are only remembered while the page stays open).
@@ -135,14 +136,18 @@ Good to know:
 
 ## How to play from start to credits
 
-Choose NEW GAME and name the fisherman and his dog. The opening shows an ordinary morning
-at the fishing spot east of Willowbrook, the rift, the wizard Oswin's last stand, and how
-you come by his wand and a talking dog. From then on the dog follows you outdoors and will
+Choose NEW GAME and name the fisherman and his dog. The opening is played, not only watched:
+get up, walk through Willowbrook behind the dog, meet an old man on the road, fish, and then
+see what comes out of a hole in the air by the lake. After a first fight with the old man's
+wand the world is open. While a scene runs, Pause pressed twice skips that scene (on touch the
+SKIP button). To skip the whole opening, pause and choose SKIP THE OPENING: you start by the
+lake after the fight, and a few lines tell you what happened. From then on the dog follows you outdoors and will
 tell you where to go if you talk to him. The eight gateway dungeons come in four pairs
-("tiers"); inside a pair you may do either one first, but both must be finished - boss
+("tiers"); inside a pair you may do either one first (except in the first), but both must be finished - boss
 beaten and its relic (an Aetherstone) picked up - before the next pair unseals. Tier 1 is
 the Overgrown Sanctuary (north-west, a little past Leafhollow; you win the **Flame** spell)
-and the Sunken Palace (north-east, on the way to Stillwater; **Frost**). Tier 2 is the Forgotten Mines (highlands beyond
+and then the Sunken Palace (north-east, in the lake by Stillwater; **Frost**): it lies in
+deep water, so first get the cork vest from the harbourmaster on Stillwater's breakwater. Tier 2 is the Forgotten Mines (highlands beyond
 Stonehaven; **Telekinesis**) and the Whispering Tower (frozen north past Frostwick;
 **Gale**). Tier 3 is the Buried Citadel (desert beyond Sunwell; **Lightning**) and the
 Hollow Crypt (marshes near Reedbank; **Revelation**). Tier 4 is the Shattered Fortress

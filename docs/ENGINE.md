@@ -131,6 +131,23 @@ cannot knock him onto a transition tile. After a fall into a pit he cannot
 move for 0.35 s, cannot be hurt for 1 s, and comes back a little way from
 the edge.
 
+### Doors between rooms
+
+A doorway is two cells deep, one in the wall of each room, and a door stands
+in one of them. `doorbacks()` in `game.ts` puts an actor `doorback` (id
+`<door>~back`, `twin` = the door) in the other, so the door is drawn, solid
+and usable from both rooms. Count or search doors by type `door`, never by
+position. A `cond` door that waits for several flags shows a lamp for each
+(`doorLamps` in `looks.ts`); a spell of the right kind on the door itself
+makes it flicker and sends sparks back along the wire, but opens nothing.
+
+### Where a defeat leads
+
+Rest point on that map, else `save.spawn`: the door he came in by, or
+outdoors the last waystone (within 9 tiles) or dungeon entrance (within 4)
+he passed on the same screen (past its border there may be a gate he has not opened yet;
+`updateHaven` in `game.ts`). A lit waystone also heals.
+
 ## Scripts (`src/content/scripts/*.json`)
 
 `"id": [ [op, ...args], ... ]` - ops are documented at the top of
@@ -145,21 +162,73 @@ normal case: it is drawn in a proportional upper/lower-case face and wrapped
 by measured width (`dialogPages` in `script.ts`), 3 lines per page, broken
 at sentence ends so a page never ends on a one-line orphan. A named
 speaker gets a portrait (the hero, the dog, or the person of that name / id
-on the map). Special ids run automatically: `intro`
-(new game), `dog_talk` (talking to the dog), `boss_down_<d>`, `relic_<d>`,
-`story_tier_<n>` (first time outdoors after finishing tier n). Text keys:
+on the map). Special ids run automatically:
+`opening_1` ... `opening_7` (new game, see below), `dog_talk` (talking to the dog), `boss_down_<d>`, `relic_<d>`,
+`after_<d>` and `story_tier_<n>` (first time outdoors after a dungeon, or after finishing tier n). Text keys:
 `ending_release`, `ending_union`, `credits` in `src/content/text`.
+
+**The opening** (`src/game/opening.ts`) is on while the flag `op.on` is set;
+only a real new game sets it. The module picks the scene, keeps the hero near
+the lake, runs the first fight and ends in `settle`, which leaves the same
+state whether the opening was played or skipped; a skip then plays
+`opening_skipped`, a short talk that tells what was missed. While the opening
+is on, deep water is a wall for the hero (`terrainBlocks` in `game.ts`), and
+the dog runs ahead along `DOG_WAY` instead of following (`leadOn` in
+`dog.ts`). `["calm"]` clears enemies near the hero before a scene out in the
+world. Figures in a scene act with
+`["pose", id, name, beats?]` (`src/platform/art/poses.ts`), `go` / `arrive`,
+`pan`, `prop`, `fly` and `caption`; all are listed at the top of `script.ts`.
+**The main goal** (`src/game/goals.ts`) is worked out from the state of the
+game and never stored: it is the first row of the quest log, the Goal arrow
+on the world map and the notice when it changes. **Control prompts**
+(`src/game/tips.ts`) show a button until it has been used once; Talk, Look
+and Open are counted per kind of thing (`tip.use.<type>`). Prompts that can
+wait (cast, wheel, dodge, shot) step aside after 7 s and come back 40 s later.
+In the first fight a prompt returns when no blow has landed for 5 s.
 
 ## World plan (shared ids: `content-src/lib/places.ts`)
 
-`overworld` is 240 x 216 tiles = 24 x 24 planning cells of 10 x 9 tiles;
-cell A1 is the top-left, e.g. K20 = column 10 (0-based), row 19 -> tiles
-x 100..109, y 171..179. Start: `overworld` / `start` (outside the hero's
-house, Willowbrook). The overworld provides spawns `from_d01`..`from_d08`,
+`overworld` is 160 x 108 tiles = 16 x 12 screens of 10 x 9 tiles (columns A to
+P, rows 1 to 12; 167 are used). A screen is exactly the view: the camera holds
+on it and slides to the next (`src/core/world.ts`, map property `screens`, one
+region digit per screen, '.' for none). Screen H10 = column 7, row 9 (from 0) ->
+tiles x 70..79, y 81..89. Start: `overworld` / `start`, outside the hero's
+house on H10. The overworld provides spawns `from_d01`..`from_d08`,
 `from_veil`, `at_<waystoneId>` (next to each waystone), `out_<interiorId>`
 (outside each door), and stage marks for the intro (see places.ts).
 Interiors and caves are separate maps with spawn `door`; their exit goes to
 `overworld` / `out_<mapId>`.
+
+The screens are written in `content-src/world/regions/*.ts` (nine rows of ten
+characters each, plus stamps and lists); `content-src/world/atlas.json` says
+which edges are open, which gate stands where and which ids each screen holds,
+and the builder checks both against each other. How to write one:
+`content-src/world/README.md`. Look at the result with
+`npx tsx scripts/preview.ts <region|screen ids|all>`.
+
+What outdoors differs from a dungeon:
+- **Deep water** is a wall until `has_vest` (the cork vest, from Harbourmaster
+  Jo after dungeon 1). `Game.canSwim`; it holds on every map. Fast water
+  (`current`) throws a hero who leans on it back, with the vest too.
+- **Dungeon 2 comes after dungeon 1** (`after` in `dungeons.json`); every other
+  pair is still free in its order.
+- **Creatures** belong to a screen and start afresh on every visit.
+- **Gates** (`obstacle`) may be many tiles large; one spell clears the whole.
+  The way is free at once; the picture goes tile by tile from where the hero
+  stands (`spent` actors, drawn by `src/platform/gates.ts`) and leaves a mark
+  (`gate:scorch`, `gate:stubble`), also on later visits. `brush` is cut by the
+  wand itself. A `patch` with `falls: true` comes down with a crash.
+- **Cliffs**: the lowest cell of a cliff is its face, every cell behind it is
+  drawn as flat top (`CLIFF_TOP`, `cliffTop()` in `art/tiles.ts`).
+- **Landmarks**: large pictures cut into tiles, `LANDMARKS` in
+  `src/core/tileset.ts`, painted in `art/landmarks.ts`, placed with
+  `landmark(id, x, y, mask)`. Signs on the world map: `SIGHTS` in
+  `content-src/world/catalog.ts` (a `poi` with `mark`).
+- **Treasures**: an item with `effect` and `value` helps while it is carried;
+  `Game.ring(effect)` adds it to the rings that are worn. Extra keys: `nose`
+  (px farther the dog smells), `glow` (px of light in the dark), `spyglass`.
+- **The dog** points at buried things and wonders ("?") at `hidden` ones that
+  only Revelation shows.
 
 ## Interface layer (`src/game/uikit.ts`, `src/platform/hud.ts`, `src/game/ui.ts`)
 
@@ -199,7 +268,7 @@ shows the same icon and cooldown.
 - **Script `give`** takes an optional fourth entry, the giver's name: `["give", "crowns:25", "flag", "Elder Maren"]` announces "Elder Maren gave you 25 crowns." (`Game.grant(spec, flag, giver)`). The towns generator adds it for every gift that follows a villager's line.
 - **Script `choice`** takes an optional fourth entry, the name shown on the name plate: `["choice", "What will it be?", [["Buy", "buy"], ["Talk", "talk"]], "Marta"]`.
 - **`Game.dropSpot(x, y)`** moves an enemy's drop to the nearest floor of the same room (up to `DROP_REACH` tiles away) when it would land in water, a pit or lava.
-- **`Game.noSpells()`** shows "You have no spells yet." when the wheel or Cast is pressed before the first spell.
+- **`Game.noSpells()`** shows "You don't know any spells yet." when the wheel or Cast is pressed before the first spell.
 - **Town banner**: `src/platform/place.ts` decides which place name the HUD shows (settlement names within 9 tiles of a town marker; no repeat of the name last announced). `g.banner` still receives the area name on every map entry.
 - **Settings** are also stored outside the save under `eoa.settings.v1`.
 
@@ -207,7 +276,16 @@ shows the same icon and cooldown.
 
 - **Script `choice`** takes an optional fifth entry that says what Back (Pause, Dodge or Wand shot) does: a label to go to, `"end"` to end the talk, or `false` to forbid it. Without it Back picks the last option whose words plainly decline ("No", "Not now", "Let me think", "Leave", ...); a choice with no such option must be answered (`choiceCancel()` in `src/game/script.ts`; the open dialog carries `cancel`). Shop choices are generated with `"end"`. The touch deck shows BACK while `dialog.cancel` is set (`GameView.cancel`).
 - **Boss bodies**: the hero is pushed out of a boss's core (`BOSS_BODY`, `Game.bossCore()` in `game.ts`). **`BossDef.body(a, g)`** returns false while the boss has nothing to bump into (under water, airborne, hidden, in the other world). Contact damage is separate and unchanged.
-- **Door words**: a `cond` door says its own `text` (alias `message`) when it has one; otherwise `doorNeeds()` in `behaviors.ts` names whatever on the floor sets its flag and whether it is in this room.
+- **Door words**: a `cond` door says its own `text` (alias `message`) when it has one, otherwise only "It won't open." (`SHUT`). What opens it is on its picture: `doorSprite()` in `looks.ts` finds the device that sets its flag, on this floor or another.
+- **Looks** (`looks.ts`): the frame of every puzzle thing from its state: at rest, working, in its last two seconds (`WARN`), shivering from a wrong blow (`a.d.wob`). Pure, so tests can ask `lookOf(actor, game)`.
+- **Answers**: `answer()` in `behaviors.ts` is what a thing does when the wrong spell or the wand hits it (clank, steam, or a few motes in the colour of the spell it waits for). A plain wall does nothing.
+- **Wires** (`wires.ts`): drawn from each `conduit` to every door, patch or transition whose `cond` names its flag. Worked out on entering a map; `_floor2` tiles are followed where there are any.
+- **Chains** (`g.chains`, same code): drawn from each `mechanism` with a `flag` to every such door, so that the machine is seen to hold it shut. Frost runs along it. A door that waits for a machine and a coil carries both emblems, and each lights for itself.
+- **Cues** (`cues.ts`): when a flag opens something out of view in the same room the camera looks there (0.9 s, once per thing, never with enemies about; any action button cuts it short). In another room the edge of the screen glows on that side.
+- **`lesson`** entity and script op (`lesson.ts`): after a new spell the wand casts it once by itself. In the map, `lesson` marks where the hero stands and which way he faces, with the example in front of him; without one a temporary example rises near him. Interact, Pause or an attack cuts it short.
+- **`mark`** entity: floor marks to look at only. In map sources `b.gaps([[nearX, nearY, farX, farY]])` sets the twin marks of a Blink gap.
+- **Hints** (`src/content/hints/hints.json`: map id -> room id, or "0" -> [nudge, answer]): the HINT row of the pause menu, shown only where there is an entry.
+- **Signs in fights**: `g.pop(x, y, 'text', color, 'GUARD')` draws a picture, not the word (`signOf` in `render.ts`): turned away, wrong idea, or open.
 - **Stuck blocks**: a light block that cannot be pushed any way and is not on a plate goes back to its map position when its room is entered (`blockStuck`, `resetStuckBlocks` in `player.ts`). Heavy blocks and blocks on plates never move.
 - **Villagers** are a full tile wide; script `move` centres an actor by its own width.
 - **Fishing**: `FISHING.baitWait`, `FISHING.handling` and `catchesPerMinute()` in `fishing.ts`.
@@ -229,3 +307,33 @@ shows the same icon and cooldown.
 - **`Game.loadGame`** resumes the ending by itself when `veil.stabilised` is set and `ending_seen` is not.
 - **Vaelkor's ward**: `lockWard()` shuts it, `attackDone()` counts his attacks; a new attack must end through `attackDone()`.
 - In a boss fight `sceneOrder()` always draws the dog behind the hero.
+
+## Music
+
+Scores are text in `src/platform/audio/songs/*.ts` and `pieces/*.ts`; `src/platform/audio/README.md` explains the
+notation, the layers and the tools. `src/platform/audio.ts` is the only door to the browser's audio.
+
+Once a frame `main.ts` calls `musicDirector().step(game, dt)` and hands the answer to `audio.state()` and
+`audio.sting()`. The director only looks at the game; nothing in the game calls it.
+
+| What happens | What the music does |
+|---|---|
+| Region or settlement changes (a letter per 10 x 9 screen in `GRIDS`, or the map property `musicGrid`) | New piece on the next bar line, 1.2 s after the border; not in the middle of a fight |
+| An enemy within its sight | `danger` layer at once; gone 3 s after the last one |
+| Nobody hostile for 9 s; in a village, standing still for 8 s | `calm` |
+| Little health | Darker and thinner, no alarm |
+| House, menu, water, spoken line | Muffled, or turned down |
+| Dungeon | Layers `p1` to `p4`: some rooms, map or compass, its spell, the big key; `hush` before the guardian |
+| Guardian | Its piece from `BOSS_PIECE`; new form at two thirds and one third of its health; last blow, silence, fanfare |
+| New spell | Fanfare, then `wonder` (29 s, or until danger or the next map) |
+| Something found | `sting_heart`, `_keepsake`, `_stone`, `_item` (map, compass, ring, big key, things no shop sells), `_secret`, `_quest`, `_catch`, `_swap` |
+| Fishing | Its own tune, wide awake on a bite |
+| Coming back within 4 minutes | The piece goes on where it was left |
+
+Scripts: `["music", id]` plays any piece of `catalog.ts`; `["music", "none"]` is silence; `field`, `town` or `overworld` on
+the overworld mean "the music of this place". `boss` or `battle` with no guardian about is the breach. When a script is
+over, its silence lasts 18 s more and a piece that plays once 12 s, then the place has its music back. Scenes that name no
+music can get some in `src/game/musicScenes.ts`. Effects named `secret` and `swap` (`g.sfx.push('secret')`) are played as fanfares.
+
+Music volume 0 leaves the air of the place (wind, water, birds), which follows the volume of the effects.
+`__eoa.audio.now()` in the console tells what is playing and why.

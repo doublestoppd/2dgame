@@ -105,12 +105,9 @@ const finalMaps = maps.filter((m) => /^veil/.test(m.id));
 const interiorMaps = maps.filter((m) => m.kind === 'interior' && !caveMaps.includes(m));
 const waystones = maps.flatMap((m) => ents(m, 'waystone').map((e) => ({ e, m })));
 const fishing = maps.flatMap((m) => ents(m, 'fishing').map((e) => ({ e, m })));
-const regions = new Set(REGION_GRID.join('').replace(/~/g, '').split(''));
+const regions = new Set(REGION_GRID.join('').replace(/\./g, '').split(''));
 /** Region names from the design reference's atlas legend. */
-const REGION_NAMES: Record<string, string> = {
-  N: 'Frozen North', F: 'Ancient Woodlands', H: 'Northern Highlands', X: 'Fractured Highlands', P: 'Central Plains',
-  D: 'Eastern Desert', L: 'Great Lake', M: 'Western Marshes', S: 'Southern Lowlands', V: 'Volcanic Wastes',
-};
+const REGION_NAMES: Record<string, string> = Object.fromEntries(Object.entries(readJson<{ regions: Record<string, { name: string }> }>('src/content/regions.json').regions).map(([k, v]) => [k, v.name]));
 
 const kinds: Record<string, number> = {};
 for (const m of maps) kinds[m.kind] = (kinds[m.kind] ?? 0) + 1;
@@ -202,7 +199,7 @@ const totalKeys = sum(dungeonRows.map((d) => d.keys));
 const targets: Target[] = [
   ['Main dungeons', '8', 8, dungeonRows.filter((d) => d.floors.length > 0 && d.bosses.length > 0).length],
   ['Final area', '1', 1, finalMaps.length > 0 && finalBosses.length > 0 ? 1 : 0],
-  ['Geographic regions (planning grid)', '10', null, regions.size],
+  ['Geographic regions (planning grid)', '8', null, regions.size],
   ['Settlements', '8', 8, towns.length],
   ['Waystones', '16', 16, waystones.length],
   ['Heart fragments', '48 (compact 24-48)', 24, fragments.length],
@@ -267,8 +264,8 @@ p(
 p('## Overworld');
 const ow = overworld;
 p(
-  `- Size: ${ow.width} x ${ow.height} tiles = ${ow.width / 10} x ${ow.height / 9} screens (one screen is 10 x 9 tiles). The design asked for a 24 x 24 grid of screen-sized planning cells.`,
-  `- Regions on the planning grid (\`REGION_GRID\` in \`content-src/lib/places.ts\`): ${regions.size} plus the surrounding sea - ${[...regions].sort().map((r) => `${REGION_NAMES[r] ?? '?'} (${r}, ${REGION_GRID.join('').split(r).length - 1} cells)`).join(', ')}.`,
+  `- Size: ${ow.width} x ${ow.height} tiles = ${ow.width / 10} x ${ow.height / 9} screens (one screen is 10 x 9 tiles). ${REGION_GRID.join('').replace(/\./g, '').length} of them can be entered; the rest is blank.`,
+  `- Regions on the planning grid (\`REGION_GRID\` in \`content-src/lib/places.ts\`): ${regions.size} - ${[...regions].sort().map((r) => `${REGION_NAMES[r] ?? '?'} (${r}, ${REGION_GRID.join('').split(r).length - 1} cells)`).join(', ')}.`,
   `- Things placed: ${count(ow, 'enemy')} enemies, ${count(ow, 'npc')} characters, ${count(ow, 'sign')} signs, ${count(ow, 'chest')} chests, ${count(ow, 'pickup')} loose items, ${count(ow, 'obstacle')} spell obstacles, ${count(ow, 'rest')} rest points, ${count(ow, 'transition')} doors and entrances, ${pois.length} map markers.`,
 );
 

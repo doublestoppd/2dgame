@@ -62,15 +62,15 @@ export default () => {
         rows: [
           '~~_.._~~',
           '~__..__~',
-          '_.....e_',
-          '.s......',
+          '_s....e_',
+          '........',
           '_......_',
           '~__..__~',
           '~~_.._~~',
         ],
         legend: {
           ...COMMON,
-          s: ['sign', { text: 'Sunken Palace. The Aetherians built their second gateway here. After they closed it, the lake rose over the palace.', id: 'lore_gate' }],
+          s: ['sign', { text: "Visitors from the other world: please ring the bell and wait for the boat. Mind the step. It's always wet.", id: 'lore_gate' }],
         },
       },
       {
@@ -78,7 +78,7 @@ export default () => {
         name: 'Great Cistern',
         doors: { e: 'key', n: 'key' },
         rows: [
-          's......e',
+          '.......e',
           '.~~..~~.',
           '.~~..~~.',
           '........',
@@ -88,7 +88,6 @@ export default () => {
         ],
         legend: {
           ...COMMON,
-          s: ['sign', { text: 'Great Cistern. West: Barnacle Hall. East: Sluice Works. North: Drowned Court. The east and north doors each need a small key.', id: 'sign_cistern' }],
         },
       },
       {
@@ -96,7 +95,7 @@ export default () => {
         name: 'Barnacle Hall',
         doors: { e: 'shutter', w: 'open' },
         rows: [
-          '.=s...e.',
+          '.=....e.',
           '.=.#....',
           '.=....#.',
           '.=......',
@@ -107,7 +106,6 @@ export default () => {
         legend: {
           ...COMMON,
           k: ['chest', { item: 'key', id: 'chest_key_a' }],
-          s: ['sign', { text: "Fast water blocks the way west to the Tidecaller's Shrine. The Frost spell can freeze it.", id: 'sign_shrine_way' }],
         },
       },
       {
@@ -118,16 +116,15 @@ export default () => {
           '...=....',
           '...=..m.',
           '...=....',
-          '...=...X',
+          '...=,,,X',
           '...=.c..',
-          '.s.=....',
+          '...=....',
           '...=....',
         ],
         legend: {
           ...COMMON,
           m: ['chest', { item: 'map', id: 'chest_map' }],
           X: ['switch', { flag: 't.d02_sluice', id: 'sw_sluice' }],
-          s: ['sign', { text: 'Use a wand shot on the crystal across the water. The channel will drain so you can walk across.', id: 'sign_sluice' }],
         },
       },
       {
@@ -147,7 +144,7 @@ export default () => {
         legend: {
           g: ['pickup', { item: 'fragment', id: 'frag_gallery' }],
           C: ['chest', { item: 'compass', id: 'chest_compass' }],
-          s: ['sign', { text: 'Survey log. The gateway opened onto a beach under a purple sky. We sent scholars through, and they came back with maps and songs.', id: 'lore_gallery' }],
+          s: ['sign', { text: "Twenty-six for dinner tonight, half of them ours and half of them theirs. They'd never tasted fish! They want to know how we catch it.", id: 'lore_gallery' }],
         },
       },
       {
@@ -160,14 +157,13 @@ export default () => {
           '....c..Y',
           '~~~~~~~~',
           '........',
-          '.s....k.',
+          '......k.',
         ],
         legend: {
           ...COMMON,
           X: ['switch', { flag: 't.d02_pump', id: 'sw_pump_n' }],
           Y: ['switch', { flag: 't.d02_pump', id: 'sw_pump_s' }],
           k: ['chest', { item: 'key', id: 'chest_key_b' }],
-          s: ['sign', { text: 'The crystals move the fast water from one channel to the other. Strike one, then cross the channel that has no fast water.', id: 'sign_pump' }],
         },
       },
       // ------------------------------------------------------------ miniboss + Frost
@@ -196,12 +192,11 @@ export default () => {
           '.~~..=..',
           '.~~..=..',
           '.....=..',
-          '...s.=..',
+          '.....=..',
           '.....=..',
         ],
         legend: {
-          l: ['sign', { text: 'The guards of this gateway used the Frost spell. They froze the fast water so that visitors could cross.', id: 'lore_font' }],
-          s: ['sign', { text: 'Cast Frost at fast water to freeze it, then walk across the ice. The ice melts after 8 seconds.', id: 'sign_font' }],
+          l: ['sign', { text: "They closed the gateway this morning. By noon the lake was coming in under the doors. We're leaving tonight.", id: 'lore_font' }],
         },
       },
       {
@@ -217,12 +212,11 @@ export default () => {
           '..==#.=.',
           '..==#.=.',
           '..==#.=.',
-          's.==#b=k',
+          '..==#b=k',
         ],
         legend: {
           ...COMMON,
           k: ['chest', { item: 'key', id: 'chest_key_c' }],
-          s: ['sign', { text: 'Shellbacks have hard shells. Cast Frost at one first, then strike it.', id: 'sign_rapids' }],
         },
       },
       {
@@ -236,13 +230,12 @@ export default () => {
           '..======',
           '..###===',
           '..#....t',
-          '..#s...X',
+          '..#.,,,X',
         ],
         legend: {
           ...COMMON,
           C: ['chest', { item: 'bosskey', big: true, id: 'chest_bosskey' }],
           X: ['switch', { flag: 'd02.vault_gate', once: true, id: 'sw_vault' }],
-          s: ['sign', { text: 'Strike the crystal to open the south door. It leads down to the Flooded Gallery and stays open.', id: 'sign_vault' }],
         },
       },
       {
@@ -250,17 +243,16 @@ export default () => {
         name: 'Blade Gallery',
         doors: { w: 'key' },
         rows: [
-          '##l##b..',
+          '##.##b..',
           '##.##...',
           '.#.##...',
-          'p.......',
-          '.#.##...',
-          '##.##...',
+          'p....,,,',
+          '.#.##..,',
+          '##.##..,',
           '##$##b.P',
         ],
         legend: {
           ...COMMON,
-          l: ['sign', { text: 'Cast Frost at the pump in the south-east corner. The inner gate stays open while the pump is frozen. Frost also stops the blades.', id: 'sign_blades' }],
           $: ['chest', { item: 'crowns:30', id: 'chest_crowns' }],
           p: ['plate', { flag: 't.d02_gate_w', latch: true, id: 'plate_gate' }],
           P: ['mechanism', { kind: 'crusher', flag: 't.d02_valve', damage: 1, id: 'pump' }],
@@ -280,7 +272,7 @@ export default () => {
         ],
         legend: {
           R: ['chest', { item: 'ring:tides', id: 'chest_ring' }],
-          s: ['sign', { text: 'Every morning the tidecallers rowed out to meet visitors from the other world. In those days only friends came through the gateway.', id: 'lore_shrine' }],
+          s: ['sign', { text: "My friend Sael was still on the other side when they closed the gateway. I still ring the bell every evening, in case she hears it.", id: 'lore_shrine' }],
         },
       },
       // ------------------------------------------------------------ rest + boss
@@ -291,7 +283,7 @@ export default () => {
         rows: [
           '~~.....~',
           '~......~',
-          '...R..s.',
+          '...R....',
           '........',
           '........',
           '~......~',
@@ -299,7 +291,6 @@ export default () => {
         ],
         legend: {
           R: ['rest', { id: 'rest' }],
-          s: ['sign', { text: 'The guardian stays under the water and attacks with its arms. Cast Frost at the arms. When enough are frozen it comes up and you can strike it.', id: 'lore_pool' }],
         },
       },
       {
@@ -344,11 +335,11 @@ export default () => {
   // Blade Gallery: a two-tile wall of blades, and the inner gate held by the frozen pump (or,
   // from the far side, by the latching plate the hero cannot avoid stepping on).
   b.ent('mechanism', ...at(1, 1, 3, 3), { kind: 'blade', damage: 1 }, 'blades', 2, 1);
-  b.ent('door', ...at(1, 1, 1, 3), { lock: 'cond', cond: 't.d02_valve|t.d02_gate_w', text: 'The inner gate is shut. Cast Frost at the pump in this room to open it.' }, 'gate_inner');
+  b.ent('door', ...at(1, 1, 1, 3), { lock: 'cond', cond: 't.d02_valve|t.d02_gate_w', text: 'Iron bars. They shake every time the pump comes down.' }, 'gate_inner');
 
   // Friendlier texts on the special doors.
   for (const e of b.map.entities) {
-    if (e.id === 'r4_0_door_s') e.props.text = 'This door is shut. A crystal in the Gateway Vault opens it.';
+    if (e.id === 'r4_0_door_s') e.props.text = "It won't open from this side.";
   }
 
   // Inscriptions need something to be seen: a sign entity alone draws nothing.

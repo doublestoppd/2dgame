@@ -6,7 +6,8 @@
 import { describe, expect, it } from 'vitest';
 import { PLAYER, SIM_DT, TILE } from '../src/core/config';
 import { cellIndex, TERRAIN, type GameMap } from '../src/core/mapFormat';
-import { doorNeeds } from '../src/game/behaviors';
+import { SHUT } from '../src/game/behaviors';
+import { doorSprite } from '../src/game/looks';
 import { BOSSES, registerBoss, touch } from '../src/game/bossapi';
 import '../src/game/bosses';
 import { CAGE_DMG } from '../src/game/bosses/vaelkor';
@@ -299,19 +300,19 @@ describe('cancelling a choice', () => {
     const choices = SCRIPTS.veil_choice!.filter((s) => s[0] === 'choice');
     expect(choices.length).toBe(3);
     const [main, ...sure] = choices.map((s) => choiceCancel(s[2] as unknown as [string, string][], s[4]));
-    expect(main, 'Let go or Leave them together').toBeUndefined();
+    expect(main, 'let Oswin go or let them stay together').toBeUndefined();
     for (const c of sure) expect(c).toEqual({ target: 'ask', index: 1 });
     // Played: Back does nothing at the question, and takes "Let me think" at the confirmation.
     const w = sim(openMap(), 'test', 's');
     const g = w.g;
     g.run('veil_choice');
-    for (let i = 0; i < 900 && !g.script.dialog?.options; i++) w.press('interact');
+    for (let i = 0; i < 400 && !g.script.dialog?.options; i++) w.press('interact');
     expect(g.script.dialog?.options?.[0]).toBe('Let Oswin go');
     w.press('pause');
     w.press('dodge');
     expect(g.script.dialog?.options?.[0]).toBe('Let Oswin go');
     w.press('interact');
-    expect(g.script.dialog?.options?.[0]).toBe('Yes, release him');
+    expect(g.script.dialog?.options?.[0]).toBe('Yes, let him go');
     w.press('pause');
     expect(g.script.dialog?.options?.[0]).toBe('Let Oswin go');
     expect(g.flag('ending_seen')).toBe(false);
@@ -329,11 +330,10 @@ describe('what a shut door says', () => {
     g.room = g.rooms.find((r) => r.id === door.room) ?? null;
     door.solid = true;
     g.script.dialog = null;
-    expect(doorNeeds(door, g)).not.toMatch(/will not open/);
-    return String(door.props.text ?? '') || String(door.props.message ?? '') || doorNeeds(door, g);
+    return String(door.props.text ?? '') || String(door.props.message ?? '') || SHUT;
   };
 
-  it('no conditional door of a dungeon says only that it will not open; D01 and D07 doors all name what they need', () => {
+  it('every conditional door of a dungeon has words of its own, and none of them gives the answer away', () => {
     let seen = 0;
     for (const id of maps.keys()) {
       if (!/^d0\d_f\d$/.test(id)) continue;
@@ -341,26 +341,27 @@ describe('what a shut door says', () => {
       for (const door of doors) {
         seen++;
         const text = say(w, door);
-        expect(text, `${id} ${door.id}`).not.toMatch(/will not open\.$/);
-        if (/^d0[17]_/.test(id)) expect(text, `${id} ${door.id}`).toMatch(/switch|plate|torch|block|crystal/i);
+        expect(text, `${id} ${door.id}`).not.toBe('');
+        const own = String(door.props.text ?? '');
+        expect(own, `${id} ${door.id}`).not.toMatch(/\b(Flame|Frost|Telekinesis|Gale|Lightning|Revelation|Blink|Rift)\b|switch|plate|torch|crystal/);
       }
     }
     expect(seen).toBeGreaterThanOrEqual(15);
   });
 
-  it('D01 and D07: switch, plate and torch doors without words of their own', () => {
+  it('D01 and D07: the picture on a door shows what opens it', () => {
     const d01 = doorsOf('d01_f1');
     const by = (list: Actor[], cond: string): Actor => list.find((d) => String(d.props.cond).includes(cond))!;
-    expect(doorNeeds(by(d01.doors, 'd01.vestibule'), d01.w.g)).toMatch(/^This door is shut\. Strike the crystal switch in (this|another) room, or use a wand shot on it\.$/);
-    expect(doorNeeds(by(d01.doors, 't.cellar_plate'), d01.w.g)).toMatch(/^This door opens while something heavy is on the plate in (this|another) room\.$/);
-    expect(doorNeeds(by(d01.doors, 'd01.kindle'), d01.w.g)).toMatch(/^This door opens when the torch in (this|another) room is lit\. Cast Flame at it\.$/);
-    expect(doorNeeds(by(d01.doors, 'd01.braziers'), d01.w.g)).toMatch(/^This door opens when both torches in (this|another) room are lit at the same time\. Cast Flame at them\.$/);
+    expect(doorSprite(by(d01.doors, 'd01.vestibule'), d01.w.g)).toBe('door:cond:switch');
+    expect(doorSprite(by(d01.doors, 't.cellar_plate'), d01.w.g)).toBe('door:cond:plate');
+    expect(doorSprite(by(d01.doors, 'd01.kindle'), d01.w.g)).toBe('door:cond:torch');
+    expect(doorSprite(by(d01.doors, 'd01.braziers'), d01.w.g)).toBe('door:cond:torch');
     const d07 = doorsOf('d07_f3');
-    expect(doorNeeds(by(d07.doors, 'd07.keep_gate'), d07.w.g)).toMatch(/crystal switch/);
-    expect(doorNeeds(by(d07.doors, 't.f3_beacons'), d07.w.g)).toMatch(/^This door opens when both torches in (this|another) room are lit\. Cast Flame at them\.$/);
+    expect(doorSprite(by(d07.doors, 'd07.keep_gate'), d07.w.g)).toBe('door:cond:switch');
+    expect(doorSprite(by(d07.doors, 't.f3_beacons'), d07.w.g)).toBe('door:cond:torch');
   });
 
-  it('interacting shows it; a door with its own text or message keeps it; a spell door names the spell', () => {
+  it('interacting only says that it is shut; a door with its own text or message keeps it', () => {
     const { w, doors } = doorsOf('d01_f1');
     const g = w.g;
     const door = doors.find((d) => String(d.props.cond) === 'd01.vestibule')!;
@@ -371,16 +372,12 @@ describe('what a shut door says', () => {
     w.skipText();
     g.p.facing = 'up';
     w.press('interact');
-    expect(g.script.dialog?.pages.flat().join(' ')).toMatch(/crystal switch/);
+    expect(g.script.dialog?.pages.flat().join(' ')).toBe(SHUT);
     w.skipText();
     door.props.message = 'The gardener keeps this door shut.';
     w.press('interact');
     expect(g.script.dialog?.pages.flat().join(' ')).toBe('The gardener keeps this door shut.');
     w.skipText();
-    const rift = g.spawn('door', g.p.x + 64, g.p.y, { lock: 'cond', cond: 'spell:rift' });
-    expect(doorNeeds(rift, g)).toBe('This door is sealed. You need the Rift spell to open it.');
-    const odd = g.spawn('door', g.p.x + 96, g.p.y, { lock: 'cond', cond: 'some.flag.nobody.sets' });
-    expect(doorNeeds(odd, g)).toBe('This door is shut. Something elsewhere in this dungeon opens it.');
   });
 });
 
@@ -400,10 +397,10 @@ describe('a block shoved into a corner', () => {
   const leaveAndReturn = (w: Sim): void => {
     const g = w.g;
     w.place(8, 5);
-    for (let i = 0; i < 900 && g.room?.id !== 'right'; i++) w.step(1, { x: 1, y: 0 });
+    for (let i = 0; i < 400 && g.room?.id !== 'right'; i++) w.step(1, { x: 1, y: 0 });
     expect(g.room?.id).toBe('right');
     w.step(40);
-    for (let i = 0; i < 900 && g.room?.id !== 'left'; i++) w.step(1, { x: -1, y: 0 });
+    for (let i = 0; i < 400 && g.room?.id !== 'left'; i++) w.step(1, { x: -1, y: 0 });
     expect(g.room?.id).toBe('left');
     w.step(40);
   };

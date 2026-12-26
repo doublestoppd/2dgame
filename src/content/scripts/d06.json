@@ -1,21 +1,34 @@
 {
-  "_comment": "Hollow Crypt (D06). d06.lore_merge is set when the hidden inscription about merging souls has been read; the hero tells Oswin the next time they talk outdoors (dog_talk, label merge), or story_tier_3 covers it.",
+  "_comment": "Hollow Crypt (d06): the guardian falls, the gateway closes and the camera shows the stone it leaves; then the stone is picked up. What it changed outside is told by the dog (story.json: news_d06, story_tier_N).",
   "d06_lore_merge": [
-    ["say", "", "Hidden writing appears on the wall. It says that two souls in one body do not stay apart."],
-    ["say", "", "In time they join and become one new soul."],
-    ["say", "{hero}", "That is what is happening to {dog} and Oswin. I have to tell them."]
+    ["say","","Day 60. Two souls in one body don't stay two. He isn't quite Ansel now, and he isn't quite my dog. He's happy, though."],
+    ["wait",0.6],
+    ["say","{hero}","Does Oswin know about this?"]
   ],
   "boss_down_d06": [
-    ["fx", "shake"],
-    ["say", "", "The Unseen falls. The gateway behind it closes."],
-    ["say", "", "The Hollow Crypt is quiet again. An Aetherstone appears on the east side of the room."]
+    ["fx","shake"],
+    ["wait",0.9],
+    ["sfx","shut"],
+    ["fx","flash"],
+    ["say","","The gateway closes."],
+    ["pan","@relic:-3:0",0,0.5],
+    ["wait",0.7],
+    ["sfx","relic"],
+    ["fx","light","@relic",0,"#ffe9a8"],
+    ["wait",1.2],
+    ["pan"],
+    ["wait",0.8]
   ],
   "relic_d06": [
-    ["say", "", "You got an Aetherstone! It makes the wand stronger."],
-    ["if", "d06.lore_merge", "read"],
-    ["say", "{hero}", "I think I missed something in the Soul Laboratory. I should cast Revelation there and look again."],
+    ["if","relics>=2","more"],
+    ["say","","An Aetherstone! It was holding the gateway open. The wand is stronger now."],
+    ["goto","told"],
+    ["label","more"],
+    ["say","","An Aetherstone! The wand is stronger now."],
+    ["label","told"],
+    ["if","d06.lore_merge","read"],
     ["end"],
-    ["label", "read"],
-    ["say", "{hero}", "I have to tell {dog} what I read in the Soul Laboratory."]
+    ["label","read"],
+    ["say","{hero}","I need to ask Oswin about that writing."]
   ]
 }

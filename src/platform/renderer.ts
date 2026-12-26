@@ -3,7 +3,7 @@
 import { TILE } from '../core/config';
 import { TERRAIN, type GameMap, type LayerName } from '../core/mapFormat';
 import { tileImage } from './art';
-import { CLIFF_E, CLIFF_N, CLIFF_S, CLIFF_W, E, JOINED, N, NE, NW, S, SE, SW, W, blobShade, blockShade, cliffLip, creeps, edgeImage, tidyMask, tileInfo, variantAt, variantImage, type Family } from './art/autotile';
+import { CLIFF_E, CLIFF_N, CLIFF_S, CLIFF_TOP, CLIFF_W, E, JOINED, N, NE, NW, S, SE, SW, W, blobShade, blockShade, cliffLip, creeps, edgeImage, tidyMask, tileInfo, variantAt, variantImage, type Family } from './art/autotile';
 import { hash } from './art/draw';
 import { dungeonVariant } from './art/tiles_dungeon';
 import { buildingVariantAt } from './art/tiles_buildings';
@@ -47,6 +47,9 @@ function blit(ctx: CanvasRenderingContext2D, image: CanvasImageSource, frame: nu
   ctx.drawImage(image, frame * TILE, 0, TILE, TILE, dx, dy, size, size);
 }
 
+const LEDGE = /^ledge_[swe]$/;
+/** Ground a low step is cut from, where it is not turf. */
+const STEP_OF: Record<string, string> = { snow: '_snow', snow_path: '_snow', ice: '_snow', highland: '_rock', cobble: '_rock', ash: '_ash', obsidian: '_ash', d08_floor: '_marble' };
 /** Draw one tile layer, only the cells that are on screen. */
 export function drawLayer(ctx: CanvasRenderingContext2D, map: GameMap, layer: LayerName, view: View, time: number): void {
   const size = TILE * view.scale;
@@ -71,7 +74,9 @@ export function drawLayer(ctx: CanvasRenderingContext2D, map: GameMap, layer: La
     for (let tx = x0; tx <= x1; tx++) {
       const ref = cells[ty * mw + tx];
       if (!ref) continue;
-      const id = pal[ref - 1] ?? '';
+      let id = pal[ref - 1] ?? '';
+      // a low step looks like the ground it is cut from
+      if (layer === 'objects' && LEDGE.test(id)) id += STEP_OF[idAt(map.layers.ground, tx, ty) ?? ''] ?? '';
       const dx = sx(tx), dy = sy(ty);
       // neighbour-aware sets (dungeon walls and floors, buildings) pick their own sprite
       cellAt.map = map; cellAt.layer = layer; cellAt.x = tx; cellAt.y = ty;
@@ -86,10 +91,15 @@ export function drawLayer(ctx: CanvasRenderingContext2D, map: GameMap, layer: La
             const above = idAt(fore, tx, ty - 1);
             if (above === info.top || (above === null && info.auto && autoTopFits(idAt(objects, tx, ty - 1)))) v |= JOINED;
           } else if (info.cliff) {
-            if (isCliff(idAt(objects, tx, ty - 1))) v |= CLIFF_N;
-            if (isCliff(idAt(objects, tx - 1, ty))) v |= CLIFF_W;
-            if (isCliff(idAt(objects, tx + 1, ty))) v |= CLIFF_E;
-            if (isCliff(idAt(objects, tx, ty + 1))) v |= CLIFF_S;
+            // The lowest cell of a cliff is its face; whatever lies behind that is the flat top.
+            const cliffAt = (x: number, y: number): boolean => y >= mh || x < 0 || x >= mw || isCliff(idAt(objects, x, y));
+            const flat = (x: number, y: number): boolean => cliffAt(x, y) && cliffAt(x, y + 1);
+            const joins = flat(tx, ty) ? flat : cliffAt;
+            if (joins === flat) v |= CLIFF_TOP;
+            if (cliffAt(tx, ty - 1)) v |= CLIFF_N;
+            if (joins(tx - 1, ty)) v |= CLIFF_W;
+            if (joins(tx + 1, ty)) v |= CLIFF_E;
+            if (joins(tx, ty + 1)) v |= CLIFF_S;
           }
         }
         const img = v ? variantImage(id, v) : null;

@@ -1,13 +1,25 @@
 {
-  "_comment": "Buried Citadel (d05) story beats.",
+  "_comment": "Buried Citadel (d05): the guardian falls, the gateway closes and the camera shows the stone it leaves; then the stone is picked up. What it changed outside is told by the dog (story.json: news_d05, story_tier_N).",
   "boss_down_d05": [
-    ["fx", "shake"],
-    ["say", "", "The Living Engine stops moving. The gateway behind it closes."],
-    ["fx", "flash"],
-    ["say", "", "The machines in the citadel go quiet. An Aetherstone appears on the east side of the room."]
+    ["fx","shake"],
+    ["wait",0.9],
+    ["sfx","shut"],
+    ["fx","flash"],
+    ["say","","The gateway closes."],
+    ["pan","@relic_d05:-3:0",0,0.5],
+    ["wait",0.7],
+    ["sfx","relic"],
+    ["fx","light","@relic_d05",0,"#ffe9a8"],
+    ["wait",1.2],
+    ["pan"],
+    ["wait",0.8]
   ],
   "relic_d05": [
-    ["say", "", "You got an Aetherstone! It makes the wand stronger."],
-    ["say", "", "The monsters from the gateway have left the Eastern Desert."]
+    ["if","relics>=2","more"],
+    ["say","","An Aetherstone! It was holding the gateway open. The wand is stronger now."],
+    ["goto","told"],
+    ["label","more"],
+    ["say","","An Aetherstone! The wand is stronger now."],
+    ["label","told"]
   ]
 }

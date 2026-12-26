@@ -3,7 +3,8 @@
 // and reused unchanged by saves, the map screen and entrance seals.
 //
 // Confirmed rules encoded here:
-//  - Eight dungeons in four tier pairs; either order inside a pair.
+//  - Eight dungeons in four tier pairs; either order inside a pair, except
+//    that the Sunken Palace needs the cork vest, which follows dungeon 1 (`after`).
 //  - A tier opens only when BOTH dungeons of every earlier tier are complete.
 //  - Complete = boss defeated AND rift closed AND relic collected.
 //  - A spell is kept as soon as it is acquired, and never unlocks a tier.
@@ -14,6 +15,8 @@ export interface DungeonDef {
   name: string;
   tier: number;
   spell: string;
+  /** A dungeon that has to be finished before this one, within the pair (the Sunken Palace lies under deep water, and the vest comes after the Sanctuary). */
+  after?: string;
 }
 
 export interface DungeonProgress {
@@ -57,7 +60,7 @@ export function isTierUnlocked(defs: readonly DungeonDef[], state: ProgressState
 
 export function canEnterDungeon(defs: readonly DungeonDef[], state: ProgressState, id: string): boolean {
   const def = defs.find((d) => d.id === id);
-  return def !== undefined && isTierUnlocked(defs, state, def.tier);
+  return def !== undefined && isTierUnlocked(defs, state, def.tier) && (def.after === undefined || isDungeonComplete(state, def.after));
 }
 
 export function isFinaleUnlocked(defs: readonly DungeonDef[], state: ProgressState): boolean {

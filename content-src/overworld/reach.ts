@@ -1,6 +1,6 @@
 // Reachability analysis for the overworld: a flood fill over terrain that
-// knows which spells the player owns. Used by the generator (to prove the
-// gating while it builds) and by tests/overworld.test.ts (to prove it on the
+// knows which tools the player owns: spells by name, 'strike' (the wand) and
+// 'vest' (the cork vest). Used by tests/overworld.test.ts (to prove it on the
 // shipped JSON).
 
 export interface ReachEntity {
@@ -14,9 +14,13 @@ export interface ReachEntity {
 }
 
 export interface ReachMap {
+  id?: string;
   width: number;
   height: number;
   collision: ArrayLike<number>;
+  /** With both of these the one-way ledges are known too. */
+  palette?: readonly string[];
+  layers?: { objects: ArrayLike<number> };
   entities: readonly ReachEntity[];
 }
 
@@ -31,8 +35,19 @@ const ICE = 8;
 /** Entity types that are solid bodies in the game (see behaviors.ts). */
 const SOLID_TYPES = new Set(['sign', 'npc', 'chest', 'waystone', 'rest', 'block', 'door', 'torch', 'turbine', 'conduit', 'switch']);
 
+/** Flags that only a certain tool can set: a gate taken away (`gone.<map>.<id>`), a conduit switched on. */
+export function flagTools(map: ReachMap): Map<string, string> {
+  const need = new Map<string, string>();
+  for (const e of map.entities) {
+    if (e.type === 'obstacle') need.set(`gone.${map.id ?? 'overworld'}.${e.id}`, String(e.props.weak ?? 'flame'));
+    if (e.type === 'conduit') need.set(String(e.props.flag ?? ''), 'lightning');
+    if (e.type === 'torch') need.set(String(e.props.flag ?? ''), 'flame');
+  }
+  return need;
+}
+
 /** Could this condition become true for a player owning `spells`? */
-export function condPossible(cond: unknown, spells: ReadonlySet<string>): boolean {
+export function condPossible(cond: unknown, spells: ReadonlySet<string>, need?: ReadonlyMap<string, string>): boolean {
   if (typeof cond !== 'string' || cond === '') return true;
   return cond.split('|').some((alt) =>
     alt.split(',').every((raw) => {
@@ -40,6 +55,9 @@ export function condPossible(cond: unknown, spells: ReadonlySet<string>): boolea
       if (term === 'is:revealed') return spells.has('revelation');
       if (term.startsWith('spell:')) return spells.has(term.slice(6));
       if (term === 'phase:b') return spells.has('rift');
+      if (term === 'has_vest') return spells.has('vest');
+      const tool = need?.get(term);
+      if (tool !== undefined) return spells.has(tool);
       return true; // flags, quests, tiers: not modelled, assumed attainable
     }),
   );
@@ -48,8 +66,10 @@ export function condPossible(cond: unknown, spells: ReadonlySet<string>): boolea
 /** Terrain per cell after applying every patch the player could switch on. */
 export function effectiveTerrain(map: ReachMap, spells: ReadonlySet<string>): Uint8Array {
   const t = Uint8Array.from(map.collision as ArrayLike<number>);
+  const need = flagTools(map);
   for (const e of map.entities) {
-    if (e.type !== 'patch' || !condPossible(e.props.cond, spells)) continue;
+    if (e.type !== 'patch' || !condPossible(e.props.cond, spells, need)) continue;
+    if (e.props.phase === 'b' && !spells.has('rift')) continue;
     const k = Number(e.props.terrain ?? 0);
     for (let y = e.y; y < e.y + e.h; y++) for (let x = e.x; x < e.x + e.w; x++) t[y * map.width + x] = k;
   }
@@ -57,12 +77,13 @@ export function effectiveTerrain(map: ReachMap, spells: ReadonlySet<string>): Ui
 }
 
 /**
- * Flood fill from (sx, sy). Walking, wading and swimming are always allowed;
- * `current` only with Frost (it freezes); solid, pits and lava never.
- * Obstacles block unless their `weak` spell is owned. Blink hops up to three
- * tiles over anything that is not solid. Returns 1 for every reached cell.
+ * Every way on from a cell, one step at a time. Walking and wading are always
+ * allowed, swimming with the vest, ledges from their high side; fast water only
+ * with Frost (it freezes); solid, pits and lava never. Obstacles block unless
+ * their `weak` spell is owned. Blink hops up to three tiles over anything that
+ * is not solid.
  */
-export function reach(map: ReachMap, sx: number, sy: number, spells: ReadonlySet<string>): Uint8Array {
+export function moves(map: ReachMap, spells: ReadonlySet<string>): { stand: (i: number) => boolean; from: (i: number, visit: (j: number) => void) => void } {
   const { width: W, height: H } = map;
   const terr = effectiveTerrain(map, spells);
   const block = new Uint8Array(W * H); // 1 = solid body, 2 = spell obstacle still standing
@@ -70,25 +91,20 @@ export function reach(map: ReachMap, sx: number, sy: number, spells: ReadonlySet
     if (e.x < 0 || e.y < 0 || e.x >= W || e.y >= H) continue;
     if (e.props.hidden === true || e.props.phase === 'b') continue;
     if (e.type === 'obstacle') {
-      if (!spells.has(String(e.props.weak ?? 'flame'))) block[e.y * W + e.x] = 2;
+      if (!spells.has(String(e.props.weak ?? 'flame'))) for (let y = e.y; y < e.y + e.h; y++) for (let x = e.x; x < e.x + e.w; x++) block[y * W + x] = 2;
     } else if (SOLID_TYPES.has(e.type)) block[e.y * W + e.x] = 1;
   }
   const stand = (i: number): boolean => {
     const k = terr[i]!;
-    return block[i] === 0 && (k === FLOOR || k === SHALLOW || k === DEEP || k === ICE || k === POISON || (k === CURRENT && spells.has('frost')));
+    return block[i] === 0 && (k === FLOOR || k === SHALLOW || (k === DEEP && spells.has('vest')) || k === ICE || k === POISON || (k === CURRENT && spells.has('frost')));
   };
-  const seen = new Uint8Array(W * H);
-  const start = sy * W + sx;
-  if (!stand(start)) return seen;
-  const queue = new Int32Array(W * H);
-  let head = 0;
-  let tail = 0;
-  queue[tail++] = start;
-  seen[start] = 1;
+  const ledge = (i: number, dx: number, dy: number): boolean => {
+    const tile = map.palette && map.layers ? map.palette[map.layers.objects[i]! - 1] : undefined;
+    return (tile === 'ledge_s' && dy === 1) || (tile === 'ledge_w' && dx === -1) || (tile === 'ledge_e' && dx === 1);
+  };
   const blink = spells.has('blink');
   const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]] as const;
-  while (head < tail) {
-    const i = queue[head++]!;
+  const from = (i: number, visit: (j: number) => void): void => {
     const x = i % W;
     const y = (i - x) / W;
     for (const [dx, dy] of dirs) {
@@ -97,16 +113,63 @@ export function reach(map: ReachMap, sx: number, sy: number, spells: ReadonlySet
         const ny = y + dy * d;
         if (nx < 0 || ny < 0 || nx >= W || ny >= H) break;
         const j = ny * W + nx;
+        if (d === 1 && ledge(j, dx, dy)) {
+          // Down over the step (or several in a row) and never back.
+          let lx = nx;
+          let ly = ny;
+          while (lx >= 0 && ly >= 0 && lx < W && ly < H && ledge(ly * W + lx, dx, dy)) {
+            lx += dx;
+            ly += dy;
+          }
+          if (lx >= 0 && ly >= 0 && lx < W && ly < H && stand(ly * W + lx)) visit(ly * W + lx);
+          break;
+        }
         if (terr[j] === SOLID || block[j] === 2) break; // blink never passes walls or obstacles
         if (d > 1 && block[j] === 1) continue;
-        if (!seen[j] && stand(j)) {
-          seen[j] = 1;
-          queue[tail++] = j;
-        }
+        if (stand(j)) visit(j);
       }
     }
+  };
+  return { stand, from };
+}
+
+/** Flood fill from (sx, sy); see `moves` for what counts as a step. Returns 1 for every reached cell. */
+export function reach(map: ReachMap, sx: number, sy: number, spells: ReadonlySet<string>): Uint8Array {
+  const { stand, from } = moves(map, spells);
+  const seen = new Uint8Array(map.width * map.height);
+  const start = sy * map.width + sx;
+  if (!stand(start)) return seen;
+  const todo = [start];
+  seen[start] = 1;
+  while (todo.length > 0) {
+    from(todo.pop()!, (j) => {
+      if (seen[j]) return;
+      seen[j] = 1;
+      todo.push(j);
+    });
   }
   return seen;
+}
+
+/** Cells that can be reached from (sx, sy) but from which there is no way back to it: places to get stuck. */
+export function traps(map: ReachMap, sx: number, sy: number, spells: ReadonlySet<string>): number[] {
+  const seen = reach(map, sx, sy, spells);
+  const { from } = moves(map, spells);
+  const into = new Map<number, number[]>();
+  seen.forEach((v, i) => {
+    if (v) from(i, (j) => into.set(j, [...(into.get(j) ?? []), i]));
+  });
+  const start = sy * map.width + sx;
+  const home = new Set([start]);
+  const todo = [start];
+  while (todo.length > 0) {
+    for (const i of into.get(todo.pop()!) ?? []) {
+      if (home.has(i)) continue;
+      home.add(i);
+      todo.push(i);
+    }
+  }
+  return [...seen].flatMap((v, i) => (v && !home.has(i) ? [i] : []));
 }
 
 /** True when the cell or one of its four neighbours was reached. */

@@ -39,8 +39,9 @@ describe('dungeon data', () => {
 
 describe('start of the game', () => {
   const s = createProgress();
-  it('opens only the first pair', () => {
-    for (const d of defs) expect(canEnterDungeon(defs, s, d.id)).toBe(d.tier === 1);
+  it('opens only the first dungeon', () => {
+    // The second of the first pair lies under deep water, and the vest comes after the first.
+    for (const d of defs) expect(canEnterDungeon(defs, s, d.id)).toBe(d.id === 'd01');
     expect(isFinaleUnlocked(defs, s)).toBe(false);
     expect(relicCount(defs, s)).toBe(0);
   });
@@ -80,14 +81,14 @@ describe('dungeon completion', () => {
   });
 });
 
-describe('paired tier gating, both orders for every pair', () => {
+describe('paired tier gating: the first pair in order, every later pair in both orders', () => {
   for (const t of [1, 2, 3, 4]) {
-    for (const order of [[0, 1], [1, 0]] as const) {
+    for (const order of t === 1 ? [[0, 1]] as const : [[0, 1], [1, 0]] as const) {
       const [first, second] = [tier(t)[order[0]]!, tier(t)[order[1]]!];
       it(`tier ${t}: ${first.name} then ${second.name}`, () => {
         let s = completeTiers(t - 1);
         expect(canEnterDungeon(defs, s, first.id)).toBe(true);
-        expect(canEnterDungeon(defs, s, second.id)).toBe(true);
+        expect(canEnterDungeon(defs, s, second.id)).toBe(t > 1);
 
         s = complete(s, first);
         // One dungeon of the pair is never enough for the next tier.
@@ -160,5 +161,26 @@ describe('final gate', () => {
     expect(loaded).toEqual(s);
     expect(isTierUnlocked(defs, loaded, 3)).toBe(true);
     expect(isTierUnlocked(defs, loaded, 4)).toBe(false);
+  });
+});
+
+describe('the road through the game', () => {
+  it('dungeon 1, the vest, dungeon 2, then the pairs in either order', () => {
+    for (const flip of [false, true]) {
+      let s = createProgress();
+      const open = (): string[] => defs.filter((d) => canEnterDungeon(defs, s, d.id) && !isDungeonComplete(s, d.id)).map((d) => d.id);
+      expect(open()).toEqual(['d01']);
+      s = complete(s, defs.find((d) => d.id === 'd01')!);
+      expect(open()).toEqual(['d02']);
+      s = complete(s, defs.find((d) => d.id === 'd02')!);
+      for (const t of [2, 3, 4]) {
+        const pair = flip ? [...tier(t)].reverse() : tier(t);
+        expect(open().sort()).toEqual(pair.map((d) => d.id).sort());
+        s = complete(s, pair[0]!);
+        expect(open()).toEqual([pair[1]!.id]);
+        s = complete(s, pair[1]!);
+      }
+      expect(isFinaleUnlocked(defs, s)).toBe(true);
+    }
   });
 });

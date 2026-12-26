@@ -11,7 +11,7 @@
 | --- | --- | ---: | ---: | --- |
 | Main dungeons | 8 | 8 | 8 | yes (full target) |
 | Final area | 1 | 1 | 1 | yes (full target) |
-| Geographic regions (planning grid) | 10 | - | 10 | yes (full target) |
+| Geographic regions (planning grid) | 8 | - | 8 | yes (full target) |
 | Settlements | 8 | 8 | 8 | yes (full target) |
 | Waystones | 16 | 16 | 16 | yes (full target) |
 | Heart fragments | 48 (compact 24-48) | 24 | 34 | yes (compact minimum) |
@@ -43,39 +43,39 @@ A new game starts on map `overworld` at spawn `start`.
 
 ## Overworld
 
-- Size: 240 x 216 tiles = 24 x 24 screens (one screen is 10 x 9 tiles). The design asked for a 24 x 24 grid of screen-sized planning cells.
-- Regions on the planning grid (`REGION_GRID` in `content-src/lib/places.ts`): 10 plus the surrounding sea - Eastern Desert (D, 43 cells), Ancient Woodlands (F, 60 cells), Northern Highlands (H, 45 cells), Great Lake (L, 35 cells), Western Marshes (M, 41 cells), Frozen North (N, 52 cells), Central Plains (P, 40 cells), Southern Lowlands (S, 62 cells), Volcanic Wastes (V, 39 cells), Fractured Highlands (X, 17 cells).
-- Things placed: 304 enemies, 33 characters, 82 signs, 11 chests, 14 loose items, 18 spell obstacles, 9 rest points, 48 doors and entrances, 30 map markers.
+- Size: 160 x 108 tiles = 16 x 12 screens (one screen is 10 x 9 tiles). 167 of them can be entered; the rest is blank.
+- Regions on the planning grid (`REGION_GRID` in `content-src/lib/places.ts`): 8 - Willowbrook and the south (1, 22 cells), The Elderwood (2, 22 cells), The Crossroads (3, 19 cells), The Lake (4, 15 cells), The Mountains (5, 19 cells), The Snowfields (6, 20 cells), The Desert and the Ash (7, 26 cells), The Marsh (8, 24 cells).
+- Things placed: 216 enemies, 35 characters, 12 signs, 14 chests, 28 loose items, 38 spell obstacles, 10 rest points, 48 doors and entrances, 46 map markers.
 
 ### Settlements
 
 | Settlement | Interiors | Interior maps |
 | --- | ---: | --- |
-| Willowbrook | 6 | Corwin's Boatyard (`wb_boatshop`), Elder Maren's House (`wb_elder`), Your House (`wb_home`), Odette's Cottage (`wb_house1`), Hobb's General Store (`wb_store`), Marta's Tackle (`wb_tackle`) |
+| Frostwick | 3 | Sunniva's Cabin (`fw_house1`), The Forty Stones Inn (`fw_inn`), Yorick's Winter Stores (`fw_shop`) |
+| Stonehaven | 3 | Dorrum's Forge (`sh_forge`), Stonehaven Hall (`sh_hall`), Kessa's Stoneworks (`sh_shop`) |
 | Leafhollow | 3 | Elder Thistlewane's Bower (`lh_elder`), Mosswick Burrow (`lh_house1`), Burrlin's Root Cellar (`lh_shop`) |
 | Stillwater | 3 | Old Garrow's House (`sw_house1`), The Still Lantern Inn (`sw_inn`), Quill's Lakeside Trade (`sw_shop`) |
-| Stonehaven | 3 | Dorrum's Forge (`sh_forge`), Stonehaven Hall (`sh_hall`), Kessa's Stoneworks (`sh_shop`) |
-| Frostwick | 3 | Sunniva's Cabin (`fw_house1`), The Forty Stones Inn (`fw_inn`), Yorick's Winter Stores (`fw_shop`) |
 | Sunwell | 3 | Well Keeper House (`su_house1`), Sunwell Market Hall (`su_market`), Sage Halvenne's Study (`su_sage`) |
 | Reedbank | 3 | Elder Wenna's Stilt House (`rb_elder`), Grave Keeper's House (`rb_house1`), Sedge's Stilt Store (`rb_shop`) |
+| Willowbrook | 6 | Corwin's Boatyard (`wb_boatshop`), Elder Maren's House (`wb_elder`), Your House (`wb_home`), Odette's Cottage (`wb_house1`), Hobb's General Store (`wb_store`), Marta's Tackle (`wb_tackle`) |
 | Emberstead | 3 | The Great Forge (`em_forge`), Old Tavin's House (`em_house1`), Cinda's Cinder Goods (`em_shop`) |
 
 ### Waystones (fast travel)
 
 1. Willowbrook (`willowbrook`)
-2. Leafhollow (`leafhollow`)
-3. Stillwater (`stillwater`)
-4. Stonehaven (`stonehaven`)
-5. Frostwick (`frostwick`)
-6. Sunwell (`sunwell`)
-7. Reedbank (`reedbank`)
-8. Emberstead (`emberstead`)
-9. Fisherman's Crossing (`fishermans_crossing`)
-10. Elderwood (`elderwood`)
-11. Ancient Crossroads (`ancient_crossroads`)
-12. Summit Pass (`summit_pass`)
-13. Sandstone Pass (`sandstone_pass`)
-14. Forgotten Causeway (`forgotten_causeway`)
+2. Fisherman's Crossing (`fishermans_crossing`)
+3. Leafhollow (`leafhollow`)
+4. Elderwood (`elderwood`)
+5. Stillwater (`stillwater`)
+6. Ancient Crossroads (`ancient_crossroads`)
+7. Stonehaven (`stonehaven`)
+8. Summit Pass (`summit_pass`)
+9. Frostwick (`frostwick`)
+10. Sunwell (`sunwell`)
+11. Sandstone Pass (`sandstone_pass`)
+12. Reedbank (`reedbank`)
+13. Forgotten Causeway (`forgotten_causeway`)
+14. Emberstead (`emberstead`)
 15. Ashen Crossing (`ashen_crossing`)
 16. Veil's Edge (`veils_edge`)
 
@@ -83,17 +83,17 @@ A new game starts on map `overworld` at spawn `start`.
 
 | # | Map | Tile | Fish table |
 | ---: | --- | --- | --- |
-| 1 | overworld | 129, 170 | common |
-| 2 | overworld | 104, 208 | common |
-| 3 | overworld | 82, 170 | common |
-| 4 | overworld | 145, 119 | lake |
-| 5 | overworld | 132, 156 | lake |
-| 6 | overworld | 140, 100 | lake |
-| 7 | overworld | 25, 151 | marsh |
-| 8 | overworld | 40, 125 | marsh |
-| 9 | overworld | 72, 28 | north |
-| 10 | overworld | 190, 38 | north |
-| 11 | overworld | 168, 176 | lava |
+| 1 | overworld | 52, 14 | north |
+| 2 | overworld | 114, 14 | north |
+| 3 | overworld | 92, 52 | lake |
+| 4 | overworld | 93, 60 | lake |
+| 5 | overworld | 34, 67 | marsh |
+| 6 | overworld | 12, 79 | marsh |
+| 7 | overworld | 85, 75 | lake |
+| 8 | overworld | 55, 84 | common |
+| 9 | overworld | 93, 82 | common |
+| 10 | overworld | 124, 88 | lava |
+| 11 | overworld | 76, 106 | common |
 
 Fish tables: common (4 kinds), lake (4 kinds), marsh (4 kinds), north (4 kinds), lava (4 kinds). 20 different fish in all.
 
@@ -103,7 +103,7 @@ Fish tables: common (4 kinds), lake (4 kinds), marsh (4 kinds), north (4 kinds),
 | --- | --- | ---: | ---: | ---: | --- | --- |
 | Mossy Hollow | `cave_01` | 1 | 3 | 3 | - | Heartseed, heart fragment |
 | Rootmaw Burrow | `cave_02` | 2 | 0 | 2 | opt_rootmaw | heart fragment |
-| Dripping Grotto | `cave_03` | 2 | 2 | 2 | - | crowns |
+| Dripping Grotto | `cave_03` | 2 | 2 | 2 | - | Glowworm Jar |
 | Gloomwing Roost | `cave_04` | 2 | 0 | 3 | opt_gloomwing | Lodestar Ring |
 | Echo Pit | `cave_05` | 2 | 2 | 3 | - | Starmetal Ore, Feather Ring |
 | Cragback Den | `cave_06` | 2 | 1 | 2 | opt_cragback | Cragback Ring |
@@ -125,14 +125,14 @@ Fish tables: common (4 kinds), lake (4 kinds), marsh (4 kinds), north (4 kinds),
 
 | Dungeon | Tier | Floors | Rooms | Compact range | Draft rooms | Rooms met? | Small keys | Key doors | Chests | Enemies | Enemy kinds | Signs |
 | --- | ---: | ---: | ---: | --- | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| D01 Overgrown Sanctuary | 1 | 1 | 15 | 10-16 | 20 | yes (compact) | 3 | 3 | 9 | 17 | 6 | 6 |
-| D02 Sunken Palace | 1 | 1 | 14 | 10-16 | 20 | yes (compact) | 3 | 3 | 8 | 18 | 6 | 13 |
-| D03 Forgotten Mines | 2 | 2 | 17 | 12-20 | 26 | yes (compact) | 4 | 4 | 8 | 18 | 6 | 6 |
-| D04 Whispering Tower | 2 | 3 | 18 | 12-20 | 26 | yes (compact) | 4 | 4 | 11 | 17 | 6 | 10 |
-| D05 Buried Citadel | 3 | 2 | 22 | 14-24 | 32 | yes (compact) | 5 | 5 | 13 | 19 | 6 | 19 |
-| D06 Hollow Crypt | 3 | 2 | 20 | 14-24 | 32 | yes (compact) | 5 | 5 | 11 | 20 | 5 | 16 |
-| D07 Shattered Fortress | 4 | 3 | 25 | 16-30 | 40 | yes (compact) | 6 | 6 | 13 | 28 | 6 | 13 |
-| D08 Fractured Temple | 4 | 3 | 25 | 16-30 | 40 | yes (compact) | 6 | 6 | 11 | 24 | 6 | 7 |
+| D01 Overgrown Sanctuary | 1 | 1 | 15 | 10-16 | 20 | yes (compact) | 3 | 3 | 9 | 17 | 6 | 3 |
+| D02 Sunken Palace | 1 | 1 | 14 | 10-16 | 20 | yes (compact) | 3 | 3 | 8 | 18 | 6 | 4 |
+| D03 Forgotten Mines | 2 | 2 | 17 | 12-20 | 26 | yes (compact) | 4 | 4 | 8 | 18 | 6 | 4 |
+| D04 Whispering Tower | 2 | 3 | 18 | 12-20 | 26 | yes (compact) | 4 | 4 | 11 | 17 | 6 | 4 |
+| D05 Buried Citadel | 3 | 2 | 22 | 14-24 | 32 | yes (compact) | 5 | 5 | 13 | 19 | 6 | 4 |
+| D06 Hollow Crypt | 3 | 2 | 20 | 14-24 | 32 | yes (compact) | 5 | 5 | 11 | 20 | 5 | 4 |
+| D07 Shattered Fortress | 4 | 3 | 25 | 16-30 | 40 | yes (compact) | 6 | 6 | 13 | 28 | 6 | 4 |
+| D08 Fractured Temple | 4 | 3 | 25 | 16-30 | 40 | yes (compact) | 6 | 6 | 11 | 24 | 6 | 4 |
 
 Totals: 17 floors, 156 rooms, 36 small keys, 36 key doors, 84 chests, 161 enemies placed.
 
@@ -142,7 +142,7 @@ Totals: 17 floors, 156 rooms, 36 small keys, 36 key doors, 84 chests, 161 enemie
 - Spell: Flame - dropped by the miniboss (d01_warden).
 - Miniboss: `d01_warden`. Boss: `d01_hollow_bloom`.
 - Small keys 3 / key doors 3; gateway (boss) doors 1; gateway key yes; map yes; compass yes; relic pedestals 1; rest points 1.
-- Chests 9, signs and inscriptions 6, enemies placed 17 of 6 kinds: Husk Sentinel, Mossling, Rift Mite, Sporeling, Thorncrawler, Vine Stalker.
+- Chests 9, signs and inscriptions 3, enemies placed 17 of 6 kinds: Husk Sentinel, Mossling, Rift Mite, Sporeling, Thorncrawler, Vine Stalker.
 
 ### D02 - Sunken Palace (tier 1)
 
@@ -150,7 +150,7 @@ Totals: 17 floors, 156 rooms, 36 small keys, 36 key doors, 84 chests, 161 enemie
 - Spell: Frost - dropped by the miniboss (d02_sentinel).
 - Miniboss: `d02_sentinel`. Boss: `d02_abyssal_maw`.
 - Small keys 3 / key doors 3; gateway (boss) doors 1; gateway key yes; map yes; compass yes; relic pedestals 1; rest points 1.
-- Chests 8, signs and inscriptions 13, enemies placed 18 of 6 kinds: Drift Jelly, Brine Slime, Shellback, Snapjaw, Reef Spitter, Tide Crawler.
+- Chests 8, signs and inscriptions 4, enemies placed 18 of 6 kinds: Drift Jelly, Brine Slime, Shellback, Snapjaw, Reef Spitter, Tide Crawler.
 
 ### D03 - Forgotten Mines (tier 2)
 
@@ -158,7 +158,7 @@ Totals: 17 floors, 156 rooms, 36 small keys, 36 key doors, 84 chests, 161 enemie
 - Spell: Telekinesis - dropped by the miniboss (d03_burrower).
 - Miniboss: `d03_burrower`. Boss: `d03_crystal_colossus`.
 - Small keys 4 / key doors 4; gateway (boss) doors 1; gateway key yes; map yes; compass yes; relic pedestals 1; rest points 1.
-- Chests 8, signs and inscriptions 6, enemies placed 18 of 6 kinds: Drift Eye, Gloom Bat, Ore Beetle, Plateback, Shardling, Tunnel Mite.
+- Chests 8, signs and inscriptions 4, enemies placed 18 of 6 kinds: Drift Eye, Gloom Bat, Ore Beetle, Plateback, Shardling, Tunnel Mite.
 
 ### D04 - Whispering Tower (tier 2)
 
@@ -166,7 +166,7 @@ Totals: 17 floors, 156 rooms, 36 small keys, 36 key doors, 84 chests, 161 enemie
 - Spell: Gale - big chest past the miniboss.
 - Miniboss: `d04_storm_sentinel`. Boss: `d04_tempest_wyrm`.
 - Small keys 4 / key doors 4; gateway (boss) doors 1; gateway key yes; map yes; compass yes; relic pedestals 1; rest points 1.
-- Chests 11, signs and inscriptions 10, enemies placed 17 of 6 kinds: Echo Eye, Gust Mite, Hailer, Rime Crawler, Squall Bat, Storm Husk.
+- Chests 11, signs and inscriptions 4, enemies placed 17 of 6 kinds: Echo Eye, Gust Mite, Hailer, Rime Crawler, Squall Bat, Storm Husk.
 
 ### D05 - Buried Citadel (tier 3)
 
@@ -174,7 +174,7 @@ Totals: 17 floors, 156 rooms, 36 small keys, 36 key doors, 84 chests, 161 enemie
 - Spell: Lightning - big chest past the miniboss.
 - Miniboss: `d05_arc_sentinel`. Boss: `d05_living_engine`.
 - Small keys 5 / key doors 5; gateway (boss) doors 1; gateway key yes; map yes; compass yes; relic pedestals 1; rest points 1.
-- Chests 13, signs and inscriptions 19, enemies placed 19 of 6 kinds: Sandstone Golem, Dune Skitter, Relay Warden, Static Mite, Copper Shellback, Spark Wisp.
+- Chests 13, signs and inscriptions 4, enemies placed 19 of 6 kinds: Sandstone Golem, Dune Skitter, Coil Warden, Static Mite, Copper Shellback, Spark Wisp.
 
 ### D06 - Hollow Crypt (tier 3)
 
@@ -182,7 +182,7 @@ Totals: 17 floors, 156 rooms, 36 small keys, 36 key doors, 84 chests, 161 enemie
 - Spell: Revelation - big chest past the miniboss.
 - Miniboss: `d06_faceless_keeper`. Boss: `d06_the_unseen`.
 - Small keys 5 / key doors 5; gateway (boss) doors 1; gateway key yes; map yes; compass yes; relic pedestals 1; rest points 1.
-- Chests 11, signs and inscriptions 16, enemies placed 20 of 5 kinds: Bone Warden, Crypt Eye, Grave Mite, Mist Veil, Wraith.
+- Chests 11, signs and inscriptions 4, enemies placed 20 of 5 kinds: Bone Warden, Crypt Eye, Grave Mite, Mist Veil, Wraith.
 
 ### D07 - Shattered Fortress (tier 4)
 
@@ -190,7 +190,7 @@ Totals: 17 floors, 156 rooms, 36 small keys, 36 key doors, 84 chests, 161 enemie
 - Spell: Blink - big chest past the miniboss.
 - Miniboss: `d07_rift_knight`. Boss: `d07_severed_titan`.
 - Small keys 6 / key doors 6; gateway (boss) doors 1; gateway key yes; map yes; compass yes; relic pedestals 1; rest points 1.
-- Chests 13, signs and inscriptions 13, enemies placed 28 of 6 kinds: Bastion Guard, Cinder Bat, Magma Golem, Rift Eye, Seam Mite, Slag Crawler.
+- Chests 13, signs and inscriptions 4, enemies placed 28 of 6 kinds: Bastion Guard, Cinder Bat, Magma Golem, Rift Eye, Seam Mite, Slag Crawler.
 
 ### D08 - Fractured Temple (tier 4)
 
@@ -198,7 +198,7 @@ Totals: 17 floors, 156 rooms, 36 small keys, 36 key doors, 84 chests, 161 enemie
 - Spell: Rift - dropped by the miniboss (d08_betweenwalker).
 - Miniboss: `d08_betweenwalker`. Boss: `d08_veilkeeper`.
 - Small keys 6 / key doors 6; gateway (boss) doors 1; gateway key yes; map yes; compass yes; relic pedestals 1; rest points 1.
-- Chests 11, signs and inscriptions 7, enemies placed 24 of 6 kinds: Echo Wisp, Fracture Golem, Gloom Eye, Phase Mite, Riftbound Sentinel, Veil Acolyte.
+- Chests 11, signs and inscriptions 4, enemies placed 24 of 6 kinds: Echo Wisp, Fracture Golem, Gloom Eye, Phase Mite, Riftbound Sentinel, Veil Acolyte.
 
 ## Spells
 
@@ -251,7 +251,7 @@ Totals: 17 floors, 156 rooms, 36 small keys, 36 key doors, 84 chests, 161 enemie
 - Hobb's General Store (wb_store) - shop, 90 crowns, sold once
 - Quill's Lakeside Trade (sw_shop) - shop, 150 crowns, sold once
 - Zafira's Market Stall (su_market) - shop, 280 crowns, sold once
-- quest "Ice for the Forge" - quest reward from Forgemaster Valka
+- quest "Ice for the Forge" - quest reward from Forgemaster Dagny
 - quest "Oswin's Letter" - quest reward from Old Brannoch
 - quest "Lanterns on the Lake" - quest reward from Lisbet
 - quest "Clean Water for the Well" - quest reward from Nadim
@@ -267,9 +267,9 @@ No main dungeon boss gives a heart or a fragment (checked above: fragments from 
 | --- | --- | --- | --- |
 | Ember Ring | `ember` | Lava hurts you less. | Overgrown Sanctuary (d01_f1) - chest |
 | Ring of Tides | `tides` | You swim much faster. | Sunken Palace (d02_f1) - chest |
-| Ring of Stability | `stability` | Hits do not knock you back. | Forgotten Mines (d03_f1) - chest |
+| Ring of Stability | `stability` | Hits don't knock you back. | Forgotten Mines (d03_f1) - chest |
 | Ring of Haste | `haste` | You walk faster. | Whispering Tower - Storm Crown (d04_f3) - chest |
-| Ring of Vigor | `vigor` | You stay safe for longer after you are hit. | Citadel Deep Works (d05_f2) - chest |
+| Ring of Vigor | `vigor` | You stay safe for longer after you're hit. | Citadel Deep Works (d05_f2) - chest |
 | Ring of Shadows | `shadows` | Enemies must be much closer to see you. | Hollow Crypt - Deep Halls (d06_f2) - chest |
 | Nimble Ring | `nimble` | You can dodge again sooner. | Shattered Fortress - Ramparts (d07_f2) - hidden chest (needs Revelation) |
 | Ring of Protection | `protection` | Strong hits hurt you less. | Fractured Temple - Inner Fracture (d08_f3) - hidden chest (needs Revelation) |
@@ -283,12 +283,12 @@ No main dungeon boss gives a heart or a fragment (checked above: fragments from 
 | Cragback Ring | `might` | Your Strike does more damage. | Cragback Den (cave_06) - dropped by opt_cragback |
 | Farsight Ring | `reach` | Your wand shots fly farther. | Kessa's Stoneworks (sh_shop) - shop, 200 crowns, sold once |
 | Glasswing Ring | `focus` | You can cast spells again sooner. | Glass Warren (cave_09) - dropped by opt_glass_scarab |
-| Marshward Ring | `antidote` | Poisoned water does not hurt you. | quest "Marsh Fever" - quest reward from Elder Wenna |
-| Feather Ring | `feather` | Falling into pits does not hurt you. | Echo Pit (cave_05) - chest |
+| Marshward Ring | `antidote` | Poisoned water doesn't hurt you. | quest "Marsh Fever" - quest reward from Elder Wenna |
+| Feather Ring | `feather` | Falling into pits doesn't hurt you. | Echo Pit (cave_05) - chest |
 | Brook Ring | `brook` | You swim a little faster. | Corwin's Boatyard (wb_boatshop) - shop, 60 crowns, sold once |
 | Strider's Band | `stride` | You walk a little faster. | Burrlin's Root Cellar (lh_shop) - shop, 80 crowns, sold once |
 | Dusk Band | `dusk` | Enemies must be a little closer to see you. | Sedge's Stilt Store (rb_shop) - shop, 220 crowns, sold once |
-| Bulwark Band | `bulwark` | You stay safe a little longer after you are hit. | Cinda's Cinder Goods (em_shop) - shop, 300 crowns, sold once |
+| Bulwark Band | `bulwark` | You stay safe a little longer after you're hit. | Cinda's Cinder Goods (em_shop) - shop, 300 crowns, sold once |
 
 ## Side quests
 
@@ -315,7 +315,7 @@ No main dungeon boss gives a heart or a fragment (checked above: fragments from 
 | Marsh Fever | `q_rb_remedy` | Elder Wenna | Marshward Ring |
 | Two Shadows | `q_rb_shadows` | Odalie | 150 crowns, Golden Tonic |
 | A Cinder Eel for Tavin | `q_em_eel` | Old Tavin | 250 crowns |
-| Ice for the Forge | `q_em_quench` | Forgemaster Valka | heart fragment |
+| Ice for the Forge | `q_em_quench` | Forgemaster Dagny | heart fragment |
 
 ## Shops
 
@@ -323,7 +323,7 @@ No main dungeon boss gives a heart or a fragment (checked above: fragments from 
 | --- | --- | --- |
 | Hobb's General Store | `wb_store` | Red Tonic 30c, Fine Bait 4c, heart fragment 90c (once) |
 | Marta's Tackle | `wb_tackle` | Fine Bait 4c, Red Tonic 30c |
-| Corwin's Boatyard | `wb_boatshop` | Brook Ring 60c (once), Fine Bait 4c, Red Tonic 30c |
+| Corwin's Boatyard | `wb_boatshop` | Fine Bait 4c, Red Tonic 30c, Brook Ring 60c (once) |
 | Burrlin's Root Cellar | `lh_shop` | Red Tonic 30c, Fine Bait 4c, Strider's Band 80c (once) |
 | Quill's Lakeside Trade | `sw_shop` | Red Tonic 32c, Fine Bait 4c, Lodestone Band 120c (once), heart fragment 150c (once) |
 | Kessa's Stoneworks | `sh_shop` | Red Tonic 35c, Fine Bait 4c, Farsight Ring 200c (once) |
@@ -334,12 +334,12 @@ No main dungeon boss gives a heart or a fragment (checked above: fragments from 
 
 ## Characters, scripts and enemies
 
-- Characters placed on maps: 79 (79 different names). 33 stand outdoors on the overworld, 41 indoors, 5 in the Shattered Veil. Cutscenes add more at run time.
-- Scripts (dialogue and cutscenes): 142 in 26 files under `src/content/scripts/`.
-- Character looks: 60. Carryable items: 16. Ending and credit texts: 3.
-- Enemy kinds defined: 77 (in 11 files under `src/content/enemies/`); 75 of them are placed on maps; 514 enemies placed in all.
+- Characters placed on maps: 81 (81 different names). 35 stand outdoors on the overworld, 41 indoors, 5 in the Shattered Veil. Cutscenes add more at run time.
+- Scripts (dialogue and cutscenes): 196 in 27 files under `src/content/scripts/`.
+- Character looks: 61. Carryable items: 27. Ending and credit texts: 3.
+- Enemy kinds defined: 80 (in 12 files under `src/content/enemies/`); 75 of them are placed on maps; 426 enemies placed in all.
 
-Defined but not placed on any map (bosses may still summon them): d06_false_copy, spore_puff.
+Defined but not placed on any map (bosses may still summon them): breach_drifter, breach_mite, breach_ram, d06_false_copy, spore_puff.
 
 | Enemy file | Kinds | Names |
 | --- | ---: | --- |
@@ -349,10 +349,11 @@ Defined but not placed on any map (bosses may still summon them): d06_false_copy
 | `d02.json` | 6 | Brine Slime, Tide Crawler, Snapjaw, Reef Spitter, Shellback, Drift Jelly |
 | `d03.json` | 6 | Tunnel Mite, Gloom Bat, Shardling, Ore Beetle, Plateback, Drift Eye |
 | `d04.json` | 6 | Gust Mite, Rime Crawler, Squall Bat, Hailer, Storm Husk, Echo Eye |
-| `d05.json` | 6 | Static Mite, Dune Skitter, Spark Wisp, Copper Shellback, Relay Warden, Sandstone Golem |
+| `d05.json` | 6 | Static Mite, Dune Skitter, Spark Wisp, Copper Shellback, Coil Warden, Sandstone Golem |
 | `d06.json` | 6 | Grave Mite, Bone Warden, Crypt Eye, Wraith, Mist Veil, False Image |
 | `d07.json` | 6 | Slag Crawler, Cinder Bat, Rift Eye, Bastion Guard, Magma Golem, Seam Mite |
 | `d08.json` | 6 | Phase Mite, Veil Acolyte, Riftbound Sentinel, Echo Wisp, Fracture Golem, Gloom Eye |
+| `opening.json` | 3 | Breach Mite, Breach Drifter, Breach Ram |
 | `veil.json` | 7 | Drift Mote, Veil Stalker, Nexus Wisp, Shardling, Unmoored One, Rift Warden, Ruin Husk |
 
 ## Music and sound

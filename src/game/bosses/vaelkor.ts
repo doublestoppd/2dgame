@@ -12,9 +12,9 @@
 //                                his closing walls (or Blink right onto him)
 // One opening is worth at most 11 damage, so each phase takes two openings, and
 // after each of them he makes two attacks before the ward can be broken again.
-// Oswin calls out what to do (banner text) at the start of each phase and
-// again every few seconds while the ward is up. Every attack is telegraphed
-// for at least 0.7 s. On defeat the script "veil_finale" runs.
+// Oswin and Vaelkor call out (banner text) at the start of each phase and
+// again every few seconds while the ward is up; nobody says which spell to use.
+// Every attack is telegraphed for at least 0.7 s. On defeat the script "veil_finale" runs.
 
 import { PLAYER, TILE, VIEW_H, VIEW_W } from '../../core/config';
 import { aim, go, registerBoss, ringShots, touch } from '../bossapi';
@@ -47,11 +47,16 @@ export const VAELKOR_PAIRS: readonly (readonly [string, string])[] = [
   ['blink', 'rift'],
 ];
 
-const BARKS: readonly (readonly [string, string, string])[] = [
-  ['Oswin: Thorns and fire protect him!', 'Oswin: Cast Flame at the thorns.', 'Oswin: Or cast Frost at his fire.'],
-  ['Oswin: He is hiding behind rubble!', 'Oswin: Cast Telekinesis at the rubble.', 'Oswin: Or cast Gale to scatter it.'],
-  ['Oswin: He has made copies of himself!', 'Oswin: Cast Revelation to find him.', 'Oswin: Or cast Lightning at a relay.'],
-  ['Oswin: He is half in the other world!', 'Oswin: Cast Rift next to him.', 'Oswin: Or cast Blink out of his walls.'],
+/**
+ * What the two of them call out in each phase (banner text, about 40 letters): one line as the phase
+ * begins, then the other two in turn. They react to what can be seen and never name a spell. The
+ * third is also what is called while only an answer to his own attack works (his walls, in phase 4).
+ */
+export const BARKS: readonly (readonly [string, string, string])[] = [
+  ['Oswin: The wand just bounces off him!', "Vaelkor: Leave us what's left!", 'Oswin: Thorns, in here?'],
+  ["Oswin: He's pulling up the floor!", "Vaelkor: I won't lose any more of them.", 'Oswin: Mind the rocks!'],
+  ['Oswin: Three of him! Which one is real?', "Vaelkor: You don't belong here.", "Oswin: I can smell him. He's here."],
+  ["Oswin: He's only half here!", 'Vaelkor: Stay down!', "Oswin: Don't let him wall you in!"],
 ];
 
 /** Places he warps between, in tiles relative to his throne. */
@@ -151,6 +156,7 @@ function open(a: Actor, g: Game, seconds: number, word: string): void {
   go(a, 'stagger');
   g.sfx.push('clang');
   g.shake = Math.max(g.shake, 0.2);
+  bark(g, "Oswin: He's open!");
   const c = mid(a);
   g.pop(c.x, a.y - 14, 'text', '#ffe066', word);
   for (let i = 0; i < 10; i++) g.pop(c.x, c.y, 'spark', '#ffe066');
@@ -182,7 +188,7 @@ function setPhase(a: Actor, g: Game, ph: number): void {
   if (ph > 1) lockWard(a, g);
   a.d.atk = 0;
   a.d.hintI = 0;
-  // The Blink hint of phase 4 must come before the first cage (3.6 s in).
+  // The shout about the walls in phase 4 must come before the first cage (3.6 s in).
   a.d.hintT = g.time + (ph === 4 ? 1.5 : 7);
   a.frozen = 0;
   bark(g, BARKS[ph - 1]![0]);
@@ -353,11 +359,11 @@ registerBoss('vaelkor', {
 
     const isOpen = vaelkorOpen(a, g);
 
-    // Oswin repeats his advice while the ward holds.
+    // Somebody calls out again while the ward holds.
     if (!isOpen && g.time > n(a, 'hintT') && (g.time >= n(a, 'lock') || ph === 4)) {
       a.d.hintT = g.time + 7;
       a.d.hintI = n(a, 'hintI') + 1;
-      // (While the ward still settles only the answer to his cage works, so that is the one he calls.)
+      // (While the ward still settles only the answer to his cage works, so the walls are what he calls about.)
       bark(g, BARKS[ph - 1]![g.time < n(a, 'lock') ? 2 : 1 + (n(a, 'hintI') % 2)]!);
     }
 
@@ -512,7 +518,7 @@ registerBoss('vaelkor', {
         a.d.soonT = g.time + 1;
         g.sfx.push('clang');
         g.pop(g.p.x + PLAYER.hitboxW / 2, g.p.y - 16, 'text', '#c77dff', 'TOO SOON');
-        bark(g, 'Oswin: Not yet! Dodge until his shield settles.');
+        bark(g, 'Oswin: Nearly! It was too soon.');
       }
       return;
     }

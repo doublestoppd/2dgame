@@ -1,17 +1,28 @@
 {
-  "_comment": "Overgrown Sanctuary (d01) story beats. Run automatically by the engine.",
+  "_comment": "Overgrown Sanctuary (d01): the guardian falls, the gateway closes and the camera shows the stone it leaves; then the stone is picked up. What it changed outside is told by the dog (story.json: news_d01, story_tier_N).",
   "d01_cellar_open": [
-    ["sfx", "unlock"]
+    ["sfx","unlock"]
   ],
   "boss_down_d01": [
-    ["fx", "shake"],
-    ["say", "", "The Hollow Bloom withers and falls apart."],
-    ["fx", "flash"],
-    ["say", "", "The gateway closes. The sanctuary is quiet again."],
-    ["say", "", "An Aetherstone appears at the north end of the room."]
+    ["fx","shake"],
+    ["wait",0.9],
+    ["sfx","shut"],
+    ["fx","flash"],
+    ["say","","The gateway closes."],
+    ["pan","@relic:0:2",0,0.5],
+    ["wait",0.7],
+    ["sfx","relic"],
+    ["fx","light","@relic",0,"#ffe9a8"],
+    ["wait",1.2],
+    ["pan"],
+    ["wait",0.8]
   ],
   "relic_d01": [
-    ["say", "", "You got an Aetherstone! It makes the wand stronger."],
-    ["say", "", "The forest around Leafhollow is safe again."]
+    ["if","relics>=2","more"],
+    ["say","","An Aetherstone! It was holding the gateway open. The wand is stronger now."],
+    ["goto","told"],
+    ["label","more"],
+    ["say","","An Aetherstone! The wand is stronger now."],
+    ["label","told"]
   ]
 }

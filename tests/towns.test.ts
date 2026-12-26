@@ -291,6 +291,7 @@ describe('scripts and quests', () => {
     g.enterMap('wb_elder', 'door');
     s.step(2);
     const before = g.save.crowns;
+    g.setFlag('met.wb_elder_maren'); // (with the wand in hand, she asks about the light first)
     talk(s, 'maren');
     expect(g.save.quests.q_wb_pie).toBe('done');
     expect(g.save.items.warm_pie).toBe(0);
@@ -338,6 +339,7 @@ describe('scripts and quests', () => {
     const s = sim(maps, 'wb_store', 'door');
     const g = s.g;
     g.save.crowns = 200;
+    g.setFlag('met.wb_store_hobb'); // (first he wants to hear about the light)
     const e = g.map.entities.find((x) => x.id === 'hobb')!;
     s.place(e.x, e.y + 1);
     g.p.facing = 'up';
@@ -425,18 +427,18 @@ describe('every side quest can be finished, and pays once', () => {
   const T = (map: string, who: string): Step => ['talk', map, who];
   const F = (flag: string): Step => ['flag', flag];
   const WALK: Record<string, Step[]> = {
-    q_wb_pie: [T('wb_house1', 'odette'), T('wb_elder', 'maren')],
+    q_wb_pie: [F('met.wb_elder_maren'), T('wb_house1', 'odette'), T('wb_elder', 'maren')],
     q_wb_lure: [T('wb_tackle', 'marta'), ['count', 'fish_caught', 5], T('wb_tackle', 'marta')],
     q_wb_dog: [T('wb_home', 'nell'), T('sw_inn', 'tobin'), T('wb_home', 'nell')],
     q_wb_boat: [T('wb_boatshop', 'corwin'), T('lh_shop', 'burrlin'), T('wb_boatshop', 'corwin')],
     q_lh_seed: [F('restored.d01'), T('lh_elder', 'thistlewane'), T('cave_01', 'chest_seed'), T('lh_elder', 'thistlewane')],
     q_lh_burrow: [T('lh_shop', 'burrlin'), F('cave_02.boss'), T('lh_shop', 'burrlin')],
-    q_sw_catch: [T('sw_house1', 'garrow'), F('fish.mirror_carp'), T('sw_house1', 'garrow')],
+    q_sw_catch: [F('restored.d02'), T('sw_house1', 'garrow'), F('fish.mirror_carp'), T('sw_house1', 'garrow')],
     q_sw_letter: [T('sw_inn', 'brisa'), T('sh_hall', 'brakka')],
-    q_sw_festival: [F('restored.d02'), T('sw_house1', 'lisbet'), T('wb_elder', 'maren'), T('lh_elder', 'thistlewane'), T('sw_house1', 'lisbet')],
+    q_sw_festival: [F('restored.d02'), T('sw_house1', 'lisbet'), F('met.wb_elder_maren'), T('wb_elder', 'maren'), T('lh_elder', 'thistlewane'), T('sw_house1', 'lisbet')],
     q_sh_ore: [T('sh_forge', 'dorrum'), T('cave_05', 'chest_ore'), T('sh_forge', 'dorrum')],
     q_sh_warden: [T('sh_hall', 'brakka'), F('cave_06.boss'), T('sh_hall', 'brakka')],
-    q_sh_stove: [F('restored.d03'), T('sh_forge', 'dorrum'), T('fw_inn', 'hilde')],
+    q_sh_stove: [F('restored.d03'), T('sh_forge', 'dorrum'), F('met.fw_inn_hilde'), T('fw_inn', 'hilde')],
     q_fw_apprentice: [T('fw_inn', 'brannoch'), T('su_sage', 'halvenne')],
     q_fw_ice: [T('fw_house1', 'sunniva'), F('fish.frost_pike'), T('fw_house1', 'sunniva')],
     q_su_scarab: [T('su_market', 'zafira'), F('cave_09.boss'), T('su_market', 'zafira')],

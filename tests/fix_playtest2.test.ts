@@ -88,8 +88,9 @@ describe('skipping a scene', () => {
   });
 
   it('the prompt names the control in use', () => {
-    expect(skipPromptText(false)).toMatch(/Pause again/);
-    expect(skipPromptText(true)).toMatch(/SKIP again/);
+    expect(skipPromptText('keys')).toMatch(/Esc again/);
+    expect(skipPromptText('pad')).toMatch(/Start again/);
+    expect(skipPromptText('touch')).toMatch(/SKIP again/);
   });
 });
 
@@ -193,9 +194,9 @@ describe('menus', () => {
     s.g.save.spell = 'flame';
     s.g.ui.open('wheel');
     s.step(2);
-    expect(drawn(s)).toContain('Interact: ready');
+    expect(drawn(s)).toContain('E: ready it');
     s.g.ui.touch = true;
-    expect(drawn(s)).not.toContain('Interact');
+    expect(drawn(s)).not.toContain('E: ready it');
     expect(drawn(s)).toContain('press OK');
   });
 

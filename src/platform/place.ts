@@ -4,11 +4,12 @@
 // out a name that was the last one announced. Pure: no canvas.
 
 import { TILE } from '../core/config';
+import { hasScreens, townAt } from '../core/world';
 import type { Game } from '../game/game';
 
 /** A settlement counts as entered this many tiles from its map marker, and as left a little further out. */
-export const TOWN_ENTER = 9;
-export const TOWN_LEAVE = 12;
+export const TOWN_ENTER = 11;
+export const TOWN_LEAVE = 14;
 /** Seconds a settlement name stays up (the same as an area name). */
 export const TOWN_BANNER_TIME = 2.5;
 
@@ -32,6 +33,12 @@ export function settlementAt(g: Game, reach: number): string {
   if (g.map.properties.world !== true) return '';
   const tx = g.p.x / TILE;
   const ty = g.p.y / TILE;
+  // The overworld knows which of its screens belong to a town: no distances there.
+  // (Leaving takes a few steps past the border, as everywhere.)
+  if (hasScreens(g.map)) {
+    const [x, y, slack] = [Math.floor(tx + 0.3), Math.floor(ty + 0.25), reach > TOWN_ENTER ? 3 : 0];
+    return townAt(g.map, x, y) || [[slack, 0], [-slack, 0], [0, slack], [0, -slack]].map(([dx, dy]) => townAt(g.map, x + dx!, y + dy!)).find((t) => t !== '') || '';
+  }
   for (const e of g.map.entities) {
     if (e.type !== 'poi' || e.props.icon !== 'town') continue;
     if (Math.max(Math.abs(e.x - tx), Math.abs(e.y - ty)) <= reach) return String(e.props.name ?? '');

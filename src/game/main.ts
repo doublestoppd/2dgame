@@ -10,10 +10,11 @@ import { loadPlaytestWorld, loadShippedWorld } from '../platform/mapSource';
 import { drawText, textWidth, wrapText } from '../platform/pixelFont';
 import { renderGame } from '../platform/render';
 import { setDeckShowsSpell } from '../platform/hud';
-import { downloadSave, pickSaveFile, readSave, readSettings, writeSave, writeSettings } from '../platform/saves';
+import { downloadSave, hasOlderSave, pickSaveFile, readSave, readSettings, writeSave, writeSettings } from '../platform/saves';
 import { TouchInput } from '../platform/touch';
 import './bosses/index';
 import { Game } from './game';
+import { musicDirector } from './musicDirector';
 import { loadSave } from './save';
 
 const params = new URLSearchParams(location.search);
@@ -21,6 +22,7 @@ const canvas = document.getElementById('game') as HTMLCanvasElement;
 const ctx = canvas.getContext('2d')!;
 const touchRoot = document.getElementById('touch') as HTMLElement;
 const audio = createAudio();
+const director = musicDirector();
 // The shell (screen frame, control deck, settings sheet) is laid out by the
 // touch layer: see src/platform/touch.ts and touchLayout.ts.
 const touch = new TouchInput({
@@ -101,6 +103,7 @@ async function boot(): Promise<void> {
     const g = new Game(world.maps, { startMap: world.manifest.startMap, startSpawn: world.manifest.startSpawn, playtest: isPlaytest });
     g.ui.host = {
       hasSave: () => !isPlaytest && readSave() !== null,
+      hasOlderSave: () => !isPlaytest && hasOlderSave(),
       loadSave: () => readSave(),
       exportSave: () => downloadSave(g.snapshot()),
       importSave: async () => {
@@ -148,10 +151,10 @@ async function boot(): Promise<void> {
 
 let last = performance.now();
 let acc = 0;
-let musicNow = '';
 function frame(now: number): void {
   // Clamp long gaps (tab switch) so the simulation never jumps.
-  acc += Math.min(0.1, (now - last) / 1000);
+  const passed = Math.min(0.1, (now - last) / 1000);
+  acc += passed;
   last = now;
   const g = game;
   if (g) {
@@ -159,11 +162,19 @@ function frame(now: number): void {
       const samples = sources.map((s) => s.poll());
       // Keys or a pad in use: the key hint has done its job, and an idle touch deck steps aside.
       if (samples[0]!.held.size > 0 || samples[1]!.held.size > 0 || samples[0]!.move.x !== 0 || samples[0]!.move.y !== 0 || samples[1]!.move.x !== 0 || samples[1]!.move.y !== 0) touch.noteOtherInput(now);
+      // Prompts name the button of whatever was used last.
+      const busy = samples.findIndex((s) => s.held.size > 0 || s.move.x !== 0 || s.move.y !== 0);
+      if (busy >= 0) g.ui.device = (['keys', 'pad', 'touch'] as const)[busy]!;
+      else if (touch.isActive) g.ui.device = 'touch';
       input.update(combineSamples(samples));
       g.update(SIM_DT, input);
       acc -= SIM_DT;
     }
     keyboard.textMode = g.ui.wantsText;
+    // The music hears about this frame's effects before they are played and cleared.
+    const score = director.step(g, passed);
+    audio.state(score.state);
+    for (const id of score.stings) audio.sting(id);
     for (const id of g.sfx) {
       audio.sfx(id);
       touch.sfx(id); // haptics
@@ -172,10 +183,6 @@ function frame(now: number): void {
     touch.sync(g);
     setDeckShowsSpell(touch.isActive);
     g.sfx.length = 0;
-    if (g.music !== musicNow) {
-      musicNow = g.music;
-      audio.music(musicNow);
-    }
     audio.volumes(g.save.settings.music / 10, g.save.settings.sfx / 10);
     if (g.saveDirty && g.mode !== 'title') {
       g.saveDirty = false;
@@ -198,7 +205,7 @@ function frame(now: number): void {
 }
 
 // Handle for automated tests and console debugging (not needed for play).
-Object.assign(window, { __eoa: { get game() { return game; }, input } });
+Object.assign(window, { __eoa: { get game() { return game; }, input, audio } });
 
 void boot();
 requestAnimationFrame(frame);

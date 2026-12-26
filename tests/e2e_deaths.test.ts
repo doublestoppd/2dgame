@@ -1,4 +1,4 @@
-// End-to-end playthrough, second dungeon of every pair first (d02 d01 d04
+// End-to-end playthrough, second dungeon of every later pair first (d01 d02 d04
 // d03 d06 d05 d08 d07), with the hero falling on the way: in a dungeon
 // before any rest point, after using a rest point, on the road, in boss
 // fights of every tier, and against Vaelkor. Each time: CONTINUE on the game-over screen,
@@ -12,7 +12,7 @@ import { maxHp } from '../src/game/save';
 import { checkPostgame, playToFinale } from './e2e_play';
 import { ORDERS, Run } from './e2e_run';
 
-describe('end to end: second of each pair first, with deaths on the way', () => {
+describe('end to end: second of each later pair first, with deaths on the way', () => {
   it('nothing is lost on death, the hero returns to the door or the rest point, bosses reset', () => {
     const r = new Run();
     const deaths: string[] = [];
@@ -107,7 +107,7 @@ describe('end to end: second of each pair first, with deaths on the way', () => 
       expect(g.boss).toBeNull();
       expect(g.shots).toEqual([]);
       expect(g.phase).toBe('a');
-      expect(g.actors.filter((a) => a.ent === null && a.type !== 'drop')).toEqual([]);
+      expect(g.actors.filter((a) => a.ent === null && !a.twin && a.type !== 'drop')).toEqual([]);
       expect(g.flag(String(fresh.props.flag))).toBe(false);
       expect(g.flag(`restored.${g.dungeonId}`)).toBe(false);
       const door = g.actors.find((a) => a.type === 'door' && a.props.lock === 'boss')!;
@@ -129,7 +129,8 @@ describe('end to end: second of each pair first, with deaths on the way', () => 
           run.walk(road[Math.floor(road.length * 0.6)]!, 'part of the way');
           const own = run.belongings();
           const spawn = g.save.spawn;
-          expect(spawn).toBe(`from_${ORDERS.second[1]}`);
+          // (The last dungeon door or waystone on the way.)
+          expect(spawn).toMatch(/^(from_d\d\d|at_\w+)$/);
           run.dieAndContinue();
           expect(g.map.id).toBe('overworld');
           expect(run.tile()).toEqual(spawnTile(run));

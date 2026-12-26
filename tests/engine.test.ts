@@ -7,7 +7,7 @@ import { isDungeonComplete, isFinaleUnlocked } from '../src/core/progression';
 import { registerBoss } from '../src/game/bossapi';
 import { evalCond } from '../src/game/cond';
 import { DUNGEONS } from '../src/game/data';
-import { loadSave, maxHp, newSave } from '../src/game/save';
+import { loadSave, maxHp, newSave, SAVE_VERSION } from '../src/game/save';
 import { openMap, sim, type Sim } from './helpers';
 
 registerBoss('test_dummy', { name: 'Dummy', w: 14, h: 14, hp: 6 });
@@ -136,15 +136,16 @@ describe('saving', () => {
     expect(w2.g.flag('has_wand')).toBe(true);
   });
 
-  it('rejects junk and newer versions, repairs damaged fields', () => {
+  it('rejects junk and other versions, repairs damaged fields', () => {
     expect(loadSave('not json')).toBeNull();
     expect(loadSave({})).toBeNull();
     expect(loadSave({ ...newSave('A', 'B', 'm', 's'), v: 999 })).toBeNull();
-    const fixed = loadSave({ v: 1, hero: 'A', map: 'm', hp: 500, crowns: -4, equipped: ['x', 'y', 'z'], rings: ['x'], fog: 'short', keys: { d01: 'two' } })!;
+    expect(loadSave({ ...newSave('A', 'B', 'm', 's'), v: 1 })).toBeNull();
+    const fixed = loadSave({ v: SAVE_VERSION, hero: 'A', map: 'm', hp: 500, crowns: -4, equipped: ['x', 'y', 'z'], rings: ['x'], fog: 'short', keys: { d01: 'two' } })!;
     expect(fixed.hp).toBe(maxHp(fixed));
     expect(fixed.crowns).toBe(0);
     expect(fixed.equipped).toEqual(['x']);
-    expect(fixed.fog.length).toBe(48 * 48);
+    expect(fixed.fog.length).toBe(48 * 36);
     expect(fixed.keys).toEqual({});
   });
 

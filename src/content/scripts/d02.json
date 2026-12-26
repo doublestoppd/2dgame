@@ -1,12 +1,25 @@
 {
-  "_comment": "Sunken Palace (D02) story beats.",
+  "_comment": "Sunken Palace (d02): the guardian falls, the gateway closes and the camera shows the stone it leaves; then the stone is picked up. What it changed outside is told by the dog (story.json: news_d02, story_tier_N).",
   "boss_down_d02": [
-    ["fx", "shake"],
-    ["say", "", "The Abyssal Maw sinks to the bottom of the pool. The gateway under the water closes."],
-    ["say", "", "An Aetherstone appears on the east side of the pool."]
+    ["fx","shake"],
+    ["wait",0.9],
+    ["sfx","shut"],
+    ["fx","flash"],
+    ["say","","The gateway closes."],
+    ["pan","@relic:-3:0",0,0.5],
+    ["wait",0.7],
+    ["sfx","relic"],
+    ["fx","light","@relic",0,"#ffe9a8"],
+    ["wait",1.2],
+    ["pan"],
+    ["wait",0.8]
   ],
   "relic_d02": [
-    ["say", "", "You got an Aetherstone! It makes the wand stronger."],
-    ["say", "", "The water of the lake is clean again."]
+    ["if","relics>=2","more"],
+    ["say","","An Aetherstone! It was holding the gateway open. The wand is stronger now."],
+    ["goto","told"],
+    ["label","more"],
+    ["say","","An Aetherstone! The wand is stronger now."],
+    ["label","told"]
   ]
 }

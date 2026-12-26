@@ -765,7 +765,7 @@ export const TRACK_ALIASES: Record<string, string> = {
 export function resolveTrackId(id: string): string {
   if (!id) return '';
   const alias = Object.prototype.hasOwnProperty.call(TRACK_ALIASES, id) ? TRACK_ALIASES[id] : undefined;
-  if (alias) return alias;
+  if (alias !== undefined) return alias; // '' = silence
   if (Object.prototype.hasOwnProperty.call(TRACKS, id)) return id;
   if (/^d\d+$/.test(id)) return 'dungeon';
   return 'field';

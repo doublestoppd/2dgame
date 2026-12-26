@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest';
 import { SIM_DT, TILE, VIEW_H, VIEW_W } from '../src/core/config';
 import { ACTIONS, InputTracker, type Action } from '../src/core/input';
 import type { GameMap } from '../src/core/mapFormat';
-import { ITEMS, QUESTS, RINGS, SHOPS, SPELL_ORDER } from '../src/game/data';
+import { HINTS, ITEMS, QUESTS, RINGS, SHOPS, SPELL_ORDER } from '../src/game/data';
 import { Game } from '../src/game/game';
 import { FOG_H, FOG_W, loadSave } from '../src/game/save';
 import type { Draw } from '../src/game/types';
@@ -211,7 +211,7 @@ describe('shops', () => {
     expect(s.g.save.crowns).toBe(3);
     pick(s, names[many]!);
     expect(s.g.save.items[item]).toBe(2);
-    expect(s.g.ui.notice).toMatch(/NOT HAVE ENOUGH CROWNS/);
+    expect(s.g.ui.notice).toMatch(/DON'T HAVE ENOUGH CROWNS/);
     // The once-only purchase survives a save and reload.
     const again = loadSave(JSON.stringify(s.g.snapshot()))!;
     expect(again.flags).toContain(`bought.${id}.${once}`);
@@ -638,6 +638,32 @@ describe('other screens', () => {
       s.step(1, { x: 0, y: 1 });
       s.step(1);
     }
+  });
+
+  it('every hint fits the pause menu whole, and a tap asks for it as well as a key', () => {
+    const s = world();
+    const g = s.g;
+    const map = g.map;
+    let n = 0;
+    for (const [id, rooms] of Object.entries(HINTS)) {
+      for (const [room, [nudge, plain]] of Object.entries(rooms)) {
+        g.map = MAPS.get(id)!;
+        g.room = room === '0' ? null : { ...(g.room ?? { x: 0, y: 0, w: 160, h: 144, name: '' }), id: room } as typeof g.room;
+        open(s, 'pause');
+        for (const [label, info] of [['HINT', nudge!], ['SHOW THE ANSWER', plain!]] as const) {
+          const h = hotOf(g).find((q) => q.i === labels(g).indexOf(label));
+          expect(h, `${id}/${room} ${label}`).toBeDefined();
+          g.ui.tap(g, h!.x + 2, h!.y + 2);
+          const texts = expectTidy(g, `hint ${id}/${room}`).map((t) => t.t).join(' ');
+          for (const word of info.toUpperCase().split(/\s+/)) expect(texts.includes(word), `${id}/${room}: "${word}" is not shown`).toBe(true);
+        }
+        g.map = map;
+        g.room = null;
+        s.press('pause');
+        n++;
+      }
+    }
+    expect(n).toBeGreaterThan(40);
   });
 
   it('the items list fits the screen with every ring and item owned', () => {

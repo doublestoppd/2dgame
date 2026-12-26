@@ -3,7 +3,7 @@
 //
 // LINE is the row at the water's edge east of the fishing spot: the tile above it at STRANGER must be water, because he
 // kneels there and puts his hand in; everybody else on it stands on grass. The breach (@to_veil) is just below that row.
-const LINE = 1;
+const LINE = 3;
 const at = (x: number, y: number): string => `@intro_fish:${x}:${y}`;
 
 export const SHORE = {

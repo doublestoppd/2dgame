@@ -87,6 +87,16 @@ const FROZEN: Partial<RoomStyle> = {
   beside: ['floor_frost'],
 };
 
+/** Rooms with water-driven machines or boiling pans: wet and never icy, or what wants freezing looks frozen already. */
+const WET: Partial<RoomStyle> = {
+  wall: ['wall_pipe', 'wall_waterfall', 'wall_pipe', 'wall_crack'],
+  crest: ['wall_waterfall', 'wall_pipe'],
+  corner: [['puddle', 'floor_crack'], ['puddle', '']],
+  scatter: ['puddle', 'floor_drain', 'floor_crack'],
+  cobweb: 0,
+  beside: ['puddle'],
+};
+
 export const STYLES: Record<string, DungeonStyle> = {
   // Overgrown Sanctuary: the garden is winning.
   d01: {
@@ -118,7 +128,7 @@ export const STYLES: Record<string, DungeonStyle> = {
     stub: ['pillar', 'broken_pillar', 'urn', ''],
     beside: ['puddle', ''],
     rooms: [
-      [/Frozen|Still/, FROZEN],
+      [/Frozen/, FROZEN],
       [/Sluice|Pump|Cistern/, { wall: ['wall_pipe', 'wall_grate', 'wall_pipe', 'wall_gear'], crest: ['wall_gear', 'wall_pipe'], scatter: ['floor_grate', 'floor_drain', 'puddle'] }],
       [/Shrine|Vault/, { crest: ['wall_banner'], wall: ['wall_niche', 'wall_crystal'], centre: ['mosaic'] }],
     ],
@@ -156,7 +166,7 @@ export const STYLES: Record<string, DungeonStyle> = {
     scatter: ['floor_crack', 'floor_crack2', 'floor_leaves', 'floor_crack'],
     stub: ['pillar', 'broken_pillar', ''],
     rooms: [
-      [/Rime|Frozen/, FROZEN],
+      [/Rime/, WET],
       [/Engine|Bellows|Gauge|Windlass|Anemometer|Vane/, { wall: ['wall_gear', 'wall_pipe', 'wall_gear', 'wall_grate'], crest: ['wall_gear', 'wall_pipe'], scatter: ['floor_grate', 'floor_crack', 'floor_crack2'] }],
       [/Chart|Beacon|Nook/, { crest: ['wall_plaque', 'wall_banner'], wall: ['wall_window_slit', 'wall_niche'] }],
     ],
@@ -173,7 +183,7 @@ export const STYLES: Record<string, DungeonStyle> = {
     stub: ['urn', 'broken_pillar', '', ''],
     beside: ['floor_sand_drift', ''],
     rooms: [
-      [/Frozen|Coolant/, FROZEN],
+      [/Frozen|Coolant/, WET],
       [/Store|Guard|Map|Vault|Rest/, { wall: ['wall_niche', 'wall_crack', 'wall_plaque'], crest: ['wall_banner', 'wall_plaque'] }],
     ],
   },
