@@ -5,6 +5,7 @@
 // says clearly what is wrong. A screen nobody has written yet gets a plain
 // stand-in, so the world always builds. See content-src/world/README.md.
 
+import { LIFE } from './life';
 import { TERRAIN, type GameMap } from '../../src/core/mapFormat';
 import { SCREEN_H, SCREEN_W, screenOrigin } from '../../src/core/world';
 import { TILE_BY_ID, tileTerrain } from '../../src/core/tileset';
@@ -254,6 +255,7 @@ export function composeWorld(regions: readonly Region[]): World {
       drop('enemy', `${id.toLowerCase()}_${kind}_${count[kind]}`, x, y, { kind });
     }
     for (const [type, name, x, y, props, w, h] of s.add ?? []) drop(type, `${id.toLowerCase()}_${name}`, x, y, props ?? {}, w, h);
+    (LIFE[id] ?? []).forEach(([kind, x, y], i) => drop('critter', `${id.toLowerCase()}_life_${i + 1}`, x, y, { kind }));
     for (const [x, y, kind] of s.terrain ?? []) pen.terrain(x, y, kind);
     if (s.plain) for (let y = 0; y < SCREEN_H; y++) for (let x = 0; x < SCREEN_W; x++) quiet[at(o.x + x, o.y + y)] = 1;
   }

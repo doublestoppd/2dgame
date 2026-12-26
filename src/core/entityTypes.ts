@@ -44,7 +44,11 @@ export const ENTITY_TYPES: readonly EntityTypeDef[] = [
   { type: 'sign', label: 'Sign / inscription', sized: false, color: '#f5e663', group: 'story', fields: [f('text', 'Text', 'text', 'Placeholder text.'), cond, hidden] },
   {
     type: 'npc', label: 'Character', sized: false, color: '#7bd389', group: 'story',
-    fields: [f('name', 'Name', 'string'), f('look', 'Look id', 'string', 'villager'), f('script', 'Script id', 'string'), f('text', 'Simple text', 'text'), f('facing', 'Facing', 'facing', 'down'), f('wander', 'Wanders', 'bool', false), cond],
+    fields: [f('name', 'Name', 'string'), f('look', 'Look id', 'string', 'villager'), f('script', 'Script id', 'string'), f('text', 'Simple text', 'text'), f('facing', 'Facing', 'facing', 'down'), f('wander', 'Wanders', 'bool', false), f('counts', 'Counts sheep', 'bool', false), cond],
+  },
+  {
+    type: 'critter', label: 'Small creature / toy', sized: true, color: '#b5e48c', group: 'story',
+    fields: [f('kind', 'Kind', 'enum', 'bird', { options: ['sheep', 'goose', 'thorn', 'frog', 'bird', 'crab', 'butterfly', 'hare', 'berries', 'skip', 'spot'] }), f('script', 'Script when touched', 'string'), cond],
   },
   { type: 'trigger', label: 'Script trigger zone', sized: true, color: '#c77dff', group: 'story', fields: [f('script', 'Script id', 'string', '', { required: true }), cond, f('once', 'Once (flag)', 'string')] },
   {

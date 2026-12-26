@@ -1,8 +1,8 @@
 // The playable opening: a morning at home, a stranger on the road, a fish, and
 // everything that goes wrong after it. The scenes themselves are the scripts
 // "opening_1" ... "opening_7" (src/content/scripts/story.json); this module
-// decides which one comes next, keeps the hero near the lake until it is
-// over, runs the first fight, and leaves the world in one and the same state
+// decides which one comes next, runs the first fight (what closes the ways out
+// meanwhile are things that stand there: sheep, a cart, a goose, thorns), and leaves the world in one and the same state
 // whether the opening was played or skipped.
 //
 // It is active while the flag "op.on" is set. Only Game.newGame sets it, so
@@ -16,15 +16,19 @@
 
 import { PLAYER, TILE } from '../core/config';
 import { TERRAIN, type GameMap } from '../core/mapFormat';
-import type { Facing } from '../core/movement';
 import { SCREEN_H, SCREEN_W, screenId, screenOrigin } from '../core/world';
 import { FISH } from './data';
+import { burstThorns } from './critters';
 import { fishFlag } from './fishing';
-import { placeDog } from './dog';
+import { barkOnce, placeDog, putDog } from './dog';
+import { toward, turnTo } from './dogwalk';
 import type { Game } from './game';
+import { atBridge, newMorning, overtake, placeOldMan, updateOldMan } from './morning';
 import { maxHp } from './save';
 import { defineSprite } from './sprites';
 import type { Actor } from './types';
+
+export { talkOswin } from './morning';
 
 export type OpeningStage = 'home' | 'road' | 'lake' | 'fight' | 'after';
 
@@ -39,7 +43,7 @@ export const OPENING_MARKS: readonly [map: string, id: string][] = [
 export const COVE = 'J10';
 /** Village, river bridge and fishing cove: the screens the hero keeps to before the opening is over. */
 export const OPENING_SCREENS: readonly string[] = ['H9', 'G10', 'H10', 'G11', 'H11', 'I10', COVE];
-/** He turns round this far (in tiles) before the picture would slide on. */
+/** He never gets nearer than this (in tiles) to the next picture outside it: something stands there. */
 const EDGE = 0.6;
 /** The old man stands on the bridge. The hero meets him from here on (tiles from the left of that screen), and no picture changes meanwhile. */
 const MEET_X = 2.4;
@@ -49,13 +53,19 @@ const on = (screen: string, x: number, y: number): readonly [number, number] => 
   const o = screenOrigin(screen);
   return [o.x + x, o.y + y];
 };
-/** The way from the house to the fishing spot, as the dog knows it: to the old man first, and then over the bridge. */
+/**
+ * The way from the house to the fishing spot, as the dog knows it: to the old man first, and then
+ * over the bridge. Every place in it is one where he stops, turns round and waits for the hero.
+ */
 const DOG_WAY = {
-  road: [on('H10', 5, 5), on('I10', 4, 5)],
-  lake: [on('I10', 5, 5), on(COVE, 0, 5), on(COVE, 2, 4), on(COVE, 3, 3), on(COVE, 4, 2)],
+  // Past the well; the end of the village; the foot of the bridge, by the old man.
+  road: [on('H10', 4, 5), on('H10', 8, 5), on('I10', 1, 5), on('I10', 4, 6)],
+  // The middle of the bridge; its far end; where the path turns up to the water; the shore.
+  // (Wherever they met, it begins in the village.)
+  lake: [on('H10', 4, 5), on('H10', 8, 5), on('I10', 1, 5), on('I10', 4, 5), on('I10', 7, 5), on('I10', 9, 5), on(COVE, 2, 4), on(COVE, 4, 2)],
 } as const;
 
-/** May the hero stand here (in tiles) while this part of the opening is on? */
+/** Can the hero get here (in tiles) while this part of the opening is on? (Nothing asks this during play; the tests hold the village to it.) */
 export function openingAllows(stage: OpeningStage, x: number, y: number): boolean {
   const screens = stage === 'fight' ? [COVE] : OPENING_SCREENS;
   return [[-EDGE, 0], [EDGE, 0], [0, -EDGE], [0, EDGE]].every(([dx, dy]) => screens.includes(screenId(Math.floor((x + dx!) / SCREEN_W), Math.floor((y + dy!) / SCREEN_H))));
@@ -76,8 +86,14 @@ export interface FightState {
   foe: number;
   /** Seconds until the next one comes. */
   wait: number;
-  /** Seconds the one that is out has been left untouched (its prompt comes back after a while). */
+  /** Seconds since the one that is out was last hit (its prompt comes back after a while). */
   idle: number;
+  /** He has lost twice: they take their time now. */
+  gentle?: boolean;
+  /** What it and the hero had left in the last frame, and how long it stays where it is after hitting him. */
+  foeHp?: number;
+  heroHp?: number;
+  rest?: number;
 }
 
 export function openingActive(g: Game): boolean {
@@ -99,6 +115,7 @@ export function openingPossible(maps: Map<string, GameMap>): boolean {
 /** A new game begins: the hero wakes up at home. */
 export function startOpening(g: Game): void {
   g.setFlag('op.on');
+  g.morning = newMorning();
   g.enterMap(HOME, 'morning');
 }
 
@@ -106,6 +123,7 @@ export function startOpening(g: Game): void {
 export function openingEnter(g: Game): void {
   g.first = null;
   const stage = openingStage(g);
+  placeOldMan(g);
   if (stage === 'home') {
     g.script.dark = 1;
     g.run('opening_1');
@@ -125,14 +143,27 @@ export function openingEnter(g: Game): void {
 }
 
 function startFight(g: Game): void {
-  g.first = { foe: -1, wait: 0.9, idle: 0 };
+  g.first = freshFight(g);
   g.music = 'battle';
+}
+
+/** Whoever has been beaten once does not come back: it goes on with the one that beat him. */
+const freshFight = (g: Game): FightState => ({ foe: (g.flags.has('op.foe2') ? 2 : g.flags.has('op.foe1') ? 1 : 0) - 1, wait: 0.9, idle: 0, gentle: g.flags.has('op.lost2') });
+
+/** The hero has fallen in the first fight. */
+export function lostFirst(g: Game): void {
+  if (g.first) g.setFlag(g.flags.has('op.lost1') ? 'op.lost2' : 'op.lost1');
 }
 
 /** What a scene hands back to the game: ["opening", step] in the scripts. */
 export function openingStep(g: Game, step: string): void {
   if (step === 'home') g.setFlag('op.home');
-  else if (step === 'met') g.setFlag('op.met');
+  else if (step === 'leave') g.morning.leaving = true;
+  else if (step === 'met') {
+    g.setFlag('op.met');
+    g.morning.leaving = true;
+    g.marks.clear();
+  }
   else if (step === 'look') faceEachOther(g, true);
   else if (step === 'watch') faceEachOther(g, false);
   else if (step === 'fight') startFight(g);
@@ -143,13 +174,12 @@ export function openingStep(g: Game, step: string): void {
 function faceEachOther(g: Game, both: boolean): void {
   const man = g.actor('old_man');
   if (!man) return;
-  const toward = (dx: number, dy: number): Facing => (Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 'left' : 'right') : dy < 0 ? 'up' : 'down');
   const dx = man.x + man.w / 2 - (g.p.x + PLAYER.hitboxW / 2);
   const dy = man.y + man.h / 2 - (g.p.y + PLAYER.hitboxH / 2);
   g.p.facing = toward(dx, dy);
   if (g.dog) {
     g.dog.sit = false;
-    g.dog.facing = toward(man.x + 2 - g.dog.x, man.y + 2 - g.dog.y);
+    turnTo(g.dog, toward(man.x + 2 - g.dog.x, man.y + 2 - g.dog.y));
   }
   if (both) man.facing = toward(-dx, -dy);
 }
@@ -181,6 +211,7 @@ export function settle(g: Game): void {
   g.setFlag('breach_open');
   g.setFlag('has_wand');
   g.first = null;
+  g.marks.clear();
   g.breach = { to: 'rest', at: -99 };
   g.actors = g.actors.filter((a) => a.id !== FOE_ID && a.type !== 'drop');
   g.shots = [];
@@ -198,12 +229,12 @@ export function settle(g: Game): void {
     p.moving = false;
     p.cd = {};
     if (g.dog) {
-      g.dog.x = (b.x - 1) * TILE + 2;
-      g.dog.y = (b.y - 1) * TILE + 4;
-      g.dog.facing = 'left';
-      g.dog.moving = false;
+      const x = (b.x - 1) * TILE + 2;
+      const y = (b.y - 1) * TILE + 4;
+      // (Played to the end he stands there already.)
+      if (Math.hypot(g.dog.x - x, g.dog.y - y) > 1) putDog(g.dog, x, y);
+      turnTo(g.dog, 'left');
       g.dog.sit = false;
-      g.dog.trail = [];
     }
     // The way from his door is on the map, however he came here.
     for (const id of ['H10', 'I10', COVE]) {
@@ -240,36 +271,29 @@ const tileY = (g: Game): number => (g.p.y + PLAYER.hitboxH / 2) / TILE;
 /** One frame of free play while the opening is on. */
 export function updateOpening(g: Game, dt: number): void {
   const stage = openingStage(g);
-  if (stage === null || g.map.id !== WORLD || g.script.active || g.fade) return;
-  const x = tileX(g);
-  const y = tileY(g);
-  if (!openingAllows(stage, x, y)) return turnBack(g, stage);
-  const last = g.backTrail[g.backTrail.length - 1];
-  if (!last || Math.hypot(last.x - g.p.x, last.y - g.p.y) > 12) g.backTrail.push({ x: g.p.x, y: g.p.y });
-  if (g.backTrail.length > 3) g.backTrail.shift();
+  if (stage === null || g.script.active || g.fade) return;
+  updateOldMan(g, dt);
+  if (g.map.id !== WORLD || g.script.active) return;
   if (stage === 'road') {
+    // On the bridge they cannot miss each other.
+    const o = screenOrigin('I10');
     const man = g.actor('old_man');
-    if (man && !g.slide && x >= Math.floor(man.x / TILE / SCREEN_W) * SCREEN_W + MEET_X) g.run('opening_3');
+    if (!man || man.off || g.slide || g.room?.id !== 'I10' || tileX(g) < o.x + MEET_X) return;
+    if (atBridge(man)) g.run('opening_3');
+    else overtake(g, man);
   } else if (stage === 'fight') updateFight(g, dt);
-}
-
-/** He will not wander off this morning: he says why, and walks a few steps back. */
-function turnBack(g: Game, stage: OpeningStage): void {
-  const words = stage === 'fight'
-    ? "If I run, they'll follow me to the village."
-    : "The fishing spot is the other way. It's east of the village, by the lake.";
-  const to = g.backTrail[0] ?? { x: g.p.x, y: g.p.y };
-  g.backTrail = [];
-  g.run([['say', '{hero}', words], ['move', 'player', Math.floor((to.x + PLAYER.hitboxW / 2) / TILE), Math.floor((to.y + PLAYER.hitboxH / 2) / TILE), 64]]);
 }
 
 // ------------------------------------------------------------ first fight
 function updateFight(g: Game, dt: number): void {
-  const f = (g.first ??= { foe: -1, wait: 0.9, idle: 0 });
+  const f = (g.first ??= freshFight(g));
   const foe = g.actor(FOE_ID);
   if (foe && !foe.dead) {
-    f.idle = foe.hp < foe.maxHp ? 0 : f.idle + dt;
-    if (FIRST_FOES[f.foe] === 'breach_drifter') drift(g, foe, dt);
+    f.idle = foe.hp < (f.foeHp ?? foe.maxHp) ? 0 : f.idle + dt;
+    f.foeHp = foe.hp;
+    if (f.gentle) goEasy(g, foe, f, dt);
+    warn(g, foe, f, dt);
+    if (FIRST_FOES[f.foe] === 'breach_drifter') drift(g, foe, dt, f.idle);
     else if (FIRST_FOES[f.foe] === 'breach_ram' && foe.state === 'idle' && foe.stun <= 0) {
       // It comes looking for the hero until it has him in line, so nobody waits for a fight out of sight.
       const dx = g.p.x - foe.x;
@@ -284,12 +308,21 @@ function updateFight(g: Game, dt: number): void {
   }
   f.wait -= dt;
   if (f.wait > 0) return;
+  // (One is down: it stays down.)
+  if (f.foe >= 0) g.setFlag(`op.foe${f.foe + 1}`);
+  // Beaten twice already: something for him lies in the grass.
+  if (f.gentle && f.foe >= 0 && g.save.hp < maxHp(g.save)) {
+    const [x, y] = on(COVE, 1, 6);
+    g.spawn('drop', x * TILE + 4, y * TILE + 4, { item: 'heal:2' });
+  }
   f.foe++;
   f.idle = 0;
+  delete f.foeHp;
   f.wait = 1.1;
   const kind = FIRST_FOES[f.foe];
   if (!kind) {
     g.first = null;
+    burstThorns(g);
     g.setFlag('op.fought');
     g.run('opening_7');
     return;
@@ -303,12 +336,34 @@ function updateFight(g: Game, dt: number): void {
   for (let i = 0; i < 18; i++) g.pop(b.x * TILE + 8, b.y * TILE + 6, 'ring', '#c77dff');
 }
 
+/** Whoever has lost twice: it comes slowly, and once it has hit him it stands there a moment, surprised. */
+function goEasy(g: Game, a: Actor, f: FightState, dt: number): void {
+  if (g.save.hp < (f.heroHp ?? g.save.hp)) f.rest = 1.8;
+  f.heroHp = g.save.hp;
+  f.rest = Math.max(0, (f.rest ?? 0) - dt);
+  if (a.def?.ai === 'chase') a.d.pace = f.rest > 0 ? 0 : 0.6;
+}
+
+/** The dog sees it coming before the hero does. And whoever has lost twice gets longer to see it, too. */
+function warn(g: Game, a: Actor, f: FightState, dt: number): void {
+  const about = a.state === 'windup';
+  if (about && a.d.warned !== true && g.dog && FIRST_FOES[f.foe] === 'breach_ram') barkOnce(g, g.dog, a);
+  a.d.warned = about;
+  if (f.gentle && about) a.t -= dt * 0.4;
+}
+
 /** The second one hangs back between the hero and the lake, always in the picture, where only the wand reaches it. */
-function drift(g: Game, a: Actor, dt: number): void {
+function drift(g: Game, a: Actor, dt: number, idle: number): void {
   // (Over the inlet: there is water below it wherever the hero stands.)
   const [left, top] = on(COVE, 5.4, 1.8);
-  const wantX = Math.max(left, Math.min(left + 1.4, tileX(g))) * TILE - a.w / 2;
-  const wantY = top * TILE + Math.sin(g.time * 2) * 3;
+  // If he keeps out of its way for long, it comes along the shore to where he is.
+  const bold = a.d.bold === true || idle > 7;
+  a.d.bold = bold;
+  // (Above him, wherever that is: behind the stool in the corner he is found as well.)
+  const [shore, reeds] = on(COVE, 1.2, 1.4);
+  const [, brink] = on(COVE, 0, 0.3);
+  const wantX = Math.max(bold ? shore : left, Math.min(left + 1.4, tileX(g))) * TILE - a.w / 2;
+  const wantY = (bold ? Math.max(brink, Math.min(reeds, tileY(g) - 1.6)) : top) * TILE + Math.sin(g.time * 2) * 3;
   if (Math.abs(a.y - wantY) < 6) a.d.there = true;
   const far = a.d.there !== true;
   if (far) {
@@ -318,7 +373,7 @@ function drift(g: Game, a: Actor, dt: number): void {
     a.state = 'idle';
   }
   const to = (v: number, want: number, speed: number): number => (Math.abs(want - v) <= speed * dt ? want : v + Math.sign(want - v) * speed * dt);
-  a.x = to(a.x, wantX, far ? 60 : 9);
+  a.x = to(a.x, wantX, far ? 60 : bold ? 26 : 9);
   a.y = to(a.y, wantY, far ? 90 : 60);
 }
 

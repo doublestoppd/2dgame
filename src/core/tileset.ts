@@ -133,7 +133,7 @@ add('plains', 'objects', F, 'islet', 2);
 add('plains', 'foreground', F, 'glog_11 glog_21 glog_31 cart_down_top0 cart_down_top1 roots_lip0 roots_lip1');
 for (let i = 0; i < 8; i++) { add('plains', 'objects', S, `menhir_${i} menhir_lit_${i}`); add('plains', 'foreground', F, `menhir_top_${i}`); }
 for (let y = 0; y < 5; y++) for (let x = 0; x < 5; x++) add('plains', 'objects', F, `round_${x}${y}`);
-export const PLAINS_PICTURES: readonly (readonly [id: string, w: number, h: number, frames?: number])[] = [['mill', 4, 4, 2], ['sail', 2, 2], ['wheel', 2, 2], ['cart_down', 2, 1]];
+export const PLAINS_PICTURES: readonly (readonly [id: string, w: number, h: number, frames?: number])[] = [['mill', 4, 4, 2], ['sail', 2, 2], ['wheel', 2, 2], ['cart_down', 2, 1], ['cart_turnips', 2, 1], ['washing', 3, 1, 2]];
 for (const [id, w, h, frames] of PLAINS_PICTURES) for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) add('plains', 'objects', S, `${id}_${x}${y}`, frames);
 // region 1: Willowbrook and the south coast (art in src/platform/art/south.ts). Large pictures are cut into tiles <picture>_<column><row>.
 add('ground', 'ground', TERRAIN.poison, 'quagmire', 4);

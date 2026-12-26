@@ -60,7 +60,7 @@ describe('overworld: shape and required ids', () => {
     for (const d of DUNGEON_SITES) {
       const t = ent(`to_${d.id}`);
       expect(t.type).toBe('transition');
-      expect([t.props.targetMap, t.props.targetSpawn, t.props.cond]).toEqual([`${d.id}_f1`, 'entrance', `tier:${d.tier},is:wand${d.id === 'd02' ? ',has_vest' : ''}`]);
+      expect([t.props.targetMap, t.props.targetSpawn, t.props.cond]).toEqual([`${d.id}_f1`, 'entrance', `tier:${d.tier},is:wand${d.id === 'd02' ? ',has_vest,dungeon:d01' : ''}`]);
       expect(String(t.props.lockedText).length).toBeGreaterThan(10);
       expect(inCell(t, d.cell)).toBe(true);
       const s = ent(`from_${d.id}`);

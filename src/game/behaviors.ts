@@ -6,15 +6,20 @@ import { getTileId, TERRAIN } from '../core/mapFormat';
 import { isRelicAvailable } from '../core/progression';
 import { aim, BOSSES, inView } from './bossapi';
 import { ENEMIES, KEEPSAKES, specIcon } from './data';
+import { cues } from './fx/events';
+import { materialOf } from './fx/materials';
+import { dogFits } from './dogwalk';
 import { FACE, overlap, type Game } from './game';
+import { countSheep, CRITTER } from './critters';
 import { doorSprite, flagsOf, obstacleSprite, SHAVINGS } from './looks';
-import { openingStage } from './opening';
+import { openingActive, openingStage, talkOswin } from './opening';
 import { SPELL_ANIM } from '../platform/art/spellanim';
 import { maxHp } from './save';
 import type { Actor, Behavior, Hit } from './types';
 import { WIRE_SPEED } from './wires';
 
 export const BEHAVIORS: Record<string, Behavior> = {};
+BEHAVIORS.critter = CRITTER;
 
 const pc = (g: Game): { x: number; y: number } => ({ x: g.p.x + PLAYER.hitboxW / 2, y: g.p.y + PLAYER.hitboxH / 2 });
 /** Seconds the hero leans on a strolling villager before he is let past. */
@@ -37,24 +42,28 @@ const SOFT = new Set(['roots', 'web', 'fog', 'steam']);
 function answer(a: Actor, g: Game, spell: string | null, own: string): void {
   if (spell === 'revelation' || spell === 'rift' || spell === 'blink' || spell === own) return;
   if (g.time - Number(a.d.wob ?? -9) < 0.3) return;
+  // (Fire and wind need a moment to get there.)
+  const slow = spell === 'flame' || spell === 'gale';
   a.d.wob = g.time;
   const { x: cx, y: cy } = touched(a, g);
   const soft = a.type === 'obstacle' && SOFT.has(str(a, 'kind') || 'roots');
   if ((spell === 'flame' && !soft) || (spell === 'frost' && own === 'flame' && a.d.lit === true)) {
-    g.play('fx:steam', cx, cy, 0.4);
+    g.play(slow ? '~fx:steam' : 'fx:steam', cx, cy, 0.4);
     g.sfx.push('dodge');
   } else if (soft) g.sfx.push('step');
   else {
-    g.play('fx:clank', cx, cy, 0.25);
+    g.play(slow ? '~fx:clank' : 'fx:clank', cx, cy, 0.25);
     g.sfx.push('clang');
   }
-  if (own !== '') for (let i = 0; i < 3; i++) g.pop(cx, cy, 'spark', MOTE[own] ?? '#e6dcc4');
+  if (spell !== null) g.emit('wrong', cx, cy, { kind: spell, need: own, who: 'thing', mat: materialOf(a), actor: a });
+  if (own !== '') for (let i = 0; i < 3; i++) g.pop(cx, cy, slow ? '~spark' : 'spark', MOTE[own] ?? '#e6dcc4');
 }
 
 /** The right spell has landed. */
 function took(a: Actor, g: Game, spell: string): void {
   const { x, y } = touched(a, g);
-  g.play(`fx:${spell}`, x, y);
+  g.play(`~fx:${spell}`, x, y);
+  g.emit('took', x, y, { kind: spell, who: 'thing', mat: materialOf(a), actor: a });
 }
 
 /** Where a blow landed: the middle of a thing, or of the tile of a large one that is nearest to the hero. */
@@ -94,13 +103,15 @@ BEHAVIORS.npc = {
   },
   update(a, g, dt) {
     a.d.step = 0;
-    if (a.props.wander !== true) return;
+    if (a.props.counts === true) return countSheep(a, g, dt);
+    // (The old man of the opening stands where the road is narrow.)
+    if (a.props.wander !== true && a.id !== 'old_man') return;
     // Somebody out for a stroll never plugs a lane: lean on him for a moment and he lets you by.
     const near = overlap(a.x - 1.5, a.y - 1.5, a.w + 3, a.h + 3, g.p.x, g.p.y, PLAYER.hitboxW, PLAYER.hitboxH);
     a.d.lean = near && g.p.moving ? Number(a.d.lean ?? 0) + dt : 0;
     if (Number(a.d.lean) > LET_BY) a.solid = false;
     else if (!near) a.solid = true;
-    if (a.d.scripted) return;
+    if (a.d.scripted || a.props.wander !== true) return;
     // Amble around near home.
     if (a.t > Number(a.d.next ?? 0)) {
       a.d.next = a.t + 1 + g.rand() * 2.5;
@@ -137,8 +148,10 @@ BEHAVIORS.npc = {
     const dx = c.x - (a.x + a.w / 2);
     const dy = c.y - (a.y + a.h / 2);
     a.facing = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 'left' : 'right') : dy < 0 ? 'up' : 'down';
+    a.d.said = a.d.beat = 0;
     const script = str(a, 'script');
-    if (script !== '') g.run(script);
+    if (a.id === 'old_man' && openingActive(g)) talkOswin(g);
+    else if (script !== '') g.run(script);
     else g.say(str(a, 'name'), str(a, 'text') || '...');
     return true;
   },
@@ -209,7 +222,15 @@ BEHAVIORS.dig = {
   },
   update(a, g) {
     if (a.frame === 1 || a.state !== 'dig') return;
-    if (Math.floor(a.t * 8) !== Math.floor((a.t - 1 / 60) * 8)) g.pop(a.x + 8, a.y + 9, 'puff', '#8f6a42');
+    // (He has to get there first.)
+    if (g.dog?.dig && !g.dog.dig.there) {
+      a.t = 0;
+      return;
+    }
+    if (Math.floor(a.t * 8) !== Math.floor((a.t - 1 / 60) * 8)) {
+      g.pop(a.x + 8, a.y + 9, 'puff', '#8f6a42');
+      g.emit('dig', a.x + 8, a.y + 9, { mat: 'dirt', who: 'dog', power: 0.6, actor: a });
+    }
     if (a.t < 0.9) return;
     a.state = 'idle';
     a.frame = 1;
@@ -228,7 +249,11 @@ BEHAVIORS.dig = {
     if (a.frame === 1 || a.state === 'dig' || !g.dog) return false;
     a.state = 'dig';
     a.t = 0;
-    g.dog.dig = { x: a.x + 2, y: a.y + 2 };
+    // He digs from beside it, away from the hero if there is room, so that the hole is seen.
+    const away = g.p.x > a.x ? -1 : 1;
+    const y = a.y + 2;
+    const side = [away, -away].find((s) => dogFits(g, a.x + 2 + s * 10, y));
+    g.dog.dig = { x: a.x + 2 + (side ?? 0) * 10, y, there: false, t: 0, face: (side ?? away) > 0 ? 'left' : 'right' };
     g.sfx.push('bark');
     return true;
   },
@@ -330,6 +355,8 @@ BEHAVIORS.relic = {
     a.sprite = 'relic';
     // Not even the empty pedestal shows before the guardian falls (`hid`: not drawn).
     a.d.hid = g.save.progress.dungeons[str(a, 'dungeon')]?.bossDefeated !== true;
+    a.d.shown = isRelicAvailable(g.save.progress, str(a, 'dungeon'));
+    a.frame = a.d.shown ? 1 : 0;
   },
   update(a, g) {
     const d = str(a, 'dungeon');
@@ -385,12 +412,14 @@ BEHAVIORS.door = {
         a.d.open = true;
         g.setFlag(key(a, g, 'open'));
         g.sfx.push('unlock');
+        g.emit('unlock', a.x + a.w / 2, a.y + a.h / 2, { kind: 'key', who: 'thing', mat: 'wood', actor: a });
       } else g.say('', own || "It's locked. There's a small keyhole.");
     } else if (lock === 'boss') {
       if (g.flags.has(`bosskey.${d}`)) {
         a.d.open = true;
         g.setFlag(key(a, g, 'open'));
         g.sfx.push('unlock');
+        g.emit('unlock', a.x + a.w / 2, a.y + a.h / 2, { kind: 'boss', who: 'thing', mat: 'wood', power: 2, actor: a });
       } else g.say('', own || "It's locked. The keyhole is as big as your hand.");
     } else if (lock === 'shutter') g.say('', "It won't open. Something in here is still moving.");
     else g.say('', own || SHUT);
@@ -414,6 +443,7 @@ function lure(a: Actor, g: Game, spell: string): void {
   if (g.time - Number(a.d.lure ?? -9) < 0.7) return;
   a.d.lure = g.time;
   took(a, g, spell);
+  g.emit('lure', a.x + a.w / 2, a.y + a.h / 2, { kind: spell, who: 'thing', mat: 'wood', actor: a });
   g.sfx.push('power');
   const from = { x: a.x / TILE, y: a.y / TILE };
   for (const w of g.wires) {
@@ -579,6 +609,8 @@ function clearObstacle(a: Actor, g: Game, sfx: string): void {
   const s = g.spawn('spent', a.x, a.y, { how: str(a, 'kind') === 'brush' ? 'brush' : str(a, 'weak') || 'flame' });
   Object.assign(s, { w: a.w, h: a.h, sprite: a.sprite });
   Object.assign(s.d, { at: g.time, cx: c.x, cy: c.y, fx: FACE[g.p.facing].x, fy: FACE[g.p.facing].y });
+  const at = touched(a, g);
+  g.emit('clear', a.x + a.w / 2, a.y + a.h / 2, { kind: String(s.props.how), mat: materialOf(a), dx: FACE[g.p.facing].x, dy: FACE[g.p.facing].y, tx: at.x, ty: at.y, power: a.w * a.h > TILE * TILE ? 2 : 1, who: 'thing', actor: a });
   // A wall that opens a whole country is worth a tremble and a second breath of sound.
   if (a.w * a.h >= 6 * TILE * TILE) g.shake = Math.max(g.shake, 0.35);
   if (a.w * a.h > TILE * TILE) s.d.again = sfx;
@@ -588,6 +620,8 @@ function clearObstacle(a: Actor, g: Game, sfx: string): void {
 
 /** Seconds a cleared gate takes to be gone, tile after tile. */
 export const SPENT = { step: 0.13, tile: 0.7 };
+/** When a tile `steps` tiles further on begins to go. (Fire, wind and the ring of Revelation take a moment to get there.) */
+export const spentAt = (how: string, steps: number): number => (how === 'revelation' ? 0.09 + steps * 0.045 : Math.max(how === 'flame' ? 0.09 : how === 'gale' ? 0.06 : -9, steps * SPENT.step));
 
 /** An obstacle on its way out: it burns, blows away or crumbles from the hero's side. Only a picture. */
 BEHAVIORS.spent = {
@@ -621,6 +655,7 @@ BEHAVIORS.obstacle = {
       g.sfx.push('step');
       const c = pc(g);
       const f = FACE[g.p.facing];
+      g.emit('rustle', c.x + f.x * 10, c.y + f.y * 10, { dx: f.x, dy: f.y, mat: 'leaves', who: 'thing', power: 0.5, actor: a });
       const bits = SHAVINGS[a.sprite] ?? SHAVINGS['obstacle:brush']!;
       for (let i = 0; i < 3; i++) g.pop(c.x + f.x * 10, c.y + f.y * 10 - 4, 'puff', bits[i % 2]!);
     }
@@ -640,6 +675,8 @@ BEHAVIORS.obstacle = {
   },
   hit(a, g, hit) {
     if (str(a, 'kind') === 'brush') {
+      // (Something has grown right through it while the first fight is on: see critters.ts, "thorn".)
+      if (openingActive(g)) return true;
       if (hit.kind === 'melee' && !a.remove) clearObstacle(a, g, 'swing');
       return true;
     }
@@ -688,6 +725,7 @@ function runSparks(a: Actor, g: Game): void {
   let x = a.homeX + TILE / 2;
   let y = a.homeY + TILE / 2;
   let far = 0;
+  const path = [x, y];
   for (const step of str(a, 'run').split(' ').filter(Boolean)) {
     const [dx = 0, dy = 0] = step.split(',').map(Number);
     const [tx, ty] = [a.homeX + dx * TILE + TILE / 2, a.homeY + dy * TILE + TILE / 2];
@@ -697,7 +735,9 @@ function runSparks(a: Actor, g: Game): void {
       g.fx.push({ kind: 'spark', x: x + ((tx - x) * i) / n, y: y + ((ty - y) * i) / n, t: -far / WIRE_SPEED, life: 0.35, vx: 0, vy: 0, color: MOTE.lightning! });
     }
     [x, y] = [tx, ty];
+    path.push(x, y);
   }
+  if (path.length > 2) g.emit('wire', path[0]!, path[1]!, { kind: 'cable', tx: x, ty: y, path, who: 'thing', mat: 'metal', actor: a });
 }
 
 function timedFlag(spellId: string, sprite: string): Behavior {
@@ -784,6 +824,7 @@ BEHAVIORS.patch = {
     delete a.d.fall;
     g.shake = Math.max(g.shake, 0.7);
     if (!g.sfx.includes('slam')) g.sfx.push('slam');
+    g.emit('crash', a.x + a.w / 2, a.y + a.h / 2, { power: 2, mat: 'wood', who: 'thing', actor: a });
     for (let x = a.x - TILE; x <= a.x + a.w + TILE; x += 6) for (const y of [a.y, a.y + a.h]) g.pop(x, y, 'puff', (x / 6) % 2 < 1 ? '#a89f98' : '#6d6670');
     for (let i = 0; i < 14; i++) g.pop(a.x + g.rand() * a.w, a.y + g.rand() * a.h, 'spark', i % 2 ? '#ffd27a' : '#e4762e');
   },
@@ -941,6 +982,7 @@ function enemyHit(a: Actor, g: Game, hit: Hit): boolean {
       a.stun = Math.max(a.stun, 1.2);
       // The coat comes off (see the :bare sprites).
       took(a, g, hit.spell);
+      g.emit('bare', a.x + a.w / 2, a.y + a.h / 2, { kind: hit.spell, mat: materialOf(a), who: 'foe', actor: a });
       for (let i = 0; i < 8; i++) g.pop(a.x + a.w / 2, a.y + a.h / 2, 'spark', MOTE[hit.spell] ?? '#ffe066');
     }
     if (Number(a.d.bare ?? 0) < g.time) return clang();
@@ -999,7 +1041,7 @@ BEHAVIORS.enemy = {
       a.d.bt = Number(a.d.bt ?? 0) + dt;
       if (Number(a.d.bt) > 0.5) {
         a.d.bt = 0;
-        g.pop(a.x + a.w / 2, a.y, 'flame', '#f1a64e');
+        g.pop(a.x + a.w / 2, a.y, '~flame', '#f1a64e');
         a.hp -= 0.5;
         if (a.hp <= 0) return g.kill(a);
       }
@@ -1056,7 +1098,8 @@ BEHAVIORS.enemy = {
         walk(Number(a.d.wx ?? 0), Number(a.d.wy ?? 0), def.speed);
         break;
       case 'chase':
-        if (sees) walk(to.x, to.y, def.speed);
+        // (`pace`: the first fight goes easy on whoever has lost it twice, see opening.ts.)
+        if (sees) walk(to.x, to.y, def.speed * Number(a.d.pace ?? 1));
         else wander(def.speed * 0.5);
         break;
       case 'ambush':
@@ -1190,6 +1233,7 @@ BEHAVIORS.boss = {
       g.music = def.music ?? 'boss';
       g.banner = def.name;
       g.bannerT = 2.5;
+      g.emit('wake', a.x + a.w / 2, a.y + a.h / 2, { kind: str(a, 'boss'), power: 2, who: 'foe', actor: a });
     }
     if (g.cinema.entrance(g, str(a, 'boss'), def.name)) return;
     a.frozen = Math.max(0, a.frozen - dt);
@@ -1199,7 +1243,9 @@ BEHAVIORS.boss = {
       a.t = 0;
       return;
     }
+    const heard = g.sfx.length;
     def.update?.(a, g, dt);
+    cues(g, a, heard);
   },
   hit(a, g, hit) {
     return BOSSES[str(a, 'boss')]?.hit?.(a, g, hit);

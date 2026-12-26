@@ -9,13 +9,20 @@ import { BEHAVIORS } from '../game/behaviors';
 import { FACE, type Game } from '../game/game';
 import { DOOR_LIT, doorLamps, flagLeft, lookOf, patchWarns, WARN } from '../game/looks';
 import { breachSize, openingActive } from '../game/opening';
-import { poseBeat } from '../game/script';
+import { dogPicture } from '../game/dog';
+import { leapHeight } from '../game/dogwalk';
+import { growlBeat, poseBeat } from '../game/script';
 import { defineSprite } from '../game/sprites';
 import type { Actor, Draw } from '../game/types';
 import { THEME as T } from '../game/uikit';
 import { WIRE_SPEED } from '../game/wires';
 import { GLOW_TIME } from '../game/cues';
 import { drawSprite, spriteSize } from './art';
+import { effects } from './fx/hooks';
+import { drawShots, rim } from './fx/danger';
+import { drawDigger } from './fx/rewards/finds';
+import { heroFalls } from './fx/combat/hero';
+import { penFor } from './fx/combat/pen';
 import { OBJECTS } from './art/objects';
 import { spellFrame, spellHitFrame } from './art/spellanim';
 import { clearBanner, drawBanner, drawCaption, drawDialog, drawGoalNote, drawHud, drawScreens, drawTip, drawSkipPrompt, drawToast, makeUiDraw, resetBanner, stepBanner } from './hud';
@@ -25,7 +32,8 @@ import { sceneOrder, type Standing } from './order';
 import { drawGhosts, patchTile, surveyPatches } from './otherworld';
 import { keepBehind, showBehind } from './peek';
 import { newGate, stepGate } from './place';
-import { drawText } from './pixelFont';
+import { drawText, drawTextOutlined, textWidth } from './pixelFont';
+import { critterLift, stoneOf } from '../game/critters';
 import { getTileId, TERRAIN, type GameMap, type LayerName, type MapEntity } from '../core/mapFormat';
 import { drawLayer, drawTile } from './renderer';
 
@@ -115,7 +123,7 @@ function drawOrb(d: Draw, x: number, y: number, color: string, time: number): vo
 
 /** Burning / stunned markers over a sprite whose top-centre is (cx, top). */
 function drawStatus(g: Game, a: Actor, d: Draw, cx: number, top: number): void {
-  if (a.burn > 0) {
+  if (a.burn > 0 && !effects.on) {
     // Three little tongues of flame licking upwards.
     for (let i = 0; i < 3; i++) {
       const k = (g.time * 5 + i * 0.37) % 1;
@@ -139,10 +147,11 @@ function drawStatus(g: Game, a: Actor, d: Draw, cx: number, top: number): void {
 }
 
 function drawActor(g: Game, a: Actor, d: WorldDraw): void {
+  if (effects.hides(g, a)) return;
   const b = BEHAVIORS[a.type];
   // A boss with its own draw() hook draws itself; others use the sprite.
   if (a.type === 'boss' && BOSSES[String(a.props.boss)]?.draw) {
-    b?.draw?.(a, g, d);
+    b?.draw?.(a, g, penFor(g, a, d));
     return;
   }
   if (a.twin) {
@@ -157,6 +166,8 @@ function drawActor(g: Game, a: Actor, d: WorldDraw): void {
     t.y = y;
     return;
   }
+  const stone = a.type === 'critter' ? stoneOf(a) : null;
+  if (stone) d.rect(stone.x - 1, stone.y - 1, 3, 2, '#5e5a58');
   if (a.sprite === '' || a.d.hid) return;
   if (a.sprite.startsWith('orb:')) return drawOrb(d, a.x + a.w / 2, a.y + a.h / 2, a.sprite.slice(4), g.time);
   const pose = a.type === 'npc' ? posed(g, a.id, a.sprite, a.facing) : null;
@@ -182,6 +193,16 @@ function drawActor(g: Game, a: Actor, d: WorldDraw): void {
       d.rect(x + 1, a.y, 2, 2, on ? '#ffe066' : '#5a5660');
       if (on) d.rect(x + 1, a.y, 1, 1, '#ffffff');
     });
+    return;
+  }
+  if (a.type === 'critter') {
+    const x = a.x + a.w / 2 - 8;
+    const y = a.y + a.h - 16;
+    const lift = critterLift(a, g);
+    if (lift > 0) d.rect(x + 4, y + 14, 8, 2, '#1f1a24', 0.3);
+    // (Every other sheep looks the other way.)
+    const flip = a.props.kind === 'sheep' ? (a.homeX / TILE + a.homeY / TILE) % 2 === 0 : a.facing === 'left';
+    d.sprite(a.sprite, a.frame, x, y - lift, { flip });
     return;
   }
   if (a.type === 'door' && !a.solid) return d.sprite(a.sprite, 1, a.x, a.y);
@@ -212,7 +233,9 @@ function drawActor(g: Game, a: Actor, d: WorldDraw): void {
   }
   // (Nothing frozen is about to strike, so the wind-up blink stops under the ice.)
   const tele = a.d.tele === true && a.frozen <= 0 && Math.floor(g.time * 12) % 2 === 0;
-  d.sprite(sprite, frame, sx, sy, { flip, alpha, flash: a.flash > 0 || tele });
+  const body = effects.body(g, a, { flip, alpha, flash: a.flash > 0 || tele });
+  if (effects.on && a.d.tele === true && a.frozen <= 0 && alpha > 0.3) rim(d.sprite, sprite, frame, sx, sy, body);
+  d.sprite(sprite, frame, sx, sy, body);
   if ((a.type === 'npc' || a.type === 'enemy') && alpha === 1 && !a.def?.flying) {
     const wet = waterAt(g, a.x + a.w / 2, a.y + a.h - 2);
     if (a.def?.swims ? wet : wet === 1) d.wade(sx + 1, sy + big, big - 2, a.def?.swims ? 7 : 3, a.type === 'enemy' || a.d.step === true);
@@ -223,7 +246,7 @@ function drawActor(g: Game, a: Actor, d: WorldDraw): void {
   if (a.frozen > 0 && alpha > 0.3) {
     // Glazed in ice: a pale wash over the body (blinking as it thaws) and two glints.
     const thaw = a.frozen < 0.8 && Math.floor(g.time * 10) % 2 === 0;
-    if (!(a.flash > 0 || tele)) d.tint(sprite, frame, sx, sy, '#c9f1f7', thaw ? 0.3 : 0.6, flip);
+    if (!((a.flash > 0 && !effects.on) || tele)) d.tint(sprite, frame, sx, sy, '#c9f1f7', thaw ? 0.3 : 0.6, flip);
     d.rect(sx + 3, sy + 4, 1, 3, '#ffffff', 0.9);
     d.rect(sx + 2, sy + 5, 3, 1, '#ffffff', 0.9);
     d.rect(sx + sw - 5, sy + sw - 6, 1, 1, '#ffffff', 0.9);
@@ -234,8 +257,8 @@ function drawActor(g: Game, a: Actor, d: WorldDraw): void {
 
 function drawPlayer(g: Game, d: WorldDraw): void {
   const p = g.p;
-  if (p.hidden || p.dead) return;
-  if (p.inv > 0 && p.dodgeT <= 0 && Math.floor(g.time * 15) % 2 === 0 && !g.script.active) return;
+  if (p.hidden || p.dead || effects.heroGone(g)) return;
+  if (p.inv > 0 && p.dodgeT <= 0 && (effects.on ? g.feel.tick % 6 < 2 : Math.floor(g.time * 15) % 2 === 0) && !g.script.active && !effects.heroSteady(g)) return;
   const x = Math.round(p.x) - PLAYER.hitboxOffsetX;
   const y = Math.round(p.y) - PLAYER.hitboxOffsetY;
   const swim = g.canSwim ? 'hero:swimvest' : 'hero:swim';
@@ -268,28 +291,58 @@ function drawPlayer(g: Game, d: WorldDraw): void {
     d.sprite('hero:roll', rf ^ 1, x - f.x * 5, y - f.y * 5, { alpha: 0.3 });
     d.sprite('hero:roll', rf, x, y);
   } else if (p.castT > 0 || p.attackT > 0) d.sprite('hero:cast', DIR[p.facing] * 2 + (Math.floor(g.time * 14) % 2), x, y);
-  else d.sprite('hum:hero', frame, x, y);
+  else d.sprite('hum:hero', frame, x, y, effects.hero(g));
   if (!p.swim && p.dodgeT <= 0 && waterAt(g, x + 8, y + 13) === 1) d.wade(x + 1, y + 16, 14, 3, p.moving);
-  if (p.attackT > 0) {
+  if (p.attackT > 0 && !effects.on) {
     const f = FACE[p.facing];
     d.sprite(`slash:${p.facing}`, p.attackT > 0.09 ? 0 : 1, x + f.x * 12, y + 2 + f.y * 12);
   }
 }
 
 function drawDog(g: Game, d: WorldDraw): void {
+  dogBody(g, d);
+  const dog = g.dog;
+  if (dog && !dog.leap && waterAt(g, dog.x + 5, dog.y + 6) === 1) d.wade(dog.px - 2, dog.py + 8, 14, 3, dog.moving);
+}
+function dogBody(g: Game, d: WorldDraw): void {
   const dog = g.dog;
   if (!dog) return;
-  const pose = posed(g, 'dog', 'dog', dog.facing);
-  if (pose) return d.sprite(pose.id, pose.frame, Math.round(dog.x) - 3, Math.round(dog.y) - 8);
+  // (The pixel his legs have settled on, see endStep in dogwalk.ts.)
+  const x = (Math.abs(dog.px - dog.x) < 3 ? dog.px : Math.round(dog.x)) - 3;
+  const y = (Math.abs(dog.py - dog.y) < 3 ? dog.py : Math.round(dog.y)) - 8;
+  const dir = DIR[dog.facing];
+  if (dog.leap) {
+    d.rect(x + 4, y + 14, 8, 2, '#1f1a24', 0.35);
+    return d.sprite('dog:run', dir * 4 + 2, x, y - leapHeight(dog));
+  }
+  // (Nobody holds a pose on the run.)
+  const pose = dog.moving ? null : posed(g, 'dog', 'dog', dog.facing);
+  if (!pose && effects.on && drawDigger(g, d.sprite, d.rect)) return;
+  if (pose) return d.sprite(pose.id, pose.frame, x, y);
   if (g.terrainAtPx(dog.x + 6, dog.y + 4) === TERRAIN.deep) {
     // Paddling: only his head and back show, with a ring of ripples.
-    d.sprite('fishing', Math.floor(g.time * 3) % 2, Math.round(dog.x) - 3, Math.round(dog.y) - 3, { alpha: 0.6 });
-    d.sprite('dog:swim', DIR[dog.facing] * 2 + (Math.floor(g.time * 5) % 2), Math.round(dog.x) - 3, Math.round(dog.y) - 5);
+    d.sprite('fishing', Math.floor(g.time * 3) % 2, x, y + 5, { alpha: 0.6 });
+    d.sprite('dog:swim', dir * 2 + (Math.floor(g.time * (dog.moving ? 5 : 2)) % 2), x, y + 3);
     return;
   }
-  const frame = dog.sit && !dog.moving ? 8 : DIR[dog.facing] * 2 + (dog.moving ? Math.floor(dog.anim * 8) % 2 : 0);
-  d.sprite('dog', frame, Math.round(dog.x) - 3, Math.round(dog.y) - 8);
-  if (waterAt(g, dog.x + 5, dog.y + 6) === 1) d.wade(Math.round(dog.x) - 2, Math.round(dog.y) + 8, 14, 3, dog.moving);
+  // By the ground he has covered, so his feet never slide.
+  const shows = dogPicture(dog);
+  if (shows === 'run' || shows === 'trot') return d.sprite(`dog:${shows}`, dir * 4 + (Math.floor(dog.stride / (shows === 'run' ? 9 : 6)) % 4), x, y);
+  const a = dog.act;
+  const beat = (rate: number): number => dir * 2 + (Math.floor((a ? a.t : dog.idle) * rate) % 2);
+  switch (shows) {
+    case 'growl': return d.sprite('dog:growl', dir * 2 + growlBeat(a?.t ?? 0), x, y);
+    case 'bark': return d.sprite('dog:bark', beat(6), x, y);
+    case 'sniff': return a?.name === 'dig' ? d.sprite('dog:sniff', beat(11), x, y - (Math.floor(a.t * 11) % 2)) : d.sprite('dog:sniff', beat(5), x, y);
+    case 'shake': return d.sprite('dog:shake', beat(18), x, y);
+    case 'lie': return d.sprite('dog:lie', beat(0.7), x, y);
+    case 'paw': return d.sprite('dog:paw', beat(9), x, y);
+  }
+  if (a?.name === 'wag') return d.sprite('dog:wag', beat(7), x, y);
+  // Sitting he beats the ground with his tail now and then; standing he hardly moves it.
+  // (Not while people talk: what he feels then, the scene says.)
+  const now = !g.script.active && dog.idle % 3 > 2.2;
+  d.sprite(`dog:${shows}`, dir * 2 + (now ? Math.floor(dog.idle * 6) % 2 : 0), x, y);
 }
 
 // ------------------------------------------------------------- dark rooms
@@ -490,13 +543,14 @@ export function renderGame(out: CanvasRenderingContext2D, g: Game, wallTime: num
     worldCanvas.width = VIEW_W;
     worldCanvas.height = VIEW_H;
   }
-  const shake = g.shake > 0 && !g.save.settings.reduceFlash ? Math.round(Math.sin(g.time * 90) * 2) : 0;
-  const cx = g.cam.x + shake;
-  const cy = g.cam.y;
+  effects.frame(g);
+  const shake = g.feel.offset(g);
+  const cx = g.cam.x + shake.x;
+  const cy = g.cam.y + shake.y;
   const map = g.map;
   // The simulation stands still behind menus and the game-over screen: the
   // world buffer is then reused as it is.
-  const key = `${map.id}|${g.time}|${cx}|${cy}|${g.phase}|${g.p.x}|${g.p.y}|${g.p.dead}|${g.actors.length}|${g.script.dark}|${g.mode}`;
+  const key = `${map.id}|${g.time}|${g.feel.tick}|${cx}|${cy}|${g.phase}|${g.p.x}|${g.p.y}|${g.p.dead}|${g.actors.length}|${g.script.dark}|${g.mode}`;
   if (!g.cinema.covers(g) && (g.mode === 'play' || key !== worldKey)) {
     worldKey = key;
     paintWorld(worldCanvas, g, cx, cy);
@@ -509,6 +563,7 @@ export function renderGame(out: CanvasRenderingContext2D, g: Game, wallTime: num
   // The HUD goes over the banner, so a long call-out never hides hearts or timers.
   // (The scenes of the opening have the picture to themselves, or the hearts would blink in and out with every line.)
   if (!g.cinema.bare && (!g.script.active || (g.script.dialog && !g.script.dialog.top && !openingActive(g)))) drawHud(g, ui);
+  if (!g.cinema.bare) effects.overlay(out, g, wallTime);
   if (g.mode === 'play' && !g.script.active) {
     drawToast(out, g, ui);
     drawGoalNote(out, g, ui);
@@ -519,16 +574,14 @@ export function renderGame(out: CanvasRenderingContext2D, g: Game, wallTime: num
   if (g.opts.playtest) ui.text('PLAYTEST', VIEW_W - T.margin - 2, 24, '#ffb347', { font: 'tiny', outline: true, align: 'right' });
   drawDialog(g, ui);
   drawSkipPrompt(g, ui);
-  drawScreens(out, g, wallTime);
+  // (When he has fallen, the words wait until that has been seen.)
+  if (!effects.on || !heroFalls(g)) drawScreens(out, g, wallTime);
   if (g.fade) {
     const t = g.fade.out ? g.fade.t : 1 - g.fade.t;
     out.fillStyle = `rgba(0,0,0,${Math.min(1, Math.ceil(t * 8) / 8)})`;
     out.fillRect(0, 0, out.canvas.width, out.canvas.height);
   }
-  if (g.flashT > 0) {
-    out.fillStyle = `rgba(255,255,255,${Math.min(0.7, g.flashT * 4)})`;
-    out.fillRect(0, 0, out.canvas.width, out.canvas.height);
-  }
+  effects.screen(out, g);
 }
 
 /** "The gateway closes": a violet oval where the guardian stood draws shut (`closing` runs from 0 to 1). */
@@ -658,7 +711,7 @@ export function paintWorld(worldCanvas: HTMLCanvasElement, g: Game, cx: number, 
   const cell = (i: number): [number, number] => [(i % map.width) * TILE, Math.floor(i / map.width) * TILE];
   for (const [i, p] of g.patch) {
     const [x, y] = cell(i);
-    if (x < cx - TILE || x > cx + VIEW_W || y < cy - TILE || y > cy + VIEW_H) continue;
+    if (x < cx - TILE || x > cx + VIEW_W || y < cy - TILE || y > cy + VIEW_H || effects.hides(g, p.by)) continue;
     const cond = String(p.by.props.cond ?? '');
     if (p.terrain === TERRAIN.floor && cond.includes('is:revealed')) {
       // Seen for as long as the spell lasts, and never quite like stone.
@@ -731,8 +784,9 @@ export function paintWorld(worldCanvas: HTMLCanvasElement, g: Game, cx: number, 
       d.sprite(look?.id ?? a.sprite, look?.frame ?? a.frame, a.x, a.y + (look?.dy ?? 0), { alpha: 0.35 });
     }
   }
+  effects.floor(ctx, g, cx, cy);
   // The closing gateway stands behind everyone, the hero beside it included.
-  const closing = stepGate(g, gate);
+  const closing = effects.on && g.events !== null ? -1 : stepGate(g, gate); // (with effects: fx/rewards/places.ts)
   if (closing >= 0) drawGate(d, gate.x, gate.y, closing, g.time);
   const tear = map.properties.world === true ? breachSize(g) : 0;
   if (tear > 0) {
@@ -746,7 +800,8 @@ export function paintWorld(worldCanvas: HTMLCanvasElement, g: Game, cx: number, 
     else if (it.type === 'sail') drawSail(g, it, d);
     else drawActor(g, it, d);
   }
-  for (const s of g.shots) d.sprite(`shot:${s.kind}`, Math.floor(g.time * 10) % 2, s.x - 4, s.y - 4);
+  effects.mid(ctx, g, cx, cy);
+  if (!effects.on) for (const s of g.shots) d.sprite(`shot:${s.kind}`, Math.floor(g.time * 10) % 2, s.x - 4, s.y - 4);
   keepBehind(worldCanvas, g, mainList, cx, cy);
   drawLayerCached(ctx, map, 'foreground', cx, cy, g.time);
   showBehind(ctx, (a) => drawActor(g, a, d));
@@ -755,14 +810,20 @@ export function paintWorld(worldCanvas: HTMLCanvasElement, g: Game, cx: number, 
     ctx.fillStyle = `rgba(224,194,255,${(0.45 * (1 - closing / 0.12)).toFixed(2)})`;
     ctx.fillRect(0, 0, VIEW_W, VIEW_H);
   }
+  // The light of the place and what shines in it, then the effects in the air.
+  const lit = effects.light(ctx, g, cx, cy);
   for (const f of g.fx) {
     if (f.t < 0) continue;
+    // ('~' marks a mote that an effect has replaced: drawn only in the old look.)
+    const kind = effects.on ? f.kind : f.kind.replace('~', '');
+    if (kind[0] === '~') continue;
     const k = 1 - f.t / f.life;
-    if (f.kind === 'sprite') {
-      const id = f.sprite ?? '';
+    if (kind === 'sprite') {
+      if (effects.on && f.sprite?.[0] === '~') continue;
+      const id = (f.sprite ?? '').replace('~', '');
       const n = OBJECTS[id]?.frames ?? 1;
       d.sprite(id, Math.min(n - 1, Math.floor((f.t / f.life) * n)), f.x - 8, f.y - 8);
-    } else if (f.kind === 'text') {
+    } else if (kind === 'text') {
       // A sign over a fight: it pops up, hangs a moment and is gone.
       const x = Math.max(2, Math.min(VIEW_W - 11, Math.round(f.x - 4 - cx)));
       const y = Math.max(12, Math.min(VIEW_H - 18, Math.round(f.y - 4 - cy) - (f.t < 0.08 ? 0 : 2)));
@@ -770,15 +831,19 @@ export function paintWorld(worldCanvas: HTMLCanvasElement, g: Game, cx: number, 
       const offY = f.y - cy;
       if (offX > -16 && offX < VIEW_W + 16 && offY > -16 && offY < VIEW_H + 16 && (k > 0.3 || Math.floor(g.time * 14) % 2 === 0)) d.sprite(signOf(f.text ?? ''), 0, x + cx, y + cy);
     }
-    else if (f.kind === 'light') {
+    else if (kind === 'word') {
+      const text = f.text ?? '';
+      drawTextOutlined(ctx, text, Math.round(f.x - cx - textWidth(text) / 2), Math.round(f.y - cy), f.color);
+    }
+    else if (kind === 'light') {
       // A mote of light that hangs in the air and rises (cutscenes).
       const c = Math.min(1, k * 2);
       d.rect(f.x - 2, f.y - 1, 5, 3, f.color, c * 0.7);
       d.rect(f.x - 1, f.y - 2, 3, 5, f.color, c * 0.7);
       d.rect(f.x, f.y - 1, 1, 2, '#ffffff', c);
     }
-    else if (f.kind === 'ring') d.rect(f.x + f.vx * f.t * 2, f.y + f.vy * f.t * 2, k > 0.5 ? 2 : 1, k > 0.5 ? 2 : 1, f.color, k);
-    else if (f.kind === 'puff' || f.kind === 'gust') {
+    else if (kind === 'ring') d.rect(f.x + f.vx * f.t * 2, f.y + f.vy * f.t * 2, k > 0.5 ? 2 : 1, k > 0.5 ? 2 : 1, f.color, k);
+    else if (kind === 'puff' || kind === 'gust') {
       // a soft round puff that thins to a speck
       if (k > 0.4) { d.rect(f.x - 1, f.y, 3, 1, f.color, k); d.rect(f.x, f.y - 1, 1, 3, f.color, k); }
       else d.rect(f.x, f.y, 1, 1, f.color, Math.min(1, k + 0.3));
@@ -788,7 +853,9 @@ export function paintWorld(worldCanvas: HTMLCanvasElement, g: Game, cx: number, 
       d.rect(f.x - 1, f.y - 1, 1, 1, '#ffffff', k * 0.7);
     } else d.rect(f.x, f.y, 1, 1, f.color, Math.min(1, k + 0.25));
   }
-  if (g.room?.dark && g.revealT <= 0) drawDarkness(ctx, g, cx, cy);
+  // (Last of all that lives here: danger is never hidden by an effect or by the light.)
+  if (effects.on) drawShots(d.sprite, g);
+  if (!lit && g.room?.dark && g.revealT <= 0) drawDarkness(ctx, g, cx, cy);
   if (g.phase === 'b') {
     // The far side of the rift: a teal cast and a frame that shimmers in the two colours of Rift.
     ctx.fillStyle = 'rgba(31,176,160,0.16)';
@@ -800,13 +867,12 @@ export function paintWorld(worldCanvas: HTMLCanvasElement, g: Game, cx: number, 
     ctx.fillRect(VIEW_W - 2, 2, 2, VIEW_H - 4);
   }
   if (g.revealT > 0) {
-    // Revelation: a pink-white cast that stutters during its last moments, as a
-    // warning that revealed bridges and foes are about to fade.
-    const ending = g.revealT < WARN && !g.save.settings.reduceFlash;
-    const a = ending ? (Math.floor(g.time * 8) % 2 === 0 ? 0.03 : 0.16) : 0.08 + 0.04 * Math.sin(g.time * 6);
-    ctx.fillStyle = `rgba(255,184,216,${a})`;
+    // Revelation: a pink-white cast, breathing slowly. (Only the things that are about to fade blink as a
+    // warning, never the whole picture; a frame that runs out shows how long is left: fx/spells/revelation.ts.)
+    ctx.fillStyle = `rgba(255,184,216,${0.08 + 0.03 * Math.sin(g.time * 3)})`;
     ctx.fillRect(0, 0, VIEW_W, VIEW_H);
   }
+  effects.post(ctx, g, cx, cy);
   drawGlow(ctx, g);
   if (g.script.dark > 0) {
     ctx.fillStyle = `rgba(0,0,0,${Math.ceil(g.script.dark * 4) / 4})`;

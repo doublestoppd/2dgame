@@ -42,7 +42,7 @@ const scenes: SceneDef[] = [
         field: true, for: 9,
         cues: [
           [0, 'music', 'none'], [0, 'pose', 'player', ''], [0, 'pose', 'dog', 'bark', 5], [0, 'emote', 'dog', '!'], [0.3, 'sfx', 'bark'], [0.5, 'say', '{dog}', 'Woof!'], [0.9, 'pose', 'dog', ''],
-          ...RUN.map(([x, y], i): [number, string, string, string, number, number] => [1 + i * 0.27, 'go', 'dog', at(x, y), 0, 110]),
+          ...RUN.map(([x, y], i): [number, string, string, string, number, number] => [1 + i * 0.27, 'go', 'dog', at(x, y), 0, 80]),
           // Over nothing at all.
           [3.3, 'pose', 'dog', 'tumble', 3], [3.3, 'puff', 'dust', 'dog', 9], [3.3, 'sfx', 'flap'], [4.4, 'pose', 'dog', ''], [4.4, 'face', 'dog', 'left'], [4.7, 'pose', 'dog', 'wag', 6], [5, 'emote', 'player', 'heart'],
           [6.4, 'pose', 'dog', 'bark', 5], [6.4, 'sfx', 'bark'], [6.9, 'sfx', 'bark'], [7.3, 'pose', 'dog', ''], [7.6, 'say', '{hero}', 'All right, {dog}. One more cast.'], [8.9, 'wide'],

@@ -65,6 +65,10 @@ export class InputTracker {
     this.injected.add(a);
   }
   private injected = new Set<Action>();
+  /** The world stood still this frame (hit-stop): its presses count on the next one. */
+  carry(): void {
+    for (const a of this.pressed) this.injected.add(a);
+  }
 
   isHeld(a: Action): boolean {
     return this.held.has(a);

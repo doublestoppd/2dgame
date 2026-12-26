@@ -56,6 +56,7 @@
     1,1,1,1,1,0,1,1,1,1,1,1
   ],
   "entities": [
+    {"id":"bed","type":"critter","x":1,"y":1,"w":1,"h":1,"props":{"cond":"op.on,op.home,!has_wand","kind":"spot","script":"opening_bed"}},
     {"id":"rest","type":"rest","x":2,"y":1,"w":1,"h":1,"props":{}},
     {"id":"journal_0","type":"sign","x":7,"y":1,"w":1,"h":1,"props":{"cond":"!is:wand","text":"Journal. A year today since I found my dog in the rain and carried him home inside my coat. It was too quiet here after Mother died. He's lost his blue ball again."}},
     {"id":"journal_1","type":"sign","x":7,"y":1,"w":1,"h":1,"props":{"cond":"is:wand,!tiers>=1","text":"Journal. Oswin died today. There was nothing left of him but the wand, and now he's in my dog. I haven't told Nell."}},

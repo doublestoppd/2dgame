@@ -6,6 +6,8 @@ import { chooseFacing, type Facing } from '../core/movement';
 import { hasSpell } from '../core/progression';
 import { BEHAVIORS, resetRaft } from './behaviors';
 import { dogAhead, interactDog } from './dog';
+import { swung } from './fx/events';
+import { floorAt } from './fx/materials';
 import { FACE, type Game } from './game';
 import { castSpell } from './spells';
 import { usedThing } from './tips';
@@ -234,6 +236,7 @@ export function updatePlayer(g: Game, dt: number): void {
     p.fallDmg = 0;
     p.kx = p.ky = 0;
     g.sfx.push('splash');
+    g.emit('splash', cx, cy + 2, { kind: 'sink', mat: 'water', who: 'hero', power: 1.5 });
     for (let i = 0; i < 10; i++) g.pop(cx, cy + 2, 'splash', i % 2 ? '#abdcd8' : '#f2fbf6');
     return;
   }
@@ -316,16 +319,18 @@ export function updatePlayer(g: Game, dt: number): void {
     p.cd.melee = TUNE.meleeCd;
     p.attackT = 0.18;
     const r = 18;
-    g.strike(cx + f.x * 12 - r / 2, cy + f.y * 12 - r / 2 - 2, r, r, { dmg: meleeDamage(g), kx: f.x * 140, ky: f.y * 140, spell: null, kind: 'melee' });
+    const met = g.strike(cx + f.x * 12 - r / 2, cy + f.y * 12 - r / 2 - 2, r, r, { dmg: meleeDamage(g), kx: f.x * 140, ky: f.y * 140, spell: null, kind: 'melee' });
     for (const s of g.shots) {
       if (s.team === 'enemy' && s.reflect && Math.abs(s.x - (cx + f.x * 12)) < 12 && Math.abs(s.y - (cy + f.y * 12)) < 12) {
         s.team = 'player';
         s.vx = -s.vx;
         s.vy = -s.vy;
         s.dmg = meleeDamage(g);
+        g.emit('parry', s.x, s.y, { kind: s.kind, dx: f.x, dy: f.y, who: 'hero' });
       }
     }
     g.sfx.push('swing');
+    swung(g, met);
   } else if (input.wasPressed('ranged') && (p.cd.ranged ?? 0) <= 0) {
     p.cd.ranged = TUNE.rangedCd;
     p.castT = 0.15;
@@ -334,9 +339,11 @@ export function updatePlayer(g: Game, dt: number): void {
   } else if (input.wasPressed('spell')) {
     const id = g.save.spell;
     if (!id && g.save.progress.spells.length === 0 && g.flag('has_wand')) g.noSpells();
-    else if (!id) g.sfx.push('deny');
-    else if ((p.cd[id] ?? 0) <= 0) castSpell(g, id);
-    else g.sfx.push('deny');
+    else if (id && (p.cd[id] ?? 0) <= 0) castSpell(g, id);
+    else {
+      g.sfx.push('deny');
+      g.emit('deny', cx + f.x * 9, cy + f.y * 9, { kind: id ?? '', dx: f.x, dy: f.y, who: 'hero', power: 0.5 });
+    }
   }
 }
 
@@ -365,6 +372,7 @@ function currentPushes(g: Game, box: { x: number; y: number }, dx: number, dy: n
   p.pushT = 0;
   p.kx = -dx * 90;
   p.ky = -dy * 90;
+  g.emit('splash', x, y, { kind: 'current', mat: 'current', dx: -dx, dy: -dy, who: 'hero', power: 1.5 });
   for (let i = 0; i < 10; i++) g.pop(x + (g.rand() - 0.5) * 12, y + (g.rand() - 0.5) * 6, i % 3 ? 'splash' : 'puff', i % 2 ? '#ffffff' : '#cfeaf2');
   g.sfx.push('splash');
   if (g.screens && g.canSwim && g.dog && !g.flag('seen.fast_water') && !hasSpell(g.save.progress, 'frost')) {
@@ -412,6 +420,7 @@ function tryHop(g: Game, dt: number): boolean {
   p.pushT = 0;
   p.moving = false;
   g.sfx.push('dodge');
+  g.emit('hop', p.x + 5, p.y + 7, { dx: f.x, dy: f.y, tx: x1 + 5, ty: y1 + 7, who: 'hero', power: 0.7 });
   return true;
 }
 
@@ -423,6 +432,7 @@ function updateHop(g: Game, dt: number): void {
   p.y = h.y0 + (h.y1 - h.y0) * h.t;
   if (h.t < 1) return;
   p.hop = null;
+  g.emit('hopland', p.x + 5, p.y + 7, { who: 'hero', mat: floorAt(g, p.x + 5, p.y + 4), power: 0.8 });
   g.sfx.push('step');
   for (let i = 0; i < 4; i++) g.pop(p.x + 5, p.y + 7, 'puff', '#e8e4d8');
   // The way back up is closed, so a step into water from here must not return him to the top.

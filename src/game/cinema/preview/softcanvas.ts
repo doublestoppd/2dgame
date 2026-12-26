@@ -93,6 +93,17 @@ export class SoftContext {
       case 'source-in': d[i] = r; d[i + 1] = g; d[i + 2] = b; d[i + 3] = (a * da) / 255; return;
       case 'source-atop': { const k = a / 255; d[i] = d[i]! + (r - d[i]!) * k; d[i + 1] = d[i + 1]! + (g - d[i + 1]!) * k; d[i + 2] = d[i + 2]! + (b - d[i + 2]!) * k; return; }
       case 'source-over': break;
+      case 'multiply': case 'screen': case 'overlay': case 'lighter': {
+        // Mixed with what lies below, as the canvas standard has it (the ground is opaque wherever the game uses these).
+        const how = this.globalCompositeOperation;
+        const mix = (top: number, under: number): number => how === 'multiply' ? (top * under) / 255
+          : how === 'screen' ? top + under - (top * under) / 255
+          : how === 'lighter' ? Math.min(255, top + under)
+          : under < 128 ? (2 * top * under) / 255 : 255 - (2 * (255 - top) * (255 - under)) / 255;
+        const u = da / 255;
+        r += (mix(r, d[i]!) - r) * u; g += (mix(g, d[i + 1]!) - g) * u; b += (mix(b, d[i + 2]!) - b) * u;
+        break;
+      }
       default: throw new Error(`softcanvas: blend "${this.globalCompositeOperation}"`);
     }
     if (a === 0) return;

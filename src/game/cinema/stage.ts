@@ -4,7 +4,7 @@
 import { cameraFor } from '../../core/camera';
 import { PLAYER, TILE, VIEW_H, VIEW_W } from '../../core/config';
 import type { Facing } from '../../core/movement';
-import type { DogState } from '../dog';
+import { dogGlide, dogStands, putDog, type DogState } from '../dog';
 import type { Game } from '../game';
 import type { PlayerState } from '../player';
 import type { Actor } from '../types';
@@ -39,7 +39,16 @@ export const POSE_FALLBACK: Record<string, string[]> = {
 export interface Mote { kind: string; x: number; y: number; vx: number; vy: number; g: number; t: number; life: number; color: string; seed: number }
 const MAX_MOTES = 90;
 
-interface Walk { id: string; x: number; y: number; speed: number; air: boolean }
+interface Walk { id: string; x: number; y: number; speed: number; air: boolean; from?: { x: number; y: number; t: number; rolling: boolean } }
+/** How far along (0 to 1) after `t` of `time` seconds, with a soft start (unless he is `rolling` already) and a soft stop. */
+function softly(t: number, time: number, rolling: boolean): number {
+  const out = Math.min(0.12, time / 3);
+  const into = rolling ? 0 : out;
+  const v = 1 / (time - (into + out) / 2);
+  if (t < into) return (v * t * t) / (2 * into);
+  if (t < time - out) return v * (t - into / 2);
+  return 1 - (v * (time - t) ** 2) / (2 * out);
+}
 interface Move { fx: number; fy: number; to: () => { x: number; y: number }; t: number; dur: number; home: boolean }
 interface Fade { from: number; to: number; t: number; dur: number }
 
@@ -187,7 +196,7 @@ export class Stage {
   /** Put everybody back as they were at the mark. */
   restore(g: Game, m: Mark): void {
     Object.assign(g.p, m.p);
-    if (g.dog && m.dog) { Object.assign(g.dog, m.dog); g.dog.moving = false; g.dog.trail = []; }
+    if (g.dog && m.dog) { putDog(g.dog, m.dog.x, m.dog.y, m.dog.facing); g.dog.sit = m.dog.sit; }
     g.p.moving = false;
     g.actors = [...m.actors];
     g.actors.forEach((a, i) => { Object.assign(a, m.at[i]!); a.remove = false; a.d.step = 0; });
@@ -260,7 +269,8 @@ export class Stage {
         this.walks = this.walks.filter((w) => w.id !== id);
         if (op === 'place' || now) {
           if (op === 'go') this.turn(t, to.x - t.x, to.y - t.y, id, g);
-          Object.assign(t, to);
+          if (id === 'dog' && g.dog) putDog(g.dog, to.x, to.y);
+          else Object.assign(t, to);
           if (op === 'place' && isDir(d)) t.facing = d;
           this.halt(g, id, t);
         } else this.walks.push({ id, ...to, speed: Number(d) || 48, air: op === 'fly' });
@@ -345,7 +355,7 @@ export class Stage {
 
   private halt(g: Game, id: string, t: Somebody): void {
     if ('moving' in t) t.moving = false;
-    if (id === 'dog' && g.dog) g.dog.trail = [];
+    if (id === 'dog' && g.dog) dogStands(g.dog);
     const act = g.actor(id);
     if (act) act.d.step = 0;
   }
@@ -355,19 +365,28 @@ export class Stage {
     if (!t) return true;
     const dx = w.x - t.x;
     const dy = w.y - t.y;
-    const dist = Math.hypot(dx, dy);
-    if (dist <= w.speed * dt) {
+    // He gets there when plain walking would have got him there, but sets off and comes to a stand softly.
+    // (Already on his way when he was sent somewhere else, he keeps his pace.)
+    const from = (w.from ??= { x: t.x, y: t.y, t: 0, rolling: 'moving' in t && t.moving === true });
+    from.t += dt;
+    const all = Math.hypot(w.x - from.x, w.y - from.y);
+    const time = all / w.speed;
+    if (from.t >= time) {
+      if (w.id === 'dog' && g.dog && !w.air) dogGlide(g.dog, w.x, w.y, dt);
       t.x = w.x;
       t.y = w.y;
       this.halt(g, w.id, t);
       return true;
     }
-    t.x += (dx / dist) * w.speed * dt;
-    t.y += (dy / dist) * w.speed * dt;
+    const k = w.air ? from.t / time : softly(from.t, time, from.rolling);
+    const x = from.x + (w.x - from.x) * k;
+    const y = from.y + (w.y - from.y) * k;
+    if (w.id === 'dog' && g.dog && !w.air) dogGlide(g.dog, x, y, dt);
+    t.x = x;
+    t.y = y;
     if (w.air) return false;
     this.turn(t, dx, dy, w.id, g);
-    if ('moving' in t) { t.moving = true; t.anim = (t.anim ?? 0) + dt; }
-    if (w.id === 'dog' && g.dog) g.dog.sit = false;
+    if ('anim' in t) { t.moving = true; t.anim = (t.anim ?? 0) + dt; }
     const act = g.actor(w.id);
     if (act) act.d.step = 1;
     return false;

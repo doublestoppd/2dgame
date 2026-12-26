@@ -4,10 +4,11 @@
 // down0 down1 up0 up1 left0 left1 right0 right1, i.e. facing * 2 + beat.
 // Ids are the plain sprite's id plus ":<pose>":
 //   hum:vaelkor:kneel look strike      hum:oswin:raise run fallen reach
-//   hero:kneel back raise lift         dog:sniff growl still tumble paws paw away bark
+//   hero:kneel back raise lift         dog:sniff growl low still tumble paws paw away bark
 
 import { LOOKS } from '../../game/data';
 import { type Dir, DOG, HERO_LOOK, type Look, body, dogPal, groundShadow, rim } from './creatures';
+import { sitBack } from './dog';
 import { K, Pix, type SpriteDef, darken, lighten } from './draw';
 
 const WOOD = '#8f6a42', TIP = '#65e0e8', TIPL = '#e3ffff';
@@ -267,14 +268,14 @@ export function registerPoses(reg: Record<string, SpriteDef>): void {
         '.kktteeetttttt..',
         'ccctteeetttttt..',
         'nccctteetttttd..',
-        'wkwkttertttt.dd.',
-        'kwkwtterttttTdd.',
+        'wwkwttertttt.dd.',
+        'kwkktterttttTdd.',
         '.ccctrrtttttttd.',
         '...tttcc...tdtt.',
         '..cc..cc..cc.cc.',
       ], 0, 4);
       p.px(1, 7, K); p.px(2, 6, K); p.px(3, 7, K); // brow pressed down over the eye
-      if (step) for (let x = 0; x < 4; x++) for (const y of [10, 11]) p.px(x, y, p.get(x, y) === K ? '#ffffff' : K); // the jaw works
+      if (step) p.rect(1, 11, 3, 1, K); // the jaw drops a little
       return undefined;
     }
     if (dir === 'down') {
@@ -286,6 +287,34 @@ export function registerPoses(reg: Record<string, SpriteDef>): void {
       return undefined;
     }
     st(p, DOG.up!, 0, 2); for (const x of [5, 7, 9]) { p.px(x + step, 9, DP.E!); p.px(x, 10, DP.e!); } p.rect(3, 14, 3, 1, DP.t!); p.rect(10, 14, 3, 1, DP.d!); p.rect(7, 11, 2, 3, DP.d!);
+    return undefined;
+  });
+  // Pressed to the ground, ears back, tail gone: he is afraid. Beat 1 a pixel lower.
+  pose(reg, 'dog:low', 7, (p, dir, step) => {
+    if (dir === 'side') {
+      st(p, [
+        '..TTttt.........',
+        '.TtttteeeE......',
+        '.tkktteeeetttt..',
+        'ccctttteErTTttt.',
+        'ncccctttrttttttd',
+        '.cccctttrtttttdd',
+        '...tttcccccctddd',
+        '..ccc.ccc..cccdd',
+      ], 0, 7 + step);
+      if (step) p.rect(0, 15, 16, 1, null);
+      return undefined;
+    }
+    if (dir === 'down') {
+      p.ball(8, 9 + step, 5.4, 4, DP.t!, DP.d!, DP.T!);
+      p.rect(3, 13, 2, 2, DP.c!); p.rect(11, 13, 2, 2, DP.c!);
+      // (The ears lie flat against his neck.)
+      const h = new Pix(16, 16); h.stamp(HEAD_DOWN, DP, 0, 7 + step); h.rect(2, 7, 2, 4, null); h.rect(12, 7, 2, 4, null); h.rect(2, 11, 2, 3, DP.e!); h.rect(12, 11, 2, 3, DP.E!);
+      shift(p, h, 0, 14, 0, 0);
+      return undefined;
+    }
+    st(p, HEAD_UP, 0, 4 + step); p.ball(8, 12, 6, 3.2, DP.t!, DP.d!, DP.T!); p.rect(5, 10, 6, 1, DP.r!);
+    p.rect(7, 13, 2, 2, DP.d!); // tail between his legs
     return undefined;
   });
   // Flat on his side, legs out, eyes shut. Both beats are the same: he does not move.
@@ -337,7 +366,13 @@ export function registerPoses(reg: Record<string, SpriteDef>): void {
       if (step) { p.rect(4, 13, 3, 1, DP.t!); p.rect(2, 12, 3, 2, DP.c!); p.rect(5, 14, 2, 1, null); } else { p.rect(1, 14, 5, 1, DP.c!); p.px(1, 14, DP.T!); }
       return undefined;
     }
-    sitDown(p); st(p, HEAD_DOWN, 0, dir === 'up' ? 3 : 4);
+    if (dir === 'up') {
+      // From behind: the head goes down, and an elbow comes out on the side he is looking at.
+      sitBack(p, 0, 2);
+      if (step) { p.rect(13, 9, 1, 2, DP.d!); p.rect(13, 11, 2, 1, DP.c!); } else { p.rect(2, 9, 1, 2, DP.t!); p.rect(1, 11, 2, 1, DP.c!); }
+      return undefined;
+    }
+    sitDown(p); st(p, HEAD_DOWN, 0, 4);
     p.rect(6, 8, 1, 1, DP.t!); p.rect(5, 8, 1, 1, DP.t!); p.rect(10, 8, 1, 1, DP.t!); p.px(6, 9, K); p.px(5, 9, K); p.px(10, 9, K); p.px(9, 9, K); // lids down
     const x = step ? 9 : 4;
     p.rect(x, 12, 3, 2, DP.c!); p.px(x + 1, 13, DP.p!); p.px(x, 12, '#ffffff');
@@ -351,7 +386,13 @@ export function registerPoses(reg: Record<string, SpriteDef>): void {
       p.rect(3, 11 - step, 3, 1, DP.t!); p.rect(1, 9 - step, 2, 3, DP.c!); p.px(1, 10 - step, DP.p!);
       return undefined;
     }
-    st(p, dir === 'up' ? HEAD_UP : HEAD_DOWN, 0, 1); sitDown(p);
+    if (dir === 'up') {
+      // From behind: his back, and the paw beside his shoulder, held out to somebody we cannot see.
+      sitBack(p, step);
+      p.rect(2, 10 - step, 2, 2, DP.t!); p.px(1, 9 - step, DP.t!); p.rect(0, 7 - step, 2, 2, DP.c!);
+      return undefined;
+    }
+    st(p, HEAD_DOWN, 0, 1); sitDown(p);
     p.rect(4, 12, 2, 3, null); p.rect(4, 14, 2, 1, DP.t!);
     p.rect(2, 10 - step, 2, 2, DP.t!); p.rect(0, 7 - step, 3, 3, DP.c!); p.px(1, 8 - step, DP.p!);
     return undefined;
@@ -365,7 +406,9 @@ export function registerPoses(reg: Record<string, SpriteDef>): void {
       p.rect(5, 10, 5, 1, DP.r!);
       return undefined;
     }
-    sitDown(p); st(p, HEAD_SIDE, 1, 3 + step); p.rect(4, 9, 7, 1, DP.r!);
+    if (dir === 'up') sitBack(p, 0); else sitDown(p);
+    if (dir === 'up') p.rect(1, 1, 14, 8, null);
+    st(p, HEAD_SIDE, 1, 3 + step); p.rect(4, 9, 7, 1, DP.r!);
     return undefined;
   });
   // A real dog's bark: head thrown up, mouth wide open on beat 1.

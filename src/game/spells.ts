@@ -42,6 +42,9 @@ export function castSpell(g: Game, id: string): void {
   const f = FACE[p.facing];
   const hit = (dmg: number, k = 60): Hit => ({ dmg, kx: f.x * k, ky: f.y * k, spell: id, kind: 'spell' });
   let ok = true;
+  // For the effects: how far it reached, or what it touched, and the jumps after that.
+  let far = { x: c.x + f.x * def.range, y: c.y + f.y * def.range };
+  const path: number[] = [];
 
   switch (id) {
     case 'flame': {
@@ -49,9 +52,11 @@ export function castSpell(g: Game, id: string): void {
       for (let i = 1; i <= 3; i++) {
         const x = c.x + f.x * i * 13;
         const y = c.y + f.y * i * 13;
+        if (i === 1) far = c;
         if (g.terrainAtPx(x, y) === TERRAIN.solid) break;
+        far = { x, y };
         g.strike(x - 9, y - 9, 18, 18, hit(power(g, id)));
-        for (let n = 0; n < 4; n++) g.pop(x, y, 'flame', n % 2 ? '#f1a64e' : '#e4572e');
+        for (let n = 0; n < 4; n++) g.pop(x, y, '~flame', n % 2 ? '#f1a64e' : '#e4572e');
         // Fire melts temporary ice underfoot too.
         const tx = Math.floor(x / TILE);
         const ty = Math.floor(y / TILE);
@@ -65,6 +70,7 @@ export function castSpell(g: Game, id: string): void {
     case 'telekinesis': {
       const t = lineTarget(g, def.range, (a) => a.type === 'block' || a.team === 'enemy' || a.type === 'pickup' || a.type === 'drop' || (a.type === 'obstacle' && a.props.weak === 'telekinesis'));
       const a = t.actor;
+      far = a ? { x: a.x + a.w / 2, y: a.y + a.h / 2 } : t;
       if (!a) {
         ok = false;
         break;
@@ -87,16 +93,18 @@ export function castSpell(g: Game, id: string): void {
         a.x = p.x;
         a.y = p.y;
       }
-      for (let d = 10; d < dist; d += 8) g.pop(c.x + f.x * d, c.y + f.y * d, 'spark', '#a06be8');
+      for (let d = 10; d < dist; d += 8) g.pop(c.x + f.x * d, c.y + f.y * d, '~spark', '#a06be8');
       break;
     }
     case 'gale': {
       for (let i = 1; i <= 4; i++) {
         const x = c.x + f.x * i * 13;
         const y = c.y + f.y * i * 13;
+        if (i === 1) far = c;
         if (g.terrainAtPx(x, y) === TERRAIN.solid) break;
+        far = { x, y };
         g.strike(x - 11, y - 11, 22, 22, hit(power(g, id), 260));
-        g.pop(x, y, 'gust', '#a9e6bc');
+        g.pop(x, y, '~gust', '#a9e6bc');
         for (const s of g.shots) {
           if (s.team === 'enemy' && Math.abs(s.x - x) < 12 && Math.abs(s.y - y) < 12) {
             s.team = 'player';
@@ -104,6 +112,7 @@ export function castSpell(g: Game, id: string): void {
             s.vy = f.y * 160;
             s.dmg = Math.max(s.dmg, 2);
             s.life = 1;
+            g.emit('parry', s.x, s.y, { kind: s.kind, dx: f.x, dy: f.y, who: 'hero' });
           }
         }
       }
@@ -117,7 +126,8 @@ export function castSpell(g: Game, id: string): void {
     }
     case 'lightning': {
       const t = lineTarget(g, def.range, (a) => a.team === 'enemy' || a.type === 'conduit' || a.type === 'boss' || (a.type === 'door' && a.solid) || (a.type === 'obstacle' && a.props.weak === 'lightning'));
-      for (let d = 6; d < Math.hypot(t.x - c.x, t.y - c.y); d += 5) g.pop(c.x + f.x * d + (g.rand() - 0.5) * 4, c.y + f.y * d + (g.rand() - 0.5) * 4, 'bolt', '#fff59d');
+      far = t;
+      for (let d = 6; d < Math.hypot(t.x - c.x, t.y - c.y); d += 5) g.pop(c.x + f.x * d + (g.rand() - 0.5) * 4, c.y + f.y * d + (g.rand() - 0.5) * 4, '~bolt', '#fff59d');
       if (t.actor) {
         g.hitActor(t.actor, hit(power(g, id), 40));
         // Arc to up to two more foes nearby.
@@ -126,7 +136,8 @@ export function castSpell(g: Game, id: string): void {
           if (n >= 2) break;
           if (o === t.actor || o.team !== 'enemy' || o.off || o.dead || Math.hypot(o.x - t.actor.x, o.y - t.actor.y) > 44) continue;
           g.hitActor(o, hit(power(g, id) * 0.5, 0));
-          g.pop(o.x + o.w / 2, o.y + o.h / 2, 'bolt', '#fff59d');
+          path.push(o.x + o.w / 2, o.y + o.h / 2);
+          g.pop(o.x + o.w / 2, o.y + o.h / 2, '~bolt', '#fff59d');
           n++;
         }
       }
@@ -136,7 +147,7 @@ export function castSpell(g: Game, id: string): void {
     case 'revelation':
       g.revealT = def.duration ?? 6;
       g.flagVer++;
-      for (let i = 0; i < 16; i++) g.pop(c.x, c.y, 'ring', i % 3 ? '#ffb8d8' : '#ffffff');
+      for (let i = 0; i < 16; i++) g.pop(c.x, c.y, '~ring', i % 3 ? '#ffb8d8' : '#ffffff');
       for (const a of g.actors) if (!a.dead && Math.hypot(a.x - c.x, a.y - c.y) < 120) g.hitActor(a, { dmg: 0, kx: 0, ky: 0, spell: id, kind: 'spell' });
       break;
     case 'blink': {
@@ -164,15 +175,17 @@ export function castSpell(g: Game, id: string): void {
         const before = solids();
         const ver = g.flagVer;
         g.strike(c.x + f.x * 12 - 8, c.y + f.y * 12 - 8, 16, 16, { dmg: 0, kx: 0, ky: 0, spell: id, kind: 'spell' });
-        if (solids() < before || g.flagVer !== ver) for (let i = 0; i < 6; i++) g.pop(c.x + f.x * 12, c.y + f.y * 12, 'spark', '#4fe0f0');
+        if (solids() < before || g.flagVer !== ver) for (let i = 0; i < 6; i++) g.pop(c.x + f.x * 12, c.y + f.y * 12, '~spark', '#4fe0f0');
         else ok = false;
         break;
       }
-      for (let i = 0; i < 6; i++) g.pop(c.x, c.y, 'spark', '#4fe0f0');
+      for (let i = 0; i < 6; i++) g.pop(c.x, c.y, '~spark', '#4fe0f0');
       p.x = bestX;
       p.y = bestY;
+      far = center(g);
+      g.emit('blink', c.x, c.y, { kind: id, dx: f.x, dy: f.y, tx: far.x, ty: far.y, who: 'hero' });
       p.inv = Math.max(p.inv, 0.35);
-      for (let i = 0; i < 6; i++) g.pop(p.x + 5, p.y + 4, 'spark', '#4fe0f0');
+      for (let i = 0; i < 6; i++) g.pop(p.x + 5, p.y + 4, '~spark', '#4fe0f0');
       g.strike(p.x - 8, p.y - 8, 26, 24, { dmg: 0, kx: 0, ky: 0, spell: id, kind: 'spell' });
       break;
     }
@@ -192,7 +205,7 @@ export function castSpell(g: Game, id: string): void {
         break;
       }
       g.strike(c.x - def.range, c.y - def.range, def.range * 2, def.range * 2, hit(power(g, id), 0));
-      for (let i = 0; i < 14; i++) g.pop(c.x, c.y, 'ring', i % 2 ? '#d0389a' : '#1fb0a0');
+      for (let i = 0; i < 14; i++) g.pop(c.x, c.y, '~ring', i % 2 ? '#d0389a' : '#1fb0a0');
       if (!g.save.settings.reduceFlash) g.flashT = 0.1;
       break;
     }
@@ -202,9 +215,11 @@ export function castSpell(g: Game, id: string): void {
   if (!ok) {
     g.sfx.push('deny');
     p.cd[id] = 0.3;
+    g.emit('fizzle', c.x + f.x * 9, c.y + f.y * 9, { kind: id, dx: f.x, dy: f.y, tx: far.x, ty: far.y, who: 'hero' });
     return;
   }
   p.cd[id] = def.cooldown * (1 - Math.min(0.5, g.ring('focus')));
   p.castT = 0.2;
   g.sfx.push(`spell_${id}`);
+  g.emit('cast', c.x, c.y, { kind: id, dx: f.x, dy: f.y, tx: far.x, ty: far.y, path, who: 'hero', power: 1 + g.relics * 0.1 });
 }

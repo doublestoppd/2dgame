@@ -46,6 +46,10 @@ export interface SpriteOpts {
   flash?: boolean;
   /** Draw the sprite's silhouette in this colour instead (e.g. an ice glaze laid over a frozen foe). */
   tint?: string;
+  /** Moved by whole pixels (a body jolted by a blow). */
+  push?: [number, number] | undefined;
+  /** Wider and taller by whole pixels, feet where they were (squash and stretch). */
+  grow?: [number, number] | undefined;
 }
 
 interface Built {
@@ -188,13 +192,25 @@ export function drawSprite(ctx: CanvasRenderingContext2D, id: string, frame: num
   const alpha = opts?.alpha ?? 1;
   const prev = ctx.globalAlpha;
   if (alpha !== 1) ctx.globalAlpha = prev * alpha;
+  let dw = w;
+  let dh = h;
+  if (opts?.push) {
+    x += opts.push[0];
+    y += opts.push[1];
+  }
+  if (opts?.grow) {
+    dw += opts.grow[0];
+    dh += opts.grow[1];
+    x -= Math.floor(opts.grow[0] / 2);
+    y -= opts.grow[1];
+  }
   if (opts?.flip) {
     ctx.save();
-    ctx.translate(x + w, y);
+    ctx.translate(x + dw, y);
     ctx.scale(-1, 1);
-    ctx.drawImage(img, f * w, 0, w, h, 0, 0, w, h);
+    ctx.drawImage(img, f * w, 0, w, h, 0, 0, dw, dh);
     ctx.restore();
-  } else ctx.drawImage(img, f * w, 0, w, h, x, y, w, h);
+  } else ctx.drawImage(img, f * w, 0, w, h, x, y, dw, dh);
   if (alpha !== 1) ctx.globalAlpha = prev;
 }
 

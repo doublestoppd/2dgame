@@ -1,5 +1,5 @@
 // Cutscene / dialogue runner. A script is a JSON list of steps:
-//   ["say", speaker, text]            text may use {hero} and {dog}
+//   ["say", speaker, text]            text may use {hero}, {dog} and {way} (which way the goal is from here: "north-east of here")
 //   ["choice", prompt, [[label, gotoLabel], ...], asker?, cancel?]
 //       Back (Pause, Dodge or Wand shot) answers a choice only where that is safe:
 //       cancel = a label to go to ("end" with no such label ends the script), or
@@ -34,7 +34,7 @@
 // The playable opening (src/game/opening.ts):
 //   ["scene"]                           a new scene: skipping the one before stops here
 //   ["checkpoint", spawn]               Continue comes back to this spawn of the current map
-//   ["opening", stage]                  what follows a scene (see openingStep)
+//   ["opening", stage]                  what follows a scene (see openingStep; "leave": the old man goes his own way from here)
 //   ["scene", id]                      play a scene of pictures and field beats (src/content/scenes), then go on
 //   ["shot", id, key, value, ...] ["shot"]   put a single picture up behind what follows, and take it down
 //   The field cues of the scenes (bars, camera, close, light, emote, puff, freeze, slow, iris ...) work here as
@@ -43,10 +43,13 @@
 // the next choice, the next ["scene"] or the end, still applying every state change, so skipping
 // is always safe.
 
+import { wayWords } from './goals';
 import { PLAYER, TILE, VIEW_H, VIEW_W } from '../core/config';
 import type { Facing } from '../core/movement';
 import { wrapUiText } from '../platform/pixelFont';
 import { QUESTS, SCRIPTS } from './data';
+import { dogToMark, putDog } from './dog';
+import { turnTo } from './dogwalk';
 import type { Game } from './game';
 import { beginLesson, endLesson, stepLesson, type Lesson } from './lesson';
 import { maxHp } from './save';
@@ -159,8 +162,12 @@ export const SKIP_ASK_TIME = 3;
 /** An acting pose somebody holds: beat `rate` times a second since `at` (0: beat 0, below 0: beat 1). */
 export interface Pose { name: string; rate: number; at: number }
 
+/** He trembles for half a second, holds still, and trembles again. */
+export const growlBeat = (t: number): number => (t % 2.1 < 0.5 ? Math.floor(t * 12) % 2 : 0);
+
 /** Which of its two drawings a pose shows at `time`. */
 export function poseBeat(p: Pose, time: number): number {
+  if (p.name === 'growl' && p.rate > 0) return growlBeat(time - p.at);
   return p.rate === 0 ? 0 : p.rate < 0 ? 1 : Math.floor((time - p.at) * p.rate) % 2;
 }
 
@@ -264,7 +271,7 @@ export class ScriptRunner {
   }
 
   private text(g: Game, raw: unknown): string {
-    return String(raw ?? '').replace(/\{hero\}/g, g.save.hero).replace(/\{dog\}/g, g.save.dog);
+    return String(raw ?? '').replace(/\{hero\}/g, g.save.hero).replace(/\{dog\}/g, g.save.dog).replace(/\{way\}/g, () => wayWords(g));
   }
 
   /** The box must not hide the people who talk: the hero, whoever speaks, and the dog when he is with them. */
@@ -295,6 +302,8 @@ export class ScriptRunner {
     if (x === '@beside') return besideHero(g, this.pos(g, who));
     if (typeof x === 'string' && x.startsWith('@')) {
       const [id, dx = '0', dy = '0'] = x.slice(1).split(':');
+      const here = g.marks.get(id!);
+      if (here) return { x: here.x + Number(dx), y: here.y + Number(dy) };
       // The live actor first (a boss lies where it fell, a spawned npc stands where it walked), then the map entity.
       const live = id === 'player' ? g.p : id === 'dog' ? g.dog : g.actor(id!);
       if (live) {
@@ -324,11 +333,17 @@ export class ScriptRunner {
   private stepWalk(g: Game, m: Walk, dt: number): boolean {
     const t = this.pos(g, m.id);
     if (!t) return true;
+    // The dog walks on legs of his own.
+    if (m.id === 'dog' && g.dog && !this.skipping) return dogToMark(g, g.dog, m, m.speed, dt);
     const dx = m.x - t.x;
     const dy = m.y - t.y;
     const dist = Math.hypot(dx, dy);
     const step = m.speed * dt;
     const act = g.actor(m.id);
+    if (t === g.dog) {
+      putDog(g.dog, m.x, m.y);
+      return true;
+    }
     if (dist <= step || this.skipping) {
       t.x = m.x;
       t.y = m.y;
@@ -444,7 +459,10 @@ export class ScriptRunner {
         }
         case 'face': {
           const t = this.pos(g, String(a));
-          if (t && isDir(b)) t.facing = b;
+          if (t && isDir(b)) {
+            if (t === g.dog && !this.skipping) turnTo(g.dog, b);
+            else t.facing = b;
+          }
           break;
         }
         case 'move':
@@ -527,6 +545,7 @@ export class ScriptRunner {
           if (this.skipping) break;
           if (a === 'shake') g.shake = 0.6;
           else if (a === 'flash') { if (!g.save.settings.reduceFlash) g.flashT = 0.25; }
+          else if (a === 'relic') g.emit('relic', g.p.x + 5, g.p.y, { kind: String(b), power: 3, who: 'hero' });
           else if (a === 'light') {
             const at = this.tile(g, b, c);
             for (let i = 0; i < 14; i++) g.fx.push({ kind: 'light', x: at.x * TILE + 8 + (g.rand() - 0.5) * 10, y: at.y * TILE + 6 - g.rand() * 6, t: 0, life: 4 + g.rand() * 2, vx: (g.rand() - 0.5) * 2, vy: -4 - g.rand() * 5, color: String(d ?? '#8ab4ff') });

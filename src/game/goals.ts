@@ -153,6 +153,60 @@ export function goalSpot(g: Game): MapEntity | null {
   return target === '' ? null : (worldOf(g)?.entities.find((e) => e.id === target) ?? null);
 }
 
+// ------------------------------------------------------- where he is, seen from the goal
+/** Where the hero is on the world map (in tiles): on it, or by the door he went in at. Null where that means nothing (the Veil). */
+export function heroSpot(g: Game): [number, number] | null {
+  if (g.map.properties.world === true) return [Math.floor((g.p.x + 5) / 16), Math.floor((g.p.y + 4) / 16)];
+  const w = worldOf(g);
+  if (!w || inVeil(g)) return null;
+  const at = (id: string): [number, number] | null => {
+    const e = w.entities.find((o) => o.id === id);
+    return e ? [e.x, e.y] : null;
+  };
+  for (const t of g.transitions) {
+    const spot = t.props.targetMap === w.id ? at(String(t.props.targetSpawn)) : null;
+    if (spot) return spot;
+  }
+  return g.dungeonId === '' ? null : at(`poi_${g.dungeonId}`);
+}
+export const inVeil = (g: Game): boolean => g.map.id.startsWith('veil');
+
+/** The place itself the goal is about: the gateway, not the town beside it. */
+function placeSpot(g: Game): [number, number] | null {
+  const id = mainGoal(g).id;
+  const gate = /d0\d/.exec(id)?.[0];
+  const e = (gate ? worldOf(g)?.entities.find((o) => o.id === `poi_${gate}`) : null) ?? goalSpot(g);
+  return e ? [e.x, e.y] : null;
+}
+
+/** So near (in tiles) a place counts as "here": about two screens. */
+const NEAR = 22;
+/** Is the hero near this place of the world map ("willowbrook", "d03", "breach": the entity poi_<id>)? In a house of the town he is. */
+export function nearPlace(g: Game, id: string): boolean {
+  const here = heroSpot(g);
+  const e = worldOf(g)?.entities.find((o) => o.id === `poi_${id}`);
+  return here !== null && e !== undefined && Math.hypot(here[0] - e.x, here[1] - e.y) <= NEAR;
+}
+
+const POINTS = ['east', 'south-east', 'south', 'south-west', 'west', 'north-west', 'north', 'north-east'] as const;
+/** Which way the goal is from where the hero stands, in words that fit after "It's ...". */
+export function wayWords(g: Game): string {
+  const from = heroSpot(g);
+  const to = placeSpot(g);
+  if (!from || !to) return 'not far from here';
+  const [dx, dy] = [to[0] - from[0], to[1] - from[1]];
+  const d = Math.hypot(dx, dy);
+  if (d < 7) return 'right here';
+  const point = POINTS[(Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) + 8) % 8]!;
+  return d <= NEAR ? `just ${point} of here` : d > 75 ? `a long way ${point} of here` : `${point} of here`;
+}
+/** The direction itself, for the dog's nose. */
+export function wayAngle(g: Game): number | null {
+  const from = heroSpot(g);
+  const to = placeSpot(g);
+  return from && to && Math.hypot(to[0] - from[0], to[1] - from[1]) >= 7 ? Math.atan2(to[1] - from[1], to[0] - from[0]) : null;
+}
+
 /** Watches the goal during play and hands the interface a short notice when it is a new one. */
 export class GoalWatch {
   /** Notice waiting to be shown (the interface takes it). */

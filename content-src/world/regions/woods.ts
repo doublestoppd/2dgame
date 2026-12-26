@@ -335,6 +335,8 @@ export default defineRegion({
       ],
       stamps: [berryRow(1, 2, 4), berryRow(6, 2, 3), berryRow(3, 4, 5), berryRow(3, 6, 2), berryRow(6, 6, 3), spread('slab_loose', [0, 4], [1, 5]), spread('market_crate_fruit', [8, 3]), spread('sack', [7, 1]), spread('scarecrow', [8, 1])],
       put: [['toy_berries', 5, 5]],
+      // Every bush can be shaken: the dog catches what flies.
+      add: ([[1, 2, 4], [6, 2, 3], [3, 4, 5], [3, 6, 2], [6, 6, 3]] as const).map(([x, y, w], i) => ['critter', `bushes_${i + 1}`, x, y, { kind: 'berries' }, w, 1] as const),
       foes: [['meadow_slime', 5, 3], ['meadow_slime', 7, 5], ['meadow_slime', 4, 5]],
     },
 

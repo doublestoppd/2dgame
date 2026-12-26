@@ -45,7 +45,7 @@ A new game starts on map `overworld` at spawn `start`.
 
 - Size: 160 x 108 tiles = 16 x 12 screens (one screen is 10 x 9 tiles). 167 of them can be entered; the rest is blank.
 - Regions on the planning grid (`REGION_GRID` in `content-src/lib/places.ts`): 8 - Willowbrook and the south (1, 22 cells), The Elderwood (2, 22 cells), The Crossroads (3, 19 cells), The Lake (4, 15 cells), The Mountains (5, 19 cells), The Snowfields (6, 20 cells), The Desert and the Ash (7, 26 cells), The Marsh (8, 24 cells).
-- Things placed: 216 enemies, 35 characters, 12 signs, 14 chests, 28 loose items, 38 spell obstacles, 10 rest points, 48 doors and entrances, 46 map markers.
+- Things placed: 216 enemies, 37 characters, 12 signs, 14 chests, 28 loose items, 38 spell obstacles, 10 rest points, 48 doors and entrances, 46 map markers.
 
 ### Settlements
 
@@ -334,9 +334,9 @@ No main dungeon boss gives a heart or a fragment (checked above: fragments from 
 
 ## Characters, scripts and enemies
 
-- Characters placed on maps: 81 (81 different names). 35 stand outdoors on the overworld, 41 indoors, 5 in the Shattered Veil. Cutscenes add more at run time.
-- Scripts (dialogue and cutscenes): 196 in 27 files under `src/content/scripts/`.
-- Character looks: 62. Carryable items: 27. Ending and credit texts: 3.
+- Characters placed on maps: 83 (83 different names). 37 stand outdoors on the overworld, 41 indoors, 5 in the Shattered Veil. Cutscenes add more at run time.
+- Scripts (dialogue and cutscenes): 208 in 27 files under `src/content/scripts/`.
+- Character looks: 63. Carryable items: 27. Ending and credit texts: 3.
 - Enemy kinds defined: 80 (in 12 files under `src/content/enemies/`); 75 of them are placed on maps; 426 enemies placed in all.
 
 Defined but not placed on any map (bosses may still summon them): breach_drifter, breach_mite, breach_ram, d06_false_copy, spore_puff.
@@ -359,5 +359,5 @@ Defined but not placed on any map (bosses may still summon them): breach_drifter
 ## Music and sound
 
 - Music tracks: 17 (title, field, town, cave, dungeon, d01, d02, d03, d04, d05, d06, d07, d08, boss, finalboss, veil, ending). 11 alternative names point at these. Maps ask for: cave, d01, d02, d03, d04, d05, d06, d07, d08, field, town, veil.
-- Sound effects: 55 (blip, charge, menu, move, tick, select, deny, error, swing, hit, hurt, die, death, bite, shoot, enemy_shot, dodge, clang, slam, burst, burn, ignite, freeze, fall, emerge, splash, thunder, rumble, wind, step, push, door, open, shut, switch, unlock, bark, portal, item, chest, coin, heal, power, quest, relic, fanfare, magic, cast_flame, cast_frost, cast_telekinesis, cast_gale, cast_lightning, cast_revelation, cast_blink, cast_rift).
+- Sound effects: 60 (blip, charge, menu, move, tick, select, deny, error, swing, hit, hurt, die, death, bite, shoot, enemy_shot, dodge, clang, slam, burst, burn, ignite, freeze, fall, emerge, splash, thunder, rumble, wind, step, push, door, open, shut, switch, unlock, bark, baa, honk, whine, ribbit, chirp, portal, item, chest, coin, heal, power, quest, relic, fanfare, magic, cast_flame, cast_frost, cast_telekinesis, cast_gale, cast_lightning, cast_revelation, cast_blink, cast_rift).
 - All of it is synthesised by the code in `src/platform/audio.ts` from the note data in `src/platform/audio/songs.ts`; there are no audio files.

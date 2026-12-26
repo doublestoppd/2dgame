@@ -108,7 +108,7 @@ describe('the dog\'s directions', () => {
     const hints = says(steps.slice(at, end));
     expect(hints.length).toBeGreaterThan(20);
     for (const h of hints) {
-      const pages = dialogPages(h.replace(/\{hero\}/g, 'Wilhelmina').replace(/\{dog\}/g, 'Biscuit'), true);
+      const pages = dialogPages(h.replace(/\{hero\}/g, 'Wilhelmina').replace(/\{dog\}/g, 'Biscuit').replace(/\{way\}/g, 'a long way north-west of here'), true);
       const last = pages[pages.length - 1]!.join(' ');
       expect(pages.length, h).toBeLessThanOrEqual(3);
       if (pages.length > 1) expect(last.split(' ').length, `${h} -> "${last}"`).toBeGreaterThan(2);
