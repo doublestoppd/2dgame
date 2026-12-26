@@ -35,6 +35,8 @@ export const RAMPS = {
   lightning: ramp('#ffffff', '#fff59d', '#ffe066', '#d9a43a', '#7a5a2e'),
   revelation: ramp('#ffffff', '#ffe3f0', '#ffb8d8', '#d987b0'),
   blink: ramp('#ffffff', '#c4fbff', '#4fe0f0', '#2f9fb8', '#235a78'),
+  echo: ramp('#ffffff', '#ffe9b0', '#d9b878', '#5a6fb0', '#27407e'),
+  // (the two worlds, for creatures and places of the temple and the Veil)
   riftA: ramp('#ffe0f4', '#f07ac8', '#d0389a', '#7c2468'),
   riftB: ramp('#d8fff6', '#6fe0cf', '#1fb0a0', '#1a6670'),
   // stuff

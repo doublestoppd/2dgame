@@ -26,7 +26,7 @@ const SPELLS = JSON.parse(readFileSync(resolve(import.meta.dirname, '../src/cont
 const BASE = ['flame', 'frost', 'telekinesis', 'gale'];
 const THIS = 'revelation';
 const SIBLING = 'lightning';
-const LATER = ['blink', 'rift'];
+const LATER = ['blink', 'echo'];
 /** What it takes to beat each boss (null: nothing special). */
 const BOSS_NEEDS: Record<string, string | null> = { d06_faceless_keeper: null, d06_the_unseen: THIS };
 
@@ -124,7 +124,7 @@ function solve(o: Opts): Result {
       if (t.startsWith('flag:')) t = t.slice(5);
       if (t.startsWith('is:')) return t === 'is:revealed' ? has(THIS) : false;
       if (t.startsWith('spell:')) return has(t.slice(6));
-      if (t.startsWith('phase:')) return t === 'phase:a' || has('rift');
+      if (t.startsWith('phase:')) return t === 'phase:a' || has('echo');
       if (t === 'boss:d06' || t === 'dungeon:d06') return flags.has('d06.boss');
       if (/[:>=]/.test(t)) return false;
       return flags.has(t);
@@ -133,7 +133,7 @@ function solve(o: Opts): Result {
   /** Is the entity there to be used right now? */
   const present = (e: MapEntity): boolean => {
     if (e.props.hidden === true && !has(THIS)) return false;
-    if (e.props.phase === 'b' && !has('rift')) return false;
+    if (e.props.phase === 'b' && !has('echo')) return false;
     return e.type === 'door' || e.type === 'patch' || cond(e.props.cond);
   };
   const clearable = (f: Floor, room: MapEntity | undefined): boolean => {
@@ -543,7 +543,7 @@ describe('Hollow Crypt (d06) static solver', () => {
     const items = chests.map(({ e }) => str(e, 'item'));
     for (const one of ['map', 'compass', 'bosskey', 'fragment', 'ring:shadows', 'spell:revelation']) expect(items.filter((i) => i === one).length, one).toBe(1);
     expect(items.filter((i) => i === 'key').length).toBe(5);
-    expect(items.some((i) => /lightning|blink|rift/.test(i))).toBe(false);
+    expect(items.some((i) => /lightning|blink|rift|echo/.test(i))).toBe(false);
     expect(ents.filter(({ e }) => e.type === 'relic' && e.props.dungeon === 'd06').length).toBe(1);
     expect(ents.filter(({ e }) => e.type === 'relic').length).toBe(1);
     expect(ents.filter(({ e }) => e.type === 'door' && e.props.lock === 'boss').length).toBe(1);

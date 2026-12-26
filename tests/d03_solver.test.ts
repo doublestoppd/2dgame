@@ -55,7 +55,7 @@ const DUNGEON = 'd03';
 const SPELL = 'telekinesis';
 const SIBLING = 'gale';
 const EARLIER = ['flame', 'frost'];
-const LATER = ['lightning', 'revelation', 'blink', 'rift'];
+const LATER = ['lightning', 'revelation', 'blink', 'echo'];
 /** What it takes to beat each boss, beyond standing in its room. */
 const BOSS_NEEDS: Record<string, string | null> = { d03_burrower: null, d03_crystal_colossus: SPELL };
 const SOLID_TYPES = new Set(['chest', 'sign', 'torch', 'switch', 'rest', 'npc', 'waystone', 'conduit', 'turbine']);
@@ -208,7 +208,7 @@ class Solver {
       if (!def || typeof def === 'string') return false;
       if (def.armor && !sp.has(def.armor)) return false;
       if (def.ghost && !sp.has('revelation')) return false;
-      if (def.riftShield && !sp.has('rift')) return false;
+      if (def.riftShield && !sp.has('echo')) return false;
     }
     return true;
   }

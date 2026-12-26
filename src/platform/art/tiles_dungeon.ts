@@ -16,6 +16,7 @@
 
 import type { GameMap, LayerName } from '../../core/mapFormat';
 import { K, Pix, darken, hash, lighten, mix } from './draw';
+import { handcart, paintRail } from './echoart';
 
 type TP = (p: Pix, frame: number) => void;
 
@@ -1223,6 +1224,17 @@ const pitHandler: Handler = (id, map, x, y) => {
   const ti = t ? THEME_IDS.indexOf(th.id) + 1 : 0;
   return variant(id, ti * 16 + m, 1, () => (p) => paintPit(p, th, m));
 };
+/** The slot of a stone guard, in the stone of the floor beside it. */
+const railHandler: Handler = (id, map, x, y) => {
+  let m = 0, t: DT | undefined;
+  for (const [b, dx, dy] of [[1, 0, -1], [2, 1, 0], [4, 0, 1], [8, -1, 0]] as const) {
+    const n = tileAt(map, 'ground', x + dx, y + dy);
+    if (n === id) m |= b;
+    else t ??= themeOf(n);
+  }
+  const th = t ?? NEUTRAL;
+  return variant(id, (t ? THEME_IDS.indexOf(th.id) + 1 : 0) * 16 + m, 1, () => (p) => paintRail(p, th.f, th.fd, th.fl, m));
+};
 const voidHandler: Handler = (id, map, x, y) => {
   const g = tileAt(map, 'ground', x, y - 1);
   const nOpen = g !== null && g !== 'void' ? 1 : 0;
@@ -1267,6 +1279,10 @@ export function registerDungeonTiles(T: Record<string, TP>): void {
   T.void = (p, f) => paintVoid(p, 0, 0, f);
   T.ice = (p) => paintIce(p, 0);
   HANDLERS.set('pit', pitHandler);
+  T.rail_groove = (p) => paintRail(p, NEUTRAL.f, NEUTRAL.fd, NEUTRAL.fl, 10);
+  HANDLERS.set('rail_groove', railHandler);
+  T.handcart = (p) => handcart(p, false);
+  T.handcart_down = (p) => handcart(p, true);
   HANDLERS.set('void', voidHandler);
   HANDLERS.set('ice', iceHandler);
   for (const id of Object.keys(DECOR)) T[id] = DECOR[id]!;

@@ -277,7 +277,7 @@ function f2(): GameMap {
       },
       {
         // Miniboss. The east seal opens for anyone who carries Rift.
-        at: [1, 1], span: [2, 1], name: 'Hall Between', doors: { e: 'cond:spell:rift' },
+        at: [1, 1], span: [2, 1], name: 'Hall Between', doors: { e: 'cond:spell:echo' },
         rows: [
           '..................',
           '..#............#..',
@@ -287,7 +287,7 @@ function f2(): GameMap {
           '..#............#..',
           '..................',
         ],
-        legend: { X: ['boss', { boss: 'd08_betweenwalker', flag: 'd08.miniboss', drop: 'spell:rift', id: 'miniboss' }] },
+        legend: { X: ['boss', { boss: 'd08_betweenwalker', flag: 'd08.miniboss', drop: 'spell:echo', id: 'miniboss' }] },
       },
       {
         // Safe teaching room: the bridge is whole only in the far world.

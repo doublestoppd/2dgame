@@ -30,7 +30,7 @@ import { clearBanner, drawBanner, drawCaption, drawDialog, drawGoalNote, drawHud
 import { digOn, drawBarrier, drawRemains } from './gates';
 import { filmBackdrop, filmFrame, filmWords } from './art/shots/view';
 import { sceneOrder, type Standing } from './order';
-import { drawGhosts, patchTile, surveyPatches } from './otherworld';
+import { drawGhosts, drawKept, patchTile, surveyPatches } from './otherworld';
 import { keepBehind, showBehind } from './peek';
 import { newGate, stepGate } from './place';
 import { drawText, drawTextOutlined, textWidth } from './pixelFont';
@@ -209,7 +209,7 @@ function drawActor(g: Game, a: Actor, d: WorldDraw): void {
   if (a.type === 'door' && !a.solid) return d.sprite(a.sprite, 1, a.x, a.y);
   // (An enemy whose coat is off is drawn without it.)
   const sprite = look?.id ?? a.sprite;
-  let frame = a.frame;
+  let frame = a.type === 'enemy' && a.def?.faceShield ? look!.frame : a.frame;
   let flip = false;
   let alpha = 1;
   if (a.type === 'npc') frame = DIR[a.facing] * 2 + (a.d.step ? Math.floor(g.time * 6) % 2 : 0);
@@ -300,6 +300,28 @@ function drawPlayer(g: Game, d: WorldDraw): void {
   }
 }
 
+/** His echo: him in two tones, a pool of light at its feet. It breathes; when he strikes, it strikes. */
+function drawEcho(g: Game, d: WorldDraw): void {
+  const e = g.echo;
+  if (!e) return;
+  const x = Math.round(e.x) - PLAYER.hitboxOffsetX;
+  const y = Math.round(e.y) - PLAYER.hitboxOffsetY;
+  d.sprite('echo:pool', 0, x, y + 11);
+  const dir = DIR[e.facing] * 2;
+  if (e.swing > 0) {
+    d.sprite('echo:cast', dir + (Math.floor(g.time * 14) % 2), x, y);
+    if (!effects.on) {
+      const f = FACE[e.facing];
+      d.sprite(`slash:${e.facing}`, e.swing > 0.09 ? 0 : 1, x + f.x * 12, y + 2 + f.y * 12);
+    }
+    return;
+  }
+  // It steps out of him to the left, to the right, and stands.
+  const out = e.t < 0.1 ? -1 : e.t < 0.2 ? 1 : 0;
+  const breath = !g.save.settings.reduceFlash && e.t % 1 > 0.5 ? 1 : 0;
+  d.sprite('echo:hero', dir + breath, x + out, y);
+}
+
 function drawDog(g: Game, d: WorldDraw): void {
   dogBody(g, d);
   const dog = g.dog;
@@ -387,6 +409,7 @@ function drawDarkness(ctx: CanvasRenderingContext2D, g: Game, cx: number, cy: nu
     c.drawImage(m, Math.round(x - cx) - r - 5, Math.round(y - cy) - r - 5);
   };
   light(g.p.x + 5, g.p.y + 2, 34 + g.ring('glow'));
+  if (g.echo) light(g.echo.x + 5, g.echo.y + 2, 34 + g.ring('glow'));
   const flicker = Math.floor(g.time * 7) % 2;
   for (const a of g.actors) {
     if (a.off || a.remove || a.dead) continue;
@@ -657,7 +680,7 @@ function drawHidden(g: Game, a: Actor, d: Draw, cx: number, cy: number): void {
 
 /** Wires along the floor: dead, or with the power running from the coil to what it feeds. */
 function drawWires(g: Game, d: Draw): void {
-  for (const [kind, w] of [...g.chains.map((c) => ['chain', c] as const), ...g.wires.map((c) => ['wire', c] as const)]) {
+  for (const [kind, w] of [...g.chains.map((c) => ['chain', c] as const), ...g.wires.map((c) => ['wire', c] as const), ...g.lines.map((c) => ['line', c] as const)]) {
     const on = w.at !== -1;
     const left = on ? flagLeft(g, w.flag) : 0;
     for (const c of w.cells) {
@@ -758,6 +781,7 @@ export function paintWorld(worldCanvas: HTMLCanvasElement, g: Game, cx: number, 
     if (a.type === 'raft') mainList.push(sailOf(a));
   }
   drawGhosts(g, d);
+  drawKept(g, d);
   drawWires(g, d);
   drawLayerCached(ctx, map, 'objects', cx, cy, g.time);
   for (const [a, k] of falling) {
@@ -798,6 +822,7 @@ export function paintWorld(worldCanvas: HTMLCanvasElement, g: Game, cx: number, 
   for (const it of sceneOrder(g, mainList, orderList)) {
     if (it === 'hero') drawPlayer(g, d);
     else if (it === 'dog') drawDog(g, d);
+    else if (it === 'echo') drawEcho(g, d);
     else if (it.type === 'sail') drawSail(g, it, d);
     else drawActor(g, it, d);
   }

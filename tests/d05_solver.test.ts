@@ -31,7 +31,7 @@ const DUNGEON = 'd05';
 const SPELL = 'lightning';
 const SIBLING = 'revelation';
 const EARLIER = ['flame', 'frost', 'telekinesis', 'gale'];
-const LATER = ['blink', 'rift'];
+const LATER = ['blink', 'echo'];
 /** What it takes to beat each boss, beyond standing in its room. */
 const BOSS_NEEDS: Record<string, { spell?: string; flags?: string[] }> = {
   d05_arc_sentinel: {},
@@ -111,7 +111,7 @@ class Solver {
   present(m: string, e: MapEntity, st: State, temp: Set<string>): boolean {
     const sp = this.spells(st);
     if (e.props.hidden === true && !sp.has('revelation')) return false;
-    if (e.props.phase === 'b' && !sp.has('rift')) return false;
+    if (e.props.phase === 'b' && !sp.has('echo')) return false;
     if (e.type !== 'door' && e.type !== 'patch' && e.type !== 'transition' && !this.cond(e.props.cond, st, temp)) return false;
     if (e.type === 'obstacle' && st.facts.has(`gone:${ek(m, e)}`)) return false;
     if (e.type === 'boss' && st.facts.has(String(e.props.flag))) return false;
@@ -138,7 +138,7 @@ class Solver {
         if (!def) return false;
         if (def.armor && !sp.has(def.armor)) return false;
         if (def.ghost && !sp.has('revelation')) return false;
-        if (def.riftShield && !sp.has('rift')) return false;
+        if (def.riftShield && !sp.has('echo')) return false;
       }
     }
     return true;
@@ -151,7 +151,7 @@ class Solver {
     for (const e of at(m, x, y)) {
       if (e.type !== 'patch') continue;
       if (e.props.hidden === true && !this.spells(st).has('revelation')) continue;
-      if (e.props.phase === 'b' && !this.spells(st).has('rift')) continue;
+      if (e.props.phase === 'b' && !this.spells(st).has('echo')) continue;
       if (this.cond(e.props.cond, st, temp)) return Number(e.props.terrain ?? 0);
     }
     return map.collision[y * map.width + x]!;

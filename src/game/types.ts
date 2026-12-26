@@ -24,6 +24,8 @@ export interface EnemyDef {
   ghost?: boolean;
   /** Cannot be hurt in rift phase A. */
   riftShield?: boolean;
+  /** Keeps a shield toward the one it goes for: a blow lands only from behind (see shield.ts). */
+  faceShield?: boolean;
   /** Takes no damage until struck by this spell (armour drops for a while). */
   armor?: string;
   weak?: string[];
@@ -152,6 +154,8 @@ export interface Hit {
   ky: number;
   spell: string | null;
   kind: 'melee' | 'ranged' | 'spell';
+  /** Only on the plain wand strike: his own, or his echo's. */
+  by?: 'hero' | 'echo';
 }
 
 export interface Behavior {
@@ -180,6 +184,14 @@ export interface BossDef extends Behavior {
    * while it is burrowed, airborne, faded or in the other world: the hero is then not pushed out of it.
    */
   body?(a: Actor, g: Game): boolean;
+  /**
+   * What an echo does to it: 'lure' (the default) draws it for a while, then it sees through every echo for a
+   * while (BOSS_LURE in echo.ts); 'always' is for a fight built on Echo, 'ignore' for one it would break. Or a
+   * function, for a guardian that changes its mind. `mark(a, g)` gives the answer.
+   */
+  echo?: 'lure' | 'always' | 'ignore' | ((a: Actor, g: Game) => 'lure' | 'always' | 'ignore');
+  /** His blow and the echo's in the same strike both reach it (everything else counts such a pair once). */
+  bothBlows?: boolean;
   /** It is fixed to its spot: it never backs off from a hero it has pinned against a wall. */
   rooted?: boolean;
   /** The hero walked out of the boss's room while it was alive. */

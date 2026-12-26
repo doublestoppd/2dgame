@@ -1,0 +1,288 @@
+// Echo, the eighth spell: he leaves an echo of himself where he stands, and it
+// strikes when he strikes. One place for its rules: where it can stand, what
+// takes it away, who goes for it, and the ways that stay open behind him.
+//
+// Maps need nothing for it: plates, blocks, doors and creatures ask here.
+// Guardians ask `mark` where to aim and `aimHero` whom they may hurt (see
+// BossDef.echo in types.ts for how long an echo draws them).
+
+import { PLAYER, TILE } from '../core/config';
+import { TERRAIN } from '../core/mapFormat';
+import type { Facing } from '../core/movement';
+import { BOSSES } from './bossapi';
+import { FACE, overlap, type Game } from './game';
+import { meleeDamage } from './player';
+import type { Actor, BossDef } from './types';
+
+export interface Echo {
+  /** Hitbox top-left, as the hero's. */
+  x: number;
+  y: number;
+  facing: Facing;
+  room: string | null;
+  /** Seconds it has stood. */
+  t: number;
+  /** The raft it was left on, and where that raft lay then. */
+  raft: Actor | null;
+  raftX: number;
+  raftY: number;
+  /** Seconds left of its strike (for the picture). */
+  swing: number;
+}
+export type Gone = 'recast' | 'left' | 'ground' | 'gate' | 'stare' | 'spent';
+
+/** How long a creature he has hurt comes for him, whatever stands about. */
+export const ANGER = 4;
+/** An echo draws a guardian for `time` seconds, then until its move is over (`finish` at most). Then it sees through every echo for `wary`. */
+export const BOSS_LURE = { time: 3, finish: 2, wary: 10 };
+/** Seconds of the cast pose. */
+export const ECHO_POSE = 0.25;
+const SWING = 0.18;
+
+const HALF_W = PLAYER.hitboxW / 2;
+const HALF_H = PLAYER.hitboxH / 2;
+type Spot = { x: number; y: number };
+const mid = (o: Spot): Spot => ({ x: o.x + HALF_W, y: o.y + HALF_H });
+const inside = (p: Spot, a: Actor): boolean => p.x >= a.x && p.x < a.x + a.w && p.y >= a.y && p.y < a.y + a.h;
+const raftAt = (g: Game, p: Spot): Actor | null => g.actors.find((a) => a.type === 'raft' && !a.off && !a.remove && inside(p, a)) ?? null;
+const holds = (k: number): boolean => k === TERRAIN.floor || k === TERRAIN.shallow || k === TERRAIN.ice || k === TERRAIN.poison;
+
+/** The middle of the echo in this room, or null. */
+export function echoAt(g: Game): Spot | null {
+  return g.echo ? mid(g.echo) : null;
+}
+
+// ------------------------------------------------------------ come and go
+/** He leaves an echo where he stands. False: not here, not now (no cooldown is spent). */
+export function castEcho(g: Game): boolean {
+  const p = g.p;
+  if (p.swim || p.fallT > 0 || p.dodgeT > 0 || p.hop || p.dead || p.kx !== 0 || p.ky !== 0) return false;
+  // (The one scene in which he casts is the one that shows him how.)
+  if (g.script.active && !g.script.lesson) return false;
+  const c = mid(p);
+  const raft = raftAt(g, c);
+  if (!raft && !holds(g.terrainAtPx(c.x, c.y))) return false;
+  dropEcho(g, 'recast');
+  g.echo = { x: p.x, y: p.y, facing: p.facing, room: g.room?.id ?? null, t: 0, raft, raftX: raft?.x ?? 0, raftY: raft?.y ?? 0, swing: 0 };
+  if (raft) aboard.set(g.echo, { x: p.x - raft.x, y: p.y - raft.y });
+  const f = FACE[p.facing];
+  g.emit('echo_cast', c.x, c.y, { kind: p.facing, dx: f.x, dy: f.y, who: 'hero' });
+  return true;
+}
+/** Where on its raft an echo stands. */
+const aboard = new WeakMap<Echo, Spot>();
+
+export function dropEcho(g: Game, why: Gone): void {
+  const e = g.echo;
+  if (!e) return;
+  g.echo = null;
+  const c = mid(e);
+  const f = FACE[e.facing];
+  const h = mid(g.p);
+  g.emit('echo_gone', c.x, c.y, { kind: why, dx: f.x, dy: f.y, tx: h.x, ty: h.y, who: 'thing' });
+  // Its raft drifts back to where it was left, unless he is standing on it.
+  const r = e.raft;
+  if (r && !r.remove && !inside(h, r)) {
+    r.x = e.raftX;
+    r.y = e.raftY;
+    r.d.vx = r.d.vy = 0;
+  }
+}
+
+/** The raft has moved: whoever was left on it goes along. */
+export function rideRaft(g: Game, raft: Actor): void {
+  const e = g.echo;
+  if (!e || e.raft !== raft) return;
+  const o = aboard.get(e)!;
+  e.x = raft.x + o.x;
+  e.y = raft.y + o.y;
+}
+
+/** A gust touches a raft that carries nobody but the echo: it sails. */
+export function blowRaft(g: Game, x: number, y: number, w: number, h: number, f: Spot): void {
+  const r = g.echo?.raft;
+  if (!r || r.off || r.remove || inside(mid(g.p), r) || !overlap(x, y, w, h, r.x, r.y, r.w, r.h)) return;
+  r.d.vx = f.x;
+  r.d.vy = f.y;
+}
+
+/** Every tick, after the hero has moved and before anything looks at the echo. */
+export function updateEcho(g: Game, dt: number): void {
+  watchGuardians(g);
+  const e = g.echo;
+  if (!e) return;
+  e.t += dt;
+  e.swing = Math.max(0, e.swing - dt);
+  keepUnder(g, mid(g.p));
+  if (e.raft) rideRaft(g, e.raft);
+  if (e.raft && (e.raft.off || e.raft.remove)) e.raft = null;
+  const c = mid(e);
+  if (!e.raft && !holds(g.terrainAtPx(c.x, c.y))) return dropEcho(g, 'ground');
+  const shut = (a: Actor): boolean => a.solid && !a.off && !a.dead && !a.remove && (a.type === 'door' || a.type === 'doorback' || a.type === 'obstacle') && overlap(e.x, e.y, PLAYER.hitboxW, PLAYER.hitboxH, a.x, a.y, a.w, a.h);
+  if (g.actors.some(shut)) dropEcho(g, 'gate');
+}
+
+/** Is it standing on this plate? The same test as for him. */
+export function echoPresses(g: Game, plate: Actor): boolean {
+  return g.echo !== null && inside(mid(g.echo), plate);
+}
+
+/** Does it stand in this rectangle? (A sliding block stops at it.) */
+export function echoIn(g: Game, x: number, y: number, w: number, h: number): boolean {
+  return g.echo !== null && overlap(g.echo.x, g.echo.y, PLAYER.hitboxW, PLAYER.hitboxH, x, y, w, h);
+}
+
+// ------------------------------------------------------------- its strike
+/** Whoever deals the blow under way: him, or the echo in its own place. */
+export function striker(g: Game): Spot & { facing: Facing } {
+  const e = g.blow?.by === 'echo' ? g.echo : null;
+  return e ? { ...mid(e), facing: e.facing } : { ...mid(g.p), facing: g.p.facing };
+}
+
+/** The same strike as his, in the same tick, from its own place in its own direction. */
+export function echoStrike(g: Game): void {
+  const e = g.echo;
+  if (!e) return;
+  e.swing = SWING;
+  const c = mid(e);
+  const f = FACE[e.facing];
+  const box = strikeBox(c, f);
+  g.shared = null;
+  const met = g.strike(box.x, box.y, box.w, box.h, { dmg: meleeDamage(g), kx: f.x * 140, ky: f.y * 140, spell: null, kind: 'melee', by: 'echo' });
+  g.blow = null;
+  turnShots(g, c, f);
+  // (Has a blow taken it away, a bridge that went with a switch, it still shows where it stood.)
+  const both = g.shared as Actor | null;
+  g.emit('echo_strike', c.x, c.y, { kind: e.facing, dx: f.x, dy: f.y, who: 'hero', power: met > 0 ? 1 : 0.5, ...(both ? { actor: both, tx: both.x + both.w / 2, ty: both.y + both.h / 2 } : {}) });
+}
+
+/** The reach of the plain strike from a middle, that way. */
+export function strikeBox(c: Spot, f: Spot): { x: number; y: number; w: number; h: number } {
+  const r = 18;
+  return { x: c.x + f.x * 12 - r / 2, y: c.y + f.y * 12 - r / 2 - 2, w: r, h: r };
+}
+
+/** A strike turns back the shots it meets. */
+export function turnShots(g: Game, c: Spot, f: Spot): void {
+  for (const s of g.shots) {
+    if (s.team !== 'enemy' || !s.reflect || Math.abs(s.x - (c.x + f.x * 12)) >= 12 || Math.abs(s.y - (c.y + f.y * 12)) >= 12) continue;
+    s.team = 'player';
+    s.vx = -s.vx;
+    s.vy = -s.vy;
+    s.dmg = meleeDamage(g);
+    g.emit('parry', s.x, s.y, { kind: s.kind, dx: f.x, dy: f.y, who: 'hero' });
+  }
+}
+
+// --------------------------------------------------------------- the lure
+/** Hurt by him: it comes for him. */
+export function angerAt(a: Actor, g: Game): void {
+  a.d.angry = g.time + ANGER;
+}
+
+/** The middle of the one `a` goes for: the echo if it can see it, else him. */
+export function mark(a: Actor, g: Game): Spot & { echo: boolean } {
+  const e = g.echo;
+  const hero = { ...mid(g.p), echo: false };
+  if (!e || e.room !== a.room || Number(a.d.angry ?? 0) > g.time) return hero;
+  const c = { ...mid(e), echo: true };
+  if (a.type === 'boss') return drawnNow(a, g) ? c : hero;
+  if (a.type === 'enemy') {
+    // (What lies in wait wakes only for something that walks.)
+    if (a.d.hid) return hero;
+    return Math.hypot(c.x - a.x - a.w / 2, c.y - a.y - a.h / 2) < (a.def?.sight ?? 80) ? c : hero;
+  }
+  return c;
+}
+
+/** Unit vector from the actor to the hero himself, and how far he is: for everything that hurts him. */
+export function aimHero(a: Actor, g: Game): { x: number; y: number; dist: number } {
+  const c = mid(g.p);
+  const dx = c.x - a.x - a.w / 2;
+  const dy = c.y - a.y - a.h / 2;
+  const dist = Math.hypot(dx, dy) || 1;
+  return { x: dx / dist, y: dy / dist, dist };
+}
+
+/** An echo and a guardian not made for it: which echo, since when, how its move stood when the time ran out, and when it saw through it. */
+interface Drawn { echo: Echo; from: number; state: string | null; t: number; end: number }
+const drawn = new WeakMap<Actor, Drawn>();
+
+const rule = (a: Actor, g: Game): 'lure' | 'ignore' | 'always' => {
+  const def: BossDef | undefined = BOSSES[String(a.props.boss ?? '')];
+  return typeof def?.echo === 'function' ? def.echo(a, g) : (def?.echo ?? 'lure');
+};
+function drawnNow(a: Actor, g: Game): boolean {
+  if (a.state === 'sleep') return false;
+  const r = rule(a, g);
+  return r === 'always' || (r === 'lure' && drawn.get(a) !== undefined && drawn.get(a)!.end < 0);
+}
+
+function watchGuardians(g: Game): void {
+  for (const a of g.actors) {
+    if (a.type !== 'boss' || a.dead || a.off || a.remove) continue;
+    const d = drawn.get(a);
+    if (d && d.end < 0) {
+      if (g.time - d.from < BOSS_LURE.time) continue;
+      const over = d.state !== null && (a.state !== d.state || a.t < d.t);
+      d.state ??= a.state;
+      d.t = a.t;
+      if (over || g.time - d.from >= BOSS_LURE.time + BOSS_LURE.finish) d.end = g.time;
+      continue;
+    }
+    const e = g.echo;
+    if (!e || e.room !== a.room || a.state === 'sleep' || e === d?.echo || (d && g.time - d.end < BOSS_LURE.wary) || rule(a, g) !== 'lure') continue;
+    drawn.set(a, { echo: e, from: g.time, state: null, t: 0, end: -1 });
+  }
+}
+
+// ----------------------------------------- a way he has gone stays open
+const keptFlag = (g: Game, e: { id: string }): string => `kept.${g.map.id}.${e.id}`;
+
+/** Did he walk this way while an echo stood? Then it no longer asks for its condition. */
+export function isKept(g: Game, e: { id: string }): boolean {
+  return e.id !== '' && g.flags.has(keptFlag(g, e));
+}
+
+/** From now on it is open for good. */
+export function keepWay(g: Game, e: Actor): void {
+  if (e.id === '' || isKept(g, e)) return;
+  g.setFlag(keptFlag(g, e));
+  g.sfx.push('way_kept');
+  g.emit('way_kept', e.x + e.w / 2, e.y + e.h / 2, { kind: e.type, who: 'thing', actor: e });
+}
+
+/** Does it wait for something that only lasts while he is here? */
+const fleeting = (a: Actor): boolean => /(^|[,|])\s*!?(flag:)?t\./.test(String(a.props.cond ?? ''));
+const walkable = (a: Actor): boolean => [TERRAIN.floor, TERRAIN.shallow, TERRAIN.ice].some((k) => k === Number(a.props.terrain ?? 0));
+
+/** He is at `c`: whatever way he is standing in stays open, if an echo stands. */
+function keepUnder(g: Game, c: Spot): void {
+  if (!g.echo) return;
+  for (const a of g.actors) {
+    if ((a.type !== 'door' && a.type !== 'patch') || a.off || a.remove || !inside(c, a) || !fleeting(a) || isKept(g, a)) continue;
+    if (a.type === 'door') {
+      if (!a.solid && String(a.props.lock ?? '') === 'cond') keepWay(g, a);
+      continue;
+    }
+    if (a.d.on !== true || !walkable(a)) continue;
+    // A bridge of three pieces is one bridge.
+    const all = [a];
+    for (let i = 0; i < all.length; i++) {
+      const at = all[i]!;
+      for (const b of g.actors) {
+        if (b.type !== 'patch' || all.includes(b) || b.room !== a.room || b.props.cond !== a.props.cond || !walkable(b)) continue;
+        const apartX = Math.max(at.x - b.x - b.w, b.x - at.x - at.w);
+        const apartY = Math.max(at.y - b.y - b.h, b.y - at.y - at.h);
+        if (Math.max(apartX, apartY) <= 0 && Math.min(apartX, apartY) < 0) all.push(b);
+      }
+    }
+    for (const b of all) keepWay(g, b);
+  }
+}
+
+/** He has gone from one place to another at once (Blink): every way in between counts. */
+export function keepBetween(g: Game, x0: number, y0: number, x1: number, y1: number): void {
+  const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0) / (TILE / 4));
+  for (let i = 0; i <= n; i++) keepUnder(g, { x: x0 + ((x1 - x0) * i) / Math.max(1, n), y: y0 + ((y1 - y0) * i) / Math.max(1, n) });
+}

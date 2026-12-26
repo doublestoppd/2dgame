@@ -32,7 +32,7 @@ function wild(s: Sim, frames: number, listen: boolean, heard: FxEvent[] = []): s
       held = dice(3) === 0 ? [] : [buttons[dice(4)]!];
     }
     s.g.save.hp = 6;
-    if (i % 200 === 0) s.g.save.spell = ['flame', 'frost', 'lightning', 'gale'][(i / 200) % 4]!;
+    if (i % 200 === 0) s.g.save.spell = ['flame', 'frost', 'lightning', 'gale', 'echo'][(i / 200) % 5]!;
     s.step(1, move, held);
     if (s.g.events) heard.push(...s.g.events.splice(0));
   }

@@ -120,7 +120,7 @@ describe('Hollow Crypt (d06)', () => {
     expect(ents.filter((e) => e.type === 'sign').length).toBeGreaterThanOrEqual(3);
     expect(ents.some((e) => e.type === 'relic' && e.props.dungeon === 'd06')).toBe(true);
     // Never the sibling spell or a later one.
-    for (const e of ents) for (const v of Object.values(e.props)) expect(String(v)).not.toMatch(/lightning|blink|rift/);
+    for (const e of ents) for (const v of Object.values(e.props)) expect(String(v)).not.toMatch(/lightning|blink|rift|echo/);
   });
 
   it('critical path: keys, miniboss, Revelation, hidden ways, boss, relic', () => {
@@ -496,7 +496,7 @@ describe('Hollow Crypt (d06)', () => {
 // Review additions: the bosses under attack by everything, and whole fights
 // played by a simple scripted hero with real input and no health top-ups.
 
-const ALL_SPELLS = ['flame', 'frost', 'telekinesis', 'gale', 'lightning', 'revelation', 'blink', 'rift'];
+const ALL_SPELLS = ['flame', 'frost', 'telekinesis', 'gale', 'lightning', 'revelation', 'blink', 'echo'];
 const VIGIL_SIDE: [number, number] = at(2, 2, 1, 3);
 const KEEPER_SIDE: [number, number] = at(2, 0, 1, 3);
 
@@ -688,7 +688,7 @@ describe('Hollow Crypt (d06) bosses under review', () => {
     boss.frozen = 0;
 
     // The real spells, cast by the hero right next to where it hides.
-    for (const sp of ['flame', 'frost', 'telekinesis', 'gale', 'lightning', 'blink', 'rift']) {
+    for (const sp of ['flame', 'frost', 'telekinesis', 'gale', 'lightning', 'blink', 'echo']) {
       g.grant(`spell:${sp}`);
       g.save.hp = 6;
       g.p.x = boss.x - 14;
@@ -703,7 +703,7 @@ describe('Hollow Crypt (d06) bosses under review', () => {
       s.step(20);
       expect(boss.hp, sp).toBe(boss.maxHp);
       if (g.phase !== 'a') {
-        g.p.cd.rift = 0;
+        g.p.cd.echo = 0;
         s.press('spell');
         s.step(5);
       }

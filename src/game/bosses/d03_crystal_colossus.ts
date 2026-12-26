@@ -11,6 +11,7 @@
 
 import { PLAYER } from '../../core/config';
 import { aim, go, inView, registerBoss, ringShots, touch } from '../bossapi';
+import { aimHero } from '../echo';
 import type { Game } from '../game';
 import { defineSprite } from '../sprites';
 import type { Actor } from '../types';
@@ -162,7 +163,7 @@ registerBoss('d03_crystal_colossus', {
           g.shake = Math.max(g.shake, 0.35);
           g.sfx.push('slam');
           for (let i = 0; i < 14; i++) g.pop(c.x, c.y + 6, 'puff', '#c9bca1');
-          if (aim(a, g).dist < SLAM_R) g.hurt(2, c.x, c.y);
+          if (aimHero(a, g).dist < SLAM_R) g.hurt(2, c.x, c.y);
           go(a, 'rest');
         }
         break;

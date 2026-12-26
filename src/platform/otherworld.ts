@@ -4,6 +4,7 @@
 
 import { TILE, VIEW_H, VIEW_W } from '../core/config';
 import { TERRAIN, type GameMap } from '../core/mapFormat';
+import { isKept } from '../game/echo';
 import type { Game } from '../game/game';
 import type { Draw } from '../game/types';
 import { OBJECTS } from './art/objects';
@@ -90,5 +91,20 @@ export function drawGhosts(g: Game, d: Draw): void {
   for (const [i, kind] of ghosts) {
     const x = i % width, y = Math.floor(i / width);
     d.sprite(ghostSprite(OBJECTS, kind, maskOf((dx, dy) => ghosts.get(i + dy * width + dx) === kind)), f, x * TILE, y * TILE);
+  }
+}
+
+/** Ways that stay for good (`stays`): pegs hold the planks at both ends. */
+export function drawKept(g: Game, d: Draw): void {
+  for (const a of g.actors) {
+    const e = a.ent;
+    if (a.type !== 'patch' || !e || a.off || !isKept(g, a)) continue;
+    if (e.x * TILE > g.cam.x + VIEW_W || e.y * TILE > g.cam.y + VIEW_H || (e.x + e.w) * TILE < g.cam.x || (e.y + e.h) * TILE < g.cam.y) continue;
+    const upright = String(a.props.tile ?? '').includes('_v');
+    const id = upright ? 'kept:v' : 'kept:h';
+    for (let i = 0; i < (upright ? e.w : e.h); i++) {
+      d.sprite(id, 0, (e.x + (upright ? i : 0)) * TILE, (e.y + (upright ? 0 : i)) * TILE);
+      d.sprite(id, 1, (upright ? e.x + i : e.x + e.w - 1) * TILE, (upright ? e.y + e.h - 1 : e.y + i) * TILE);
+    }
   }
 }

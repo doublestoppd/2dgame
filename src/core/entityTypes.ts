@@ -32,6 +32,7 @@ export interface EntityTypeDef {
 const f = (key: string, label: string, kind: PropKind, def: string | number | boolean = '', extra: Partial<PropField> = {}): PropField => ({ key, label, kind, default: def, ...extra });
 const cond = f('cond', 'Exists when', 'cond', '', { help: 'Leave empty for always.' });
 const hidden = f('hidden', 'Needs Revelation', 'bool', false);
+const stays = f('stays', 'Stays open once open', 'bool', false);
 const phase = f('phase', 'Rift phase', 'enum', '', { options: ['', 'a', 'b'] });
 
 export const ENTITY_TYPES: readonly EntityTypeDef[] = [
@@ -61,7 +62,7 @@ export const ENTITY_TYPES: readonly EntityTypeDef[] = [
   { type: 'relic', label: 'Relic pedestal', sized: false, color: '#ff66cc', group: 'items', fields: [f('dungeon', 'Dungeon id', 'string', '', { required: true })] },
   {
     type: 'door', label: 'Door', sized: false, color: '#b08968', group: 'puzzle',
-    fields: [f('lock', 'Lock', 'enum', 'key', { options: ['key', 'boss', 'shutter', 'cond'] }), f('cond', 'Open when (cond lock)', 'cond'), f('text', "Text when locked (empty = It won't open.)", 'text')],
+    fields: [f('lock', 'Lock', 'enum', 'key', { options: ['key', 'boss', 'shutter', 'cond'] }), f('cond', 'Open when (cond lock)', 'cond'), f('text', "Text when locked (empty = It won't open.)", 'text'), stays],
   },
   { type: 'switch', label: 'Crystal switch (hit to toggle)', sized: false, color: '#5ad1e6', group: 'puzzle', fields: [f('flag', 'Flag', 'string', 't.switch', { required: true }), f('once', 'Stays on', 'bool', false), cond, hidden, phase] },
   { type: 'plate', label: 'Pressure plate', sized: false, color: '#5ad1e6', group: 'puzzle', fields: [f('flag', 'Flag', 'string', 't.plate', { required: true }), f('latch', 'Stays down', 'bool', false), f('blockOnly', 'Blocks only (hero too light)', 'bool', false), cond, hidden] },
@@ -69,19 +70,24 @@ export const ENTITY_TYPES: readonly EntityTypeDef[] = [
   { type: 'torch', label: 'Torch (Flame)', sized: false, color: '#ff8c42', group: 'puzzle', fields: [f('flag', 'Group flag when all lit', 'string', 't.torches'), f('lit', 'Starts lit', 'bool', false), f('timer', 'Burn seconds (0 = forever)', 'number', 0), f('look', 'Looks like', 'enum', '', { options: ['', 'beacon'] })] },
   {
     type: 'obstacle', label: 'Spell obstacle', sized: true, color: '#6a994e', group: 'puzzle',
-    fields: [f('kind', 'Kind', 'enum', 'roots', { options: ['roots', 'ice', 'fog', 'rubble', 'web', 'barrier', 'brush'] }), f('weak', 'Removed by spell', 'enum', 'flame', { options: ['flame', 'frost', 'telekinesis', 'gale', 'lightning', 'revelation', 'blink', 'rift', 'strike'], help: 'Brush is always cut by a wand strike.' }), f('look', 'Brush looks like', 'enum', '', { options: ['', 'sheaf', 'drift', 'hollow', 'weeds'] }), f('text', 'What the hero notices (brush)', 'text'), f('respawn', 'Returns on re-entry', 'bool', false), cond, phase],
+    fields: [f('kind', 'Kind', 'enum', 'roots', { options: ['roots', 'ice', 'fog', 'rubble', 'web', 'barrier', 'brush'] }), f('weak', 'Removed by spell', 'enum', 'flame', { options: ['flame', 'frost', 'telekinesis', 'gale', 'lightning', 'revelation', 'blink', 'strike'], help: 'Brush is always cut by a wand strike.' }), f('look', 'Brush looks like', 'enum', '', { options: ['', 'sheaf', 'drift', 'hollow', 'weeds'] }), f('text', 'What the hero notices (brush)', 'text'), f('respawn', 'Returns on re-entry', 'bool', false), cond, phase],
   },
   { type: 'turbine', label: 'Turbine (Gale)', sized: false, color: '#a8dadc', group: 'puzzle', fields: [f('flag', 'Flag', 'string', 't.turbine', { required: true }), f('timer', 'Seconds (0 = forever)', 'number', 0)] },
   { type: 'conduit', label: 'Conduit (Lightning)', sized: false, color: '#ffe066', group: 'puzzle', fields: [f('flag', 'Flag', 'string', 't.power', { required: true }), f('timer', 'Seconds (0 = forever)', 'number', 0), f('run', 'Painted cable the spark runs along (steps from here, "dx,dy dx,dy")', 'string')] },
   { type: 'mechanism', label: 'Mechanism (Frost stops it)', sized: true, color: '#90e0ef', group: 'puzzle', fields: [f('kind', 'Kind', 'enum', 'jet', { options: ['jet', 'blade', 'crusher'] }), f('flag', 'Flag while frozen', 'string'), f('damage', 'Damage', 'number', 2)] },
   {
     type: 'patch', label: 'Conditional terrain (bridge, drained water...)', sized: true, color: '#52b788', group: 'puzzle',
-    fields: [f('cond', 'Active when', 'cond', '', { required: true }), f('terrain', 'Terrain when active', 'number', 0), f('tile', 'Tile when active', 'string', 'bridge'), f('offTile', 'Tile when inactive', 'string'), f('falls', 'Comes down with a crash', 'bool', false), f('hinge', 'Hinged on the', 'enum', 'right', { options: ['right', 'left'] })],
+    fields: [f('cond', 'Active when', 'cond', '', { required: true }), f('terrain', 'Terrain when active', 'number', 0), f('tile', 'Tile when active', 'string', 'bridge'), f('offTile', 'Tile when inactive', 'string'), f('falls', 'Comes down with a crash', 'bool', false), f('hinge', 'Hinged on the', 'enum', 'right', { options: ['right', 'left'] }), stays],
   },
   {
     type: 'boat', label: 'Boat that follows the swimming hero', sized: false, color: '#b58a5a', group: 'story',
     fields: [f('home', 'Mooring (tile "x,y")', 'string', '', { required: true }), f('flag', 'Flag when home', 'string', '', { required: true }), f('script', 'Script when home', 'string'), f('away', 'Tied up at home until (condition)', 'string'), cond],
   },
+  {
+    type: 'bell', label: 'Bell (all of a set in one strike)', sized: false, color: '#ffe9b0', group: 'puzzle',
+    fields: [f('set', 'Set (the flag they set together)', 'string', 't.bells', { required: true }), f('cover', 'Under a hood unless', 'cond', '', { help: 'Leave empty for no hood.' }), f('look', 'Looks like', 'enum', '', { options: ['', 'hand'] }), cond, hidden],
+  },
+  { type: 'stoneguard', label: 'Stone guard on a rail (width x height is the rail)', sized: true, color: '#8f9bb3', group: 'puzzle', fields: [cond] },
   { type: 'raft', label: 'Wind raft (Gale)', sized: false, color: '#a8dadc', group: 'puzzle', fields: [cond] },
   {
     type: 'enemy', label: 'Enemy', sized: false, color: '#ff6b6b', group: 'combat',
@@ -94,7 +100,7 @@ export const ENTITY_TYPES: readonly EntityTypeDef[] = [
   },
   {
     type: 'lesson', label: 'New spell: where the hero tries it', sized: false, color: '#fffbd0', group: 'puzzle',
-    fields: [f('spell', 'Spell', 'enum', 'gale', { options: ['flame', 'frost', 'telekinesis', 'gale', 'lightning', 'revelation', 'blink', 'rift'] }), f('facing', 'Facing', 'facing', 'down')],
+    fields: [f('spell', 'Spell', 'enum', 'gale', { options: ['flame', 'frost', 'telekinesis', 'gale', 'lightning', 'revelation', 'blink', 'echo'] }), f('facing', 'Facing', 'facing', 'down')],
   },
   { type: 'waystone', label: 'Waystone', sized: false, color: '#b5e48c', group: 'world', fields: [f('name', 'Name', 'string', 'Waystone', { required: true })] },
   { type: 'poi', label: 'Map marker', sized: false, color: '#ffffff', group: 'world', fields: [f('name', 'Name', 'string', ''), f('icon', 'Icon', 'enum', 'town', { options: ['town', 'dungeon', 'cave', 'landmark'] }), f('mark', 'Sign on the map', 'enum', '', { options: ['', 'ship', 'bones', 'tree', 'stone', 'tower', 'mill'] }), f('dungeon', 'Dungeon id', 'string')] },

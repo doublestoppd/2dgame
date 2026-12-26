@@ -95,11 +95,9 @@ function motif(fx: Fx, id: string, x: number, y: number, t: number): void {
         fx.ghost(iconOf('spell:blink'), 0, x - 8 + side * 18, y - 8, r, 14, { vx: -side * 40, layer: 'over' });
       }
       return;
-    case 'rift':
-      if (t % 10 === 0) {
-        fx.ghost(iconOf('spell:rift'), 0, x - 8, y - 8, RAMPS.riftA, 12, { vx: -30, layer: 'over' });
-        fx.ghost(iconOf('spell:rift'), 0, x - 8, y - 8, RAMPS.riftB, 12, { vx: 30, layer: 'over' });
-      }
+    case 'echo':
+      // It steps out of itself, to one side and to the other, and is answered.
+      if (t % 16 === 0) fx.ghost(iconOf('spell:echo'), 0, x - 8, y - 8, r, 14, { vx: t % 32 === 0 ? -46 : 46, layer: 'over' });
   }
 }
 
@@ -200,17 +198,11 @@ function aura(ctx: Ctx, fx: Fx, id: string, x: number, y: number, floor: number,
         }
       }
       return true;
-    case 'rift': {
-      // One star in two worlds: its halves have slipped apart.
-      const slip = Math.round(4 * grow);
-      for (const [side, r] of [[0, RAMPS.riftA], [1, RAMPS.riftB]] as const) {
-        ctx.save();
-        ctx.beginPath();
-        ctx.rect(side ? X + 1 : X - 60, Y - 60, 59, 120);
-        ctx.clip();
-        fx.cell(ctx, raysOf(r, 72), 0, x + (side ? slip : -slip) / 2, y + (side ? slip : -slip), 0, 0, cx, cy);
-        ctx.restore();
-      }
+    case 'echo': {
+      // Two stars, the second a beat behind the first and half as bright.
+      const apart = Math.round(9 * grow);
+      if (t % 4 < 2) fx.cell(ctx, raysOf(RAMPS.echo, 60), 0, x + apart, y, 0, 0, cx, cy);
+      fx.cell(ctx, raysOf(RAMPS.echo, 72), 0, x - apart, y, 0, 0, cx, cy);
       return true;
     }
   }

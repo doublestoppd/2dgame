@@ -1,0 +1,175 @@
+// Echo: he leaves himself standing there. It steps out of him to one side and
+// to the other, and stands; it strikes when he strikes, a breath later for the
+// ear; it closes from the feet up and is a thin line, then nothing. Two tones,
+// blue and ivory, and never a flash. The figure itself: render.ts, drawEcho.
+//
+// Also what it works on: bells, and ways that stay open.
+
+import { PLAYER } from '../../../core/config';
+import { bellsOf } from '../../../game/bells';
+import type { FxEvent } from '../../../game/fx/events';
+import type { Game } from '../../../game/game';
+import { drawSprite } from '../../art';
+import { on, type Fx } from '../core';
+import { RAMPS } from '../palette';
+import type { Spray } from '../particles';
+import { defineFx, turnOf } from '../sprites';
+import { legsOf, onLeg } from './lightning';
+
+const [IVORY, BLUE] = ['#ffe9b0', '#27407e'];
+const LIGHT = '#ffe9b0';
+const DIR = { down: 0, up: 2, left: 4, right: 6 } as Record<string, number>;
+
+const MOTE: Spray = { ramp: RAMPS.echo, shape: 'cross', speed: [2, 10], up: [16, 30], z: [2, 12], grav: -8, drag: 0.04, life: [26, 40], size: [3, 1], jitter: 6 };
+const RUN: Spray = { ramp: RAMPS.echo, shape: 'cross', speed: [0, 6], up: [0, 6], z: [6, 14], grav: 0, life: [10, 18], size: [3, 1], jitter: 3 };
+
+on('echo_cast', (e, fx) => {
+  // Two outlines leave him and come to rest in one.
+  const f = DIR[e.kind] ?? 0;
+  const x = e.x - PLAYER.hitboxW / 2 - PLAYER.hitboxOffsetX;
+  const y = e.y - PLAYER.hitboxH / 2 - PLAYER.hitboxOffsetY;
+  if (!fx.calm) for (const s of [-1, 1]) fx.ghost('echo:hero', f, x, y, RAMPS.echo.slice(1, 3), 12, { vx: s * 34, layer: 'floor' });
+  fx.ring(e.x, e.y + 5, 4, 15, 16, RAMPS.echo.slice(1), { flat: 0.45, layer: 'floor' });
+  fx.spray(MOTE, 4, e.x, e.y + 4);
+  fx.light(e.x, e.y, 26, 18, LIGHT, 18);
+});
+
+on('echo_strike', (e, fx) => {
+  fx.play('sweep:echo', e.x, e.y - 3, { every: 2, turn: turnOf(e.dx, e.dy), held: true });
+  // (The ear gets it a breath after his own.)
+  fx.later(3, () => fx.sound('echo_strike'));
+  if (!e.actor || fx.calm) return;
+  // Both met the same thing: a thread of light between the two of them, for four frames.
+  const { x: x0, y: y0 } = e;
+  fx.act(4, null, (ctx, cx, cy, t) => {
+    const x1 = fx.heroX;
+    const y1 = fx.heroY - 4;
+    const n = Math.max(1, Math.ceil(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0))));
+    for (let i = 0; i <= n; i++) {
+      if ((i + t) % 4 === 3) continue;
+      ctx.fillStyle = t < 2 ? '#ffffff' : IVORY!;
+      ctx.fillRect(Math.round(x0 + ((x1 - x0) * i) / n - cx), Math.round(y0 - 2 + ((y1 - y0 + 2) * i) / n - cy), 1, 1);
+    }
+  }, 'over');
+});
+
+/** The figure closes from its feet upward; what is left is a thin line at its head. */
+function close(fx: Fx, e: FxEvent, life: number): void {
+  const f = DIR[e.dy > 0 ? 'down' : e.dy < 0 ? 'up' : e.dx < 0 ? 'left' : 'right']!;
+  const x = Math.round(e.x - PLAYER.hitboxW / 2) - PLAYER.hitboxOffsetX;
+  const y = Math.round(e.y - PLAYER.hitboxH / 2) - PLAYER.hitboxOffsetY;
+  fx.act(life, null, (ctx, cx, cy, _t, k) => {
+    const left = Math.max(0, Math.round(15 * (1 - k * 1.25)));
+    const px = x - Math.round(cx);
+    const py = y - Math.round(cy);
+    if (left > 0) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(px, py, 16, left);
+      ctx.clip();
+      drawSprite(ctx, 'echo:hero', f, px, py);
+      ctx.restore();
+    }
+    const w = left > 0 ? 12 : Math.max(2, Math.round((1 - k) * 60));
+    ctx.fillStyle = BLUE!;
+    ctx.fillRect(px + 8 - (w >> 1) - 1, py + Math.max(1, left), w + 2, 2);
+    ctx.fillStyle = left > 0 ? IVORY! : '#ffffff';
+    ctx.fillRect(px + 8 - (w >> 1), py + Math.max(1, left), w, 1);
+  });
+}
+
+on('echo_gone', (e, fx) => {
+  if (e.kind === 'recast') {
+    // It runs back to him: a streak of motes, six frames.
+    close(fx, e, 8);
+    const { x, y } = e;
+    fx.act(6, (t) => {
+      const k = (t + 1) / 6;
+      fx.spray(RUN, 3, x + (fx.heroX - x) * k, y + (fx.heroY - y) * k);
+    });
+    fx.sound('echo_streak');
+    return;
+  }
+  close(fx, e, 18);
+  fx.light(e.x, e.y, 22, 4, LIGHT, 18);
+  // (Out of his sight, when he has left the room, it goes without a word.)
+  if (e.kind !== 'left' && e.kind !== 'spent') fx.sound('echo_gone');
+});
+
+// No room for an echo here: two motes and nothing.
+on('fizzle', (e, fx) => {
+  if (e.kind === 'echo') fx.spray(MOTE, 2, fx.heroX, fx.heroY);
+});
+
+// ------------------------------------------------------------------- bells
+/** Air that trembles beside a bell: two small brackets. */
+defineFx('chime', 26, 14, 4, (p, f) => {
+  const d = [0, 1, 3, 4][f]!;
+  for (const s of [-1, 1]) for (let j = -3 - (f >> 1); j <= 3 + (f >> 1); j++) {
+    if (f === 3 && j % 2) continue;
+    p.px(13 + s * (8 + d - (Math.abs(j) > 2 ? 1 : 0)) - (s < 0 ? 1 : 0), 7 + j, f < 2 ? '#ffffff' : f === 2 ? IVORY! : '#d9b878');
+  }
+});
+on('bell', (e, fx, g: Game) => {
+  if (e.kind === 'tick' || e.kind === 'hood') {
+    fx.play('tick', e.x, e.y, { every: 2, layer: 'over' });
+    return;
+  }
+  if (e.kind === 'one') {
+    fx.play('chime', e.x, e.y, { every: 3 });
+    fx.light(e.x, e.y, 20, 8, LIGHT, 14);
+    return;
+  }
+  // The chord: every bell of the set at once.
+  for (const b of e.actor ? bellsOf(g, String(e.actor.props.set ?? '')) : []) {
+    const x = b.x + b.w / 2;
+    const y = b.y + b.h / 2;
+    fx.play('chime', x, y, { every: 4 });
+    fx.ring(x, y, 5, 24, 20, RAMPS.echo, { thick: 2, flat: 0.8 });
+    fx.spray(MOTE, 5, x, y);
+    fx.light(x, y, 34, 12, LIGHT, 30);
+  }
+});
+
+/** The note runs along the painted lines to what the bells open: a bead with a ring round it. */
+on('wire', (e, fx) => {
+  if (!e.path || e.kind !== 'line') return;
+  const legs = legsOf(e);
+  fx.act(Math.ceil(Math.max(0, ...legs.map((l) => l.end))) + 2, (t) => {
+    for (const l of legs) {
+      if (l.last && t >= l.end && t < l.end + 1) {
+        fx.play('chime', l.x1, l.y1, { every: 3 });
+        fx.light(l.x1, l.y1, 30, 10, LIGHT, 20);
+      }
+      if (t < l.at || t >= l.end || t % 4) continue;
+      const h = onLeg(l, t);
+      if (fx.seen(h.x, h.y)) fx.spray(MOTE, 1, h.x, h.y);
+    }
+  }, (ctx, cx, cy, t) => {
+    for (const l of legs) {
+      if (t < l.at || t >= l.end) continue;
+      const h = onLeg(l, t);
+      const x = Math.round(h.x - cx);
+      const y = Math.round(h.y - cy);
+      ctx.fillStyle = BLUE;
+      ctx.fillRect(x - 3, y - 2, 6, 4);
+      ctx.fillRect(x - 2, y - 3, 4, 6);
+      ctx.fillStyle = IVORY;
+      ctx.fillRect(x - 2, y - 2, 4, 4);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(x - 1, y - 2, 2, 2);
+    }
+  }, 'over');
+});
+
+/** The pegs go in: a knock of dust at both ends. */
+const DUST: Spray = { ramp: RAMPS.dust, shape: 'puff', speed: [8, 26], up: [6, 16], grav: -4, drag: 0.08, life: [16, 26], size: [3, 1], jitter: 5 };
+on('way_kept', (e, fx) => {
+  const a = e.actor;
+  if (!a) return;
+  const long = a.w >= a.h;
+  for (const [x, y] of long ? [[a.x + 3, e.y], [a.x + a.w - 3, e.y]] : [[e.x, a.y + 3], [e.x, a.y + a.h - 3]]) {
+    fx.spray(DUST, 4, x!, y! + 4);
+    fx.spray(MOTE, 2, x!, y!);
+  }
+});

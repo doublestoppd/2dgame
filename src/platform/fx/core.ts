@@ -218,7 +218,7 @@ export class Fx {
     if (this.level < 1 || this.calm || this.warps.length >= 2) return;
     this.warps.push({ x, y, r0, r1, life, t: 0, amp: Math.min(3, amp) });
   }
-  /** The whole picture in two colours out of step (Rift): `amount` pixels at first, closing over `life` frames. */
+  /** The whole picture in two colours out of step: `amount` pixels at first, closing over `life` frames. */
   split(amount: number, life: number): void {
     this.torn = { t: 0, life, amount: this.calm ? 1 : Math.min(4, amount) };
   }

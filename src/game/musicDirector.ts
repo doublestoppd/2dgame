@@ -51,6 +51,8 @@ export interface MusicContext {
   /** Keepsakes on the shelf at home. */
   keepsakes: number;
   swimming: boolean;
+  /** An echo of him stands in the room. */
+  echo?: boolean;
   fishing: boolean;
   /** Effects the game asked for this frame. */
   sounds: readonly string[];
@@ -184,7 +186,7 @@ export function direct(before: DirectorMemory, c: MusicContext, dt: number): Dir
     // (Pictures before the title bring their own music: whatever is asked for then is played.)
     const film = c.scene === 'title' && c.film;
     const piece = c.scene === 'gameover' ? 'gameover' : c.scene === 'credits' ? 'credits' : film ? c.music : 'title';
-    return { memory: keep, state: { piece, intensity: 1, progress: 4, phase: 1, over: false, low: false, hush: false, muffle: 0, duck: 0, ambience: '' }, stings };
+    return { memory: keep, state: { piece, intensity: 1, progress: 4, phase: 1, over: false, low: false, hush: false, echo: false, muffle: 0, duck: 0, ambience: '' }, stings };
   }
 
   // Where he is. A border has to be crossed for good before the music changes, and not in the
@@ -314,6 +316,7 @@ export function direct(before: DirectorMemory, c: MusicContext, dt: number): Dir
     over,
     low: m.low && !scene,
     hush: m.hush && !fight && !over && !scene && !c.cleared,
+    echo: c.echo === true && !fight && !over && !scene,
     muffle: Math.max(c.menu ? 0.5 : 0, wall, c.swimming ? 0.12 : 0),
     duck: c.talking ? 1 : 0,
     ambience: air,
@@ -533,6 +536,7 @@ export function musicReader(): { read(g: Game): MusicContext } {
         moving: g.p.moving,
         keepsakes: (g.save as { keepsakes?: unknown[] }).keepsakes?.length ?? 0,
         swimming: g.p.swim === true,
+        echo: g.echo !== null,
         fishing: s === 'fishing',
         sounds: g.sfx.slice(),
         granted,

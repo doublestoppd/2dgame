@@ -41,7 +41,7 @@ const DUNGEON = 'd04';
 const SPELL = 'gale';
 const SIBLING = 'telekinesis';
 const EARLIER = ['flame', 'frost'];
-const LATER = ['lightning', 'revelation', 'blink', 'rift'];
+const LATER = ['lightning', 'revelation', 'blink', 'echo'];
 /** What it takes to beat each boss, beyond standing in its room. */
 const BOSS_NEEDS: Record<string, { spell?: string }> = {
   d04_storm_sentinel: {},
@@ -152,7 +152,7 @@ class View {
   /** Is the entity in the world at all right now? */
   present(e: MapEntity, cfg: Cfg, temp: Set<string>): boolean {
     if (e.props.hidden === true && !this.sp.has('revelation')) return false;
-    if (e.props.phase === 'b' && !this.sp.has('rift')) return false;
+    if (e.props.phase === 'b' && !this.sp.has('echo')) return false;
     if (e.type !== 'door' && e.type !== 'patch' && e.type !== 'transition' && !this.cond(e.props.cond, cfg, temp)) return false;
     if (e.type === 'boss' && this.st.facts.has(String(e.props.flag))) return false;
     return true;
@@ -173,7 +173,7 @@ class View {
         if (!def) return false;
         if (def.armor && !this.sp.has(def.armor)) return false;
         if (def.ghost && !this.sp.has('revelation')) return false;
-        if (def.riftShield && !this.sp.has('rift')) return false;
+        if (def.riftShield && !this.sp.has('echo')) return false;
       }
     }
     return true;
@@ -187,7 +187,7 @@ class View {
     for (const e of at(f, x, y)) {
       if (e.type !== 'patch') continue;
       if (e.props.hidden === true && !this.sp.has('revelation')) continue;
-      if (e.props.phase === 'b' && !this.sp.has('rift')) continue;
+      if (e.props.phase === 'b' && !this.sp.has('echo')) continue;
       if (this.cond(e.props.cond, cfg, temp)) k = Number(e.props.terrain ?? 0);
     }
     return k;

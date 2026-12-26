@@ -832,6 +832,9 @@ function run(w: Wave, notes: string, step: number, v: number, len = step * 1.6, 
   return out;
 }
 
+/** A struck bell: the note, a third partial a little sharp, and a short knock. */
+const bellTone = (f: number, v: number, d: number, at = 0): SfxLayer[] => [o('sine', f, f, d, v, at), o('sine', f * 2.01, f * 2.01, d * 0.6, v * 0.4, at), o('triangle', f * 3.02, f * 3.02, d * 0.25, v * 0.3, at), n('highpass', 4000, 4000, 0.02, v, at)];
+
 export const FALLBACK_SFX = 'blip';
 
 export const SFX: Record<string, SfxLayer[]> = {
@@ -912,10 +915,24 @@ export const SFX: Record<string, SfxLayer[]> = {
   cast_lightning: [n('highpass', 3000, 6000, 0.08, 0.35), o('sawtooth', 1800, 200, 0.16, 0.1), n('lowpass', 1800, 200, 0.3, 0.3, 0.08)],
   cast_revelation: [...run('triangle', 'e5 b5 e6 g#6 b6', 0.06, 0.16, 0.2), o('sine', 880, 1760, 0.5, 0.07, 0, { a: 0.1 })],
   cast_blink: [o('sine', 1400, 300, 0.08, 0.16), o('sine', 300, 1700, 0.1, 0.16, 0.1), n('highpass', 6000, 6000, 0.03, 0.1, 0.1)],
-  cast_rift: [o('sawtooth', 82, 40, 0.7, 0.12, 0, { a: 0.05 }), o('sine', 1600, 200, 0.6, 0.12, 0, { vib: [17, 120] }), n('bandpass', 3000, 300, 0.7, 0.14, 0, { q: 2, a: 0.1 })],
+  // Echo: a note and its answer a fifth above, softer; the second blow a breath behind his own; one falling note when it goes.
+  cast_echo: [o('triangle', 440, 440, 0.34, 0.2), o('sine', 880, 880, 0.3, 0.05), o('triangle', 659.3, 659.3, 0.42, 0.11, 0.13), o('sine', 1318.5, 1318.5, 0.36, 0.03, 0.13)],
+  echo_strike: [n('bandpass', 1100, 3800, 0.12, 0.13, 0, { q: 1.4 }), o('sine', 880, 660, 0.1, 0.05)],
+  echo_gone: [o('triangle', 659.3, 440, 0.34, 0.1, 0, { a: 0.01 })],
+  echo_streak: [o('sine', 660, 1320, 0.12, 0.08), n('highpass', 5000, 8000, 0.1, 0.05)],
+  // Bells and what stands in the temple
+  bell_a: bellTone(523.3, 0.16, 1.1),
+  bell_b: bellTone(659.3, 0.16, 1.1),
+  bell_chord: [...bellTone(523.3, 0.13, 1.6), ...bellTone(659.3, 0.13, 1.6), ...bellTone(784, 0.1, 1.6), ...bellTone(1046.5, 0.07, 1.4, 0.06)],
+  bell_hood: [n('lowpass', 700, 200, 0.09, 0.35), o('triangle', 196, 180, 0.12, 0.16)],
+  bell_tick: [o('sine', 2093, 2093, 0.06, 0.07), n('highpass', 5000, 5000, 0.015, 0.1)],
+  guard_slide: [n('bandpass', 260, 420, 0.42, 0.4, 0, { q: 0.9, a: 0.05 }), o('sawtooth', 58, 66, 0.4, 0.07, 0, { a: 0.05, vib: [23, 90] })],
+  guard_turn: [n('bandpass', 700, 300, 0.12, 0.3, 0, { q: 1.2 }), o('square', 130, 92, 0.1, 0.08), n('lowpass', 500, 160, 0.06, 0.4, 0.13)],
+  way_kept: [n('lowpass', 900, 200, 0.06, 0.4), o('triangle', 196, 196, 0.16, 0.2), n('lowpass', 900, 200, 0.06, 0.4, 0.12), o('triangle', 294, 294, 0.3, 0.2, 0.12)],
+  shield_clang: [o('square', 988, 980, 0.16, 0.06), o('triangle', 660, 655, 0.26, 0.18), o('square', 1480, 1470, 0.12, 0.04), n('highpass', 4500, 4500, 0.03, 0.22)],
 };
 
-export const SPELL_IDS = ['flame', 'frost', 'telekinesis', 'gale', 'lightning', 'revelation', 'blink', 'rift'] as const;
+export const SPELL_IDS = ['flame', 'frost', 'telekinesis', 'gale', 'lightning', 'revelation', 'blink', 'echo'] as const;
 
 /** Canonical effect id: "spell_x" and a bare spell name share the "cast_x" sound. */
 export function resolveSfxId(id: string): string {

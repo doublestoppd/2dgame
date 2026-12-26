@@ -40,7 +40,7 @@ const MAP = 'd02_f1';
 const DUNGEON = 'd02';
 const SPELL = 'frost';
 const SIBLING = 'flame';
-const LATER = ['telekinesis', 'gale', 'lightning', 'revelation', 'blink', 'rift'];
+const LATER = ['telekinesis', 'gale', 'lightning', 'revelation', 'blink', 'echo'];
 const MINI_FLAG = 'd02.sentinel';
 const BOSS_FLAG = 'd02.boss';
 /** What it takes to beat each boss, beyond standing in its room. */
@@ -137,7 +137,7 @@ class Solver {
   present(e: MapEntity, st: State, mask: number): boolean {
     const sp = this.spells(st);
     if (e.props.hidden === true && !sp.has('revelation')) return false;
-    if (e.props.phase === 'b' && !sp.has('rift')) return false;
+    if (e.props.phase === 'b' && !sp.has('echo')) return false;
     if (e.type !== 'door' && e.type !== 'patch' && e.type !== 'transition' && !this.cond(e.props.cond, st, mask)) return false;
     if (e.type === 'boss' && st.facts.has(String(e.props.flag))) return false;
     return true;
@@ -159,7 +159,7 @@ class Solver {
         if (!def) return false;
         if (def.armor && !sp.has(def.armor)) return false;
         if (def.ghost && !sp.has('revelation')) return false;
-        if (def.riftShield && !sp.has('rift')) return false;
+        if (def.riftShield && !sp.has('echo')) return false;
       }
     }
     return true;
@@ -172,7 +172,7 @@ class Solver {
     for (const e of at(x, y)) {
       if (e.type !== 'patch') continue;
       if (e.props.hidden === true && !this.spells(st).has('revelation')) continue;
-      if (e.props.phase === 'b' && !this.spells(st).has('rift')) continue;
+      if (e.props.phase === 'b' && !this.spells(st).has('echo')) continue;
       if (this.cond(e.props.cond, st, mask)) k = Number(e.props.terrain ?? 0);
     }
     return k;
@@ -382,7 +382,7 @@ class Solver {
       const on = out.cells.has(ci(e.x, e.y));
       if (e.type === 'chest' || e.type === 'pickup') {
         if (e.props.hidden === true && !sp.has('revelation')) continue;
-        if (e.props.phase === 'b' && !sp.has('rift')) continue;
+        if (e.props.phase === 'b' && !sp.has('echo')) continue;
         if (typeof e.props.cond === 'string' && e.props.cond !== '') throw new Error(`conditional chest ${e.id} is not modelled`);
         if (!(e.type === 'chest' ? near(e) : on)) continue;
         out.chests.add(e.id);

@@ -32,7 +32,7 @@ const SPELLS = JSON.parse(readFileSync(resolve(import.meta.dirname, '../src/cont
 /** Guaranteed when the hero arrives (tiers 1-3). */
 const BASE = ['flame', 'frost', 'telekinesis', 'gale', 'lightning', 'revelation'];
 const THIS = 'blink';
-const SIBLING = 'rift';
+const SIBLING = 'echo';
 /** What it takes to beat each boss (null: nothing special). */
 const BOSS_NEEDS: Record<string, string | null> = { d07_rift_knight: null, d07_severed_titan: THIS };
 
@@ -130,7 +130,7 @@ function solve(o: Opts): Result {
       if (t.startsWith('flag:')) t = t.slice(5);
       if (t.startsWith('is:')) return t === 'is:revealed' ? has('revelation') : false;
       if (t.startsWith('spell:')) return has(t.slice(6));
-      if (t.startsWith('phase:')) return t === 'phase:a' || has('rift');
+      if (t.startsWith('phase:')) return t === 'phase:a' || has('echo');
       if (t === 'boss:d07' || t === 'dungeon:d07') return flags.has('d07.boss');
       if (/[:>=]/.test(t)) return false;
       return flags.has(t);
@@ -139,7 +139,7 @@ function solve(o: Opts): Result {
   /** Is the entity there to be used right now? */
   const present = (e: MapEntity): boolean => {
     if (e.props.hidden === true && !has('revelation')) return false;
-    if (e.props.phase === 'b' && !has('rift')) return false;
+    if (e.props.phase === 'b' && !has('echo')) return false;
     return e.type === 'door' || e.type === 'patch' || cond(e.props.cond);
   };
   const clearable = (f: Floor, room: MapEntity | undefined): boolean => {
@@ -330,7 +330,7 @@ describe('Shattered Fortress (d07) static solver', () => {
   it('uses only monotone, known gating (so the solver is sound)', () => {
     for (const { e } of ents) {
       expect(String(e.props.cond ?? ''), e.id).not.toContain('!');
-      expect(String(e.props.cond ?? ''), e.id).not.toMatch(/phase|rift|spell:|is:/);
+      expect(String(e.props.cond ?? ''), e.id).not.toMatch(/phase|rift|echo|spell:|is:/);
       expect(String(e.props.phase ?? ''), e.id).toBe('');
       if (e.type === 'boss') expect(Object.keys(BOSS_NEEDS), e.id).toContain(str(e, 'boss'));
       if (e.type === 'enemy') {
@@ -547,7 +547,7 @@ describe('Shattered Fortress (d07) static solver', () => {
     const items = chests.map(({ e }) => str(e, 'item'));
     for (const one of ['map', 'compass', 'bosskey', 'fragment', 'ring:nimble', 'spell:blink']) expect(items.filter((i) => i === one).length, one).toBe(1);
     expect(items.filter((i) => i === 'key').length).toBe(6);
-    expect(items.some((i) => /rift/.test(i))).toBe(false);
+    expect(items.some((i) => /rift|echo/.test(i))).toBe(false);
     expect(ents.filter(({ e }) => e.type === 'pickup').length).toBe(0);
     expect(new Set(ents.map(({ f, e }) => uid(f, e))).size).toBe(ents.length);
     expect(ents.filter(({ e }) => e.type === 'relic' && e.props.dungeon === 'd07').length).toBe(1);

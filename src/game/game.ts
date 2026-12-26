@@ -33,6 +33,8 @@ import { usedControl, watchControls } from './tips';
 import type { Actor, Fx, Hit, Room, ScriptStep, Shot } from './types';
 import { UI } from './ui';
 import { buildWires, watchWires, type Wire } from './wires';
+import { angerAt, dropEcho, isKept, keepWay, updateEcho, type Echo } from './echo';
+import { moveGuards } from './stoneguard';
 
 export type Mode = 'title' | 'play' | 'menu' | 'gameover' | 'ending';
 export type Mover = 'player' | 'dodge' | 'ground' | 'fly' | 'swim' | 'block';
@@ -102,6 +104,11 @@ export class Game {
   restAt: { map: string; x: number; y: number } | null = null;
 
   phase: 'a' | 'b' = 'a';
+  /** The echo he has left standing, if any (src/game/echo.ts). */
+  echo: Echo | null = null;
+  /** What his own strike met, and what his echo's strike met as well: such a pair counts once. */
+  private struck = new Set<Actor>();
+  shared: Actor | null = null;
   revealT = 0;
   /** Temporary ice: cell index -> expiry time. */
   ice = new Map<number, number>();
@@ -113,6 +120,8 @@ export class Game {
   wires: Wire[] = [];
   /** Drive chains along the floor, from each machine to the door it holds shut. */
   chains: Wire[] = [];
+  /** Painted lines along the floor, from each bell to what its set opens. */
+  lines: Wire[] = [];
   /** What the hero sees of the things his deeds have changed. */
   cues = new Cues();
   /** Cells whose footing can vanish (ice, patches): falling there is free. */
@@ -447,6 +456,7 @@ export class Game {
     this.shots = [];
     this.fx = [];
     this.phase = 'a';
+    this.echo = null;
     this.revealT = 0;
     this.boss = null;
     this.flagVer++;
@@ -513,6 +523,7 @@ export class Game {
     this.requestSave();
     this.wires = buildWires(this);
     this.chains = buildWires(this, 'mechanism');
+    this.lines = buildWires(this, 'bell');
     this.cues.reset(this);
     if (openingActive(this)) {
       openingEnter(this);
@@ -702,16 +713,24 @@ export class Game {
     }
     for (const a of this.actors) if (a.twin) a.off = a.twin.off;
     this.patch.clear();
-    for (const a of this.actors) {
-      if (a.type !== 'patch' || !a.ent) continue;
-      const on = this.cond(a.props.cond) && !(a.props.phase && a.props.phase !== this.phase);
-      a.d.on = on;
-      if (!on) continue;
-      const e = a.ent;
+    const lay = (a: Actor, e: MapEntity): void => {
       for (let y = e.y; y < e.y + e.h; y++) {
         for (let x = e.x; x < e.x + e.w; x++) this.patch.set(cellIndex(this.map, x, y), { terrain: Number(pr0(a, 'terrain', 0)), tile: String(a.props.tile ?? ''), by: a });
       }
+    };
+    const stay: Actor[] = [];
+    for (const a of this.actors) {
+      if (a.type !== 'patch' || !a.ent) continue;
+      let on = this.cond(a.props.cond) && !(a.props.phase && a.props.phase !== this.phase);
+      if (on && a.props.stays === true) keepWay(this, a);
+      // (A way he has gone while an echo stood; it lies over whatever else would be there.)
+      const kept = isKept(this, a);
+      on ||= kept;
+      a.d.on = on;
+      if (kept) stay.push(a);
+      else if (on) lay(a, a.ent);
     }
+    for (const a of stay) lay(a, a.ent!);
     this.patchVer = this.flagVer;
   }
 
@@ -834,9 +853,18 @@ export class Game {
   /** Apply a player attack to everything inside a rectangle. */
   strike(x: number, y: number, w: number, h: number, hit: Hit): number {
     let n = 0;
+    if (hit.by === 'hero') this.struck.clear();
     for (const a of this.actors) {
       if (a.off || a.dead || a.remove || !overlap(x, y, w, h, a.x, a.y, a.w, a.h)) continue;
+      if (hit.by === 'echo' && this.struck.has(a)) {
+        this.shared = a;
+        n++;
+        if (BOSSES[String(a.props.boss ?? '')]?.bothBlows !== true) continue;
+      }
+      const hp = a.hp;
       if (this.hitActor(a, hit)) n++;
+      // (A blow his echo deals to the back of a shield still counts when his own rang off the front.)
+      if (hit.by === 'hero' && !(a.def?.faceShield && a.hp === hp)) this.struck.add(a);
     }
     return n;
   }
@@ -862,6 +890,8 @@ export class Game {
     else if (a.type === 'boss' && this.bossGuarded(a)) return;
     const dealt = dmg * (a.frozen > 0 ? 1.5 : 1);
     a.hp -= dealt;
+    // (His echo's blows anger nobody.)
+    if (this.blow?.by !== 'echo') angerAt(a, this);
     if (a.type === 'boss' && a.hp > 0) this.bossBurst(a, dealt);
     a.inv = 0.25;
     a.flash = 0.15;
@@ -1016,6 +1046,7 @@ export class Game {
 
   private die(): void {
     this.p.dead = true;
+    dropEcho(this, 'left');
     lostFirst(this);
     this.sfx.push('death');
     this.music = '';
@@ -1184,6 +1215,9 @@ export class Game {
     this.timedWorld(dt);
 
     updatePlayer(this, dt);
+    updateEcho(this, dt);
+    // (Before any plate is read: a guard is level with him in the same tick.)
+    moveGuards(this, dt);
     if (this.dog) updateDog(this, this.dog, dt);
     const near = (a: Actor): boolean => (this.rooms.length > 0 ? a.room === (this.room?.id ?? null) : Math.abs(a.x - this.p.x) < 150 && Math.abs(a.y - this.p.y) < 130);
     for (const a of this.actors) {
@@ -1394,6 +1428,7 @@ export class Game {
     const r = this.roomAt(p.x + PLAYER.hitboxW / 2, p.y + PLAYER.hitboxH / 2);
     this.roomT += dt;
     if (!r || r === this.room) return;
+    dropEcho(this, 'left');
     // Enemies of the room being entered start fresh; defeated bosses stay gone.
     for (const a of this.actors) {
       if (a.room !== r.id || a.type !== 'enemy' || !a.ent) continue;

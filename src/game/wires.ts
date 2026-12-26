@@ -6,7 +6,7 @@
 import { TILE } from '../core/config';
 import { cellIndex, inBounds, TERRAIN } from '../core/mapFormat';
 import type { Game } from './game';
-import { flagsOf } from './looks';
+import { flagsOf, flagSet } from './looks';
 import type { Actor } from './types';
 
 export interface WireCell { x: number; y: number; mask: number; /** Steps from the coil. */ n: number }
@@ -19,23 +19,24 @@ const DIRS = [[0, -1, 1, 4], [1, 0, 2, 8], [0, 1, 4, 1], [-1, 0, 8, 2]] as const
 
 /**
  * Every wire of the current map; or, for `mechanism`, every drive chain: a saw or a
- * press that keeps a door shut for as long as it runs is chained to that door.
+ * press that keeps a door shut for as long as it runs is chained to that door. For `bell`, a painted line
+ * from every bell to whatever its set opens.
  */
-export function buildWires(g: Game, source: 'conduit' | 'mechanism' = 'conduit'): Wire[] {
+export function buildWires(g: Game, source: 'conduit' | 'mechanism' | 'bell' = 'conduit'): Wire[] {
   // (Out of doors the cables are painted into the screens themselves.)
   if (g.screens) return [];
-  const coils = g.actors.filter((a) => a.type === source && String(a.props.flag ?? '') !== '');
+  const coils = g.actors.filter((a) => a.type === source && flagSet(a) !== '');
   if (coils.length === 0) return [];
   const map = g.map;
   const solid = new Set<number>();
   const soft = new Set<number>();
   for (const e of map.entities) {
     if (e.type === 'patch' || e.type === 'mechanism') for (let y = e.y; y < e.y + e.h; y++) for (let x = e.x; x < e.x + e.w; x++) soft.add(cellIndex(map, x, y));
-    else if (['chest', 'sign', 'torch', 'turbine', 'conduit', 'switch', 'obstacle', 'rest', 'relic', 'block', 'plate', 'door', 'transition'].includes(e.type)) solid.add(cellIndex(map, e.x, e.y));
+    else if (['chest', 'sign', 'torch', 'turbine', 'conduit', 'switch', 'obstacle', 'rest', 'relic', 'block', 'plate', 'door', 'transition', 'bell'].includes(e.type)) solid.add(cellIndex(map, e.x, e.y));
   }
   const out: Wire[] = [];
   for (const coil of coils) {
-    const flag = String(coil.props.flag ?? '');
+    const flag = flagSet(coil);
     const ends = new Set<number>();
     const goals: Set<number>[] = [];
     for (const e of map.entities) {
@@ -99,11 +100,11 @@ export function buildWires(g: Game, source: 'conduit' | 'mechanism' = 'conduit')
 
 /** Keep up with the flags (once a frame): power that has just come on (or frost) starts running along it. */
 export function watchWires(g: Game): void {
-  for (const w of [...g.wires, ...g.chains]) {
+  for (const w of [...g.wires, ...g.chains, ...g.lines]) {
     const on = g.flag(w.flag);
     if (on && w.at === -1) {
       w.at = g.time;
-      if (g.events) g.emit('wire', w.coil.x + TILE / 2, w.coil.y + TILE / 2, { kind: g.chains.includes(w) ? 'chain' : 'wire', path: [...w.cells].sort((m, n) => m.n - n.n).flatMap((c) => [c.x * TILE + 8, c.y * TILE + 8]), who: 'thing', mat: 'metal', actor: w.coil });
+      if (g.events) g.emit('wire', w.coil.x + TILE / 2, w.coil.y + TILE / 2, { kind: g.chains.includes(w) ? 'chain' : g.lines.includes(w) ? 'line' : 'wire', path: [...w.cells].sort((m, n) => m.n - n.n).flatMap((c) => [c.x * TILE + 8, c.y * TILE + 8]), who: 'thing', mat: 'metal', actor: w.coil });
     }
     else if (!on) w.at = -1;
   }

@@ -13,6 +13,7 @@ import { PLAYER } from '../../core/config';
 import { TERRAIN } from '../../core/mapFormat';
 import type { Facing } from '../../core/movement';
 import type { Game } from '../game';
+import { striker } from '../echo';
 import type { Actor, Hit } from '../types';
 import { FEEL } from './feel';
 import { floorAt, floorNamed, materialOf, wallAt, type Material } from './materials';
@@ -24,11 +25,11 @@ export type FxName =
   // hero and beasts on the move
   | 'step' | 'dodge' | 'dodgeend' | 'fall' | 'land' | 'swim' | 'dry' | 'push'
   // wand, spells and shots
-  | 'cast' | 'fizzle' | 'shoot' | 'shotend' | 'blink' | 'rift' | 'reveal' | 'revealend' | 'freeze' | 'thaw' | 'ice' | 'melt' | 'burn' | 'burnout' | 'stun'
+  | 'cast' | 'fizzle' | 'shoot' | 'shotend' | 'blink' | 'rift' | 'echo_cast' | 'echo_strike' | 'echo_gone' | 'reveal' | 'revealend' | 'freeze' | 'thaw' | 'ice' | 'melt' | 'burn' | 'burnout' | 'stun'
   // creatures and guardians
   | 'act' | 'slam' | 'wake' | 'phase' | 'cue' | 'bossdown'
   // puzzle pieces
-  | 'ignite' | 'douse' | 'power' | 'unpower' | 'press' | 'release' | 'open' | 'shut' | 'unlock' | 'clear' | 'lift' | 'thump' | 'appear' | 'vanish'
+  | 'bell' | 'way_kept' | 'ignite' | 'douse' | 'power' | 'unpower' | 'press' | 'release' | 'open' | 'shut' | 'unlock' | 'clear' | 'lift' | 'thump' | 'appear' | 'vanish'
   // finds and places
   | 'gateway' | 'breach' | 'heal' | 'dig' | 'rustle' | 'splash' | 'hop' | 'hopland' | 'crash' | 'wire' | 'took' | 'wrong' | 'lure' | 'bare' | 'parry' | 'deny' | 'choose' | 'crowns'
   | 'chest' | 'drop' | 'pickup' | 'grant' | 'relic' | 'waystone' | 'enter' | 'room';
@@ -77,7 +78,7 @@ const clamp = (v: number, lo: number, hi: number): number => Math.max(lo, Math.m
 // ------------------------------------------------------------------ blows
 /** Direction of a blow on `a`: its push when it has one, else straight from the hero. */
 function blowDir(g: Game, a: Actor, kx: number, ky: number): { x: number; y: number } {
-  if (g.blow?.kind === 'melee') return UNIT[g.p.facing];
+  if (g.blow?.kind === 'melee') return UNIT[striker(g).facing];
   let x = kx;
   let y = ky;
   if (x === 0 && y === 0) {
@@ -91,9 +92,10 @@ function blowDir(g: Game, a: Actor, kx: number, ky: number): { x: number; y: num
 /** Where a blow from that side lands on the body. */
 function contact(g: Game, a: Actor, d: { x: number; y: number }): { x: number; y: number } {
   const flat = Math.abs(d.x) >= Math.abs(d.y);
+  const from = striker(g);
   return {
-    x: flat ? (d.x > 0 ? a.x + 1 : a.x + a.w - 1) : clamp(heroX(g), a.x + 2, a.x + a.w - 2),
-    y: (flat ? clamp(heroY(g), a.y + 2, a.y + a.h - 2) : d.y > 0 ? a.y + 1 : a.y + a.h - 1) - 3,
+    x: flat ? (d.x > 0 ? a.x + 1 : a.x + a.w - 1) : clamp(from.x, a.x + 2, a.x + a.w - 2),
+    y: (flat ? clamp(from.y, a.y + 2, a.y + a.h - 2) : d.y > 0 ? a.y + 1 : a.y + a.h - 1) - 3,
   };
 }
 
@@ -129,7 +131,7 @@ export function fell(g: Game, a: Actor): void {
 /** A blow that did nothing: armour, the wrong spell, a thing that only rings. */
 export function shrugged(g: Game, a: Actor, hit: Hit): void {
   if (!g.events || a.d.hid === true || (a.def?.ghost && g.revealT <= 0)) return;
-  if (a.team !== 'enemy' && (hit.spell !== null || a.type === 'switch' || a.type === 'npc')) return;
+  if (a.team !== 'enemy' && (hit.spell !== null || a.type === 'switch' || a.type === 'bell' || a.type === 'npc')) return;
   const d = blowDir(g, a, hit.kx, hit.ky);
   const p = contact(g, a, d);
   g.emit(a.team === 'enemy' ? 'resist' : 'tap', p.x, p.y, { dx: d.x, dy: d.y, mat: materialOf(a), kind: hit.spell ?? hit.kind, who: a.team === 'enemy' ? 'foe' : 'thing', actor: a });

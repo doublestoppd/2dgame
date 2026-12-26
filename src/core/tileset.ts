@@ -37,6 +37,7 @@ add('water', 'ground', TERRAIN.current, 'current', 4);
 add('water', 'ground', TERRAIN.poison, 'poison', 4);
 add('water', 'ground', TERRAIN.lava, 'lava', 4);
 add('water', 'ground', TERRAIN.pit, 'pit');
+add('water', 'ground', TERRAIN.pit, 'rail_groove');
 add('water', 'ground', TERRAIN.pit, 'void', 2);
 add('water', 'ground', TERRAIN.ice, 'ice');
 // --- built floors
@@ -80,7 +81,8 @@ add('dungeon walls', 'objects', S, 'wall_magma_crack wall_waterfall wall_conduit
 add('foreground', 'foreground', F, 'lantern_hang', 2);
 
 // --- settlement dressing (art in src/platform/art/tiles_buildings.ts)
-add('town props', 'objects', S, 'bench cart woodpile scarecrow market_crate_fruit market_crate_fish hay_bale sack trough beehive dock_post boat_l boat_r windmill_bl windmill_br');
+add('town props', 'objects', F, 'handcart_down');
+add('town props', 'objects', S, 'handcart bench cart woodpile scarecrow market_crate_fruit market_crate_fish hay_bale sack trough beehive dock_post boat_l boat_r windmill_bl windmill_br');
 add('town props', 'objects', S, 'lantern_post windmill_tl windmill_tr windmill_ml windmill_mr', 2);
 add('town props', 'objects', F, 'fishing_net doormat rug_round flower_bed');
 // overlays for the foreground layer: put them over a wall / roof / well tile

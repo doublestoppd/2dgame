@@ -343,7 +343,7 @@ describe('what a shut door says', () => {
         const text = say(w, door);
         expect(text, `${id} ${door.id}`).not.toBe('');
         const own = String(door.props.text ?? '');
-        expect(own, `${id} ${door.id}`).not.toMatch(/\b(Flame|Frost|Telekinesis|Gale|Lightning|Revelation|Blink|Rift)\b|switch|plate|torch|crystal/);
+        expect(own, `${id} ${door.id}`).not.toMatch(/\b(Flame|Frost|Telekinesis|Gale|Lightning|Revelation|Blink|Rift|Echo)\b|switch|plate|torch|crystal/);
       }
     }
     expect(seen).toBeGreaterThanOrEqual(15);

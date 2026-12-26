@@ -338,7 +338,7 @@ export function interactWith(s: Sim, actorId: string, o: WalkOptions = {}): bool
 export function selectSpell(s: Sim, id: string): boolean {
   const g = s.g;
   if (g.save.spell === id) return true;
-  const order = ['flame', 'frost', 'telekinesis', 'gale', 'lightning', 'revelation', 'blink', 'rift'];
+  const order = ['flame', 'frost', 'telekinesis', 'gale', 'lightning', 'revelation', 'blink', 'echo'];
   const i = order.indexOf(id);
   if (i < 0 || !g.save.progress.spells.includes(id)) return false;
   for (let n = 0; n < 90 && g.ui.screen !== 'wheel'; n++) {

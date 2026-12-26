@@ -91,7 +91,10 @@ Every event has `x, y`, a direction `dx, dy` (0, 0 = none), `power` (1 = ordinar
 | cast | a spell leaves the wand (`tx, ty` = its reach, `path` = jumps of the lightning) | spell id |
 | fizzle / blink | a blink with nowhere to go / a blink (`tx, ty`) | spell id |
 | shoot / shotend | a shot, of the hero or a foe | shot kind |
-| rift / reveal / revealend | the world changes phase; Revelation begins, ends | new phase; `revelation` |
+| reveal / revealend | Revelation begins, ends | `revelation` |
+| echo_cast / echo_strike / echo_gone | his echo stands; strikes with him (`actor`, `tx, ty` when both met the same thing); is gone (`tx, ty` = the hero) | way it faces; way it faces; why: `recast`, `left`, `ground`, `gate`, `stare`, `spent` |
+| bell | a bell was struck | `one`, `chord`, `hood`, `tick` |
+| way_kept | a way stays open for good | `patch`, `door` |
 | freeze / thaw, burn / burnout, stun | state of a creature or thing | actor type (freeze, thaw) |
 | ice / melt | a tile of water freezes, thaws | `frost` |
 | act | a creature or guardian changes what it does | its new state |

@@ -90,7 +90,7 @@ describe('D07 Shattered Fortress', () => {
         }
         if (e.type === 'enemy') expect(ENEMIES[String(e.props.kind)], String(e.props.kind)).toBeDefined();
         // Nothing here may depend on the sibling spell.
-        expect(JSON.stringify(e.props)).not.toMatch(/rift"|phase/);
+        expect(JSON.stringify(e.props)).not.toMatch(/(rift|echo)"|phase/);
       }
     }
     expect(keyDoors).toBe(6);

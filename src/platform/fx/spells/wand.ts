@@ -9,7 +9,7 @@ import { inkOf, RAMPS, type Ramp } from '../palette';
 import type { Spray } from '../particles';
 import { defineFx, turnOf } from '../sprites';
 
-export const SPELL_RAMP: Record<string, Ramp> = { flame: RAMPS.flame, frost: RAMPS.frost, telekinesis: RAMPS.telekinesis, gale: RAMPS.gale, lightning: RAMPS.lightning, revelation: RAMPS.revelation, blink: RAMPS.blink, rift: RAMPS.riftA };
+export const SPELL_RAMP: Record<string, Ramp> = { flame: RAMPS.flame, frost: RAMPS.frost, telekinesis: RAMPS.telekinesis, gale: RAMPS.gale, lightning: RAMPS.lightning, revelation: RAMPS.revelation, blink: RAMPS.blink, echo: RAMPS.echo };
 
 /** A spit of light at the wand's tip, painted to the right. */
 defineFx('muzzle', 20, 17, 4, (p, f) => {

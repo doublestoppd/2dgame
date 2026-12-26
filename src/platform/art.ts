@@ -36,6 +36,7 @@ import './art/props';
 import './art/lake';
 import './art/peaks';
 import './art/northern';
+import { echoed } from './art/echoart';
 import { TILE_PAINTERS } from './art/tiles';
 import { dungeonFrames } from './art/tiles_dungeon';
 import { BUILDING_FRAMES } from './art/tiles_buildings';
@@ -85,6 +86,16 @@ function resolve(id: string): SpriteDef | null {
     const look = LOOKS.hero ?? HERO_LOOK;
     const pose = id.slice(5);
     return { w: 16, h: 16, frames: 8, paint: (p, f) => paintHeroPose(p, look, pose, f) };
+  }
+  // echo:hero, echo:cast: his echo. (Every second frame of echo:hero is a breath, not a step.)
+  if (id === 'echo:hero' || id === 'echo:cast') {
+    const look = LOOKS.hero ?? HERO_LOOK;
+    return { w: 16, h: 16, frames: 8, paint: (p, f) => {
+      if (id === 'echo:cast') paintHeroPose(p, look, 'cast', f);
+      else paintHumanoid(p, look, f & ~1);
+      if (id === 'echo:hero' && f & 1) for (let y = 0; y < 9; y++) for (let x = 0; x < 16; x++) p.px(x, y, p.get(x, y + 1));
+      echoed(p);
+    } };
   }
   if (id.startsWith('en:')) {
     const e = ENEMIES[id.slice(3)];

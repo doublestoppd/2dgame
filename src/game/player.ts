@@ -6,6 +6,7 @@ import { chooseFacing, type Facing } from '../core/movement';
 import { hasSpell } from '../core/progression';
 import { BEHAVIORS, resetRaft } from './behaviors';
 import { dogAhead, interactDog } from './dog';
+import { echoIn, echoStrike, strikeBox, turnShots } from './echo';
 import { swung } from './fx/events';
 import { floorAt } from './fx/materials';
 import { FACE, type Game } from './game';
@@ -113,6 +114,20 @@ function raftUnder(g: Game): Actor | null {
 /** Is the hero over deep water with no raft under him (and able to swim in it)? */
 export function swimmingAt(g: Game): boolean {
   return g.canSwim && g.terrainAtPx(g.p.x + PLAYER.hitboxW / 2, g.p.y + PLAYER.hitboxH / 2) === TERRAIN.deep && raftUnder(g) === null;
+}
+
+/** One strike of the wand from where he stands; his echo makes the same one. */
+export function plainStrike(g: Game): void {
+  const p = g.p;
+  const c = { x: p.x + PLAYER.hitboxW / 2, y: p.y + PLAYER.hitboxH / 2 };
+  const f = FACE[p.facing];
+  p.attackT = 0.18;
+  const box = strikeBox(c, f);
+  const met = g.strike(box.x, box.y, box.w, box.h, { dmg: meleeDamage(g), kx: f.x * 140, ky: f.y * 140, spell: null, kind: 'melee', by: 'hero' });
+  turnShots(g, c, f);
+  g.sfx.push('swing');
+  swung(g, met);
+  echoStrike(g);
 }
 
 export function updatePlayer(g: Game, dt: number): void {
@@ -326,21 +341,8 @@ export function updatePlayer(g: Game, dt: number): void {
   const f = FACE[p.facing];
   if (input.wasPressed('melee') && (p.cd.melee ?? 0) <= 0) {
     p.cd.melee = TUNE.meleeCd;
-    p.attackT = 0.18;
     p.charge = Math.max(p.charge, dt);
-    const r = 18;
-    const met = g.strike(cx + f.x * 12 - r / 2, cy + f.y * 12 - r / 2 - 2, r, r, { dmg: meleeDamage(g), kx: f.x * 140, ky: f.y * 140, spell: null, kind: 'melee' });
-    for (const s of g.shots) {
-      if (s.team === 'enemy' && s.reflect && Math.abs(s.x - (cx + f.x * 12)) < 12 && Math.abs(s.y - (cy + f.y * 12)) < 12) {
-        s.team = 'player';
-        s.vx = -s.vx;
-        s.vy = -s.vy;
-        s.dmg = meleeDamage(g);
-        g.emit('parry', s.x, s.y, { kind: s.kind, dx: f.x, dy: f.y, who: 'hero' });
-      }
-    }
-    g.sfx.push('swing');
-    swung(g, met);
+    plainStrike(g);
   } else if (input.wasPressed('ranged') && (p.cd.ranged ?? 0) <= 0) {
     p.cd.ranged = TUNE.rangedCd;
     p.castT = 0.15;
@@ -566,7 +568,7 @@ export function slideBlock(g: Game, b: Actor, dx: number, dy: number, cells: num
     if (kind === TERRAIN.solid) break;
     const pb = { x: g.p.x, y: g.p.y, w: PLAYER.hitboxW, h: PLAYER.hitboxH };
     const hitsPlayer = pb.x < tx * TILE + TILE && pb.x + pb.w > tx * TILE && pb.y < ty * TILE + TILE && pb.y + pb.h > ty * TILE;
-    const occupied = hitsPlayer || g.actors.some((a) => a !== b && a.solid && !a.off && !a.dead && a.x < tx * TILE + TILE && a.x + a.w > tx * TILE && a.y < ty * TILE + TILE && a.y + a.h > ty * TILE);
+    const occupied = hitsPlayer || echoIn(g, tx * TILE, ty * TILE, TILE, TILE) || g.actors.some((a) => a !== b && a.solid && !a.off && !a.dead && a.x < tx * TILE + TILE && a.x + a.w > tx * TILE && a.y < ty * TILE + TILE && a.y + a.h > ty * TILE);
     if (occupied) break;
     const floor = kind === TERRAIN.floor || kind === TERRAIN.ice;
     if (floor) {
