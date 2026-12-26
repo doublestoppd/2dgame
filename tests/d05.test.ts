@@ -513,12 +513,13 @@ describe('d05 Buried Citadel', () => {
     expect(boss.dead).toBe(true);
     s.skipText();
     expect(g.flag('d05.boss')).toBe(true);
-    expect(g.flag('restored.d05')).toBe(true);
+    expect(g.flag('restored.d05')).toBe(false); // not before the stone is in the wand
     expect(isRelicAvailable(g.save.progress, 'd05')).toBe(true);
     expect(isDungeonComplete(g.save.progress, 'd05')).toBe(false);
-    s.place(...cell(2, 0, 16, 3));
+    s.place(...cell(2, 0, 0, 1));
     s.step(10);
     s.skipText();
+    expect(g.flag('restored.d05')).toBe(true);
     expect(isDungeonComplete(g.save.progress, 'd05')).toBe(true);
     expect(g.relics).toBe(1);
     expect(minKeys).toBe(0);
@@ -534,7 +535,7 @@ describe('d05 Buried Citadel', () => {
     expect(actor(s, 'r1_1_door_n').solid).toBe(false);
     use(s, cell(2, 1, 1, 2), 'up');
     use(s, cell(2, 0, 16, 4), 'up');
-    stand(s, cell(2, 0, 16, 3), 'up', 60);
+    stand(s, cell(2, 0, 0, 1), 'up', 60);
     s.skipText();
     expect(g.boss).toBeNull();
     expect(keys(s)).toBe(0);

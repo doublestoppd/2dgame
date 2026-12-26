@@ -313,7 +313,7 @@ describe('d01 Overgrown Sanctuary', () => {
       w.step(20);
     }
     expect(bloom.hp).toBe(full);
-    // The relic is not there yet.
+    // The relic is there, but sealed.
     w.place(relic.x, relic.y);
     w.step(10);
     expect(isDungeonComplete(g.save.progress, 'd01')).toBe(false);
@@ -346,7 +346,8 @@ describe('d01 Overgrown Sanctuary', () => {
     expect(casts).toBeGreaterThan(windows); // later phases needed extra casts
     w.skipText();
     expect(flagOn('d01.boss')).toBe(true);
-    expect(flagOn('restored.d01')).toBe(true);
+    // The gateway shuts when the stone is in the wand, not before.
+    expect(flagOn('restored.d01')).toBe(false);
     expect(g.save.progress.dungeons.d01?.bossDefeated).toBe(true);
     expect(isDungeonComplete(g.save.progress, 'd01')).toBe(false);
 
@@ -356,6 +357,7 @@ describe('d01 Overgrown Sanctuary', () => {
     w.step(5);
     w.skipText();
     expect(isDungeonComplete(g.save.progress, 'd01')).toBe(true);
+    expect(flagOn('restored.d01')).toBe(true);
     expect(g.relics).toBe(1);
     expect(keys(w)).toBe(0);
     expect(g.mode).toBe('play');

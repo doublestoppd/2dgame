@@ -29,6 +29,7 @@
 
 import type { GameMap } from '../../src/core/mapFormat';
 import { buildFloor, CELL_H, CELL_W, type Legend } from '../lib/dungeon';
+import { bossEnd } from '../lib/bossend';
 import { dressDungeon } from '../lib/decor';
 
 const en = (kind: string): [string, { kind: string }] => ['enemy', { kind }];
@@ -392,14 +393,13 @@ function floor2(): GameMap {
           '..................',
           '..,............,..',
           '..................',
-          '.........Z......R.',
+          '.........Z........',
           '..................',
           '..,............,..',
           '..................',
         ],
         legend: {
           Z: ['boss', { boss: 'd06_the_unseen', dungeon: 'd06', flag: 'd06.boss', id: 'unseen' }],
-          R: ['relic', { dungeon: 'd06', id: 'relic' }],
         },
       },
     ],
@@ -418,6 +418,10 @@ function floor2(): GameMap {
   // Soul Laboratory: reading the hidden inscription is remembered for the story outside.
   // The zone rings the hidden sign, so it counts from whichever side the words are read.
   b.ent('trigger', ...at(0, 0, 0, 3), { script: 'd06_lore_merge', cond: 'is:revealed', once: 'd06.lore_merge' }, 'lore_merge', 3, 3);
+  // The stone hangs on the west wall below the boss door, clear of the name of the guardian at the top and its bar at the
+  // foot of the picture. Both stand between the spots where The Unseen and its false images appear (d06_the_unseen.ts:
+  // anchors), so no warning is ever drawn over them.
+  bossEnd(b, { dungeon: 'd06', room: [2, 2], stone: [1, 6], wall: 'w', ring: [7, 5] });
   return dressDungeon(b.done(), 'd06');
 }
 

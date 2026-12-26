@@ -30,6 +30,7 @@
 //   ["caption", text, seconds]          a few words over the picture, without a box
 //   ["calm"]                            no enemies near the hero until the map is entered again (scenes out in the world)
 //   ["lesson", spell]                 the wand casts a new spell once by itself (src/game/lesson.ts); Interact or Pause cuts it short
+//   ["bossend", what]                the end of a dungeon: seal, stone, gateway, ring (src/game/bossend.ts)
 //   ["breach", "open"|"wide"|"rest"]    how the breach by the fishing spot stands (see breachSize)
 // The playable opening (src/game/opening.ts):
 //   ["scene"]                           a new scene: skipping the one before stops here
@@ -43,6 +44,7 @@
 // the next choice, the next ["scene"] or the end, still applying every state change, so skipping
 // is always safe.
 
+import { bossEndStep } from './bossend';
 import { wayWords } from './goals';
 import { PLAYER, TILE, VIEW_H, VIEW_W } from '../core/config';
 import type { Facing } from '../core/movement';
@@ -70,6 +72,8 @@ export interface Dialog {
   cancel?: { target: string; index: number };
   /** Grant spec ("ring:haste") when this text announces a find: it is shown as an item card. */
   item?: string;
+  /** A short question by itself: one small box, the answers under it. */
+  small?: boolean;
   /** The box is at the head of the picture, because somebody who is talking stands where it usually is. */
   top?: boolean;
 }
@@ -391,6 +395,11 @@ export class ScriptRunner {
           // An optional fifth entry says what Back does here.
           const cancel = choiceCancel(opts, d);
           if (cancel) this.dialog.cancel = cancel;
+          // ("small": a short question by itself. Its box keeps to the half of the picture where the hero is not.)
+          if (e === 'small') {
+            this.dialog.small = true;
+            this.dialog.top = g.p.y + PLAYER.hitboxH / 2 - g.cam.y > VIEW_H / 2;
+          }
           return;
         }
         case 'label': break;
@@ -522,6 +531,19 @@ export class ScriptRunner {
           this.lesson = beginLesson(g, String(a));
           if (!this.lesson) break;
           return;
+        // The end of a dungeon (bossend.ts): "unseal", "power", "shut", "ring", "lift", "out".
+        case 'bossend': {
+          const next = bossEndStep(g, String(a), this.skipping);
+          if (typeof next !== 'number') {
+            this.stack.push({ steps: this.steps, pc: this.pc });
+            this.steps = next;
+            this.pc = 0;
+          } else if (next > 0 && !this.skipping) {
+            this.waitT = next;
+            return;
+          }
+          break;
+        }
         case 'caption':
           if (!this.skipping) this.caption = { text: this.text(g, a), t: Number(b) || 2 };
           break;
@@ -545,7 +567,6 @@ export class ScriptRunner {
           if (this.skipping) break;
           if (a === 'shake') g.shake = 0.6;
           else if (a === 'flash') { if (!g.save.settings.reduceFlash) g.flashT = 0.25; }
-          else if (a === 'relic') g.emit('relic', g.p.x + 5, g.p.y, { kind: String(b), power: 3, who: 'hero' });
           else if (a === 'light') {
             const at = this.tile(g, b, c);
             for (let i = 0; i < 14; i++) g.fx.push({ kind: 'light', x: at.x * TILE + 8 + (g.rand() - 0.5) * 10, y: at.y * TILE + 6 - g.rand() * 6, t: 0, life: 4 + g.rand() * 2, vx: (g.rand() - 0.5) * 2, vy: -4 - g.rand() * 5, color: String(d ?? '#8ab4ff') });

@@ -38,6 +38,7 @@
 import type { GameMap } from '../../src/core/mapFormat';
 import type { MapBuilder, Props } from '../lib/builder';
 import { buildFloor, CELL_H, CELL_W, type FloorSpec, type Legend, type RoomSpec } from '../lib/dungeon';
+import { bossEnd } from '../lib/bossend';
 import { dressDungeon } from '../lib/decor';
 
 /** A cell whose terrain changes while a condition holds. */
@@ -90,6 +91,8 @@ function floor(spec: Omit<FloorSpec, 'rooms' | 'dungeon' | 'theme' | 'music'> & 
   });
   const b = buildFloor({ ...spec, dungeon: 'd08', theme: 'd08', music: 'd08', rooms });
   for (const job of jobs) job(b);
+  // The stone hangs at the east wall of the Hall of Voices, straight across from the boss door.
+  if (spec.id === 'd08_f3') bossEnd(b, { dungeon: 'd08', room: [3, 1], stone: [8, 13], wall: 'e', ring: [4, 14] });
   return dressDungeon(b.done(), 'd08');
 }
 
@@ -529,7 +532,7 @@ function f3(): GameMap {
       },
       {
         // Boss arena, a dead end. Pillars stand only in our world; holes
-        // open only in the far world. The relic waits at the south end.
+        // open only in the far world.
         at: [3, 1], span: [1, 2], name: 'Hall of Voices',
         rows: [
           '........',
@@ -546,12 +549,11 @@ function f3(): GameMap {
           '..v..v..',
           '........',
           '........',
-          '...*....',
+          '........',
           '........',
         ],
         legend: {
           X: ['boss', { boss: 'd08_veilkeeper', dungeon: 'd08', flag: 'd08.boss', id: 'boss' }],
-          '*': ['relic', { dungeon: 'd08', id: 'relic' }],
         },
       },
     ],

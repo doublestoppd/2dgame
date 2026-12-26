@@ -47,6 +47,7 @@
 import type { GameMap } from '../../src/core/mapFormat';
 import type { Props } from '../lib/builder';
 import { buildFloor, type Legend } from '../lib/dungeon';
+import { bossEnd } from '../lib/bossend';
 import { dressDungeon } from '../lib/decor';
 
 const en = (kind: string): [string, Props] => ['enemy', { kind }];
@@ -499,13 +500,12 @@ function floor3(): GameMap {
           '..................',
           '..................',
           '..................',
-          '..............A...',
+          '..................',
           'o................o',
           'oo..............oo',
         ],
         legend: lg({
           Z: ['boss', { boss: 'd07_severed_titan', dungeon: 'd07', flag: 'd07.boss', id: 'severed_titan' }],
-          A: ['relic', { dungeon: 'd07', id: 'd07_relic' }],
         }),
       },
     ],
@@ -519,6 +519,8 @@ function floor3(): GameMap {
   b.ent('mechanism', ...at(0, 1, 0, 2), { kind: 'crusher', damage: 2 }, 'f3_vault_crusher', 8, 1);
   b.gaps([[24, 22, 24, 19], [5, 20, 2, 20], [22, 31, 25, 28]]);
   b.ent('mark', 25, 31, { sprite: 'blink:mark', far: true, cond: 't.f3_ta|t.f3_tb' });
+  // The stone hangs at the west wall, in the picture from the boss door.
+  bossEnd(b, { dungeon: 'd07', room: [1, 0], stone: [1, 12], wall: 'w', ring: [7, 12], id: 'd07_relic' });
   return dressDungeon(b.done(), 'd07');
 }
 

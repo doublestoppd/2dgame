@@ -1,10 +1,10 @@
-// C1, the wand drinks a gateway. `stones` is how many sockets are lit when it is over (the newest comes on last, at
-// LIT seconds); `dungeon` 1 to 8 gives the light of the room.
+// C1, the wand drinks a gateway. `stones` is how many sockets are lit (the newest, the largest, flares at LIT
+// seconds, when the gateway has gone); `dungeon` 1 to 8 gives the light of the room.
 
 import type { Look } from '../../../game/cinema/types';
 import { along, hash, INK, mix, noise, RAMPS, type Ramp, type Sheet } from './kit';
 import { between, stage, type Env, type LiveLayer, type Shot } from './shot';
-import { cut, ring, socketAt, wand } from './c_props';
+import { cut, GEM, ring, socketAt, wand } from './c_props';
 
 const W = 176, H = 152, X = 8, Y = 4;
 export const LIT = 3.7;
@@ -97,7 +97,7 @@ const setStones = (p: Sheet, look: Look, n: number): void => {
   for (let i = 0; i < n; i++) {
     const [jx, jy] = jewel({ stones: i + 1 }), x = Math.round(jx) + X, y = Math.round(jy) + Y, r = n === stones(look) && i === n - 1 ? 3 : 2;
     p.rect(x - r, y - r + 1, r * 2 + 1, r * 2 - 1, INK); p.rect(x - r + 1, y - r, r * 2 - 1, r * 2 + 1, INK);
-    p.rect(x - r + 1, y - r + 1, r * 2 - 1, r * 2 - 1, '#65e0e8'); p.rect(x - r + 1, y - r + 1, r > 2 ? 3 : 2, r > 2 ? 2 : 1, '#e3ffff'); if (r > 2) { p.px(x - r + 1, y, '#e3ffff'); p.rect(x, y + 2, 3, 1, '#2f9aa8'); }
+    p.rect(x - r + 1, y - r + 1, r * 2 - 1, r * 2 - 1, GEM[1]); p.rect(x - r + 1, y - r + 1, r > 2 ? 3 : 2, r > 2 ? 2 : 1, GEM[2]); if (r > 2) { p.px(x - r + 1, y, GEM[2]); p.rect(x, y + 2, 3, 1, GEM[0]); }
   }
 };
 function fingers(p: Sheet, f: number, look: Look): void {
@@ -134,7 +134,7 @@ const sparks: LiveLayer = {
     const click = e.t - LIT;
     if (e.t < EMPTY && e.t > 0.4) b.motes(6, 3, 0.8, (k, d) => { const a = d(1) * 6.28, r = (1 - k) * (22 + d(2) * 14); return { x: TIP.x + Math.cos(a) * r, y: TIP.y + Math.sin(a) * r, color: k > 0.5 ? '#e3ffff' : '#c77dff', size: 2 }; });
     if (click > 0 && click < 0.5) {
-      // The new socket: one large clean star that draws in to the stone.
+      // The newest stone: one large clean star that draws in to it.
       const [jx, jy] = jewel(e.look), x = Math.round(jx), y = Math.round(jy), s = click < 0.1 ? 7 : click < 0.32 ? 10 : 6;
       b.rect(x - s, y, s * 2 + 1, 1, '#e3ffff'); b.rect(x, y - s, 1, s * 2 + 1, '#e3ffff'); b.rect(x - (s >> 1), y - 1, s + 1, 3, '#e3ffff'); b.rect(x - 1, y - (s >> 1), 3, s + 1, '#e3ffff'); b.rect(x - 2, y - 2, 5, 5, '#ffffff');
     }
@@ -161,7 +161,7 @@ export const DRINK: Shot = {
     dashes,
     { name: 'halo', by: [], size: [48, 48], at: [TIP.x - 24, TIP.y - 24], frames: 4, frame: (e: Env) => (e.t >= LIT ? 0 : e.t >= EMPTY ? 1 : e.t < 0.5 ? 0 : e.t < 1.1 ? 1 : e.calm ? 2 : 2 + (Math.floor(e.t * 3) % 2)), paint: halo, push: [3, -2] },
     { name: 'palm', paint: hand, by: ['dungeon', 'stones'], push: [3, -2] },
-    { name: 'wand', by: ['stones'], frames: 2, frame: (e) => (e.t >= LIT ? 1 : 0), paint: (p, f, look) => { const [w0, w1, w2] = RAMPS.wood; cut(p, (s) => { s.poly(L(-24, -4.4, -10, -4.4, -10, 4.4, -24, 4.4), w0); s.poly(L(-24, -4.4, -10, -4.4, -10, 0.6, -24, 0.6), w1); s.poly(L(-24, -4.4, -10, -4.4, -10, -2.6, -24, -2.6), w2); s.poly(L(-25, -4.8, -21, -4.8, -21, 4.8, -25, 4.8), RAMPS.gold[1]); }); wand(p, HAND.x + X - 12, HAND.y + Y + 11, TIP.x + X + 3, TIP.y + Y - 3, 4.6, 0); if (f) glint(p, look); setStones(p, look, stones(look) - 1 + f); }, push: [3, -2] },
+    { name: 'wand', by: ['stones'], paint: (p, _f, look) => { const [w0, w1, w2] = RAMPS.wood; cut(p, (s) => { s.poly(L(-24, -4.4, -10, -4.4, -10, 4.4, -24, 4.4), w0); s.poly(L(-24, -4.4, -10, -4.4, -10, 0.6, -24, 0.6), w1); s.poly(L(-24, -4.4, -10, -4.4, -10, -2.6, -24, -2.6), w2); s.poly(L(-25, -4.8, -21, -4.8, -21, 4.8, -25, 4.8), RAMPS.gold[1]); }); wand(p, HAND.x + X - 12, HAND.y + Y + 11, TIP.x + X + 3, TIP.y + Y - 3, 4.6, 0); glint(p, look); setStones(p, look, stones(look)); }, push: [3, -2] },
     { name: 'fingers', frames: 2, frame: (e) => (e.t >= LIT && e.t < LIT + 0.5 ? 1 : 0), paint: (p, f, look) => cut(p, (t) => fingers(t, f, look), null), by: ['dungeon', 'stones'], push: [3, -2] },
     { ...sparks, push: [3, -2] },
   ],

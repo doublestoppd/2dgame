@@ -10,6 +10,7 @@ import { acquireSpell, collectRelic, completedTiers, defeatBoss, hasSpell, isDun
 import { hasScreens, regionAt, SCREEN_H, SCREEN_W, screenId, townAt } from '../core/world';
 import { BEHAVIORS, resetRaft } from './behaviors';
 import { BOSSES } from './bossapi';
+import { settle, takeSteps } from './bossend';
 import { Cinema } from './cinema/cinema';
 import { leaveTitle, titleScene } from './cinema/title';
 import { evalCond, type CondContext } from './cond';
@@ -457,6 +458,7 @@ export class Game {
     this.revealT = 0;
     this.boss = null;
     this.flagVer++;
+    settle(this);
     this.rooms = [];
     this.transitions = [];
     this.triggers = [];
@@ -967,24 +969,28 @@ export class Game {
     const d = String(a.props.dungeon ?? '');
     this.setFlag(String(a.props.flag ?? ''));
     this.boss = null;
+    // (A goal that has not been shown yet is out of date now.)
+    this.goals.note = this.goals.title = '';
     this.shake = 0.8;
     this.music = this.placeMusic();
-    for (const o of this.actors) if (o.team === 'enemy' && o !== a && o.room === a.room) o.dead = true;
+    for (const o of this.actors) if (o !== a && o.room === a.room) {
+      if (o.team === 'enemy') o.dead = true;
+      // (What was about to strike never does: no warning blinks on after the end. A limb of the guardian goes with it.)
+      if (o.d.tele === true) o.d.tele = false;
+      if (o.ent === null) o.d.fell = this.time;
+    }
     this.shots = [];
     if (d !== '') {
-      // Defeating the guardian severs it from the rift: the gateway closes
-      // at once and the region begins to heal. The relic then appears.
+      // The guardian is cut off from the gateway: the seal of the stone breaks. The gateway itself shuts when the
+      // hero has the stone in his wand (bossend.ts, shutGateway).
       this.save.progress = defeatBoss(this.save.progress, d);
-      this.setFlag(`restored.${d}`);
+      this.flagVer++;
       this.requestSave();
-      // (Nothing moves while people talk: without this the camera would show an empty floor.)
-      for (const o of this.actors) if (o.type === 'relic') BEHAVIORS.relic!.init?.(o, this);
-      this.emit('gateway', a.x + a.w / 2, a.y + a.h / 2, { kind: d, mat: 'rift', power: 3, actor: a });
-      // (Slow time and silence first: the words come once the last blow has been seen.)
-      const words: ScriptStep[] = SCRIPTS[`boss_down_${d}`] ? [['run', `boss_down_${d}`]] : [['say', '', "The purple light goes out. The gateway's closed, and there's a stone lying where it was."]];
-      // The camera leans over to a guardian that fell near the edge, or its gateway would close unseen.
+      // (Slow time first. The camera leans over to a guardian that fell near the edge.)
+      // (Hero and guardian fell in the same moment: he wakes at the door, and the seal is broken when he comes back.)
+      if (this.p.dead) return;
       const far = Math.abs(a.x + a.w / 2 - this.cam.x - VIEW_W / 2) > 44 || Math.abs(a.y + a.h / 2 - this.cam.y - VIEW_H / 2) > 36;
-      this.run([...(far ? [['pan', `@${a.id}`, 0, 0.7] as ScriptStep] : []), ['wait', FEEL.bossDown.hush], ...words]);
+      this.run([...(far ? [['pan', `@${a.id}`, 0, 0.7] as ScriptStep] : []), ['wait', FEEL.bossDown.hush], ...(SCRIPTS[`boss_down_${d}`] ?? [['bossend', 'unseal']])]);
     } else if (typeof a.props.drop === 'string' && a.props.drop !== '') {
       const text = this.grant(a.props.drop, `got.${this.map.id}.${a.id}`);
       if (text) this.announce(a.props.drop, text, FEEL.bossDown.find);
@@ -1003,11 +1009,10 @@ export class Game {
     this.save.progress = collectRelic(this.save.progress, d);
     if (relicCount(DUNGEONS, this.save.progress) === before) return;
     this.save.hp = maxHp(this.save);
-    this.sfx.push('relic');
     this.flagVer++;
     this.requestSave();
-    // The gateway closes in a picture first: which one depends on the dungeon and on how many stones there are now.
-    this.run([['scene', `gateway_${d}_${this.relics}`], ['fx', 'relic', d], ...(SCRIPTS[`relic_${d}`] ?? [['say', '', `You picked up an Aetherstone! The wand feels stronger. You have ${this.relics} of 8.`] as ScriptStep])]);
+    // One move: the wand takes the stone in, shuts the gateway, and the way out lights up.
+    this.run(takeSteps(this, d, SCRIPTS[`relic_${d}`]));
   }
 
   /** Damage the player (half-hearts), with knockback away from a point. */
@@ -1250,7 +1255,7 @@ export class Game {
   stage(dt: number): void {
     this.timedWorld(dt);
     for (const a of this.actors) {
-      if (a.off || a.remove || a.dead || a.team === 'enemy' || a.type === 'npc' || a.type === 'pickup' || a.type === 'drop' || a.type === 'relic' || (this.room && a.room !== this.room.id)) continue;
+      if (a.off || a.remove || a.dead || a.team === 'enemy' || a.type === 'npc' || a.type === 'pickup' || a.type === 'drop' || a.type === 'relic' || a.type === 'wayring' || (this.room && a.room !== this.room.id)) continue;
       a.t += dt;
       BEHAVIORS[a.type]?.update?.(a, this, dt);
     }
@@ -1539,11 +1544,13 @@ export class Game {
     return cameraFor(px, py, VIEW_W, VIEW_H, this.map.width * TILE, this.map.height * TILE);
   }
 
-  /** A cutscene looking at a spot of the overworld sees that spot's whole screen, never half of two. */
+  /** A cutscene looking at a spot of the overworld sees that spot's whole screen, never half of two; in a dungeon it stays within the room, as in play. */
   private holdOnScreen(t: { x: number; y: number }): { x: number; y: number } {
-    if (!this.screens) return t;
     const r = this.roomAt(t.x + VIEW_W / 2, t.y + VIEW_H / 2);
-    return r ? { x: r.x, y: r.y } : t;
+    if (!r) return t;
+    if (this.screens) return { x: r.x, y: r.y };
+    const c = cameraFor(t.x + VIEW_W / 2 - r.x, t.y + VIEW_H / 2 - r.y, VIEW_W, VIEW_H, r.w, r.h);
+    return { x: c.x + r.x, y: c.y + r.y };
   }
 
   private updateCamera(): void {

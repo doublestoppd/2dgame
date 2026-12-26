@@ -493,7 +493,7 @@ function explore(floors: string[], spawn: string): void {
     }
     for (const a of inside.filter((o) => o.type === 'rest')) look(a, 'a campfire');
     for (const a of inside.filter((o) => o.type === 'relic')) {
-      see(`${HERO} picks up the stone.`);
+      see(`${HERO} touches the stone; the wand takes it in, and the gateway shuts.`);
       g.takeRelic(str(a.props.dungeon));
       drain();
     }

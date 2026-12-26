@@ -25,6 +25,8 @@ import { drawDigger } from './fx/rewards/finds';
 import { heroFalls } from './fx/combat/hero';
 import { penFor } from './fx/combat/pen';
 import { OBJECTS } from './art/objects';
+import { drawWandLight } from './art/seal';
+import { wandFresh } from '../game/bossend';
 import { spellFrame, spellHitFrame } from './art/spellanim';
 import { clearBanner, drawBanner, drawCaption, drawDialog, drawGoalNote, drawHud, drawScreens, drawTip, drawSkipPrompt, drawToast, makeUiDraw, resetBanner, stepBanner } from './hud';
 import { digOn, drawBarrier, drawRemains } from './gates';
@@ -167,13 +169,13 @@ function drawActor(g: Game, a: Actor, d: WorldDraw, behind?: string | null): voi
     t.y = y;
     return;
   }
+  if (a.type === 'relic' || a.type === 'wayring' || (a.d.fell !== undefined && b?.draw && a.type !== 'boss')) return b!.draw!(a, g, penFor(g, a, d));
   const stone = a.type === 'critter' ? stoneOf(a) : null;
   if (stone) d.rect(stone.x - 1, stone.y - 1, 3, 2, '#5e5a58');
   if (a.sprite === '' || a.d.hid) return;
   if (a.sprite.startsWith('orb:')) return drawOrb(d, a.x + a.w / 2, a.y + a.h / 2, a.sprite.slice(4), g.time);
   const pose = a.type === 'npc' ? posed(g, a.id, a.sprite, a.facing) : null;
   if (pose) return d.sprite(pose.id, pose.frame, a.x + a.w / 2 - 8, a.y + a.h - 16);
-  if (a.type === 'relic' && !a.d.shown) return d.sprite(a.sprite, 0, a.x, a.y);
   if (a.type === 'obstacle' || a.type === 'spent') return drawBarrier(g, a, d);
   if (a.type === 'bound') {
     d.sprite(a.sprite, 0, a.x, a.y);
@@ -307,6 +309,7 @@ function drawPlayer(g: Game, d: WorldDraw): void {
     d.sprite('hero:push', DIR[p.facing] * 2 + (Math.floor(p.push.t * 7) % 2), x, y + (p.facing === 'down' ? 3 : 0), effects.hero(g));
   } else if (p.castT > 0 || p.attackT > 0 || spinning(p)) d.sprite('hero:cast', DIR[p.facing] * 2 + (Math.floor(g.time * 14) % 2), x, y);
   else d.sprite('hum:hero', frame, x, y, effects.hero(g));
+  if (!p.swim && p.dodgeT <= 0) drawWandLight(d, g.relics, p.facing, p.castT > 0 || p.attackT > 0, frame % 2, x, y, g.time, wandFresh(g));
   if (!p.swim && p.dodgeT <= 0 && waterAt(g, x + 8, y + 13) === 1) d.wade(x + 1, y + 16, 14, 3, p.moving);
   if (p.attackT > 0 && !effects.on) {
     const f = FACE[p.facing];

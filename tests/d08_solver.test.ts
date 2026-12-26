@@ -42,7 +42,7 @@ const DX = [1, -1, 0, 0];
 const DY = [0, 0, 1, -1];
 
 const SOLID_TYPES = new Set(['chest', 'sign', 'conduit', 'rest']);
-const KNOWN_TYPES = new Set([...SOLID_TYPES, 'room', 'spawn', 'enemy', 'boss', 'relic', 'patch', 'plate', 'block', 'door', 'obstacle', 'transition']);
+const KNOWN_TYPES = new Set([...SOLID_TYPES, 'room', 'spawn', 'enemy', 'boss', 'relic', 'wayring', 'patch', 'plate', 'block', 'door', 'obstacle', 'transition']);
 
 interface Door { id: string; cell: number; lock: string; cond: string; bit: number; room: string }
 interface Model {

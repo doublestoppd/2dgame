@@ -223,7 +223,7 @@ export function gather(fx: Fx, g: Game): void {
       }
       case 'rest': L.add(x, y, 38 + ((beat + n) % 3 === 0 ? 2 : 0), FIRE, 0.8); break;
       case 'waystone': if (a.frame === 1) L.add(x, y, 24, '#8ecbf4', 0.6); break;
-      case 'relic': if (a.d.shown === true) L.add(x, y, 30 + (beat % 4 < 2 ? 2 : 0), '#d8c8ff', 1); break;
+      case 'relic': if (a.d.shown === true && a.d.seal === 'off') L.add(x, y, 30 + (beat % 4 < 2 ? 2 : 0), '#a8f4dc', 1); break;
       case 'conduit': if (a.frame > 0) L.add(x, y, 20 + ((beat + n) % 2) * 2, '#ffe066', 0.7); break;
       case 'switch': L.add(x, y, 14, a.frame > 0 ? '#ffd25a' : '#7fd6ea', 0.5); break;
       case 'enemy': {

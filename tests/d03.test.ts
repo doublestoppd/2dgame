@@ -397,7 +397,7 @@ describe('D03 Forgotten Mines', () => {
     s.skipText();
     s.step(5);
     expect(g.flags.has('d03.boss')).toBe(true);
-    expect(g.flags.has('restored.d03')).toBe(true);
+    expect(g.flags.has('restored.d03')).toBe(false); // not before the stone is in the wand
     expect(isDungeonComplete(g.save.progress, 'd03')).toBe(false);
 
     // ---- The relic.
@@ -407,6 +407,7 @@ describe('D03 Forgotten Mines', () => {
     s.skipText();
     s.step(5);
     expect(isDungeonComplete(g.save.progress, 'd03')).toBe(true);
+    expect(g.flags.has('restored.d03')).toBe(true);
     expect(g.relics).toBe(1);
     expect(t.keys()).toBe(0);
 

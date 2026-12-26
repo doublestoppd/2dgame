@@ -46,7 +46,7 @@ describe('end to end: alternating pair orders', () => {
         run.reload();
         let g = run.g;
         expect(g.dungeonId).toBe(where);
-        expect(g.flag(`restored.${where}`)).toBe(true);
+        expect(g.flag(`restored.${where}`)).toBe(false); // the gateway shuts with the stone in the wand
         expect(g.save.progress.dungeons[where]).toEqual({ bossDefeated: true, riftClosed: true, relicCollected: false });
         expect(g.actors.some((a) => a.type === 'boss' && a.props.dungeon === where)).toBe(false);
         expect(g.relics).toBe(relics);

@@ -459,13 +459,14 @@ describe('D07 Shattered Fortress', () => {
     expect(titan.dead).toBe(true);
     expect(openings).toBeGreaterThanOrEqual(3);
     expect(g.flag('d07.boss')).toBe(true);
-    expect(g.flag('restored.d07')).toBe(true);
+    expect(g.flag('restored.d07')).toBe(false); // not before the stone is in the wand
     w.skipText();
     w.step(10);
     expect(isDungeonComplete(g.save.progress, 'd07')).toBe(false);
-    put(w, at(1, 0, 14, 13));
+    put(w, at(1, 0, 0, 11));
     w.step(5);
     w.skipText();
+    expect(g.flag('restored.d07')).toBe(true);
     expect(isDungeonComplete(g.save.progress, 'd07')).toBe(true);
     expect(relicCount(DUNGEONS, g.save.progress)).toBe(relicsBefore + 1);
     expect(keys(w)).toBe(0);

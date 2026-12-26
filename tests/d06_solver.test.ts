@@ -11,6 +11,7 @@
 //       reset, mist back) from any arrival spawn.
 // Plus content checks: text, enemy kinds, unique treasure, room variety.
 
+import wayOut from '../src/content/scripts/d01.json';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -531,6 +532,8 @@ describe('Hollow Crypt (d06) static solver', () => {
       if (k.startsWith('_') || !Array.isArray(v)) continue;
       for (const op of v as unknown[][]) if (op[0] === 'say') texts.push(String(op[1]), String(op[2]));
     }
+    // The question of the ring in the floor (one for all dungeons) is asked here as well.
+    for (const op of wayOut.way_out as unknown[][]) if (op[0] === 'choice') texts.push(String(op[1]), ...(op[2] as [string, string][]).map((o) => o[0]));
     // Few signs, so the room names (shown on the map) are checked with them.
     for (const f of floors.values()) for (const r of f.rooms) texts.push(String(r.props.name ?? ''));
     expect(texts.length).toBeGreaterThan(30);

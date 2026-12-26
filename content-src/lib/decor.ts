@@ -436,7 +436,8 @@ function dressRoom(c: Ctx, room: MapEntity, base: DungeonStyle, index: number): 
       quad(c, 'candle_cluster', [[mx, fy0 + 1, mx + 1, fy1 - 1]]);
       quad(c, 'candle_cluster', [[fx0 + 1, my, fx1 - 1, my + 1]]);
     }
-    mosaic(c, cx, cy) || mosaic(c, cx, cy + 2) || mosaic(c, cx, cy - 2);
+    // (The ring that leads out is the medallion of its room.)
+    if (!ents.some((e) => e.type === 'wayring')) mosaic(c, cx, cy) || mosaic(c, cx, cy + 2) || mosaic(c, cx, cy - 2);
   } else if (spell || boss) {
     // four quiet sigils around the middle of the room
     quad(c, st.sigil, [[cx - 2, cy - 1, cx + 3, cy + 2], [cx - 1, cy - 1, cx + 2, cy + 2], [cx - 2, cy - 2, cx + 3, cy + 3], [cx - 3, cy - 1, cx + 4, cy + 2], [cx - 1, cy - 2, cx + 2, cy + 3]]);

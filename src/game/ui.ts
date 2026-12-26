@@ -988,7 +988,7 @@ export class UI {
       if (!d) return;
       if (d.options) {
         // Each choice is a row of its own; a tap anywhere else does nothing (no accidental answers).
-        const L = dialogLayout(d.speaker !== '', (d.pages[0] ?? []).length, d.options.length, false, d.top);
+        const L = dialogLayout(d.speaker !== '', (d.pages[0] ?? []).length, d.options.length, false, d.top, d.small);
         const i = L.options.findIndex((r) => x >= r.x && y >= r.y && x < r.x + r.w && y < r.y + r.h);
         if (i >= 0) g.script.choose(g, i);
       } else g.script.next(g);
@@ -1888,7 +1888,7 @@ export class UI {
     // What you carry here, as lit or unlit tokens, and how the rift stands.
     const pr = g.save.progress;
     const ty = ay + ah + 3;
-    centerText(d, isDungeonComplete(pr, dn) ? 'The gateway is closed.' : isRelicAvailable(pr, dn) ? 'The gateway is closed. Take the Aetherstone.' : 'The gateway is still open.', VIEW_W / 2, ty, T.blue);
+    centerText(d, isDungeonComplete(pr, dn) ? 'The gateway is closed.' : isRelicAvailable(pr, dn) ? 'The guardian is gone. Take the Aetherstone.' : 'The gateway is still open.', VIEW_W / 2, ty, T.blue);
     const tokens: [string, string, boolean][] = [['icon:key', `Keys ${g.save.keys[dn] ?? 0}`, (g.save.keys[dn] ?? 0) > 0], ['icon:bosskey', 'Gateway key', g.flags.has(`bosskey.${dn}`)], ['icon:map', 'Map', hasMap], ['icon:compass', 'Compass', compass]];
     // A token is named only once it is held, so the row reads as a checklist.
     const widths = tokens.map(([, name, on]) => (on ? 10 + measureText(name) : 14));

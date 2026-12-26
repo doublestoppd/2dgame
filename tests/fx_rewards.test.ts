@@ -4,7 +4,6 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { Fx, listens } from '../src/platform/fx/core';
 import '../src/platform/fx/effects/rewards';
 import '../src/platform/fx/rewards/fishing';
-import { FEEL } from '../src/game/fx/feel';
 import { cardAge, counting, shownHearts, shownKeys } from '../src/platform/fx/rewards/hud';
 import { rewards } from '../src/platform/fx/rewards/state';
 import { fxIds } from '../src/platform/fx/sprites';
@@ -32,7 +31,7 @@ const FINDS = ['crowns:50', 'key', 'bosskey', 'fragment', 'ring:haste', 'item:po
 
 describe('rewards', () => {
   it('listen for every find and every door', () => {
-    for (const n of ['grant', 'chest', 'pickup', 'drop', 'heal', 'choose', 'unlock', 'open', 'shut', 'appear', 'gateway', 'relic', 'waystone'] as const) expect(listens(n), n).toBe(true);
+    for (const n of ['grant', 'chest', 'pickup', 'drop', 'heal', 'choose', 'unlock', 'open', 'shut', 'appear', 'sealed', 'unseal', 'relic', 'gateway', 'wayring', 'wayout', 'wayin', 'waystone'] as const) expect(listens(n), n).toBe(true);
   });
   it.each(FINDS)('a chest with %s shows it, ends, and leaves the game as it was', (spec) => {
     const { fx, g, run } = make();
@@ -107,13 +106,17 @@ describe('rewards', () => {
     const { g } = w;
     const guard = g.actors.find((a) => a.id === 'hollow_bloom')!;
     const stone = g.actors.find((a) => a.type === 'relic')!;
-    expect(stone.d.hid).toBe(true);
+    // It hangs in its seal from the first.
+    expect(stone.d.seal).toBe('on');
+    expect(stone.d.shown).toBe(false);
     guard.hp = 0;
     g.kill(guard);
-    w.step(60);
-    // The script runs, so nothing on the map moves by itself; the stone is shown all the same.
+    for (let i = 0; i < 600 && stone.d.seal === 'on'; i++) w.step(1);
+    // The script runs, so nothing on the map moves by itself; the seal breaks all the same.
     expect(g.script.active).toBe(true);
-    expect(stone.d.hid).toBe(false);
+    expect(stone.d.seal).toBe('crack');
+    for (let i = 0; i < 120 && stone.d.seal !== 'off'; i++) w.step(1);
+    expect(g.script.active).toBe(true);
     expect(stone.d.shown).toBe(true);
   });
   it('fifty finds at once stay within bounds', () => {
@@ -125,20 +128,28 @@ describe('rewards', () => {
       expect(fx.load.acts).toBeLessThanOrEqual(40);
     }
   });
-  it('the gateway closes with the slam of the scene, on the clock of the game', () => {
-    const { fx, g } = make();
-    const rings = (): number => fx.load.rings;
+  it('the gateway shuts in the very frame of its event, and the last of it is gone soon after', () => {
+    const { fx, g, run } = make();
+    expect(fx.load.rings).toBe(0);
     fx.step(g, [ev(g, 'gateway', 'd01')]);
-    // Time stands still: so does the gateway.
-    for (let i = 0; i < 60; i++) fx.step(g, []);
-    expect(rings()).toBe(0);
-    g.time += FEEL.bossDown.hush + 0.9 - 0.05;
-    fx.step(g, []);
-    expect(rings()).toBe(0);
-    g.time += 0.06;
-    fx.step(g, []);
-    fx.step(g, []);
-    expect(rings()).toBeGreaterThan(0);
+    expect(fx.load.acts).toBeGreaterThan(0);
+    // The thread of its light closes first; and all of it is over before the ring in the floor begins (END.shut, END.look).
+    run(22);
+    expect(fx.load.rings).toBeGreaterThan(0);
+    run(44);
+    expect(fx.load.rings).toBe(0);
+    run(194);
+    expect(total(fx)).toBe(0);
+  });
+  it('the seal, the wand, the ring and the way out are shown, and end', () => {
+    for (const name of ['sealed', 'unseal', 'relic', 'wayring', 'wayout', 'wayin'] as const) {
+      const { fx, g, run } = make();
+      fx.step(g, [ev(g, name, 'd01', { tx: 60, ty: 60 })]);
+      run(3);
+      expect(total(fx), name).toBeGreaterThan(0);
+      run(360);
+      expect(total(fx), name).toBe(0);
+    }
   });
   it('every picture that is played has been drawn', () => {
     const dir = new URL('../src/platform/fx/rewards/', import.meta.url);

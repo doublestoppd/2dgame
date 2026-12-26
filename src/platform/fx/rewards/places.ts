@@ -3,24 +3,20 @@
 // behind. A door is small and quick; the gateway and the stone are the two
 // greatest moments of a dungeon and take their time.
 
-import { TILE, VIEW_H } from '../../../core/config';
+import { TILE } from '../../../core/config';
 import type { Game } from '../../../game/game';
 import { DOOR_LIT, lookOf } from '../../../game/looks';
 import type { Actor } from '../../../game/types';
 import { drawSprite } from '../../art';
 import { drawTile } from '../../renderer';
-import { FEEL } from '../../../game/fx/feel';
-import { always, on, type Fx } from '../core';
+import { on, type Fx } from '../core';
 import { inkOf, RAMPS, ramp, type Ramp } from '../palette';
 import type { Spray } from '../particles';
-import { RAYS, raysOf, STONE } from './art';
 import { rewards } from './state';
-import { dim } from './finds';
 
 const DUST: Spray = { ramp: RAMPS.dust, shape: 'puff', speed: [10, 36], up: [3, 14], grav: -5, drag: 0.06, life: [16, 32], size: [4, 1], jitter: 3 };
 const BRASS: Spray = { ramp: RAMPS.gold, shape: 'streak', speed: [50, 120], up: [20, 70], z: [4, 8], grav: 300, drag: 0.15, life: [10, 20], size: [4, 1], layer: 'over' };
 const CRUMB: Spray = { ramp: ramp('#e6dcc4', '#b5a688', '#6b6470'), shape: 'chip', speed: [6, 26], up: [10, 40], z: [12, 20], grav: 360, drag: 0.4, life: [26, 44], size: [2.4, 1], bounce: 0.3 };
-const HOPE: Spray = { ramp: ramp('#fff6d0', '#ffe9a8', '#d2c07a', '#7f9a6a'), shape: 'dot', speed: [0, 5], up: [6, 16], grav: -1, life: [60, 110], size: [2, 1], sway: 4, layer: 'over' };
 
 // ------------------------------------------------------------------- doors
 interface Picture { id: string; frame: number }
@@ -341,245 +337,7 @@ function rise(fx: Fx, g: Game, a: Actor): void {
   }, 'floor');
 }
 
-// ------------------------------------------------------------- the gateway closes
-/**
- * Seconds of game time: when the body has gone it stands open, is torn three times, folds to a slit, and is gone with the
- * slam of boss_down_* (0.9 s after the hush; the stop and the slow time before it are part of `u` as well).
- */
-const GATE = { open: 0.24, pull: 1.1, shut: 1.34 };
-const GATE_FROM = FEEL.bossDown.hush + 0.9 - GATE.shut;
-const EDGE = [inkOf(RAMPS.breach[1]!), inkOf(RAMPS.breach[2]!), inkOf(RAMPS.breach[3]!), '#3b1a63', '#160b28'] as const;
-/** Half width and half height of the hole at `u` seconds. */
-function gateSize(u: number): [number, number] {
-  if (u < GATE.open) {
-    const k = u / GATE.open;
-    return [15 * k * (1.5 - 0.5 * k), 21 * k * (1.5 - 0.5 * k)];
-  }
-  if (u < GATE.pull) {
-    // It holds, and is wrenched smaller, three times.
-    const k = ((u - GATE.open) / (GATE.pull - GATE.open)) * 3;
-    const n = Math.floor(k);
-    const f = Math.min(1, (k - n) * 3);
-    const s = 1 - (n + f) * 0.2 + (f < 1 ? 0 : Math.max(0, 0.05 * Math.sin((k - n) * 20)));
-    return [15 * s, 21 * (1 - (1 - s) * 0.45)];
-  }
-  const k = Math.min(1, (u - GATE.pull) / (GATE.shut - GATE.pull));
-  return [6 * (1 - k) ** 2 + 0.6, 15 + k * 12];
-}
-on('gateway', (e, fx, g) => {
-  const { x, y } = e;
-  const t0 = g.time + GATE_FROM;
-  let shut = false;
-  let lit = false;
-  fx.act(400, (t) => {
-    const u = g.time - t0;
-    if (u < 0) return undefined;
-    if (!lit) {
-      lit = true;
-      fx.sound('portal');
-      fx.light(x, y, 66, 30, '#b06af0', 90, { hold: 0.8 });
-    }
-    if (u < GATE.shut) {
-      const [w, h] = gateSize(u);
-      if (t % 2 === 0) {
-        // Everything loose is drawn into it, turning as it goes.
-        const a = fx.rr(0, Math.PI * 2);
-        const far = 34 + fx.r() * 22;
-        const born = g.time;
-        fx.trail(() => {
-          const k = (g.time - born) / 0.42;
-          if (k >= 1 || g.time - t0 > GATE.shut) return null;
-          const d = far * (1 - k * k);
-          const b = a + k * 2.2;
-          return { x: x + Math.cos(b) * d, y: y + Math.sin(b) * d * 0.8 };
-        }, t % 4 === 0 ? RAMPS.breach : RAMPS.riftB, 6, { width: 2, layer: 'over' });
-      }
-      if (t % 13 === 0 && u > GATE.open) {
-        const a = fx.rr(0, Math.PI * 2);
-        fx.arc(x + Math.cos(a) * w, y + Math.sin(a) * h, x + Math.cos(a) * (w + 20), y + Math.sin(a) * (h + 12), 8, RAMPS.breach, { jag: 5 });
-      }
-      return undefined;
-    }
-    if (!shut) {
-      shut = true;
-      fx.sound('slam');
-      closedFor(fx, x, y);
-    }
-    return false;
-  }, (ctx, cx, cy, t) => {
-    const u = g.time - t0;
-    if (u < 0 || u >= GATE.shut) return;
-    const [w, h] = gateSize(u);
-    const X = Math.round(x - cx);
-    const Y = Math.round(y - cy);
-    for (let j = -Math.ceil(h); j <= h; j++) {
-      const c = Math.sqrt(Math.max(0, 1 - (j * j) / (h * h)));
-      const wob = u < GATE.pull ? Math.sin(t * 0.45 + j * 0.5) * 1.4 * c : 0;
-      const half = w * c;
-      const row = (r: number, col: string): void => {
-        if (r < 0.5) return;
-        ctx.fillStyle = col;
-        ctx.fillRect(Math.round(X - r + wob), Y + j, Math.max(1, Math.round(r * 2)), 1);
-      };
-      if (c <= 0) continue;
-      row(half + 2, EDGE[2]);
-      row(half + 1, u > GATE.pull ? '#ffffff' : EDGE[1]);
-      row(half - 1, ((j + (t >> 1)) & 3) === 0 ? EDGE[2] : EDGE[3]);
-      row(half - 4, EDGE[4]);
-      // A swirl in the depth.
-      if (half > 7 && ((j * 3 + (t >> 1) * 2) & 7) < 2) {
-        ctx.fillStyle = EDGE[2];
-        ctx.fillRect(Math.round(X + wob + Math.sin(j * 0.45 + t * 0.12) * (half - 6)), Y + j, 3, 1);
-      }
-    }
-  }, 'floor'); // (Behind everyone, the hero beside it included.)
-});
-/** The slit is gone. A cut of light, one great ring, and then the room breathes: warm motes rise where the violet was. */
-function closedFor(fx: Fx, x: number, y: number): void {
-  fx.act(9, null, (ctx, cx, cy, t) => {
-    const X = Math.round(x - cx);
-    const Y = Math.round(y - cy);
-    const h = [30, 38, 30, 20, 12, 6][Math.min(5, t)]!;
-    const w = [18, 40, 54, 44, 24, 10][Math.min(5, t)]!;
-    ctx.fillStyle = t < 3 ? '#ffffff' : EDGE[0];
-    ctx.fillRect(X - (t < 2 ? 1 : 0), Y - h, t < 2 ? 3 : 1, h * 2);
-    ctx.fillRect(X - w, Y - (t < 2 ? 1 : 0), w * 2, t < 2 ? 3 : 1);
-  }, 'over');
-  // (The guardian's end had the flash and the shock: here one ring over the floor is enough, and the script's own flash is left out.)
-  fx.dull = fx.now + 2;
-  fx.ring(x, y, 6, 80, 30, RAMPS.breach, { thick: 4, flat: 0.7, layer: 'floor' });
-  fx.light(x, y, 60, 30, '#ffe9a8', 48, { hold: 0.2 });
-  for (let i = 0; i < 6; i++) fx.later(4 + i * 3, () => fx.spray(CRUMB, 2, x + fx.rr(-60, 60), y + fx.rr(-30, 40)));
-  for (let i = 0; i < 14; i++) fx.later(12 + i * 5, () => fx.spray(HOPE, 1, x + fx.rr(-58, 58), y + fx.rr(-40, 44)));
-}
-
-// ------------------------------------------------------- the stone the guardian leaves
-const greeted = new WeakSet<Actor>();
-const GLOW: Spray = { ramp: STONE, shape: 'dot', speed: [0, 4], up: [10, 20], grav: -2, life: [36, 60], size: [2, 1], sway: 2, jitter: 6, layer: 'over' };
-let stoneNews = -9999;
-/** The camera has begun to look for it. */
-let looked = false;
-on('gateway', (e) => {
-  stoneNews = e.tick;
-  looked = false;
-});
-always((fx, g) => {
-  if (g.dungeonId === '') return;
-  for (const a of g.actors) {
-    if (a.type !== 'relic' || a.d.shown !== true || a.d.hid === true || a.remove) continue;
-    const x = a.x + 8;
-    const y = a.y + 5;
-    const news = !greeted.has(a) && g.feel.tick - stoneNews < 3600;
-    // It is not there until the light has brought it: when the camera gets to it, or when he does.
-    const here = !g.script.active || (looked && !g.slide);
-    if (g.script.camTarget) looked = true;
-    if (news && !(here && fx.seen(x, y, -6))) {
-      fx.hide(a, 4);
-      continue;
-    }
-    if (!fx.seen(x, y, -6)) continue;
-    // It breathes, quietly, until somebody takes it.
-    if (fx.now % 26 === 0) fx.spray(GLOW, 1, x, y + 6);
-    if (!news) continue;
-    greeted.add(a);
-    fx.hide(a, 9);
-    // The first time it is seen: a shaft of light comes down on it.
-    fx.act(76, (t) => {
-      if (t === 8) fx.ring(x, a.y + 13, 4, 34, 20, STONE, { thick: 3, flat: 0.55, layer: 'floor' });
-      if (t === 12) fx.play('find:glint', x + 4, a.y - 1, { every: 4, layer: 'over' });
-      if (t > 8 && t % 5 === 0 && t < 60) fx.spray(GLOW, 1, x, y + 6);
-    }, (ctx, cx, cy, t) => shaft(ctx, Math.round(x - cx), Math.round(a.y + 14 - cy), t, 76), 'over');
-    fx.light(x, y, 52, 26, '#8ff0d0', 90, { hold: 0.6 });
-  }
-});
-/** Light from above, `foot` its lower end: drops in, stands, thins out from its sides. Dithered, so what it falls on stays visible. */
-function shaft(ctx: CanvasRenderingContext2D, x: number, foot: number, t: number, life: number): void {
-  const down = Math.min(1, t / 7);
-  const left = life - t;
-  const half = left < 24 ? Math.ceil((left / 24) * 9) : 9;
-  for (let y = 0; y < foot * down; y++) {
-    for (let i = -half; i < half; i++) {
-      const edge = Math.abs(i + 0.5) / half;
-      const px = x + i;
-      const on2 = (px + y) % 2 === 0;
-      if (edge < 0.4 ? !on2 : !(on2 && ((y >> 1) + px) % (edge < 0.75 ? 2 : 4) === 0)) continue;
-      ctx.fillStyle = edge < 0.4 ? '#d8fff0' : '#8ff0d0';
-      ctx.fillRect(px, y, 1, 1);
-    }
-  }
-}
-
-/** Its own spot in the circle of eight: from the top, clockwise. */
-const spot = (i: number, r: number): [number, number] => [Math.sin((i * Math.PI) / 4) * r, -Math.cos((i * Math.PI) / 4) * r];
-on('relic', (_e, fx, g) => {
-  // He lifts it. The circle of eight shows itself: how many there are, how many he has. The new one takes its place, all
-  // of them answer, and their light goes into the wand.
-  const have = g.relics;
-  const x = fx.heroX;
-  const y = Math.max(g.cam.y + 38, Math.min(g.cam.y + VIEW_H - 66, fx.heroY - 47));
-  const R = 25;
-  const LIFE = 158;
-  const RISE = 16;
-  const SET = 62;
-  const HOME = 118;
-  const dark = dim(fx, x, y, HOME + 24);
-  let lit = true;
-  fx.light(x, y, 78, 40, '#8ff0d0', LIFE, { hold: 0.7, at: () => (lit ? { x, y } : null) });
-  // Its own clock: when he has read enough and walks on, the last step comes at once.
-  let clock = -1;
-  const read = g.feel.tick;
-  fx.flash('#d8fff0', 0.4, 8);
-  fx.ring(x, fx.heroY, 6, 60, 24, STONE, { thick: 4, flat: 0.6, layer: 'floor' });
-  const rays = raysOf(STONE, 72);
-  const mine = (have + 7) % 8;
-  fx.act(LIFE, () => {
-    clock++;
-    if (clock < HOME && !g.script.active && g.feel.tick - read > 3) clock = HOME;
-    const t = clock;
-    if (t === HOME) dark.over = true;
-    if (t >= HOME + 14) lit = false;
-    if (t > HOME + 14) return false;
-    if (t === SET) {
-      const [ox, oy] = spot(mine, R);
-      fx.play('find:glint', x + ox, y + oy, { every: 3, layer: 'over' });
-      fx.ring(x, y, R - 6, R + 20, 18, STONE, { thick: 3, flat: 1, layer: 'over' });
-    }
-    if (t === HOME) fx.ring(x, fx.heroY - 8, 34, 4, 14, STONE, { thick: 3, flat: 1, layer: 'over' });
-    if (t === HOME + 14) {
-      fx.play('find:glint', fx.heroX, fx.heroY - 9, { every: 3, layer: 'over' });
-      fx.ring(fx.heroX, fx.heroY - 4, 4, 46, 22, STONE, { thick: 3, flat: 0.8, layer: 'over' });
-      fx.light(fx.heroX, fx.heroY - 6, 50, 20, '#d8fff0', 24);
-      fx.jolt(0, -1, 1);
-    }
-    return undefined;
-  }, (ctx, cx, cy) => {
-    const t = clock;
-    const away = t > HOME ? Math.min(1, (t - HOME) / 14) : 0;
-    if (away >= 1) return;
-    const mx = x + (fx.heroX - x) * away * away;
-    const my = y + (fx.heroY - 9 - y) * away * away;
-    if (t > 8 && t < SET + 4) fx.cell(ctx, rays, (t >> 2) % RAYS, x, y, 0, 0, cx, cy);
-    for (let i = 0; i < 8; i++) {
-      // The circle is drawn round, one socket after the other.
-      if (t < 18 + i * 3) continue;
-      const [ox, oy] = spot(i, R * (1 - away));
-      const own = i === mine && t < SET;
-      const full = i < have && !own;
-      const pulse = t > SET + 8 && full && (t - SET - 8) % 34 < 24 && ((t - SET - 8) % 34 >> 2) === i % 8;
-      if (away > 0 && !full) continue;
-      fx.cell(ctx, 'find:socket', !full ? 0 : pulse || away > 0 ? 2 : 1, mx + ox, my + oy, 0, 0, cx, cy);
-    }
-    if (t < SET) {
-      // The stone: up out of his hands, a moment in the middle, then home.
-      const up = Math.min(1, t / RISE);
-      const go = Math.max(0, (t - SET + 12) / 12);
-      const [ox, oy] = spot(mine, R);
-      const px = x + ox * go * go;
-      const py = fx.heroY - 14 + (y - fx.heroY + 14) * (1 - (1 - up) ** 3) + oy * go * go + (up >= 1 && (t >> 3) & 1 && go === 0 ? 1 : 0);
-      drawSprite(ctx, 'icon:relic', 0, Math.round(px - 8 - cx), Math.round(py - 8 - cy), { flash: t < 4 || (go > 0.75 && !fx.calm), grow: t < 4 ? [-2, 4] : go > 0.5 ? [-6, -6] : undefined });
-    }
-  }, 'over');
-});
+// (The end of a dungeon, seal, stone, gateway and ring: bossend.ts.)
 
 // ------------------------------------------------------------- a waystone wakes
 /** The green of its own rune. */
