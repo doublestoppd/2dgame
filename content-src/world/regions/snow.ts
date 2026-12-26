@@ -133,8 +133,7 @@ export default defineRegion({
         pic('whale', 0, 1, ['..........', '..........', '...####o##', '...oooiiii', '..oooooiii', '.oooooiiii', '.#o#o#o##.']),
         pic('ribs', 0, 1, RIBS),
       ],
-      put: [['dig_16', 7, 3]],
-      foes: [['frost_wisp', 5, 5]],
+      put: [['dig_16', 7, 3], ['ws:whales_ribs', 3, 4]],
     },
 
     // Four islands of snow in a ring of ice, and a crack that leaves two ways through.

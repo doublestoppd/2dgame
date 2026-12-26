@@ -38,7 +38,7 @@ export default defineRegion({
         '2%%%...%Y2',
         'Y2%%...%22',
       ],
-      // He came up from the stone of the pass (K2). At the end both feet stand together.
+      // He came up from the pass (K2). At the end both feet stand together.
       stamps: [spread('strides', [5, 8], [5, 7], [4, 6], [4, 5], [5, 4]), spread('strides_end', [6, 3])],
       put: [['chest_20', 6, 2]],
       foes: [['dusk_bat', 7, 2]],
@@ -62,7 +62,7 @@ export default defineRegion({
       foes: [['stone_golem', 3, 5]],
     },
 
-    // The top: four ways meet at the stone, and beyond the rail there are only the tips of trees.
+    // The top: four ways meet, and beyond the rail there are only the tips of trees. Somebody went between the boulders and on north.
     K2: {
       plain: true,
       legend: { f: { g: 'snow', o: 'fence' }, S: { g: 'snow', o: 'snow_rock' }, R: { g: 'snow', o: 'boulder' } },
@@ -77,8 +77,7 @@ export default defineRegion({
         '%%%%%.::.#',
         'Y2Y2%#.::#',
       ],
-      stamps: [spread('strides', [5, 2], [5, 1], [5, 0]), spread('snow_drift', [1, 2]), spread('snow_melt', [5, 5], [8, 3]), spread('fray_snow_in', [5, 4]), spread('fray_snow', [6, 4]), spread('pebbles', [8, 6], [5, 7])],
-      put: [['ws:summit_pass', 5, 3]],
+      stamps: [spread('strides', [5, 3], [5, 2], [5, 1], [5, 0]), spread('ribbon_pole', [4, 3]), spread('snow_drift', [1, 2]), spread('snow_melt', [5, 5], [8, 3]), spread('fray_snow_in', [5, 4]), spread('fray_snow', [6, 4]), spread('pebbles', [8, 6], [5, 7])],
     },
 
     // The summit stands on its head in the pool. Something glints under the ledge; the stair is behind the pine.
@@ -400,7 +399,7 @@ export default defineRegion({
       foes: [['field_beetle', 7, 6]],
     },
 
-    // Grey on one side of the stone, red on the other.
+    // Grey on one side, red on the other, and where the paving stops a load came off its cart.
     L5: {
       plain: true,
       legend: { q: { g: 'highland', o: 'cliff_sand' } },
@@ -415,8 +414,9 @@ export default defineRegion({
         '11###ssss$',
         '#1###$$$$$',
       ],
-      stamps: [spread('floor_sand_drift', [4, 5], [4, 1], [5, 7], [7, 7], [6, 6]), spread('cactus', [8, 7]), spread('sand_ripple', [8, 5]), spread('setts', [5, 2], [6, 1])],
-      put: [['ws:sandstone_pass', 5, 3], ['post_gate_23', 7, 3], ['dig_27', 6, 7]],
+      stamps: [spread('floor_sand_drift', [4, 5], [4, 1], [5, 7], [7, 7], [6, 6]), spread('cactus', [8, 7]), spread('sand_ripple', [8, 5]), spread('setts', [5, 2], [6, 1]), spread('spillcrate_00', [5, 3]), spread('sackdown_00', [6, 2])],
+      add: [['pickup', 'spilt', 4, 4, { item: 'crowns:5' }]],
+      put: [['post_gate_23', 7, 3], ['dig_27', 6, 7]],
     },
 
     // One block, one gap.

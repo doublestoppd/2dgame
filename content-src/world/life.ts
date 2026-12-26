@@ -20,7 +20,7 @@ export const LIFE: Readonly<Record<string, readonly Life[]>> = {
   I11: [['frog', 5, 4], ['frog', 3, 3]],
   J12: [['crab', 2, 4], ['crab', 5, 1]],
   I12: [['crab', 8, 4], ['bird', 1, 4]],
-  F12: [['crab', 3, 6], ['crab', 6, 6], ['bird', 1, 4], ['bird', 7, 3]],
+  F12: [['crab', 3, 6], ['crab', 6, 6], ['bird', 1, 4], ['bird', 8, 2]],
   // the crossroads and the plains
   F9: [['butterfly', 8, 3], ['bird', 3, 3]],
   G7: [['butterfly', 3, 7], ['bird', 5, 6]],

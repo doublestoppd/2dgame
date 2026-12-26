@@ -23,8 +23,8 @@ const hollowLog = (x: number, y: number): Stamp => (p) => {
     if (i) p.over(x + i, y + 1, `glog_${i}1`);
   }
 };
-/** The round floor of the crossroads, five by five. */
-const roundFloor = (x: number, y: number): Stamp => (p) => { for (let j = 0; j < 5; j++) for (let i = 0; i < 5; i++) p.object(x + i, y + j, `round_${i}${j}`); };
+/** The round floor of the crossroads, five by five: its rim. The nine cells inside are patches, because the rays light up one by one. */
+const roundFloor = (x: number, y: number): Stamp => (p) => { for (let j = 0; j < 5; j++) for (let i = 0; i < 5; i++) if (i % 4 === 0 || j % 4 === 0) p.object(x + i, y + j, `round_${i}${j}`); };
 /** Both sides of the stone bridge, four wide; its road lies in the two rows between them, its feet in the row below. */
 const oldBridge = (x: number, y: number): Stamp => (p) => { for (let i = 0; i < 4; i++) { p.object(x + i, y, `bridge_north_${i}0`); p.object(x + i, y + 3, `bridge_south_${i}0`); p.object(x + i, y + 4, `bridge_south_${i}1`); } };
 /** Ruts that swing over to the next column on their way south. */
@@ -35,6 +35,8 @@ const hanging = (...at: readonly (readonly [number, number, number])[]): Stamp =
 /** Tracks of the old ore line. */
 const rails = (dir: 'h' | 'v', ...at: readonly (readonly [number, number])[]): Stamp => spread(`minecart_track_${dir}`, ...at);
 
+/** The rays of the round floor (cells of its picture), clockwise from the north. */
+const RAYS = [[2, 1], [3, 1], [3, 2], [3, 3], [2, 3], [1, 3], [1, 2], [1, 1]] as const;
 /** One of the eight stones of the crossroads: grey, and lit for good once its gateway is closed. */
 const STONES = [[7, 2], [8, 3], [8, 7], [7, 8], [3, 8], [2, 7], [2, 3], [3, 2]] as const;
 
@@ -233,8 +235,13 @@ export default defineRegion({
         roundFloor(3, 3),
         ...STONES.map(([x, y], i) => above(`menhir_top_${i}`, [x, y - 1])),
       ],
-      put: [['ws:ancient_crossroads', 5, 5], ['poi_crossroads', 5, 5], ['post_gate_2', 1, 7]],
-      add: STONES.map(([x, y], i) => ['patch', `stone_${i + 1}`, x, y, { cond: `restored.d0${i + 1}`, terrain: 1, tile: `menhir_lit_${i}`, offTile: `menhir_${i}` }] as const),
+      put: [['poi_crossroads', 5, 5], ['post_gate_2', 1, 7]],
+      add: [
+        ...STONES.map(([x, y], i) => ['patch', `stone_${i + 1}`, x, y, { cond: `restored.d0${i + 1}`, terrain: 1, tile: `menhir_lit_${i}`, offTile: `menhir_${i}` }] as const),
+        // Each stone that wakes lights one ray of the floor between them, from the north round; all eight light the middle.
+        ...RAYS.map(([x, y], i) => ['patch', `ray_${i + 1}`, 3 + x, 3 + y, { cond: `restored.d0${i + 1}`, terrain: 0, tile: `round_lit_${x}${y}`, offTile: `round_${x}${y}` }] as const),
+        ['patch', 'ray_all', 5, 5, { cond: RAYS.map((_, i) => `restored.d0${i + 1}`).join(','), terrain: 0, tile: 'round_lit_22', offTile: 'round_22' }],
+      ],
       terrain: STONES.map(([x, y]) => [x, y, 1] as const),
     },
 
