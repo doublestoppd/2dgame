@@ -19,6 +19,7 @@ import { Pix, type SpriteDef } from './art/draw';
 import { OBJECTS } from './art/objects';
 import './art/overworld';
 import './art/seal';
+import './art/tablet';
 import './art/woods';
 import './art/plains';
 import './art/south';
