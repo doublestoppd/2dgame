@@ -114,6 +114,8 @@ export interface MoveDef {
   back?: number;
   /** Needs no free line to him. */
   over?: boolean;
+  /** A lane of an area begins this far in front of it: nearer than that he is safe. */
+  from?: number;
   /** Half extent of an area or a spot; how far a dash, arc, line or ring goes. */
   r?: number;
   far?: number;

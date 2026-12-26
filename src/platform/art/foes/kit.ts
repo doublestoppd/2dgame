@@ -73,3 +73,10 @@ export function daze(p: Pix, x: number, y: number): void {
   p.px(x, y + 2, K);
   p.px(x + 2, y + 2, K);
 }
+/** The same picture with its origin moved, for a body that needs more room above it. (`poly` still begins at 0.) */
+export function moved(p: Pix, dx: number, dy: number): Pix {
+  const q = Object.create(p) as Pix;
+  q.px = (x, y, c) => p.px(Math.floor(x) + dx, Math.floor(y) + dy, c);
+  q.get = (x, y) => p.get(x + dx, y + dy);
+  return q;
+}

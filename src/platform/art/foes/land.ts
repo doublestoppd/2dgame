@@ -1,6 +1,6 @@
-// Creatures of the open country, painted for the places they live in.
+// Creatures of the mountains.
 import { K, type Pix } from '../draw';
-import { GOLD, tone, WHITE, type FoePainter } from './kit';
+import { GOLD, moved, tone, WHITE, type FoePainter, type ThingPainter } from './kit';
 
 const FLEECE = tone('#d8d0be');
 const HORN = tone('#a07a4e');
@@ -59,7 +59,106 @@ function ramBack(p: Pix, low: number, step: number): void {
   p.rect(14, 17, 3, 1, FLEECE.d);
 }
 
+// ----------------------------------------------------------- wayside cairn
+const ROCK = tone('#99958b');
+const PALE = tone('#b3aa98');
+const MOSS = '#6f8a4a';
+function stone(p: Pix, x: number, y: number, rx: number, ry: number, t: typeof ROCK, cracks = true): void {
+  p.ball(x, y, rx, ry, t.b, t.d, t.l);
+  if (cracks) { p.px(x + rx * 0.4, y - ry * 0.2, t.dd); p.px(x + rx * 0.5, y + ry * 0.1, t.dd); p.px(x - rx * 0.5, y + ry * 0.4, t.d); }
+}
+const bird = (p: Pix, x: number, y: number, asleep: boolean): void => { p.rect(x, y, 4, 2, '#c8743e'); p.rect(x + 1, y - 1, 2, 1, '#c8743e'); p.px(x + 4, y, '#8a4a2a'); p.px(x + 1, y + 1, '#f0dcb0'); p.px(x, y - (asleep ? 0 : 1), '#e8b060'); };
+/** Three stones on each other; `a`, `b`, `c` = how far each hangs above its place. */
+function cairn(p: Pix, q: string): void | (() => void) {
+  if (q === 'heap' || q === 'heap2') {
+    const n = q === 'heap2' ? 1 : 0;
+    stone(p, 11, 22, 7, 4.4, ROCK);
+    stone(p, 4.4, 23.4 - n, 3.6, 3, PALE);
+    stone(p, 19, 23.4, 3, 2.4, PALE);
+    p.rect(8, 18, 3, 1, MOSS);
+    return () => { p.rect(2, 23 - n, 1, 1, K); p.rect(5, 23 - n, 1, 1, K); };
+  }
+  if (q.startsWith('roll')) {
+    const n = Number(q[4]);
+    stone(p, 6, 21 - (n === 0 ? 2 : 0), 5, 4.6, ROCK);
+    stone(p, 13, 18 - (n === 1 ? 2 : 0), 4.4, 4, PALE);
+    stone(p, 19, 22 - (n === 2 ? 2 : 0), 2.8, 2.6, PALE);
+    p.px(6 + n, 17 + n, MOSS);
+    return () => { p.rect(0, 25, 3, 1, DUST); p.rect(20, 25, 2, 1, DUST); };
+  }
+  const two = q.startsWith('two');
+  const hang = q === 'wind' ? [2, 4, 6] : q === 'wind2' ? [3, 6, 8] : q === 'walk' ? [2, 3, 3] : q === 'slam' ? [0, 1, 4] : q === 'lift' ? [0, 0, 4] : q === 'lift2' ? [0, 0, 7] : [0, 0, 0];
+  const squash = q === 'slam2' || q === 'hurt' ? 1 : 0;
+  const lean = q === 'two_wind' ? -3 : 0;
+  stone(p, 11, 22 - hang[0]! + squash * 0.4, 8.4, 4.6 - squash * 0.4, ROCK);
+  p.rect(4, 19 - hang[0]!, 3, 1, MOSS);
+  p.px(3, 20 - hang[0]!, MOSS);
+  p.px(16, 20 - hang[0]!, MOSS);
+  const my = 15 - hang[1]! + squash * 2;
+  stone(p, 10.4 + lean, my, 6, 4, PALE);
+  if (!two) {
+    const ty = 9 - hang[2]! + squash * 3;
+    stone(p, 11.6, ty, 4, 2.8, ROCK, false);
+    p.px(13, ty - 4, MOSS);
+    p.px(14, ty - 4, '#8fa85a');
+    if (q === 'hidden' || q === 'snore') bird(p, 8, 5, q === 'hidden');
+  }
+  return () => {
+    const x = 7 + lean;
+    if (q === 'hidden' || q === 'snore') { p.rect(x, my, 2, 1, PALE.dd); p.rect(x + 5, my, 2, 1, PALE.dd); if (q === 'snore') { p.px(3, 12, DUST); p.px(1, 10, DUST); p.px(2, 8, DUST); } return; }
+    if (q === 'hurt' || q === 'slam2') { p.rect(x, my, 2, 1, K); p.rect(x + 5, my, 2, 1, K); } else for (const u of [x, x + 5]) { p.rect(u, my - 1, 2, 2, K); p.px(u, my - 1, GOLD); }
+    if (q === 'slam' || q === 'slam2') for (const [u, v] of [[0, 23], [1, 20], [20, 23], [21, 20]] as const) p.px(u, v, DUST);
+  };
+}
+
+// ----------------------------------------------------------- stone dropper
+const PLUME = tone('#5a4a4e');
+const SKIN = tone('#d8a08c');
+const RUFF = tone('#efe8dc');
+const CRAG = tone('#8f8c86');
+const crag = (p: Pix, x: number, y: number, r = 4): void => { p.ball(x, y, r, r * 0.86, CRAG.b, CRAG.d, CRAG.l); p.px(x + 1, y - 1, CRAG.dd); p.px(x + 2, y, CRAG.dd); };
+function vulture(p: Pix, q: string): () => void {
+  if (q === 'stoop' || q === 'stoop2' || q === 'stuck') {
+    // Folded, head first; or already in the ground by its beak.
+    const y = q === 'stuck' ? 6 : 3;
+    const o = q === 'stoop2' ? 1 : 0;
+    p.poly([17, y + 12, 11 - o, y + 3, 9 - o, y - 3, 14, y, 17, y + 2], PLUME.b);
+    p.poly([17, y + 12, 23 + o, y + 3, 25 + o, y - 3, 20, y, 17, y + 2], PLUME.d);
+    p.ball(17, y + 5, 4, 5.4, PLUME.b, PLUME.dd, PLUME.l);
+    p.ball(17, y + 10, 3.4, 1.8, RUFF.b, RUFF.d, WHITE);
+    p.ball(17, y + 12.6, 2.4, 2, SKIN.b, SKIN.d, SKIN.l);
+    p.poly([15.6, y + 14, 18.4, y + 14, 17, y + 18], '#4a3a34');
+    return () => {
+      if (q === 'stuck') { p.px(15, y + 12, K); p.px(18, y + 12, K); for (const [u, v] of [[11, 21], [14, 20], [21, 21], [23, 20]] as const) p.rect(u, v, 2, 1, DUST); for (const u of [12, 21]) { p.px(u, 2, SKIN.d); p.px(u, 1, SKIN.d); p.px(u + 1, 0, SKIN.d); } } else { p.px(15, y + 12, GOLD); p.px(18, y + 12, GOLD); }
+    };
+  }
+  const tips = { rest: 0, walk: 6, carry: 0, carry2: 6, wind: -3, wind2: -2, drop: -4, pick: 9, hurt: 8 }[q] ?? 0;
+  const ground = q === 'pick';
+  const y = ground ? 11 : 7;
+  for (const s of [-1, 1]) {
+    const X = (n: number): number => 17 + s * n;
+    const c = s < 0 ? PLUME.b : PLUME.d;
+    p.poly([X(1), y - 2, X(8), y - 5 + tips * 0.4, X(13), y - 4 + tips * 0.8, X(13), y + 1 + tips * 0.8, X(8), y + 3 + tips * 0.3, X(2), y + 4], c);
+    // Four fingers at the end of each wing.
+    for (let i = 0; i < 4; i++) p.poly([X(11 - i), y - 4 + i * 1.6 + tips * 0.8, X(16.6 - i * 0.8), y - 5 + i * 2.6 + tips, X(11 - i), y - 2 + i * 1.6 + tips * 0.8], i % 2 ? c : s < 0 ? PLUME.l : PLUME.b);
+    p.line(X(3), y - 2, X(9), y - 4 + tips * 0.4, s < 0 ? PLUME.ll : PLUME.l);
+  }
+  p.ball(17, y + 3, 3.8, 5, PLUME.b, PLUME.dd, PLUME.l);
+  p.ball(17, y - 1, 3.6, 2, RUFF.b, RUFF.d, WHITE);
+  p.ball(17, y - 3.4, 2.4, 2.2, SKIN.b, SKIN.d, SKIN.l);
+  p.poly([15.6, y - 3, 18, y - 3, 16.4, y + 1], '#4a3a34');
+  const has = q.startsWith('carry') || q.startsWith('wind') || ground;
+  if (has) crag(p, 17, ground ? 18.4 : y + 11 + (q === 'wind2' ? 0.6 : 0));
+  return () => {
+    for (const u of [15, 18]) p.px(u, y - 4, q === 'hurt' ? K : GOLD);
+    for (const u of [15, 19]) { p.px(u, y + 8, '#d8a08c'); if (has) p.px(u, y + 9, '#d8a08c'); }
+    if (q.startsWith('wind')) { p.px(14, y - 6, K); p.px(20, y - 6, K); p.px(12, y + 11, WHITE); p.px(22, y + 11, WHITE); }
+  };
+}
+
 export const FOES: FoePainter[] = [
+  { id: 'stone_golem', w: 22, h: 33, shadow: 9, poses: ['rest', 'walk', 'hidden', 'snore', 'wind', 'wind2', 'slam', 'slam2', 'lift', 'lift2', 'two', 'two_walk', 'two_wind', 'heap', 'heap2', 'roll0', 'roll1', 'roll2', 'hurt'], paint: (p, q) => cairn(moved(p, 0, 6), q) },
+  { id: 'stone_dropper', w: 34, h: 23, shadow: 0, poses: ['rest', 'walk', 'carry', 'carry2', 'wind', 'wind2', 'drop', 'stoop', 'stoop2', 'stuck', 'pick', 'hurt'], paint: vulture },
   {
     id: 'ledge_ram', w: 30, h: 26, shadow: 10,
     poses: ['rest', 'walk', 'graze', 'wind', 'wind2', 'attack', 'attack2', 'hook', 'hook2', 'stunned', 'teeter', 'teeter2', 'hurt', 'front', 'front_walk', 'front_wind', 'front_attack', 'front_attack2', 'front_stunned', 'back', 'back_walk', 'back_wind', 'back_attack', 'back_attack2', 'back_stunned'],
@@ -107,4 +206,10 @@ export const FOES: FoePainter[] = [
       };
     },
   },
+];
+export const THINGS: ThingPainter[] = [
+  { id: 'cairn_top', w: 11, h: 9, frames: 1, paint: (p) => { stone(p, 5.5, 4.8, 4, 2.8, ROCK, false); p.px(7, 1, MOSS); } },
+  { id: 'cairn_bird', w: 9, h: 7, frames: 2, paint: (p, f) => { bird(p, 2, 3, false); p.poly(f ? [3, 3, 1, 0, 6, 3] : [3, 4, 2, 6, 6, 4], '#a85a34'); } },
+  { id: 'crag', w: 11, h: 10, frames: 1, paint: (p) => crag(p, 5.5, 5) },
+  { id: 'plume', w: 14, h: 7, frames: 2, paint: (p, f) => { p.poly(f ? [1, 5, 4, 1, 7, 2, 4, 5] : [0, 3, 4, 1, 7, 3, 3, 5], PLUME.b); p.poly(f ? [8, 6, 12, 3, 13, 4, 10, 6] : [8, 4, 11, 2, 13, 5, 10, 6], PLUME.l); } },
 ];

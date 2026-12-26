@@ -144,7 +144,7 @@ function floor1(): GameMap {
           'sLL,,LLL',
           'LLL.,LLL',
           '####G###',
-          '..c...q.',
+          '..n...q.',
           '........',
         ],
         legend: lg({ s: ['switch', { flag: 't.f1_sw', id: 'f1_cellar_switch' }], G: ['door', { lock: 'cond', cond: 't.f1_sw', text: "It won't open.", id: 'f1_cellar_gate' }], q: chest('map', 'f1_map') }),
@@ -343,7 +343,7 @@ function floor2(): GameMap {
           '........',
           '...s,.q.',
           '....,...',
-          '....,...',
+          '.b..,...',
           '....,...',
         ],
         legend: lg({
@@ -429,7 +429,7 @@ function floor3(): GameMap {
           'LLLLLLLL',
           '....,...',
           '.....c..',
-          '.c......',
+          '.b......',
           '........',
         ],
         legend: lg({

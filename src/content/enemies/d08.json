@@ -1,9 +1,51 @@
 {
-  "_comment": "Creatures of the Fractured Temple (D08, tier 4). riftShield = can only be hurt while the floor is shifted to the far world (phase B).",
-  "d08_phase_mite": { "name": "Phase Mite", "body": "mite", "colors": ["#74538e", "#443052", "#65b7bc"], "hp": 5, "dmg": 1, "speed": 42, "ai": "erratic", "crowns": 4 },
-  "d08_veil_acolyte": { "name": "Veil Acolyte", "body": "shade", "colors": ["#5a4a7a", "#1f1a24", "#c77dff"], "hp": 7, "dmg": 1, "speed": 22, "ai": "shoot", "sight": 96, "weak": ["lightning"], "shot": { "speed": 68, "dmg": 1, "kind": "orb", "reflect": true }, "crowns": 7 },
-  "d08_riftbound_sentinel": { "name": "Riftbound Sentinel", "body": "knight", "colors": ["#65b7bc", "#2f4a5c", "#e8e4d8"], "hp": 10, "dmg": 1, "speed": 24, "ai": "lunge", "sight": 84, "riftShield": true, "kbResist": true, "crowns": 9 },
-  "d08_echo_wisp": { "name": "Echo Wisp", "body": "wisp", "colors": ["#c77dff", "#443052", "#ffffff"], "hp": 6, "dmg": 1, "speed": 30, "ai": "chase", "sight": 90, "flying": true, "riftShield": true, "weak": ["rift"], "crowns": 6 },
-  "d08_fracture_golem": { "name": "Fracture Golem", "body": "golem", "colors": ["#8a7fa3", "#3a3348", "#65b7bc"], "hp": 12, "dmg": 1, "slam": 2, "speed": 14, "ai": "heavy", "armor": "lightning", "kbResist": true, "size": [14, 14], "crowns": 10 },
-  "d08_gloom_eye": { "name": "Gloom Eye", "body": "eye", "colors": ["#443052", "#1f1a24", "#ffe066"], "hp": 6, "dmg": 1, "speed": 0, "ai": "turret", "sight": 100, "shot": { "speed": 64, "dmg": 1, "kind": "orb", "reflect": true }, "crowns": 5 }
+  "_comment": "Creatures of the Fractured Temple (D08, tier 4). riftShield = can only be hurt while the floor is shifted to the far world (phase B), or while it opens by itself (a.d.ajar).",
+  "d08_phase_mite": {
+    "name": "Torn Snag", "body": "mite", "colors": ["#4c58c8", "#1c1a4e", "#7fe0e0"], "hp": 5, "dmg": 1, "speed": 42, "ai": "erratic", "crowns": 4, "tier": 4, "mat": "rift", "size": [10, 9], "view": "F", "light": true, "voice": ["tell", "hit", "die"], "life": {"play": ["rest", "wave", "rest", "walk"], "beat": 0.4}, "place": {"like": "near", "dist": 40},
+    "poses": ["rest", "walk", "wave", "wind", "upper", "whole", "line", "hurt"],
+    "moves": [
+      {"id": "through", "part": "step", "when": {"near": 92, "far": 18}, "tell": 0.5, "pose": "upper,wind", "act": "line", "open": 1.0, "dmg": 1, "at": "behind", "time": 0.55, "r": 13, "after": "rest", "again": 1.5},
+      {"id": "meet", "part": "dash", "when": {"near": 78}, "tell": 0.6, "pose": "upper", "act": "upper", "open": 1.0, "dmg": 1, "far": 60, "w": 12, "after": "whole"}
+    ]
+  },
+  "d08_veil_acolyte": {
+    "name": "Lamplighter", "body": "shade", "colors": ["#4a4668", "#24223a", "#ffe08a"], "hp": 7, "dmg": 1, "speed": 22, "ai": "shoot", "sight": 96, "weak": ["lightning"], "shot": {"speed": 68, "dmg": 1, "kind": "orb", "reflect": true}, "crowns": 7, "tier": 4, "mat": "cloth", "size": [12, 14], "view": "S", "voice": ["tell", "hit", "die"], "leave": {"thing": "tall_hat", "life": 2}, "life": {"play": ["rest", "rest", "lift", "rest"], "beat": 0.8}, "place": {"like": "far", "dist": 62},
+    "poses": ["rest", "walk", "lift", "hang", "back", "sweep", "hurt"],
+    "moves": [
+      {"id": "pole", "part": "area", "when": {"near": 32}, "tell": 0.5, "pose": "back", "act": "sweep", "open": 0.9, "dmg": 1, "shape": "wedge", "arc": 170, "r": 32, "push": 10, "after": "rest"},
+      {"id": "hang", "part": "lay", "when": {"near": 110, "far": 30}, "tell": 0.5, "pose": "lift", "act": "hang", "open": 0.7, "dmg": 0, "r": 9, "after": "rest", "again": 2}
+    ]
+  },
+  "d08_riftbound_sentinel": {
+    "name": "Riftbound Sentinel", "body": "knight", "colors": ["#8c98b8", "#565c78", "#b48ae0"], "hp": 10, "dmg": 1, "speed": 24, "ai": "lunge", "sight": 84, "riftShield": true, "kbResist": true, "crowns": 9, "tier": 4, "mat": "metal", "size": [14, 14], "view": "3", "voice": ["tell", "hit", "die"], "life": {"play": ["rest", "rest", "walk", "rest"], "beat": 0.6}, "place": {"like": "line", "dist": 34},
+    "poses": ["rest", "walk", "wind", "pale", "attack", "apart", "attack2", "hurt", "front", "front_walk", "front_wind", "front_pale", "front_attack", "front_apart", "front_attack2", "back", "back_walk", "back_wind", "back_pale", "back_attack", "back_apart", "back_attack2"],
+    "moves": [
+      {"id": "cut", "part": "area", "when": {"near": 42}, "tell": 0.9, "pose": "wind", "act": "attack", "open": 1.0, "dmg": 1, "shape": "wedge", "arc": 110, "r": 40, "after": "rest"},
+      {"id": "stride", "part": "dash", "when": {"line": 16, "near": 116, "far": 44}, "tell": 0.45, "pose": "apart", "act": "attack2", "open": 0.8, "dmg": 1, "far": 62, "speed": 150, "w": 14, "after": "rest"}
+    ]
+  },
+  "d08_echo_wisp": {
+    "name": "Bell Child", "body": "wisp", "colors": ["#a87c3c", "#5e4428", "#ecd08a"], "hp": 6, "dmg": 1, "speed": 30, "ai": "chase", "sight": 90, "flying": true, "riftShield": true, "weak": ["rift"], "crowns": 6, "tier": 4, "mat": "metal", "size": [12, 12], "view": "F", "voice": ["tell", "hit", "die", "call"], "life": {"play": ["rest", "walk", "giggle", "walk"], "beat": 0.35}, "place": {"like": "near", "dist": 34},
+    "poses": ["rest", "walk", "giggle", "far", "ring", "dash", "held", "hurt"],
+    "moves": [
+      {"id": "rings", "part": "ring", "when": {"near": 60, "not": "mute"}, "tell": 0.6, "pose": "far", "act": "ring", "open": 1.2, "dmg": 1, "r": 28, "far": 54, "after": "rest"},
+      {"id": "follow", "part": "dash", "when": {"near": 96, "far": 22, "away": true}, "tell": 0.45, "pose": "walk,giggle", "act": "dash", "open": 0.8, "dmg": 1, "far": 70, "speed": 112, "w": 12, "after": "rest"}
+    ]
+  },
+  "d08_fracture_golem": {
+    "name": "Column Snake", "body": "golem", "colors": ["#b3a488", "#6c5f50", "#8a6ad0"], "hp": 12, "dmg": 1, "slam": 2, "speed": 18, "ai": "heavy", "armor": "lightning", "kbResist": true, "crowns": 10, "tier": 4, "mat": "stone", "size": [16, 14], "view": "S", "voice": ["tell", "hit", "die"], "leave": {"thing": "drum", "life": 4}, "life": {"start": "mask", "wake": 40}, "place": {"like": "line", "dist": 52},
+    "poses": ["rest", "walk", "pillar", "bowl", "rise", "fall", "five", "five2", "hurt", "stunned"],
+    "moves": [
+      {"id": "fall", "part": "area", "when": {"near": 46, "line": 22}, "tell": 0.7, "pose": "rise", "act": "fall", "open": 1.5, "dmg": 2, "shape": "lane", "r": 44, "w": 20, "after": "fall"},
+      {"id": "bowl", "part": "lob", "when": {"near": 128, "far": 36, "line": 18}, "tell": 0.55, "pose": "bowl", "act": "rest", "open": 1.0, "dmg": 1, "thing": "drum", "way": "roll", "far": 118, "speed": 96, "w": 14, "after": "rest"}
+    ]
+  },
+  "d08_gloom_eye": {
+    "name": "Lost Doorway", "body": "eye", "colors": ["#9076bc", "#2a1c48", "#1fb0a0"], "hp": 6, "dmg": 1, "speed": 18, "ai": "turret", "sight": 100, "shot": {"speed": 64, "dmg": 1, "kind": "orb", "reflect": true}, "crowns": 5, "tier": 4, "mat": "wood", "size": [14, 14], "view": "F", "voice": ["tell", "hit", "die"], "life": {"start": "mask", "wake": 36}, "place": {"like": "near", "dist": 54}, "answer": [{"do": "shut", "to": "hurt", "time": 0.9, "again": 4}],
+    "poses": ["rest", "hidden", "crack", "walk", "wind", "draw", "attack", "open", "shut", "hurt"],
+    "moves": [
+      {"id": "draught", "part": "force", "when": {"near": 46, "far": 16}, "tell": 0.6, "pose": "draw", "act": "attack", "open": 1.0, "dmg": 1, "shape": "wedge", "arc": 80, "r": 46, "push": -64, "time": 0.8, "after": "attack", "again": 3},
+      {"id": "look", "part": "shoot", "when": {"near": 104}, "tell": 0.45, "pose": "wind", "act": "rest", "open": 1.0, "dmg": 1, "after": "rest"}
+    ]
+  }
 }

@@ -3,6 +3,7 @@
 
 import type { Game } from '../game';
 import type { Actor, Hit, MoveDef } from '../types';
+import type { Shape } from './shapes';
 import type { ThingDef } from './things';
 
 /** One frame of a move while it happens; `a.t` runs from 0. True: it is over. */
@@ -21,6 +22,9 @@ export interface FoeCode {
   tell?: Record<string, (a: Actor, g: Game, m: MoveDef, dt: number) => void>;
   /** Takes the place of the part. */
   moves?: Record<string, Step>;
+  /** The marks of a move, and what hurts at this moment, where they are not those of its part. */
+  shapes?: Record<string, (a: Actor, g: Game, m: MoveDef) => Shape[]>;
+  now?: Record<string, (a: Actor, g: Game, m: MoveDef) => Shape[]>;
   /** Special states by name (see `special` in answers.ts). True: over. */
   states?: Record<string, (a: Actor, g: Game, dt: number) => boolean>;
   /** A blow, before the answers of the row. True: it did nothing. */
@@ -31,7 +35,11 @@ export interface FoeCode {
   dies?(a: Actor, g: Game): boolean | void;
   /** Another picture than the state would give. */
   pose?(a: Actor, g: Game): string | undefined;
+  /** More pictures of the same sheet, drawn with it: links of a tail, a tongue, a swarm. Pure: the renderer asks. */
+  pieces?(a: Actor, g: Game): Piece[];
 }
+/** Its picture `q`, with the middle of its foot line at (x, y). Behind the body, or `over` it. */
+export interface Piece { q: string; x: number; y: number; flip?: boolean; over?: boolean }
 
 const files = import.meta.glob('./cast/*.ts', { eager: true }) as Record<string, { CAST?: Record<string, FoeCode>; THINGS?: Record<string, ThingDef> }>;
 let casts: Map<string, FoeCode> | null = null;

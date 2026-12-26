@@ -113,6 +113,12 @@ export function watch(kinds: readonly string[], plan: Plan, floor: Floor, second
         }
       }
     }
+    // Now and then he has the right spell for a coat, sees what is hidden, or stands in the other world.
+    if (plan === 'fight' && f % 480 === 0) for (const a of all) {
+      if (a.def!.ghost) g.revealT = 5;
+      if (a.def!.armor) g.hitActor(a, { dmg: 1, kx: 0, ky: 0, spell: a.def!.armor, kind: 'spell' });
+      if (a.def!.riftShield) a.d.ajar = g.time + 3;
+    }
     dodge--;
     swing--;
     const hp = g.save.hp;
@@ -120,7 +126,8 @@ export function watch(kinds: readonly string[], plan: Plan, floor: Floor, second
     s.step(1, { x: mx, y: my }, held);
     // ----------------------------------------------------------- what is seen
     const r = g.rooms[0]!;
-    if (g.room?.id !== 'one') {
+    const back = g.room?.id !== 'one';
+    if (back) {
       s.place(3, 5);
       s.step(1);
     }
@@ -142,9 +149,10 @@ export function watch(kinds: readonly string[], plan: Plan, floor: Floor, second
       for (const [k, v] of Object.entries(a.d)) if (!['number', 'string', 'boolean', 'undefined'].includes(typeof v) || Number.isNaN(v)) fault(`${name}: a.d.${k} is ${String(v)}`);
       if (a.state !== e.state) {
         if (a.state === 'windup') {
+          // (Not when he has just been put back: the picture was elsewhere.)
           const id = `${name}.${String(a.d.mv)}`;
           out.moves[id] = (out.moves[id] ?? 0) + 1;
-          if (a.x < g.cam.x || a.y < g.cam.y || a.x + a.w > g.cam.x + VIEW_W || a.y + a.h > g.cam.y + VIEW_H) fault(`${name} begins ${String(a.d.mv)} outside the picture`);
+          if (!back && g.time - fell > 0.3 && (a.x < g.cam.x || a.y < g.cam.y || a.x + a.w > g.cam.x + VIEW_W || a.y + a.h > g.cam.y + VIEW_H)) fault(`${name} begins ${String(a.d.mv)} outside the picture`);
           e.free = g.time;
         }
         if (a.state === 'strike') {

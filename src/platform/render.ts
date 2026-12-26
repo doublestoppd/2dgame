@@ -20,7 +20,7 @@ import { covered, lineLit, lineWarns, type Wire, wireLive } from '../game/wires'
 import { GLOW_TIME } from '../game/cues';
 import { drawSprite, spriteSize } from './art';
 import { drawMarks } from './foemarks';
-import { mirrored } from '../game/foes/table';
+import { mirrored, piecesOf } from '../game/foes/table';
 import { effects } from './fx/hooks';
 import { drawShots, rim } from './fx/danger';
 import { drawDigger } from './fx/rewards/finds';
@@ -240,7 +240,7 @@ function drawActor(g: Game, a: Actor, d: WorldDraw, behind?: string | null): voi
   // What lies there to be picked up lies in the middle of its cell.
   if (a.type === 'pickup') { const n = spriteSize(a.sprite); return d.sprite(a.sprite, a.frame, a.x + a.w / 2 - n.w / 2, a.y + a.h / 2 - n.h / 2); }
   // Sprites stand with their feet at the bottom-centre of the hitbox.
-  const own = a.def?.moves ? spriteSize(sprite) : null;
+  const own = a.def?.poses ? spriteSize(sprite) : null;
   const big = a.type === 'enemy' && a.def?.size && (a.def.size[0] > 16 || a.def.size[1] > 16) ? 24 : 16;
   let sx = a.type === 'enemy' || a.type === 'npc' ? a.x + a.w / 2 - big / 2 : a.x;
   let sy = a.type === 'enemy' || a.type === 'npc' ? a.y + a.h - big : a.y;
@@ -269,7 +269,12 @@ function drawActor(g: Game, a: Actor, d: WorldDraw, behind?: string | null): voi
   const tele = a.d.tele === true && a.frozen <= 0 && (own ? Number(a.d.tell) - a.t < 0.1 : Math.floor(g.time * 12) % 2 === 0);
   const body = effects.body(g, a, { flip, alpha, flash: a.flash > 0 || tele });
   if (effects.on && a.d.tele === true && a.frozen <= 0 && alpha > 0.3) rim(d.sprite, sprite, frame, sx, sy, body);
+  // Made of several pictures: some behind the body, some over it.
+  const more = own ? piecesOf(a, g) : [];
+  const piece = (p: (typeof more)[number]): void => d.sprite(sprite, p.frame, p.x - own!.w / 2, p.y - own!.h, { ...body, flip: p.flip ?? flip });
+  for (const p of more) if (!p.over) piece(p);
   d.sprite(sprite, frame, sx, sy, body);
+  for (const p of more) if (p.over) piece(p);
   if ((a.type === 'npc' || a.type === 'enemy') && alpha === 1 && !a.def?.flying) {
     const wet = waterAt(g, a.x + a.w / 2, a.y + a.h - 2);
     if (Number(a.d.z ?? 0) <= 0 && (a.def?.swims ? wet : wet === 1)) d.wade(sx + 1, sy + (own?.h ?? big), sw - 2, a.def?.swims ? 7 : 3, a.type === 'enemy' || a.d.step === true);

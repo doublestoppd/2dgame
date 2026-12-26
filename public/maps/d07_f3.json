@@ -175,7 +175,7 @@
     {"id":"r2_2_torch_1","type":"torch","x":21,"y":19,"w":1,"h":1,"props":{"flag":"t.f3_beacons"}},
     {"id":"r2_2_torch_2","type":"torch","x":28,"y":19,"w":1,"h":1,"props":{"flag":"t.f3_beacons"}},
     {"id":"r2_2_enemy_1","type":"enemy","x":26,"y":23,"w":1,"h":1,"props":{"kind":"d07_slag_crawler"}},
-    {"id":"r2_2_enemy_2","type":"enemy","x":22,"y":24,"w":1,"h":1,"props":{"kind":"d07_slag_crawler"}},
+    {"id":"r2_2_enemy_2","type":"enemy","x":22,"y":24,"w":1,"h":1,"props":{"kind":"d07_cinder_bat"}},
     {"id":"r1_2","type":"room","x":10,"y":18,"w":10,"h":9,"props":{"dark":false,"name":"Hall of the Severed"}},
     {"id":"f3_rest","type":"rest","x":13,"y":21,"w":1,"h":1,"props":{}},
     {"id":"f3_gate_switch","type":"switch","x":16,"y":23,"w":1,"h":1,"props":{"flag":"d07.keep_gate","once":true}},

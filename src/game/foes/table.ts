@@ -9,7 +9,7 @@ import { FACE, type Game } from '../game';
 import type { Actor, EnemyDef, MoveDef } from '../types';
 import { flee, foeSeen, heLooks, overEdge, special, specialStep } from './answers';
 import { rides, seekSeat } from './bonds';
-import { codeOf } from './cast';
+import { codeOf, type Piece } from './cast';
 import { notices } from './life';
 import { D, friends, go, mover, partOf, say, stepOf, target } from './parts';
 import { clearLine, landing, reach, type Shape } from './shapes';
@@ -43,7 +43,7 @@ export function frameOf(def: EnemyDef, pose: string, facing: Actor['facing'], fo
   return m.get(pose) ?? 0;
 }
 /** Is the picture drawn mirrored? (Side views are painted looking left.) */
-export const mirrored = (a: Actor): boolean => (a.def?.moves ? a.def.view !== 'F' && a.def.view !== undefined && a.d.side === 1 : a.facing === 'left');
+export const mirrored = (a: Actor): boolean => (a.def?.poses ? a.def.view !== 'F' && a.def.view !== undefined && a.d.side === 1 : a.facing === 'left');
 
 /** a.d.form: a changed body (`bare`): its pictures are bare, bare2 (walking) and bare_<pose>. */
 function dress(a: Actor, g: Game, def: EnemyDef, moved: boolean): void {
@@ -473,6 +473,17 @@ function keepIn(a: Actor, g: Game): void {
 }
 
 // ------------------------------------------------------------- for the picture
+/** The picture of a creature that has a painter but still acts by its old `ai` (the three of the first fight). */
+export function dressPlain(a: Actor, g: Game): void {
+  if (a.facing === 'left' || a.facing === 'right') a.d.side = a.facing === 'left' ? -1 : 1;
+  const beat = Math.floor(g.time * 5) % 2 === 1;
+  const pose = a.stun > 0 ? 'stunned' : a.flash > 0 && a.state !== 'windup' ? 'hurt' : a.state === 'windup' ? 'wind' : a.state === 'lunge' ? 'attack' : beat ? 'walk' : 'rest';
+  a.frame = frameOf(a.def!, pose === 'stunned' && !a.def!.poses!.includes('stunned') ? 'hurt' : pose, a.facing);
+}
+/** The further pictures of a creature made of several. */
+export function piecesOf(a: Actor, g: Game): (Piece & { frame: number })[] {
+  return (codeOf(a).pieces?.(a, g) ?? []).map((p) => ({ ...p, frame: indexOf(a.def!).get(p.q) ?? 0 }));
+}
 export interface Mark { shape: Shape; /** 0 to 1: how much of the warning is over. */ k: number }
 /** The marks on the floor that belong to this actor right now. (Pure; the renderer draws them.) */
 export function marksOf(a: Actor, g: Game): Mark[] {
@@ -488,12 +499,12 @@ export function marksOf(a: Actor, g: Game): Mark[] {
   const under = a.state === 'strike' && m.part === 'step' && a.d.st === 1;
   if (!warns && !under) return [];
   const k = under ? 1 : Math.min(1, a.t / Math.max(0.05, D(a, 'tell')));
-  return (partOf(a, m).shapes?.(a, g, m) ?? []).map((shape) => ({ shape, k }));
+  return ((codeOf(a).shapes?.[m.id] ?? partOf(a, m).shapes)?.(a, g, m) ?? []).map((shape) => ({ shape, k }));
 }
 /** What burns, blows or runs over the floor at this moment, to be drawn in its own light. */
 export function deedsOf(a: Actor, g: Game): Shape[] {
   if (!a.def?.moves || a.state !== 'strike' || a.dead) return [];
   const m = moveOf(a);
-  return m ? (partOf(a, m).now?.(a, g, m) ?? []) : [];
+  return m ? ((codeOf(a).now?.[m.id] ?? partOf(a, m).now)?.(a, g, m) ?? []) : [];
 }
 export { flee, inPicture, LATE, overEdge, special };

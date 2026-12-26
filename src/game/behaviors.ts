@@ -12,7 +12,7 @@ import { dogFits } from './dogwalk';
 import { FACE, overlap, type Game } from './game';
 import { foeAnswer, shieldDown, untouched } from './foes/answers';
 import { carried, foeSpell } from './foes/spells';
-import { foeInit, foeUpdate } from './foes/table';
+import { dressPlain, foeInit, foeUpdate } from './foes/table';
 import { FOETHING } from './foes/things';
 import { countSheep, CRITTER } from './critters';
 import { BACK, doorSprite, flagsOf, FROZEN, obstacleSprite, SHAVINGS } from './looks';
@@ -1191,6 +1191,7 @@ BEHAVIORS.enemy = {
       }
     }
     if (def.moves && carried(a, g, dt)) return;
+    if (def.poses && !def.moves) dressPlain(a, g);
     if (a.frozen > 0) {
       a.frozen -= dt;
       a.t -= dt;
@@ -1343,7 +1344,7 @@ BEHAVIORS.enemy = {
         else wander(def.speed * 0.4);
         break;
     }
-    a.frame = Math.floor(g.time * 5) % 2;
+    if (!def.poses) a.frame = Math.floor(g.time * 5) % 2;
     a.d.tele = a.state === 'windup';
     const untouchable = a.d.hid || (def.ghost && g.revealT <= 0 && def.ai !== 'chase');
     if (!untouchable && onPlayer(a, g)) g.hurt(def.dmg, cx, cy);

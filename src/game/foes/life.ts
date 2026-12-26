@@ -38,7 +38,8 @@ export function notices(a: Actor, g: Game, w: FoeWorld, dt: number): boolean {
   const def = a.def!;
   const to = target(a, g);
   const life = def.life;
-  const start = a.d.risen === true ? 'awake' : (life?.start ?? 'awake');
+  // (A blow or a spell has unmasked it: from then on it is like one that has risen.)
+  const start = a.d.risen === true || (life?.start === 'mask' && a.d.mask !== true) ? 'awake' : (life?.start ?? 'awake');
   if (a.d.saw === true && (start === 'awake' || start === 'asleep')) return true;
   const hides = a.d.hid === true || a.d.mask === true;
   if (hides || a.d.asleep === true) {

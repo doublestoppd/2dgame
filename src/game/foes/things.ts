@@ -34,6 +34,8 @@ export interface ThingDef {
   /** How a leftover goes: rocks where it is, rolls off, runs off, sails away. */
   goes?: 'rock' | 'roll' | 'run' | 'sail';
   update?(t: Actor, g: Game, dt: number): void;
+  /** A kicked one has run into this creature (after its harm). */
+  meets?(t: Actor, g: Game, foe: Actor): void;
   hit?(t: Actor, g: Game, spell: string | null): boolean | void;
 }
 
@@ -146,6 +148,7 @@ export const FOETHING: Behavior = {
       if (foe) {
         g.damage(foe, def.back ?? 2, vx * 0.6, vy * 0.6);
         foe.stun = Math.max(foe.stun, 0.6);
+        def.meets?.(t, g, foe);
         t.remove = def.bursts === true;
       }
       const over = g.terrainAtPx(midX(t), midY(t));
@@ -191,7 +194,8 @@ export const FOETHING: Behavior = {
   },
   hit(t, g, hit) {
     const def = thingOf(String(t.props.thing));
-    if (!def || t.state === 'fly' && Number(t.d.z) > 10) return false;
+    // (High in the air no blow reaches it, only the wind, where its own code knows what to do with it.)
+    if (!def || (t.state === 'fly' && Number(t.d.z) > 10 && !(hit.spell === 'gale' && def.hit))) return false;
     if (def.hit?.(t, g, hit.spell) === true) return true;
     if (hit.dmg <= 0 && !hit.spell) return false;
     if (def.struck === 'break') {

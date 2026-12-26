@@ -7,6 +7,8 @@
 //    2 of the 6 half-hearts.
 // Run `npm run build:maps` first (reads public/maps).
 
+import { within } from '../src/game/foes/shapes';
+import { marksOf } from '../src/game/foes/table';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { PLAYER, SIM_DT } from '../src/core/config';
 import type { Action } from '../src/core/input';
@@ -109,6 +111,8 @@ function steer(g: Game, goalX: number, goalY: number, want: number, threat: Thre
       }
       for (const o of g.actors) {
         if (o.type !== 'enemy' || o.dead || o.off) continue;
+        // He sees the marks on the floor of whoever warns.
+        for (const m of marksOf(o, g)) if (within(m.shape, cx - m.shape.x, cy - m.shape.y, 5)) cost += 100 * soon;
         if (Math.abs(o.x + o.w / 2 - cx) < 14 && Math.abs(o.y + o.h / 2 - cy) < 13) cost += 60 * soon;
       }
       cost += threat(x, y, t) * soon;

@@ -20,8 +20,9 @@ export const untouched = (a: Actor, g: Game): boolean => a.def?.moves !== undefi
 /**
  * Is the cover of a creature with a rift shield open? (Until the merge with Echo: in the other world. Then: while it
  * goes for the figure of light, and a moment after. Only this function has to change.)
+ * Until a.d.ajar it is open by itself: a moment that its own code gives him (the glass turning over, the bell swung back).
  */
-export const shieldDown = (_a: Actor, g: Game): boolean => g.phase !== 'a';
+export const shieldDown = (a: Actor, g: Game): boolean => g.phase !== 'a' || Number(a.d.ajar ?? 0) > g.time;
 
 /** Begin a special state: `name` is one of those below or of the creature's own `states`. */
 export function special(a: Actor, name: string, seconds: number, pose = ''): void {

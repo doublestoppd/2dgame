@@ -111,11 +111,13 @@ export function living(g: Game): number {
 export const mustRise = (g: Game, w: FoeWorld): boolean => (w.fell > 0 || w.shutter) && g.time - w.quiet > 1.6 && g.time - w.enter > 2;
 
 /** Wholly in the picture? (Nothing begins outside it.) */
-export const inPicture = (a: Actor, g: Game): boolean => a.x >= g.cam.x && a.y >= g.cam.y && a.x + a.w <= g.cam.x + VIEW_W && a.y + a.h <= g.cam.y + VIEW_H;
+export const inPicture = (a: Actor, g: Game, rim = 0): boolean => a.x >= g.cam.x + rim && a.y >= g.cam.y + rim && a.x + a.w <= g.cam.x + VIEW_W - rim && a.y + a.h <= g.cam.y + VIEW_H - rim;
 
 /** May this creature begin an attack in this frame? */
 export function mayStart(a: Actor, g: Game, w: FoeWorld): boolean {
-  if (g.time - w.last < APART || g.p.dead || g.p.hidden || g.p.fallT > 0 || g.script.active || !inPicture(a, g)) return false;
+  if (g.time - w.last < APART || g.p.dead || g.p.hidden || g.p.fallT > 0 || g.script.active) return false;
+  // (In a large room the picture still moves in this frame.)
+  if (!inPicture(a, g, g.screens ? 0 : 3)) return false;
   if (a.ent !== null) {
     if (g.time - w.enter < GRACE) return false;
     if (!w.moved && Math.hypot(midX(a) - w.ex, midY(a) - w.ey) < DOOR) return false;

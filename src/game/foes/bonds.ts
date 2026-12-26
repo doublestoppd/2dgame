@@ -25,7 +25,7 @@ export function rides(a: Actor, g: Game): boolean {
     a.x = midX(host) - a.w / 2;
     // (Its feet a hair in front, so that it is drawn over its mount.)
     a.y = host.y + host.h - a.h + 0.5;
-    a.d.z = Math.min(12, host.h);
+    a.d.z = Math.min(12, host.h) + (host.d.on ? Number(host.d.z ?? 0) : 0);
     a.homeX = a.x;
     a.homeY = a.y;
     return true;

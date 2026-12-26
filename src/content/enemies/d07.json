@@ -1,9 +1,55 @@
 {
-  "_comment": "Shattered Fortress (D07, tier 4). Bastion Guards are armoured until Blink strikes them.",
-  "d07_slag_crawler": { "name": "Slag Crawler", "body": "crawler", "colors": ["#b5532f", "#3a2420", "#f6b04a"], "hp": 7, "dmg": 1, "speed": 30, "ai": "lunge", "sight": 80, "weak": ["frost"], "immune": ["flame"], "crowns": 7 },
-  "d07_cinder_bat": { "name": "Cinder Bat", "body": "bat", "colors": ["#7a3b33", "#2a1a1c", "#ffb35c"], "hp": 5, "dmg": 1, "speed": 46, "ai": "erratic", "flying": true, "weak": ["gale"], "crowns": 6 },
-  "d07_rift_turret": { "name": "Rift Eye", "body": "eye", "colors": ["#74538e", "#2b2036", "#65b7bc"], "hp": 6, "dmg": 1, "speed": 0, "ai": "turret", "sight": 110, "kbResist": true, "shot": { "speed": 72, "dmg": 1, "kind": "orb", "reflect": true }, "crowns": 8 },
-  "d07_bastion_guard": { "name": "Bastion Guard", "body": "knight", "colors": ["#6d6a75", "#2c2a33", "#65b7bc"], "hp": 9, "dmg": 1, "speed": 24, "ai": "chase", "sight": 90, "armor": "blink", "crowns": 10 },
-  "d07_magma_golem": { "name": "Magma Golem", "body": "golem", "colors": ["#5a4a48", "#2a2224", "#f1783a"], "hp": 12, "dmg": 1, "slam": 2, "speed": 14, "ai": "heavy", "sight": 80, "kbResist": true, "size": [14, 14], "weak": ["frost"], "immune": ["flame"], "crowns": 12 },
-  "d07_seam_mite": { "name": "Seam Mite", "body": "mite", "colors": ["#65b7bc", "#2b4a55", "#e6f7f4"], "hp": 5, "dmg": 1, "speed": 42, "ai": "erratic", "crowns": 4 }
+  "_comment": "Shattered Fortress (D07, tier 4): what the wardens left on watch. The Wall Guard is safe behind his wall until Blink takes the hero past it, or until he drops it.",
+  "d07_slag_crawler": {
+    "name": "Slag Pike", "body": "crawler", "colors": ["#6e6272", "#2a222c", "#ffd08a"], "hp": 7, "dmg": 1, "speed": 30, "ai": "lunge", "sight": 80, "weak": ["frost"], "immune": ["flame"], "crowns": 7, "tier": 4, "mat": "ember", "size": [12, 14], "view": "3", "voice": ["tell", "hit", "die"], "leave": {"thing": "slag_helm", "life": 1.8}, "life": {"start": "asleep", "wake": 60}, "bond": ["d07_slag_crawler"], "place": {"like": "line", "dist": 40}, "on": {"gale": {"do": "stun", "time": 2}},
+    "poses": ["rest", "walk", "sleep", "sleep2", "wind", "attack", "march", "march2", "brace", "aside", "stunned", "hurt", "bare", "bare2", "bare_wind", "bare_attack", "bare_hurt", "front", "front_walk", "front_wind", "front_attack", "back", "back_walk", "back_wind", "back_attack"],
+    "moves": [
+      {"id": "row", "part": "dash", "when": {"friend": 70, "near": 84, "far": 30}, "tell": 0.8, "pose": "march", "act": "march,march2", "open": 1.2, "dmg": 1, "after": "rest", "far": 44, "speed": 74, "w": 14, "again": 6},
+      {"id": "thrust", "part": "area", "when": {"line": 12, "near": 52, "not": "naked"}, "tell": 0.45, "pose": "wind", "act": "attack", "open": 0.8, "dmg": 1, "shape": "lane", "r": 48, "w": 10, "from": 15, "after": "rest"},
+      {"id": "brace", "part": "hold", "when": {"line": 16, "near": 62, "far": 26, "still": false, "not": "naked"}, "tell": 0.4, "pose": "brace", "act": "brace", "open": 0.7, "dmg": 1, "shape": "lane", "r": 30, "w": 10, "from": 6, "time": 1.3, "after": "rest", "again": 3},
+      {"id": "punch", "part": "area", "when": {"near": 24, "is": "naked"}, "tell": 0.45, "pose": "wind", "act": "attack", "open": 0.9, "dmg": 1, "shape": "wedge", "arc": 110, "r": 23, "push": 10, "after": "rest"}
+    ]
+  },
+  "d07_cinder_bat": {
+    "name": "Flying Tongs", "body": "bat", "colors": ["#7c7890", "#2a2632", "#f1783a"], "hp": 5, "dmg": 1, "speed": 46, "ai": "erratic", "flying": true, "weak": ["gale"], "crowns": 6, "tier": 4, "mat": "metal", "size": [12, 10], "view": "F", "light": true, "voice": ["tell", "hit", "die"], "leave": {"thing": "tong_halves", "life": 2}, "life": {"play": ["rest", "rest", "wind", "rest", "walk", "rest"], "beat": 0.5}, "place": {"like": "near", "dist": 44}, "answer": [{"do": "hop", "to": "blow", "again": 5}],
+    "poses": ["rest", "walk", "wind", "bare", "bare2", "gape", "attack", "stuck", "fetch", "hurt"],
+    "moves": [
+      {"id": "coal", "part": "lob", "when": {"near": 104, "far": 22, "not": "empty"}, "tell": 0.5, "pose": "wind", "act": "bare", "open": 0.7, "dmg": 1, "after": "bare", "thing": "coal", "way": "spot", "r": 14, "air": 0.7, "high": 20},
+      {"id": "snap", "part": "arc", "when": {"near": 66, "is": "empty"}, "tell": 0.45, "pose": "gape", "act": "attack", "open": 0.8, "dmg": 1, "low": true, "far": 66, "w": 14, "air": 0.5, "after": "stuck"}
+    ]
+  },
+  "d07_rift_turret": {
+    "name": "Marching Banner", "body": "eye", "colors": ["#b23c40", "#6d6470", "#c9a04a"], "hp": 6, "dmg": 1, "speed": 0, "ai": "turret", "sight": 110, "weak": ["flame"], "kbResist": true, "shot": {"speed": 72, "dmg": 1, "kind": "orb", "reflect": true}, "crowns": 8, "tier": 4, "mat": "cloth", "size": [12, 12], "view": "F", "voice": ["tell", "hit", "die", "call"], "leave": {"thing": "fallen_banner", "life": 2}, "life": {"start": "mask", "wake": 44}, "bond": ["d07_slag_crawler", "d07_cinder_bat", "d07_bastion_guard", "d07_magma_golem", "d07_seam_mite"], "place": {"like": "far", "dist": 60},
+    "poses": ["rest", "hidden", "walk", "raise", "wind", "attack", "low", "sulk", "burnt", "burnt2", "burnt_wind", "hurt"],
+    "moves": [
+      {"id": "cloth", "part": "area", "when": {"near": 32, "not": "burnt"}, "tell": 0.5, "pose": "wind", "act": "attack", "open": 1.2, "dmg": 1, "shape": "wedge", "arc": 180, "r": 30, "push": 16, "after": "rest"},
+      {"id": "forward", "part": "friend", "when": {"friend": 150, "not": "burnt"}, "tell": 0.6, "pose": "raise", "act": "raise", "open": 1.6, "dmg": 0, "r": 170, "haste": 1.35, "time": 3, "again": 6, "after": "rest"},
+      {"id": "spark", "part": "shoot", "when": {"near": 112}, "tell": 0.5, "pose": "low", "act": "low", "open": 1.0, "dmg": 1, "after": "rest", "speed": 72}
+    ]
+  },
+  "d07_bastion_guard": {
+    "name": "Wall Guard", "body": "knight", "colors": ["#9a94a4", "#4a4652", "#e0b090"], "hp": 9, "dmg": 1, "speed": 24, "ai": "chase", "sight": 90, "armor": "blink", "kbResist": true, "crowns": 10, "tier": 4, "mat": "stone", "size": [16, 14], "view": "3", "voice": ["tell", "hit", "die"], "life": {"play": ["rest", "polish", "rest", "polish"], "beat": 0.4}, "bond": ["d07_rift_turret", "d07_cinder_bat", "d07_magma_golem"], "place": {"like": "line", "dist": 36},
+    "poses": ["rest", "walk", "polish", "push", "attack", "lean", "flat", "hurt", "front", "front_walk", "front_wind", "front_attack", "back", "back_walk", "back_wind", "back_attack"],
+    "moves": [
+      {"id": "drop", "part": "area", "when": {"line": 20, "near": 32}, "tell": 0.65, "pose": "lean", "act": "flat", "open": 1.4, "dmg": 2, "shape": "lane", "r": 32, "w": 28, "after": "flat", "time": 0.12},
+      {"id": "push", "part": "dash", "when": {"line": 22, "near": 92, "far": 26}, "tell": 0.5, "pose": "push", "act": "attack", "open": 0.9, "dmg": 1, "far": 48, "speed": 84, "w": 26, "push": 30, "after": "rest"}
+    ]
+  },
+  "d07_magma_golem": {
+    "name": "Mortar Toad", "body": "golem", "colors": ["#6a6a80", "#2a2630", "#b8883e"], "hp": 12, "dmg": 1, "slam": 2, "speed": 14, "ai": "heavy", "sight": 80, "weak": ["frost"], "immune": ["flame"], "kbResist": true, "crowns": 12, "tier": 4, "mat": "metal", "size": [16, 14], "view": "F", "voice": ["tell", "hit", "die"], "life": {"play": ["rest", "rest", "count", "rest", "load", "load2"], "beat": 0.7}, "place": {"like": "near", "dist": 62},
+    "poses": ["rest", "walk", "count", "wind", "attack", "load", "load2", "burst", "leap", "flop", "hurt"],
+    "moves": [
+      {"id": "flop", "part": "area", "when": {"near": 30}, "tell": 0.7, "pose": "leap", "act": "flop", "open": 1.0, "dmg": 2, "shape": "disc", "r": 26, "after": "flop"},
+      {"id": "load", "part": "hold", "when": {"is": "dry"}, "tell": 0.4, "pose": "load", "act": "load,load2", "open": 1.0, "dmg": 0, "time": 1.6, "after": "rest"},
+      {"id": "lob", "part": "lob", "when": {"near": 134, "far": 44, "not": "dry"}, "tell": 0.6, "pose": "wind", "act": "attack", "open": 1.1, "dmg": 1, "over": true, "thing": "ball", "way": "spot", "r": 20, "air": 0.9, "high": 70, "after": "rest"}
+    ]
+  },
+  "d07_seam_mite": {
+    "name": "Drain Gargoyle", "body": "mite", "colors": ["#8c8496", "#3c3842", "#f1783a"], "hp": 5, "dmg": 1, "speed": 42, "ai": "erratic", "crowns": 4, "tier": 4, "mat": "stone", "size": [14, 10], "view": "S", "voice": ["tell", "hit", "die"], "life": {"start": "mask", "wake": 34, "walk": false}, "place": {"like": "line", "dist": 60}, "answer": [{"do": "over", "to": "shot", "again": 2.5}], "on": {"telekinesis": {"do": "stun", "time": 2}},
+    "poses": ["rest", "walk", "hidden", "lick", "wind", "attack", "attack2", "cling", "land", "fill", "spout", "hurt"],
+    "moves": [
+      {"id": "spout", "part": "area", "when": {"near": 38, "line": 30, "not": "corked"}, "tell": 0.5, "pose": "fill", "act": "spout", "open": 1.1, "dmg": 1, "shape": "wedge", "arc": 80, "r": 38, "time": 0.7, "thing": "slag_pool", "after": "rest", "again": 2},
+      {"id": "leap", "part": "dash", "when": {"line": 14, "near": 130, "far": 16}, "tell": 0.45, "pose": "wind", "act": "attack,attack2", "open": 0.9, "dmg": 1, "far": 210, "speed": 190, "w": 14, "stick": 0.9, "after": "land"}
+    ]
+  }
 }

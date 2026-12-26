@@ -146,7 +146,7 @@
     {"id":"r0_2","type":"room","x":0,"y":18,"w":10,"h":9,"props":{"dark":false,"name":"Cinder Cellar"}},
     {"id":"f1_cellar_switch","type":"switch","x":1,"y":21,"w":1,"h":1,"props":{"flag":"t.f1_sw"}},
     {"id":"f1_cellar_gate","type":"door","x":5,"y":23,"w":1,"h":1,"props":{"cond":"t.f1_sw","lock":"cond","text":"It won't open."}},
-    {"id":"r0_2_enemy_3","type":"enemy","x":3,"y":24,"w":1,"h":1,"props":{"kind":"d07_slag_crawler"}},
+    {"id":"r0_2_enemy_3","type":"enemy","x":3,"y":24,"w":1,"h":1,"props":{"kind":"d07_seam_mite"}},
     {"id":"f1_map","type":"chest","x":7,"y":24,"w":1,"h":1,"props":{"item":"map"}},
     {"id":"r2_1","type":"room","x":20,"y":9,"w":10,"h":9,"props":{"dark":false,"name":"Forge Walk"}},
     {"id":"r2_1_enemy_4","type":"enemy","x":24,"y":16,"w":1,"h":1,"props":{"kind":"d07_seam_mite"}},

@@ -119,7 +119,7 @@ describe('every creature with moves', () => {
     });
   }
   it('no painter and no thing is left over', () => {
-    const used = new Set(movers().map((k) => ENEMIES[k]!.sprite ?? k));
+    const used = new Set(Object.keys(ENEMIES).filter((k) => ENEMIES[k]!.poses).map((k) => ENEMIES[k]!.sprite ?? k));
     expect(paintedFoes().filter((id) => !used.has(id))).toEqual([]);
     expect(thingNames().filter((n) => !paintedThings().includes(n))).toEqual([]);
   });

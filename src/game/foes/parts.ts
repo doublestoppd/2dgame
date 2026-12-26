@@ -91,7 +91,10 @@ const areaOf = (a: Actor, m: MoveDef): Shape => {
   const x = midX(a);
   const y = midY(a);
   const r = m.r ?? 20;
-  if (m.shape === 'lane') return lane(x, y, D(a, 'ax'), D(a, 'ay'), Math.min(r, D(a, 'len') + a.w / 2 + 4), m.w ?? 14);
+  if (m.shape === 'lane') {
+    const from = m.from ?? 0;
+    return lane(x + D(a, 'ax') * from, y + D(a, 'ay') * from, D(a, 'ax'), D(a, 'ay'), Math.max(4, Math.min(r, D(a, 'len') + a.w / 2 + 4) - from), m.w ?? 14);
+  }
   if (m.shape === 'wedge') return wedge(x, y, D(a, 'ax'), D(a, 'ay'), r, m.arc ?? 80);
   if (m.shape === 'spot') return disc(D(a, 'tx'), D(a, 'ty'), r);
   return disc(x, y, r);
