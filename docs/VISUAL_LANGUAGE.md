@@ -10,7 +10,7 @@ on EVERYTHING it works on, everywhere in the game. Things no spell works on neve
 | Spell | Colour | What a thing it works on looks like at rest | What it does when hit |
 |---|---|---|---|
 | Flame | orange | Dry, brittle, burnable: straw-coloured dead thorns with charred tips and a drifting ember. Unlit torch: black soot bowl with a thread of smoke | catches at one side, fire crawls across, ash stays |
-| Frost | ice blue-white | Wet, fast or hot: racing water with white foam streaks, small ice floes caught at its edge; hissing steam; spinning wet machinery | goes white and still, frost creeps over it, cracks show before it thaws |
+| Frost | ice blue-white | Wet, fast or hot: racing water with white foam streaks, small ice floes caught at its edge; hissing steam; iron blades spinning in the floor (no water on them); a pump with water pouring off it | goes white and still, frost creeps over it, cracks show before it thaws |
 | Telekinesis | violet | Heavy dark iron-bound block hovering a hair above its own shadow, bobbing slowly, pebbles circling it | is lifted, trails pebbles, thumps down |
 | Gale | pale green | Loose and airy: fog that swirls, vanes that creak a little back and forth, ribbons, a slack sail on the raft | is blown the way the hero faces, streaks of wind |
 | Lightning | yellow | Copper coil with a spark that twitches and dies; a dead wire runs along the floor from it to what it powers | sparks run ALONG the wire to the door/bridge, which then moves; the wire dims as time runs out |

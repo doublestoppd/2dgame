@@ -258,8 +258,7 @@ export function registerSpellArt(reg: Record<string, SpriteDef>): void {
     p.rect(7, 14, 2, 9, '#ffffff'); p.rect(6, 19, 1, 4, '#d3eef5'); p.rect(9, 19, 1, 4, '#d3eef5');
     drop(p, [2, 1, 3, 2][k]!, [16, 13, 19, 10][k]!); drop(p, [12, 13, 11, 13][k]!, [12, 18, 15, 9][k]!);
   }, false, undefined, 16, 32);
-  // The machines are driven by water: each stands in the same racing stream that `current` is
-  // made of, so what stills the stream stills them. `k` runs 0..3, four pixels a step.
+  // A pump stands in the racing stream that `current` is made of. `k` runs 0..3, four pixels a step.
   const race = (p: Pix, y0: number, k: number): void => {
     p.rect(0, y0, 16, 16 - y0, '#3a769f'); p.rect(0, y0, 16, 1, '#235578'); p.rect(0, 15, 16, 1, '#5c9cc0');
     for (const [i, y] of [y0 + 1, y0 + 3, y0 + 5].entries()) {
@@ -269,45 +268,48 @@ export function registerSpellArt(reg: Record<string, SpriteDef>): void {
       for (let j = 0; j < 3; j++) if (y + 1 < 15) p.px((x0 + j + 5) % 16, y + 1, '#cfeaf2');
     }
   };
-  /** Where the stream shows from under a machine its corners are worn round, so one alone is a pool and a row is a channel. */
-  const worn = (p: Pix): void => { for (const x of [0, 15]) for (const y of [9, 15]) p.px(x, y, null); };
   const run = (f: number): number => [0, 0, 1, 0, 0, 2, 3][f]!;
+  /** A toothed iron disc, turned by `k` sixteenths of a half turn (four make one tooth, so it runs round without a jump). */
+  const disc = (p: Pix, cy: number, k: number): void => {
+    const pts: number[] = [], at = (a: number, r: number): void => { pts.push(8 + Math.cos(a) * r, cy + Math.sin(a) * r); };
+    // Each tooth leans into the turn: a long back, a steep front.
+    for (let i = 0; i < 8; i++) { const a = (k * Math.PI) / 16 + (i * Math.PI) / 4; at(a, 5.2); at(a + 0.6, 7.7); at(a + 0.72, 5.4); }
+    p.poly(pts, IRONL); p.ell(8, cy, 5.3, 5.3, IRON); p.ell(8, cy, 4.3, 4.3, '#8a8894');
+    for (let i = 0; i < 8; i++) { const a = ((k + 1) * Math.PI) / 16 + (i * Math.PI) / 4; p.px(Math.floor(8 + Math.cos(a) * 3.6), Math.floor(cy + Math.sin(a) * 3.6), IROND); }
+    // The light lies still on it while it turns.
+    p.line(5, cy - 3, 7, cy - 4, '#e8e8f0'); p.px(4, cy - 2, '#e8e8f0');
+    p.ell(8, cy, 1.9, 1.9, IROND); p.px(7, cy - 1, COPL); p.px(8, cy, COP);
+  };
+  // A blade that turns on the spot, over an iron plate let into the floor with a dark hollow for its teeth.
   def('mech:blade', 7, (p, f) => {
-    const k = run(f), a0 = (k * Math.PI) / 16, pts: number[] = [];
-    // the saw stands upright, its foot in the stream that turns it
-    const saw = new Pix(16, 16);
-    for (let i = 0; i < 16; i++) { const a = a0 + (i * Math.PI) / 8, r = i % 2 ? 4.6 : 6.6; pts.push(8 + Math.cos(a) * r, 7 + Math.sin(a) * r); }
-    saw.poly(pts, IRONL); saw.ell(8, 7, 4.6, 4.6, IRON); saw.ell(8, 7, 3.4, 3.4, '#8a8894'); saw.ell(8, 7, 1.7, 1.7, IROND); saw.px(7, 6, COPL);
-    rim(saw);
-    race(p, 9, k);
-    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const c = saw.get(x, y); if (c && y < 11) p.px(x, y, c); }
-    // foam where the teeth bite the water
-    if (f !== 3 && f !== 4) for (let x = 2; x < 14; x++) if ((x + k) % 3) p.px(x, 10 + ((x + k) % 2), (x + k) % 4 ? '#ffffff' : '#a9dcef');
-    worn(p);
+    p.rect(1, 1, 14, 14, IROND); p.rect(1, 1, 14, 1, IRON); p.rect(1, 1, 1, 14, IRON); p.rect(1, 14, 14, 1, '#1d1a24');
+    for (const [x, y] of [[2, 2], [13, 2], [2, 13], [13, 13]] as const) p.px(x, y, IRONL);
+    p.ell(8, 8, 6.4, 6.4, '#17121d');
+    const saw = new Pix(16, 16); disc(saw, 7, run(f)); rim(saw);
+    for (let i = 0; i < 256; i++) if (saw.d[i]) p.d[i] = saw.d[i]!;
     if (f === 3 || f === 4) frosted(p, f === 4);
   }, false, (p, f) => {
     if (f === 3 || f === 4 || f === 0) return;
+    // (A spark off its teeth now and then.)
     const k = run(f);
-    drop(p, [1, 0, 1, 2][k]!, [6, 3, 0, 2][k]!); drop(p, [13, 14, 13, 12][k]!, [1, 4, 7, 0][k]!);
+    if (k < 2) { p.px([14, 15][k]!, [3, 1][k]!, k ? '#ffd27a' : '#ffffff'); p.px([1, 0][k]!, [12, 14][k]!, '#ffb347'); }
   });
-  // A saw that runs up and down its stream (kind "saw"): the stream for itself, tile by tile, and the wheel that rolls in it.
-  def('mech:saw', 7, (p, f) => { race(p, 9, run(f)); worn(p); if (f === 3 || f === 4) frosted(p, f === 4); }, false);
-  def('saw', 7, (p, f) => {
-    const ice = f === 3 || f === 4, a0 = (run(f) * Math.PI) / 16, pts: number[] = [];
-    for (let i = 0; i < 16; i++) { const a = a0 + (i * Math.PI) / 8, r = i % 2 ? 5.4 : 7.6; pts.push(8 + Math.cos(a) * r, 8 + Math.sin(a) * r); }
-    p.poly(pts, IRONL); p.ell(8, 8, 5.4, 5.4, IRON); p.ell(8, 8, 4, 4, '#8a8894'); p.ell(8, 8, 1.8, 1.8, IROND); p.px(7, 7, COPL);
-    rim(p);
-    if (ice) frosted(p, f === 4);
+  // A blade that runs up and down (kind "saw"): its iron track with the slot for itself, tile by tile, and the blade.
+  def('mech:saw', 7, (p, f) => {
+    p.rect(0, 9, 16, 6, IROND); p.rect(0, 9, 16, 1, IRON); p.rect(0, 14, 16, 1, '#1d1a24'); p.rect(0, 11, 16, 2, '#17121d'); p.rect(0, 13, 16, 1, IRON);
+    p.px(1, 10, IRONL); p.px(9, 10, IRONL);
+    if (f === 3 || f === 4) frosted(p, f === 4);
   }, false);
+  def('saw', 7, (p, f) => { disc(p, 8, run(f)); rim(p); if (f === 3 || f === 4) frosted(p, f === 4); }, false);
   for (const press of [false, true]) def(press ? 'mech:crusher:press' : 'mech:crusher', 7, (p, f) => {
     const k = run(f), ice = f === 3 || f === 4, dy = ice ? 1 : [0, 1, 4, 3][k]!;
     if (press) {
       // Where he has to pass under it, it is a press and nothing else: an iron slab with teeth between two posts, over a
-      // floor beaten hollow and smeared dark. Its shadow swells as it comes down. (A thin stream at each post drives it.)
+      // floor beaten hollow and smeared dark. Its shadow swells as it comes down. (A chain at each post drives it.)
       const y = ice ? 1 : [0, 1, 7, 4][k]!;
       p.rect(0, 0, 16, 16, '#3a2c2e'); p.rect(2, 12, 12, 3, '#241a20'); for (const [x, w] of [[3, 3], [8, 2], [11, 2]] as const) p.rect(x, 15, w, 1, '#5a2430');
       const s = [3, 3, 6, 5][k]!; p.ell(8, 13, ice ? 4 : s, ice ? 1.4 : [1, 1.2, 2.2, 1.8][k]!, '#0e0a12');
-      for (const x of [0, 14]) { p.rect(x, 0, 2, 16, IROND); p.rect(x, 0, 1, 16, IRON); p.rect(x, (k * 4) % 16, 1, 4, '#a9dcef'); p.rect(x, (k * 4 + 8) % 16, 1, 3, '#ffffff'); }
+      for (const x of [0, 14]) { p.rect(x, 0, 2, 16, IROND); p.rect(x, 0, 1, 16, IRON); for (let y = k; y < 16; y += 4) p.rect(x, y, 1, 2, IRONL); }
       p.rect(6, 0, 4, y + 1, IRONL); p.rect(8, 0, 2, y + 1, IRON);
       p.rect(2, y, 12, 6, K); p.rect(2, y, 12, 5, IRON); p.rect(2, y, 12, 1, IRONL); p.rect(2, y + 4, 12, 1, IROND); p.px(4, y + 2, '#e8e8f0'); p.px(11, y + 2, '#e8e8f0');
       for (let x = 2; x < 14; x += 3) { p.rect(x, y + 5, 3, 1, IRONL); p.rect(x + 1, y + 6, 1, 1, '#ffffff'); p.px(x, y + 6, K); p.px(x + 2, y + 6, K); }

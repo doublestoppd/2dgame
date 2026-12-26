@@ -747,7 +747,7 @@ function sailOf(raft: Actor): Actor {
   s.d = raft.d;
   return s;
 }
-/** The wheel of a saw stands up out of its stream: among the standing things, wherever it is just now. */
+/** The blade of a saw stands up out of its track: among the standing things, wherever it is just now. */
 function wheelOf(m: Actor): Actor {
   let s = sails.get(m);
   if (!s) sails.set(m, (s = { ...m, type: 'wheel', w: TILE }));
@@ -760,10 +760,10 @@ function drawWheel(g: Game, s: Actor, d: Draw): void {
   const still = s.frozen > 0;
   d.rect(s.x + 2, s.y + 11, 12, 2, '#1f1a24', 0.35);
   d.sprite('saw', still ? spellFrame('saw', g.time, s.frozen < WARN ? 'warn' : 'on') : spellFrame('saw', g.time), s.x, y);
-  // Foam where its teeth go through the water.
+  // Sparks where its teeth graze the slot.
   if (still) return;
   const n = Math.floor(g.time * 12);
-  for (let i = 0; i < 6; i++) d.rect(s.x + 2 + i * 2, s.y + 9 + ((i + n) % 2), 1, 2, (i + n) % 3 ? '#ffffff' : '#a9dcef');
+  for (let i = 0; i < 3; i++) if ((i + n) % 3) d.rect(s.x + 3 + ((i * 5 + n * 3) % 10), s.y + 10 - ((i + n) % 2), 1, 1, i ? '#ffd27a' : '#ffffff');
 }
 function drawSail(g: Game, s: Actor, d: Draw): void {
   const vx = Number(s.d.vx ?? 0);
