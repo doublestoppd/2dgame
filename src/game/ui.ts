@@ -126,7 +126,7 @@ export const HELP_PAGES: { title: string; rows: [string, string][]; note: string
   },
   {
     title: 'TOUCH',
-    rows: [['MOVE', 'LEFT STICK'], ['INTERACT', 'ACT'], ['STRIKE', 'STRIKE'], ['WAND SHOT', 'SHOT'], ['CAST SPELL', 'SPELL'], ['DODGE', 'DODGE'], ['SPELL WHEEL', 'WHEEL'], ['ITEMS', 'ITEMS'], ['MAP', 'MAP'], ['PAUSE', 'MENU']],
+    rows: [['MOVE', 'LEFT STICK'], ['INTERACT', 'ACT'], ['STRIKE', 'STRIKE'], ['WAND SHOT', 'SHOT'], ['CAST SPELL', 'SPELL'], ['DODGE', 'DODGE'], ['SPELL WHEEL', 'WHEEL / HOLD SPELL'], ['ITEMS', 'ITEMS'], ['MAP', 'MAP'], ['PAUSE', 'MENU']],
     note: 'ACT shows what it will do. SETUP changes the buttons. FULL makes the game fill the screen.',
   },
 ];
@@ -676,19 +676,20 @@ export class UI {
   private nameKeys(): { rows: NameKey[][]; x0: number; pitch: number } {
     const rows: NameKey[][] = [];
     if (this.touch) {
-      const x0 = 4;
-      const pitch = 19;
+      // (Inside the gold line of the panel on both sides.)
+      const x0 = 8.5;
+      const pitch = 18;
       for (let i = 0; i < LETTERS.length; i++) (rows[Math.floor(i / 8)] ??= []).push({ i, x: x0 + (i % 8) * pitch, y: 42 + Math.floor(i / 8) * 19, w: pitch - 1, h: 19 });
       rows[3]!.push({ i: KEY_DEL, x: x0 + 2 * pitch, y: 99, w: 3 * pitch - 1, h: 19 }, { i: KEY_OK, x: x0 + 5 * pitch, y: 99, w: 3 * pitch - 1, h: 19 });
       return { rows, x0, pitch };
     }
-    const x0 = 5.5;
-    const pitch = 16.5;
+    const x0 = 8.5;
+    const pitch = 16;
     for (let i = 0; i < LETTERS.length; i++) {
       const row = Math.floor(i / NAME_COLS);
-      (rows[row] ??= []).push({ i, x: x0 + (i % NAME_COLS) * pitch + (row === 2 ? 8.5 : 0), y: 43 + row * 18, w: 15.5, h: 18 });
+      (rows[row] ??= []).push({ i, x: x0 + (i % NAME_COLS) * pitch + (row === 2 ? 8 : 0), y: 43 + row * 18, w: 15, h: 18 });
     }
-    rows.push([{ i: KEY_DEL, x: x0, y: 98, w: 73.5, h: 18 }, { i: KEY_OK, x: x0 + 74.5, y: 98, w: 73.5, h: 18 }]);
+    rows.push([{ i: KEY_DEL, x: x0, y: 98, w: 71, h: 18 }, { i: KEY_OK, x: x0 + 72, y: 98, w: 71, h: 18 }]);
     return { rows, x0, pitch };
   }
 

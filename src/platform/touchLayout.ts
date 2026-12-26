@@ -46,11 +46,15 @@ export function parseTouchSettings(raw: unknown): TouchSettings {
 
 // ---------------------------------------------------------------- layout
 
-export type ButtonId = 'melee' | 'ranged' | 'spell' | 'dodge' | 'interact' | 'confirm' | 'back';
-export type SysId = 'pause' | 'map' | 'inventory' | 'wheel' | 'fullscreen' | 'settings';
-export const BUTTON_IDS: readonly ButtonId[] = ['melee', 'ranged', 'spell', 'dodge', 'interact', 'confirm', 'back'];
-export const PLAY_BUTTONS: readonly ButtonId[] = ['melee', 'ranged', 'spell', 'dodge', 'interact'];
-export const MENU_BUTTONS: readonly ButtonId[] = ['confirm', 'back'];
+export type ButtonId = 'melee' | 'ranged' | 'spell' | 'dodge' | 'interact' | 'wheel' | 'confirm' | 'back';
+export type SysId = 'pause' | 'map' | 'inventory' | 'fullscreen' | 'settings';
+export const BUTTON_IDS: readonly ButtonId[] = ['melee', 'ranged', 'spell', 'dodge', 'interact', 'wheel', 'confirm', 'back'];
+export const PLAY_BUTTONS: readonly ButtonId[] = ['melee', 'ranged', 'spell', 'dodge', 'interact', 'wheel'];
+export const MENU_BUTTONS: readonly ButtonId[] = ['confirm', 'back', 'wheel'];
+/** How long SPELL is held before the spell wheel opens (seconds). */
+export const HOLD_FOR_WHEEL = 0.28;
+/** How far the thumb slides from there to point at a spell (pixels). */
+export const WHEEL_SLIDE = 16;
 
 export interface Circle { id: ButtonId; x: number; y: number; r: number }
 export interface SysRect extends Rect { id: SysId }
@@ -96,15 +100,17 @@ const BEZEL = 6;
 const SYS = 44;
 const SYS_GAP = 6;
 /** Reference cluster (factor 1): HIT in the middle of an arc of four. */
-const R = { melee: 38, ranged: 30, spell: 29, dodge: 28, interact: 27, confirm: 50, back: 33 } as const;
+const R = { melee: 38, ranged: 30, spell: 29, dodge: 28, interact: 27, wheel: 27, confirm: 50, back: 33 } as const;
 const ARC_GAP = 10;
 /** Angles (degrees, 0 = towards the outer edge, counter-clockwise) around HIT. */
-const ARC: [Exclude<ButtonId, 'melee' | 'confirm' | 'back'>, number][] = [['dodge', 208], ['ranged', 158], ['spell', 108], ['interact', 58]];
+const ARC: [Exclude<ButtonId, 'melee' | 'wheel' | 'confirm' | 'back'>, number][] = [['dodge', 208], ['ranged', 158], ['spell', 108], ['interact', 58]];
 /** HIT centre measured from the outer bottom corner of the cluster box. */
 const HIT_X = 77;
 const HIT_Y = 74;
-export const CLUSTER_W = 186;
-export const CLUSTER_H = 184;
+export const CLUSTER_W = 188;
+export const CLUSTER_H = 192;
+/** The spell wheel sits outside the arc, in the gap between SHOT and SPELL. */
+const WHEEL_AT = { deg: 133, dist: 124 } as const;
 const STICK_R = 56;
 /** Smallest factor that keeps the smallest button at 44 px. */
 const MIN_FACTOR = MIN_TARGET / 2 / R.interact;
@@ -135,6 +141,8 @@ function cluster(ox: number, oy: number, dir: 1 | -1, f: number): Circle[] {
     // deg is measured with 0 pointing at the outer edge, so mirror x by dir.
     out.push({ id, x: hx - dir * Math.cos(a) * dist, y: hy - Math.sin(a) * dist, r: R[id] * f });
   }
+  const wa = (WHEEL_AT.deg * Math.PI) / 180;
+  out.push({ id: 'wheel', x: hx - dir * Math.cos(wa) * WHEEL_AT.dist * f, y: hy - Math.sin(wa) * WHEEL_AT.dist * f, r: R.wheel * f });
   // Dialogue / menus: one big confirm under the thumb, BACK down and inwards from it.
   const cx = ox + dir * 62 * f;
   const cy = oy - 100 * f;
@@ -147,7 +155,7 @@ export function computeLayout(vw: number, vh: number, opts: LayoutOptions): Shel
   const dpr = opts.dpr !== undefined && opts.dpr > 0 ? opts.dpr : 1;
   const ins = opts.insets ?? NO_INSETS;
   const set = opts.settings ?? DEFAULT_TOUCH_SETTINGS;
-  const sysIds = opts.sys ?? ['pause', 'map', 'inventory', 'wheel', 'fullscreen', 'settings'];
+  const sysIds = opts.sys ?? ['pause', 'map', 'inventory', 'fullscreen', 'settings'];
   const unit = opts.unit !== undefined && opts.unit >= 1 ? Math.floor(opts.unit) : 1;
   const px = (v: number): number => Math.round(v * dpr) / dpr;
   const place = (scale: number, cx: number, top: number): { canvas: Rect; frame: Rect } => {
@@ -187,7 +195,8 @@ export function computeLayout(vw: number, vh: number, opts: LayoutOptions): Shel
     // The deck starts right under the screen; its top shelf carries the icon row.
     const shelf = sysSize + 18;
     const topPad = 6;
-    const deckMin = CLUSTER_H * minF + 12;
+    // (On the smallest phones the screen comes first: large buttons give way, see `room`.)
+    const deckMin = 184 * minF + 12;
     const fitH = (ih - topPad - 2 * BEZEL - 8 - shelf - deckMin) / VIEW_H;
     const framed = snapScale(Math.min((iw - 2 * (BEZEL + 2)) / VIEW_W, fitH), dpr, unit);
     // Narrow phones (320, 375 and 430 wide ...) gain a whole step of screen size by giving up the side bezel.
@@ -215,7 +224,9 @@ export function computeLayout(vw: number, vh: number, opts: LayoutOptions): Shel
     game.forEach((id, i) => sys.push({ id, x: rowL + i * (sysSize + gap), y: rowY, w: sysSize, h: sysSize }));
     util.forEach((id, i) => sys.push({ id, x: rowR - (util.length - i) * sysSize - (util.length - 1 - i) * gap, y: rowY, w: sysSize, h: sysSize }));
 
-    const f = clamp(Math.min(iw / 340, (deckH - 12) / CLUSTER_H, (iw - 124) / CLUSTER_W) * sizeF, minF, maxF);
+    // (However large he wants them, they stay on the deck.)
+    const room = Math.max(MIN_FACTOR, (deckH - 4) / CLUSTER_H);
+    const f = clamp(Math.min(iw / 340, (deckH - 12) / CLUSTER_H, (iw - 124) / CLUSTER_W) * sizeF, Math.min(minF, room), Math.min(maxF, room));
     // Float the cluster a little below the middle of the deck: where thumbs rest.
     const spare = Math.max(0, deckH - CLUSTER_H * f);
     const oy = bottom - Math.min(spare * 0.42, 150);
@@ -379,6 +390,8 @@ export interface GameView {
   screen: string;
   hasWand: boolean;
   spell: string | null;
+  /** How many spells he knows. */
+  spells?: number;
   /** Type of the entity the hero faces ('' = nothing; 'dog' for the companion). */
   facing: string;
   swimming: boolean;
@@ -426,6 +439,7 @@ export function deckButtons(v: GameView): ButtonSpec[] {
   const b = (id: ButtonId, action: Action, icon: string, caption: string, locked = false, pulse = false): ButtonSpec => ({ id, action, icon, caption, locked, pulse });
   if (mode === 'menu') {
     const out = [b('confirm', 'interact', 'check', v.screen === 'fishing' ? 'REEL' : v.screen === 'map' ? 'PIN' : v.screen === 'help' ? 'NEXT' : v.screen === 'name' ? 'PICK' : 'OK')];
+    if (wheelWorks(v, v.spells ?? 0)) out.push(v.screen === 'map' ? b('wheel', 'wheel', 'look', 'ZOOM') : b('wheel', 'wheel', 'wheel', 'NEXT'));
     // The title screen and the game-over screen have nowhere to go back to.
     if (v.screen !== 'title' && v.screen !== 'gameover' && v.screen !== 'credits') out.push(b('back', 'dodge', 'back', 'BACK'));
     else if (v.screen === 'credits') out.push(b('back', 'pause', 'skip', 'SKIP'));
@@ -448,6 +462,8 @@ export function deckButtons(v: GameView): ButtonSpec[] {
   ];
   // No spell slot until there is a wand AND a spell to put in it.
   if (v.hasWand && v.spell !== null) out.splice(2, 0, b('spell', 'spell', `spell:${v.spell}`, 'SPELL', v.swimming));
+  // One spell is nothing to choose from.
+  if (v.hasWand && v.spell !== null && (v.spells ?? 0) > 1) out.push(b('wheel', 'wheel', 'wheel', 'WHEEL'));
   return out;
 }
 

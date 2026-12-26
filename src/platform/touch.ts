@@ -13,21 +13,22 @@ import { drawUiText, measureText, UI_CAP, UI_DESCENT } from './pixelFont';
 import { loadJson, saveJson } from './storage';
 import { ICON_SIZE, paintIcon, type IconColors } from './touchIcons';
 import {
-  BUTTON_IDS, clampStickBase, computeLayout, cooldownFraction, deckButtons, deckMode, hitButton, inRect, OPACITY_STEPS, parseTouchSettings, slideButton, stickState,
-  TOUCH_SETTINGS_KEY, type ButtonId, type ButtonSpec, type DeckMode, type GameView, type Insets, type ShellLayout, type SysId, type TouchSettings, wheelWorks,
+  BUTTON_IDS, clampStickBase, computeLayout, cooldownFraction, deckButtons, deckMode, hitButton, inRect, OPACITY_STEPS, parseTouchSettings, slideButton, stickState, HOLD_FOR_WHEEL, WHEEL_SLIDE,
+  TOUCH_SETTINGS_KEY, type ButtonId, type ButtonSpec, type DeckMode, type GameView, type Insets, type ShellLayout, type SysId, type TouchSettings,
 } from './touchLayout';
 
-const SYS_ACTION: Partial<Record<SysId, Action>> = { pause: 'pause', map: 'map', inventory: 'inventory', wheel: 'wheel' };
+const SYS_ACTION: Partial<Record<SysId, Action>> = { pause: 'pause', map: 'map', inventory: 'inventory' };
 const SYS_LABEL: Record<SysId, [aria: string, caption: string]> = {
-  pause: ['Pause menu', 'MENU'], map: ['World map', 'MAP'], inventory: ['Items', 'ITEMS'], wheel: ['Spell wheel', 'WHEEL'], fullscreen: ['Full screen', 'FULL'], settings: ['Touch settings', 'SETUP'],
+  pause: ['Pause menu', 'MENU'], map: ['World map', 'MAP'], inventory: ['Items', 'ITEMS'], fullscreen: ['Full screen', 'FULL'], settings: ['Touch settings', 'SETUP'],
 };
-const ARIA: Record<ButtonId, string> = { melee: 'Strike', ranged: 'Wand shot', spell: 'Cast spell', dodge: 'Dodge', interact: 'Interact', confirm: 'Confirm', back: 'Back' };
+const ARIA: Record<ButtonId, string> = { melee: 'Strike', ranged: 'Wand shot', spell: 'Cast spell', dodge: 'Dodge', interact: 'Interact', wheel: 'Spell wheel', confirm: 'Confirm', back: 'Back' };
 const INK: Record<ButtonId, IconColors> = {
   melee: { main: '#f4c95d', light: '#fff3c4', dark: '#a8741c' },
   ranged: { main: '#86cfe8', light: '#e2f7ff', dark: '#3d87a8' },
   spell: { main: '#c7a0f0', light: '#f0e2ff', dark: '#7a55a8' },
   dodge: { main: '#a5dc84', light: '#e3f8d2', dark: '#5a9444' },
   interact: { main: '#f1e8d2', light: '#ffffff', dark: '#a79c84' },
+  wheel: { main: '#c7a0f0', light: '#f0e2ff', dark: '#7a55a8' },
   confirm: { main: '#f4c95d', light: '#fff3c4', dark: '#a8741c' },
   back: { main: '#d6cde6', light: '#ffffff', dark: '#8c82a0' },
 };
@@ -86,7 +87,8 @@ function drawIcon(c: HTMLCanvasElement, id: string, ink: IconColors): void {
 
 interface Btn { id: ButtonId; el: HTMLElement; icon: HTMLCanvasElement; cap: HTMLCanvasElement; lock: HTMLCanvasElement; iconId: string; capText: string; spec: ButtonSpec | null; cd: number; cdTotal: number }
 interface Sys { id: SysId; el: HTMLElement; icon: HTMLCanvasElement }
-type Pointer = { kind: 'stick' } | { kind: 'button'; id: ButtonId | null } | { kind: 'sys'; id: SysId };
+/** `since`: SPELL is down and may still become a hold. 'aim': it did; the thumb points at the open wheel from there. */
+type Pointer = { kind: 'stick' } | { kind: 'button'; id: ButtonId | null; since?: number } | { kind: 'aim'; x: number; y: number; to: Vec | null } | { kind: 'sys'; id: SysId };
 
 export interface TouchParts {
   /** Holds every control; hidden until the first touch. */
@@ -154,7 +156,7 @@ export class TouchInput implements InputSource {
     this.knob = el('div', 'stick-knob', this.stick);
     el('div', 'stick-zone', this.root);
 
-    for (const id of ['pause', 'map', 'inventory', 'wheel', 'fullscreen', 'settings'] as const) {
+    for (const id of ['pause', 'map', 'inventory', 'fullscreen', 'settings'] as const) {
       if (id === 'fullscreen' && !this.canFullscreen()) continue;
       const b = el('div', `sys sys-${id}`, this.root);
       b.setAttribute('role', 'button');
@@ -477,8 +479,8 @@ export class TouchInput implements InputSource {
     } else {
       const id = hitButton(this.visibleButtons(), x, y, 12);
       if (id) {
-        p = { kind: 'button', id };
-        this.press(id);
+        p = this.begin(id);
+        this.holdAt = { x, y };
       } else if (L.stickZone && inRect(L.stickZone, x, y) && !this.hasStick()) {
         p = { kind: 'stick' };
         this.stickBase = clampStickBase({ x: Math.max(L.stickZone.x, 0), y: L.stickZone.y, w: L.stickZone.w, h: L.stickZone.h }, x, y, L.stickR * 0.6);
@@ -501,14 +503,20 @@ export class TouchInput implements InputSource {
     const p = this.pointers.get(e.pointerId);
     if (!p) return;
     if (p.kind === 'stick') this.stickTo(e.clientX, e.clientY);
-    else if (p.kind === 'button') {
+    else if (p.kind === 'aim') {
+      const dx = e.clientX - p.x, dy = e.clientY - p.y, far = Math.hypot(dx, dy);
+      // (A little under 1: this points, it is no step of a menu.)
+      if (far >= WHEEL_SLIDE) p.to = { x: (dx / far) * 0.98, y: (dy / far) * 0.98 };
+    } else if (p.kind === 'button') {
       // Sliding: the button under the thumb takes over.
       const id = slideButton(this.visibleButtons(), p.id, e.clientX, e.clientY);
       if (id === p.id) return;
+      this.settle(p);
       if (p.id) this.buttons.get(p.id)?.el.classList.remove('down');
       p.id = id;
       if (id) {
-        this.press(id);
+        p.since = this.begin(id).since;
+        this.holdAt = { x: e.clientX, y: e.clientY };
         this.buzz(BUZZ_PRESS);
       }
     }
@@ -519,7 +527,12 @@ export class TouchInput implements InputSource {
     if (!p) return;
     this.pointers.delete(e.pointerId);
     if (p.kind === 'stick') this.restStick();
-    else if (p.kind === 'button') {
+    else if (p.kind === 'aim') {
+      this.buttons.get('spell')?.el.classList.remove('down');
+      // Pointed at one: letting go takes it. Otherwise the wheel stays open.
+      if (p.to && e.type === 'pointerup' && this.screen === 'wheel') this.tapped.add('interact');
+    } else if (p.kind === 'button') {
+      if (e.type === 'pointerup') this.settle(p);
       if (p.id && !this.heldButton(p.id)) this.buttons.get(p.id)?.el.classList.remove('down');
     } else {
       const s = this.sys.get(p.id);
@@ -538,6 +551,28 @@ export class TouchInput implements InputSource {
   private heldButton(id: ButtonId): boolean {
     for (const p of this.pointers.values()) if (p.kind === 'button' && p.id === id) return true;
     return false;
+  }
+
+  /** Where the thumb came down on SPELL, and the screen that is open. */
+  private holdAt = { x: 0, y: 0 };
+  private screen = 'none';
+  private now = (): number => performance.now() / 1000;
+
+  /** A thumb comes down on a button. SPELL waits for the thumb when there is more than one: a tap casts, a hold opens the wheel. */
+  private begin(id: ButtonId): { kind: 'button'; id: ButtonId; since?: number } {
+    if (id !== 'spell' || !this.specs.some((s) => s.id === 'wheel')) {
+      this.press(id);
+      return { kind: 'button', id };
+    }
+    this.buttons.get(id)?.el.classList.add('down');
+    return { kind: 'button', id, since: this.now() };
+  }
+
+  /** The thumb left SPELL before it became a hold: that was a cast. */
+  private settle(p: Pointer): void {
+    if (p.kind !== 'button' || p.since === undefined) return;
+    p.since = undefined;
+    if (p.id) this.press(p.id);
   }
 
   private press(id: ButtonId): void {
@@ -604,10 +639,9 @@ export class TouchInput implements InputSource {
       this.sizeIcon(b);
     }
     // A thumb resting on a button that just went away must not keep pressing it.
-    for (const p of this.pointers.values()) if (p.kind === 'button' && p.id && !this.specs.some((s) => s.id === p.id)) p.id = null;
+    for (const p of this.pointers.values()) if (p.kind === 'button' && p.id && !this.specs.some((s) => s.id === p.id)) { p.id = null; p.since = undefined; }
   }
 
-  private noWheel = false;
   /** The words under the menu button: in a scene it skips, so it says so. */
   private menuCap: HTMLCanvasElement | null = null;
   private menuSkips = false;
@@ -644,9 +678,9 @@ export class TouchInput implements InputSource {
     const d = g.script.dialog;
     const view: GameView = {
       mode: g.mode, script: g.script.active, dialog: d !== null, choice: d !== null && d.options !== null, cancel: d?.cancel !== undefined, screen: g.ui.screen,
-      hasWand: g.flags.has('has_wand'), spell: g.save.spell, facing: playing ? this.facing : '', swimming: g.p.swim,
+      hasWand: g.flags.has('has_wand'), spell: g.save.spell, spells: g.save.progress.spells.length, facing: playing ? this.facing : '', swimming: g.p.swim,
     };
-    const key = `${view.mode}|${view.script}|${view.dialog}|${view.choice}|${view.cancel}|${view.screen}|${view.hasWand}|${view.spell}|${view.facing}|${view.swimming}`;
+    const key = `${view.mode}|${view.script}|${view.dialog}|${view.choice}|${view.cancel}|${view.screen}|${view.hasWand}|${view.spell}|${view.spells}|${view.facing}|${view.swimming}`;
     if (key !== this.viewKey) {
       this.viewKey = key;
       const skips = view.mode === 'play' && view.script && !view.choice;
@@ -657,17 +691,12 @@ export class TouchInput implements InputSource {
         if (m) drawIcon(m.icon, skips ? 'skip' : 'pause', SYS_INK);
       }
       this.mode = deckMode(view);
-      // Outside a running game the map, items and wheel have nothing to open: show them as unavailable.
+      // Outside a running game the map and items have nothing to open: show them as unavailable.
       this.root.classList.toggle('no-game', view.mode !== 'play' && view.mode !== 'menu');
       this.specs = deckButtons(view);
       this.applySpecs();
     }
-    // Before the first spell, and behind the pause menu, the wheel does nothing: its icon says so.
-    const noWheel = !wheelWorks(view, g.save.progress.spells.length);
-    if (noWheel !== this.noWheel) {
-      this.noWheel = noWheel;
-      this.root.classList.toggle('no-wheel', noWheel);
-    }
+    this.screen = view.screen;
     if (this.mode === 'play') {
       this.setCooldown('spell', view.spell ? (g.p.cd[view.spell] ?? 0) : 0);
       this.setCooldown('dodge', g.p.dodgeCd);
@@ -683,9 +712,17 @@ export class TouchInput implements InputSource {
   // ------------------------------------------------------------ InputSource
 
   poll(): InputSample {
+    let move = this.move;
+    for (const [k, p] of this.pointers) {
+      if (p.kind !== 'button' || p.since === undefined || this.now() - p.since < HOLD_FOR_WHEEL) continue;
+      this.pointers.set(k, { kind: 'aim', ...this.holdAt, to: null });
+      this.tapped.add('wheel');
+      this.buzz(BUZZ_PRESS);
+    }
     const held = new Set<Action>(this.tapped);
     for (const p of this.pointers.values()) {
-      if (p.kind === 'button' && p.id) {
+      if (p.kind === 'aim') move = p.to ?? { x: 0, y: 0 };
+      else if (p.kind === 'button' && p.id && p.since === undefined) {
         const a = this.specs.find((s) => s.id === p.id)?.action;
         if (a) held.add(a);
       } else if (p.kind === 'sys') {
@@ -694,7 +731,7 @@ export class TouchInput implements InputSource {
       }
     }
     this.tapped.clear();
-    return { move: this.move, held };
+    return { move, held };
   }
 
   reset(): void {

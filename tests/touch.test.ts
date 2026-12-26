@@ -179,8 +179,8 @@ describe('phone shell layout', () => {
   });
 
   it('fullscreen icon is optional', () => {
-    const L = computeLayout(390, 844, { touch: true, dpr: 3, sys: ['pause', 'map', 'inventory', 'wheel', 'settings'] });
-    expect(L.sys.map((s) => s.id)).toEqual(['pause', 'map', 'inventory', 'wheel', 'settings']);
+    const L = computeLayout(390, 844, { touch: true, dpr: 3, sys: ['pause', 'map', 'inventory', 'settings'] });
+    expect(L.sys.map((s) => s.id)).toEqual(['pause', 'map', 'inventory', 'settings']);
   });
 });
 
@@ -264,8 +264,11 @@ describe('deck buttons for a game state', () => {
   const ids = (v: Partial<GameView>): string[] => deckButtons({ ...base, ...v }).map((b) => b.id);
   const get = (v: Partial<GameView>, id: string) => deckButtons({ ...base, ...v }).find((b) => b.id === id)!;
 
-  it('play: all five actions, the spell showing the current spell', () => {
-    expect(ids({}).sort()).toEqual([...PLAY_BUTTONS].sort());
+  it('play: all six buttons, the spell showing the current spell; the wheel only when there is something to choose', () => {
+    expect(ids({})).not.toContain('wheel');
+    expect(ids({ spells: 1 })).not.toContain('wheel');
+    expect(get({ spells: 2 }, 'wheel')).toMatchObject({ action: 'wheel', caption: 'WHEEL' });
+    expect(ids({ spells: 2 }).sort()).toEqual([...PLAY_BUTTONS].sort());
     expect(get({}, 'spell').icon).toBe('spell:flame');
     expect(get({ spell: 'frost' }, 'spell').icon).toBe('spell:frost');
     expect(deckButtons(base).every((b) => !b.locked)).toBe(true);
@@ -311,9 +314,11 @@ describe('deck buttons for a game state', () => {
   it('menus: OK and BACK, no combat buttons', () => {
     for (const screen of ['pause', 'items', 'map', 'wheel', 'settings', 'shop', 'name']) {
       expect(deckMode({ ...base, mode: 'menu', screen }), screen).toBe('menu');
-      expect(ids({ mode: 'menu', screen }), screen).toEqual(['confirm', 'back']);
+      expect(ids({ mode: 'menu', screen }), screen).toEqual(screen === 'map' ? ['confirm', 'wheel', 'back'] : ['confirm', 'back']);
       expect(get({ mode: 'menu', screen }, 'back').action).toBe('dodge');
     }
+    expect(get({ mode: 'menu', screen: 'map' }, 'wheel').caption).toBe('ZOOM');
+    expect(ids({ mode: 'menu', screen: 'wheel', spells: 3 })).toEqual(['confirm', 'wheel', 'back']);
     expect(ids({ mode: 'title', screen: 'title' })).toEqual(['confirm']);
     expect(ids({ mode: 'gameover', screen: 'gameover' })).toEqual(['confirm']);
     expect(get({ mode: 'menu', screen: 'fishing' }, 'confirm').caption).toBe('REEL');

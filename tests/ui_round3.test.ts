@@ -171,20 +171,23 @@ describe('touch: thumb-sized menus', () => {
     for (const h of s.g.ui.hotRegions) if (h.i === -2) expect(h.x + h.w).toBeLessThanOrEqual(close.x);
   });
 
-  it('name keys are 19 x 19 on touch, tile the keyboard without overlap, and all work', () => {
+  it('name keys are 18 x 19 on touch, lie inside the gold line of the panel, tile the keyboard without overlap, and all work', () => {
     const s = world();
     s.g.ui.open('name' as never, '');
     s.step(2);
     s.g.ui.draw(s.g, blank);
     const before = s.g.ui.hotRegions.filter((h) => h.i >= 0);
     expect(before.length).toBe(28);
-    expect(Math.min(...before.map((h) => h.w))).toBe(16.5);
+    expect(Math.min(...before.map((h) => h.w))).toBe(16);
+    // (The line runs from 6 to 154; a region is one pixel wider than its key.)
+    for (const k of before) expect(k.x > 6.5 && k.x + k.w - 1 < 153.5, `key ${k.i} on the line`).toBe(true);
     s.g.ui.touch = true;
     s.g.ui.draw(s.g, blank);
     const keys = s.g.ui.hotRegions.filter((h) => h.i >= 0);
     expect(keys.length).toBe(28);
     for (const k of keys) {
-      expect(k.w, `key ${k.i}`).toBeGreaterThanOrEqual(19);
+      expect(k.w, `key ${k.i}`).toBeGreaterThanOrEqual(18);
+      expect(k.x > 6.5 && k.x + k.w - 1 < 153.5, `key ${k.i} on the line`).toBe(true);
       expect(k.h, `key ${k.i}`).toBeGreaterThanOrEqual(19);
       expect(k.x >= 0 && k.x + k.w <= VIEW_W && k.y + k.h <= 120, `key ${k.i} leaves its place`).toBe(true);
       for (const o of keys) if (o !== k) expect(k.x + k.w <= o.x || o.x + o.w <= k.x || k.y + k.h <= o.y || o.y + o.h <= k.y, `keys ${k.i} and ${o.i} overlap`).toBe(true);
