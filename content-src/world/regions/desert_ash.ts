@@ -134,7 +134,6 @@ export default defineRegion({
       ],
       put: [
         ['d05_rift_1', 8, 4], ['d05_rift_2', 8, 7], ['d05_rift_3', 6, 7],
-        ['d05_scar_1', 7, 4], ['d05_scar_2', 8, 5], ['d05_scar_3', 7, 6], ['d05_scar_4', 6, 6], ['d05_scar_5', 4, 7],
       ],
     },
 
@@ -201,7 +200,7 @@ export default defineRegion({
         spread('floor_sand_drift', [2, 5], [5, 5]), spread('flags_sand', [1, 5], [0, 6]),
       ],
       add: [['conduit', 'coil', 2, 6, { flag: 'gone.overworld.nook_07', run: '1,0 1,-1 2,-1 2,-2 5,-2 5,-4' }]],
-      put: [['frag_07', 7, 1], ['nook_07', 7, 2], ['d05_rift_4', 6, 5], ['d05_rift_5', 8, 4], ['d05_scar_6', 6, 6], ['d05_scar_7', 8, 5]],
+      put: [['frag_07', 7, 1], ['nook_07', 7, 2], ['d05_rift_4', 6, 5], ['d05_rift_5', 8, 4]],
     },
 
     // Thieves left a rope in it, and somebody put the door back wrong.
@@ -448,7 +447,6 @@ export default defineRegion({
       ],
       put: [
         ['d07_rift_1', 8, 5], ['d07_rift_2', 8, 7], ['d07_rift_3', 7, 7],
-        ['d07_scar_1', 7, 5], ['d07_scar_2', 8, 6], ['d07_scar_3', 6, 6], ['d07_scar_4', 3, 7],
       ],
     },
 
@@ -523,7 +521,7 @@ export default defineRegion({
         '%%%%%%%%%%',
       ],
       stamps: [one('wallleft', [3, 0]), one('wallright', [7, 0]), one('slabd', [8, 1], [2, 7]), one('slaba', [4, 2]), one('slabc', [6, 3], [5, 7]), one('slabb', [2, 4], [7, 7]), spread('plate_bent', [6, 1], [7, 3], [3, 6]), spread('broken_pillar', [8, 2]), spread('floor_crack', [5, 1], [7, 5]), spread('floor_rubble', [1, 6], [7, 4]), spread('flags_dark', [0, 5], [1, 5]), spread('pit', [7, 7])],
-      put: [['dig_19', 1, 7], ['d07_rift_4', 8, 4], ['d07_rift_5', 6, 6], ['d07_scar_5', 7, 2], ['d07_scar_6', 8, 5], ['d07_scar_7', 4, 6]],
+      put: [['dig_19', 1, 7], ['d07_rift_4', 8, 4], ['d07_rift_5', 6, 6]],
     },
 
     // It was lifting something out when the light went.

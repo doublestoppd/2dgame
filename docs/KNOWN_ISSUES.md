@@ -31,7 +31,7 @@ two playtest rounds are listed in `docs/TEST_REPORT.md`, not here.
 - With an echo beside them, some minibosses and cave bosses lose up to half their health to it while the hero stands off (Gloomwing 10 of 18, Faceless Keeper 12 of 24). None can be beaten that way with one echo.
 - SPELL pressed while the picture slides from room to room is lost, like every other button.
 - Ordinary enemies and minibosses are not solid: the hero can walk through them (and take contact damage), and a miniboss's health bar can sit under its sprite.
-- Dungeon creatures stay after a region is restored; only the overworld's rift creatures and corruption leave.
+- Dungeon creatures stay after a region is restored; only the overworld's rift creatures and the sickness of the gateway (out of doors and in the dungeon) leave.
 - Three dungeons sit very close to a town (d01 Leafhollow, d05 Sunwell, d06 Reedbank); rift creatures can chase a player to the town edge.
 - The door safety on map entry does not cover room changes. The citadel guards that stood close to their doors were moved (5 and 3 tiles away); other rooms were not measured.
 - World-map markers ignore the `cond` of a map marker in some cases (the Breach marker).

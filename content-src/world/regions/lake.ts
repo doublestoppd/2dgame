@@ -33,12 +33,6 @@ const wing = (y: number, from: number): Stamp => (p) => {
   for (let j = from; j < 7 && y + j - from < 9; j++) for (let i = 0; i < 2; i++) p.object(8 + i, y + j - from, `front_wing_${i}${j}`);
 };
 
-/** Bad water: one dark, oily film on the lake, and the light on it, for as long as the palace is open. Name cells that touch. */
-const murk = (...at: readonly (readonly [number, number])[]): NonNullable<Screen['add']> =>
-  at.flatMap(([x, y], i) => [
-    ['patch', `murk_${i + 1}`, x, y, { cond: '!dungeon:d02', terrain: 2, tile: 'slick' }],
-    ['patch', `soot_${i + 1}`, x, y, { cond: 'dungeon:d02', terrain: 2, tile: '', offTile: 'slick_sheen' }],
-  ] as const);
 /** The lantern festival: lights on the water round the harbour, once the story is over. */
 const lanterns = (...at: readonly (readonly [number, number])[]): NonNullable<Screen['add']> =>
   at.map(([x, y], i) => ['patch', `festival_light_${i + 1}`, x, y, { cond: 'ending_seen,quest:q_sw_festival=done', terrain: 2, tile: 'candle_cluster' }] as const);
@@ -146,7 +140,6 @@ export default defineRegion({
         wing(7, 0),
       ],
       put: [['keep_09', 7, 2]],
-      add: murk([7, 6], [8, 5], [7, 5], [7, 4]),
       foes: [['snapper', 6, 6]],
     },
 
@@ -174,7 +167,7 @@ export default defineRegion({
         spread('bones', [1, 3]),
       ],
       put: [['fishing_3', 3, 6], ['legend_lake', 4, 6]],
-      add: [...murk([1, 6], [1, 7], [2, 7]), ...lanterns([4, 1], [7, 2], [5, 3], [8, 3], [6, 4])],
+      add: [...lanterns([4, 1], [7, 2], [5, 3], [8, 3], [6, 4])],
       foes: [['snapper', 5, 2]],
     },
 
@@ -296,7 +289,6 @@ export default defineRegion({
         spread('pebbles', [3, 4], [4, 5]),
         wing(0, 2),
       ],
-      add: murk([8, 5], [7, 5], [8, 6], [7, 6], [8, 7]),
       put: [['d02_rift_4', 3, 3], ['d02_rift_5', 3, 6]],
     },
 
@@ -316,10 +308,8 @@ export default defineRegion({
         'r3%~~~~~~~',
       ],
       stamps: [gateway('d02', 0, 1)],
-      add: murk([0, 6], [1, 7], [1, 6], [2, 7], [5, 6], [4, 7], [5, 7], [6, 6], [7, 7]),
       put: [
         ['d02_rift_1', 7, 3], ['d02_rift_2', 8, 3], ['d02_rift_3', 7, 6],
-        ['d02_scar_1', 2, 5], ['d02_scar_2', 4, 5], ['d02_scar_3', 5, 5], ['d02_scar_4', 2, 6],
       ],
     },
 
@@ -347,7 +337,7 @@ export default defineRegion({
         spread('fishing_net', [8, 6]),
         spread('bench', [7, 6]),
       ],
-      add: [...murk([1, 5], [2, 5], [2, 6]), ...lanterns([1, 3], [2, 4], [3, 6], [1, 7])],
+      add: [...lanterns([1, 3], [2, 4], [3, 6], [1, 7])],
       put: [
         ['beacon_stillwater', 5, 3],
         ['npc_10', 7, 5], ['npc_13', 5, 6],
@@ -430,7 +420,7 @@ export default defineRegion({
       // The tuft that the heron looks at.
       stamps: [fill('tallgrass', 5, 4), spread('tuft_edge', [6, 4])],
       put: [['keep_02', 5, 4]],
-      add: [['spawn', 'heron', 6, 4, { facing: 'left' }], ['critter', 'bird', 6, 3, { kind: 'heron' }], ...murk([6, 0], [6, 1], [5, 1])],
+      add: [['spawn', 'heron', 6, 4, { facing: 'left' }], ['critter', 'bird', 6, 3, { kind: 'heron' }]],
       foes: [['snapper', 7, 5]],
     },
 

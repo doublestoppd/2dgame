@@ -92,7 +92,7 @@ export function front(id: string, x: number, y: number, leave = ''): Stamp {
 /**
  * The front of a dungeon, its top-left corner at (x, y): d01 d02 d03 d08 are
  * 7 wide, d04 d06 5, d05 d07 9. The door is in the middle of the last row;
- * `to_`, `from_` and `poi_` come with it. The scars and the rift creatures are
+ * `to_`, `from_` and `poi_` come with it. The rift creatures are
  * placed one by one by the author. `tight` leaves off what reaches past the solid block.
  */
 export function gateway(id: string, x: number, y: number, tight = false): Stamp {

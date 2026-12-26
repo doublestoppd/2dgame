@@ -391,7 +391,7 @@ export function treePix(id: string, v: number, tall: boolean, open = 0): Pix {
 
 // ---------------------------------------------------------------- where it stands
 /** What the renderer draws for the tree on a cell. */
-export interface Tree { ty: number; tx: number; dx: number; dy: number; tall: boolean; image: Img; wet: Img | null; leaf: Leaf; roof: number }
+export interface Tree { ty: number; tx: number; dx: number; dy: number; tall: boolean; image: Img; /** The same before it became a picture. */ pix: Pix; wet: Img | null; leaf: Leaf; roof: number }
 const at = (map: GameMap, layer: 'objects' | 'foreground' | 'ground', x: number, y: number): string | null => {
   if (x < 0 || y < 0 || x >= map.width || y >= map.height) return null;
   const r = map.layers[layer][y * map.width + x];
@@ -508,7 +508,7 @@ function place(map: GameMap, x: number, y: number, id: string): Tree | null {
   const roof = into ? 0 : (W && under && t(-1, 1) ? 1 : 0) | (E && under && t(1, 1) ? 2 : 0) | (W && N && t(-1, -1) ? 4 : 0) | (E && N && t(1, -1) ? 8 : 0);
   // a dead one among living trees stands in the dark of their leaves
   const alive = id === 'dead_tree' ? [[-1, 0], [1, 0], [0, 1], [0, -1]].map(([i, j]) => at(map, 'objects', x + i!, y + j!)).find((q) => isTree(q) && q !== 'dead_tree') : undefined;
-  return { tx: x, ty: y, dx, dy, tall, image, wet: into && !(id === 'mangrove' && into === 'bog') ? wetImage(id, v, tall, open, into) : null, leaf: KINDS[alive ?? id]!.leaf, roof };
+  return { tx: x, ty: y, dx, dy, tall, image, pix: treePix(id, v, tall, open), wet: into && !(id === 'mangrove' && into === 'bog') ? wetImage(id, v, tall, open, into) : null, leaf: KINDS[alive ?? id]!.leaf, roof };
 }
 const blocked = (map: GameMap, x: number, y: number): boolean => at(map, 'objects', x, y) !== null;
 
