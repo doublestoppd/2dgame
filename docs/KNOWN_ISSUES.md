@@ -32,7 +32,12 @@ two playtest rounds are listed in `docs/TEST_REPORT.md`, not here.
 - Three dungeons sit very close to a town (d01 Leafhollow, d05 Sunwell, d06 Reedbank); rift creatures can chase a player to the town edge.
 - The door safety on map entry does not cover room changes. The citadel guards that stood close to their doors were moved (5 and 3 tiles away); other rooms were not measured.
 - World-map markers ignore the `cond` of a map marker in some cases (the Breach marker).
-- The Mossy Hollow cannot be reached on foot from Leafhollow, only by swimming the river; the villager, the quest log and a signpost say so.
+- The rebuilt overworld was walked by scripted players and looked at screen by screen in pictures; no person has played it. Whether the distances, the number of creatures and the new treasures feel right is unknown.
+- Region 8 is still one digit for the marsh and the far north-east; the map screen names the second by its column (`east` in `regions.json`), and both play the same field music.
+- The toys and "legends" marked on some screens (`toy_*`, `legend_*`) are plain marks: nothing happens there yet.
+- The far lamps (E11, D11) can only be crossed with Revelation; before that, only the lamps and the dog hint at it.
+- Hidden things other than chests and pickups (bridges under Revelation) get no sign from the dog.
+- Whispering Tower: the Storm Sentinel gives no item; beating it opens the east door. Players of the debug jump took that for a missing reward.
 
 ## Tuned after the playtest rounds, not yet judged by a person
 The numbers, with before and after, are in `docs/DECISIONS.md` section 13.
@@ -77,6 +82,6 @@ The numbers, with before and after, are in `docs/DECISIONS.md` section 13.
 ## Where to continue (by file)
 - Boss tuning: `src/game/bosses/<id>.ts` (HP and timings are constants at the top of each file); the limit per opening is `BOSS_TUNE` in `src/game/game.ts`; fishing numbers are `FISHING` in `src/game/fishing.ts`; enemy stats in `src/content/enemies/*.json`; player numbers in `TUNE` in `src/game/player.ts`; spell cooldowns in `src/content/spells/spells.json`.
 - Dungeon layout: `content-src/maps/d0N.ts` (ASCII rooms) or the editor.
-- Overworld: `content-src/maps/overworld.ts`, towns in `content-src/overworld/towns.ts`.
+- Overworld: `content-src/world/` (start with its README), towns' people and shops in `content-src/overworld/towns.ts`.
 - Story text: `src/content/scripts/story.json`, `veil.json`; endings and credits in `src/content/text/story.json`.
 - More content toward the design's upper targets: caves in `content-src/maps/caves.ts`, quests in `content-src/towns/`, rings in `src/content/rings/rings.json`.

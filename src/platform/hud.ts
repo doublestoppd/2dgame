@@ -4,7 +4,7 @@
 
 import { UI_SCALE, VIEW_H, VIEW_W } from '../core/config';
 import { BOSSES } from '../game/bossapi';
-import { ITEMS, RINGS, SPELLS } from '../game/data';
+import { ITEMS, KEEPSAKES, specIcon, RINGS, SPELLS } from '../game/data';
 import type { Game } from '../game/game';
 import { maxHp } from '../game/save';
 import { currentTip, type Device } from '../game/tips';
@@ -365,6 +365,8 @@ export function drawGoalNote(ctx: CanvasRenderingContext2D, g: Game, d: Draw): v
   let y = EDGE + 3 + Math.ceil(maxHp(g.save) / 2 / HEART_COLS) * 8;
   const hy = g.p.y - g.cam.y;
   if (hy - 14 < y + 12 && hy + 12 > y) y += 40;
+  // (He walked into a place while it was up: the name of the place keeps its spot.)
+  else if (banner.text !== '') y += BANNER_H + 5;
   const k = Math.min(1, t / 0.2, (GOAL_TIME - t) / 0.35);
   const prev = ctx.globalAlpha;
   ctx.globalAlpha = prev * k;
@@ -448,6 +450,7 @@ function cardOf(spec: string): { icon: string; title: string } {
     case 'ring': return { icon: 'icon:ring', title: RINGS[id]?.name ?? 'Ring' };
     case 'spell': return { icon: `icon:spell_${id}`, title: SPELLS[id]?.name ?? 'Spell' };
     case 'item': return { icon: itemIcon(id, !!ITEMS[id]?.heal), title: ITEMS[id]?.name ?? 'Item' };
+    case 'keepsake': return { icon: specIcon(spec), title: KEEPSAKES[id]?.name ?? '' };
     default: return { icon: 'icon:item', title: '' };
   }
 }

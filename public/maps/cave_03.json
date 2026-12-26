@@ -59,7 +59,7 @@
     {"id":"r0_0","type":"room","x":0,"y":0,"w":10,"h":9,"props":{"dark":false,"name":""}},
     {"id":"r1_0","type":"room","x":10,"y":0,"w":10,"h":9,"props":{"dark":false,"name":""}},
     {"id":"block_1","type":"block","x":3,"y":2,"w":1,"h":1,"props":{}},
-    {"id":"chest_main","type":"chest","x":12,"y":2,"w":1,"h":1,"props":{"item":"crowns:40"}},
+    {"id":"chest_main","type":"chest","x":12,"y":2,"w":1,"h":1,"props":{"item":"item:glow_jar"}},
     {"id":"chest_secret","type":"chest","x":17,"y":2,"w":1,"h":1,"props":{"item":"crowns:80"}},
     {"id":"gate","type":"door","x":9,"y":4,"w":1,"h":1,"props":{"cond":"t.c3_a,t.c3_b","lock":"cond","text":"It won't open."}},
     {"id":"block_2","type":"block","x":7,"y":5,"w":1,"h":1,"props":{}},

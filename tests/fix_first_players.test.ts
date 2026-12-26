@@ -43,6 +43,20 @@ describe('where he comes back to', () => {
     g.respawn();
     expect(g.save.spawn).toBe('from_d02');
   });
+  it('is never a waystone on another screen: there may be a gate in between', () => {
+    const s = sim(MAPS, 'overworld', 'from_d01');
+    const g = s.g;
+    s.step(2);
+    expect(g.save.spawn).toBe('from_d01');
+    for (const w of g.map.entities.filter((e) => e.type === 'waystone')) {
+      const right = (Math.floor(w.x / 10) + 1) * 10;
+      g.save.spawn = 'start';
+      s.place(right, w.y);
+      g.script.abort(g);
+      s.step(1);
+      expect(g.save.spawn, w.id).not.toBe(`at_${w.id}`);
+    }
+  });
   it('a waystone also mends him', () => {
     const { g } = sim(MAPS, 'overworld', 'at_leafhollow');
     g.save.hp = 1;
@@ -177,27 +191,30 @@ describe('the way to the lake', () => {
     const s = fresh();
     playOpening(s, 'lake');
     const g = s.g;
+    const spot = g.map.entities.find((e) => e.id === 'intro_fish')!;
+    const end = { x: (spot.x + 1) * TILE, y: spot.y * TILE };
     let out = 0;
     let ahead = 0;
     const look = (): void => {
       const d = g.dog!;
       if (d.x < g.cam.x - 8 || d.x > g.cam.x + VIEW_W || d.y < g.cam.y - 8 || d.y > g.cam.y + VIEW_H) out++;
-      if (Math.hypot(d.x - 130 * TILE, d.y - 172 * TILE) < Math.hypot(g.p.x - 130 * TILE, g.p.y - 172 * TILE)) ahead++;
+      if (Math.hypot(d.x - end.x, d.y - end.y) < Math.hypot(g.p.x - end.x, g.p.y - end.y)) ahead++;
     };
     // Over the bridge.
-    expect(walkTo(s, [122, 177], { maxFrames: 4000, tick: look })).toBe(true);
-    expect(walkTo(s, [129, 173], { maxFrames: 4000, tick: look })).toBe(true);
+    expect(walkTo(s, [89, 86], { maxFrames: 4000, tick: look })).toBe(true);
+    expect(walkTo(s, [spot.x, spot.y], { maxFrames: 4000, tick: look })).toBe(true);
     s.step(90);
     expect(out).toBe(0);
     expect(ahead).toBeGreaterThan(100);
-    expect(Math.hypot(g.dog!.x - 130 * TILE, g.dog!.y - 172 * TILE)).toBeLessThan(20);
+    expect(Math.hypot(g.dog!.x - end.x, g.dog!.y - end.y)).toBeLessThan(20);
     expect(goalSpot(g)?.id).toBe('fishing_breach');
   });
   it('walking up to the water stops at the edge, with the fishing spot in reach', () => {
     const s = fresh();
     playOpening(s, 'lake');
     s.g.script.abort(s.g);
-    s.place(129, 173);
+    const spot = s.g.map.entities.find((e) => e.id === 'intro_fish')!;
+    s.place(spot.x, spot.y + 2);
     s.step(120, { x: 0, y: -1 });
     expect(s.g.script.active).toBe(false);
     expect(s.g.p.swim).toBe(false);
@@ -210,10 +227,11 @@ describe('the first fight', () => {
   it('starts on the grass facing the light, also when it is tried again', () => {
     const s = fresh();
     playOpening(s, 'fight');
+    const light = s.g.map.entities.find((e) => e.id === 'to_veil')!;
     const at = (): number[] => [Math.floor((s.g.p.x + PLAYER.hitboxW / 2) / TILE), Math.floor((s.g.p.y + PLAYER.hitboxH / 2) / TILE)];
-    expect(at()).toEqual([128, 175]);
+    expect(at()).toEqual([light.x - 4, light.y]);
     s.g.respawn();
-    expect(at()).toEqual([128, 175]);
+    expect(at()).toEqual([light.x - 4, light.y]);
     expect(s.g.p.facing).toBe('right');
   });
   it('keeps the second creature in the picture', () => {

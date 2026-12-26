@@ -23,6 +23,12 @@ function watched(g: Game): Actor[] {
   return g.actors.filter((a) => !a.remove && ((a.type === 'door' && a.props.lock === 'cond') || a.type === 'patch' || (a.type === 'chest' && a.props.cond !== undefined)) && flagsOf(a.props.cond).length > 0 && !/is:|phase:/.test(String(a.props.cond)));
 }
 
+/** On the overworld: does this stand on the hero's screen, or on one beside it? */
+function nextDoor(g: Game, a: Actor): boolean {
+  const r = g.room;
+  return r !== null && a.x + a.w > r.x - r.w && a.x < r.x + r.w * 2 && a.y + a.h > r.y - r.h && a.y < r.y + r.h * 2;
+}
+
 export class Cues {
   private seen = new Map<Actor, boolean>();
   /** Lamps lit on the doors that wait for several things. */
@@ -58,7 +64,8 @@ export class Cues {
       if (on === was && !more) continue;
       this.seen.set(a, on);
       // (Another lamp on a door that stays shut is news as well.)
-      changed.push({ a, on: on || more });
+      // (Out of doors nobody can tell what has changed three valleys away.)
+      if (!g.screens || nextDoor(g, a)) changed.push({ a, on: on || more });
     }
     // A scene shows what it wants to show itself.
     if (changed.length === 0 || g.script.active || g.mode !== 'play') return;
@@ -70,7 +77,8 @@ export class Cues {
       const inView = a.x < g.cam.x + VIEW_W - 4 && a.x + a.w > g.cam.x + 4 && a.y < g.cam.y + VIEW_H - 4 && a.y + a.h > g.cam.y + 4;
       if (!inView) {
         if (on) far.push(a);
-      } else if (thing.type !== 'door') {
+      } else if (thing.type !== 'door' && !changed.some((c) => c.on && c.a.props.falls === true)) {
+        // (A bridge that comes down makes its own noise and dust.)
         for (let y = a.y; y < a.y + a.h; y += TILE) for (let x = a.x; x < a.x + a.w; x += TILE) for (let i = 0; i < 2; i++) g.pop(x + 8, y + 8, 'puff', '#e6dcc4');
         if (on) g.sfx.push('open');
       }

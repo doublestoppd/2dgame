@@ -19,9 +19,10 @@ export interface Goal {
 }
 
 /**
- * The gateways in the order the story suggests them. Two are open at a time
- * and either may be closed first; the first of the pair here is the one the
- * game points at (docs/STORY.md).
+ * The gateways in the order the story suggests them. The first two are closed
+ * in this order (the second lies under deep water, and the cork vest comes in
+ * between); of each later pair either may be closed first, and the first one
+ * here is the one the game points at (docs/STORY.md).
  */
 interface Place {
   id: string;
@@ -41,6 +42,12 @@ const PLACES: readonly Place[] = [
   { id: 'd07', title: 'Close the gateway near Emberstead', name: 'the Shattered Fortress', where: 'just east of Emberstead, a town by the volcano south of Sunwell', target: 'poi_emberstead' },
   { id: 'd08', title: 'Close the gateway in the north-east', name: 'the Fractured Temple', where: 'in the far north-east, well past Stonehaven and the Forgotten Mines', target: 'veils_edge' },
 ];
+
+/** Between the first gateway and the second: somebody has to get him out onto the lake. */
+const VEST: Goal = {
+  id: 'vest', title: 'Find a way out onto the lake', target: 'poi_stillwater',
+  text: "The next gateway is in the Sunken Palace, out in the lake, and you can't swim. Ask the harbourmaster of Stillwater, a town north-east of Willowbrook. The harbourmaster is on the breakwater, just south of the town.",
+};
 
 /** Has the hero begun this dungeon: learned its spell, or seen more of it than the way in? */
 function started(g: Game, id: string): boolean {
@@ -116,6 +123,7 @@ function gatewayGoal(g: Game): Goal | null {
   const next = nextGateway(g);
   if (!next) return null;
   const { place: p, left } = next;
+  if (p.id === 'd02' && !left && !g.canSwim && g.dungeonId === '') return VEST;
   // (Still in there with it: the stone is a few steps away.)
   if (left && p.id === g.dungeonId) return { id: `pick.${p.id}`, title: 'Pick up the stone', text: `The stone that held the gateway open is lying on the floor in ${p.name}. The wand needs it.`, target: '' };
   if (left) return { id: `left.${p.id}`, title: 'Go back for the stone', text: `The stone that held the gateway open is still lying in ${p.name}, ${p.where}. The wand needs it.`, target: p.target };

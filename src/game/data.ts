@@ -2,6 +2,8 @@
 // merged into one table, so content can be split across files freely.
 
 import dungeonData from '../content/dungeons.json';
+import keepsakeData from '../content/keepsakes.json';
+import regionData from '../content/regions.json';
 import type { DungeonDef } from '../core/progression';
 import type { EnemyDef, FishDef, ItemDef, LookDef, QuestDef, RingDef, ScriptStep, ShopDef, SpellDef } from './types';
 
@@ -17,6 +19,10 @@ function table<T>(folder: string): Record<string, T> {
 }
 
 export const DUNGEONS: DungeonDef[] = dungeonData.dungeons;
+/** Small belongings from the other world, by id (keep_01 ...). `kind` names the picture: `keep:<kind>`. */
+export const KEEPSAKES: Record<string, { kind: string; name: string; text: string }> = keepsakeData.keepsakes;
+/** Regions of the overworld by digit (see src/core/world.ts). */
+export const REGIONS: Record<string, { name: string; music: string; /** A second country under the same digit, from this screen column on. */ east?: { from: number; name: string } } | undefined> = regionData.regions;
 export const ENEMIES = table<EnemyDef>('enemies');
 export const SCRIPTS = table<ScriptStep[]>('scripts');
 export const QUESTS = table<QuestDef>('quests');
@@ -33,6 +39,8 @@ export const HINTS = table<Record<string, readonly string[]>>('hints');
 /** Picture of something lying on the ground, from its item spec ("heal:2" is a life heart, not a tonic). */
 export function specIcon(spec: string): string {
   const kind = spec.split(':')[0]!;
+  if (kind === 'keepsake') return `keep:${KEEPSAKES[spec.split(':')[1] ?? '']?.kind ?? 'spoon'}`;
+  if (spec === 'item:cork_vest') return 'icon:item_cork_vest';
   return kind === 'heal' ? 'icon:heart' : `icon:${kind}`;
 }
 

@@ -318,7 +318,7 @@
   "town_willowbrook_robin": [
     ["if","tiers>=2","c0"],
     ["if","is:wand","c1"],
-    ["say","Robin","Going fishing? Corwin's got bait, just south of here. And tell Pip he still owes me a marble."],
+    ["say","Robin","Going fishing? Corwin's got bait, at the south end of the village. And tell Pip he still owes me a marble."],
     ["end"],
     ["label","c0"],
     ["say","Robin","Is it true you've been up in the mountains? I've never been past the crossroads. What's it like?"],

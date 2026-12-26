@@ -20,7 +20,7 @@ export interface Look {
 /** A timer shows its end this many seconds before it. */
 export const WARN = 2;
 /** How long a wrong blow makes a thing shiver. */
-const WOBBLE = 0.22;
+export const WOBBLE = 0.22;
 /** A door shows its lit emblem this long before it is seen to open. */
 export const DOOR_LIT = 0.3;
 /** How long a door's emblem flickers when its own spell lands on the door instead of on the device. */
@@ -106,7 +106,8 @@ export function obstacleSprite(a: Actor): string {
   const kind = prop(a, 'kind') || 'roots';
   const own = `obstacle:barrier:${prop(a, 'weak')}`;
   if (kind === 'barrier' && SPELL_ANIM[own]) return own;
-  return `obstacle:${kind}`;
+  const look = prop(a, 'look');
+  return `obstacle:${kind}${look ? `:${look}` : ''}`;
 }
 
 /** The spell a chest holds, if that is what it is: it is drawn as a pedestal with the spell on it. */
@@ -130,6 +131,8 @@ export function lookOf(a: Actor, g: Game): Look | null {
     case 'spent':
       return look(a.sprite, Math.max(0, spellHitFrame(a.sprite, t - Number(a.d.at))), { flip: a.d.flip === true });
     case 'torch':
+      // (The beacon of Stillwater is a torch with a picture of its own.)
+      if (a.sprite !== 'torch') return dx === 0 ? null : look(a.sprite, a.frame, { dx });
       return look('torch', spellFrame('torch', t, state(timeLeft(a)), seed(a)), { dx });
     case 'turbine':
     case 'conduit': {

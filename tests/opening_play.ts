@@ -98,7 +98,10 @@ export function playOpening(s: Sim, until: OpeningStage | 'end' = 'end', log: Lo
     if (g.map.id === 'wb_home') {
       const door = g.transitions[0]!;
       walkUntilScene(s, [door.x, door.y]);
-    } else if (stage === 'road') walkUntilScene(s, [118, 174]);
+    } else if (stage === 'road') {
+      const man = g.map.entities.find((e) => e.id === 'old_man')!;
+      walkUntilScene(s, [man.x - 1, man.y]);
+    }
     else if (stage === 'lake') {
       const spot = g.map.entities.find((e) => e.id === 'intro_fish')!;
       walkUntilScene(s, [spot.x, spot.y]);

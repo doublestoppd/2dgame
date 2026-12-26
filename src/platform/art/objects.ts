@@ -172,10 +172,24 @@ function flame(p: Pix, cx: number, by: number, f: number, s = 1): void {
   p.px(cx - t * 2 - (t > 0 ? 1 : 0), by - 6 * s, '#f1a64e');
 }
 // ---------------------------------------------------------------- obstacles
-def('obstacle:ice', 1, (p) => {
+// (It drips: ice that is thinking about being water. Under a flame it sinks into its own puddle.)
+def('obstacle:ice', 5, (p, f) => {
+  if (f >= 2) {
+    const top = [0, 0, 4, 8, 12][f]!;
+    p.ell(8, 14, 5 + f * 0.6, 1.8, '#75b8cd');
+    if (f < 4) {
+      p.poly([4, top + 1, 11, top, 13, top + 3, 14, 15, 2, 15, 2, top + 4], ICE);
+      p.poly([4, top + 1, 11, top, 12, top + 3, 3, top + 4], ICEL);
+      p.line(3, top + 4, 12, top + 3, '#ffffff');
+      p.rect(2, 14, 12, 1, ICED);
+    }
+    p.px(5, 14, '#ffffff'); p.px(11, 14, ICEL);
+    return;
+  }
   p.poly([3, 1, 12, 0, 15, 4, 15, 15, 1, 15, 1, 5], ICE); p.poly([3, 1, 12, 0, 13, 4, 2, 5], ICEL); p.poly([13, 4, 15, 4, 15, 15, 12, 15], ICED);
   p.line(2, 5, 13, 4, '#ffffff'); p.line(4, 7, 7, 12, '#ffffff'); p.line(5, 7, 8, 12, ICEL); p.line(10, 6, 11, 10, ICEL); p.rect(1, 14, 14, 1, ICED);
   p.rect(2, 6, 1, 7, ICEL); p.px(4, 2, '#ffffff'); p.px(5, 2, '#ffffff'); p.px(9, 13, ICED); p.px(10, 12, ICED); p.px(6, 9, '#ffffff');
+  if (f === 1) { p.rect(13, 9, 1, 3, '#ffffff'); p.rect(4, 11, 1, 2, '#ffffff'); p.px(13, 12, '#75b8cd'); } else { p.rect(13, 5, 1, 2, '#ffffff'); }
 }, 16, 16, true, (p) => { twinkle(p, 12, 2, '#ffffff'); });
 def('obstacle:barrier', 1, (p) => {
   // violet crystal from the far side of the rift
@@ -395,6 +409,121 @@ icon('icon:item_warm_pie', QP, [
   'nnnnnnnnnn',
   '.nNNNNNNn.',
   '..nnnnnn..',
+]);
+// The treasures of the great landmarks.
+icon('icon:item_spyglass', QP, [
+  '......dgg.',
+  '....nndgg.',
+  '...nNNndg.',
+  '...nNNNn..',
+  '..nnNNn...',
+  '.dgnnn....',
+  '.dlgn.....',
+  'dlgg......',
+  'cBgd......',
+  '.cc.......',
+]);
+icon('icon:item_acorn_whistle', QP, [
+  '....n.....',
+  '...nn..pp.',
+  '.nNNNNn..p',
+  'nNnNnNnn.p',
+  'nnNnNnnn.p',
+  '.yyooood.p',
+  '.yooood.p.',
+  '.oookkdp..',
+  '..oood....',
+  '...dd.....',
+]);
+icon('icon:item_cork_float', QP, [
+  '....i.....',
+  '....i.....',
+  '...rrr....',
+  '..rRrrD...',
+  '..rrrrD...',
+  '..wwwwp...',
+  '..NNNNn...',
+  '...NNn....',
+  '....i.....',
+  '....i.....',
+]);
+icon('icon:item_seal_boots', QP, [
+  '.ZzZ......',
+  '.zSz......',
+  '.zSz.ZzZ..',
+  '.zsz.zSz..',
+  '.zssZzSz..',
+  'zsssZzsz..',
+  'ZZZZZzssZ.',
+  '....zsssZ.',
+  '....ZZZZZ.',
+]);
+icon('icon:item_owl_feather', QP, [
+  '.......Nn.',
+  '......NNn.',
+  '.....Npnn.',
+  '....NNwn..',
+  '...NnwNn..',
+  '...NwNn...',
+  '..NwnN....',
+  '..wNn.....',
+  '.w........',
+  'w.........',
+]);
+icon('icon:item_weathervane', QP, [
+  '...gg.....',
+  '..ggggg.g.',
+  '.lgg.gggg.',
+  '..gg.ggg..',
+  '...gggg...',
+  '....ii....',
+  '.r..ii....',
+  'rrrriiiii.',
+  '.r..ii....',
+  '....ii....',
+]);
+icon('icon:item_oak_heart', QP, [
+  '..nn.nn...',
+  '.nNNnNNn..',
+  'nNnnNnnNn.',
+  'nNnNNNnNn.',
+  'nNnnNnnNn.',
+  '.nNnnnNn.G',
+  '..nNNNn.GH',
+  '...nNnGGH.',
+  '....n.G...',
+]);
+icon('icon:item_farm_quilt', QP, [
+  'rrwwbbyyrr',
+  'rrwwbbyyrr',
+  'wwbbyyrrww',
+  'wwbbyyrrww',
+  'bbyyrrwwbb',
+  'bbyyrrwwbb',
+  'yyrrwwbbyy',
+  'yyrrwwbbyy',
+  '.w.w.w.w.w',
+]);
+icon('icon:item_miner_helmet', QP, [
+  '...yy.....',
+  '...lw.....',
+  '..dggdo...',
+  '.oyoooood.',
+  '.oyoooodd.',
+  'oyooooookd',
+  'ooooookood',
+  'ddddddddDD',
+]);
+icon('icon:item_glow_jar', QP, [
+  '..nnnn....',
+  '..NNNn....',
+  '.ccccCC...',
+  'cv.y..vC..',
+  'c.y.H.yC..',
+  'cH.ly..C..',
+  'c.yly.HC..',
+  'c..y.y.C..',
+  '.cCCCCC...',
 ]);
 icon('icon:item_smoked_fish', QP, [
   '..oooo...n',

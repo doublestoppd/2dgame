@@ -191,7 +191,7 @@ const described = new Set<string>();
 function shop(id: string): void {
   if (shopsSeen.has(id)) return;
   shopsSeen.add(id);
-  const rows = SHOPS[id]!.stock.map((s) => {
+  const rows = SHOPS[id]!.stock.filter((s) => g.cond(s.cond)).map((s) => {
     const [name, desc] = itemName(s.item);
     const more = desc !== '' && !described.has(name) ? ` ${desc}` : '';
     described.add(name);
@@ -705,16 +705,17 @@ town('willowbrook');
 heading('The road out of the village');
 put(`[${HERO} walks the wrong way]`);
 {
-  const { OPENING_AREA, updateOpening } = await load<typeof import('../src/game/opening')>('/src/game/opening.ts');
+  const { updateOpening } = await load<typeof import('../src/game/opening')>('/src/game/opening.ts');
   const { x, y } = g.p;
-  g.p.x = (OPENING_AREA.x0 - 1) * 16;
-  g.p.y = OPENING_AREA.y0 * 16 + 80;
+  // (The north road out of the village.)
+  g.p.x = 77 * 16;
+  g.p.y = 71 * 16;
   updateOpening(g, 0);
   drain();
   g.p.x = x;
   g.p.y = y;
 }
-heading('An old man stands on the road to the lake');
+heading('An old man stands on the bridge on the way to the lake');
 g.run('opening_3');
 drain();
 travel('fishing_breach');
@@ -748,11 +749,21 @@ cave('cave_02');
 town('leafhollow');
 dungeon('d01');
 town('leafhollow');
-cave('cave_01');
-town('leafhollow');
 
 part('3_stillwater_and_second_dungeon', 'Part 3. The lake');
 heading('The road to the lake');
+town('stillwater');
+heading('The breakwater south of the town');
+see(`${HERO} lights the cold beacon with a spell of fire. A boat drifts out of the dark.`);
+g.setFlag('beacon_stillwater');
+g.setFlag('vest_scene');
+g.run('vest_scene');
+drain();
+town('stillwater');
+see(`${HERO} swims out to the boat and brings it back to the quay.`);
+g.setFlag('rook_home');
+g.run('vest_home');
+drain();
 town('stillwater');
 cave('cave_04');
 dungeon('d02');
@@ -760,6 +771,7 @@ town('stillwater');
 catchFish('Mirror Carp');
 town('stillwater');
 town('willowbrook');
+cave('cave_01');
 town('leafhollow');
 town('willowbrook');
 cave('cave_03');

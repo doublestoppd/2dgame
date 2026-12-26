@@ -1,8 +1,8 @@
 // The first time a control is useful, its button is shown with one or two
 // words, and it is gone for good once it has been used. A prompt names a
 // button, never a way to solve something. It speaks the language of the device
-// in hand. Only games begun with the prompts have them (flag "tips"): older
-// saves and the editor's playtest never do. What has been used is remembered
+// in hand. A new game has the prompts (flag "tips"), the editor's
+// playtest does not. What has been used is remembered
 // as "tip.*" flags. (Those are not part of what the opening leaves behind:
 // somebody who skips it still meets every prompt once.)
 

@@ -48,11 +48,13 @@ import { playOpening } from './opening_play';
 export const MAPS = shippedMaps();
 export const TIERS = [1, 2, 3, 4].map((t) => DUNGEONS.filter((d) => d.tier === t).map((d) => d.id));
 /** The four pair orders the suite plays: first-first, second-first and both alternations. */
+/** The Sunken Palace needs the vest, and that comes after the Sanctuary: the first pair has one order only. */
+const FIRST = TIERS[0]!;
 export const ORDERS = {
   first: TIERS.flatMap((p) => [p[0]!, p[1]!]),
-  second: TIERS.flatMap((p) => [p[1]!, p[0]!]),
+  second: TIERS.flatMap((p) => (p === FIRST ? [p[0]!, p[1]!] : [p[1]!, p[0]!])),
   alternating: TIERS.flatMap((p, i) => (i % 2 ? [p[1]!, p[0]!] : [p[0]!, p[1]!])),
-  alternating2: TIERS.flatMap((p, i) => (i % 2 ? [p[0]!, p[1]!] : [p[1]!, p[0]!])),
+  alternating2: TIERS.flatMap((p, i) => (i % 2 || p === FIRST ? [p[0]!, p[1]!] : [p[1]!, p[0]!])),
 } as const;
 
 const OPPOSITE: Record<Dir, Dir> = { up: 'down', down: 'up', left: 'right', right: 'left' };
@@ -233,14 +235,18 @@ export class Run {
   private gateOpen(level: number): (x: number, y: number) => boolean {
     const g = this.g;
     const obstacles = new Map<number, Actor>();
-    for (const a of g.actors) if (a.type === 'obstacle' && !a.remove && !a.off) obstacles.set(Math.floor(a.y / TILE) * g.map.width + Math.floor(a.x / TILE), a);
+    // (A gate on the border of a screen shows on both sides: its twin stands for it on the neighbouring screen.)
+    for (const a of g.actors) {
+      const o = a.twin ?? a;
+      if (o.type === 'obstacle' && !a.remove && !a.off) for (let y = Math.floor(a.y / TILE); y < (a.y + a.h) / TILE; y++) for (let x = Math.floor(a.x / TILE); x < (a.x + a.w) / TILE; x++) obstacles.set(y * g.map.width + x, o);
+    }
     const spans = new Set<number>();
     for (const e of g.map.entities) if (e.type === 'patch' && e.props.cond === 'is:revealed') for (let y = e.y; y < e.y + e.h; y++) for (let x = e.x; x < e.x + e.w; x++) spans.add(y * g.map.width + x);
     return (x, y) => {
       if (level <= 0) return false;
       const i = y * g.map.width + x;
       const o = obstacles.get(i);
-      if (o) return !o.remove && this.has(String(o.props.weak ?? 'flame'));
+      if (o) return !o.remove && (o.props.weak === 'strike' ? g.flag('has_wand') : this.has(String(o.props.weak ?? 'flame')));
       if (level >= 2 && g.terrain(x, y) === TERRAIN.current && this.has('frost')) return true;
       return level >= 3 && spans.has(i) && this.has('revelation');
     };
@@ -249,10 +255,14 @@ export class Run {
   /** Open the closed tile ahead with the right spell, really cast. */
   private openGate(x: number, y: number, dir: Dir): boolean {
     const g = this.g;
-    const o = g.actors.find((a) => a.type === 'obstacle' && !a.remove && !a.off && Math.floor(a.x / TILE) === x && Math.floor(a.y / TILE) === y);
-    if (o) {
+    const at = g.actors.find((a) => (a.twin ?? a).type === 'obstacle' && !a.remove && !a.off && a.x < (x + 1) * TILE && a.x + a.w > x * TILE && a.y < (y + 1) * TILE && a.y + a.h > y * TILE);
+    if (at) {
+      const o = at.twin ?? at;
       const spell = String(o.props.weak ?? 'flame');
-      this.cast(spell, dir);
+      if (spell === 'strike') {
+        face(this.s, dir);
+        this.s.press('melee');
+      } else this.cast(spell, dir);
       this.s.step(10);
       this.read();
       const gone = g.flags.has(`gone.${g.map.id}.${o.id}`);
@@ -279,6 +289,39 @@ export class Run {
    * way. Enemies are not fought: the hero is kept unhurt (see `safe`).
    */
   walk(goal: Tile, why = ''): void {
+    if (this.stroll(goal)) return;
+    // A span that comes down when a gate goes: open the gates the hero has the magic for, then try again.
+    // One may lie behind another, so go round until none gives way any more.
+    for (let more = true; more; ) {
+      more = false;
+      for (const gate of this.spanGates()) {
+        if (!this.openFrom(gate)) continue;
+        if (this.stroll(goal)) return;
+        more = true;
+      }
+    }
+    throw new Error(`cannot walk to ${goal.join(',')} on ${this.g.map.id} from ${this.tile().join(',')} ${why}`);
+  }
+
+  /** Standing obstacles that hold up a bridge or stairs (a patch waiting for them to be gone), if the hero owns their spell. */
+  private spanGates(): Actor[] {
+    const g = this.g;
+    const held = g.map.entities.filter((e) => e.type === 'patch').map((e) => String(e.props.cond ?? '').split('|'));
+    return g.actors.filter((a) => a.type === 'obstacle' && !a.remove && !a.off && held.some((c) => c.includes(`gone.${g.map.id}.${a.id}`)) && this.has(String(a.props.weak ?? 'flame')));
+  }
+
+  /** Walk up to an obstacle from whichever side can be reached and open it. */
+  private openFrom(o: Actor): boolean {
+    const x = Math.floor((o.x + o.w / 2) / TILE);
+    const y = Math.floor((o.y + o.h / 2) / TILE);
+    for (const [dir, tx, ty] of [['up', x, y + 1], ['left', x + 1, y], ['right', x - 1, y], ['down', x, y - 1]] as const) {
+      if (tileFree(this.g, tx, ty) && this.stroll([tx, ty]) && this.openGate(x, y, dir)) return true;
+    }
+    return false;
+  }
+
+  /** One walk, casting at whatever stands on the route itself. */
+  private stroll(goal: Tile): boolean {
     const g = this.g;
     for (let level = 0; level <= 3; level++) {
       const open = this.gateOpen(level);
@@ -286,9 +329,9 @@ export class Run {
       const t0 = g.time;
       const ok = walkTo(this.s, goal, { open, gate: (x, y, d) => this.openGate(x, y, d), tick: () => this.safe() });
       this.framesWalked += Math.round((g.time - t0) * 60);
-      if (ok) return;
+      if (ok) return true;
     }
-    throw new Error(`cannot walk to ${goal.join(',')} on ${g.map.id} from ${this.tile().join(',')} ${why}`);
+    return false;
   }
 
   /** The route the hero would walk right now (with the spells owned), or null. */
@@ -318,7 +361,7 @@ export class Run {
     const g = this.g;
     expect(g.map.id).toBe('overworld');
     const door = this.ent(`to_${id}`);
-    expect(door.props.cond).toBe(`tier:${DUNGEONS.find((d) => d.id === id)!.tier},is:wand`);
+    expect(door.props.cond).toBe(`tier:${DUNGEONS.find((d) => d.id === id)!.tier},is:wand${id === 'd02' ? ',has_vest' : ''}`);
     this.walk([door.x, door.y + 1], `to the door of ${id}`);
     const r = this.stepInto(`to_${id}`);
     expect(r.entered, `${id} lets the hero in: ${r.said.join(' ')}`).toBe(true);
@@ -342,6 +385,8 @@ export class Run {
     if (teleport) {
       this.s.place(door.x, door.y + 1);
       this.s.step(2);
+      for (let i = 0; i < 60 && g.slide; i++) this.s.step(1);
+      this.s.place(door.x, door.y + 1);
     }
     const r = this.stepInto(`to_${id}`);
     expect(r.entered, `${id} must stay sealed`).toBe(false);
@@ -359,6 +404,32 @@ export class Run {
     const pr = this.g.save.progress;
     for (const d of DUNGEONS) if (!isTierUnlocked(DUNGEONS, pr, d.tier)) this.refused(d.id, true);
     if (!this.g.cond('is:finale')) this.refused('veil', true);
+  }
+
+  /**
+   * The breakwater south of Stillwater, after the first dungeon: light the
+   * beacon, get the cork vest, swim out and bring Rook home.
+   */
+  fetchVest(): void {
+    const g = this.g;
+    expect(g.canSwim).toBe(false);
+    const fire = this.ent('beacon_stillwater');
+    this.walk([fire.x, fire.y + 1], 'to the beacon');
+    this.cast('flame', 'up');
+    for (let i = 0; i < 120 && !g.script.active; i++) this.step(1);
+    expect(this.read().join(' ')).toMatch(/can you swim.*neither can he/s);
+    expect(g.canSwim).toBe(true);
+    expect(g.save.items.cork_vest).toBe(1);
+    const boat = this.actor('rook_boat');
+    this.walk([Math.floor(boat.x / TILE) + 1, Math.floor(boat.y / TILE) + 1], 'out to the boat');
+    expect(g.p.swim).toBe(true);
+    const [hx, hy] = String(boat.props.home).split(',').map(Number) as [number, number];
+    this.walk([hx, hy], 'home with the boat');
+    for (let i = 0; i < 600 && !g.flag('rook_home'); i++) this.step(1);
+    this.step(40);
+    this.read();
+    expect(g.flag('rook_home')).toBe(true);
+    this.log.push('vest');
   }
 
   /** Leave the dungeon through its real exit, read whatever plays outside. Returns the scene's lines. */

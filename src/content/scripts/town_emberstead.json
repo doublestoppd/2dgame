@@ -92,7 +92,7 @@
   ],
   "town_emberstead_ashby": [
     ["if","restored.d07","c0"],
-    ["say","Ashby","The shaking? It's the Shattered Fortress. East road, then south-east. I've had to put my good plates under the bed."],
+    ["say","Ashby","The shaking? It's the Shattered Fortress. East road, as far as it goes. I've had to put my good plates under the bed."],
     ["end"],
     ["label","c0"],
     ["say","Ashby","I've put my good plates back on the shelf. They look very well up there."],

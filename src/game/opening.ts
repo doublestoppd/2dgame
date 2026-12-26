@@ -6,8 +6,7 @@
 // whether the opening was played or skipped.
 //
 // It is active while the flag "op.on" is set. Only Game.newGame sets it, so
-// saves made before it existed, the debug menu and the editor's playtest never
-// see it. How far it has got is kept in the save as well (openingStage):
+// the debug menu and the editor's playtest never see it. How far it has got is kept in the save as well (openingStage):
 //   op.home   the scene at home is over
 //   op.met    the old man on the road has been met
 //   op.caught the first fish is landed
@@ -18,6 +17,7 @@
 import { PLAYER, TILE } from '../core/config';
 import { TERRAIN, type GameMap } from '../core/mapFormat';
 import type { Facing } from '../core/movement';
+import { SCREEN_H, SCREEN_W, screenId, screenOrigin } from '../core/world';
 import { FISH } from './data';
 import { fishFlag } from './fishing';
 import { placeDog } from './dog';
@@ -35,15 +35,31 @@ export const OPENING_MARKS: readonly [map: string, id: string][] = [
   [HOME, 'morning'], [WORLD, 'opening_road'], [WORLD, 'old_man'], [WORLD, 'intro_fish'], [WORLD, 'fishing_breach'], [WORLD, 'to_veil'],
 ];
 
-/** Village, road and fishing spot, in tiles: as far as the hero goes before the opening is over. */
-export const OPENING_AREA = { x0: 90, y0: 164, x1: 136, y1: 187 };
-/** The clearing by the lake where the first fight is fought. */
-export const FIGHT_AREA = { x0: 125, y0: 166, x1: 136, y1: 180 };
-/** East of this column (or this near to him) the hero meets the old man. */
-const MEET_X = 117;
-const MEET_NEAR = 3;
+/** The fishing cove, where the stranger comes and the first fight is fought. */
+export const COVE = 'J10';
+/** Village, river bridge and fishing cove: the screens the hero keeps to before the opening is over. */
+export const OPENING_SCREENS: readonly string[] = ['H9', 'G10', 'H10', 'G11', 'H11', 'I10', COVE];
+/** He turns round this far (in tiles) before the picture would slide on. */
+const EDGE = 0.6;
+/** The old man stands on the bridge. The hero meets him from here on (tiles from the left of that screen), and no picture changes meanwhile. */
+const MEET_X = 2.4;
+
+/** A place on a screen, in tiles of the world. */
+const on = (screen: string, x: number, y: number): readonly [number, number] => {
+  const o = screenOrigin(screen);
+  return [o.x + x, o.y + y];
+};
 /** The way from the house to the fishing spot, as the dog knows it: to the old man first, and then over the bridge. */
-const DOG_WAY = { road: [[109, 174], [116, 174]], lake: [[119, 174], [119, 177], [125, 177], [127, 175], [130, 172]] } as const;
+const DOG_WAY = {
+  road: [on('H10', 5, 5), on('I10', 4, 5)],
+  lake: [on('I10', 5, 5), on(COVE, 0, 5), on(COVE, 2, 4), on(COVE, 3, 3), on(COVE, 4, 2)],
+} as const;
+
+/** May the hero stand here (in tiles) while this part of the opening is on? */
+export function openingAllows(stage: OpeningStage, x: number, y: number): boolean {
+  const screens = stage === 'fight' ? [COVE] : OPENING_SCREENS;
+  return [[-EDGE, 0], [EDGE, 0], [0, -EDGE], [0, EDGE]].every(([dx, dy]) => screens.includes(screenId(Math.floor((x + dx!) / SCREEN_W), Math.floor((y + dy!) / SCREEN_H))));
+}
 
 /** The dog runs ahead to the fishing spot on that first morning: the path he takes (in tiles), or null. */
 export function dogWay(g: Game): readonly (readonly [number, number])[] | null {
@@ -183,13 +199,17 @@ export function settle(g: Game): void {
     p.cd = {};
     if (g.dog) {
       g.dog.x = (b.x - 1) * TILE + 2;
-      g.dog.y = (b.y + 1) * TILE + 4;
+      g.dog.y = (b.y - 1) * TILE + 4;
       g.dog.facing = 'left';
       g.dog.moving = false;
       g.dog.sit = false;
       g.dog.trail = [];
     }
-    for (const [x, y] of [[109, 173], [117, 174], [124, 177], [129, 172], [b.x, b.y]] as const) g.explore(x * TILE, y * TILE);
+    // The way from his door is on the map, however he came here.
+    for (const id of ['H10', 'I10', COVE]) {
+      const [x, y] = on(id, SCREEN_W / 2, SCREEN_H / 2);
+      g.explore(x * TILE, y * TILE);
+    }
   }
   g.requestSave();
 }
@@ -223,22 +243,21 @@ export function updateOpening(g: Game, dt: number): void {
   if (stage === null || g.map.id !== WORLD || g.script.active || g.fade) return;
   const x = tileX(g);
   const y = tileY(g);
-  const area = stage === 'fight' ? FIGHT_AREA : OPENING_AREA;
-  if (x < area.x0 || y < area.y0 || x >= area.x1 + 1 || y >= area.y1 + 1) return turnBack(g, stage, x);
+  if (!openingAllows(stage, x, y)) return turnBack(g, stage);
   const last = g.backTrail[g.backTrail.length - 1];
   if (!last || Math.hypot(last.x - g.p.x, last.y - g.p.y) > 12) g.backTrail.push({ x: g.p.x, y: g.p.y });
   if (g.backTrail.length > 3) g.backTrail.shift();
   if (stage === 'road') {
     const man = g.actor('old_man');
-    if (man && (x >= MEET_X || Math.hypot((man.x + 8) / TILE - x, (man.y + 6) / TILE - y) < MEET_NEAR)) g.run('opening_3');
+    if (man && !g.slide && x >= Math.floor(man.x / TILE / SCREEN_W) * SCREEN_W + MEET_X) g.run('opening_3');
   } else if (stage === 'fight') updateFight(g, dt);
 }
 
 /** He will not wander off this morning: he says why, and walks a few steps back. */
-function turnBack(g: Game, stage: OpeningStage, x: number): void {
-  const words = stage === 'fight' ? "If I run, they'll follow me to the village."
-    : x > 122 ? 'My spot is right here, on the shore.'
-      : "The fishing spot is the other way. It's east of the village, by the lake.";
+function turnBack(g: Game, stage: OpeningStage): void {
+  const words = stage === 'fight'
+    ? "If I run, they'll follow me to the village."
+    : "The fishing spot is the other way. It's east of the village, by the lake.";
   const to = g.backTrail[0] ?? { x: g.p.x, y: g.p.y };
   g.backTrail = [];
   g.run([['say', '{hero}', words], ['move', 'player', Math.floor((to.x + PLAYER.hitboxW / 2) / TILE), Math.floor((to.y + PLAYER.hitboxH / 2) / TILE), 64]]);
@@ -283,8 +302,10 @@ function updateFight(g: Game, dt: number): void {
 
 /** The second one hangs back between the hero and the lake, always in the picture, where only the wand reaches it. */
 function drift(g: Game, a: Actor, dt: number): void {
-  const wantX = Math.max(127, Math.min(133, tileX(g))) * TILE - a.w / 2;
-  const wantY = Math.max(168 * TILE, g.cam.y + 22) + Math.sin(g.time * 2) * 3;
+  // (Over the inlet: there is water below it wherever the hero stands.)
+  const [left, top] = on(COVE, 5.4, 1.8);
+  const wantX = Math.max(left, Math.min(left + 1.4, tileX(g))) * TILE - a.w / 2;
+  const wantY = top * TILE + Math.sin(g.time * 2) * 3;
   if (Math.abs(a.y - wantY) < 6) a.d.there = true;
   const far = a.d.there !== true;
   if (far) {

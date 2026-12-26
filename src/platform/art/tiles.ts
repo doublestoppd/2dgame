@@ -82,9 +82,9 @@ const obj = (fn: TilePainter): TilePainter => (p, f) => {
 /** Main colour of each natural ground id (the edge blender in autotile.ts reads these). */
 export const GROUND_BASE: Record<string, string> = {
   grass: '#a5c46e', grass_flowers: '#a5c46e', tallgrass: '#8db45c', plains: '#c3c67c', dirt_path: '#e3cf9c', sand: '#dbad68', dune: '#dbad68',
-  snow: '#e6f1f2', snow_path: '#c2d9e4', marsh: '#78916c', marsh_grass: '#78916c', highland: '#99958b', ash: '#4a4550', obsidian: '#302c35',
+  snow: '#e6f1f2', snow_path: '#c2d9e4', marsh: '#78916c', marsh_grass: '#78916c', moss: '#739a58', highland: '#99958b', ash: '#4a4550', obsidian: '#302c35',
   farm: '#8a6240', veil_ground: '#5a4070', veil_grass: '#5a4070', cobble: '#99958b',
-  water: '#4a82ad', shallows: '#75b8cd', current: '#3f7ea8', poison: '#5b7a3f', lava: '#d07a3c', pit: '#120f17', void: '#0b0812', ice: '#c5e2ec',
+  water: '#4a82ad', shallows: '#75b8cd', current: '#3f7ea8', poison: '#5b7a3f', blackwater: '#2c2b31', lava: '#d07a3c', pit: '#120f17', void: '#0b0812', ice: '#c5e2ec',
 };
 /** How many looks a tile id has (missing = 1). */
 export const TILE_VARIANTS: Record<string, number> = {};
@@ -875,11 +875,37 @@ function cliff(p: Pix, v: number, base: string, dark: string, light: string, cap
     }
   }
 }
+/** Set by the renderer where a cliff is flat ground seen from above and not a face; the bits above then speak of flat neighbours. */
+export const CLIFF_TOP = 256;
+/** [stone, its shade, its light, moss or drift lying on it] of the flat top of each cliff. */
+const CLIFF_TOPS: Record<string, readonly [string, string, string, string]> = {
+  cliff: ['#b7b0a0', '#a29b8c', '#d3ccba', '#9fab7a'],
+  cliff_snow: ['#d3e0e8', '#bccddb', '#f4fafa', '#ffffff'],
+  cliff_sand: ['#c68b50', '#b17843', '#e8bd82', '#d8a668'],
+  cliff_dark: ['#665c6c', '#564d5d', '#857a8c', '#766c74'],
+  cliff_bluff: ['#b9ae98', '#a49985', '#d6ccb4', '#93a868'],
+};
+export function cliffTop(p: Pix, id: string, v: number): void {
+  const [base, dark, light, spot] = CLIFF_TOPS[id] ?? CLIFF_TOPS.cliff!, k = v & 15, edge = darken(dark, 0.55);
+  p.fill(base);
+  // broad worn slabs: a joint here and there, never a pattern
+  for (let i = 0; i < 5; i++) {
+    const x = Math.floor(hash(i, k, 171) * 13), y = 2 + Math.floor(hash(i, k, 172) * 12), w = 2 + Math.floor(hash(i, k, 173) * 4);
+    if (i < 2) { p.rect(x, y, w, 1, dark); p.px(x + w - 1, y + 1, dark); p.rect(x, y - 1, w - 1, 1, mix(base, light, 0.5)); }
+    else if (i === 2) { p.rect(x, y, 2, 1, spot); p.px(x + 1, y - 1, spot); p.px(x + 2, y, mix(base, spot, 0.5)); }
+    else p.px(x, y, i === 3 ? dark : light);
+  }
+  if (!(v & CLIFF_W)) for (let y = 0; y < 16; y++) { const n = hash(y >> 1, k, 174) < 0.4 ? 1 : 0; p.rect(0, y, 1 + n, 1, edge); p.px(1 + n, y, light); }
+  if (!(v & CLIFF_E)) for (let y = 0; y < 16; y++) { const n = hash(y >> 1, k, 175) < 0.4 ? 1 : 0; p.rect(15 - n, y, 1 + n, 1, edge); p.px(14 - n, y, dark); }
+  if (!(v & CLIFF_N)) for (let x = 0; x < 16; x++) { const n = hash(x >> 1, k, 176) < 0.4 ? 1 : 0; p.rect(x, 0, 1, 1 + n, edge); p.rect(x, 1 + n, 1, 2, light); }
+  // the brink, just above the face
+  if (!(v & CLIFF_S)) for (let x = 0; x < 16; x++) { const n = hash(x >> 1, k, 177) < 0.5 ? 1 : 0; p.rect(x, 13 - n, 1, 2, light); p.rect(x, 15 - n, 1, 1 + n, edge); }
+}
 const cliffs: [string, string, string, string, string, string][] = [
-  ['cliff', '#8a8378', '#5a554f', '#b3aa98', '#a5c46e', '#c2d98a'],
+  ['cliff', '#7d766c', '#4c4743', '#a39a8a', '#a5c46e', '#c2d98a'],
   ['cliff_snow', '#7c8799', '#4d566b', '#a6b6c8', '#e6f1f2', '#ffffff'],
-  ['cliff_sand', '#b98a50', '#80533e', '#dbad68', '#ecc98a', '#f8e6b8'],
-  ['cliff_dark', '#463f4c', '#221f29', '#655c6e', '#5e5666', '#7a7184'],
+  ['cliff_sand', '#a5743f', '#6c4233', '#c8955a', '#ecc98a', '#f8e6b8'],
+  ['cliff_dark', '#3d3643', '#1c1922', '#584f60', '#5e5666', '#7a7184'],
 ];
 for (const [id, b, d, l, c, cl] of cliffs) { T[id] = (p, _f, v = 0) => cliff(p, v, b, d, l, c, cl, id === 'cliff_sand'); TILE_VARIANTS[id] = 2; }
 
@@ -1016,6 +1042,13 @@ T.bridge = (p) => {
   planksV(p, W, WD, mix(W, WL, 0.6));
   p.rect(0, 0, 16, 2, WDD); p.rect(0, 14, 16, 2, WDD); p.rect(0, 0, 16, 1, WD); p.rect(0, 2, 16, 1, WL); p.rect(0, 15, 16, 1, '#4f3622');
   p.px(3, 1, '#e0c070'); p.px(11, 1, '#e0c070'); p.px(3, 14, '#e0c070'); p.px(11, 14, '#e0c070');
+};
+/** The builders' bridge: black iron and scorched planks, the lava showing red through the joints. */
+T.bridge_iron = (p, f) => {
+  p.fill('#4a3a34');
+  for (let x = 0; x < 16; x++) { const k = x % 5; if (k === 0) p.rect(x, 0, 1, 16, (x + f) % 2 ? '#8a3a2a' : '#6e3026'); else if (k === 1) p.rect(x, 0, 1, 16, '#7a5e4c'); else if (k === 4) p.rect(x, 0, 1, 16, '#33272a'); }
+  p.rect(0, 0, 16, 3, '#5a5361'); p.rect(0, 0, 16, 1, '#837a86'); p.rect(0, 2, 16, 1, '#231f2b'); p.rect(0, 13, 16, 3, '#5a5361'); p.rect(0, 13, 16, 1, '#837a86'); p.rect(0, 15, 16, 1, '#231f2b');
+  for (const x of [2, 10]) { p.px(x, 1, '#b3aab0'); p.px(x, 14, '#b3aab0'); }
 };
 T.bridge_v = (p) => {
   planksH(p, W, WD, mix(W, WL, 0.6));

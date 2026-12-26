@@ -1,0 +1,43 @@
+{
+  "_comment": "The breakwater south of Stillwater (screen K8): Rook drifts off, the beacon is lit, Jo puts the cork vest on the hero. What the two say before and after it is in content-src/towns/gen.ts.",
+  "vest_scene": [
+    ["move", "rook_boat", "@beacon_stillwater:-8:2", 0, 9000],
+    ["fx", "light", "@beacon_stillwater", 0, "#ffd27a"],
+    ["wait", 0.8],
+    ["go", "dog", "@beacon_stillwater:-1:2", 0, 70],
+    ["move", "player", "@beacon_stillwater:0:2", 0, 56],
+    ["face", "player", "left"],
+    ["face", "npc_10", "left"],
+    ["say", "Rook", "Mum! Muuum!"],
+    ["move", "rook_boat", "@beacon_stillwater:-4:1", 0, 34],
+    ["move", "rook_boat", "@beacon_stillwater:-4:-2", 0, 44],
+    ["fx", "shake"],
+    ["sfx", "slam"],
+    ["fx", "puff", "@rook_boat", 0, "#dff3ef"],
+    ["wait", 0.5],
+    ["move", "npc_10", "@beacon_stillwater:1:2", 0, 80],
+    ["face", "npc_10", "left"],
+    ["wait", 0.5],
+    ["say", "Harbourmaster Jo", "You, with the dog! Can you swim?"],
+    ["face", "player", "down"],
+    ["wait", 0.3],
+    ["face", "player", "right"],
+    ["wait", 0.2],
+    ["face", "player", "left"],
+    ["wait", 0.2],
+    ["face", "player", "right"],
+    ["wait", 0.5],
+    ["say", "Harbourmaster Jo", "Neither can he."],
+    ["give", "item:cork_vest", "got.cork_vest"],
+    ["face", "npc_10", "left"],
+    ["face", "player", "left"],
+    ["save"]
+  ],
+  "vest_home": [
+    ["sfx", "splash"],
+    ["wait", 0.3],
+    ["say", "Rook", "It WAS as big as a boat."],
+    ["say", "Harbourmaster Jo", "Keep the vest. You might want it. The black water comes from out there, where those posts go."],
+    ["save"]
+  ]
+}

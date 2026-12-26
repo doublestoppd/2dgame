@@ -79,7 +79,7 @@ export class MapBuilder {
   }
 
   /** Finish: derive terrain from tiles, apply manual overrides, validate. */
-  done(): GameMap {
+  done(onError?: (message: string) => void): GameMap {
     const m = this.map;
     for (let y = 0; y < m.height; y++) {
       for (let x = 0; x < m.width; x++) {
@@ -88,7 +88,8 @@ export class MapBuilder {
       }
     }
     const errors = validateMap(m).filter((i) => i.severity === 'error' && i.code !== 'unchecked_target');
-    if (errors.length > 0) throw new Error(`[${m.id}] invalid map:\n${errors.map((e) => `  - ${e.message}`).join('\n')}`);
+    if (onError) errors.forEach((e) => onError(e.message));
+    else if (errors.length > 0) throw new Error(`[${m.id}] invalid map:\n${errors.map((e) => `  - ${e.message}`).join('\n')}`);
     return m;
   }
 }

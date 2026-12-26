@@ -3,11 +3,15 @@
   "quest_lh_seed_offer": [
     ["say","Elder Thistlewane","The light's gone, and there are new leaves outside my window already. That was you, wasn't it? Thank you."],
     ["say","Elder Thistlewane","May I ask one more thing? When the creatures came, we hid our Heartseed. A whole new grove can grow from it."],
-    ["say","Elder Thistlewane","It's in a cave to the west, the Mossy Hollow. Go out by the north road, swim across the river, and follow the far bank south."],
+    ["say","Elder Thistlewane","It's in a cave across the river, the Mossy Hollow. Go out by the north road, then west, and follow the far bank south."],
     ["say","Elder Thistlewane","There are slimes in there now, and we're too small to fight. Would you bring it home?"],
     ["quest","q_lh_seed","find"]
   ],
   "quest_lh_seed_remind": [
+    ["if","has_vest","wet"],
+    ["say","Elder Thistlewane","You couldn't get across the river? No, it's deep just now. The Heartseed can wait until you've found a way."],
+    ["end"],
+    ["label","wet"],
     ["say","Elder Thistlewane","Have you been to the Mossy Hollow yet? Don't mind getting wet. I used to swim that river every morning, when I was younger."]
   ],
   "quest_lh_seed_turnin": [

@@ -7,6 +7,8 @@ import { TILES } from '../src/core/tileset';
 import { ENEMIES, SPELL_ORDER } from '../src/game/data';
 import { Pix } from '../src/platform/art/draw';
 import { OBJECTS } from '../src/platform/art/objects';
+import '../src/platform/art/overworld';
+import '../src/platform/art/plains';
 import { SPELL_ANIM, spellFrame, spellHitFrame } from '../src/platform/art/spellanim';
 import { SPELL_INK } from '../src/platform/art/spellart';
 import { TILE_PAINTERS } from '../src/platform/art/tiles';
@@ -85,9 +87,11 @@ describe('spell targets', () => {
   it('every obstacle on the maps has a picture of its own for its spell', () => {
     for (const m of shippedMaps().values()) for (const e of m.entities) if (e.type === 'obstacle') {
       const kind = String(e.props.kind ?? 'roots');
-      const id = kind === 'barrier' ? `obstacle:barrier:${String(e.props.weak)}` : `obstacle:${kind}`;
+      const look = String(e.props.look ?? '');
+      const id = kind === 'barrier' ? `obstacle:barrier:${String(e.props.weak)}` : `obstacle:${kind}${look && `:${look}`}`;
       expect(OBJECTS[id], `${m.id} ${e.id}`).toBeDefined();
-      expect(SPELL_ANIM[id], id).toBeDefined();
+      // (Brush falls to one swing of the wand: it answers no spell.)
+      if (kind !== 'brush') expect(SPELL_ANIM[id], id).toBeDefined();
     }
   });
   it('every armoured enemy wears a coat it can lose', () => {

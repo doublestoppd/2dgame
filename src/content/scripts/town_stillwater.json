@@ -39,7 +39,7 @@
     ["say","{hero}","Did you see it happen?"],
     ["say","Jasper","From that window. A purple light under the water, out by the Sunken Palace, that old ruin in the lake. By morning it was all ink."],
     ["say","{hero}","I'm going out there."],
-    ["say","Jasper","You're not serious? You are. Well, take the path from the south end of town. I'll save you a chair."],
+    ["say","Jasper","You're not serious? You are. Well, see Harbourmaster Jo first. She's on the breakwater, south of town. I'll save you a chair."],
     ["end"]
   ],
   "town_sw_shop_quill": [
@@ -104,21 +104,34 @@
     ["end"]
   ],
   "town_stillwater_jo": [
-    ["if","restored.d02","c0"],
+    ["if","rook_home,restored.d02","c0"],
+    ["if","rook_home","c1"],
+    ["if","has_vest","c2"],
+    ["if","restored.d01","c3"],
     ["say","Harbourmaster Jo","See that water? Black, right to the bottom. I can't send a boat out in that."],
     ["say","Harbourmaster Jo","It's coming from the Sunken Palace, out in the lake. I've seen things climbing out of the water down there, at night."],
+    ["say","Harbourmaster Jo","This? It's a vest full of corks. My son can't swim, and I can't keep him out of that boat."],
     ["end"],
     ["label","c0"],
     ["say","Harbourmaster Jo","Boats out at sunrise, back by noon, nets full. That's more like it!"],
+    ["end"],
+    ["label","c1"],
+    ["say","Harbourmaster Jo","Keep the vest. See those posts in the water? They go all the way out to the Sunken Palace. That's where the black water comes from."],
+    ["end"],
+    ["label","c2"],
+    ["say","Harbourmaster Jo","He's over there, on the rocks! Swim out and get hold of the boat. It'll come along behind you."],
+    ["end"],
+    ["label","c3"],
+    ["say","Harbourmaster Jo","The rope's gone, and so is the boat, and Rook's in it! He's out there somewhere. I can't see a thing with the beacon out."],
     ["end"]
   ],
   "town_stillwater_pell": [
     ["if","restored.d02","c0"],
     ["say","Pell","You should have seen this place a month ago. You couldn't move for fish. Nobody buys it out of black water."],
-    ["say","Pell","The inn's still open, though, up in the north-west corner. They'll let you sit by the fire."],
+    ["say","Pell","The inn's still open, though, right behind me. They'll let you sit by the fire."],
     ["end"],
     ["label","c0"],
-    ["say","Pell","Bream! Perch! Fresh this morning! Oh, hello. If you want a fire and a chair, the inn's up in the north-west corner."],
+    ["say","Pell","Bream! Perch! Fresh this morning! Oh, hello. If you want a fire and a chair, the inn's right behind me."],
     ["end"]
   ],
   "town_stillwater_nan": [
@@ -130,15 +143,19 @@
     ["end"]
   ],
   "town_stillwater_rook": [
-    ["if","restored.d02,!cave_04.boss","c0"],
-    ["if","restored.d02","c1"],
+    ["if","rook_home,restored.d02,!cave_04.boss","c0"],
+    ["if","rook_home,restored.d02","c1"],
+    ["if","rook_home","c2"],
     ["say","Rook","I saw a fish as big as a boat! Nobody believes me."],
     ["end"],
     ["label","c0"],
-    ["say","Rook","There's a cave on the island, over to the west, and something flaps in it. I'm not allowed to go. Are you allowed?"],
+    ["say","Rook","There's a cave out past the end of the dock, and something flaps in it. I'm not allowed to go. Are you allowed?"],
     ["end"],
     ["label","c1"],
     ["say","Rook","I looked and looked, and the big fish isn't there any more. Did you see it? How big was it?"],
+    ["end"],
+    ["label","c2"],
+    ["say","Rook","It was as big as a boat! I got a really good look this time."],
     ["end"]
   ]
 }

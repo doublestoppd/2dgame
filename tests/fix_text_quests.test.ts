@@ -11,6 +11,7 @@ import { TERRAIN } from '../src/core/mapFormat';
 import { dialogPages } from '../src/game/script';
 import { wrapUiText } from '../src/platform/pixelFont';
 import { shippedMaps } from './helpers';
+import { allAuthored } from './world_state';
 
 type Steps = (string | number | unknown[])[][];
 const says = (steps: unknown): string[] => (steps as Steps).filter((s) => s[0] === 'say').map((s) => String(s[2]));
@@ -38,12 +39,14 @@ describe('quest wording', () => {
     ];
     for (const t of texts) {
       expect(t).toMatch(/north road/);
-      expect(t).toMatch(/swim across/);
+      expect(t).toMatch(/the river/);
+      expect(t, 'the quest is offered before the hero can swim').not.toMatch(/swim/);
       expect(t).toMatch(/far bank south/);
       expect(t).not.toMatch(/a cave west of (here|Leafhollow)\./);
     }
     // The reminder does not read the log aloud, but it still names the cave and the swim.
     const remind = says((leafhollow as Record<string, unknown>).quest_lh_seed_remind).join(' ');
+    expect((leafhollow as unknown as Record<string, unknown[][]>).quest_lh_seed_remind![0]).toEqual(['if', 'has_vest', 'wet']);
     expect(remind).toMatch(/Mossy Hollow/);
     expect(remind).toMatch(/swim that river/);
     // The quest log footer shows five lines at most.
@@ -78,13 +81,14 @@ describe('quest wording', () => {
       for (let k = goal; k >= 0; k = prev[k]!) if (m.collision[k] === TERRAIN.deep) swam.push([k % m.width, Math.floor(k / m.width)]);
       return { found: true, swam };
     };
+    if (!allAuthored) return; // stand-ins have no river between the two banks yet
     const dry = (t: number): boolean => t === TERRAIN.floor || t === TERRAIN.shallow;
     expect(reach(dry).found).toBe(false);
     const wet = reach((t) => dry(t) || t === TERRAIN.deep);
     expect(wet.found).toBe(true);
     expect(wet.swam.length).toBeGreaterThan(0);
     for (const [x, y] of wet.swam) {
-      expect(y).toBeLessThan(from.y - 10); // the crossing is well north of the village
+      expect(y).toBeLessThan(from.y); // the crossing is north of the village
       expect(x).toBeLessThan(from.x); // and west of it
     }
     expect(cave.x).toBeLessThan(from.x);

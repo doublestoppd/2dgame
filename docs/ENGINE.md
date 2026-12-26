@@ -187,14 +187,47 @@ In the first fight a prompt returns when no blow has landed for 5 s.
 
 ## World plan (shared ids: `content-src/lib/places.ts`)
 
-`overworld` is 240 x 216 tiles = 24 x 24 planning cells of 10 x 9 tiles;
-cell A1 is the top-left, e.g. K20 = column 10 (0-based), row 19 -> tiles
-x 100..109, y 171..179. Start: `overworld` / `start` (outside the hero's
-house, Willowbrook). The overworld provides spawns `from_d01`..`from_d08`,
+`overworld` is 160 x 108 tiles = 16 x 12 screens of 10 x 9 tiles (columns A to
+P, rows 1 to 12; 167 are used). A screen is exactly the view: the camera holds
+on it and slides to the next (`src/core/world.ts`, map property `screens`, one
+region digit per screen, '.' for none). Screen H10 = column 7, row 9 (from 0) ->
+tiles x 70..79, y 81..89. Start: `overworld` / `start`, outside the hero's
+house on H10. The overworld provides spawns `from_d01`..`from_d08`,
 `from_veil`, `at_<waystoneId>` (next to each waystone), `out_<interiorId>`
 (outside each door), and stage marks for the intro (see places.ts).
 Interiors and caves are separate maps with spawn `door`; their exit goes to
 `overworld` / `out_<mapId>`.
+
+The screens are written in `content-src/world/regions/*.ts` (nine rows of ten
+characters each, plus stamps and lists); `content-src/world/atlas.json` says
+which edges are open, which gate stands where and which ids each screen holds,
+and the builder checks both against each other. How to write one:
+`content-src/world/README.md`. Look at the result with
+`npx tsx scripts/preview.ts <region|screen ids|all>`.
+
+What outdoors differs from a dungeon:
+- **Deep water** is a wall until `has_vest` (the cork vest, from Harbourmaster
+  Jo after dungeon 1). `Game.canSwim`; it holds on every map. Fast water
+  (`current`) throws a hero who leans on it back, with the vest too.
+- **Dungeon 2 comes after dungeon 1** (`after` in `dungeons.json`); every other
+  pair is still free in its order.
+- **Creatures** belong to a screen and start afresh on every visit.
+- **Gates** (`obstacle`) may be many tiles large; one spell clears the whole.
+  The way is free at once; the picture goes tile by tile from where the hero
+  stands (`spent` actors, drawn by `src/platform/gates.ts`) and leaves a mark
+  (`gate:scorch`, `gate:stubble`), also on later visits. `brush` is cut by the
+  wand itself. A `patch` with `falls: true` comes down with a crash.
+- **Cliffs**: the lowest cell of a cliff is its face, every cell behind it is
+  drawn as flat top (`CLIFF_TOP`, `cliffTop()` in `art/tiles.ts`).
+- **Landmarks**: large pictures cut into tiles, `LANDMARKS` in
+  `src/core/tileset.ts`, painted in `art/landmarks.ts`, placed with
+  `landmark(id, x, y, mask)`. Signs on the world map: `SIGHTS` in
+  `content-src/world/catalog.ts` (a `poi` with `mark`).
+- **Treasures**: an item with `effect` and `value` helps while it is carried;
+  `Game.ring(effect)` adds it to the rings that are worn. Extra keys: `nose`
+  (px farther the dog smells), `glow` (px of light in the dark), `spyglass`.
+- **The dog** points at buried things and wonders ("?") at `hidden` ones that
+  only Revelation shows.
 
 ## Interface layer (`src/game/uikit.ts`, `src/platform/hud.ts`, `src/game/ui.ts`)
 

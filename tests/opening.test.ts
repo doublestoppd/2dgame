@@ -6,11 +6,12 @@ import { describe, expect, it } from 'vitest';
 import storyScripts from '../src/content/scripts/story.json';
 import { TILE } from '../src/core/config';
 import { TERRAIN } from '../src/core/mapFormat';
+import { townAt } from '../src/core/world';
 import { acquireSpell, defeatBoss } from '../src/core/progression';
 import { completeDungeon, giveSpell, gotoPlace, grantUpToTier } from '../src/game/debug';
 import { Game } from '../src/game/game';
 import { goalSpot, mainGoal, worldOf } from '../src/game/goals';
-import { breachSize, FIRST_FOES, FOE_ID, OPENING_AREA, openingActive, openingStage, type OpeningStage } from '../src/game/opening';
+import { breachSize, FIRST_FOES, FOE_ID, openingActive, openingAllows, openingStage, type OpeningStage } from '../src/game/opening';
 import { currentTip, usedControl } from '../src/game/tips';
 import type { ScriptStep } from '../src/game/types';
 import { OBJECTS } from '../src/platform/art/objects';
@@ -233,7 +234,7 @@ describe('playing the opening', () => {
     s.step = (n = 1, m, h) => {
       for (let i = 0; i < n; i++) {
         raw(1, m, h);
-        const foes = s.g.actors.filter((a) => a.team === 'enemy' && !a.off && !a.dead && Math.hypot(a.x - s.g.p.x, a.y - s.g.p.y) < 150);
+        const foes = s.g.actors.filter((a) => a.team === 'enemy' && !a.off && !a.dead && a.x > s.g.cam.x - 16 && a.x < s.g.cam.x + 160 && a.y > s.g.cam.y - 16 && a.y < s.g.cam.y + 144);
         most = Math.max(most, foes.length);
         for (const f of foes) met.add(String(f.props.kind));
       }
@@ -242,6 +243,35 @@ describe('playing the opening', () => {
     expect([...met]).toEqual([...FIRST_FOES]);
     expect(most).toBe(1);
     expect(s.g.save.crowns).toBe(0);
+  });
+
+  it('plays the stranger, the wand and the first fight on one held picture', () => {
+    const s = fresh();
+    playOpening(s, 'lake');
+    const at = (id: string) => s.g.map.entities.find((e) => e.id === id)!;
+    walkTo(s, [at('intro_fish').x, at('intro_fish').y]);
+    s.step(30);
+    const cams = new Set<string>();
+    const out = new Set<string>();
+    const raw = s.step;
+    s.step = (n = 1, m, h) => {
+      for (let i = 0; i < n; i++) {
+        raw(1, m, h);
+        cams.add(`${s.g.cam.x},${s.g.cam.y}`);
+        for (const a of s.g.actors) {
+          if (a.id !== FOE_ID || a.off || a.dead) continue;
+          if (a.x < s.g.cam.x || a.y < s.g.cam.y || a.x + a.w > s.g.cam.x + 160 || a.y + a.h > s.g.cam.y + 144) out.add(String(a.props.kind));
+        }
+      }
+    };
+    playOpening(s);
+    expect([...cams]).toEqual([`${90 * TILE},${81 * TILE}`]);
+    expect([...out], 'a creature out of the picture').toEqual([]);
+    // In the fight he stays on that screen; before it, in the village, on the bridge and in the cove.
+    expect(openingAllows('fight', 95, 87)).toBe(true);
+    expect(openingAllows('fight', 90.3, 86)).toBe(false);
+    expect(openingAllows('road', 90.3, 86)).toBe(true);
+    expect(openingAllows('road', 77, 72.3)).toBe(false);
   });
 
   it('has no enemies and no danger before the wand, and turns him back with a word', () => {
@@ -253,18 +283,16 @@ describe('playing the opening', () => {
     expect(s.g.map.id).toBe('overworld');
     expect(s.g.actors.filter((a) => a.team === 'enemy' && !a.off)).toEqual([]);
     const hp = s.g.save.hp;
+    // The one open way out of the village before the wand is the road north, past the tackle shop.
     let turned = '';
-    for (let i = 0; i < 60 * 40 && turned === ''; i++) {
-      s.step(1, { x: -1, y: 0 });
+    walkTo(s, [77, 73], { tick: () => { if (s.g.script.active) throw new Error('too early'); } });
+    const cam = [s.g.cam.x, s.g.cam.y];
+    for (let i = 0; i < 60 * 4 && turned === ''; i++) {
+      s.step(1, { x: 0, y: -1 });
       if (s.g.script.dialog) turned = s.g.script.dialog.pages.flat().join(' ');
-      if (s.g.p.x === s.g.p.safeX && i > 60 * 20) break;
     }
-    if (turned === '') {
-      // A fence or house was in the way: stand at the edge of the area.
-      s.place(OPENING_AREA.x0 - 1, 174);
-      s.step(2);
-      turned = s.g.script.dialog!.pages.flat().join(' ');
-    }
+    // (The picture has not begun to slide to a place he will not go to.)
+    expect([s.g.cam.x, s.g.cam.y]).toEqual(cam);
     expect(turned).toBe("The fishing spot is the other way. It's east of the village, by the lake.");
     watchScene(s);
     s.step(5);
@@ -275,7 +303,8 @@ describe('playing the opening', () => {
   it('gives another bite after a miss', () => {
     const s = fresh();
     playOpening(s, 'lake');
-    walkTo(s, [129, 171]);
+    const spot = s.g.map.entities.find((e) => e.id === 'intro_fish')!;
+    walkTo(s, [spot.x, spot.y]);
     s.step(1, { x: 0, y: -0.01 });
     s.press('interact');
     let bites = 0;
@@ -295,7 +324,7 @@ describe('playing the opening', () => {
 });
 
 describe('who never sees the opening', () => {
-  it('the playtest, the debug menu and saves from before it', () => {
+  it('the playtest, the debug menu and a save made without it', () => {
     const p = sim(MAPS, 'overworld', 'start');
     expect(openingActive(p.g)).toBe(false);
     expect(p.g.script.active).toBe(false);
@@ -328,17 +357,21 @@ describe('the main goal', () => {
       expect(goalSpot(g), goal.id).not.toBeNull();
     };
     check();
-    // The other one of the pair first: the suggestion stays, then moves on.
-    completeDungeon(g, 'd02');
-    check();
+    // The first gateway, then a way out onto the lake, then the second.
     completeDungeon(g, 'd01');
+    g.setFlag('has_vest', false); // (the debug menu hands it out with the stone)
+    check();
+    expect(mainGoal(g).text).toMatch(/can't swim\. Ask the harbourmaster of Stillwater/);
+    g.setFlag('has_vest');
+    check();
+    completeDungeon(g, 'd02');
     check();
     // Whichever is begun is the one to go on with.
     giveSpell(g, 'gale');
     check();
     for (const id of ['d03', 'd04', 'd05', 'd06', 'd07', 'd08']) completeDungeon(g, id);
     check();
-    expect(seen).toEqual(['d01', 'd01', 'd03', 'd04', 'breach']);
+    expect(seen).toEqual(['d01', 'vest', 'd02', 'd03', 'd04', 'breach']);
   });
 
   it('sends nobody back for a stone that lies in front of him', () => {
@@ -350,7 +383,16 @@ describe('the main goal', () => {
   });
 
   it('gives directions that are true on the map', () => {
-    const at = (id: string): { x: number; y: number } => worldOf(sim(MAPS, 'overworld', 'start').g)!.entities.find((e) => e.id === id)!;
+    const world = worldOf(sim(MAPS, 'overworld', 'start').g)!;
+    // A town covers two or three screens: directions are from the middle of it.
+    const at = (id: string): { x: number; y: number } => {
+      const e = world.entities.find((o) => o.id === id)!;
+      const town = townAt(world, e.x, e.y);
+      if (town === '') return e;
+      const all: [number, number][] = [];
+      for (let y = 4; y < world.height; y += 9) for (let x = 5; x < world.width; x += 10) if (townAt(world, x, y) === town) all.push([x, y]);
+      return { x: all.reduce((n, p) => n + p[0], 0) / all.length, y: all.reduce((n, p) => n + p[1], 0) / all.length };
+    };
     const dir = (from: string, to: string): string => {
       const a = at(from);
       const b = at(to);

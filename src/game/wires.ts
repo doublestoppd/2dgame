@@ -22,6 +22,8 @@ const DIRS = [[0, -1, 1, 4], [1, 0, 2, 8], [0, 1, 4, 1], [-1, 0, 8, 2]] as const
  * press that keeps a door shut for as long as it runs is chained to that door.
  */
 export function buildWires(g: Game, source: 'conduit' | 'mechanism' = 'conduit'): Wire[] {
+  // (Out of doors the cables are painted into the screens themselves.)
+  if (g.screens) return [];
   const coils = g.actors.filter((a) => a.type === source && String(a.props.flag ?? '') !== '');
   if (coils.length === 0) return [];
   const map = g.map;

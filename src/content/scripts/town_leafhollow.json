@@ -105,7 +105,7 @@
   "town_leafhollow_fennel": [
     ["if","restored.d01","c0"],
     ["say","Fennel","Oh! You made me jump. You're so tall! Are all humans that tall?"],
-    ["say","Fennel","This is Leafhollow. If you've come about the trees, talk to Elder Thistlewane, in the house at the north end."],
+    ["say","Fennel","This is Leafhollow. If you've come about the trees, talk to Elder Thistlewane, in the house just up there."],
     ["end"],
     ["label","c0"],
     ["say","Fennel","You came back! Look up. New leaves!"],

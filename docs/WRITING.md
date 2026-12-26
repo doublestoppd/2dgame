@@ -265,7 +265,8 @@ Use these spellings and capitals exactly. One term per thing.
   Reedbank, Emberstead.
 - Other waystones: Fisherman's Crossing, Elderwood, Ancient Crossroads, Summit
   Pass, Sandstone Pass, Forgotten Causeway, Ashen Crossing, Veil's Edge.
-- Dungeons (pairs open together): Overgrown Sanctuary and Sunken Palace;
+- Dungeons (pairs open together, but the first pair has an order, with the cork
+  vest in between): Overgrown Sanctuary, then Sunken Palace;
   Forgotten Mines and Whispering Tower; Buried Citadel and Hollow Crypt;
   Shattered Fortress and Fractured Temple.
 - Dungeon floors: Forgotten Mines - Deep Lode; Whispering Tower - Engine
@@ -585,7 +586,8 @@ Vaelkor reopens the eight gateways so his people can come through and take
 Aldermere as a new home. The wizard Oswin tries to stop him and is killed.
 Afraid to die and sure he is needed, Oswin puts his soul into {dog}, and
 {hero} takes his wand. {hero} hears of the open gateways one at a time in the telling,
-though each pair can be done in either order: Overgrown Sanctuary and Sunken Palace; Forgotten Mines and
+Overgrown Sanctuary first, then Sunken Palace (it lies in the lake, and the cork vest that lets {hero} swim
+comes in between). Each later pair can be done in either order: Forgotten Mines and
 Whispering Tower; Buried Citadel and Hollow Crypt; Shattered Fortress and
 Fractured Temple. In each dungeon {hero} finds a spell (Flame, Frost,
 Telekinesis, Gale, Lightning, Revelation, Blink, Rift, in that order), beats

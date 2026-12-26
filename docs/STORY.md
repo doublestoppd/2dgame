@@ -24,6 +24,6 @@ Rules for the scenes
 - Both orders of every pair work: each line stands on what every route has shown, or says it again in passing.
 - Time: the gateways have been open for about a month, all eight of them. When the ground shakes, one of them is getting wider. Nobody in the towns talks of a whole winter of it.
 - Each world stays with its own people. Vaelkor's word is that nobody comes through with a weapon; the Breach stays open for visits.
-- One goal at a time. In each pair: Overgrown Sanctuary, then Sunken Palace; Forgotten Mines, then Whispering Tower; Buried Citadel, then Hollow Crypt; Shattered Fortress, then Fractured Temple. If the player did the second first, Oswin names the one that is left.
+- One goal at a time. Overgrown Sanctuary, then the cork vest from the harbourmaster at Stillwater (it takes the hero onto the water), then Sunken Palace: this first pair has one order only. In each later pair: Forgotten Mines, then Whispering Tower; Buried Citadel, then Hollow Crypt; Shattered Fortress, then Fractured Temple. If the player did the second of a later pair first, Oswin names the one that is left.
 - Nobody tells how a room is solved or a boss is beaten.
 - Oswin's remarks while travelling: his new legs (0 stones), {dog}'s habits (1-2), forgetting (3-4), {dog}'s memories (5-6), fear of losing his name (7-8). Each is said once and stands alone; the goal comes with the next talk.

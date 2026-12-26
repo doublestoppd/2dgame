@@ -61,6 +61,9 @@ export interface ItemDef {
   desc: string;
   heal?: number;
   price?: number;
+  /** A treasure that helps as long as it is carried: the same keys as a ring's effect (see Game.ring), and `spyglass`, `nose`, `glow`. */
+  effect?: string;
+  value?: number;
 }
 
 export interface RingDef {
@@ -80,7 +83,8 @@ export interface QuestDef {
 
 export interface ShopDef {
   name: string;
-  stock: { item: string; price: number; once?: boolean }[];
+  /** `cond`: on sale only while it holds (such goods come last, so that a row keeps its number). */
+  stock: { item: string; price: number; once?: boolean; cond?: string }[];
 }
 
 export interface FishDef {

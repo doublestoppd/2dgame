@@ -78,6 +78,7 @@ export function sim(maps: Map<string, GameMap> | GameMap, startMap = '', startSp
   const input = new InputTracker();
   g.newGame('Tester', 'Dog');
   g.setFlag('has_wand');
+  g.setFlag('has_vest'); // most tests start past dungeon 1; tests/world_engine.test.ts covers life without it
   g.ui.open('none');
   g.mode = 'play';
   const s: Sim = {
@@ -115,7 +116,7 @@ export function sim(maps: Map<string, GameMap> | GameMap, startMap = '', startSp
 
 export type Dir = 'up' | 'down' | 'left' | 'right';
 export const DIR_VEC: Record<Dir, { x: number; y: number }> = { up: { x: 0, y: -1 }, down: { x: 0, y: 1 }, left: { x: -1, y: 0 }, right: { x: 1, y: 0 } };
-const WALKABLE = new Set([0, 2, 3, 8]); // floor, deep (swim), shallows, ice
+const WALKABLE = new Set([0, 2, 3, 8]); // floor, deep (with the vest), shallows, ice
 
 /** Tile under the centre of the player's hitbox. */
 export function tileOf(g: Game): [number, number] {
@@ -133,10 +134,12 @@ export function insideBoss(g: Game, x: number, y: number): boolean {
 
 /** Can the hero stand on this tile right now (terrain, solid things, doors to elsewhere)? */
 export function tileFree(g: Game, tx: number, ty: number): boolean {
-  if (!WALKABLE.has(g.terrain(tx, ty))) return false;
+  const kind = g.terrain(tx, ty);
+  if (!WALKABLE.has(kind) || (kind === 2 && !g.canSwim)) return false;
   const x = tx * TILE;
   const y = ty * TILE;
-  for (const a of g.actors) if (a.solid && !a.off && !a.dead && !a.remove && a.x < x + TILE && a.x + a.w > x && a.y < y + TILE && a.y + a.h > y) return false;
+  // A strolling villager lets the hero by when he leans on him (BEHAVIORS.npc).
+  for (const a of g.actors) if (a.solid && !(a.type === 'npc' && a.props.wander === true) && !a.off && !a.dead && !a.remove && a.x < x + TILE && a.x + a.w > x && a.y < y + TILE && a.y + a.h > y) return false;
   return true;
 }
 
@@ -207,7 +210,19 @@ export function walkTo(s: Sim, goal: readonly [number, number], o: WalkOptions =
   const map = g.map;
   const shut = new Set<number>(); // tiles found blocked while walking (a wandering villager...)
   const free = (x: number, y: number): boolean => !shut.has(y * map.width + x) && (tileFree(g, x, y) || (o.open?.(x, y) ?? false));
-  const plan = (): [number, number][] | null => findPath(g, goal, free);
+  let waits = 0;
+  const plan = (): [number, number][] | null => {
+    for (;;) {
+      const found = findPath(g, goal, free);
+      // Villagers in the way of the only route: do what a player does, wait for them to move on and look again.
+      if (found || shut.size === 0 || ++waits > 20 || g.map !== map) return found;
+      shut.clear();
+      for (let n = 0; n < 30; n++) {
+        o.tick?.();
+        s.step(1);
+      }
+    }
+  };
   let path = plan();
   if (!path) return false;
   let still = 0;

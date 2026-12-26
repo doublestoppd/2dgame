@@ -19,6 +19,7 @@ import { drawSprite, spriteSize } from './art';
 import { OBJECTS } from './art/objects';
 import { spellFrame, spellHitFrame } from './art/spellanim';
 import { clearBanner, drawBanner, drawCaption, drawDialog, drawGoalNote, drawHud, drawScreens, drawTip, drawSkipPrompt, drawToast, makeUiDraw, resetBanner, stepBanner } from './hud';
+import { drawBarrier, drawRemains } from './gates';
 import { sceneOrder, type Standing } from './order';
 import { newGate, stepGate } from './place';
 import { drawText } from './pixelFont';
@@ -129,6 +130,8 @@ function drawActor(g: Game, a: Actor, d: WorldDraw): void {
   const pose = a.type === 'npc' ? posed(g, a.id, a.sprite, a.facing) : null;
   if (pose) return d.sprite(pose.id, pose.frame, a.x + a.w / 2 - 8, a.y + a.h - 16);
   if (a.type === 'relic' && !a.d.shown) return d.sprite(a.sprite, 0, a.x, a.y);
+  if (a.type === 'obstacle' || a.type === 'spent') return drawBarrier(g, a, d);
+  if (a.type === 'mark' && !a.ent) return drawRemains(a, d);
   const look = lookOf(a, g);
   if (a.type === 'mechanism' && look) {
     for (let y = a.y; y < a.y + a.h; y += TILE) for (let x = a.x; x < a.x + a.w; x += TILE) d.sprite(look.id, look.frame, x + look.dx, y);
@@ -155,6 +158,7 @@ function drawActor(g: Game, a: Actor, d: WorldDraw): void {
   let flip = false;
   let alpha = 1;
   if (a.type === 'npc') frame = DIR[a.facing] * 2 + (a.d.step ? Math.floor(g.time * 6) % 2 : 0);
+  if (a.type === 'boat') return d.sprite(a.sprite, frame, a.x - 1, a.y - 4 + Math.round(Math.sin(g.time * 2)), { flip: a.facing === 'left' });
   if (a.type === 'enemy') {
     flip = a.facing === 'left';
     if (a.def?.ghost && g.revealT <= 0) alpha = 0.12 + 0.06 * Math.sin(g.time * 5);
@@ -195,6 +199,18 @@ function drawPlayer(g: Game, d: Draw): void {
   if (p.inv > 0 && p.dodgeT <= 0 && Math.floor(g.time * 15) % 2 === 0 && !g.script.active) return;
   const x = Math.round(p.x) - PLAYER.hitboxOffsetX;
   const y = Math.round(p.y) - PLAYER.hitboxOffsetY;
+  const swim = g.canSwim ? 'hero:swimvest' : 'hero:swim';
+  if (p.hop) {
+    // Off the ledge: up a little, then down, his shadow going ahead of him.
+    d.rect(x + 4, y + 14, 8, 2, '#1f1a24', 0.35);
+    d.sprite('hum:hero', DIR[p.facing] * 2 + 1, x, y - Math.round(Math.sin(p.hop.t * Math.PI) * 9));
+    return;
+  }
+  if (p.wet && p.fallT > 0) {
+    // In over his head for a moment, arms going, then he climbs out.
+    if (p.fallT > 0.12) d.sprite('hero:swim', DIR[p.facing] * 2 + (Math.floor(p.fallT * 14) % 2), x, y + 3 + Math.round(Math.sin((0.5 - p.fallT) * 8) * 3));
+    return;
+  }
   if (p.fallT > 0) {
     if (p.fallT > 0.25) d.sprite('hum:hero', DIR[p.facing] * 2, x, y + Math.round((0.5 - p.fallT) * 12), { alpha: p.fallT * 2 });
     return;
@@ -205,7 +221,7 @@ function drawPlayer(g: Game, d: Draw): void {
   if (p.swim) {
     // Head and shoulders above the water: the pose carries its own ripples and paddling arms.
     d.sprite('fishing', Math.floor(g.time * 3) % 2, x, y + 6, { alpha: 0.7 });
-    d.sprite('hero:swim', DIR[p.facing] * 2 + (Math.floor(g.time * (p.moving ? 6 : 3)) % 2), x, y + 3);
+    d.sprite(swim, DIR[p.facing] * 2 + (Math.floor(g.time * (p.moving ? 6 : 3)) % 2), x, y + 3);
   } else if (p.dodgeT > 0) {
     // Tucked roll: a faint after-image one step behind, then the ball itself.
     const f = FACE[p.facing];
@@ -225,13 +241,10 @@ function drawDog(g: Game, d: Draw): void {
   if (!dog) return;
   const pose = posed(g, 'dog', 'dog', dog.facing);
   if (pose) return d.sprite(pose.id, pose.frame, Math.round(dog.x) - 3, Math.round(dog.y) - 8);
-  if (g.terrainAtPx(dog.x + 6, dog.y + 5) === TERRAIN.deep) {
-    // Paddling: only his head and back are above the water.
-    const x = Math.round(dog.x) - 3;
-    const y = Math.round(dog.y) - 5;
-    d.sprite('dog', DIR[dog.facing] * 2 + (Math.floor(g.time * 6) % 2), x, y);
-    d.rect(x, y + 11, 16, 5, '#4a82ad');
-    d.sprite('fishing', Math.floor(g.time * 3) % 2, x, y + 4, { alpha: 0.7 });
+  if (g.terrainAtPx(dog.x + 6, dog.y + 4) === TERRAIN.deep) {
+    // Paddling: only his head and back show, with a ring of ripples.
+    d.sprite('fishing', Math.floor(g.time * 3) % 2, Math.round(dog.x) - 3, Math.round(dog.y) - 3, { alpha: 0.6 });
+    d.sprite('dog:swim', DIR[dog.facing] * 2 + (Math.floor(g.time * 5) % 2), Math.round(dog.x) - 3, Math.round(dog.y) - 5);
     return;
   }
   const frame = dog.sit && !dog.moving ? 8 : DIR[dog.facing] * 2 + (dog.moving ? Math.floor(dog.anim * 8) % 2 : 0);
@@ -261,6 +274,7 @@ function lightMask(r: number): HTMLCanvasElement {
 }
 
 /** Darkness over the room, with pools of light at the hero and at every burning torch or campfire. */
+const falling: [Actor, number][] = [];
 function drawDarkness(ctx: CanvasRenderingContext2D, g: Game, cx: number, cy: number): void {
   if (!darkCanvas) {
     darkCanvas = document.createElement('canvas');
@@ -277,7 +291,7 @@ function drawDarkness(ctx: CanvasRenderingContext2D, g: Game, cx: number, cy: nu
     const m = lightMask(r);
     c.drawImage(m, Math.round(x - cx) - r - 5, Math.round(y - cy) - r - 5);
   };
-  light(g.p.x + 5, g.p.y + 2, 34);
+  light(g.p.x + 5, g.p.y + 2, 34 + g.ring('glow'));
   const flicker = Math.floor(g.time * 7) % 2;
   for (const a of g.actors) {
     if (a.off || a.remove || a.dead) continue;
@@ -629,6 +643,11 @@ export function paintWorld(worldCanvas: HTMLCanvasElement, g: Game, cx: number, 
         for (let y = a.ent.y; y < a.ent.y + a.ent.h; y++) for (let x = a.ent.x; x < a.ent.x + a.ent.w; x++) drawTile(ctx, a.props.offTile, 0, x * TILE - cx, y * TILE - cy, TILE);
       }
       if (!a.d.on && a.ent) drawGhost(g, a, d, cx, cy);
+      // A bridge on its way down: the deck swings over from the side it is hinged on.
+      if (a.d.fall !== undefined && a.ent) {
+        const k = Math.min(1, (g.time - Number(a.d.fall)) / 0.35);
+        falling.push([a, k * k]);
+      }
       continue;
     }
     if (a.d.veiled === true && a.x > cx - TILE && a.x < cx + VIEW_W && a.y > cy - TILE && a.y < cy + VIEW_H) veiled.push(a);
@@ -642,6 +661,14 @@ export function paintWorld(worldCanvas: HTMLCanvasElement, g: Game, cx: number, 
   }
   drawWires(g, d);
   drawLayerCached(ctx, map, 'objects', cx, cy, g.time);
+  for (const [a, k] of falling) {
+    // Not there yet: what lies under it still shows, and the shadow of the deck runs ahead.
+    const e = a.ent!;
+    const open = Math.ceil((1 - k) * e.w * 2) / 2;
+    for (let y = e.y; y < e.y + e.h; y++) for (let x = e.x; x < e.x + open; x++) drawTile(ctx, 'lava', Math.floor(g.time * 3), x * TILE - cx, y * TILE - cy, TILE);
+    d.rect(a.x, a.y, open * TILE, a.h, '#1f1a24', 0.2 + k * 0.5);
+  }
+  falling.length = 0;
   for (const a of floorList) drawActor(g, a, d);
   // Something hidden here: for an instant every few seconds it is almost seen.
   for (const a of veiled) {

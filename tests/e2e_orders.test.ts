@@ -1,4 +1,4 @@
-// End-to-end playthroughs for the two alternating pair orders. No saves or
+// End-to-end playthroughs for the two alternating pair orders (the first pair is always d01, d02). No saves or
 // deaths here (tests/e2e.test.ts and tests/e2e_deaths.test.ts do those);
 // instead these runs check the road itself:
 //  - with only the first spell of tier 1 the hero can already WALK to one
@@ -29,7 +29,7 @@ interface Road {
 
 const ROADS: Record<string, Road> = {
   'first, second, second, first...': { order: ORDERS.alternating, early: 'd03', home: 'fishermans_crossing', far: 'emberstead', ending: 'release' },
-  'second, first, first, second...': { order: ORDERS.alternating2, early: 'd04', home: 'willowbrook', far: 'veils_edge', ending: 'union' },
+  'first, second, first, second, second, first...': { order: ORDERS.alternating2, early: 'd04', home: 'willowbrook', far: 'veils_edge', ending: 'union' },
 };
 
 describe('end to end: alternating pair orders', () => {
@@ -107,7 +107,7 @@ describe('end to end: alternating pair orders', () => {
       // Each road gate fell to its own spell, cast at it.
       for (const l of r.log.filter((x) => x.startsWith('gate:gate_'))) {
         const [, id, spell] = l.split(':');
-        expect({ roots: 'flame', rubble: 'telekinesis', fog: 'gale', barrier: 'lightning' }[id!.split('_')[1]!]).toBe(spell);
+        expect({ brush: 'strike', roots: 'flame', flame: 'flame', rubble: 'telekinesis', tele: 'telekinesis', fog: 'gale', gale: 'gale', barrier: 'lightning' }[id!.split('_')[1]!]).toBe(spell);
         expect(r.g.flag(`gone.overworld.${id}`)).toBe(true);
       }
       expect(r.hookSwings).toBe(0);

@@ -1,0 +1,41 @@
+{
+  "_comment": "The regions of the overworld by digit (see src/core/world.ts): the name on the map screen and the music.",
+  "regions": {
+    "1": {
+      "name": "Willowbrook and the south",
+      "music": "field"
+    },
+    "2": {
+      "name": "The Elderwood",
+      "music": "field"
+    },
+    "3": {
+      "name": "The Crossroads",
+      "music": "field"
+    },
+    "4": {
+      "name": "The Lake",
+      "music": "field"
+    },
+    "5": {
+      "name": "The Mountains",
+      "music": "field"
+    },
+    "6": {
+      "name": "The Snowfields",
+      "music": "field"
+    },
+    "7": {
+      "name": "The Desert and the Ash",
+      "music": "field"
+    },
+    "8": {
+      "name": "The Marsh",
+      "music": "field",
+      "east": {
+        "from": 9,
+        "name": "The Veil's Edge"
+      }
+    }
+  }
+}

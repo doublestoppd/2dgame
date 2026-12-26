@@ -131,16 +131,16 @@ const say = (who: string, text: string): Step => ['say', who, text];
 // QUESTS
 // =====================================================================
 quest('willowbrook', 'q_wb_pie', 'A Pie for Elder Maren', 'Odette', {
-  deliver: 'Odette baked a pie for Elder Maren. Take it to Maren in her house, in the north-west corner of Willowbrook.',
+  deliver: "Odette baked a pie for Elder Maren. Take it to Maren in her house, next door to Hobb's shop in Willowbrook.",
   done: "You took Odette's pie to Elder Maren. She gave you 25 crowns.",
 }, {
   offer: [
     say('Odette', "Careful, that tray's hot! Are you busy, {hero}? I promised Elder Maren a pie, and I can't leave my bread."),
-    say('Odette', "Could you run it over while it's warm? Her house is just past Hobb's shop."),
+    say('Odette', "Could you run it over while it's warm? Her house is next door to Hobb's shop."),
     ['give', 'item:warm_pie', 'q.wb_pie.item'],
     ['quest', 'q_wb_pie', 'deliver'],
   ],
-  remind: [say('Odette', "That pie's getting cold, {hero}! Elder Maren's house, just past Hobb's shop.")],
+  remind: [say('Odette', "That pie's getting cold, {hero}! Elder Maren's house, next door to Hobb's shop.")],
   turnin: [
     ['if', 'is:wand', 'after'],
     say('Elder Maren', "Is that one of Odette's? I could smell it from the door. Thank you, {hero}."),
@@ -251,17 +251,23 @@ quest('willowbrook', 'q_wb_boat', 'A Plank for Corwin', 'Corwin', {
 });
 
 quest('leafhollow', 'q_lh_seed', 'The Heartseed', 'Elder Thistlewane', {
-  find: 'Elder Thistlewane of Leafhollow wants the Heartseed back from the Mossy Hollow, a cave. Leave Leafhollow by the north road, swim across the river, and follow the far bank south.',
+  find: 'Elder Thistlewane of Leafhollow wants the Heartseed back from the Mossy Hollow, a cave. Leave Leafhollow by the north road, go west to the river, and follow the far bank south.',
   done: 'You brought the Heartseed to Elder Thistlewane. You got 70 crowns and a Red Tonic.',
 }, {
   offer: [
     say('Elder Thistlewane', "The light's gone, and there are new leaves outside my window already. That was you, wasn't it? Thank you."),
     say('Elder Thistlewane', "May I ask one more thing? When the creatures came, we hid our Heartseed. A whole new grove can grow from it."),
-    say('Elder Thistlewane', "It's in a cave to the west, the Mossy Hollow. Go out by the north road, swim across the river, and follow the far bank south."),
+    say('Elder Thistlewane', "It's in a cave across the river, the Mossy Hollow. Go out by the north road, then west, and follow the far bank south."),
     say('Elder Thistlewane', "There are slimes in there now, and we're too small to fight. Would you bring it home?"),
     ['quest', 'q_lh_seed', 'find'],
   ],
-  remind: [say('Elder Thistlewane', "Have you been to the Mossy Hollow yet? Don't mind getting wet. I used to swim that river every morning, when I was younger.")],
+  remind: [
+    ['if', 'has_vest', 'wet'],
+    say('Elder Thistlewane', "You couldn't get across the river? No, it's deep just now. The Heartseed can wait until you've found a way."),
+    ['end'],
+    ['label', 'wet'],
+    say('Elder Thistlewane', "Have you been to the Mossy Hollow yet? Don't mind getting wet. I used to swim that river every morning, when I was younger."),
+  ],
   turnin: [
     say('Elder Thistlewane', "You found it! Feel how warm it is. It's alive."),
     ['take', 'heartseed', 1],
@@ -848,7 +854,7 @@ outside('willowbrook', 'hazel', 'Farmer Hazel', [
 outside('willowbrook', 'robin', 'Robin', [
   ['tiers>=2', "Is it true you've been up in the mountains? I've never been past the crossroads. What's it like?"],
   ['is:wand', "Is it true you saw who did it? Hobb's telling everyone he was ten feet tall."],
-  [null, "Going fishing? Corwin's got bait, just south of here. And tell Pip he still owes me a marble."],
+  [null, "Going fishing? Corwin's got bait, at the south end of the village. And tell Pip he still owes me a marble."],
 ]);
 outside('willowbrook', 'greta', 'Greta', [
   ['ws.willowbrook', "That old stone's been lit up ever since you touched it. My hens love it. They sleep on top of it now."],
@@ -917,7 +923,7 @@ npc('leafhollow', 'lh_house1', 'mosswick', {
 });
 outside('leafhollow', 'fennel', 'Fennel', [
   ['restored.d01', "You came back! Look up. New leaves!"],
-  [null, "Oh! You made me jump. You're so tall! Are all humans that tall?", "This is Leafhollow. If you've come about the trees, talk to Elder Thistlewane, in the house at the north end."],
+  [null, "Oh! You made me jump. You're so tall! Are all humans that tall?", "This is Leafhollow. If you've come about the trees, talk to Elder Thistlewane, in the house just up there."],
 ]);
 outside('leafhollow', 'sorrel', 'Sorrel', [
   ['restored.d01', "I've just been up to the sanctuary, and there were berries! I picked you some. Then I ate them. Sorry."],
@@ -956,7 +962,7 @@ npc('stillwater', 'sw_inn', 'tobin', {
     "@hero Did you see it happen?",
     "From that window. A purple light under the water, out by the Sunken Palace, that old ruin in the lake. By morning it was all ink.",
     "@hero I'm going out there.",
-    "You're not serious? You are. Well, take the path from the south end of town. I'll save you a chair.",
+    "You're not serious? You are. Well, see Harbourmaster Jo first. She's on the breakwater, south of town. I'll save you a chair.",
   ] },
   lines: [
     ['tiers>=3', "I've started trading out in Sunwell. They pay double for salt in the desert. My nose has peeled twice."],
@@ -998,20 +1004,24 @@ npc('stillwater', 'sw_house1', 'lisbet', {
   ],
 });
 outside('stillwater', 'jo', 'Harbourmaster Jo', [
-  ['restored.d02', "Boats out at sunrise, back by noon, nets full. That's more like it!"],
-  [null, "See that water? Black, right to the bottom. I can't send a boat out in that.", "It's coming from the Sunken Palace, out in the lake. I've seen things climbing out of the water down there, at night."],
+  ['rook_home,restored.d02', "Boats out at sunrise, back by noon, nets full. That's more like it!"],
+  ['rook_home', "Keep the vest. See those posts in the water? They go all the way out to the Sunken Palace. That's where the black water comes from."],
+  ['has_vest', "He's over there, on the rocks! Swim out and get hold of the boat. It'll come along behind you."],
+  ['restored.d01', "The rope's gone, and so is the boat, and Rook's in it! He's out there somewhere. I can't see a thing with the beacon out."],
+  [null, "See that water? Black, right to the bottom. I can't send a boat out in that.", "It's coming from the Sunken Palace, out in the lake. I've seen things climbing out of the water down there, at night.", "This? It's a vest full of corks. My son can't swim, and I can't keep him out of that boat."],
 ]);
 outside('stillwater', 'pell', 'Pell', [
-  ['restored.d02', "Bream! Perch! Fresh this morning! Oh, hello. If you want a fire and a chair, the inn's up in the north-west corner."],
-  [null, "You should have seen this place a month ago. You couldn't move for fish. Nobody buys it out of black water.", "The inn's still open, though, up in the north-west corner. They'll let you sit by the fire."],
+  ['restored.d02', "Bream! Perch! Fresh this morning! Oh, hello. If you want a fire and a chair, the inn's right behind me."],
+  [null, "You should have seen this place a month ago. You couldn't move for fish. Nobody buys it out of black water.", "The inn's still open, though, right behind me. They'll let you sit by the fire."],
 ]);
 outside('stillwater', 'nan', 'Nan', [
   ['gone.overworld.gate_fog_stillwater_e', "The fog's gone from the east road! You can walk all the way to Sunwell again, out in the desert."],
   [null, "My sister's in Sunwell, out in the desert. It's straight along the east road, but the fog's so thick I had to turn back."],
 ]);
 outside('stillwater', 'rook', 'Rook', [
-  ['restored.d02,!cave_04.boss', "There's a cave on the island, over to the west, and something flaps in it. I'm not allowed to go. Are you allowed?"],
-  ['restored.d02', "I looked and looked, and the big fish isn't there any more. Did you see it? How big was it?"],
+  ['rook_home,restored.d02,!cave_04.boss', "There's a cave out past the end of the dock, and something flaps in it. I'm not allowed to go. Are you allowed?"],
+  ['rook_home,restored.d02', "I looked and looked, and the big fish isn't there any more. Did you see it? How big was it?"],
+  ['rook_home', "It was as big as a boat! I got a really good look this time."],
   [null, 'I saw a fish as big as a boat! Nobody believes me.'],
 ]);
 
@@ -1070,7 +1080,7 @@ outside('stonehaven', 'granit', 'Granit', [
 ]);
 outside('stonehaven', 'slate', 'Slate', [
   ['restored.d03', "My cart was right where I left it. I said good morning to it, just in case."],
-  [null, "The mines? Out by the east road, then a little north. I wouldn't. My own cart chased me up the tunnel."],
+  [null, "The mines? Out by the east road. I wouldn't. My own cart chased me up the tunnel."],
 ]);
 outside('stonehaven', 'pebble', 'Pebble', [
   [null, "I'm sixty! That's about six, for one of you. I'm going to be taller than the hall."],
@@ -1353,7 +1363,7 @@ outside('emberstead', 'ulla', 'Smith Ulla', [
 ]);
 outside('emberstead', 'ashby', 'Ashby', [
   ['restored.d07', "I've put my good plates back on the shelf. They look very well up there."],
-  [null, "The shaking? It's the Shattered Fortress. East road, then south-east. I've had to put my good plates under the bed."],
+  [null, "The shaking? It's the Shattered Fortress. East road, as far as it goes. I've had to put my good plates under the bed."],
 ]);
 outside('emberstead', 'bryn', 'Bryn', [
   ['restored.d07,!cave_12.boss', "There's a man made of fire in the south cave! Ulla says I dreamed it. I didn't. He looked at me."],

@@ -162,7 +162,7 @@ describe('the companion', () => {
   });
 
   it('after the first gateway of a pair he says once what changed, and names the one that is left', () => {
-    for (const [done, next] of [['d01', 'd02'], ['d02', 'd01'], ['d03', 'd04'], ['d04', 'd03'], ['d05', 'd06'], ['d06', 'd05'], ['d07', 'd08'], ['d08', 'd07']] as const) {
+    for (const [done, next] of [['d01', 'd02'], ['d03', 'd04'], ['d04', 'd03'], ['d05', 'd06'], ['d06', 'd05'], ['d07', 'd08'], ['d08', 'd07']] as const) {
       const s = sim(stubOverworld(), 'overworld', 'start');
       const tier = DUNGEONS.find((d) => d.id === done)!.tier;
       let pr = createProgress();

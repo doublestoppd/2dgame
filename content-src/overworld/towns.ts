@@ -78,7 +78,7 @@ export const TOWNS: readonly TownPlan[] = [
       ['Old Bram', 'fisher', 28, 11, "Morning! River's high, so the trout are biting. There's a good spot west of the village, too.", false, 'town_willowbrook_bram'],
       ['Tilly', 'child', 12, 12, "Your dog's got a wet nose! Can I pet him?", true, 'town_willowbrook_tilly'],
       ['Farmer Hazel', 'villager2', 5, 11, "Have you come to look at my pumpkins? Biggest I've ever grown. Don't let your dog dig there!", true, 'town_willowbrook_hazel'],
-      ['Robin', 'villager', 22, 11, "Are you after bait? Corwin's got some at the boatyard, just south of here. And tell Pip he still owes me a marble.", false, 'town_willowbrook_robin'],
+      ['Robin', 'villager', 22, 11, "Are you after bait? Corwin's got some at the boatyard, at the south end of the village. And tell Pip he still owes me a marble.", false, 'town_willowbrook_robin'],
       ['Greta', 'villager3', 11, 16, "Shoo! Out of there! Not you. The hens are in my beans again.", true, 'town_willowbrook_greta'],
     ],
   },
@@ -97,10 +97,10 @@ export const TOWNS: readonly TownPlan[] = [
     extras: [['over', 'lantern_hang', 7, 1], ['over', 'lantern_hang', 15, 1], ['over', 'lantern_hang', 1, 7], ['over', 'lantern_hang', 23, 13], ['over', 'lantern_hang', 0, 14], ['floor', 'stepping_stone', 8, 11], ['floor', 'stepping_stone', 7, 12], ['floor', 'stepping_stone', 7, 13]],
     exits: { w: [0, 9], e: [23, 9], s: [11, 15] },
     npcs: [
-      ['Fennel', 'sylvan', 9, 8, "Oh! You made me jump. This is Leafhollow. Elder Thistlewane lives in the house at the north end.", true, 'town_leafhollow_fennel'],
+      ['Fennel', 'sylvan', 9, 8, "Oh! You made me jump. This is Leafhollow. Elder Thistlewane lives in the house just up there.", true, 'town_leafhollow_fennel'],
       ['Sorrel', 'sylvan', 19, 8 + 3, "I like to pick berries by the old sanctuary. You go out by the east road, then north.", false, 'town_leafhollow_sorrel'],
       ['Clover', 'sylvan', 6, 11, "It's going to rain. Can you smell it?", true, 'town_leafhollow_moss'],
-      ['Old Yarrow', 'sylvan_elder', 14, 6, "The Mossy Hollow? You can't get through the trees. Go out by the north road, swim across the river, and follow the far bank south.", false, 'town_leafhollow_yarrow'],
+      ['Old Yarrow', 'sylvan_elder', 14, 6, "The Mossy Hollow? It's across the river. Go out by the north road, then west, and follow the far bank south.", false, 'town_leafhollow_yarrow'],
     ],
   },
   {
@@ -116,8 +116,8 @@ export const TOWNS: readonly TownPlan[] = [
     extras: [['floor', 'fishing_net', -7, 8], ['floor', 'fishing_net', -6, 3]],
     exits: { n: [9, 0], e: [19, 5], s: [9, 13], w: [3, 13] },
     npcs: [
-      ['Harbourmaster Jo', 'fisher', -2, 5, "The Sunken Palace is out in the lake. There's a path from the south end of town.", false, 'town_stillwater_jo'],
-      ['Pell', 'shopkeeper', 8, 9, "If you want a fire and a chair, the inn's up in the north-west corner.", false, 'town_stillwater_pell'],
+      ['Harbourmaster Jo', 'fisher', -2, 5, "The Sunken Palace is out in the lake. See those posts in the water? They go all the way there.", false, 'town_stillwater_jo'],
+      ['Pell', 'shopkeeper', 8, 9, "If you want a fire and a chair, the inn's right behind me.", false, 'town_stillwater_pell'],
       ['Nan', 'villager3', 14, 7, "My sister's in Sunwell, out in the desert. It's along the east road, but I've been lost in the fog there more than once.", true, 'town_stillwater_nan'],
       ['Rook', 'child', 6, 12, "I saw a fish as big as a boat! Nobody believes me.", true, 'town_stillwater_rook'],
     ],
@@ -134,8 +134,8 @@ export const TOWNS: readonly TownPlan[] = [
     waystone: [5, 10], sign: [13, 7],
     exits: { w: [0, 5], e: [21, 5], s: [11, 13] },
     npcs: [
-      ['Granit', 'cairn', 9, 7, "We're miners, most of us. Warden Brakka's in the hall, if you want her.", false, 'town_stonehaven_granit'],
-      ['Slate', 'cairn_smith', 7, 5 + 2, "The mines? Out by the east road, then a little north.", false, 'town_stonehaven_slate'],
+      ['Granit', 'cairn', 9, 7, "We're miners, most of us. Warden Brakka's in the hall, if you want her. It's right behind me.", false, 'town_stonehaven_granit'],
+      ['Slate', 'cairn_smith', 7, 5 + 2, "The mines? Out by the east road. It isn't far.", false, 'town_stonehaven_slate'],
       ['Pebble', 'cairn', 15, 11, "I'm sixty! That's about six, for one of you. I'm going to be taller than the hall.", true, 'town_stonehaven_pebble'],
       ['Tessa', 'villager2', 19, 7, "I come up from Stillwater to buy iron. Three days uphill, every time!", true, 'town_stonehaven_tessa'],
     ],
@@ -216,7 +216,7 @@ export const TOWNS: readonly TownPlan[] = [
     npcs: [
       ['Smith Ulla', 'cairn_smith', 9, 7, "We're smiths, all of us. Forgemaster Dagny's in the forge. She'll be the one shouting.", false, 'town_emberstead_ulla'],
       ['Garnet', 'villager', 4, 7, "That west road goes all the way to Willowbrook, by the lake. I walked it once. I took the boots off a week later.", true],
-      ['Ashby', 'villager2', 19, 8 - 1, "The Shattered Fortress? You take the east road, then go south-east.", true, 'town_emberstead_ashby'],
+      ['Ashby', 'villager2', 19, 8 - 1, "The Shattered Fortress? You take the east road, as far as it goes.", true, 'town_emberstead_ashby'],
       ['Bryn', 'child', 13, 10, "When I grow up I'm going to make a sword as big as me! Bigger!", true, 'town_emberstead_bryn'],
     ],
   },

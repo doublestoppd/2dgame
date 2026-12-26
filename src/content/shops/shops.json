@@ -1,11 +1,11 @@
 {
-  "_comment": "Shop id = the interior map it is in. Prices rise along the journey. once = unique goods.",
+  "_comment": "Shop id = the interior map it is in. Prices rise along the journey. once = unique goods. cond = only on sale while this holds (keep such goods at the end).",
   "wb_store": { "name": "Hobb's General Store", "stock": [
     { "item": "item:potion", "price": 30 }, { "item": "item:bait", "price": 4 }, { "item": "fragment", "price": 90, "once": true } ] },
   "wb_tackle": { "name": "Marta's Tackle", "stock": [
     { "item": "item:bait", "price": 4 }, { "item": "item:potion", "price": 30 } ] },
   "wb_boatshop": { "name": "Corwin's Boatyard", "stock": [
-    { "item": "ring:brook", "price": 60, "once": true }, { "item": "item:bait", "price": 4 }, { "item": "item:potion", "price": 30 } ] },
+    { "item": "item:bait", "price": 4 }, { "item": "item:potion", "price": 30 }, { "item": "ring:brook", "price": 60, "once": true, "cond": "has_vest" } ] },
   "lh_shop": { "name": "Burrlin's Root Cellar", "stock": [
     { "item": "item:potion", "price": 30 }, { "item": "item:bait", "price": 4 }, { "item": "ring:stride", "price": 80, "once": true } ] },
   "sw_shop": { "name": "Quill's Lakeside Trade", "stock": [

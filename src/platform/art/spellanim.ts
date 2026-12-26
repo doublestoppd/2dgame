@@ -24,6 +24,7 @@ export const SPELL_ANIM: Readonly<Record<string, SpellAnim>> = {
   // ---- Flame
   'obstacle:roots': { idle: [0, 1, 2, 3], fps: 4, hit: [4, 5, 6, 7], hitFps: 7, leaves: 'mark:ash' },
   'obstacle:web': { idle: [0, 1], fps: 1.5, hit: [2, 3], hitFps: 7 },
+  'obstacle:ice': { idle: [0, 0, 1, 0, 1], fps: 3, hit: [2, 3, 4], hitFps: 5 },
   torch: { idle: [0, 3, 4, 5], fps: 4, on: [1, 2], onFps: 6, warn: [6, 1], warnFps: 6 },
   // ---- Frost
   'obstacle:steam': { idle: [0, 1, 2, 3], fps: 7, hit: [4, 5], hitFps: 5 },

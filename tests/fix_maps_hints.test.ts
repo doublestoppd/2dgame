@@ -7,6 +7,8 @@ import { describe, expect, it } from 'vitest';
 import { SIM_DT, TILE, VIEW_H, VIEW_W } from '../src/core/config';
 import type { GameMap, MapEntity } from '../src/core/mapFormat';
 import { shippedMaps, sim } from './helpers';
+import { screenId } from '../src/core/world';
+import { authored } from './world_state';
 
 const maps = shippedMaps();
 const map = (id: string): GameMap => {
@@ -178,18 +180,6 @@ describe('overworld spots', () => {
   const W = m.width;
   const NEXT = [[1, 0], [-1, 0], [0, 1], [0, -1]] as const;
 
-  it("the signpost at Fisherman's Crossing does not send the hero west for the crossroads", () => {
-    const post = m.entities.find((e) => e.type === 'sign' && String(e.props.text).startsWith("Fisherman's Crossing."));
-    if (!post) throw new Error('no signpost');
-    const cross = m.entities.find((e) => e.type === 'poi' && e.props.name === 'Ancient Crossroads');
-    if (!cross) throw new Error('no crossroads');
-    // The crossroads is far to the north and a little west.
-    expect(cross.y).toBeLessThan(post.y - 40);
-    expect(Math.abs(cross.x - post.x)).toBeLessThan(20);
-    expect(String(post.props.text)).not.toMatch(/(^|\. )(West|South-west|South|South-east|East): [^.]*Ancient Crossroads/);
-    expect(String(post.props.text)).toMatch(/North-west: Ancient Crossroads\./);
-  });
-
   it('the Emberstead lava pool has a rim, open only at the fishing bank', () => {
     const spot = m.entities.find((e) => e.type === 'fishing' && e.props.table === 'lava');
     if (!spot) throw new Error('no lava fishing spot');
@@ -210,28 +200,27 @@ describe('overworld spots', () => {
       const i = (py! + dy) * W + px! + dx;
       if (!seen.has(i) && m.collision[i] === 0) open.add(i);
     }
+    if (!authored('M10')) return; // the pool of the stand-in is one tile
     // The bank the hero fishes from, and one cell beside it.
     expect(open.has((spot.y - 1) * W + spot.x)).toBe(true);
     expect(open.size).toBeLessThanOrEqual(2);
   });
 
-  it('the washed-out crossing south of Frostwick is a stretch of river, not a notch', () => {
-    const signs = m.entities.filter((e) => e.type === 'sign' && /too fast to swim/.test(String(e.props.text)) && e.y < 100);
-    expect(signs).toHaveLength(2);
-    const [top, bottom] = [Math.min(...signs.map((s) => s.y)), Math.max(...signs.map((s) => s.y))];
-    let rows = 0;
-    for (let y = top; y <= bottom; y++) {
-      let best = 0;
-      let run = 0;
-      for (let x = signs[0]!.x - 8; x <= signs[0]!.x + 8; x++) {
-        run = tile(m, 'ground', x, y) === 'current' && tile(m, 'objects', x, y) === null ? run + 1 : 0;
-        best = Math.max(best, run);
-      }
-      if (best > 0) {
-        rows++;
-        expect(best, `river width in row ${y}`).toBeGreaterThanOrEqual(4);
-      }
-    }
-    expect(rows).toBeGreaterThanOrEqual(2);
+  it('fast water is never a notch: a race is at least two tiles wide wherever it is drawn', () => {
+    const notches = (g: (x: number, y: number) => boolean, w: number, h: number): string[] => {
+      const out: string[] = [];
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (g(x, y) && NEXT.filter(([dx, dy]) => g(x + dx, y + dy)).length < 2) out.push(`${x},${y}`);
+      return out;
+    };
+    // The rule itself, on a line one tile wide and on one of two.
+    expect(notches((x, y) => y === 1 && x >= 0 && x < 4, 4, 3)).toEqual(['0,1', '3,1']);
+    expect(notches((x, y) => (y === 1 || y === 2) && x >= 0 && x < 4, 4, 4)).toEqual([]);
+    // The line that divides a stand-in is one tile wide; screens that are written are held to the rule.
+    const race = (x: number, y: number): boolean => tile(m, 'ground', x, y) === 'current';
+    const drawn = notches(race, W, m.height).filter((c) => {
+      const [x, y] = c.split(',').map(Number) as [number, number];
+      return tile(m, 'objects', x, y) === null && authored(screenId(Math.floor(x / 10), Math.floor(y / 9)));
+    });
+    expect(drawn).toEqual([]);
   });
 });

@@ -101,7 +101,7 @@
   ],
   "town_stonehaven_slate": [
     ["if","restored.d03","c0"],
-    ["say","Slate","The mines? Out by the east road, then a little north. I wouldn't. My own cart chased me up the tunnel."],
+    ["say","Slate","The mines? Out by the east road. I wouldn't. My own cart chased me up the tunnel."],
     ["end"],
     ["label","c0"],
     ["say","Slate","My cart was right where I left it. I said good morning to it, just in case."],
