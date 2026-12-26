@@ -4,7 +4,7 @@
 //
 // Lengths are pixels, speeds pixels per second, times frames (60 a second).
 
-import { inkCount, inkOf, type Ramp } from './palette';
+import { inkOf, type Ramp } from './palette';
 
 /** Where it is drawn: under everybody, over everybody, or over the darkness too (things that shine by themselves). */
 export type Layer = 'floor' | 'mid' | 'over';
@@ -159,9 +159,12 @@ export class Particles {
     this.ramps[i] = this.ramps[j]!;
   }
 
+  private used: number[] = [];
   draw(ctx: CanvasRenderingContext2D, layer: Layer, cx: number, cy: number, w: number, h: number): void {
     const want = LAYERS[layer];
     const heads = this.heads;
+    const used = this.used;
+    used.length = 0;
     let shadows = false;
     for (let i = 0; i < this.count; i++) {
       if (this.layer[i] !== want) continue;
@@ -170,6 +173,7 @@ export class Particles {
       if (sx < -8 || sx > w + 8 || sy < -8 || sy - this.z[i]! > h + 8) continue;
       const r = this.ramps[i]!;
       const c = r[Math.min(r.length - 1, Math.floor((this.t[i]! / this.life[i]!) * r.length))]!;
+      if (heads[c]! < 0) used.push(c);
       this.next[i] = heads[c]!;
       heads[c] = i;
       if (want === 1 && this.z[i]! > 2 && this.grav[i]! > 0) shadows = true;
@@ -184,9 +188,8 @@ export class Particles {
       }
       ctx.globalAlpha = 1;
     }
-    for (let c = 0; c < inkCount(); c++) {
+    for (const c of used) {
       let i = heads[c]!;
-      if (i < 0) continue;
       heads[c] = -1;
       ctx.fillStyle = inkOf(c);
       for (; i >= 0; i = this.next[i]!) this.one(ctx, i, cx, cy);
@@ -230,6 +233,17 @@ export class Particles {
         if (s > 2) ctx.fillRect(x + 1, y - 2, 1, 1);
         return;
       case 5: // a leaf turning over
+        if (s > 2) {
+          // (A great one: a small slanted blade, then seen flat.)
+          if (((t + this.seed[i]!) >> 3) & 1) {
+            ctx.fillRect(x, y, 3, 2);
+            ctx.fillRect(x + 3, y + 1, 1, 1);
+          } else {
+            ctx.fillRect(x + 1, y, 2, 2);
+            ctx.fillRect(x, y + 1, 2, 2);
+          }
+          return;
+        }
         if (((t + this.seed[i]!) >> 3) & 1) ctx.fillRect(x, y, 2, 1);
         else {
           ctx.fillRect(x, y, 1, 1);

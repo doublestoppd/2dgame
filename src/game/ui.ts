@@ -160,7 +160,7 @@ export class UI {
   /** Cursor row of each parent menu, so coming back from a sub-screen lands where the player left. */
   private memo = new Map<string, number>();
   screen: ScreenId = 'title';
-  private arg = '';
+  arg = '';
   private index = 0;
   /** Shop row the last tap chose (-1: none): only a second tap on that row buys. */
   private armed = -1;

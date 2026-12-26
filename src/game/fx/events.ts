@@ -15,7 +15,7 @@ import type { Facing } from '../../core/movement';
 import type { Game } from '../game';
 import type { Actor, Hit } from '../types';
 import { FEEL } from './feel';
-import { floorAt, materialOf, wallAt, type Material } from './materials';
+import { floorAt, floorNamed, materialOf, wallAt, type Material } from './materials';
 import { regionOf } from './regions';
 
 export type FxName =
@@ -30,7 +30,7 @@ export type FxName =
   // puzzle pieces
   | 'ignite' | 'douse' | 'power' | 'unpower' | 'press' | 'release' | 'open' | 'shut' | 'unlock' | 'clear' | 'lift' | 'thump' | 'appear' | 'vanish'
   // finds and places
-  | 'gateway' | 'breach' | 'heal' | 'dig' | 'rustle' | 'splash' | 'hop' | 'hopland' | 'crash' | 'wire' | 'took' | 'wrong' | 'lure' | 'bare'
+  | 'gateway' | 'breach' | 'heal' | 'dig' | 'rustle' | 'splash' | 'hop' | 'hopland' | 'crash' | 'wire' | 'took' | 'wrong' | 'lure' | 'bare' | 'parry' | 'deny' | 'choose' | 'crowns'
   | 'chest' | 'drop' | 'pickup' | 'grant' | 'relic' | 'waystone' | 'enter' | 'room';
 
 export interface FxEvent {
@@ -103,7 +103,7 @@ export function struck(g: Game, a: Actor, dealt: number, kx: number, ky: number)
   const weak = g.blow?.spell != null && a.def?.weak?.includes(g.blow.spell) === true;
   const power = clamp((how === 'ranged' ? 0.6 : how === 'spell' ? 1.2 : 1) * (weak ? 1.4 : 1) + dealt * 0.03, 0.4, 2);
   const d = blowDir(g, a, kx, ky);
-  g.feel.stop(how === 'ranged' ? FEEL.bolt : how === 'melee' ? FEEL.strike : FEEL.spell);
+  g.feel.stop(how === 'ranged' ? FEEL.bolt : how === 'melee' ? (a.type === 'boss' ? FEEL.guardian : FEEL.strike) : FEEL.spell);
   g.feel.knock(d.x, d.y, how === 'ranged' ? 1 : 2, how === 'ranged' ? 4 : 7);
   if (!g.events) return;
   const p = contact(g, a, d);
@@ -192,6 +192,10 @@ interface Watch {
   ice: Set<number>;
   reveal: boolean;
   phase: string;
+  breach: number;
+  hp: number;
+  crowns: number;
+  spell: string;
 }
 const watches = new WeakMap<Game, Watch>();
 
@@ -204,6 +208,7 @@ const isOn = (a: Actor, g: Game): boolean => {
     case 'block': return a.d.moving === true;
     case 'raft': return Number(a.d.vx ?? 0) !== 0 || Number(a.d.vy ?? 0) !== 0;
     case 'relic': return a.d.shown === true;
+    case 'patch': return a.d.on === true;
     default: return false;
   }
 };
@@ -238,7 +243,7 @@ export function watch(g: Game): void {
   const cx = heroX(g);
   const cy = heroY(g);
   if (!w || w.map !== g.map) {
-    w = { map: g.map, room: g.room, near: new Map(), hero: { x: p.x, y: p.y, walked: 0, swim: p.swim, dodge: false, fall: false, dead: p.dead }, dog: { x: g.dog?.x ?? 0, y: g.dog?.y ?? 0, walked: 0, wet: false }, ice: new Set(g.ice.keys()), reveal: g.revealT > 0, phase: g.phase };
+    w = { map: g.map, room: g.room, near: new Map(), hero: { x: p.x, y: p.y, walked: 0, swim: p.swim, dodge: false, fall: false, dead: p.dead }, dog: { x: g.dog?.x ?? 0, y: g.dog?.y ?? 0, walked: 0, wet: false }, ice: new Set(g.ice.keys()), reveal: g.revealT > 0, phase: g.phase, breach: g.breach.at, hp: g.save.hp, crowns: g.save.crowns, spell: g.save.spell ?? '' };
     watches.set(g, w);
     g.emit('enter', cx, cy, { kind: regionOf(g) });
   } else if (w.room !== g.room) {
@@ -247,6 +252,20 @@ export function watch(g: Game): void {
     g.emit('room', cx, cy, { kind: g.room?.id ?? '' });
   }
   heroMoves(g, w, cx, cy);
+  const s0 = g.save;
+  // (After a defeat the hearts are filled up for the next try: nobody was healed.)
+  if (s0.hp > w.hp && !p.dead) g.emit('heal', cx, cy, { who: 'hero', power: clamp((s0.hp - w.hp) / 2, 0.5, 3), kind: String(s0.hp) });
+  w.hp = s0.hp;
+  if (s0.crowns !== w.crowns) g.emit('crowns', cx, cy, { who: 'hero', power: clamp(Math.abs(s0.crowns - w.crowns) / 10, 0.5, 3), kind: String(s0.crowns - w.crowns) });
+  w.crowns = s0.crowns;
+  const chosen = s0.spell ?? '';
+  if (chosen !== w.spell) g.emit('choose', cx, cy, { who: 'hero', kind: chosen });
+  w.spell = chosen;
+  if (g.breach.at !== w.breach) {
+    w.breach = g.breach.at;
+    const e = g.map.entities.find((o) => o.id === 'to_veil');
+    if (e) g.emit('breach', e.x * 16 + 8, e.y * 16 + 3, { kind: g.breach.to, mat: 'rift', power: 3 });
+  }
   dogMoves(g, w);
 
   // ---- magic that fills the room
@@ -283,7 +302,7 @@ export function watch(g: Game): void {
   const lx = g.cam.x - 40;
   const ly = g.cam.y - 40;
   for (const a of g.actors) {
-    if (a.remove || a.type === 'patch' || a.x + a.w < lx || a.x > lx + 240 || a.y + a.h < ly || a.y > ly + 224) {
+    if (a.remove || a.type === 'mark' || a.type === 'spent' || a.x + a.w < lx || a.x > lx + 240 || a.y + a.h < ly || a.y > ly + 224) {
       if (w.near.size > 0 && a.type !== 'boss') w.near.delete(a);
       continue;
     }
@@ -306,10 +325,16 @@ function changes(g: Game, a: Actor, s: Seen): void {
   const say = (name: FxName, more?: Partial<FxEvent>): void => g.emit(name, x, y, { who: foe ? 'foe' : 'thing', mat: materialOf(a), actor: a, ...more });
   if (a.off !== s.off) return say(a.off ? 'vanish' : 'appear', { kind: a.type });
   if (a.off || a.dead) return;
-  const change = ON_OFF[a.type];
   const on = isOn(a, g);
+  if (a.type === 'patch') {
+    // Ground that comes and goes with a flag, Revelation or Rift.
+    if (on !== s.on) say(on ? 'appear' : 'vanish', { kind: 'patch', mat: floorNamed(String(a.props.tile ?? '')) });
+    return;
+  }
+  const change = ON_OFF[a.type];
   if (change && on !== s.on) say(change[on ? 0 : 1], { kind: a.type, dx: Math.sign(a.x - s.x), dy: Math.sign(a.y - s.y) });
-  if (a.type === 'door' && a.solid !== s.solid) say(a.solid ? 'shut' : 'open', { kind: String(a.props.lock ?? 'key') });
+  // (Of a door between two rooms, the side the hero is on.)
+  if ((a.type === 'door' || (a.type === 'doorback' && a.twin?.type === 'door')) && a.solid !== s.solid && (!g.room || a.room === g.room.id)) say(a.solid ? 'shut' : 'open', { kind: String((a.twin ?? a).props.lock ?? 'key') });
   if (a.type === 'chest' && a.frame !== s.frame && a.frame === 1) say('chest', { kind: String(a.props.item ?? ''), power: a.props.big === true ? 2 : 1 });
   if (a.type === 'waystone' && a.frame !== s.frame && a.frame === 1) say('waystone');
   if (a.frozen > 0 !== s.frozen) say(a.frozen > 0 ? 'freeze' : 'thaw', { kind: a.type });

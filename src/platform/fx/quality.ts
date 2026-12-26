@@ -22,6 +22,8 @@ export class Quality {
   /** Average interval when the last step down for late pictures was made: if it did not help, we were not the cause. */
   private lateAt = 0;
   private blame = true;
+  /** Cost of the last frame, ms. */
+  last = 0;
   /** Cost of the last window, ms per frame (for the stress page). */
   cost = 0;
 
@@ -39,7 +41,7 @@ export class Quality {
     const now = this.clock();
     const gap = now - this.lastAt;
     this.lastAt = now;
-    this.sum += this.spent;
+    this.sum += this.last = this.spent;
     this.spent = 0;
     // (Long gaps are a hidden tab or a loading map, not a slow phone.)
     if (gap < 200) this.late += gap;
@@ -48,6 +50,7 @@ export class Quality {
     const cost = (this.cost = this.sum / this.n);
     const wait = this.late / this.n;
     this.sum = this.late = this.n = 0;
+    if (this.fixed !== null) return this.fixed;
     if (this.lateAt > 0) {
       if (wait > this.lateAt * 0.93) {
         // No better for it: the display is simply slow, so give the picture back.
@@ -71,6 +74,6 @@ export class Quality {
         this.good = 0;
       }
     } else this.good = 0;
-    return this.fixed ?? this.level;
+    return this.level;
   }
 }

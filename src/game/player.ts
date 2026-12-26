@@ -321,6 +321,7 @@ export function updatePlayer(g: Game, dt: number): void {
         s.vx = -s.vx;
         s.vy = -s.vy;
         s.dmg = meleeDamage(g);
+        g.emit('parry', s.x, s.y, { kind: s.kind, dx: f.x, dy: f.y, who: 'hero' });
       }
     }
     g.sfx.push('swing');
@@ -333,9 +334,11 @@ export function updatePlayer(g: Game, dt: number): void {
   } else if (input.wasPressed('spell')) {
     const id = g.save.spell;
     if (!id && g.save.progress.spells.length === 0 && g.flag('has_wand')) g.noSpells();
-    else if (!id) g.sfx.push('deny');
-    else if ((p.cd[id] ?? 0) <= 0) castSpell(g, id);
-    else g.sfx.push('deny');
+    else if (id && (p.cd[id] ?? 0) <= 0) castSpell(g, id);
+    else {
+      g.sfx.push('deny');
+      g.emit('deny', cx + f.x * 9, cy + f.y * 9, { kind: id ?? '', dx: f.x, dy: f.y, who: 'hero', power: 0.5 });
+    }
   }
 }
 

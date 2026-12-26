@@ -12,13 +12,17 @@ export const FEEL = {
   /** A light stop so soon after the last one is left out: quick blows must not stutter. */
   gap: 8,
   strike: 3,
+  /** The wand on a guardian: more weight than on a small creature. */
+  guardian: 4,
   bolt: 2,
   spell: 3,
   kill: 4,
   heavyKill: 5,
   hurt: 2,
-  /** The last blow on a guardian: a full stop, then slow time, and words only after it. */
-  bossDown: { stop: 5, slow: 48, rate: 0.25, hush: 0.35 },
+  /** A new spell hangs in its light this long before a word is said (seconds). */
+  spellFound: 0.8,
+  /** The last blow on a guardian: a full stop, then slow time, and words only after it (`find`: when what it guarded is named). */
+  bossDown: { stop: 5, slow: 48, rate: 0.25, hush: 1.65, find: 1.5 },
 };
 
 export class Feel {

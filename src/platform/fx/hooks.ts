@@ -10,6 +10,7 @@ import type { SpriteOpts } from '../art';
 import { airOf, gather } from './ambience';
 import { Fx } from './core';
 import { Quality } from './quality';
+import { makeAhead } from './sprites';
 
 // Every file in effects/ registers itself: a new effect needs no entry anywhere.
 import.meta.glob('./effects/*.ts', { eager: true });
@@ -30,6 +31,7 @@ class Effects {
   /** The running effects of a game (made on first use). */
   of(g: Game): Fx {
     if (this.game !== g || !this.fx) {
+      if (!this.fx) makeAhead();
       this.game = g;
       this.fx = new Fx();
       this.fx.g = g;
@@ -59,7 +61,7 @@ class Effects {
       g.events.length = 0;
     } else if (due < 0) this.last = g.feel.tick;
     // Flashes the game asks for by itself go through the same guard.
-    if (g.flashT > this.flashWas + 0.02) fx.flash('#ffffff', 0.35, 6);
+    if (g.flashT > this.flashWas + 0.02 && fx.now - fx.dull > 3) fx.flash('#ffffff', 0.35, 6);
     this.flashWas = g.flashT;
     this.quality.end();
   }
@@ -79,7 +81,8 @@ class Effects {
     const fx = this.of(g);
     const air = airOf(g);
     gather(fx, g);
-    fx.lights.draw(ctx, cx, cy, air.tint, air.glow);
+    // (The lowest step of quality keeps the darkness and its pools, and lets the mere glow go.)
+    fx.lights.draw(ctx, cx, cy, air.tint, fx.level > 0 ? air.glow : 0);
     fx.draw(ctx, 'over', cx, cy);
     this.quality.end();
     return true;
@@ -91,9 +94,43 @@ class Effects {
     this.quality.end();
   }
 
+  /** Over the hearts and counters. */
+  overlay(out: CanvasRenderingContext2D, g: Game, wall: number): void {
+    if (!this.on) return;
+    this.quality.begin();
+    out.save();
+    out.scale(UI_SCALE, UI_SCALE);
+    this.of(g).paintOver(out, g, wall);
+    out.restore();
+    this.quality.end();
+  }
+
+  /** What bends the finished picture of the world. */
+  post(ctx: CanvasRenderingContext2D, g: Game, cx: number, cy: number): void {
+    if (!this.on) return;
+    this.quality.begin();
+    this.of(g).post(ctx, cx, cy);
+    this.quality.end();
+  }
+
   /** The sprite options of a creature, bent by the blow it has just taken. */
   body(g: Game, a: Actor, o: SpriteOpts): SpriteOpts {
     return this.on ? this.of(g).body(a, o) : o;
+  }
+
+  /** An effect is about to reveal this: not drawn yet. */
+  hides(g: Game, a: Actor): boolean {
+    return this.on && this.of(g).hides(a);
+  }
+
+  /** An effect stands in for the hero just now. */
+  heroGone(g: Game): boolean {
+    return this.on && this.of(g).gone > this.of(g).now;
+  }
+
+  /** He has just come out of a blink: he is seen, though he cannot be hurt. */
+  heroSteady(g: Game): boolean {
+    return this.on && this.of(g).steady > this.of(g).now;
   }
 
   /** The same for the hero (see Fx.jolt). */

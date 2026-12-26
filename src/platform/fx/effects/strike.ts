@@ -10,7 +10,7 @@ import type { Actor } from '../../../game/types';
 import { spriteSize } from '../../art';
 import type { Pix } from '../../art/draw';
 import { on, type Fx } from '../core';
-import { chipsOf, inkOf, RAMPS, ramp, type Ramp } from '../palette';
+import { chipsOf, inkOf, RAMPS, type Ramp } from '../palette';
 import type { Spray } from '../particles';
 import { defineFx, turnOf } from '../sprites';
 
@@ -55,30 +55,31 @@ export function defineImpact(name: string, white: string, mid: string, deep: str
       for (const [sx, sy] of [[1, 1], [1, -1], [-1, 1], [-1, -1]] as const) for (let i = from; i <= (sx > 0 ? len + 1 : len - 1); i++) p.px(c + sx * i, c + sy * i, col);
     };
     if (f === 0) {
-      p.ell(c + 0.5, c + 0.5, 6.5, 6.5, K);
-      p.ell(c + 0.5, c + 0.5, 5.5, 5.5, white);
+      // (Small: the creature itself must be seen at the moment of contact.)
+      p.ell(c + 0.5, c + 0.5, 4.5, 4.5, K);
+      p.ell(c + 0.5, c + 0.5, 3.5, 3.5, white);
       spike(1, 0, 11, 2.6, 4, white);
       spike(-1, 0, 7, 1.6, 4, white);
       spike(0, 1, 8, 2, 4, white);
       spike(0, -1, 8, 2, 4, white);
     } else if (f === 1) {
       for (const [col, g] of [[deep, 1], [mid, 0], [white, -1]] as const) {
-        spike(1, 0, 14 + g, 3 + g, 0, col);
-        spike(-1, 0, 8 + g, 2 + g, 0, col);
-        spike(0, 1, 11 + g, 2.4 + g, 0, col);
-        spike(0, -1, 11 + g, 2.4 + g, 0, col);
+        spike(1, 0, 12 + g, 2.6 + g, 0, col);
+        spike(-1, 0, 7 + g, 1.8 + g, 0, col);
+        spike(0, 1, 9 + g, 2 + g, 0, col);
+        spike(0, -1, 9 + g, 2 + g, 0, col);
         if (g < 1) slant(6 + g * 2, 0, col);
       }
     } else if (f === 2) {
-      spike(1, 0, 15, 1.4, 7, white);
+      spike(1, 0, 13, 1.4, 7, white);
       spike(-1, 0, 10, 0.9, 6, mid);
-      spike(0, 1, 13, 0.9, 7, mid);
-      spike(0, -1, 13, 0.9, 7, mid);
+      spike(0, 1, 11, 0.9, 7, mid);
+      spike(0, -1, 11, 0.9, 7, mid);
       slant(8, 5, mid);
     } else {
-      spike(1, 0, 15, 0.5, 12, mid);
-      spike(0, 1, 14, 0.5, 11, deep);
-      spike(0, -1, 14, 0.5, 11, deep);
+      spike(1, 0, 14, 0.5, 11, mid);
+      spike(0, 1, 12, 0.5, 9, deep);
+      spike(0, -1, 12, 0.5, 9, deep);
       slant(9, 8, deep);
     }
   });
@@ -108,13 +109,13 @@ const FLY: Partial<Record<Material, [number, Partial<Spray>]>> = {
   slime: [8, { shape: 'puff', speed: [30, 90], up: [50, 120], size: [3.4, 2], bounce: 0, life: [26, 44], land: 'die' }],
   jelly: [7, { shape: 'bubble', speed: [15, 50], up: [15, 40], grav: -30, size: [3, 4], life: [20, 34] }],
   shell: [6, {}], bark: [7, { size: [3, 1.6] }], wood: [6, { size: [3, 1.4] }],
-  plant: [7, { shape: 'leaf', up: [40, 90], grav: 130, drag: 0.08, sway: 3, life: [30, 52], bounce: 0 }],
-  leaves: [8, { shape: 'leaf', up: [40, 90], grav: 110, drag: 0.08, sway: 4, life: [34, 60], bounce: 0 }],
-  fur: [6, { shape: 'leaf', up: [25, 60], grav: 90, drag: 0.05, sway: 3, life: [26, 44], bounce: 0 }],
+  plant: [9, { shape: 'leaf', size: [3.4, 2], up: [40, 90], grav: 130, drag: 0.08, sway: 3, life: [30, 52], bounce: 0 }],
+  leaves: [9, { shape: 'leaf', size: [3.4, 2], up: [40, 90], grav: 110, drag: 0.08, sway: 4, life: [34, 60], bounce: 0 }],
+  fur: [7, { shape: 'leaf', size: [3.2, 2], up: [25, 60], grav: 90, drag: 0.05, sway: 3, life: [26, 44], bounce: 0 }],
   scale: [7, { size: [2, 1] }], hide: [5, { size: [2, 1] }], bone: [6, { size: [2.6, 1.4], bounce: 0.5 }],
   stone: [6, { size: [3.2, 1.6], bounce: 0.45, speed: [35, 85] }], rock: [6, { size: [3.2, 1.6], bounce: 0.45, speed: [35, 85] }],
   metal: [7, { shape: 'streak', speed: [80, 170], up: [30, 90], size: [4, 1], life: [10, 20], bounce: 0.6 }],
-  crystal: [7, { shape: 'chip', speed: [60, 130], size: [2.4, 1], bounce: 0.6 }], ice: [7, { speed: [60, 130], size: [2.4, 1], bounce: 0.6 }],
+  crystal: [7, { shape: 'chip', speed: [60, 130], size: [2.4, 1], bounce: 0.6 }], ice: [7, { speed: [60, 130], size: [3.6, 1.6], bounce: 0.6 }],
   ghost: [6, { shape: 'puff', speed: [15, 45], up: [10, 30], grav: -40, size: [3.4, 1], life: [20, 36], sway: 2 }],
   rift: [8, { shape: 'cross', speed: [40, 110], up: [0, 40], grav: 0, drag: 0.05, size: [3, 1], life: [16, 30] }],
   spark: [7, { shape: 'cross', speed: [40, 110], up: [0, 30], grav: 0, drag: 0.05, size: [3, 1], life: [14, 26] }],
@@ -157,7 +158,6 @@ export function blot(p: Pix, w: number, h: number, seed: number, body: string, r
 }
 
 const DUST: Spray = { ramp: RAMPS.dust, shape: 'puff', speed: [10, 34], spread: 0.6, up: [4, 14], grav: -6, drag: 0.08, life: [14, 26], size: [3.6, 1], jitter: 3 };
-const PUFF: Spray = { ramp: ramp('#ffffff', '#efe6cc', '#cfc0a0', '#8f8790'), shape: 'puff', speed: [22, 58], up: [4, 22], grav: -14, drag: 0.03, life: [14, 26], size: [6.4, 1], jitter: 3, z: [2, 8] };
 const GRIT: Spray = { ramp: RAMPS.gold, shape: 'streak', speed: [70, 150], spread: 0.7, up: [10, 60], z: [5, 8], grav: 300, drag: 0.1, life: [8, 16], size: [4, 1] };
 
 /** Hits by these spells are drawn by their own effect file. */
@@ -182,9 +182,11 @@ export function blow(fx: Fx, e: FxEvent, name: string): void {
   if (e.mat === 'slime') splat(fx, a, a.x + a.w / 2 + e.dx * 9 + fx.rr(-3, 3), a.y + a.h + e.dy * 6 + fx.rr(-1, 2), false);
 }
 
-on('swing', (_e, fx, g) => {
-  const e = _e;
-  fx.play('sweep', e.x, e.y - 2, { every: 2, turn: turnOf(e.dx, e.dy), held: true, at: () => ({ x: g.p.x + 5, y: g.p.y + 1 }) });
+/** The swing of this tick was turned away by armour: it goes no further (combat/hits.ts shows how it springs back). */
+let turned = -99;
+on('swing', (e, fx, g) => {
+  const began = fx.now;
+  fx.play('sweep', e.x, e.y - 2, { every: 2, turn: turnOf(e.dx, e.dy), held: true, at: () => (turned >= began && fx.now > began + 1 ? null : { x: g.p.x + 5, y: g.p.y + 1 }) });
 });
 
 on('hit', (e, fx) => {
@@ -195,6 +197,7 @@ on('hit', (e, fx) => {
 // Armour, or the wrong thing: it rings, sparks fly back at the hero, nothing gives.
 on('resist', (e, fx) => {
   if (OWN_HITS.has(e.kind)) return;
+  if (e.kind === 'melee') turned = fx.now;
   fx.play('tick', e.x, e.y, { every: 2, layer: 'over' });
   fx.spray(GRIT, 5, e.x, e.y + 6, -e.dx, -e.dy);
   fx.light(e.x, e.y, 14, 6, '#ffe9b0', 5);
@@ -214,10 +217,6 @@ export function bodyAt(a: Actor): { x: number; y: number; size: number; flip: bo
   const size = a.type === 'boss' ? spriteSize(a.sprite).w : a.def?.size && (a.def.size[0] > 16 || a.def.size[1] > 16) ? 24 : TILE;
   return { x: a.x + a.w / 2 - size / 2, y: a.type === 'boss' ? a.y + a.h / 2 - spriteSize(a.sprite).h / 2 : a.y + a.h - size, size, flip: a.type === 'enemy' && a.facing === 'left' };
 }
-const LAST = ramp('#ffffff', '#ffffff', '#e3ffff');
-const SOUL = ramp('#ffffff', '#a9e2d4', '#65b7bc', '#31485a');
-const SOFT = new Set<Material>(['ghost', 'spark', 'rift', 'flame']);
-
 defineFx('rubble', 14, 8, 3, (p, f) => {
   for (let i = 0; i < 5; i++) {
     const x = 1 + ((i * 5 + f * 4) % 10);
@@ -227,27 +226,16 @@ defineFx('rubble', 14, 8, 3, (p, f) => {
   }
 });
 
-on(['kill', 'bossdown'], (e, fx, g) => {
-  if (e.name === 'kill' && OWN_KILLS.has(spellOf(g))) return;
-  const a = e.actor!;
-  const b = bodyAt(a);
-  const big = e.power >= 2;
-  const x = e.x + e.dx * 5;
-  const y = a.y + a.h;
-  // Through the stop the body hangs there, white, leaning away from the blow ...
-  fx.ghost(a.sprite, a.frame, b.x + e.dx * 2, b.y + e.dy * 2, LAST, 7, { flip: b.flip, vx: e.dx * 40, vy: e.dy * 40 });
-  fx.light(e.x, e.y, big ? 44 : 32, 6, '#e8f8ff', 14, { hold: 0.4 });
-  // ... then it bursts into what it was made of.
-  fx.later(6, () => {
-    fx.ring(x, y - 6, 3, big ? 26 : 17, 14, RAMPS.wand, { thick: big ? 4 : 3, flat: 0.8 });
-    fx.spray(PUFF, big ? 11 : 7, x, y - 2);
-    chips(fx, e.mat, a, x, y - 1, e.dx, e.dy, 1);
-    chips(fx, e.mat, a, x, y - 1, 0, 0, big ? 1.8 : 1.1);
-    if (e.mat === 'slime') splat(fx, a, x, y, true);
-    else if (e.mat === 'stone' || e.mat === 'rock' || e.mat === 'metal' || e.mat === 'bone') fx.decal('rubble', x, y, 120);
-    if (SOFT.has(e.mat)) fx.ghost(a.sprite, a.frame, b.x, b.y - 3, SOUL, 26, { flip: b.flip, vy: -26 });
-  });
-});
+// (How each kind of creature goes: ../combat/kills.ts; guardians: ../combat/deaths.ts.)
+
+/** What it leaves behind is there at once, but it is seen when the body has gone. `lasting` = frames that takes. */
+const ends: { tick: number; x: number; y: number; wait: number }[] = [];
+export function lasting(e: FxEvent, wait: number): void {
+  if (ends.length > 8) ends.shift();
+  ends.push({ tick: e.tick, x: e.x, y: e.y, wait });
+}
+/** Frames until the body a drop comes from is out of the way (0: at once). What drops is shown by ../rewards/finds.ts. */
+export const endOf = (e: FxEvent): number => ends.find((o) => o.tick >= e.tick - 8 && Math.hypot(o.x - e.x, o.y - e.y) < 20)?.wait ?? 0;
 
 /** Plain dust, for others to use. */
 export const puffs = (fx: Fx, n: number, x: number, y: number, dx = 0, dy = 0): void => fx.spray(DUST, n, x, y, dx, dy);

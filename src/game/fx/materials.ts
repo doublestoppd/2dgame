@@ -16,12 +16,13 @@ export type Material =
   | 'shallow' | 'water' | 'current' | 'poison' | 'lava' | 'pit' | 'none';
 
 const BODY: Record<string, Material> = {
-  blob: 'slime', floater: 'jelly', crawler: 'shell', beetle: 'shell', spider: 'shell', mite: 'shell', bat: 'fur', plant: 'plant', knight: 'metal',
+  blob: 'slime', slime: 'slime', floater: 'jelly', crawler: 'shell', beetle: 'shell', spider: 'shell', mite: 'shell', bat: 'fur', plant: 'plant', knight: 'metal',
   golem: 'stone', wisp: 'spark', fish: 'scale', serpent: 'scale', eye: 'hide', shade: 'ghost', crystal: 'crystal', turret: 'metal',
 };
 /** Creatures that are not what their body suggests. */
 const KIND: Record<string, Material> = {
   d01_husk: 'bark', cinder_imp: 'flame', frost_wisp: 'ice', d04_hailer: 'ice', ember_crawler: 'ember', d07_slag_crawler: 'ember', d07_magma_golem: 'ember', ice_mite: 'ice', d04_rime_crawler: 'ice',
+  breach_mite: 'rift', breach_drifter: 'rift', breach_ram: 'shell',
   rift_mite: 'rift', d01_rift_mite: 'rift', d07_seam_mite: 'rift', d08_phase_mite: 'rift', veil_mote: 'rift', veil_wisp: 'rift', d08_echo_wisp: 'rift', d06_mist_veil: 'ghost',
   d06_grave_mite: 'bone', d06_bone_warden: 'bone', veil_husk: 'metal', d02_spitter: 'jelly', d04_echo_eye: 'stone',
 };
@@ -32,13 +33,14 @@ const BOSS: Record<string, Material> = {
 };
 const OBJECT: Record<string, Material> = {
   chest: 'wood', door: 'wood', switch: 'crystal', plate: 'stone', block: 'stone', torch: 'metal', turbine: 'metal', conduit: 'metal', mechanism: 'metal', raft: 'wood', waystone: 'stone', sign: 'wood',
-  rest: 'wood', relic: 'crystal', npc: 'none', boat: 'wood',
+  doorback: 'wood', rest: 'wood', relic: 'crystal', npc: 'none', boat: 'wood',
 };
 const OBSTACLE: Record<string, Material> = { roots: 'plant', ice: 'ice', fog: 'none', rubble: 'rock', web: 'cloth', barrier: 'crystal', brush: 'leaves', torrent: 'current' };
 
 /** What an actor is made of. */
 export function materialOf(a: Actor): Material {
   if (a.type === 'enemy') return KIND[String(a.props.kind ?? '')] ?? BODY[a.def?.body ?? ''] ?? 'hide';
+  if (a.type === 'chest' && String(a.props.item ?? '').startsWith('spell:')) return 'stone';
   if (a.type === 'boss') return BOSS[String(a.props.boss ?? '')] ?? 'hide';
   if (a.type === 'obstacle') return OBSTACLE[String(a.props.kind ?? 'roots')] ?? 'plant';
   return OBJECT[a.type] ?? 'none';
@@ -53,13 +55,17 @@ const BY_TERRAIN: Partial<Record<number, Material>> = {
   [TERRAIN.deep]: 'water', [TERRAIN.shallow]: 'shallow', [TERRAIN.pit]: 'pit', [TERRAIN.lava]: 'lava', [TERRAIN.poison]: 'poison', [TERRAIN.current]: 'current', [TERRAIN.ice]: 'ice',
 };
 const GROUND: Record<string, Material> = {
+  void: 'none',
   grass: 'grass', grass_flowers: 'grass', plains: 'grass', highland: 'grass', tallgrass: 'tallgrass', marsh_grass: 'tallgrass', dirt_path: 'dirt', farm: 'dirt', sand: 'sand', dune: 'sand', snow: 'snow', snow_path: 'snow',
   marsh: 'mud', ash: 'ash', obsidian: 'rock', cobble: 'stone', veil_ground: 'veil', veil_grass: 'veil', ice: 'ice', wood_floor: 'wood', dock_floor: 'wood', stone_floor: 'stone', ruin_floor: 'stone', cave_floor: 'rock', carpet: 'cloth',
+  moss: 'grass', boards_old: 'wood', thaw: 'mud', hollow: 'dirt', quagmire: 'mud', blackwater: 'water', water: 'water', shallows: 'shallow', current: 'current', poison: 'poison', lava: 'lava', sky: 'none',
+  d01_floor: 'stone', d01_floor2: 'stone', d02_floor: 'stone', d02_floor2: 'stone', d04_floor: 'stone', d04_floor2: 'stone', d05_floor: 'stone', d06_floor: 'stone', d06_floor2: 'stone', d07_floor: 'stone', d08_floor: 'stone', d08_floor2: 'stone',
   house_floor: 'wood', house_floor2: 'wood', cave_floor2: 'rock', icecave_floor: 'ice', icecave_floor2: 'snow', d03_floor: 'rock', d03_floor2: 'rock', d05_floor2: 'sand', d07_floor2: 'rock', veil_floor: 'veil', veil_floor2: 'veil',
 };
 /** Flat dressing that changes the footing. */
 const OVER: Record<string, Material> = {
   bridge: 'wood', bridge_v: 'wood', dock: 'wood', stairs: 'stone', stairs_down: 'stone', rug: 'cloth', rug_round: 'cloth', doormat: 'cloth', floor_leaves: 'leaves', floor_frost: 'snow', floor_sand_drift: 'sand', snow_drift: 'snow',
+  bridge_worn: 'wood', bridge_iron: 'metal', low_bench: 'wood', trunk_in: 'wood', jetty_end: 'wood', sky_stair: 'stone', foam: 'shallow',
   ash_pile: 'ash', mud_puddle: 'mud', puddle: 'shallow', tall_reeds: 'tallgrass', reeds: 'tallgrass', cattail: 'tallgrass', fern: 'tallgrass', oasis_grass: 'tallgrass', stepping_stone: 'stone', cliff_stairs: 'stone',
 };
 
@@ -77,8 +83,12 @@ export function floorAt(g: Game, x: number, y: number): Material {
   const id = getTileId(g.map, 'ground', tx, ty);
   return id === null ? 'none' : (GROUND[id] ?? 'stone');
 }
+/** What a floor tile is made of, by its name. */
+export const floorNamed = (id: string): Material => OVER[id] ?? GROUND[id] ?? 'stone';
+/** For the test: is this ground tile in the table? */
+export const knownGround = (id: string): boolean => GROUND[id] !== undefined;
 
-const WALL_WOOD = /tree|pine|palm|stump|log|fence|wood|crate|barrel|table|shelf|counter|bed|chair|stool|cart|bench|sign|trough|loom|leaf|reed/;
+const WALL_WOOD = /tree|pine|palm|stump|log|fence|elder|oak|nest_|bower|rootse|rootsw|rootplate|acorn|wagon|sledge|coop|kennel|post|birch|trunk|boat|wreck|willow|ferry|dead|lean|wood|crate|barrel|table|shelf|counter|bed|chair|stool|cart|bench|sign|trough|loom|leaf|reed/;
 const WALL_LEAF = /bush|hedge|thorn|vine|cactus|hay|berry/;
 /** What a wall or solid thing of the map is made of. */
 export function wallAt(g: Game, x: number, y: number): Material {

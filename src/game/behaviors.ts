@@ -39,25 +39,27 @@ const SOFT = new Set(['roots', 'web', 'fog', 'steam']);
 function answer(a: Actor, g: Game, spell: string | null, own: string): void {
   if (spell === 'revelation' || spell === 'rift' || spell === 'blink' || spell === own) return;
   if (g.time - Number(a.d.wob ?? -9) < 0.3) return;
+  // (Fire and wind need a moment to get there.)
+  const slow = spell === 'flame' || spell === 'gale';
   a.d.wob = g.time;
   const { x: cx, y: cy } = touched(a, g);
   const soft = a.type === 'obstacle' && SOFT.has(str(a, 'kind') || 'roots');
   if ((spell === 'flame' && !soft) || (spell === 'frost' && own === 'flame' && a.d.lit === true)) {
-    g.play('fx:steam', cx, cy, 0.4);
+    g.play(slow ? '~fx:steam' : 'fx:steam', cx, cy, 0.4);
     g.sfx.push('dodge');
   } else if (soft) g.sfx.push('step');
   else {
-    g.play('fx:clank', cx, cy, 0.25);
+    g.play(slow ? '~fx:clank' : 'fx:clank', cx, cy, 0.25);
     g.sfx.push('clang');
   }
   if (spell !== null) g.emit('wrong', cx, cy, { kind: spell, need: own, who: 'thing', mat: materialOf(a), actor: a });
-  if (own !== '') for (let i = 0; i < 3; i++) g.pop(cx, cy, 'spark', MOTE[own] ?? '#e6dcc4');
+  if (own !== '') for (let i = 0; i < 3; i++) g.pop(cx, cy, slow ? '~spark' : 'spark', MOTE[own] ?? '#e6dcc4');
 }
 
 /** The right spell has landed. */
 function took(a: Actor, g: Game, spell: string): void {
   const { x, y } = touched(a, g);
-  g.play(`fx:${spell}`, x, y);
+  g.play(`~fx:${spell}`, x, y);
   g.emit('took', x, y, { kind: spell, who: 'thing', mat: materialOf(a), actor: a });
 }
 
@@ -337,6 +339,8 @@ BEHAVIORS.relic = {
     a.sprite = 'relic';
     // Not even the empty pedestal shows before the guardian falls (`hid`: not drawn).
     a.d.hid = g.save.progress.dungeons[str(a, 'dungeon')]?.bossDefeated !== true;
+    a.d.shown = isRelicAvailable(g.save.progress, str(a, 'dungeon'));
+    a.frame = a.d.shown ? 1 : 0;
   },
   update(a, g) {
     const d = str(a, 'dungeon');
@@ -600,6 +604,8 @@ function clearObstacle(a: Actor, g: Game, sfx: string): void {
 
 /** Seconds a cleared gate takes to be gone, tile after tile. */
 export const SPENT = { step: 0.13, tile: 0.7 };
+/** When a tile `steps` tiles further on begins to go. (Fire, wind and the ring of Revelation take a moment to get there.) */
+export const spentAt = (how: string, steps: number): number => (how === 'revelation' ? 0.09 + steps * 0.045 : Math.max(how === 'flame' ? 0.09 : how === 'gale' ? 0.06 : -9, steps * SPENT.step));
 
 /** An obstacle on its way out: it burns, blows away or crumbles from the hero's side. Only a picture. */
 BEHAVIORS.spent = {

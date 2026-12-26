@@ -1,11 +1,13 @@
 // Which land the hero stands in, for ambience (tints, weather, small life).
-// Works on the map of today, where the ground itself tells the region, and on
-// the sheet of screens of the new overworld, whose map property `screens`
-// holds one digit per 10 x 9 screen (see ow/ATLAS.md: 1 Willowbrook, 2 woods,
-// 3 plains, 4 lake, 5 mountains, 6 snow, 7 desert and ash, 8 marsh and temple).
+// The overworld is a sheet of screens and says so itself: one region digit per
+// screen (src/core/world.ts, src/content/regions.json). Two of its eight lands
+// hold two moods, desert and ash, marsh and the Veil's Edge. A region never
+// changes inside a screen. Indoors the floor tells.
 
 import { TILE } from '../../core/config';
 import { getTileId } from '../../core/mapFormat';
+import { hasScreens, regionAt, SCREEN_H, SCREEN_W, townAt } from '../../core/world';
+import { REGIONS } from '../data';
 import type { Game } from '../game';
 
 export const REGION_IDS = [
@@ -15,15 +17,12 @@ export const REGION_IDS = [
 export type RegionId = (typeof REGION_IDS)[number];
 
 const DIGIT: Record<string, RegionId> = { 1: 'willow', 2: 'woods', 3: 'plains', 4: 'lake', 5: 'mountain', 6: 'snow', 7: 'desert', 8: 'marsh' };
-const SCREEN_W = 10;
-const SCREEN_H = 9;
 
 /** Ground tile -> the land it speaks for ('' says nothing). */
 const LAND: Record<string, RegionId> = {
   sand: 'desert', dune: 'desert', snow: 'snow', snow_path: 'snow', ice: 'snow', marsh: 'marsh', marsh_grass: 'marsh', ash: 'ash', obsidian: 'ash', lava: 'ash', highland: 'mountain',
-  veil_ground: 'temple', veil_grass: 'temple', water: 'lake', shallows: 'lake',
+  veil_ground: 'temple', veil_grass: 'temple', water: 'lake', shallows: 'lake', blackwater: 'marsh', quagmire: 'marsh', moss: 'woods',
 };
-const TREES = new Set(['tree', 'pine', 'swamp_tree', 'fern', 'toadstools', 'fallen_log']);
 
 interface Memo { map: unknown; cell: number; id: RegionId }
 const memo = new WeakMap<Game, Memo>();
@@ -45,38 +44,38 @@ export function regionAtTile(g: Game, tx: number, ty: number): RegionId {
   const d = g.dungeonId;
   if (d !== '') return (REGION_IDS as readonly string[]).includes(d) ? (d as RegionId) : 'cave';
   if (map.id.startsWith('veil')) return 'veil';
-  const screens = map.properties.screens;
-  const sheet = typeof screens === 'string' && screens !== '';
-  if (map.properties.world !== true && !sheet) {
-    const floor = getTileId(map, 'ground', tx, ty) ?? '';
-    if (floor.startsWith('icecave')) return 'icecave';
-    if (/^house|wood_floor|carpet/.test(floor)) return 'house';
-    if (/^cave|^d\d\d/.test(floor)) return 'cave';
+  if (hasScreens(map)) {
+    const digit = regionAt(map, tx, ty);
+    const base = DIGIT[digit];
+    if (!base) return 'plains';
+    const col = Math.floor(tx / SCREEN_W);
+    const east = REGIONS[digit]?.east;
+    if (east) return col >= east.from ? 'temple' : base;
+    if (base !== 'desert') return base;
+    const votes = vote(g, col * SCREEN_W, Math.floor(ty / SCREEN_H) * SCREEN_H, SCREEN_W, SCREEN_H);
+    return (votes.get('ash') ?? 0) > (votes.get('desert') ?? 0) ? 'ash' : 'desert';
   }
-  let base: RegionId | null = null;
-  if (sheet) {
-    const c = screens[Math.floor(ty / SCREEN_H) * Math.floor(map.width / SCREEN_W) + Math.floor(tx / SCREEN_W)] ?? '';
-    base = DIGIT[c] ?? null;
-    // Two of the eight lands hold two moods: there the ground decides.
-    if (base && base !== 'desert' && base !== 'marsh') return base;
-  }
+  const floor = getTileId(map, 'ground', tx, ty) ?? '';
+  if (floor.startsWith('icecave')) return 'icecave';
+  if (/^house|wood_floor|carpet|dock_floor|stone_floor/.test(floor)) return 'house';
+  if (/^cave|^d\d\d|ruin_floor/.test(floor)) return 'cave';
+  // A piece of open country that is a map of its own (the editor's, or an arena of the preview).
+  let best: RegionId = 'willow';
+  let most = 24;
+  for (const [k, n] of vote(g, tx - 7, ty - 6, 15, 13)) if (n >= most) [best, most] = [k, n];
+  return best;
+}
+
+function vote(g: Game, x0: number, y0: number, w: number, h: number): Map<RegionId, number> {
   const votes = new Map<RegionId, number>();
-  let trees = 0;
-  for (let y = ty - 6; y <= ty + 6; y++) {
-    for (let x = tx - 7; x <= tx + 7; x++) {
-      const land = LAND[getTileId(map, 'ground', x, y) ?? ''];
+  for (let y = y0; y < y0 + h; y++) {
+    for (let x = x0; x < x0 + w; x++) {
+      const land = LAND[getTileId(g.map, 'ground', x, y) ?? ''];
       if (land) votes.set(land, (votes.get(land) ?? 0) + 1);
-      if (TREES.has(getTileId(map, 'objects', x, y) ?? '')) trees++;
     }
   }
-  if (base === 'desert') return (votes.get('ash') ?? 0) > (votes.get('desert') ?? 0) ? 'ash' : 'desert';
-  if (base === 'marsh') return (votes.get('temple') ?? 0) > (votes.get('marsh') ?? 0) ? 'temple' : 'marsh';
-  let best: RegionId | null = null;
-  for (const [k, n] of votes) if (n >= 45 && (best === null || n > votes.get(best)!)) best = k;
-  if (best) return best;
-  if (map.properties.world !== true) return 'house';
-  if (trees >= 26) return 'woods';
-  // Meadows: Willowbrook's own, or the plains further out.
-  const home = map.entities.find((e) => e.id === 'start');
-  return home && Math.hypot(home.x - tx, home.y - ty) < 34 ? 'willow' : 'plains';
+  return votes;
 }
+
+/** The settlement on whose screens the hero stands ('' out in the country). */
+export const townOf = (g: Game): string => (g.map ? townAt(g.map, Math.floor((g.p.x + 5) / TILE), Math.floor((g.p.y + 4) / TILE)) : '');

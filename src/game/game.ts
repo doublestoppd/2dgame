@@ -917,18 +917,24 @@ export class Game {
       this.save.progress = defeatBoss(this.save.progress, d);
       this.setFlag(`restored.${d}`);
       this.requestSave();
+      // (Nothing moves while people talk: without this the camera would show an empty floor.)
+      for (const o of this.actors) if (o.type === 'relic') BEHAVIORS.relic!.init?.(o, this);
+      this.emit('gateway', a.x + a.w / 2, a.y + a.h / 2, { kind: d, mat: 'rift', power: 3, actor: a });
       // (Slow time and silence first: the words come once the last blow has been seen.)
       const words: ScriptStep[] = SCRIPTS[`boss_down_${d}`] ? [['run', `boss_down_${d}`]] : [['say', '', "The purple light goes out. The gateway's closed, and there's a stone lying where it was."]];
-      this.run([['wait', FEEL.bossDown.hush], ...words]);
+      // The camera leans over to a guardian that fell near the edge, or its gateway would close unseen.
+      const far = Math.abs(a.x + a.w / 2 - this.cam.x - VIEW_W / 2) > 44 || Math.abs(a.y + a.h / 2 - this.cam.y - VIEW_H / 2) > 36;
+      this.run([...(far ? [['pan', `@${a.id}`, 0, 0.7] as ScriptStep] : []), ['wait', FEEL.bossDown.hush], ...words]);
     } else if (typeof a.props.drop === 'string' && a.props.drop !== '') {
       const text = this.grant(a.props.drop, `got.${this.map.id}.${a.id}`);
-      if (text) this.announce(a.props.drop, text);
+      if (text) this.announce(a.props.drop, text, FEEL.bossDown.find);
     }
   }
 
   /** Say what has been found. A new spell shows what it does as well. */
-  announce(spec: string, text: string): void {
-    this.run(spec.startsWith('spell:') ? [['say', '', text], ['lesson', spec.slice(6)]] : [['say', '', text]]);
+  announce(spec: string, text: string, hush: number = spec.startsWith('spell:') ? FEEL.spellFound : 0): void {
+    const words: ScriptStep[] = spec.startsWith('spell:') ? [['say', '', text], ['lesson', spec.slice(6)]] : [['say', '', text]];
+    this.run(hush > 0 ? [['wait', hush], ...words] : words);
   }
 
   /** Player picks up a dungeon's relic. Safe to call repeatedly. */

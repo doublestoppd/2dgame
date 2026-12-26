@@ -74,6 +74,8 @@ export class Player {
     g.mode = 'play';
     g.fade = null;
     g.save.hp = 6;
+    // (No button prompts over the picture.)
+    g.flags.delete('tips');
     g.feel.off = !fancy;
     effects.on = fancy;
     if (!sc.dog) g.dog = null;
@@ -90,7 +92,19 @@ export class Player {
       },
       place,
     };
-    if (sc.map) place(...sc.map.at);
+    g.goals.update = () => {};
+    if (sc.map) {
+      // In the real game: let the camera arrive and the creatures wake first.
+      place(...sc.map.at);
+      for (let i = 0; i < 60; i++) {
+        g.p.grace = 1;
+        this.input.update({ move: this.move, held: this.held });
+        g.update(SIM_DT, this.input);
+        if (fancy) effects.frame(g);
+      }
+      g.sfx.length = 0;
+      place(...sc.map.at);
+    }
     g.snapCamera();
     g.p.facing = sc.facing ?? 'right';
     sc.setup?.(this.stage);
@@ -153,43 +167,45 @@ export async function strip(name: string, o: { every?: number; from?: number; ce
     }
   });
   effects.on = true;
-  setMood('day');
+  setMood(null);
+  effects.quality.fixed = null;
   return out;
 }
 
-/** Frame times of a scene, played as the game plays it: one frame per picture. */
-export async function measure(name: string, frames: number, fancy: boolean): Promise<{ effects: number; worst: number; whole: number; interval: number; level: number; load: string }> {
+export interface Cost { mean: number; p95: number; whole: number; level: number; load: string }
+/** What a scene costs, played as the game plays it: one frame per picture. `level` holds the quality; left out, it steps by itself. */
+export async function measure(name: string, frames: number, fancy: boolean, level: number | null = null): Promise<Cost> {
   const sc = SCENES[name]!;
+  setMood((sc.mood ?? 'day') as Mood);
   const pl = new Player(sc, sc.map ? await load(sc.map.id) : arena(sc), fancy);
-  effects.quality.fixed = null;
-  effects.quality.level = 3;
+  effects.quality.fixed = level;
+  effects.quality.level = level ?? 3;
+  if (fancy) effects.of(pl.g).setLevel(level ?? 3);
   let whole = 0;
-  let cost = 0;
-  let worst = 0;
-  let gaps = 0;
-  let last = 0;
+  const each: number[] = [];
   let peak = '';
-  let most = 0;
+  let most = -1;
   for (let i = 0; i < frames; i++) {
-    const at = await new Promise<number>((r) => requestAnimationFrame(r));
-    if (last) gaps += at - last;
-    last = at;
+    await new Promise<number>((r) => requestAnimationFrame(r));
     pl.frame();
     const t0 = performance.now();
     shoot(pl.g, i / 60);
     whole += performance.now() - t0;
-    if (effects.quality.cost > 0 && i % 45 === 44) worst = Math.max(worst, effects.quality.cost);
-    cost = Math.max(cost, effects.quality.cost);
-    if (fancy) {
-      const l = effects.of(pl.g).load;
-      if (l.bits + l.anims > most) {
-        most = l.bits + l.anims;
-        peak = JSON.stringify(l);
-      }
+    if (!fancy) continue;
+    // (The first second also draws every picture for the first time.)
+    if (i > 60) each.push(effects.quality.last);
+    const l = effects.of(pl.g).load;
+    if (l.bits + l.anims > most) {
+      most = l.bits + l.anims;
+      peak = JSON.stringify(l);
     }
   }
+  const at = effects.quality.level;
   effects.on = true;
-  return { effects: cost, worst, whole: whole / frames, interval: gaps / (frames - 1), level: effects.quality.level, load: peak };
+  effects.quality.fixed = null;
+  setMood(null);
+  each.sort((a, b) => a - b);
+  return { mean: each.reduce((a, b) => a + b, 0) / (each.length || 1), p95: each[Math.floor(each.length * 0.95)] ?? 0, whole: whole / frames, level: at, load: peak };
 }
 
 declare global {

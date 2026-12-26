@@ -16,6 +16,7 @@
 // again every few seconds while the ward is up; nobody says which spell to use.
 // Every attack is telegraphed for at least 0.7 s. On defeat the script "veil_finale" runs.
 
+import { struck } from '../fx/events';
 import { PLAYER, TILE, VIEW_H, VIEW_W } from '../../core/config';
 import { aim, go, registerBoss, ringShots, touch } from '../bossapi';
 import { SCRIPTS } from '../data';
@@ -554,6 +555,7 @@ registerBoss('vaelkor', {
     a.d.took = n(a, 'took') + dmg;
     a.inv = 0.25;
     a.flash = 0.15;
+    struck(g, a, dmg, hit.kx, hit.ky);
     g.sfx.push('hit');
     g.pop(a.x + a.w / 2, a.y, 'spark', '#ffffff');
     if (a.hp <= floor) {

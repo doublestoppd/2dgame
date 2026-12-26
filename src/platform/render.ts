@@ -17,6 +17,10 @@ import { WIRE_SPEED } from '../game/wires';
 import { GLOW_TIME } from '../game/cues';
 import { drawSprite, spriteSize } from './art';
 import { effects } from './fx/hooks';
+import { drawShots, rim } from './fx/danger';
+import { drawDigger } from './fx/rewards/finds';
+import { heroFalls } from './fx/combat/hero';
+import { penFor } from './fx/combat/pen';
 import { OBJECTS } from './art/objects';
 import { spellFrame, spellHitFrame } from './art/spellanim';
 import { clearBanner, drawBanner, drawCaption, drawDialog, drawGoalNote, drawHud, drawScreens, drawTip, drawSkipPrompt, drawToast, makeUiDraw, resetBanner, stepBanner } from './hud';
@@ -108,10 +112,11 @@ function drawStatus(g: Game, a: Actor, d: Draw, cx: number, top: number): void {
 }
 
 function drawActor(g: Game, a: Actor, d: WorldDraw): void {
+  if (effects.hides(g, a)) return;
   const b = BEHAVIORS[a.type];
   // A boss with its own draw() hook draws itself; others use the sprite.
   if (a.type === 'boss' && BOSSES[String(a.props.boss)]?.draw) {
-    b?.draw?.(a, g, d);
+    b?.draw?.(a, g, penFor(g, a, d));
     return;
   }
   if (a.twin) {
@@ -178,14 +183,16 @@ function drawActor(g: Game, a: Actor, d: WorldDraw): void {
   }
   // (Nothing frozen is about to strike, so the wind-up blink stops under the ice.)
   const tele = a.d.tele === true && a.frozen <= 0 && Math.floor(g.time * 12) % 2 === 0;
-  d.sprite(sprite, frame, sx, sy, effects.body(g, a, { flip, alpha, flash: a.flash > 0 || tele }));
+  const body = effects.body(g, a, { flip, alpha, flash: a.flash > 0 || tele });
+  if (effects.on && a.d.tele === true && a.frozen <= 0 && alpha > 0.3) rim(d.sprite, sprite, frame, sx, sy, body);
+  d.sprite(sprite, frame, sx, sy, body);
   const foe = a.type === 'enemy' || a.type === 'boss';
   // (A boss's own parts, such as the Maw's tentacles, are glazed like any foe.)
   if (!foe && a.frozen <= 0) return;
   if (a.frozen > 0 && alpha > 0.3) {
     // Glazed in ice: a pale wash over the body (blinking as it thaws) and two glints.
     const thaw = a.frozen < 0.8 && Math.floor(g.time * 10) % 2 === 0;
-    if (!(a.flash > 0 || tele)) d.tint(sprite, frame, sx, sy, '#c9f1f7', thaw ? 0.3 : 0.6, flip);
+    if (!((a.flash > 0 && !effects.on) || tele)) d.tint(sprite, frame, sx, sy, '#c9f1f7', thaw ? 0.3 : 0.6, flip);
     d.rect(sx + 3, sy + 4, 1, 3, '#ffffff', 0.9);
     d.rect(sx + 2, sy + 5, 3, 1, '#ffffff', 0.9);
     d.rect(sx + sw - 5, sy + sw - 6, 1, 1, '#ffffff', 0.9);
@@ -196,8 +203,8 @@ function drawActor(g: Game, a: Actor, d: WorldDraw): void {
 
 function drawPlayer(g: Game, d: Draw): void {
   const p = g.p;
-  if (p.hidden || p.dead) return;
-  if (p.inv > 0 && p.dodgeT <= 0 && Math.floor(g.time * 15) % 2 === 0 && !g.script.active) return;
+  if (p.hidden || p.dead || effects.heroGone(g)) return;
+  if (p.inv > 0 && p.dodgeT <= 0 && (effects.on ? g.feel.tick % 6 < 2 : Math.floor(g.time * 15) % 2 === 0) && !g.script.active && !effects.heroSteady(g)) return;
   const x = Math.round(p.x) - PLAYER.hitboxOffsetX;
   const y = Math.round(p.y) - PLAYER.hitboxOffsetY;
   const swim = g.canSwim ? 'hero:swimvest' : 'hero:swim';
@@ -241,6 +248,7 @@ function drawDog(g: Game, d: Draw): void {
   const dog = g.dog;
   if (!dog) return;
   const pose = posed(g, 'dog', 'dog', dog.facing);
+  if (!pose && effects.on && drawDigger(g, d.sprite, d.rect)) return;
   if (pose) return d.sprite(pose.id, pose.frame, Math.round(dog.x) - 3, Math.round(dog.y) - 8);
   if (g.terrainAtPx(dog.x + 6, dog.y + 4) === TERRAIN.deep) {
     // Paddling: only his head and back show, with a ring of ripples.
@@ -467,6 +475,7 @@ export function renderGame(out: CanvasRenderingContext2D, g: Game, wallTime: num
   // The HUD goes over the banner, so a long call-out never hides hearts or timers.
   // (The scenes of the opening have the picture to themselves, or the hearts would blink in and out with every line.)
   if (!g.script.active || (g.script.dialog && !g.script.dialog.top && !openingActive(g))) drawHud(g, ui);
+  effects.overlay(out, g, wallTime);
   if (g.mode === 'play' && !g.script.active) {
     drawToast(out, g, ui);
     drawGoalNote(out, g, ui);
@@ -476,7 +485,8 @@ export function renderGame(out: CanvasRenderingContext2D, g: Game, wallTime: num
   if (g.opts.playtest) ui.text('PLAYTEST', VIEW_W - T.margin - 2, 24, '#ffb347', { font: 'tiny', outline: true, align: 'right' });
   drawDialog(g, ui);
   drawSkipPrompt(g, ui);
-  drawScreens(out, g, wallTime);
+  // (When he has fallen, the words wait until that has been seen.)
+  if (!effects.on || !heroFalls(g)) drawScreens(out, g, wallTime);
   if (g.fade) {
     const t = g.fade.out ? g.fade.t : 1 - g.fade.t;
     out.fillStyle = `rgba(0,0,0,${Math.min(1, Math.ceil(t * 8) / 8)})`;
@@ -614,7 +624,7 @@ export function paintWorld(worldCanvas: HTMLCanvasElement, g: Game, cx: number, 
   const cell = (i: number): [number, number] => [(i % map.width) * TILE, Math.floor(i / map.width) * TILE];
   for (const [i, p] of g.patch) {
     const [x, y] = cell(i);
-    if (x < cx - TILE || x > cx + VIEW_W || y < cy - TILE || y > cy + VIEW_H) continue;
+    if (x < cx - TILE || x > cx + VIEW_W || y < cy - TILE || y > cy + VIEW_H || effects.hides(g, p.by)) continue;
     const cond = String(p.by.props.cond ?? '');
     if (p.terrain === TERRAIN.floor && cond.includes('is:revealed')) {
       // Seen for as long as the spell lasts, and never quite like stone.
@@ -687,7 +697,7 @@ export function paintWorld(worldCanvas: HTMLCanvasElement, g: Game, cx: number, 
   }
   effects.floor(ctx, g, cx, cy);
   // The closing gateway stands behind everyone, the hero beside it included.
-  const closing = stepGate(g, gate);
+  const closing = effects.on && g.events !== null ? -1 : stepGate(g, gate); // (with effects: fx/rewards/places.ts)
   if (closing >= 0) drawGate(d, gate.x, gate.y, closing, g.time);
   const tear = map.properties.world === true ? breachSize(g) : 0;
   if (tear > 0) {
@@ -701,9 +711,8 @@ export function paintWorld(worldCanvas: HTMLCanvasElement, g: Game, cx: number, 
     else if (it.type === 'sail') drawSail(g, it, d);
     else drawActor(g, it, d);
   }
-  // (Shots over it: danger is never hidden by an effect.)
   effects.mid(ctx, g, cx, cy);
-  for (const s of g.shots) d.sprite(`shot:${s.kind}`, Math.floor(g.time * 10) % 2, s.x - 4, s.y - 4);
+  if (!effects.on) for (const s of g.shots) d.sprite(`shot:${s.kind}`, Math.floor(g.time * 10) % 2, s.x - 4, s.y - 4);
   drawLayerCached(ctx, map, 'foreground', cx, cy, g.time);
   for (const a of overList) drawActor(g, a, d);
   if (closing >= 0 && closing < 0.12 && !g.save.settings.reduceFlash) {
@@ -719,7 +728,8 @@ export function paintWorld(worldCanvas: HTMLCanvasElement, g: Game, cx: number, 
     if (kind[0] === '~') continue;
     const k = 1 - f.t / f.life;
     if (kind === 'sprite') {
-      const id = f.sprite ?? '';
+      if (effects.on && f.sprite?.[0] === '~') continue;
+      const id = (f.sprite ?? '').replace('~', '');
       const n = OBJECTS[id]?.frames ?? 1;
       d.sprite(id, Math.min(n - 1, Math.floor((f.t / f.life) * n)), f.x - 8, f.y - 8);
     } else if (kind === 'text') {
@@ -748,6 +758,8 @@ export function paintWorld(worldCanvas: HTMLCanvasElement, g: Game, cx: number, 
       d.rect(f.x - 1, f.y - 1, 1, 1, '#ffffff', k * 0.7);
     } else d.rect(f.x, f.y, 1, 1, f.color, Math.min(1, k + 0.25));
   }
+  // (Last of all that lives here: danger is never hidden by an effect or by the light.)
+  if (effects.on) drawShots(d.sprite, g);
   if (!lit && g.room?.dark && g.revealT <= 0) drawDarkness(ctx, g, cx, cy);
   if (g.phase === 'b') {
     // The far side of the rift: a teal cast and a frame that shimmers in the two colours of Rift.
@@ -760,13 +772,12 @@ export function paintWorld(worldCanvas: HTMLCanvasElement, g: Game, cx: number, 
     ctx.fillRect(VIEW_W - 2, 2, 2, VIEW_H - 4);
   }
   if (g.revealT > 0) {
-    // Revelation: a pink-white cast that stutters during its last moments, as a
-    // warning that revealed bridges and foes are about to fade.
-    const ending = g.revealT < WARN && !g.save.settings.reduceFlash;
-    const a = ending ? (Math.floor(g.time * 8) % 2 === 0 ? 0.03 : 0.16) : 0.08 + 0.04 * Math.sin(g.time * 6);
-    ctx.fillStyle = `rgba(255,184,216,${a})`;
+    // Revelation: a pink-white cast, breathing slowly. (Only the things that are about to fade blink as a
+    // warning, never the whole picture; a frame that runs out shows how long is left: fx/spells/revelation.ts.)
+    ctx.fillStyle = `rgba(255,184,216,${0.08 + 0.03 * Math.sin(g.time * 3)})`;
     ctx.fillRect(0, 0, VIEW_W, VIEW_H);
   }
+  effects.post(ctx, g, cx, cy);
   drawGlow(ctx, g);
   if (g.script.dark > 0) {
     ctx.fillStyle = `rgba(0,0,0,${Math.ceil(g.script.dark * 4) / 4})`;

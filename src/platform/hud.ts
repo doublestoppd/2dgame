@@ -11,6 +11,8 @@ import { currentTip, type Device } from '../game/tips';
 import type { Actor, Draw } from '../game/types';
 import { BACK_HINT, backHintBox, centerText, dialogLayout, fitText, icon, itemIcon, NAME_PLATE_RISE, panel, plate, THEME as T, well } from '../game/uikit';
 import { drawSprite } from './art';
+import { drawFishingWater } from './fx/rewards/fishing';
+import { bump, cardAge, cardHeart, cardLeaves, cardRays, cardSwell, cardTitled, cardWhite, counting, drawHeart, drawShards, drawSlot, hop, hushed, shownHearts, shownKeys, shownSpell, spending, unfold, watchHearts } from './fx/rewards/hud';
 import { newPlace, placeBanner } from './place';
 import { drawText, drawTextOutlined, drawUiText, measureText, textWidth, UI_LINE } from './pixelFont';
 
@@ -106,7 +108,7 @@ export function heartStrips(hearts: number): { x: number; y: number; w: number; 
 /** What the HUD showed last frame, so that changes can be animated. */
 const hud = {
   hp: -1, lostFrom: 0, hurtAt: -9,
-  crowns: -1, crownAt: -9,
+  crowns: -1, crownAt: -9, keys: '',
   boss: null as Actor | null, bossHp: 0,
   cd: 0, readyAt: -9,
 };
@@ -122,11 +124,12 @@ export function setDeckShowsSpell(on: boolean): void {
 }
 
 export function drawHud(g: Game, d: Draw): void {
-  const s = g.save;
+  // (Hearts, keys and the spell in hand are counted when they have got there: fx/rewards.)
+  const s = { ...g.save, ...shownHearts(g, g.save.hp, maxHp(g.save) / 2) };
   const now = d.time;
   const calm = s.settings.reduceFlash;
   // ---- hearts: a shake and a white blink when hurt, a slow pulse on the last heart
-  const max = maxHp(s) / 2;
+  const max = s.max;
   if (hud.hp < 0 || s.hp > hud.hp) hud.hp = s.hp;
   if (s.hp < hud.hp) {
     hud.lostFrom = hud.hp;
@@ -135,6 +138,7 @@ export function drawHud(g: Game, d: Draw): void {
   }
   const hurt = now - hud.hurtAt;
   const low = s.hp > 0 && s.hp <= 2 && max > 1;
+  watchHearts(g, s.hp, max, now, (i) => ({ x: EDGE + (i % HEART_COLS) * 8, y: EDGE + Math.floor(i / HEART_COLS) * 8 }));
   // A soft dark strip behind the rows, so wall decoration does not show between the hearts.
   for (const r of heartStrips(max)) plate(d, r.x, r.y, r.w, r.h, T.ink, STRIP_ALPHA);
   for (let i = 0; i < max; i++) {
@@ -147,28 +151,40 @@ export function drawHud(g: Game, d: Draw): void {
       x += Math.round(Math.sin(now * 70 + i * 1.7));
       y += hurt < 0.15 ? Math.round(Math.cos(now * 55 + i)) : 0;
     }
-    const lost = hurt < 0.3 && i * 2 < hud.lostFrom && (i + 1) * 2 > s.hp;
-    d.sprite('heart', frame, x, y, { flash: lost && (calm || Math.floor(hurt * 20) % 2 === 0) });
-    if (low && v > 0 && !calm) d.sprite('heart', frame, x, y, { flash: true, alpha: 0.5 * (0.5 + 0.5 * Math.sin(now * 7)) });
+    // (With the effects off: the old blink.)
+    const lost = g.events === null && hurt < 0.3 && i * 2 < hud.lostFrom && (i + 1) * 2 > s.hp;
+    if (lost) d.sprite('heart', frame, x, y, { flash: calm || Math.floor(hurt * 20) % 2 === 0 });
+    else drawHeart(d, g, i, x, y, frame, now);
+    if (g.events === null && low && v > 0 && !calm) d.sprite('heart', frame, x, y, { flash: true, alpha: 0.5 * (0.5 + 0.5 * Math.sin(now * 7)) });
   }
+  if (g.events !== null) drawShards(d, now);
   // ---- crowns tick towards their real value; keys only where they matter
   if (hud.crowns < 0 || Math.abs(s.crowns - hud.crowns) > 600) hud.crowns = s.crowns;
-  if (hud.crowns !== s.crowns) {
+  if (hud.crowns !== s.crowns && counting(g)) {
     const diff = s.crowns - hud.crowns;
     hud.crowns += Math.sign(diff) * Math.max(1, Math.ceil(Math.abs(diff) / 12));
     hud.crownAt = now;
+    bump('crowns', now, diff);
   }
   const counter = (sprite: string, value: string, y: number, hot: boolean): void => {
+    const which = sprite === 'crown' ? 'crowns' : 'keys';
+    const h = hop(g, which, now);
     const w = measureText(value, { bold: true });
     plate(d, VIEW_W - EDGE - w - 11.5, y - 1, w + 13, 9.5, T.ink, STRIP_ALPHA);
-    d.sprite(sprite, 0, VIEW_W - EDGE - w - 10, y);
-    d.text(value, VIEW_W - EDGE, y + 2, hot ? T.gold : T.text, { bold: true, outline: true, align: 'right' });
+    d.sprite(sprite, 0, VIEW_W - EDGE - w - 10, y - h);
+    d.text(value, VIEW_W - EDGE, y + 2 - h / 2, spending(g, which, now) ?? (hot ? T.gold : T.text), { bold: true, outline: true, align: 'right' });
   };
   counter('crown', String(hud.crowns), EDGE, now - hud.crownAt < 0.25);
-  if (g.dungeonId) counter('keyicon', String(s.keys[g.dungeonId] ?? 0), EDGE + 9, false);
+  // (A key found or used: its counter hops as well.)
+  const have = shownKeys(g, s.keys[g.dungeonId] ?? 0);
+  const keys = g.dungeonId ? `${g.dungeonId}:${have}` : '';
+  if (keys !== hud.keys && keys.split(':')[0] === hud.keys.split(':')[0]) bump('keys', now, have - Number(hud.keys.split(':')[1]));
+  hud.keys = keys;
+  if (g.dungeonId) counter('keyicon', String(have), EDGE + 9, false);
   // ---- readied spell with a clockwise cooldown sweep
   const sy = VIEW_H - EDGE - 18;
   const slot = !deckShowsSpell || g.script.active;
+  s.spell = shownSpell(g, s.spell, !deckShowsSpell);
   if (s.spell && g.flags.has('has_wand') && slot) {
     const cd = g.p.cd[s.spell] ?? 0;
     const total = SPELLS[s.spell]?.cooldown ?? 1;
@@ -178,7 +194,7 @@ export function drawHud(g: Game, d: Draw): void {
     plate(d, EDGE, sy, 18, 18, ready ? T.teal : T.ink);
     plate(d, EDGE + 0.5, sy + 0.5, 17, 17, T.panel);
     d.rect(EDGE + 2, sy + 1, 14, 0.5, ready ? T.teal : T.trimDim);
-    d.sprite(`icon:spell_${s.spell}`, 0, EDGE + 1, sy + 1);
+    drawSlot(d, g, s.spell, EDGE + 1, sy + 1, now, cd > 0 ? -1 : now - hud.readyAt);
     if (cd > 0) {
       const frac = Math.min(1, cd / total);
       for (let py = 0; py < 16; py++) {
@@ -474,12 +490,16 @@ export function drawSkipPrompt(g: Game, d: Draw): void {
 
 export function drawDialog(g: Game, d: Draw): void {
   const dl = g.script.dialog;
-  if (!dl) return;
   const now = d.time;
+  cardLeaves(d, g, now);
+  if (!dl || hushed(g)) return;
   const page = dl.pages[dl.page] ?? [];
   const named = dl.speaker !== '';
   const opts = dl.options;
   const card = !opts && typeof dl.item === 'string' && dl.item !== '';
+  // (The find itself comes first, its card after it.)
+  const age = card ? cardAge(g, now) : 9;
+  if (age < 0) return;
   const L = dialogLayout(named, page.length, opts?.length ?? 0, card, dl.top);
   const { box } = L;
   if (opts && L.optionsBox) {
@@ -507,16 +527,18 @@ export function drawDialog(g: Game, d: Draw): void {
     const c = cardOf(dl.item!);
     const cx = VIEW_W / 2;
     const bob = Math.round(Math.sin(now * 3)) * 0.5;
-    for (let i = 0; i < 8; i++) {
+    if (g.events !== null) cardRays(d, dl.item!, box.y - 3, now, age);
+    else for (let i = 0; i < 8; i++) {
       const a = now * 0.8 + (i * Math.PI) / 4;
       d.rect(cx - 0.5 + Math.cos(a) * 24, box.y - 5 + Math.sin(a) * 24, 1, 1, T.gold, 0.5 + 0.4 * Math.sin(now * 5 + i));
     }
-    plate(d, cx - 19, box.y - 22, 38, 38, T.ink);
-    plate(d, cx - 18, box.y - 21, 36, 36, T.plate);
+    const sw = cardSwell(age);
+    plate(d, cx - 19 - sw, box.y - 22 - sw, 38 + sw * 2, 38 + sw * 2, sw === 3 ? T.gold : T.ink);
+    plate(d, cx - 18 - sw, box.y - 21 - sw, 36 + sw * 2, 36 + sw * 2, T.plate);
     d.rect(cx - 16, box.y - 20, 32, 0.5, T.trim);
     d.rect(cx - 16, box.y + 13.5, 32, 0.5, T.trimDim);
-    d.sprite(c.icon, 0, cx - 16, box.y - 19 + bob, { scale: 2 });
-    centerText(d, fitText(c.title, box.w - 16, { bold: true }), cx, box.y + 18, T.gold, { bold: true });
+    if (!cardHeart(d, g, dl.item!, cx, box.y - 3, age, now)) d.sprite(c.icon, 0, cx - 16, box.y - 19 + bob, { scale: 2, flash: g.events !== null && !g.save.settings.reduceFlash && cardWhite(dl.item!, age) });
+    if (cardTitled(age)) centerText(d, fitText(c.title, box.w - 16, { bold: true }), cx, box.y + 18, T.gold, { bold: true });
   }
   if (named) {
     const w = measureText(dl.speaker, { bold: true }) + 10;
@@ -582,10 +604,13 @@ export function drawScreens(out: CanvasRenderingContext2D, g: Game, now: number)
     lc.globalAlpha = 1;
     lc.imageSmoothingEnabled = false;
     lc.clearRect(0, 0, layer.width, layer.height);
-    g.ui.draw(g, makeUiDraw(lc, now));
+    const pen = makeUiDraw(lc, now);
+    g.ui.draw(g, pen);
+    drawFishingWater(g, pen);
     const k = Math.min(1, Math.max(0, (now - trans.at) / OPEN_TIME));
     const e = 1 - (1 - k) * (1 - k);
     const fresh = trans.from === 'none';
+    if (g.events !== null) return unfold(out, layer, k, scr, fresh, 1, g);
     out.globalAlpha = fresh ? e : 0.55 + 0.45 * e;
     out.drawImage(layer, 0, fresh ? Math.round((1 - e) * 3) * S : 0);
     out.globalAlpha = 1;
@@ -598,6 +623,7 @@ export function drawScreens(out: CanvasRenderingContext2D, g: Game, now: number)
   }
   const k = (now - trans.closeAt) / CLOSE_TIME;
   if (k >= 0 && k < 1 && g.mode === 'play') {
+    if (g.events !== null) return unfold(out, layer, 1 - k, trans.from, true, 1, g, true);
     out.globalAlpha = 1 - k;
     out.drawImage(layer, 0, Math.round(k * 2) * S);
     out.globalAlpha = 1;

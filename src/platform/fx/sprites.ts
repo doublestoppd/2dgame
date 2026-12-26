@@ -5,13 +5,12 @@
 import { drawSprite, spriteSize } from '../art';
 import { Pix } from '../art/draw';
 
-interface Def { w: number; h: number; frames: number; paint: (p: Pix, frame: number) => void }
+interface Def { w: number; h: number; frames: number; paint: (p: Pix, frame: number) => void; /** Made already: by frame, turn and thinning. */ made: (HTMLCanvasElement | undefined)[] }
 const defs = new Map<string, Def>();
-const cells = new Map<string, HTMLCanvasElement>();
 
 /** Register a picture. `paint` draws one frame at (0, 0). Frames are steps of an animation, or variants of a decal. */
 export function defineFx(id: string, w: number, h: number, frames: number, paint: (p: Pix, frame: number) => void): void {
-  defs.set(id, { w, h, frames, paint });
+  defs.set(id, { w, h, frames, paint, made: [] });
 }
 export const fxFrames = (id: string): number => defs.get(id)?.frames ?? 1;
 export const fxIds = (): string[] => [...defs.keys()];
@@ -49,8 +48,8 @@ export function fxImage(id: string, frame: number, turn = 0, thin = 0): HTMLCanv
   const d = defs.get(id);
   if (!d || thin >= THIN) return null;
   const f = Math.max(0, Math.min(d.frames - 1, frame));
-  const key = `${id}|${f}|${turn}|${thin}`;
-  let c = cells.get(key);
+  const key = (f * 4 + turn) * THIN + thin;
+  let c = d.made[key];
   if (c) return c;
   const p = new Pix(d.w, d.h);
   d.paint(p, f);
@@ -66,8 +65,34 @@ export function fxImage(id: string, frame: number, turn = 0, thin = 0): HTMLCanv
     }
   }
   c = put({ w: size.w, h: size.h, d: out });
-  cells.set(key, c);
+  d.made[key] = c;
   return c;
+}
+
+/**
+ * Make the pictures before they are needed, one whenever the browser has nothing to do: the first cast of a spell
+ * must not stutter. Called once, by the first effects of a game.
+ */
+export function makeAhead(): void {
+  const idle = (globalThis as { requestIdleCallback?: (fn: (d: { timeRemaining(): number }) => void) => void }).requestIdleCallback;
+  const list: [string, number, number][] = [];
+  for (let turn = 0; turn < 4; turn++) for (const [id, d] of defs) if (d.w * d.h < 20000 && (turn === 0 || /^(impact|sweep|cut|bow|grip|spear|muzzle|scorch|tick)/.test(id))) for (let f = 0; f < d.frames; f++) list.push([id, f, turn]);
+  let n = 0;
+  const some = (left: () => number): void => {
+    // (The page it worked for may be gone by now.)
+    if (typeof document === 'undefined') return;
+    do {
+      const it = list[n++];
+      if (!it) return;
+      fxImage(...it);
+    } while (left() > 4);
+    if (n < list.length) next();
+  };
+  const next = (): void => {
+    if (idle) idle((d) => some(() => d.timeRemaining()));
+    else setTimeout(() => some(() => 0), 60);
+  };
+  next();
 }
 
 /** Quarter turns for a direction: art is painted facing right. */

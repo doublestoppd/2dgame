@@ -8,7 +8,7 @@ import type { FxEvent, FxName } from '../../game/fx/events';
 import type { Game } from '../../game/game';
 import type { Actor } from '../../game/types';
 import { drawSprite, type SpriteOpts } from '../art';
-import { LightMap } from './light';
+import { buffer, LightMap } from './light';
 import { inkOf, RAMPS, type Ramp } from './palette';
 import { Particles, type Layer, type Spray } from './particles';
 import { EATEN, eat, fxFrames, fxImage, fxSize, THIN } from './sprites';
@@ -25,7 +25,7 @@ export type Point = { x: number; y: number };
 
 interface Ring { x: number; y: number; r0: number; r1: number; life: number; t: number; ramp: Ramp; thick: number; flat: number; layer: Layer }
 interface Arc { pts: Float32Array; n: number; life: number; t: number; ramp: Ramp; layer: Layer; jag: number; x0: number; y0: number; x1: number; y1: number }
-interface Anim { id: string; x: number; y: number; every: number; t: number; turn: number; layer: Layer; at: (() => Point | null) | null; delay: number; held: boolean }
+interface Anim { id: string; x: number; y: number; every: number; t: number; turn: number; layer: Layer; at: (() => Point | null) | null; delay: number; held: boolean; yields: boolean }
 interface Decal { id: string; frame: number; turn: number; x: number; y: number; life: number; t: number }
 interface Ghost { sprite: string; frame: number; flip: boolean; x: number; y: number; vx: number; vy: number; ramp: Ramp; life: number; t: number; layer: Layer }
 interface Meal { frames: HTMLCanvasElement[]; x: number; y: number; life: number; t: number }
@@ -33,11 +33,17 @@ interface Glow { x: number; y: number; r0: number; r1: number; color: string; li
 interface Trail { at: () => Point | null; ramp: Ramp; pts: Float32Array; n: number; head: number; width: number; layer: Layer; done: boolean }
 interface Act { life: number; t: number; step: ((t: number, k: number) => boolean | void) | null; draw: ((ctx: CanvasRenderingContext2D, cx: number, cy: number, t: number, k: number) => void) | null; layer: Layer }
 /** How a creature's body answers a blow. */
-interface Pose { t: number; dx: number; dy: number; power: number }
+interface Pose { t: number; dx: number; dy: number; power: number; life?: number; how?: Bend }
+/** A pose of your own: how far the body is drawn from its place, how much wider and taller, and whether it is white. */
+export type Bend = (t: number, k: number) => { x?: number; y?: number; w?: number; h?: number; white?: boolean };
+interface Warp { x: number; y: number; r0: number; r1: number; life: number; t: number; amp: number }
 interface Flash { t: number; life: number; color: string; amount: number }
 
 type Handler = (e: FxEvent, fx: Fx, g: Game) => void;
 const handlers = new Map<FxName, Handler[]>();
+type Painter = (ctx: CanvasRenderingContext2D, cx: number, cy: number, fx: Fx, g: Game) => void;
+const painters: Record<Layer, Painter[]> = { floor: [], mid: [], over: [] };
+const overlays: ((ctx: CanvasRenderingContext2D, fx: Fx, g: Game, wall: number) => void)[] = [];
 const everyFrame: ((fx: Fx, g: Game) => void)[] = [];
 /** Listen to an event. Call it at the top level of a file in effects/. */
 export function on(name: FxName | readonly FxName[], fn: Handler): void {
@@ -46,6 +52,14 @@ export function on(name: FxName | readonly FxName[], fn: Handler): void {
 /** Run every frame of play (ambience: rain, birds, fireflies). Keep it cheap and read only. */
 export function always(fn: (fx: Fx, g: Game) => void): void {
   everyFrame.push(fn);
+}
+/** Paint something of the place itself every drawn frame (bent grass, reflections, cloud shadows): (cx, cy) is the camera. */
+export function paint(layer: Layer, fn: Painter): void {
+  painters[layer].push(fn);
+}
+/** Paint over the hearts and counters, in game pixels. `wall` = seconds of real time (it also runs behind menus). */
+export function overlay(fn: (ctx: CanvasRenderingContext2D, fx: Fx, g: Game, wall: number) => void): void {
+  overlays.push(fn);
 }
 export const listens = (name: FxName): boolean => handlers.has(name);
 
@@ -57,6 +71,12 @@ export class Fx {
   /** Frames this Fx has run. */
   now = 0;
   level = 3;
+  /** The hero is not drawn until this frame: an effect stands in for him (Blink folds him away; 15 frames at most). */
+  gone = 0;
+  /** Until this frame he does not blink, though nothing can hurt him (he has only just been folded out). */
+  steady = 0;
+  /** The frame in which an effect said that the flash the game asks for is not worth it (see hooks.ts). */
+  dull = -99;
   private seed = 0x2f6e2b1;
   readonly bits = new Particles(QUALITY[3].particles, () => this.r());
   readonly lights = new LightMap();
@@ -69,8 +89,12 @@ export class Fx {
   private glows: Glow[] = [];
   private trails: Trail[] = [];
   private acts: Act[] = [];
+  private warps: Warp[] = [];
+  private torn = { t: 0, life: 0, amount: 0 };
+  private hazes: { x: number; y: number; w: number; h: number; amp: number }[] = [];
   private poses = new Map<Actor, Pose>();
   private heroPose: Pose | null = null;
+  private unseen = new Map<Actor, number>();
   private flashes: Flash = { t: 1, life: 0, color: '#ffffff', amount: 0 };
   private flashAt = -999;
   private map: unknown = null;
@@ -108,9 +132,12 @@ export class Fx {
 
   clear(): void {
     this.bits.clear();
-    this.rings.length = this.arcs.length = this.anims.length = this.decals.length = this.ghosts.length = this.meals.length = this.glows.length = this.trails.length = this.acts.length = 0;
+    this.rings.length = this.arcs.length = this.anims.length = this.decals.length = this.ghosts.length = this.meals.length = this.glows.length = this.trails.length = this.acts.length = this.warps.length = this.hazes.length = 0;
+    this.torn.life = 0;
     this.poses.clear();
     this.heroPose = null;
+    this.gone = this.steady = 0;
+    this.unseen.clear();
   }
 
   // ------------------------------------------------------------- making things
@@ -134,10 +161,10 @@ export class Fx {
     this.arcs.push(a);
   }
 
-  /** Play a picture of sprites.ts, centred. `every` = frames each cell stays; `at` = follow something; `turn` = quarter turns (see turnOf); `held` = waits out a hit-stop with the world. */
-  play(id: string, x: number, y: number, o: { every?: number; turn?: number; layer?: Layer; at?: () => Point | null; delay?: number; held?: boolean } = {}): void {
+  /** Play a picture of sprites.ts, centred. `every` = frames each cell stays; `at` = follow something; `turn` = quarter turns (see turnOf); `held` = waits out a hit-stop with the world; `yields` = goes behind the hero when it would cover him. */
+  play(id: string, x: number, y: number, o: { every?: number; turn?: number; layer?: Layer; at?: () => Point | null; delay?: number; held?: boolean; yields?: boolean } = {}): void {
     if (this.anims.length >= 80) return;
-    this.anims.push({ id, x, y, every: o.every ?? 2, t: 0, turn: o.turn ?? 0, layer: o.layer ?? 'mid', at: o.at ?? null, delay: o.delay ?? 0, held: o.held ?? false });
+    this.anims.push({ id, x, y, every: o.every ?? 2, t: 0, turn: o.turn ?? 0, layer: o.layer ?? 'mid', at: o.at ?? null, delay: o.delay ?? 0, held: o.held ?? false, yields: o.yields ?? false });
   }
 
   /** A mark on the floor that stays `life` frames and then thins out. Not on walls, water or pits. */
@@ -176,10 +203,28 @@ export class Fx {
     if (this.acts.length < 40) this.acts.push({ life, t: -1, step, draw, layer });
   }
 
+  /** The sound of a moment only the picture knows (a guardian breaking after its silence). It is heard with the next frame. */
+  sound(id: string): void {
+    this.g.sfx.push(id);
+  }
   /** Do something `n` frames from now. */
   later(n: number, fn: () => void): void {
     if (n <= 0) fn();
     else this.act(n + 1, (t) => (t >= n ? (fn(), false) : undefined));
+  }
+
+  /** A ring that bends the picture as it passes: for the greatest blows only, one or two at a time. `amp` in pixels (3 at most). */
+  warp(x: number, y: number, r0: number, r1: number, life: number, amp = 2): void {
+    if (this.level < 1 || this.calm || this.warps.length >= 2) return;
+    this.warps.push({ x, y, r0, r1, life, t: 0, amp: Math.min(3, amp) });
+  }
+  /** The whole picture in two colours out of step (Rift): `amount` pixels at first, closing over `life` frames. */
+  split(amount: number, life: number): void {
+    this.torn = { t: 0, life, amount: this.calm ? 1 : Math.min(4, amount) };
+  }
+  /** The air trembles over this patch of the map during this frame (heat). Ask again every frame. */
+  haze(x: number, y: number, w: number, h: number, amp = 1): void {
+    if (this.level >= 2 && !this.calm && this.hazes.length < 4) this.hazes.push({ x, y, w, h, amp });
   }
 
   /** The body of a creature takes a blow: white for a moment, squashed, shaken, then springs back. */
@@ -187,9 +232,31 @@ export class Fx {
     this.poses.set(a, { t: -delay, dx, dy, power });
   }
 
+  /** Move the body of a creature in a way of your own for `life` frames, after `delay` more. Its next blow ends it. */
+  pose(a: Actor, life: number, how: Bend, delay = 0): void {
+    this.poses.set(a, { t: -delay, dx: 0, dy: 0, power: 0, life, how });
+  }
+
+  /** Do not draw this thing for a few frames: what an effect is about to reveal (a find under a dying creature). Never a creature or a shot; a second at most. */
+  hide(a: Actor, frames: number): void {
+    if (a.team !== 'enemy') this.unseen.set(a, this.now + Math.min(60, frames));
+  }
+  hides(a: Actor): boolean {
+    const until = this.unseen.get(a);
+    if (until === undefined) return false;
+    if (until > this.now) return true;
+    this.unseen.delete(a);
+    return false;
+  }
+
   /** The same squash and spring for the hero (no white). */
   jolt(dx: number, dy: number, power: number): void {
     this.heroPose = { t: 0, dx, dy, power };
+  }
+
+  /** The hero is moved in a way of your own. */
+  heroMove(life: number, how: Bend): void {
+    this.heroPose = { t: 0, dx: 0, dy: 0, power: 0, life, how };
   }
 
   /**
@@ -234,6 +301,7 @@ export class Fx {
       const hs = handlers.get(e.name);
       if (hs) for (const h of hs) h(e, this, g);
     }
+    this.hazes.length = 0;
     for (const fn of everyFrame) fn(this, g);
     for (let i = 0; i < this.acts.length; i++) {
       const a = this.acts[i]!;
@@ -242,6 +310,8 @@ export class Fx {
     }
     this.bits.step(this.ground);
     age(this.rings);
+    age(this.warps);
+    if (this.torn.t < this.torn.life) this.torn.t++;
     age(this.ghosts);
     age(this.meals);
     age(this.decals);
@@ -288,8 +358,8 @@ export class Fx {
         if (--t.n <= 0) this.trails.splice(i--, 1);
       }
     }
-    for (const [a, p] of this.poses) if (++p.t > 18 || a.remove) this.poses.delete(a);
-    if (this.heroPose && ++this.heroPose.t > 18) this.heroPose = null;
+    for (const [a, p] of this.poses) if (++p.t > (p.life ?? 18) || a.remove) this.poses.delete(a);
+    if (this.heroPose && ++this.heroPose.t > (this.heroPose.life ?? 18)) this.heroPose = null;
     this.flashes.t++;
   }
 
@@ -306,7 +376,13 @@ export class Fx {
   }
 
   // ------------------------------------------------------------------- drawing
+  /** What yields to the hero is drawn on the floor while it would hide him. */
+  private layerOf(a: Anim): Layer {
+    return a.yields && Math.abs(a.x - this.heroX) < 13 && Math.abs(a.y - this.heroY + 6) < 22 ? 'floor' : a.layer;
+  }
+
   draw(ctx: CanvasRenderingContext2D, layer: Layer, cx: number, cy: number): void {
+    for (const fn of painters[layer]) fn(ctx, cx, cy, this, this.g);
     if (layer === 'floor') {
       for (const d of this.decals) {
         const left = d.life - d.t;
@@ -328,10 +404,63 @@ export class Fx {
     }
     for (const r of this.rings) if (r.layer === layer) this.drawRing(ctx, r, cx, cy);
     for (const t of this.trails) if (t.layer === layer) this.drawTrail(ctx, t, cx, cy);
-    for (const a of this.anims) if (a.layer === layer && a.delay <= 0) this.cell(ctx, a.id, Math.floor(a.t / a.every), a.x, a.y, a.turn, 0, cx, cy);
+    for (const a of this.anims) if (a.delay <= 0 && this.layerOf(a) === layer) this.cell(ctx, a.id, Math.floor(a.t / a.every), a.x, a.y, a.turn, 0, cx, cy);
     this.bits.draw(ctx, layer, cx, cy, VIEW_W, VIEW_H);
     for (const a of this.arcs) if (a.layer === layer) this.drawArc(ctx, a, cx, cy);
     for (const a of this.acts) if (a.draw && a.layer === layer && a.t >= 0) a.draw(ctx, cx, cy, a.t, a.t / a.life);
+  }
+
+  /** What bends the finished picture of the world. */
+  post(ctx: CanvasRenderingContext2D, cx: number, cy: number): void {
+    const tear = this.torn.t < this.torn.life ? Math.ceil(this.torn.amount * (1 - this.torn.t / this.torn.life)) : 0;
+    if (tear === 0 && this.warps.length === 0 && this.hazes.length === 0) return;
+    const s = (scratch ??= buffer());
+    const copy = (): void => {
+      s.globalCompositeOperation = 'copy';
+      s.drawImage(ctx.canvas, 0, 0);
+    };
+    for (const h of this.hazes) {
+      copy();
+      const x = Math.round(h.x - cx);
+      const y = Math.round(h.y - cy);
+      for (let j = 0; j < h.h; j += 2) {
+        const o = Math.round(Math.sin((this.now >> 2) * 0.9 + (j + h.y) * 0.45) * h.amp);
+        if (o !== 0) ctx.drawImage(s.canvas, x, y + j, h.w, 2, x + o, y + j, h.w, 2);
+      }
+    }
+    for (const w of this.warps) {
+      copy();
+      const k = w.t / w.life;
+      const r = w.r0 + (w.r1 - w.r0) * (1 - (1 - k) * (1 - k));
+      const amp = Math.ceil(w.amp * (1 - k));
+      const n = Math.min(40, Math.max(12, Math.round(r * 0.9)));
+      for (let i = 0; i < n; i++) {
+        const a = (i / n) * Math.PI * 2;
+        const x = Math.round(w.x - cx + Math.cos(a) * r) - 4;
+        const y = Math.round(w.y - cy + Math.sin(a) * r) - 4;
+        ctx.drawImage(s.canvas, x - Math.round(Math.cos(a) * amp), y - Math.round(Math.sin(a) * amp), 8, 8, x, y, 8, 8);
+      }
+    }
+    if (tear > 0) {
+      copy();
+      // One world in magenta to the left, the other in teal to the right: together they are the picture again.
+      const b = (scratch2 ??= buffer());
+      for (const [color, dx] of [['#ff0084', -tear], ['#00ff7b', tear]] as const) {
+        b.globalCompositeOperation = 'copy';
+        b.drawImage(s.canvas, 0, 0);
+        b.globalCompositeOperation = 'multiply';
+        b.fillStyle = color;
+        b.fillRect(0, 0, VIEW_W, VIEW_H);
+        ctx.globalCompositeOperation = dx < 0 ? 'copy' : 'lighter';
+        // (The rim it leaves bare is filled with its own edge.)
+        ctx.drawImage(b.canvas, 0, 0, VIEW_W, VIEW_H, dx < 0 ? -tear : 0, 0, VIEW_W + tear, VIEW_H);
+      }
+      ctx.globalCompositeOperation = 'source-over';
+    }
+  }
+
+  paintOver(ctx: CanvasRenderingContext2D, g: Game, wall: number): void {
+    for (const fn of overlays) fn(ctx, this, g, wall);
   }
 
   /** One cell of a picture, centred on a map point (for `draw` of an act). */
@@ -358,7 +487,7 @@ export class Fx {
       const v = (j / (r.flat || 1)) ** 2;
       const a = Math.round(Math.sqrt(Math.max(0, out * out - v)));
       const next = Math.abs(j) === hh ? 0 : Math.sqrt(Math.max(0, inn * inn - v));
-      const w = Math.max(1, a - Math.round(next));
+      const w = Math.max(1, a - Math.round(next) + (next === 0 ? 1 : 0));
       if (gaps && ((j + 64 + r.t) >> 1) % 3 === 0) continue;
       ctx.fillRect(x - a, y + j, w, 1);
       ctx.fillRect(x + a - w + 1, y + j, w, 1);
@@ -385,11 +514,13 @@ export class Fx {
     }
   }
 
-  /** Hand this frame's passing lights to the light map (called first, so they win over lamps). */
-  shine(): void {
+  /** Hand this frame's passing lights to the light map (called first, so they win over lamps). `glow`: how much they show here; the sun leaves little of them. */
+  shine(glow: number): void {
     for (const l of this.glows) {
       const k = Math.max(0, l.t / l.life - l.hold) / (1 - l.hold || 1);
-      this.lights.add(l.x, l.y, l.r0 + (l.r1 - l.r0) * k, l.color, 1);
+      const r = l.r0 + (l.r1 - l.r0) * k;
+      // (They grow and shrink in broad steps: every size is a picture that has to be made.)
+      this.lights.add(l.x, l.y, r > 28 ? Math.round(r / 8) * 8 : Math.round(r / 4) * 4, l.color, glow);
     }
   }
 
@@ -410,6 +541,10 @@ export class Fx {
       q.flash = false;
       return q;
     }
+    if (p.how) {
+      q.flash = own(q, p);
+      return q;
+    }
     // White for four frames, then itself again while it still rocks.
     if (a.d.tele !== true || a.frozen > 0) q.flash = t < 4;
     // (A frozen body is as hard as stone.)
@@ -420,7 +555,8 @@ export class Fx {
   hero(): SpriteOpts | undefined {
     if (!this.heroPose) return undefined;
     this.heroOpts.push = this.heroOpts.grow = undefined;
-    bend(this.heroOpts, this.heroPose);
+    if (this.heroPose.how) own(this.heroOpts, this.heroPose);
+    else bend(this.heroOpts, this.heroPose);
     return this.heroOpts;
   }
 
@@ -436,6 +572,14 @@ export class Fx {
   get load(): { bits: number; decals: number; rings: number; anims: number; lights: number; acts: number } {
     return { bits: this.bits.count, decals: this.decals.length, rings: this.rings.length, anims: this.anims.length, lights: this.lights.count, acts: this.acts.length };
   }
+}
+
+/** A pose somebody made up. True when the body is white. */
+function own(q: SpriteOpts, p: Pose): boolean {
+  const b = p.how!(p.t, p.t / (p.life ?? 18));
+  if (b.x || b.y) q.push = [Math.round(b.x ?? 0), Math.round(b.y ?? 0)];
+  if (b.w || b.h) q.grow = [Math.round(b.w ?? 0), Math.round(b.h ?? 0)];
+  return b.white === true;
 }
 
 /** Squash against the blow while the world stands still, spring back after it. */
@@ -467,5 +611,8 @@ export function line(ctx: CanvasRenderingContext2D, x0: number, y0: number, x1: 
 function age(list: { t: number; life: number }[]): void {
   for (let i = 0; i < list.length; i++) if (++list[i]!.t >= list[i]!.life) list.splice(i--, 1);
 }
+
+let scratch: CanvasRenderingContext2D | null = null;
+let scratch2: CanvasRenderingContext2D | null = null;
 
 const WET_RING = RAMPS.water;
