@@ -2,11 +2,11 @@
 // the stone that calls, the wand that takes it in, the gateway shut, the ring in the floor, and the way up and out.
 
 import { VIEW_H } from '../../../core/config';
-import { sealed, stoneAt } from '../../../game/bossend';
+import { gateAt, gateShut, sealed, stoneAt } from '../../../game/bossend';
 import { SEAL_INK } from '../../art/seal';
 import { drawSprite } from '../../art';
 import { always, on } from '../core';
-import { inkOf, RAMPS, ramp, type Ramp } from '../palette';
+import { RAMPS, ramp, type Ramp } from '../palette';
 import type { Spray } from '../particles';
 import { RAYS, raysOf, STONE } from './art';
 import { dim } from './finds';
@@ -14,10 +14,9 @@ import { lighten, darken } from '../../art/draw';
 
 const bands: Record<string, Ramp> = Object.fromEntries(Object.entries(SEAL_INK).map(([d, c]) => [d, ramp('#ffffff', lighten(c, 0.5), c, darken(c, 0.35), '#4b2a78')]));
 const bandOf = (d: string): Ramp => bands[d] ?? RAMPS.breach;
-const EDGE = [inkOf(RAMPS.breach[1]!), inkOf(RAMPS.breach[2]!)] as const;
 const GLOW: Spray = { ramp: STONE, shape: 'dot', speed: [0, 4], up: [10, 20], grav: -2, life: [36, 60], size: [2, 1], sway: 2, jitter: 6, layer: 'over' };
 const RISE: Spray = { ramp: STONE, shape: 'dot', speed: [0, 3], up: [16, 34], grav: -4, life: [34, 60], size: [2, 1], sway: 1, jitter: 2, layer: 'over' };
-const HOPE: Spray = { ramp: RAMPS.gold, shape: 'dot', speed: [0, 5], up: [8, 18], grav: -2, life: [50, 90], size: [2, 1], sway: 3, jitter: 4, layer: 'over' };
+const HOPE: Spray = { ramp: STONE, shape: 'dot', speed: [0, 5], up: [8, 18], grav: -2, life: [50, 90], size: [2, 1], sway: 3, jitter: 4, layer: 'over' };
 const SHARDS = (r: Ramp): Spray => ({ ramp: r, shape: 'streak', speed: [60, 150], up: [20, 90], z: [6, 14], grav: 300, drag: 0.1, life: [16, 34], size: [4, 1], layer: 'over' });
 
 // ------------------------------------------------------------- the seal
@@ -43,12 +42,20 @@ always((fx, g) => {
   if (g.dungeonId === '') return;
   for (const a of g.actors) {
     if (a.remove || a.off) continue;
+    if (a.type === 'relic' && !gateShut(g, String(a.props.dungeon))) {
+      // The open gateway in the wall: its light on the stones round it, and now and then a mote that falls out of it.
+      const w = gateAt(a);
+      if (fx.seen(w.x, w.y, 16) && a.room === g.room?.id) {
+        if (fx.now % 24 === 0) fx.light(w.x, w.y, 24, 27, '#9a5ae0', 26);
+        if (fx.now % 22 === 0) fx.spray({ ...GLOW, ramp: RAMPS.breach, up: [4, 12], jitter: 8 }, 1, w.x, w.y);
+      }
+    }
     if (a.type === 'relic' && a.d.gone !== true) {
       const { x, y } = stoneAt(a);
       if (!fx.seen(x, y, 10)) continue;
       if (sealed(a)) {
-        // The chains draw on it: sparks run from the floor into the bands.
-        if (fx.now % 20 === 0) fx.light(x, y, 26, 30, '#9a5ae0', 22);
+        // The chains draw on it: sparks run from the floor into the bands. Its own light is faint, and green.
+        if (fx.now % 20 === 0) fx.light(x, y, 11, 13, '#a8f4dc', 22);
         if (fx.now % 14 === 0) fx.spray({ ...GLOW, ramp: RAMPS.breach, up: [6, 14], jitter: 12 }, 1, x, y + 12);
         continue;
       }
@@ -178,22 +185,18 @@ on('relic', (e, fx, g) => {
 });
 
 // ------------------------------------------------------------- the gateway is shut
-/** The last of it goes out where the seal hung: a cut of light, one great ring, and then the room breathes. */
+/** The last of its light runs out of the ring in the wall (drawn there: bossend.ts), closes to a thread, and is out. All of it is over before the ring in the floor wakes. */
 on('gateway', (e, fx) => {
-  const { x, y } = e;
-  fx.act(9, null, (ctx, cx, cy, t) => {
-    const X = Math.round(x - cx);
-    const Y = Math.round(y - cy);
-    const h = [30, 38, 30, 20, 12, 6][Math.min(5, t)]!;
-    const w = [18, 40, 54, 44, 24, 10][Math.min(5, t)]!;
-    ctx.fillStyle = t < 3 ? '#ffffff' : EDGE[0];
-    ctx.fillRect(X - (t < 2 ? 1 : 0), Y - h, t < 2 ? 3 : 1, h * 2);
-    ctx.fillRect(X - w, Y - (t < 2 ? 1 : 0), w * 2, t < 2 ? 3 : 1);
-  }, 'over');
+  const a = e.actor;
+  const { x, y } = a ? gateAt(a) : { x: e.x, y: e.y };
   fx.sound('slam');
-  fx.ring(x, y, 6, 90, 34, RAMPS.breach, { thick: 4, flat: 0.7, layer: 'floor' });
-  fx.light(x, y, 60, 90, '#ffe9a8', 60, { hold: 0.3 });
-  for (let i = 0; i < 18; i++) fx.later(6 + i * 5, () => fx.spray(HOPE, 1, x + fx.rr(-58, 58), y + fx.rr(-30, 54)));
+  fx.later(20, () => {
+    // One small star where the thread ends, and a breath of dust and green light from the empty stones.
+    fx.play('find:glint', x, y + 8, { every: 3, layer: 'over' });
+    fx.ring(x, y + 8, 3, 22, 14, RAMPS.breach, { thick: 2, flat: 1, layer: 'over' });
+    fx.light(x, y, 22, 34, '#8ff0d0', 20);
+  });
+  for (let i = 0; i < 8; i++) fx.later(24 + i * 4, () => fx.spray(HOPE, 1, x + fx.rr(-12, 12), y + fx.rr(-10, 22)));
 });
 
 // ------------------------------------------------------------- the ring, and out

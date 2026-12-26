@@ -8,7 +8,7 @@ import { countryAt, direct, dungeonProgress, GRID, musicDirector, musicReader, n
 import { openMap, shippedMaps, sim } from './helpers';
 
 const base: MusicContext = {
-  scene: 'play', mapMusic: 'field', music: 'field', world: true, region: 'field', town: '', map: 'overworld', dungeon: '', progress: 0, cleared: false, bossDoor: false,
+  scene: 'play', mapMusic: 'field', music: 'field', world: true, region: 'field', town: '', map: 'overworld', dungeon: '', progress: 0, cleared: false, downed: false, bossDoor: false,
   boss: null, hunting: 0, enemies: 1, hp: 6, maxHp: 6, menu: false, talking: false, scripted: false, script: '', film: false, asking: false, figures: false, moving: true, keepsakes: 0, swimming: false, fishing: false, sounds: [], granted: '',
 };
 
@@ -163,11 +163,12 @@ describe('dungeons and guardians', () => {
     const f = film();
     f.play({ ...deep, music: 'boss', boss: boss() }, 2);
     expect(f.play({ ...deep, music: 'boss', boss: boss({ phase: 2 }) })).toMatchObject({ piece: 'boss', phase: 2, intensity: 2, over: false, low: false });
-    const s = f.play({ ...deep, cleared: true, talking: true });
+    // (The guardian is down; the gateway shuts later, with the stone in the wand.)
+    const s = f.play({ ...deep, downed: true, talking: true });
     expect(s).toMatchObject({ piece: 'boss', over: true });
-    f.play({ ...deep, cleared: true }, TIMING.overBig + 0.2);
+    f.play({ ...deep, downed: true }, TIMING.overBig + 0.2);
     expect(f.stings).toEqual(['sting_cleared']);
-    expect(f.play({ ...deep, cleared: true })).toMatchObject({ piece: 'd01', over: false, hush: false, progress: 4 });
+    expect(f.play({ ...deep, downed: true, cleared: true })).toMatchObject({ piece: 'd01', over: false, hush: false, progress: 4 });
   });
 
   it('gives a lesser guardian the shorter end, and none to a hero who fell or fled', () => {

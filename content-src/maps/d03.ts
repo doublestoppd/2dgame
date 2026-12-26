@@ -431,7 +431,7 @@ function floor2(): GameMap {
   doorText(b, 'r1_2_door_w', "It won't open from this side.");
   signPosts(b);
   // The stone hangs at the west wall, in the picture from the boss door.
-  bossEnd(b, { dungeon: 'd03', room: [1, 0], stone: [1, 12], wall: 'w', ring: [7, 12] });
+  bossEnd(b, { dungeon: 'd03', room: [1, 0], stone: [1, 12], wall: 'w', ring: [7, 11] });
   return dressDungeon(b.done(), 'd03');
 }
 

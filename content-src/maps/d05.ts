@@ -524,8 +524,9 @@ function floor2(): GameMap {
   for (const e of b.map.entities) {
     if (e.id === 'r1_1_door_n') e.props.text = "It won't open.";
   }
-  // The stone hangs on the north wall, in the picture from the boss door in the west.
-  bossEnd(b, { dungeon: 'd05', room: [2, 0], stone: [5, 2], wall: 'n', ring: [3, 5], id: 'relic_d05' });
+  // The stone hangs at the west wall, in the corner beside the boss door. It hides no coil and stands in the way of no
+  // Lightning meant for one.
+  bossEnd(b, { dungeon: 'd05', room: [2, 0], stone: [1, 2], wall: 'w', ring: [2, 5], id: 'relic_d05' });
   return dressDungeon(b.done(), 'd05');
 }
 

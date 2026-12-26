@@ -6,11 +6,15 @@ import { PLAYER, TILE, VIEW_H, VIEW_W } from '../src/core/config';
 import { TERRAIN, type MapEntity } from '../src/core/mapFormat';
 import { collectRelic, defeatBoss, isDungeonComplete } from '../src/core/progression';
 import '../src/game/bosses';
-import { frontDoor, gateShut, sealed, stoneAt } from '../src/game/bossend';
+import gateways from '../src/content/scenes/c_gateways';
+import { frontDoor, gateAt, gateShut, sealed, stoneAt } from '../src/game/bossend';
 import { DUNGEONS } from '../src/game/data';
+import { bossSpots, gotoBoss } from '../src/game/debug';
 import { Game } from '../src/game/game';
+import { musicDirector } from '../src/game/musicDirector';
 import { maxHp } from '../src/game/save';
 import type { Actor } from '../src/game/types';
+import { dialogLayout } from '../src/game/uikit';
 import { OBJECTS } from '../src/platform/art/objects';
 import '../src/platform/art/seal';
 import { SFX } from '../src/platform/audio/songs';
@@ -94,8 +98,11 @@ describe('every boss hall has a place for its end', () => {
     const s = stoneAt({ ...({} as Actor), x: h.relic.x * TILE, y: h.relic.y * TILE, props: h.relic.props });
     expect(seen(cam(h.door.x, h.door.y), s.x - h.room.x * TILE, s.y - h.room.y * TILE), 'the stone from the door').toBe(true);
     expect(seen(cam(h.relic.x, h.relic.y), (h.ring.x + 1 - h.room.x) * TILE, (h.ring.y + 1 - h.room.y) * TILE), 'the ring from the stone').toBe(true);
+    // The gateway itself is in the wall behind the stone.
+    const w = gateAt({ ...({} as Actor), x: h.relic.x * TILE, y: h.relic.y * TILE, props: h.relic.props });
+    expect(at(Math.floor(w.x / TILE), Math.floor(w.y / TILE)), 'the gateway in the wall').toBe(TERRAIN.solid);
     // Its own colours.
-    for (const id of [`seal:${h.id}`, `sealfront:${h.id}`, `sealbit:${h.id}`]) expect(OBJECTS[id], id).toBeDefined();
+    for (const id of [`gateside:${h.id}`, `gatefront:${h.id}`, `seal:${h.id}`, `sealfront:${h.id}`, `sealbit:${h.id}`]) expect(OBJECTS[id], id).toBeDefined();
     expect(frontDoor(new Game(maps, { startMap: 'overworld', startSpawn: 'start' }), h.id)).toEqual(['overworld', `from_${h.id}`]);
   });
 });
@@ -158,8 +165,9 @@ describe('from the fight to the front door', () => {
     expect(g.save.hp).toBe(maxHp(g.save));
     expect(g.sfx).toContain(`wand_rise_${before(h) + 1}`);
     for (; frames < 1500 && !g.flag(`restored.${h.id}`); frames++) step(1);
-    // Touch, wand, gateway: one move, never longer than the 17.25 seconds it took before.
-    expect(frames / 60).toBeLessThan(16);
+    // Touch, wand, gateway: one move. (Without a screen a scene takes no time: its length is added.)
+    const film = gateways.find((q) => q.id.startsWith(`gateway_${h.id}_`))!;
+    expect(frames / 60 + film.beats.reduce((n, b) => n + b.for, 0)).toBeLessThan(8);
     for (let i = 0; i < 1500 && g.script.active; i++) step(1);
     expect(heard).toEqual([h.id]);
     expect(shutAt).toBe('true/true/true');
@@ -300,4 +308,133 @@ it('every sound of it exists, and the wand rises further with every stone', () =
     last = f;
     if (n > 1) expect(SFX[`wand_chord_${n}`]!.length).toBeGreaterThanOrEqual(SFX[`wand_chord_${n - 1}`]!.length);
   }
+});
+
+describe.each(HALLS.map((h) => [h.id, h] as const))('%s: around the end of it', (_id, h) => {
+  const spawn = h.map.entities.find((e) => e.type === 'spawn')!.id;
+  const count = (s: Sim, id: string, frames: number): number => {
+    let n = 0;
+    for (let i = 0; i < frames; i++) { s.g.sfx.length = 0; s.step(1); n += s.g.sfx.filter((q) => q === id).length; }
+    return n;
+  };
+  it('the free stone calls and the lit ring hums only for somebody who is there', () => {
+    const s = hall(h);
+    fell(s, h);
+    settled(s);
+    expect(count(s, 'stone_call', 600)).toBeGreaterThan(2);
+    const n = again(s);
+    n.g.enterMap(h.map.id, spawn);
+    expect(n.g.room?.id).not.toBe(h.room.id);
+    expect(count(n, 'stone_call', 1200)).toBe(0);
+    onStone(s, h);
+    s.step(1);
+    settled(s);
+    // As near to the ring as one likes: from another room it is not heard.
+    const ring = ringOf(s.g);
+    onRing(s, h);
+    s.g.p.x += 26;
+    expect(count(s, 'ring_hum', 300)).toBeGreaterThan(0);
+    const m = again(s);
+    m.g.enterMap(h.map.id, spawn);
+    const there = ringOf(m.g);
+    there.x = m.g.p.x + 20;
+    there.y = m.g.p.y;
+    expect(count(m, 'ring_hum', 300)).toBe(0);
+    expect(ring.d.lit).toBe(true);
+  });
+  it('fought again from the Debug menu it is all there again', () => {
+    for (const taken of [false, true]) {
+      const s = hall(h);
+      fell(s, h);
+      settled(s);
+      if (taken) { onStone(s, h); s.step(1); settled(s); }
+      const { g } = s;
+      expect(gotoBoss(g, bossSpots(g).find((q) => q.kind === 'boss' && q.dungeon === h.id)!)).toBe(true);
+      s.step(3);
+      // (Every tier before it is granted on the way.)
+      const n = Math.max(before(h), Math.floor((Number(h.id[2]) - 1) / 2) * 2);
+      expect(g.boss?.dead).toBe(false);
+      expect([sealed(stoneOf(g)), stoneOf(g).d.gone, ringOf(g).d.lit, g.relics, gateShut(g, h.id)]).toEqual([true, false, false, n, false]);
+      fell(s, h);
+      settled(s);
+      onStone(s, h);
+      s.step(1);
+      settled(s);
+      expect([g.relics, gateShut(g, h.id), ringOf(g).d.lit]).toEqual([n + 1, true, true]);
+    }
+  });
+  it('hero and guardian fall in the same moment: he wakes at the door, free to go, and the stone is free', () => {
+    const s = hall(h);
+    const { g } = s;
+    (g as unknown as { die(): void }).die();
+    fell(s, h);
+    expect(g.script.active).toBe(false);
+    g.respawn();
+    g.ui.open('none');
+    g.mode = 'play';
+    s.step(3);
+    expect([g.script.active, g.script.camTarget, g.slide]).toEqual([false, null, null]);
+    expect(sealed(stoneOf(g))).toBe(false);
+    expect(g.relics).toBe(before(h));
+  });
+  it('the great fanfare follows the last blow, and the camera never leaves the room', () => {
+    const s = hall(h);
+    const { g } = s;
+    const music = musicDirector();
+    const stings: string[] = [];
+    const b = g.actor(h.boss.id)!;
+    for (let i = 0; i < 400 && (b.state === 'sleep' || !g.boss); i++) { s.step(1); stings.push(...music.step(g, 1 / 60).stings); }
+    stings.length = 0;
+    // (Against the far wall: that is where the camera went over the edge.)
+    b.x = (h.room.x + (h.relic.props.wall === 'e' ? 1 : h.room.w - 1)) * TILE - (h.relic.props.wall === 'e' ? 0 : b.w);
+    b.y = (h.room.y + 1) * TILE;
+    fell(s, h);
+    for (let i = 0; i < 420; i++) {
+      stings.push(...music.step(g, 1 / 60).stings);
+      s.step(1);
+      expect(g.cam.x).toBeGreaterThanOrEqual(h.room.x * TILE);
+      expect(g.cam.y).toBeGreaterThanOrEqual(h.room.y * TILE);
+      expect(g.cam.x).toBeLessThanOrEqual((h.room.x + h.room.w) * TILE - VIEW_W);
+      expect(g.cam.y).toBeLessThanOrEqual((h.room.y + h.room.h) * TILE - VIEW_H);
+    }
+    expect(stings).toContain('sting_cleared');
+    expect(stings).not.toContain('sting_victory');
+  });
+  it('no notice over the free stone; the way out is named only to somebody who stays; the question hides neither him nor the ring', () => {
+    const s = hall(h);
+    const { g } = s;
+    const notes = (frames: number): string[] => { const out: string[] = []; for (let i = 0; i < frames; i++) { g.goals.update(g, 1 / 60); s.step(1); if (g.goals.note) out.push(g.goals.note); g.goals.note = ''; } return out; };
+    notes(60);
+    fell(s, h);
+    settled(s);
+    expect(notes(300)).toEqual([]);
+    onStone(s, h);
+    s.step(1);
+    settled(s);
+    expect(notes(240)).toEqual([]);
+    expect(notes(300)).toEqual(['Go back outside to Dog']);
+    onRing(s, h);
+    s.step(2);
+    const d = g.script.dialog!;
+    const { box, options } = dialogLayout(false, 1, 2, false, d.top, d.small);
+    const top = h.ring.y * TILE - 4 - g.cam.y;
+    expect(box.y >= top + 40 || box.y + box.h <= top, `box ${box.y}, ring ${top}`).toBe(true);
+    // The question above its answers, all in the one box.
+    expect(options.every((o) => o.y > box.y + 10 && o.y + o.h <= box.y + box.h && o.h >= 14)).toBe(true);
+    g.ui.tap(g, options[0]!.x + 4, options[0]!.y + 4);
+    s.step(2);
+    expect(g.script.active).toBe(false);
+  });
+});
+
+it('d02: when the Maw dies no tentacle goes on threatening', () => {
+  const h = HALLS[1]!;
+  const s = hall(h);
+  const arms = (): Actor[] => s.g.actors.filter((a) => a.type === 'd02_tentacle');
+  s.place(h.relic.x + 1, h.relic.y - 2);
+  for (let i = 0; i < 1200 && !arms().some((a) => a.d.tele === true); i++) s.step(1);
+  expect(arms().some((a) => a.d.tele === true)).toBe(true);
+  fell(s, h);
+  s.step(1);
+  expect(arms().some((a) => a.d.tele === true || a.d.fell === undefined)).toBe(false);
 });

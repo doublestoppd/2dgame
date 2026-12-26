@@ -380,7 +380,7 @@ describe('the main goal', () => {
   it('sends nobody back for a stone that lies in front of him', () => {
     const { g } = sim(MAPS, 'd01_f1', 'entrance');
     g.save.progress = defeatBoss(acquireSpell(g.save.progress, 'flame'), 'd01');
-    expect(mainGoal(g).title).toBe('Pick up the stone');
+    expect(mainGoal(g).title).toBe('Touch the stone');
     g.enterMap('overworld', 'start');
     expect(mainGoal(g).title).toBe('Go back for the stone');
   });

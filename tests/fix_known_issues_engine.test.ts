@@ -340,16 +340,16 @@ describe('the relic pedestal', () => {
     };
     w.step(1);
     expect(relic.d.shown).toBe(false);
-    expect(seen()).toEqual(['sealplate', 'seal:d01', 'aetherstone', 'sealfront:d01']);
+    expect(seen()).toEqual(['gateside:d01', 'sealplate', 'seal:d01', 'aetherstone', 'sealfront:d01']);
     g.save.progress = defeatBoss(g.save.progress, 'd01');
     w.step(1);
     expect(relic.d.shown).toBe(true);
-    expect(seen()).toEqual(['sealplate', 'aetherstone']);
+    expect(seen()).toEqual(['gateside:d01', 'sealplate', 'aetherstone']);
     g.takeRelic('d01');
     w.skipText();
     w.step(1);
     expect(relic.d.shown).toBe(false);
-    expect(seen()).toEqual(['sealplate']);
+    expect(seen()).toEqual(['gateside:d01', 'sealplate']);
   });
 });
 

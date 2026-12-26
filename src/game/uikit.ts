@@ -150,7 +150,17 @@ export interface DialogLayout {
 }
 
 /** Where the dialogue box, its portrait, its text and its choices sit: at the foot of the picture, or at the head of it (see dialogOnTop). */
-export function dialogLayout(named: boolean, lines: number, options: number, card = false, top = false): DialogLayout {
+export function dialogLayout(named: boolean, lines: number, options: number, card = false, top = false, small = false): DialogLayout {
+  if (small && options > 0) {
+    // One short question and its answers in one small box, as far from the middle of the picture as it goes.
+    const w = 96;
+    const h = UI_LINE + 8 + options * T.row;
+    const at = { x: (VIEW_W - w) / 2, y: top ? T.margin : VIEW_H - T.margin - h, w, h };
+    return {
+      box: at, portrait: null, textX: at.x + 7, textY: at.y + 5.5, optionsBox: null,
+      options: Array.from({ length: options }, (_, i) => ({ x: at.x + 2, y: at.y + UI_LINE + 6 + i * T.row, w: w - 4, h: T.row })),
+    };
+  }
   const h = options > 0 ? Math.max(1, Math.min(2, lines)) * UI_LINE + 9 : DIALOG_LINES * UI_LINE + 10;
   const y = card ? 84 : top ? T.margin + NAME_PLATE_RISE : VIEW_H - T.margin - h;
   const box = { x: DLG_X, y, w: DLG_W, h: card ? VIEW_H - T.margin - y : h };

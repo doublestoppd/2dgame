@@ -348,7 +348,8 @@ export default () => {
   // The Abyssal Maw waits under the middle of its pool.
   b.ent('boss', ...at(0, 0, 8, 3), { boss: 'd02_abyssal_maw', dungeon: 'd02', flag: 'd02.boss' }, 'maw');
 
-  // The stone hangs on the north wall, straight ahead of the boss door.
-  bossEnd(b, { dungeon: 'd02', room: [0, 0], stone: [5, 2], wall: 'n', ring: [1, 3] });
+  // The stone hangs at the west wall, between the two corner pools: the lanes round the big pool, where the tentacles
+  // strike and he has to dodge, stay clear of it. The ring lies on the dry floor between it and the pool.
+  bossEnd(b, { dungeon: 'd02', room: [0, 0], stone: [1, 4], wall: 'w', ring: [3, 3] });
   return dressDungeon(b.done(), 'd02');
 };

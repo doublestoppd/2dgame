@@ -1,7 +1,7 @@
 {
   "_comment": "Overgrown Sanctuary (d01): the guardian falls and the seal of the stone breaks; the stone is in the wand and the gateway shut, and the ring in the floor wakes (src/game/bossend.ts). What it changed outside is told by the dog (story.json: news_d01, story_tier_N).",
   "way_out": [
-    ["choice","Leave now?",[["Stay here","stay"],["Go outside","go"]],"","stay"],
+    ["choice","Leave now?",[["Stay here","stay"],["Go outside","go"]],"","stay","small"],
     ["label","stay"],
     ["end"],
     ["label","go"],

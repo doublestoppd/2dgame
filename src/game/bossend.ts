@@ -52,8 +52,16 @@ export function stoneAt(a: Actor): { x: number; y: number } {
   return { x: a.x + 8 - dx * 4, y: a.y + (dy > 0 ? -1 : 0) };
 }
 export const sealed = (a: Actor): boolean => a.d.seal !== 'off';
+/** Middle of the gateway: a ring of stone in the wall behind the seal, full of violet light until it is shut. */
+export function gateAt(a: Actor): { x: number; y: number } {
+  const [dx, dy] = into(a);
+  return dy > 0 ? { x: a.x + 8, y: a.y - 8 } : { x: a.x + 8 - dx * 15, y: a.y + 2 };
+}
 const relicOf = (g: Game, d: string): Actor | undefined => g.actors.find((a) => a.type === 'relic' && str(a, 'dungeon') === d);
 const ringOf = (g: Game, d: string): Actor | undefined => g.actors.find((a) => a.type === 'wayring' && str(a, 'dungeon') === d);
+/** The stone calls as far as this, the ring hums as far as that (pixels), and neither through a wall. */
+const HEARD = { call: 110, hum: 72 };
+const near = (g: Game, a: Actor, far: number): boolean => a.room === (g.room?.id ?? null) && Math.hypot(heroX(g) - a.x - a.w / 2, heroY(g) - a.y - a.h / 2) < far;
 /** Is the gateway of this dungeon shut? */
 export const gateShut = (g: Game, d: string): boolean => isDungeonComplete(g.save.progress, d) && g.flags.has(`restored.${d}`);
 
@@ -85,7 +93,7 @@ export const RELIC: Behavior = {
       a.d.call = Number(a.d.call ?? 0.4) - dt;
       if (Number(a.d.call) <= 0) {
         a.d.call = 2.6;
-        g.sfx.push('stone_call');
+        if (near(g, a, HEARD.call)) g.sfx.push('stone_call');
       }
       return;
     }
@@ -129,6 +137,14 @@ function drawStone(a: Actor, g: Game, d: Draw): void {
   const t = g.time - Number(a.d.at);
   const calm = g.save.settings.reduceFlash;
   const beat = Math.floor(g.time * 6);
+  // The gateway in the wall. Shut, the last of its light runs out of it, and the empty ring of stone stays.
+  const gate = gateAt(a);
+  const north = into(a)[1] > 0;
+  const gone = g.time - Number(a.d.shut ?? -99);
+  // (Back from the picture of its closing it is as good as empty already.)
+  const drunk = a.d.full !== undefined && g.time - Number(a.d.full) > END.chord + 0.05;
+  const f = !gateShut(g, kind) ? (drunk ? 5 : 1 + (Math.floor(g.time * 5) % 4)) : gone < 0.3 ? 6 + Math.floor(gone / 0.15) : 0;
+  d.sprite(`${north ? 'gatefront' : 'gateside'}:${kind}`, f, gate.x - (north ? 22 : 10), gate.y - 20, { flip: into(a)[0] < 0 });
   // The plate in the floor stays when everything else has gone.
   d.sprite('sealplate', sealed(a) ? 1 + (Math.floor(g.time * 3) % 2) : 0, a.x - 4, a.y + 6);
   if (a.d.gone) return;
@@ -139,7 +155,8 @@ function drawStone(a: Actor, g: Game, d: Draw): void {
     // It strains against the bands: the last tremble before they give way.
     const jx = crack > 0 && !calm ? (Math.floor(t * 24) % 2 === 0 ? 1 : 0) * (crack > 1 ? 1 : 0) : 0;
     d.sprite(`seal:${kind}`, beat % 4, x - 24, y - 21, { flash: rung && !calm });
-    d.sprite('aetherstone', crack > 1 ? 1 : 0, x - 8 + jx, y - 10 + bob);
+    // (Its own green from the start, only asleep; it wakes as the bands crack.)
+    d.sprite('aetherstone', crack > 2 ? 1 : crack > 0 ? 4 : 0, x - 8 + jx, y - 10 + bob);
     d.sprite(`sealfront:${kind}`, crack > 0 ? 3 + crack : beat % 4, x - 24, y - 21, { flash: rung && !calm });
     return;
   }
@@ -180,7 +197,7 @@ export const WAYRING: Behavior = {
     }
     const far = Math.hypot(heroX(g) - a.x - a.w / 2, heroY(g) - a.y - a.h / 2);
     a.d.hum = Number(a.d.hum ?? 0) - dt;
-    if (far < 72 && Number(a.d.hum) <= 0) {
+    if (Number(a.d.hum) <= 0 && near(g, a, HEARD.hum)) {
       a.d.hum = 2.2;
       g.sfx.push('ring_hum');
     }
@@ -233,9 +250,19 @@ export function shutGateway(g: Game, d: string): void {
   g.requestSave();
   g.saveNow = true;
   const a = relicOf(g, d);
+  if (a) a.d.shut = g.time;
   const at = a ? stoneAt(a) : { x: heroX(g), y: heroY(g) };
   g.emit('gateway', at.x, at.y + 6, { kind: d, mat: 'rift', power: 3, actor: a ?? null });
 }
+
+/** 1 when the wand has just taken a stone in, sinking to 0 while the hero walks off with it: it shines strongly for a while. */
+export function wandFresh(g: Game): number {
+  if (g.dungeonId === '') return 0;
+  const a = relicOf(g, g.dungeonId);
+  return a?.d.full === undefined ? 0 : Math.max(0, 1 - (g.time - Number(a.d.full)) / WAND_FRESH);
+}
+/** Seconds of play: the ring lights in the first two of them. */
+const WAND_FRESH = 9;
 
 /** Whatever was cut off between the stone and the gateway (a save written out in the middle, a jump of the Debug menu) is made good. */
 export function settle(g: Game): void {
@@ -291,6 +318,7 @@ export function bossEndStep(g: Game, what: string, skip: boolean): ScriptStep[] 
       if (skip) return 0;
       g.sfx.push(`wand_chord_${Math.max(1, Math.min(8, g.relics))}`);
       g.script.poses.set('player', { name: 'lift', rate: 6, at: g.time });
+      if (relic) relic.d.full = g.time;
       return END.chord;
     case 'shut':
       shutGateway(g, d);

@@ -114,6 +114,8 @@ export function ring(p: Sheet, cx: number, cy: number, r: number, t: number, s: 
 }
 
 // -------------------------------------------------------------- the wand
+/** An Aetherstone in its socket: the green it has in the halls (art/seal.ts). The clear tip of the wand stays blue. */
+export const GEM = ['#2a8a70', '#4fd8b0', '#e8fff6'] as const;
 /** How far along the wand socket `i` (0 to 7) sits. */
 export const socketAt = (i: number): number => 0.41 + i * 0.058;
 /** Oswin's wand from its butt to its tip. `lit` of the eight sockets along it hold a stone. k is its thickness. */
@@ -134,7 +136,7 @@ export function wand(p: Sheet, x0: number, y0: number, x1: number, y1: number, k
     const [x, y] = on(socketAt(i), 0);
     const r = Math.max(1, k * 0.42);
     p.ell(x, y, r + 0.7, r + 0.7, INK);
-    if (i < lit) { p.ell(x, y, r, r, RAMPS.stone[1]); p.ell(x - r * 0.3, y - r * 0.3, Math.max(0.6, r * 0.5), Math.max(0.6, r * 0.5), RAMPS.stone[2]); }
+    if (i < lit) { p.ell(x, y, r, r, GEM[1]); p.ell(x - r * 0.3, y - r * 0.3, Math.max(0.6, r * 0.5), Math.max(0.6, r * 0.5), GEM[2]); }
     else p.ell(x, y, r, r, '#33262a');
   }
   if (tip) {

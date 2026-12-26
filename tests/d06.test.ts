@@ -435,7 +435,7 @@ describe('Hollow Crypt (d06)', () => {
     expect(g.flags.has('restored.d06')).toBe(false); // not before the stone is in the wand
     r.s.skipText();
     expect(isDungeonComplete(g.save.progress, 'd06')).toBe(false);
-    r.s.place(...at(2, 2, 4, 1));
+    r.s.place(...at(2, 2, 0, 5));
     r.s.step(5);
     r.s.skipText();
     expect(isDungeonComplete(g.save.progress, 'd06')).toBe(true);
@@ -454,7 +454,7 @@ describe('Hollow Crypt (d06)', () => {
     r.use();
     expect(r.keys()).toBe(0);
     expect(r.actor('r1_1_door_s').solid).toBe(false);
-    r.s.place(...at(2, 2, 4, 1));
+    r.s.place(...at(2, 2, 0, 5));
     r.s.step(40);
     r.s.skipText();
     expect(g.relics).toBe(relics);

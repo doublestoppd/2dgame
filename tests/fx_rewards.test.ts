@@ -132,9 +132,13 @@ describe('rewards', () => {
     const { fx, g, run } = make();
     expect(fx.load.rings).toBe(0);
     fx.step(g, [ev(g, 'gateway', 'd01')]);
-    expect(fx.load.rings).toBeGreaterThan(0);
     expect(fx.load.acts).toBeGreaterThan(0);
-    run(260);
+    // The thread of its light closes first; and all of it is over before the ring in the floor begins (END.shut, END.look).
+    run(22);
+    expect(fx.load.rings).toBeGreaterThan(0);
+    run(44);
+    expect(fx.load.rings).toBe(0);
+    run(194);
     expect(total(fx)).toBe(0);
   });
   it('the seal, the wand, the ring and the way out are shown, and end', () => {

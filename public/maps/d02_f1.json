@@ -234,7 +234,7 @@
     {"id":"blades","type":"mechanism","x":14,"y":13,"w":2,"h":1,"props":{"damage":1,"kind":"blade"}},
     {"id":"gate_inner","type":"door","x":12,"y":13,"w":1,"h":1,"props":{"cond":"t.d02_valve|t.d02_gate_w","lock":"cond","text":"Iron bars. They shake every time the pump comes down."}},
     {"id":"maw","type":"boss","x":9,"y":4,"w":1,"h":1,"props":{"boss":"d02_abyssal_maw","dungeon":"d02","flag":"d02.boss"}},
-    {"id":"relic","type":"relic","x":5,"y":2,"w":1,"h":1,"props":{"dungeon":"d02","wall":"n"}},
-    {"id":"wayring","type":"wayring","x":1,"y":3,"w":2,"h":2,"props":{"dungeon":"d02"}}
+    {"id":"relic","type":"relic","x":1,"y":4,"w":1,"h":1,"props":{"dungeon":"d02","wall":"w"}},
+    {"id":"wayring","type":"wayring","x":3,"y":3,"w":2,"h":2,"props":{"dungeon":"d02"}}
   ]
 }

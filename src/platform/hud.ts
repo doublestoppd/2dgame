@@ -268,9 +268,12 @@ function bannerY(g: Game, x: number, w: number): number {
   const boss = g.boss && !g.boss.dead && !g.boss.off ? g.boss : null;
   const onBoss = (y: number): boolean => boss !== null && hits(y, boss.x - g.cam.x - 8, boss.y - g.cam.y - 16, boss.w + 16, boss.h + 24);
   const onHero = (y: number): boolean => hits(y, g.p.x - g.cam.x - 4, g.p.y - g.cam.y - 12, 18, 22);
-  if (banner.text === shown.text && !onBoss(banner.y) && !onHero(banner.y)) return banner.y;
+  // (Nor over the stone in its seal: it is what he has come for.)
+  const stone = g.actors.find((a) => a.type === 'relic' && a.d.gone !== true && a.room === g.room?.id);
+  const onStone = (y: number): boolean => stone !== undefined && hits(y, stone.x - g.cam.x - 14, stone.y - g.cam.y - 22, 44, 44);
+  if (banner.text === shown.text && !onBoss(banner.y) && !onHero(banner.y) && !onStone(banner.y)) return banner.y;
   const rowsToTry = [top, VIEW_H - 40, top + 16, 56, 76];
-  const y = rowsToTry.find((r) => !onBoss(r) && !onHero(r)) ?? rowsToTry.find((r) => !onBoss(r)) ?? top;
+  const y = rowsToTry.find((r) => !onBoss(r) && !onHero(r) && !onStone(r)) ?? rowsToTry.find((r) => !onBoss(r) && !onHero(r)) ?? rowsToTry.find((r) => !onBoss(r)) ?? top;
   banner.y = y;
   return y;
 }
@@ -367,8 +370,8 @@ const GOAL_TIME = 4.5;
 /** The main goal has changed: one line under the hearts, like the quest news but in gold. */
 export function drawGoalNote(ctx: CanvasRenderingContext2D, g: Game, d: Draw): void {
   const now = d.time;
-  // (A place name or quest news on screen goes first.)
-  if (g.goals.note !== '' && shown.t <= 0 && now - toast.at > TOAST_TIME && g.script.toasts.length === 0) {
+  // (A place name or quest news on screen goes first, and a guardian before both.)
+  if (!g.boss && g.goals.note !== '' && shown.t <= 0 && now - toast.at > TOAST_TIME && g.script.toasts.length === 0) {
     goal.text = g.goals.note;
     g.goals.note = '';
     goal.at = now;
@@ -500,10 +503,11 @@ export function drawDialog(g: Game, d: Draw): void {
   // (The find itself comes first, its card after it.)
   const age = card ? cardAge(g, now) : 9;
   if (age < 0) return;
-  const L = dialogLayout(named, page.length, opts?.length ?? 0, card, dl.top);
+  const L = dialogLayout(named, page.length, opts?.length ?? 0, card, dl.top, dl.small);
   const { box } = L;
-  if (opts && L.optionsBox) {
-    const ob = L.optionsBox;
+  if (opts) {
+    // (A small question has its answers in the box itself, under it.)
+    const ob = L.optionsBox ?? box;
     panel(d, ob.x, ob.y, ob.w, ob.h);
     opts.forEach((o, i) => {
       const r = L.options[i]!;
@@ -521,7 +525,7 @@ export function drawDialog(g: Game, d: Draw): void {
       d.text(BACK_HINT, b.x + 4, b.y + 2.5, T.dim);
     }
   }
-  panel(d, box.x, box.y, box.w, box.h);
+  if (L.optionsBox || !opts) panel(d, box.x, box.y, box.w, box.h);
   if (card) {
     // Item card: the find shown large on a plaque that straddles the top edge.
     const c = cardOf(dl.item!);
@@ -560,7 +564,7 @@ export function drawDialog(g: Game, d: Draw): void {
     const part = l.slice(0, Math.max(0, left));
     left -= l.length;
     if (card) centerText(d, part === l ? l : part, VIEW_W / 2 - (part === l ? 0 : (measureText(l) - measureText(part)) / 2), L.textY + i * UI_LINE, T.text);
-    else d.text(part, opts ? box.x + 6 : L.textX, L.textY + i * UI_LINE, T.text);
+    else d.text(part, opts && L.optionsBox ? box.x + 6 : L.textX, L.textY + i * UI_LINE, T.text);
   });
   if (!opts && left >= 0) {
     // "More": a caret that dips; on the last page a small square instead.

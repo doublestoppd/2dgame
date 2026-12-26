@@ -215,6 +215,6 @@
     {"id":"twin_bridge_b","type":"patch","x":8,"y":29,"w":1,"h":1,"props":{"cond":"t.twin_b","terrain":0,"tile":"bridge_v"}},
     {"id":"stope_bridge","type":"patch","x":5,"y":20,"w":1,"h":1,"props":{"cond":"t.stope,t.torch_r0_2","terrain":0,"tile":"bridge_v"}},
     {"id":"relic","type":"relic","x":11,"y":12,"w":1,"h":1,"props":{"dungeon":"d03","wall":"w"}},
-    {"id":"wayring","type":"wayring","x":17,"y":12,"w":2,"h":2,"props":{"dungeon":"d03"}}
+    {"id":"wayring","type":"wayring","x":17,"y":11,"w":2,"h":2,"props":{"dungeon":"d03"}}
   ]
 }

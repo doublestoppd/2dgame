@@ -721,9 +721,11 @@
     ["end"]
   ],
   "story_tier_1": [
+    ["wait",0.9],
+    ["scene","healed_d02"],
     ["move","dog","@player:0:3",0,9999],
     ["face","player","down"],
-    ["move","dog","@player:0:1",0,110],
+    ["move","dog","@player:0:2",0,110],
     ["face","dog","up"],
     ["say","Oswin","That's two closed! Hold the wand up a moment. I think the stones are doing something."],
     ["move","dog","@player:1:0",0,70],
@@ -756,14 +758,14 @@
     ["say","Oswin","I made my students draw the map every year, all eight of them. That came from the north. It's at Stonehaven, up in the mountains."]
   ],
   "story_tier_2": [
-    ["move","dog","@player:0:3",0,9999],
+    ["move","dog","@player:0:4",0,9999],
     ["face","player","down"],
     ["sfx","bark"],
-    ["move","dog","@player:0:1",0,110],
+    ["move","dog","@player:0:2",0,110],
     ["face","dog","up"],
     ["move","dog","@player:-1:1",0,120],
     ["move","dog","@player:-1:0",0,120],
-    ["move","dog","@player:0:1",0,120],
+    ["move","dog","@player:0:2",0,120],
     ["face","dog","up"],
     ["say","Oswin","You're back! You're back! You're... Sorry. Well done, I mean."],
     ["say","{hero}","The stones are lighting up again."],
@@ -787,10 +789,10 @@
     ["say","Oswin","Just outside it. The Buried Citadel. There's a whole city under that sand."]
   ],
   "story_tier_3": [
-    ["move","dog","@player:0:3",0,9999],
+    ["move","dog","@player:0:4",0,9999],
     ["face","player","down"],
     ["sfx","bark"],
-    ["move","dog","@player:0:1",0,110],
+    ["move","dog","@player:0:2",0,110],
     ["face","dog","up"],
     ["say","{hero}","They're lighting up. Look."],
     ["move","dog","@player:1:0",0,70],
@@ -857,7 +859,7 @@
     ["move","dog","@player:0:3",0,9999],
     ["face","player","down"],
     ["sfx","bark"],
-    ["move","dog","@player:0:1",0,110],
+    ["move","dog","@player:0:2",0,110],
     ["face","dog","up"],
     ["say","Oswin","That's all eight! He can't open them again while we've got the stones."],
     ["say","{hero}","So now we can close the one at the lake."],
@@ -920,9 +922,11 @@
     ["say","Oswin","Ah. No. Then we'll ask the harbourmaster at Stillwater. Boats and deep water, that's the job."]
   ],
   "after_d01": [
-    ["move","dog","@player:0:3",0,9999],
+    ["wait",0.9],
+    ["scene","healed_d01"],
+    ["move","dog","@player:0:4",0,9999],
     ["face","player","down"],
-    ["move","dog","@player:0:1",0,110],
+    ["move","dog","@player:0:2",0,110],
     ["face","dog","up"],
     ["run","news_d01"]
   ],
@@ -936,10 +940,10 @@
     ["say","Oswin","At Frostwick. Up there, where the snow is. You'll want a coat."]
   ],
   "after_d03": [
-    ["move","dog","@player:0:3",0,9999],
+    ["move","dog","@player:0:4",0,9999],
     ["face","player","down"],
     ["sfx","bark"],
-    ["move","dog","@player:0:1",0,110],
+    ["move","dog","@player:0:2",0,110],
     ["face","dog","up"],
     ["run","news_d03"]
   ],
@@ -952,10 +956,10 @@
     ["say","Oswin","It's over the mountains. Downhill, some of it."]
   ],
   "after_d04": [
-    ["move","dog","@player:0:3",0,9999],
+    ["move","dog","@player:0:4",0,9999],
     ["face","player","down"],
     ["sfx","bark"],
-    ["move","dog","@player:0:1",0,110],
+    ["move","dog","@player:0:2",0,110],
     ["face","dog","up"],
     ["run","news_d04"]
   ],
@@ -974,10 +978,10 @@
     ["say","Oswin","It's in the marsh, by Reedbank. We'd better get on."]
   ],
   "after_d05": [
-    ["move","dog","@player:0:3",0,9999],
+    ["move","dog","@player:0:4",0,9999],
     ["face","player","down"],
     ["sfx","bark"],
-    ["move","dog","@player:0:1",0,110],
+    ["move","dog","@player:0:2",0,110],
     ["face","dog","up"],
     ["run","news_d05"]
   ],
@@ -997,10 +1001,10 @@
     ["say","Oswin","It's by Sunwell. Quite a long walk."]
   ],
   "after_d06": [
-    ["move","dog","@player:0:3",0,9999],
+    ["move","dog","@player:0:4",0,9999],
     ["face","player","down"],
     ["sfx","bark"],
-    ["move","dog","@player:0:1",0,110],
+    ["move","dog","@player:0:2",0,110],
     ["face","dog","up"],
     ["run","news_d06"]
   ],
@@ -1012,10 +1016,10 @@
     ["say","Oswin","Yes. I'd like to go soon, while I still know the way."]
   ],
   "after_d07": [
-    ["move","dog","@player:0:3",0,9999],
+    ["move","dog","@player:0:4",0,9999],
     ["face","player","down"],
     ["sfx","bark"],
-    ["move","dog","@player:0:1",0,110],
+    ["move","dog","@player:0:2",0,110],
     ["face","dog","up"],
     ["run","news_d07"]
   ],
@@ -1030,7 +1034,7 @@
     ["move","dog","@player:0:3",0,9999],
     ["face","player","down"],
     ["sfx","bark"],
-    ["move","dog","@player:0:1",0,110],
+    ["move","dog","@player:0:2",0,110],
     ["face","dog","up"],
     ["run","news_d08"]
   ]

@@ -494,8 +494,9 @@ function floor3(): GameMap {
   const [cx, cy] = at(F3.nook, 0, 0);
   b.ent('chest', cx, cy, { item: 'ring:haste' }, 'd04_ring');
   signPosts(b);
-  // The stone hangs on the north wall, near the boss door in the east.
-  bossEnd(b, { dungeon: 'd04', room: F3.crown, stone: [16, 2], wall: 'n', ring: [14, 5], id: 'd04_relic' });
+  // The stone hangs at the east wall, two steps from the boss door and far from the wyrm; clear of the broken corner:
+  // its seal must not throw anybody into the pit.
+  bossEnd(b, { dungeon: 'd04', room: F3.crown, stone: [18, 6], wall: 'e', ring: [13, 5], id: 'd04_relic' });
   return dressDungeon(b.done(), 'd04');
 }
 

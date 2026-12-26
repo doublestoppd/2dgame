@@ -28,6 +28,8 @@ export interface MusicContext {
   /** Dungeon progress 0..4 (see dungeonProgress) and whether its guardian has fallen. */
   progress: number;
   cleared: boolean;
+  /** The guardian of this dungeon has fallen (its gateway may still be open). */
+  downed: boolean;
   /** Standing near the shut door of the guardian. */
   bossDoor: boolean;
   boss: { id: string; optional: boolean; awake: boolean; phase: number } | null;
@@ -79,7 +81,7 @@ export interface DirectorMemory {
   overPiece: string;
   overBig: boolean;
   biteT: number;
-  cleared: boolean;
+  downed: boolean;
   scene: string;
   /** Seconds he has stood still, and walked, without a break. */
   stillT: number;
@@ -99,7 +101,7 @@ export interface DirectorMemory {
 
 export const newDirector = (): DirectorMemory => ({
   region: '', town: '', toPlace: '', toPlaceT: 0, intensity: 1, quietT: 99, emptyT: 0, low: false, hush: false, hushT: 0,
-  boss: '', bossPhase: 1, overT: 0, overPiece: '', overBig: false, biteT: 0, cleared: false, scene: '',
+  boss: '', bossPhase: 1, overT: 0, overPiece: '', overBig: false, biteT: 0, downed: false, scene: '',
   stillT: 0, moveT: 0, script: '', scriptT: 0, scriptSeen: false, scriptOffT: 0, leftT: 0, spent: null, wonderT: 0, wonderMap: '',
 });
 
@@ -247,12 +249,12 @@ export function direct(before: DirectorMemory, c: MusicContext, dt: number): Dir
     // He won (a hero who fell is on the game-over screen; one who walked out finds the guardian still there).
     if (c.boss === null) {
       m.overPiece = bossPiece(m.boss, false);
-      m.overBig = c.cleared && !m.cleared;
+      m.overBig = c.downed && !m.downed;
       m.overT = m.overBig ? TIMING.overBig : TIMING.overSmall;
     }
     m.boss = '';
   }
-  m.cleared = c.cleared;
+  m.downed = c.downed;
 
   let piece = placePiece(c, m.region, m.town);
   let over = false;
@@ -435,7 +437,7 @@ export function dungeonProgress(g: Game, d: string): number {
 const spellOf = (d: string): string => DUNGEONS.find((x) => x.id === d)?.spell ?? '';
 
 const TITLE: MusicContext = {
-  scene: 'title', mapMusic: '', music: '', world: false, region: '', town: '', map: '', dungeon: '', progress: 0, cleared: false, bossDoor: false, boss: null,
+  scene: 'title', mapMusic: '', music: '', world: false, region: '', town: '', map: '', dungeon: '', progress: 0, cleared: false, downed: false, bossDoor: false, boss: null,
   hunting: 0, enemies: 0, hp: 1, maxHp: 1, menu: false, talking: false, scripted: false, script: '', film: false, asking: false, figures: false, moving: false, keepsakes: 0,
   swimming: false, fishing: false, sounds: [], granted: '',
 };
@@ -519,6 +521,7 @@ export function musicReader(): { read(g: Game): MusicContext } {
         mapMusic, music: later.placeMusic && g.music === later.placeMusic() ? mapMusic : g.music,
         world, region: world ? region : '', town, map: g.map.id, dungeon,
         progress: dungeon ? dungeonProgress(g, dungeon) : 0,
+        downed: dungeon !== '' && g.save.progress.dungeons[dungeon]?.bossDefeated === true,
         cleared: dungeon !== '' && g.flags.has(`restored.${dungeon}`),
         bossDoor,
         boss: b ? { id, optional: id.startsWith('opt_'), awake: b.state !== 'sleep', phase: phaseOf(b.hp, b.maxHp) } : null,

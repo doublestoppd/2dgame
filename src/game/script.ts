@@ -72,6 +72,8 @@ export interface Dialog {
   cancel?: { target: string; index: number };
   /** Grant spec ("ring:haste") when this text announces a find: it is shown as an item card. */
   item?: string;
+  /** A short question by itself: one small box, the answers under it. */
+  small?: boolean;
   /** The box is at the head of the picture, because somebody who is talking stands where it usually is. */
   top?: boolean;
 }
@@ -393,6 +395,11 @@ export class ScriptRunner {
           // An optional fifth entry says what Back does here.
           const cancel = choiceCancel(opts, d);
           if (cancel) this.dialog.cancel = cancel;
+          // ("small": a short question by itself. Its box keeps to the half of the picture where the hero is not.)
+          if (e === 'small') {
+            this.dialog.small = true;
+            this.dialog.top = g.p.y + PLAYER.hitboxH / 2 - g.cam.y > VIEW_H / 2;
+          }
           return;
         }
         case 'label': break;

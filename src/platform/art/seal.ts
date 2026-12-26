@@ -3,7 +3,7 @@
 
 import type { Facing } from '../../core/movement';
 import { rim } from './creatures';
-import { darken, hash, K, lighten, Pix } from './draw';
+import { darken, hash, K, lighten, mix, Pix } from './draw';
 import { OBJECTS } from './objects';
 
 type Paint = (p: Pix, f: number) => void;
@@ -13,14 +13,14 @@ function def(id: string, frames: number, w: number, h: number, paint: Paint, out
 
 /** The bands of each seal, in the colour of its dungeon. The chains are the violet of the gateways everywhere. */
 export const SEAL_INK: Record<string, string> = {
-  d01: '#a6d65c', d02: '#58c0ee', d03: '#f08ad0', d04: '#f4e27a', d05: '#f2a648', d06: '#b9c6f2', d07: '#f4694a', d08: '#f2ecff',
+  d01: '#a6d65c', d02: '#8fe6ff', d03: '#f08ad0', d04: '#f4e27a', d05: '#f2a648', d06: '#e6dcb8', d07: '#f4694a', d08: '#f2ecff',
 };
 const V = { l: '#f0c8ff', m: '#c77dff', d: '#7a3cb0', k: '#3b1a63' };
 
 // ---------------------------------------------------------------- the stone
-// 0 behind the seal: dull; 1, 2 free: bright, breathing; 3 white
-def('aetherstone', 4, 16, 20, (p, f) => {
-  const base = f === 0 ? '#3c9c86' : '#4fd8b0', l = lighten(base, f === 0 ? 0.3 : 0.55), ll = f === 0 ? '#a6e0cc' : '#e8fff6', d = darken(base, 0.35), dd = darken(base, 0.55);
+// 0 behind the seal: the same green, asleep; 1, 2 free: bright, breathing; 3 white; 4 waking, while the bands crack
+def('aetherstone', 5, 16, 20, (p, f) => {
+  const base = f === 0 ? '#4a8f7a' : f === 4 ? '#4cb394' : '#4fd8b0', l = lighten(base, f === 0 ? 0.28 : f === 4 ? 0.4 : 0.55), ll = f === 0 ? '#a9d4c2' : f === 4 ? '#c8f0de' : '#e8fff6', d = darken(base, 0.35), dd = darken(base, 0.55);
   if (f === 3) return p.poly([8, 1, 13, 7, 13, 11, 8, 19, 3, 11, 3, 7], '#ffffff');
   p.poly([8, 1, 13, 7, 13, 11, 8, 19, 3, 11, 3, 7], base);
   p.poly([8, 1, 8, 7, 3, 7], l); p.poly([8, 1, 13, 7, 8, 7], base);
@@ -42,6 +42,38 @@ def('sealplate', 3, 24, 12, (p, f) => {
   if (f) { p.rect(9, 6, 6, 1, f === 1 ? V.d : V.m); p.rect(10, 7, 4, 1, V.d); }
   p.px(6, 4, '#c9bca1'); p.rect(8, 2, 3, 1, '#c9bca1');
 });
+
+// ---------------------------------------------------------------- the gateway in the wall
+// A standing ring of eight stones, as in the picture of its closing (shots/c_drink.ts), full of violet light. In a side
+// wall it is seen from the side, narrow. 0 empty; 1 to 4 open, its light moving; 5, 6, 7 the last of it runs out.
+const ROOM_INK: Record<string, string> = { d01: '#3f6b4a', d02: '#2f6a92', d03: '#6a5a78', d04: '#7fa8bc', d05: '#a8824a', d06: '#4a5a50', d07: '#9a4a34', d08: '#6b5a94' };
+function gateway(p: Pix, f: number, room: string, rx: number, ry: number, side: boolean): void {
+  const cx = p.w / 2, cy = p.h / 2, tx = side ? 3.6 : 5.5, ty = 5, on = f >= 1 && f <= 4;
+  const st = ['#2a2830', '#6b6760', '#a39c8f', '#ddd4c0'].map((c) => mix(c, room, 0.22));
+  // (From the side the opening is seen a little past its near rim: it sits off the middle, towards the room.)
+  const ix = side ? cx + 0.8 : cx, level = f >= 5 ? cy + ry * (f - 5) * 0.4 : -99;
+  for (let y = 0; y < p.h; y++) for (let x = 0; x < p.w; x++) {
+    const dx = (x + 0.5 - cx) / rx, dy = (y + 0.5 - cy) / ry, q = Math.hypot(dx, dy);
+    if (q > 1) continue;
+    const ux = (x + 0.5 - ix) / (rx - tx), uy = (y + 0.5 - cy) / (ry - ty), u = Math.hypot(ux, uy);
+    if (u >= 1) {
+      const a = Math.atan2(dy, dx), seam = Math.abs(((a / (Math.PI / 4) + 8.5) % 1) - 0.5);
+      const face = -Math.cos(a - 0.9);
+      p.px(x, y, q > 0.93 || seam < (side ? 0.07 : 0.05) ? K : (on || y > level + 8) && f > 0 && u < 1.32 ? V.m : face > 0.35 ? st[3]! : face > -0.45 ? st[2]! : st[1]!);
+      continue;
+    }
+    if (!on && y + 0.5 < level) { p.px(x, y, u > 0.8 && f === 5 ? V.d : '#17121f'); continue; }
+    if (f === 0) { p.px(x, y, ux + uy < -0.75 ? '#0e0b14' : '#17121f'); continue; }
+    // Curtains of light that run down, white in the middle.
+    const wave = Math.sin(x * 1.3 + Math.sin(y * 0.35 + f * 1.571) * 1.6) * 0.16 + ((hash(x, (y - f * 5 + 80) % 20, 91) - 0.5) * 0.2);
+    const v = u + wave;
+    p.px(x, y, !on && y < level + 1.5 ? '#ffffff' : v < 0.3 ? '#fbeeff' : v < 0.52 ? V.l : v < 0.8 ? V.m : v < 1.02 ? V.d : V.k);
+  }
+}
+for (const [id, room] of Object.entries(ROOM_INK)) {
+  def(`gateside:${id}`, 8, 20, 40, (p, f) => gateway(p, f, room, 9.5, 19.5, true));
+  def(`gatefront:${id}`, 8, 44, 40, (p, f) => gateway(p, f, room, 21.5, 19.5, false));
+}
 
 // ---------------------------------------------------------------- the seal
 // 48 x 44, the stone in the middle (24, 21). Three rings of light round it, one of them turning, and four chains.
@@ -74,7 +106,7 @@ for (const [id, ink] of Object.entries(SEAL_INK)) {
   const dk = darken(ink, 0.45), lt = lighten(ink, 0.6);
   // Behind the stone: chains, the far half of the rings, a haze of violet in dots.
   def(`seal:${id}`, 4, 48, 44, (p, f) => {
-    for (let y = 0; y < 44; y++) for (let x = 0; x < 48; x++) { const q = Math.hypot((x - CX) / 13, (y - CY) / 15); if (q < 1 && ((x + y) & 1) === 0 && (q < 0.75 || ((x >> 1) + y) % 3 === f % 3)) p.px(x, y, 'rgba(122,60,176,0.62)'); }
+    for (let y = 0; y < 44; y++) for (let x = 0; x < 48; x++) { const q = Math.hypot((x - CX) / 13, (y - CY) / 15); if (q < 1 && y < CY + 9 && ((x + y) & 1) === 0 && (q < 0.75 || ((x >> 1) + y) % 3 === f % 3)) p.px(x, y, 'rgba(122,60,176,0.62)'); }
     chains(p, f, 0);
     hoop(p, 13, 5, 0.5, dk, -1); hoop(p, 13, 5, -0.5, dk, -1); hoop(p, 13, 4, 0, V.d, -1);
   });
@@ -138,25 +170,30 @@ interface Pen { rect(x: number, y: number, w: number, h: number, color: string, 
 /** The tip of the wand in a cast or a blow (creatures.ts, hero:cast), and where it shines through at his belt otherwise. */
 const TIP: Record<Facing, readonly [number, number]> = { down: [3, 15], up: [13, 3], left: [0, 7], right: [15, 7] };
 const BELT: Record<Facing, readonly [number, number]> = { down: [12, 11], up: [3, 11], left: [10, 11], right: [5, 11] };
-/** Every stone makes it brighter, for good: a spark at first, a star with the third, rays with the sixth, gold with all eight. */
-export function drawWandLight(d: Pen, stones: number, facing: Facing, out: boolean, step: number, x: number, y: number, time: number): void {
+const MINT = '#65f0cc', PALE = '#e3fff4', GOLD = '#ffe08a';
+/** Length of its four arms at rest, by the number of stones. */
+const ARMS = [0, 1, 2, 2, 3, 3, 4, 4, 5] as const;
+/**
+ * Every stone makes it brighter, for good, in the green of the stones: longer arms with the second, fourth and sixth, a
+ * bright heart with the third, a second ring of light with the fifth, white arms with the seventh, gold with all eight; and
+ * now and then a spark flies up from it, the more stones the more often. `fresh`, 1 to 0: it has just been filled.
+ */
+export function drawWandLight(d: Pen, stones: number, facing: Facing, out: boolean, step: number, x: number, y: number, time: number, fresh = 0): void {
   if (stones <= 0) return;
   const [ox, oy] = (out ? TIP : BELT)[facing];
   const X = x + ox, Y = y + oy - (out ? 0 : step);
-  const ink = stones >= 8 ? '#ffe9a8' : '#65e0e8', beat = Math.floor(time * (out ? 14 : 3)) % 2;
-  if (!out) {
-    // At rest: the tip looks out from his side. Its arms grow with the third and the sixth stone, and it winks.
-    const r = (stones >= 6 ? 3 : stones >= 3 ? 2 : 1) + (stones >= 2 && Math.floor(time * 3) % (stones >= 6 ? 4 : 8) === 0 ? 1 : 0);
-    d.rect(X - 1, Y - 1, 3, 3, K);
-    d.rect(X - r, Y, r * 2 + 1, 1, ink); d.rect(X, Y - r, 1, r * 2 + 1, ink);
-    if (stones >= 4) { d.rect(X - 1, Y, 3, 1, '#ffffff'); d.rect(X, Y - 1, 1, 3, '#ffffff'); }
-    if (stones >= 7) d.rect(X - 1, Y - 1, 3, 3, '#e3ffff');
-    d.rect(X, Y, 1, 1, '#ffffff');
-    return;
-  }
-  const n = 1 + Math.ceil(stones / 2) + beat;
-  d.rect(X - n, Y, n * 2 + 1, 1, ink); d.rect(X, Y - n, 1, n * 2 + 1, ink);
-  if (stones >= 3) d.rect(X - 1, Y - 1, 3, 3, '#e3ffff');
-  if (stones >= 6) for (const [i, j] of [[-2, -2], [2, -2], [-2, 2], [2, 2]] as const) d.rect(X + i, Y + j, 1, 1, ink);
+  const ink = stones >= 8 ? GOLD : MINT, beat = Math.floor(time * (out ? 14 : fresh > 0 ? 6 : 2.5)) % 2;
+  const star = (n: number, c: string): void => { d.rect(X - n, Y, n * 2 + 1, 1, c); d.rect(X, Y - n, 1, n * 2 + 1, c); };
+  const dots = (n: number, c: string): void => { for (const [i, j] of [[-n, -n], [n, -n], [-n, n], [n, n]] as const) d.rect(X + i, Y + j, 1, 1, c); };
+  const n = ARMS[Math.min(8, stones)]! + (out ? 1 + beat : beat && stones > 1 ? 1 : 0) + Math.ceil(fresh * 3);
+  if (!out) d.rect(X - 1, Y - 1, 3, 3, K);
+  star(n, ink);
+  if (stones >= 3 || fresh > 0) { d.rect(X - 1, Y - 1, 3, 3, ink); star(1, PALE); }
+  if (stones >= 5 || fresh > 0.3) dots(2, ink);
+  if (stones >= 7) star(n - 2, PALE);
+  if (fresh > 0) dots(3 + beat, PALE);
   d.rect(X, Y, 1, 1, '#ffffff');
+  // The spark: up, a little to one side, and out.
+  const every = fresh > 0 ? 0.5 : 4.4 - stones * 0.4, t = time % every, k = Math.floor(time / every);
+  if (t < 0.5) d.rect(X + ((k * 7) % 5) - 2 + (t > 0.25 ? (k % 2 ? 1 : -1) : 0), Y - 3 - Math.floor(t * 16), 1, 1, t > 0.35 ? ink : PALE);
 }

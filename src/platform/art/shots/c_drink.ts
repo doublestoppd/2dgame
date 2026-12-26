@@ -4,7 +4,7 @@
 import type { Look } from '../../../game/cinema/types';
 import { along, hash, INK, mix, noise, RAMPS, type Ramp, type Sheet } from './kit';
 import { between, stage, type Env, type LiveLayer, type Shot } from './shot';
-import { cut, ring, socketAt, wand } from './c_props';
+import { cut, GEM, ring, socketAt, wand } from './c_props';
 
 const W = 176, H = 152, X = 8, Y = 4;
 export const LIT = 3.7;
@@ -97,7 +97,7 @@ const setStones = (p: Sheet, look: Look, n: number): void => {
   for (let i = 0; i < n; i++) {
     const [jx, jy] = jewel({ stones: i + 1 }), x = Math.round(jx) + X, y = Math.round(jy) + Y, r = n === stones(look) && i === n - 1 ? 3 : 2;
     p.rect(x - r, y - r + 1, r * 2 + 1, r * 2 - 1, INK); p.rect(x - r + 1, y - r, r * 2 - 1, r * 2 + 1, INK);
-    p.rect(x - r + 1, y - r + 1, r * 2 - 1, r * 2 - 1, '#65e0e8'); p.rect(x - r + 1, y - r + 1, r > 2 ? 3 : 2, r > 2 ? 2 : 1, '#e3ffff'); if (r > 2) { p.px(x - r + 1, y, '#e3ffff'); p.rect(x, y + 2, 3, 1, '#2f9aa8'); }
+    p.rect(x - r + 1, y - r + 1, r * 2 - 1, r * 2 - 1, GEM[1]); p.rect(x - r + 1, y - r + 1, r > 2 ? 3 : 2, r > 2 ? 2 : 1, GEM[2]); if (r > 2) { p.px(x - r + 1, y, GEM[2]); p.rect(x, y + 2, 3, 1, GEM[0]); }
   }
 };
 function fingers(p: Sheet, f: number, look: Look): void {

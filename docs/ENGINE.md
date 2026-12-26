@@ -101,7 +101,13 @@ and `flag: 'd0N.boss'`) that cannot be beaten without that spell, and a
 set with `bossEnd()` (content-src/lib/bossend.ts). The stone hangs sealed from the
 start; the seal breaks when the boss falls; the touched stone goes into the wand,
 the gateway shuts (flag `restored.d0N`, event `gateway`) and the ring leads out
-(src/game/bossend.ts). No heart reward from bosses.
+(src/game/bossend.ts). The gateway is a standing ring of stone in the wall behind the
+seal (`gateAt`, `gateside:`/`gatefront:` in `art/seal.ts`): open and violet until
+`shutGateway`, empty afterwards. In the same frame come the flag and the event
+(`kind` = dungeon id, `x`/`y` = where the seal hung); `gateShut(g, d)` asks for the
+state. `bossDefeated` says only that the guardian is down (the music goes by that).
+What the first two do to the land (`healed_d01`, `healed_d02`) plays outside, first
+thing in `after_d01` and `story_tier_1`. No heart reward from bosses.
 Logic rules: never require the sibling spell of the same tier or any later
 spell; earlier tiers' spells MAY be required; the dungeon must be solvable
 with no rings and 3 hearts; keys must work in any order of door opening (no
@@ -300,6 +306,8 @@ shows the same icon and cooldown.
 ## Added in the third fix round
 
 - **Script `choice`** takes an optional fifth entry that says what Back (Pause, Dodge or Wand shot) does: a label to go to, `"end"` to end the talk, or `false` to forbid it. Without it Back picks the last option whose words plainly decline ("No", "Not now", "Let me think", "Leave", ...); a choice with no such option must be answered (`choiceCancel()` in `src/game/script.ts`; the open dialog carries `cancel`). Shop choices are generated with `"end"`. The touch deck shows BACK while `dialog.cancel` is set (`GameView.cancel`).
+- **Script `choice`** takes an optional sixth entry, `"small"`: a short question by itself in one small box, its answers under it, in the half of the picture where the hero is not (`way_out`). Drawing and tapping pass `dialog.small` to `dialogLayout`.
+- **Cutscene cameras** (`pan`, `cam`, `bossend`) stay within the room in a dungeon, as in play (`holdOnScreen` in `game.ts`).
 - **Boss bodies**: the hero is pushed out of a boss's core (`BOSS_BODY`, `Game.bossCore()` in `game.ts`). **`BossDef.body(a, g)`** returns false while the boss has nothing to bump into (under water, airborne, hidden, in the other world). Contact damage is separate and unchanged.
 - **Door words**: a `cond` door says its own `text` (alias `message`) when it has one, otherwise only "It won't open." (`SHUT`). What opens it is on its picture: `doorSprite()` in `looks.ts` finds the device that sets its flag, on this floor or another.
 - **Looks** (`looks.ts`): the frame of every puzzle thing from its state: at rest, working, in its last two seconds (`WARN`), shivering from a wrong blow (`a.d.wob`). Pure, so tests can ask `lookOf(actor, game)`.
@@ -343,7 +351,7 @@ How to write one: `src/platform/fx/README.md`. What the rest of the engine has t
 - **A mote kind or sprite that starts with `~`** is the old picture of something an effect has replaced. It is still made (the dice fall the same) and drawn only with effects off.
 - **Light** of a region, a lamp tile or an hour is in `ambience.ts`: `AIR`, `TILE_LIGHT`, `MOODS`, `setMood()`.
 - **Quality** steps down by itself when effects take over 1.6 ms a frame. `node scripts/fxstress.mjs` measures, `node scripts/fxstrip.mjs <dir> <scenes>` makes filmstrips, `/fxcheck.html` plays the scenes.
-- **After a guardian** the story waits (`FEEL.bossDown.hush`), then `boss_down_<dungeon>` runs. Its first 0.9 s end in the frame the gateway shuts, so do not change that wait alone.
+- **After a guardian** the story waits (`FEEL.bossDown.hush`), then `boss_down_<dungeon>` runs. For a dungeon that is the breaking of the seal (`bossend.ts`); the gateway shuts later, with the stone in the wand. Limbs of a guardian (actors without an entity) get `a.d.fell`, the time of its fall, and may draw their own end from it (the Maw's tentacles sink).
 - **Sound** for a moment only the picture knows (a guardian breaking after its silence): `fx.sound(id)`.
 
 ## Music
