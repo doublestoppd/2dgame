@@ -21,6 +21,7 @@ on EVERYTHING it works on, everywhere in the game. Things no spell works on neve
 - A thing with a timer shows it: it blinks, cracks, dims or slows for the last 2 seconds.
 - The wrong spell gets its own small honest answer (steam puff, clank and spark, a wobble), so trying is never silent.
 - A cause and its effect are in one view and joined by something visible (wire, channel, groove, matching emblem). If they cannot be, the camera glances there.
+- Lines, wires and chains on the floor are one pixel wide and quiet: found by whoever looks for them, never the first thing in a room. Nothing is drawn over pits, water or lava; the line stops at the edge and goes on beyond (`hair` in src/platform/art/spellart.ts).
 - Doors show their lock: keyhole; crystal in the frame the same shape as the switch; barred while enemies live; a torch relief for torch doors, lit bit by bit.
 - Armoured enemies wear the matching weakness: bark that is dry and straw-coloured, a wet shell, a copper coat.
 
