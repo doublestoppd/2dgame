@@ -30,6 +30,8 @@ export const SPELL_ANIM: Readonly<Record<string, SpellAnim>> = {
   'obstacle:steam': { idle: [0, 1, 2, 3], fps: 7, hit: [4, 5], hitFps: 5 },
   'mech:jet': { idle: [1, 2, 5, 6], fps: 10, on: [3], onFps: 1, warn: [4, 3], warnFps: 6 },
   'mech:blade': { idle: [1, 2, 5, 6], fps: 12, on: [3], onFps: 1, warn: [4, 3], warnFps: 6 },
+  'mech:saw': { idle: [1, 2, 5, 6], fps: 12, on: [3], onFps: 1, warn: [4, 3], warnFps: 6 },
+  saw: { idle: [1, 2, 5, 6], fps: 16, on: [3], onFps: 1, warn: [4, 3], warnFps: 6 },
   'mech:crusher:press': { idle: [1, 1, 1, 1, 1, 1, 2, 2, 6, 5], fps: 8, on: [3], onFps: 1, warn: [4, 3], warnFps: 6 },
   'mech:crusher': { idle: [1, 2, 5, 6], fps: 6, on: [3], onFps: 1, warn: [4, 3], warnFps: 6 },
   ice_sheet: { idle: [2], fps: 1, hit: [0, 1, 2], hitFps: 10, warn: [3, 4], warnFps: 5 },
@@ -54,18 +56,14 @@ export const SPELL_ANIM: Readonly<Record<string, SpellAnim>> = {
   // ---- Blink: the near mark runs `idle`, the far mark runs `on`, so one answers the other
   'blink:mark': { idle: [1, 2, 3, 1, 0, 0, 0, 0], fps: 6, on: [0, 0, 0, 0, 1, 2, 3, 1], onFps: 6 },
   'obstacle:barrier:blink': { idle: [0, 1, 2, 3], fps: 4, hit: [4, 5, 6], hitFps: 9 },
-  // ---- Rift
-  'rift:wall': { idle: [0, 1, 2, 1], fps: 5, on: [3], onFps: 1, warn: [3, 0], warnFps: 6 },
-  'rift:seam': { idle: [0, 0, 0, 0, 1, 2, 1, 0, 0, 1], fps: 6 },
-  'rift:ghost_wall': { idle: [0, 1, 2, 1], fps: 5 },
-  'rift:ghost_floor': { idle: [0, 1, 2, 1], fps: 5 },
-  'rift:door_ghost': { idle: [0, 1, 2, 1], fps: 5 },
-  'obstacle:barrier:rift': { idle: [0, 1, 2, 1], fps: 5, hit: [3, 4], hitFps: 8 },
+  // ---- Echo: struck (`on`, counted from the blow), humming along (`warn`)
+  bell: { idle: [...rest(22), 6, 6, ...rest(8)], fps: 8, on: [1, 0, 2, 0], onFps: 9, warn: [3, 4], warnFps: 8 },
+  hand: { idle: [0, 1], fps: 1.5, on: [2, 3, 3, 3], onFps: 5 },
 };
 
 /** The frame of a loop at `time` seconds. `seed` (say x + y in tiles) keeps neighbours out of step. */
 export function spellFrame(id: string, time: number, loop: 'idle' | 'on' | 'warn' = 'idle', seed = 0): number {
-  const a = SPELL_ANIM[/^(wire|chain):/.test(id) ? id.slice(0, id.indexOf(':')) : id];
+  const a = SPELL_ANIM[/^(wire|chain|line):/.test(id) ? id.slice(0, id.indexOf(':')) : id];
   if (!a) return 0;
   const list = a[loop] ?? a.idle;
   const fps = (loop === 'on' ? a.onFps : loop === 'warn' ? a.warnFps : a.fps) ?? a.fps;

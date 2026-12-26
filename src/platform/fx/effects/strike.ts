@@ -19,7 +19,8 @@ const K = '#1f1a24';
 // ---------------------------------------------------------------- the sweep
 /** Painted facing right, centred on the hero: a crescent whose bright end runs ahead and whose tail breaks up. */
 const SWEEP: readonly [number, number, number][] = [[-95, -25, 4], [-95, 40, 5], [-60, 85, 5], [0, 95, 3], [50, 98, 1.4]];
-defineFx('sweep', 40, 40, SWEEP.length, (p, f) => {
+/** `inks`: the bright end, its edge, the body of light, its inner rim. */
+const defineSweep = (id: string, inks: readonly [string, string, string, string]): void => defineFx(id, 40, 40, SWEEP.length, (p, f) => {
   const [from, to, thick] = SWEEP[f]!;
   for (let y = 0; y < 40; y++) {
     for (let x = 0; x < 40; x++) {
@@ -35,10 +36,13 @@ defineFx('sweep', 40, 40, SWEEP.length, (p, f) => {
       if (r > out || r < out - w || w < 0.6) continue;
       if (k < 0.35 && (x + y) % 2 === 0) continue;
       const deep = (out - r) / w;
-      p.px(x, y, k > 0.7 && deep < 0.75 ? '#ffffff' : deep < 0.3 ? '#e3ffff' : deep < 0.7 ? '#8fe0ea' : '#2f86a0');
+      p.px(x, y, k > 0.7 && deep < 0.75 ? inks[0] : deep < 0.3 ? inks[1] : deep < 0.7 ? inks[2] : inks[3]);
     }
   }
 });
+defineSweep('sweep', ['#ffffff', '#e3ffff', '#8fe0ea', '#2f86a0']);
+// (The same arc from his echo: ../spells/echo.ts plays it.)
+defineSweep('sweep:echo', ['#ffffff', '#fff4d6', '#ffe9b0', '#27407e']);
 
 // -------------------------------------------------------------- the contact
 /** A star of impact: a solid flash, long points along the blow, then only the tips. Painted for a blow to the right. */

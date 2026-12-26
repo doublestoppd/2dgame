@@ -16,7 +16,7 @@ on EVERYTHING it works on, everywhere in the game. Things no spell works on neve
 | Lightning | yellow | Copper coil with a spark that twitches and dies; a dead wire runs along the floor from it to what it powers | sparks run ALONG the wire to the door/bridge, which then moves; the wire dims as time runs out |
 | Revelation | pink-white | Something not quite there: every few seconds the hidden thing flickers for an instant; footprints or dust that stop in mid-air | fades in fully, edges sparkle, flickers before it goes |
 | Blink | cyan | A twin mark on the near and far side of the gap or lattice, pulsing one after the other, near then far | an after-image is left behind at the near mark |
-| Rift | magenta/teal split | Broken things whose whole version ghosts through them, offset, as if from another place | the colours swap and the other version becomes solid |
+| Echo | night blue and candle ivory | Things for two: a pair of bells, plates that lift again, a stone guard on its rail, a gap in the light with room for one more. On their emblem two figures, one filled and one in outline | the second figure fills in; the bells ring one chord, the way stays open |
 
 - A thing with a timer shows it: it blinks, cracks, dims or slows for the last 2 seconds.
 - The wrong spell gets its own small honest answer (steam puff, clank and spark, a wobble), so trying is never silent.

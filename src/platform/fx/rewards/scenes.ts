@@ -129,4 +129,4 @@ export const REWARDS: Record<string, Scene> = {
   },
   menu: { from: 4, cells: 24, crop: WIDE, run: (s, t) => { if (t === 5) open(s, 'pause'); if (t === 22) open(s, 'items'); if (t === 36) s.g.ui.open('none'); } },
 };
-for (const id of ['flame', 'frost', 'telekinesis', 'gale', 'lightning', 'revelation', 'blink', 'rift']) REWARDS[`learn_${id}`] = chest(`spell:${id}`, { cells: 32, setup: (s) => { s.g.save.progress.spells = []; s.g.save.spell = null as never; s.g.save.hp = 6; } }, true);
+for (const id of ['flame', 'frost', 'telekinesis', 'gale', 'lightning', 'revelation', 'blink', 'echo']) REWARDS[`learn_${id}`] = chest(`spell:${id}`, { cells: 32, setup: (s) => { s.g.save.progress.spells = []; s.g.save.spell = null as never; s.g.save.hp = 6; } }, true);

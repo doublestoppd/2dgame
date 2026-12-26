@@ -21,15 +21,15 @@ const tap = (s: Sim, move: { x: number; y: number }): void => { s.step(1, move);
 describe('spell wheel', () => {
   it('Up and Down step round the learned spells like Left and Right', () => {
     const s = world();
-    s.g.save.progress.spells = ['flame', 'gale', 'rift'];
+    s.g.save.progress.spells = ['flame', 'gale', 'echo'];
     s.g.save.spell = 'flame';
     s.press('wheel');
     const seen: string[] = [];
     for (let i = 0; i < 4; i++) { tap(s, { x: 0, y: 1 }); seen.push(at(s)); }
-    expect(seen).toEqual(['gale', 'rift', 'flame', 'gale']);
+    expect(seen).toEqual(['gale', 'echo', 'flame', 'gale']);
     tap(s, { x: 0, y: -1 });
     tap(s, { x: 0, y: -1 });
-    expect(at(s)).toBe('rift');
+    expect(at(s)).toBe('echo');
     // Holding the key is still one step.
     s.step(20, { x: 0, y: -1 });
     expect(at(s)).toBe('gale');

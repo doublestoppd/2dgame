@@ -30,9 +30,9 @@ const signsOf = (prefix: string): string[] =>
 const NEXT = [[1, 0], [-1, 0], [0, 1], [0, -1]] as const;
 
 describe('signs that stay true', () => {
-  it('D04 Echo Gallery: no sign gives the shot away, and the crystal cannot be walked to', () => {
+  it('D04 Crystal Gallery: no sign gives the shot away, and the crystal cannot be walked to', () => {
     const m = map('d04_f2');
-    const gallery = room(m, 'Echo Gallery');
+    const gallery = room(m, 'Crystal Gallery');
     expect(m.entities.filter((e) => e.type === 'sign' && inside(gallery, e))).toEqual([]);
     const crystal = ent(m, 'd04_echo_switch');
     const s = sim(maps, 'd04_f2', 'f2_down');
@@ -158,7 +158,7 @@ describe('Glass Warren', () => {
 describe('citadel guards stand back from the door the hero comes in by', () => {
   const m = map('veil_citadel');
   const W = m.width;
-  it.each(['Hall of Storm and Sight', 'Hall of Echoes'])('%s: every guard is at least 3 tiles from each open entry', (name) => {
+  it.each(['Hall of Storm and Sight', 'Hall of Watchers'])('%s: every guard is at least 3 tiles from each open entry', (name) => {
     const r = room(m, name);
     const doors = new Set(m.entities.filter((e) => e.type === 'door').map((e) => e.y * W + e.x));
     const midX = r.x + 5;
@@ -170,7 +170,7 @@ describe('citadel guards stand back from the door the hero comes in by', () => {
     }
     expect(entries.length).toBeGreaterThan(0);
     const foes = m.entities.filter((e) => e.type === 'enemy' && inside(r, e));
-    expect(foes.length).toBe(name === 'Hall of Echoes' ? 3 : 1);
+    expect(foes.length).toBe(name === 'Hall of Watchers' ? 3 : 1);
     for (const f of foes) for (const en of entries) expect(Math.max(Math.abs(f.x - en.x), Math.abs(f.y - en.y)), `${String(f.props.kind)} at ${f.x},${f.y}`).toBeGreaterThanOrEqual(3);
   });
 });

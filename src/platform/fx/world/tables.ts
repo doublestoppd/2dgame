@@ -62,6 +62,6 @@ export const LIFE: Record<RegionId, Life> = {
   d05: { drip: 'sand' },
   d06: { mist: '#98a0cc' },
   d07: { drift: 'cinder', drifts: 9 },
-  d08: { drift: 'rift', drifts: 9, glints: true },
+  d08: { drip: 'dust', glints: true },
   veil: { drift: 'rift', drifts: 14, glints: true },
 };

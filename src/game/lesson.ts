@@ -10,7 +10,9 @@
 import { PLAYER, TILE } from '../core/config';
 import { cellIndex, TERRAIN, type MapEntity } from '../core/mapFormat';
 import type { Facing } from '../core/movement';
+import { dropEcho } from './echo';
 import { FACE, type Game } from './game';
+import { plainStrike } from './player';
 import { castSpell } from './spells';
 import type { Actor } from './types';
 
@@ -28,7 +30,7 @@ export interface Lesson {
 const WALK = 72;
 const RAISE = 0.7;
 /** Seconds to watch what the cast does. */
-const WATCH: Record<string, number> = { frost: 2.4, revelation: 2.4, rift: 2.1, telekinesis: 1.5, blink: 1 };
+const WATCH: Record<string, number> = { frost: 2.4, revelation: 2.4, echo: 2.6, telekinesis: 1.5, blink: 1 };
 /** The example's flag. Temporary, and only ever set here. */
 export const LESSON_FLAG = 't.lesson';
 
@@ -85,7 +87,7 @@ function raiseExample(g: Game, l: Lesson): void {
   else if (l.spell === 'gale') add('obstacle', 2, { kind: 'fog', weak: 'gale', respawn: true });
   else if (l.spell === 'telekinesis') add('block', 3, { heavy: true });
   else if (l.spell === 'frost') for (const n of [2, 3]) add('patch', n, { cond: LESSON_FLAG, terrain: TERRAIN.current, tile: 'current' }, true);
-  else if (l.spell === 'rift') for (const n of [1, 2]) add('patch', n, { cond: `${LESSON_FLAG},phase:a`, terrain: TERRAIN.pit, tile: 'void' }, true);
+  // (Echo needs nothing but the floor: it steps out of him, and he walks on.)
   g.update0();
 }
 
@@ -104,7 +106,7 @@ export function beginLesson(g: Game, spell: string): Lesson | null {
     l.dir = f === 'up' || f === 'left' || f === 'right' ? f : 'down';
     return l;
   }
-  if (!['flame', 'frost', 'telekinesis', 'gale', 'rift'].includes(spell)) return null;
+  if (!['flame', 'frost', 'telekinesis', 'gale', 'echo'].includes(spell)) return null;
   // The nearest spot with three free steps ahead of it. (Sideways reads best: up and down, the hero covers part of it.)
   const spots: [number, number][] = [];
   for (let y = -5; y <= 5; y++) for (let x = -5; x <= 5; x++) spots.push([tx + x, ty + y]);
@@ -173,12 +175,32 @@ export function stepLesson(g: Game, l: Lesson, dt: number): boolean {
   }
   // What was shown flickers and is gone: crossing it takes a cast of his own.
   if (l.spell === 'revelation' && l.t > 0.8) g.revealT = Math.min(g.revealT, Math.max(0.05, 2.4 - l.t));
-  // There, and back again: he starts out in his own world.
-  if (l.spell === 'rift' && l.t > 1.2 && !l.back) {
-    l.back = true;
-    castSpell(g, 'rift');
-  }
+  if (l.spell === 'echo') echoLesson(g, l, dt);
   return l.t >= (WATCH[l.spell] ?? 1.4);
+}
+
+/** It stands where he stood; he walks two steps on and strikes once, and both strike. What it is good for he finds out himself. */
+function echoLesson(g: Game, l: Lesson, dt: number): void {
+  const p = g.p;
+  p.attackT = Math.max(0, p.attackT - dt);
+  if (g.echo) {
+    g.echo.t += dt;
+    g.echo.swing = Math.max(0, g.echo.swing - dt);
+  }
+  const f = FACE[l.dir];
+  const walks = l.t > 0.7 && l.t <= 0.7 + (TILE * 2) / WALK;
+  if (walks) {
+    const box = { x: p.x, y: p.y, w: PLAYER.hitboxW, h: PLAYER.hitboxH };
+    g.move(box, f.x * WALK * dt, f.y * WALK * dt, 'ground');
+    p.x = box.x;
+    p.y = box.y;
+    p.anim += dt;
+  }
+  p.moving = walks;
+  if (l.t > 1.5 && !l.back) {
+    l.back = true;
+    plainStrike(g);
+  }
 }
 
 /** Over, or cut short: he has the wand back, ready to cast, and nothing of the stage is left in his way. */
@@ -186,13 +208,11 @@ export function endLesson(g: Game, l: Lesson): void {
   const p = g.p;
   p.moving = false;
   p.castT = 0;
+  p.attackT = 0;
   p.inv = 0;
   p.cd[l.spell] = 0;
   g.script.poses.delete('player');
-  if (l.cast && l.spell === 'rift' && g.phase === 'b') {
-    g.phase = 'a';
-    g.flagVer++;
-  }
+  if (l.cast && l.spell === 'echo') dropEcho(g, 'spent');
   if (l.cast && l.spell === 'revelation' && g.revealT > 0) {
     g.revealT = 0;
     g.flagVer++;

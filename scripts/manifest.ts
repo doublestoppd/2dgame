@@ -322,7 +322,7 @@ p(mdTable(['Spell', 'From', 'Tier', 'Cooldown (s)', 'How it is obtained'], dunge
 
 p('## Bosses');
 p(mdTable(['Group', 'Count', 'Boss ids'], [
-  ['Dungeon bosses (close a rift, leave a relic)', mainBosses.length, mainBosses.map((b) => `\`${str(b.e.props.boss)}\``).join(', ')],
+  ['Dungeon bosses (close a gateway, leave a relic)', mainBosses.length, mainBosses.map((b) => `\`${str(b.e.props.boss)}\``).join(', ')],
   ['Dungeon minibosses', miniBosses.length, miniBosses.map((b) => `\`${str(b.e.props.boss)}\``).join(', ')],
   ['Optional bosses (caves)', optionalBosses.length, optionalBosses.map((b) => `\`${str(b.e.props.boss)}\` in ${b.m.name}`).join(', ')],
   ['Final boss', finalBosses.length, finalBosses.map((b) => `\`${str(b.e.props.boss)}\` in ${b.m.name}`).join(', ')],

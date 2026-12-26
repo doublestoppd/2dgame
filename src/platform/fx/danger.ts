@@ -4,7 +4,7 @@
 // blink of a wind-up is the only thing that moves.
 
 import type { Game } from '../../game/game';
-import type { SpriteOpts } from '../art';
+import { spriteSize, type SpriteOpts } from '../art';
 
 export const DANGER = '#ff3b2a';
 type Put = (id: string, frame: number, x: number, y: number, o?: SpriteOpts) => void;
@@ -22,7 +22,9 @@ export function drawShots(put: Put, g: Game): void {
   const frame = Math.floor(g.time * 10) % 2;
   for (const s of g.shots) {
     const id = `shot:${s.kind}`;
-    if (s.team === 'enemy') rim(put, id, frame, s.x - 4, s.y - 4);
-    put(id, frame, s.x - 4, s.y - 4);
+    // (Most are 8 across; a sweep is larger.)
+    const half = spriteSize(id).w / 2;
+    if (s.team === 'enemy') rim(put, id, frame, s.x - half, s.y - half);
+    put(id, frame, s.x - half, s.y - half);
   }
 }

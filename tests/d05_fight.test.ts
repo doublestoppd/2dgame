@@ -17,7 +17,7 @@ import { insideBoss, shippedMaps, sim, type Sim } from './helpers';
 const maps = shippedMaps();
 type Dir = 'up' | 'down' | 'left' | 'right';
 interface Zone { x: number; y: number; w: number; h: number; }
-const ALL_SPELLS = ['flame', 'frost', 'telekinesis', 'gale', 'lightning', 'revelation', 'blink', 'rift'];
+const ALL_SPELLS = ['flame', 'frost', 'telekinesis', 'gale', 'lightning', 'revelation', 'blink', 'echo'];
 const MOVES = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]] as const;
 const cell = (cx: number, cy: number, c: number, r: number): [number, number] => [cx * 10 + 1 + c, cy * 9 + 1 + r];
 const centre = (s: Sim): { x: number; y: number } => ({ x: s.g.p.x + PLAYER.hitboxW / 2, y: s.g.p.y + PLAYER.hitboxH / 2 });

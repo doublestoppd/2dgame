@@ -19,17 +19,19 @@ function make(): { fx: Fx; g: ReturnType<typeof sim>['g'] } {
 }
 const cast = (kind: string): FxEvent => ({ name: 'cast', tick: 0, kind, x: 60, y: 60, dx: 1, dy: 0, power: 1, mat: 'none', need: '', who: 'hero', actor: null, tx: 110, ty: 60, path: null });
 /** What the game says when it is cast. (Three of them have an event of their own as well.) */
-const OWN: Record<string, FxEvent['name']> = { revelation: 'reveal', blink: 'blink', rift: 'rift' };
+const OWN: Record<string, FxEvent['name']> = { revelation: 'reveal', blink: 'blink', echo: 'echo_cast' };
 const said = (id: string): FxEvent[] => [cast(id), ...(OWN[id] ? [{ ...cast(id), name: OWN[id] }] : [])];
 const total = (fx: Fx): number => { const l = fx.load; return l.bits + l.rings + l.decals + l.anims + l.acts; };
 
 describe('spells', () => {
   it('have handlers for casting, working, and failing', () => {
     for (const type of ['cast', 'took', 'wrong', 'resist', 'hit', 'kill'] as const) expect(listens(type), type).toBe(true);
-    for (const id of SPELL_ORDER) if (id !== 'flame' && id !== 'revelation' && id !== 'blink') {
+    for (const id of SPELL_ORDER) if (id !== 'flame' && id !== 'revelation' && id !== 'blink' && id !== 'echo') {
       expect(OWN_HITS.has(id), `hit by ${id}`).toBe(true);
       expect(OWN_KILLS.has(id), `killed by ${id}`).toBe(true);
     }
+    // (Echo hurts nobody by itself: it stands, strikes with the wand beside him, and goes.)
+    for (const type of ['echo_cast', 'echo_strike', 'echo_gone', 'bell', 'way_kept'] as const) expect(listens(type), type).toBe(true);
   });
   it.each([...SPELL_ORDER])('%s shows something when cast, and it ends', (id) => {
     const { fx, g } = make();

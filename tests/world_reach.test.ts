@@ -15,7 +15,7 @@ const maps = shippedMaps();
 const map = maps.get('overworld')!;
 const W = map.width;
 const start = map.entities.find((e) => e.id === 'start')!;
-const PAIRS = ['telekinesis', 'gale', 'lightning', 'revelation', 'blink', 'rift'];
+const PAIRS = ['telekinesis', 'gale', 'lightning', 'revelation', 'blink', 'echo'];
 const BASE = ['strike', 'flame', 'vest', 'frost'];
 /** The tools in the order the story gives them, and each later spell found before its partner. */
 const SETS: string[][] = [

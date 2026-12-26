@@ -16,6 +16,7 @@
 
 import type { GameMap, LayerName } from '../../core/mapFormat';
 import { K, Pix, darken, hash, lighten, mix } from './draw';
+import { handcart, paintRail } from './echoart';
 import { GEAR } from './stirring';
 
 type TP = (p: Pix, frame: number) => void;
@@ -435,9 +436,11 @@ const THEMES: Record<string, DT> = {
     floor2(p, v) {
       const base = '#b9a2d4';
       grain(p, base, '#74538e', '#e6daf2', 172, 0.03);
-      slabs(p, LAY_C, '#6b4d88', '#e6daf2');
-      // a cross cut into the slab (never a diamond, which means Blink; no jewel, or it reads as a plate)
-      p.rect(7, 4, 1, 7, '#8a66a8'); p.rect(4, 7, 7, 1, '#8a66a8'); p.px(7, 7, v === 1 ? '#8a66a8' : '#e6daf2');
+      // laid flush, with no rim round it: whatever has a rim and stands out of the floor is a plate
+      // (never a diamond, which means Blink)
+      for (let i = 0; i < 16; i += 4) { p.px(i + 1, 0, '#9a80ba'); p.px(0, i + 2, '#9a80ba'); }
+      const at = v === 1 ? 9 : 5;
+      p.line(at - 2, at + 3, at + 3, at - 2, '#a78cc6');
     },
     face(p, v, t, f) {
       brickFace(p, t, 6, true, 8, 0.1);
@@ -847,6 +850,20 @@ DECOR.candle_cluster = prop((p, f) => {
   }
   p.rect(3, 14, 11, 1, waxd); p.px(6, 13, wax); p.px(10, 13, wax);
 }, [5, 15, 10]);
+// a stand of pale wood with a wide book lying open on it
+DECOR.choir_book = prop((p) => {
+  p.rect(6, 9, 4, 5, '#7a5a86'); p.rect(6, 9, 1, 5, '#a583bd'); p.rect(9, 9, 1, 5, '#4a3360'); p.rect(4, 14, 8, 1, '#4a3360'); p.rect(4, 13, 8, 1, '#7a5a86');
+  p.rect(1, 3, 14, 7, '#5a3c26'); p.rect(2, 3, 6, 6, '#fbf4dc'); p.rect(8, 3, 6, 6, '#efe2c0'); p.rect(7, 3, 1, 6, '#c9b78e'); p.rect(8, 3, 1, 6, '#d8c8a0');
+  for (const y of [4, 6]) { p.rect(3, y, 3, 1, '#7d6a9a'); p.rect(10, y, 3, 1, '#7d6a9a'); }
+  for (const [x, y] of [[3, 5], [5, 7], [10, 7], [12, 5]] as const) p.px(x, y, K);
+}, [4, 14, 9]);
+// a low stone bench, its seat scratched
+DECOR.choir_bench = prop((p) => {
+  p.rect(1, 6, 14, 4, STL); p.rect(1, 6, 14, 1, '#f4f0f8'); p.rect(1, 9, 14, 1, STD); p.rect(1, 10, 14, 1, STDD);
+  for (const x of [2, 11]) { p.rect(x, 11, 3, 4, ST); p.rect(x + 2, 11, 1, 4, STDD); }
+  for (const x of [4, 6, 9, 11]) p.rect(x, 7, 1, 2, STDD);
+  p.px(5, 8, STDD); p.px(8, 7, STDD); p.px(10, 8, STDD);
+}, [2, 14, 13]);
 DECOR.magma_vent = (p, f) => {
   p.ell(8, 8.5, 6, 4.6, '#2b2630'); p.ell(8, 8.5, 4.6, 3.3, '#17141b');
   p.ell(8, 8.6, 3.4, 2.2, f ? MAG : MAGD); p.ell(8, 8.6, 1.8, 1.1, f ? MAGL : MAG);
@@ -1147,6 +1164,13 @@ const WALL_DECOR: Record<string, WallDecor> = {
     p.px(pts[1]![0]! + 1, pts[1]![1]!, g); p.px(pts[2]![0]! + 1, pts[2]![1]!, g); p.px(pts[3]![0]! + 1, pts[3]![1]!, c2);
     p.px(4, 7 + f, c2); p.px(12, 11 - f, c1); p.px(11, 5 + f * 2, 'rgba(192,143,224,0.6)');
   },
+  // A break in the stone of the temple, with the dark behind it: what the machines have done.
+  wall_seam(p, _f, face) {
+    const pts = face ? [[8, 3], [6, 6], [9, 9], [7, 12], [8, 15]] : [[8, 0], [6, 4], [9, 8], [7, 12], [8, 15]];
+    crack(p, pts.map(([x, y]) => [x! + 1, y!]), '#dccbee'); crack(p, pts, '#17141b');
+    p.px(pts[1]![0]! + 1, pts[1]![1]!, '#17141b'); p.px(pts[2]![0]! - 1, pts[2]![1]!, '#17141b');
+    p.px(pts[2]![0]! + 1, pts[2]![1]! + 1, '#3a2848'); p.px(4, 9, '#5d4a72'); p.px(12, 13, '#5d4a72');
+  },
 };
 const WALL_DECOR_IDS = Object.keys(WALL_DECOR);
 
@@ -1230,6 +1254,17 @@ const pitHandler: Handler = (id, map, x, y) => {
   const ti = t ? THEME_IDS.indexOf(th.id) + 1 : 0;
   return variant(id, ti * 16 + m, 1, () => (p) => paintPit(p, th, m));
 };
+/** The slot of a stone guard, in the stone of the floor beside it. */
+const railHandler: Handler = (id, map, x, y) => {
+  let m = 0, t: DT | undefined;
+  for (const [b, dx, dy] of [[1, 0, -1], [2, 1, 0], [4, 0, 1], [8, -1, 0]] as const) {
+    const n = tileAt(map, 'ground', x + dx, y + dy);
+    if (n === id) m |= b;
+    else t ??= themeOf(n);
+  }
+  const th = t ?? NEUTRAL;
+  return variant(id, (t ? THEME_IDS.indexOf(th.id) + 1 : 0) * 16 + m, 1, () => (p) => paintRail(p, th.f, th.fd, th.fl, m));
+};
 const voidHandler: Handler = (id, map, x, y) => {
   const g = tileAt(map, 'ground', x, y - 1);
   const nOpen = g !== null && g !== 'void' ? 1 : 0;
@@ -1276,6 +1311,10 @@ export function registerDungeonTiles(T: Record<string, TP>): void {
   T.void = (p, f) => paintVoid(p, 0, 0, f);
   T.ice = (p) => paintIce(p, 0);
   HANDLERS.set('pit', pitHandler);
+  T.rail_groove = (p) => paintRail(p, NEUTRAL.f, NEUTRAL.fd, NEUTRAL.fl, 10);
+  HANDLERS.set('rail_groove', railHandler);
+  T.handcart = (p) => handcart(p, false);
+  T.handcart_down = (p) => handcart(p, true);
   HANDLERS.set('void', voidHandler);
   HANDLERS.set('ice', iceHandler);
   for (const id of Object.keys(DECOR)) T[id] = DECOR[id]!;

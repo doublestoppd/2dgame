@@ -1,10 +1,10 @@
-// D08 Fractured Temple: the two boss fights, checked the hard way.
-//  * Nothing but the intended opening hurts them (melee, wand shot and every
+// D08 Fractured Temple: the two fights, checked the hard way.
+//  * Nothing but the intended opening hurts the two (blows, bolts and every
 //    spell are tried through g.hitActor AND through real button presses).
 //  * A scripted player with 3 hearts, no relics and no rings wins each fight
-//    with real inputs only (walk, melee, Rift), taking real damage.
-//  * Every wind-up lasts at least 0.4 s and no single hit takes more than
-//    2 of the 6 half-hearts.
+//    with real inputs only (walk, wand, Echo), taking real damage.
+//  * Every warning lasts at least 0.6 s, every state ends, and no single hit
+//    takes more than 2 of the 6 half-hearts.
 // Run `npm run build:maps` first (reads public/maps).
 
 import { beforeAll, describe, expect, it } from 'vitest';
@@ -12,39 +12,41 @@ import { PLAYER, SIM_DT } from '../src/core/config';
 import type { Action } from '../src/core/input';
 import { TERRAIN, type GameMap } from '../src/core/mapFormat';
 import { acquireSpell, hasSpell } from '../src/core/progression';
-import '../src/game/bosses/d08_betweenwalker';
-import '../src/game/bosses/d08_veilkeeper';
-import type { Game } from '../src/game/game';
+import { CHOIR, copiesOf } from '../src/game/bosses/d08_choirmaster';
+import { KEEPER, keeperStage, lidDown, looks } from '../src/game/bosses/d08_veilkeeper';
+import { FACE, type Game } from '../src/game/game';
 import type { Actor, Hit } from '../src/game/types';
 import { shippedMaps, sim, type Sim } from './helpers';
 
 const OTHER_SPELLS = ['flame', 'frost', 'telekinesis', 'gale', 'lightning', 'revelation', 'blink'];
-const T = (cx: number, cy: number, rx: number, ry: number): [number, number] => [cx * 10 + 1 + rx, cy * 9 + 1 + ry];
 
 let maps: Map<string, GameMap>;
 beforeAll(() => {
   maps = shippedMaps();
 });
 
-function boot(mapId: string, spawn: string, spells: string[]): Sim {
-  const s = sim(maps, mapId, spawn);
-  for (const sp of spells) s.g.save.progress = acquireSpell(s.g.save.progress, sp);
-  expect(s.g.save.hp).toBe(6);
-  expect(s.g.save.rings.length).toBe(0);
-  expect(s.g.relics).toBe(0);
-  return s;
-}
-
-function bossActor(g: Game): Actor {
-  const a = g.actors.find((o) => o.type === 'boss');
-  if (!a) throw new Error('no boss on this map');
-  return a;
+/** A fight in its real room; the hero stands so many pixels from the middle of the guardian. */
+function boot(boss: string, spells: string[], dx = 0, dy = 48): { s: Sim; g: Game; a: Actor } {
+  const map = [...maps.values()].find((m) => m.entities.some((e) => e.type === 'boss' && e.props.boss === boss))!;
+  const s = sim(maps, map.id, map.entities.find((e) => e.type === 'spawn')!.id);
+  const g = s.g;
+  for (const sp of spells) g.save.progress = acquireSpell(g.save.progress, sp);
+  expect(g.save.hp).toBe(6);
+  expect(g.save.rings.length).toBe(0);
+  expect(g.relics).toBe(0);
+  const a = g.actors.find((o) => o.type === 'boss')!;
+  g.p.x = a.x + a.w / 2 + dx - PLAYER.hitboxW / 2;
+  g.p.y = a.y + a.h / 2 + dy - PLAYER.hitboxH / 2;
+  s.step(40);
+  expect(g.boss).toBe(a);
+  return { s, g, a };
 }
 
 /** Every kind of attack the player owns, straight at the actor. Returns true when any of them did damage. */
 function tryEverything(g: Game, a: Actor, spells: string[]): boolean {
   const before = a.hp;
   const hits: Hit[] = [
+    { dmg: 4, kx: 0, ky: 0, spell: null, kind: 'melee', by: 'hero' },
     { dmg: 4, kx: 0, ky: 0, spell: null, kind: 'melee' },
     { dmg: 2, kx: 0, ky: 0, spell: null, kind: 'ranged' },
     ...spells.map((sp): Hit => ({ dmg: 4, kx: 0, ky: 0, spell: sp, kind: 'spell' })),
@@ -143,10 +145,20 @@ interface Fight {
   casts: number;
   log: string[];
 }
+type Move = { x: number; y: number };
+/** What he does this frame. */
+type Brain = (g: Game, a: Actor) => { move: Move; button?: Action };
 
-interface Brain {
-  /** Where to hover, how far from it, and extra danger for a position at a time ahead. */
-  plan(g: Game, a: Actor): { want: number; threat: Threat; attack: boolean; cast: boolean; target?: Actor };
+const middle = (o: { x: number; y: number; w: number; h: number }): Move => ({ x: o.x + o.w / 2, y: o.y + o.h / 2 });
+const him = (g: Game): Move => ({ x: g.p.x + PLAYER.hitboxW / 2, y: g.p.y + PLAYER.hitboxH / 2 });
+const far = (p: Move, q: Move): number => Math.hypot(p.x - q.x, p.y - q.y);
+
+/** Strike it if it is in reach, else turn to it, else nothing. */
+function strikeAt(g: Game, a: Actor): { move: Move; button?: Action } | null {
+  if ((g.p.cd.melee ?? 0) > 0) return null;
+  if (swingHits(g, a, FACE[g.p.facing])) return { move: { x: 0, y: 0 }, button: 'melee' };
+  const f = Object.values(FACES).find((v) => swingHits(g, a, v));
+  return f ? { move: f } : null;
 }
 
 function fight(s: Sim, a: Actor, brain: Brain, seconds: number): Fight {
@@ -154,51 +166,21 @@ function fight(s: Sim, a: Actor, brain: Brain, seconds: number): Fight {
   const out: Fight = { frames: 0, won: false, died: false, hpLeft: g.save.hp, hits: 0, worstHit: 0, casts: 0, log: [] };
   let lastHeld: Action | null = null;
   let hp = g.save.hp;
-  let wiggle = 0;
-  for (let f = 0; f < seconds * 60; f++) {
+  for (let f = 0; f < seconds * 60 && !a.dead; f++) {
     out.frames = f;
-    if (a.dead) {
-      out.won = true;
-      break;
-    }
     if (g.mode !== 'play') {
       out.died = true;
       break;
     }
-    const pl = brain.plan(g, a);
-    const tg = pl.target ?? a;
-    const ax = tg.x + tg.w / 2;
-    const ay = tg.y + tg.h / 2;
-    let move = steer(g, ax, ay, pl.want, pl.threat);
-    let button: Action | null = null;
-    if (pl.cast && (g.p.cd.rift ?? 0) <= 0) {
-      button = 'spell';
-      if (wiggle > 0) {
-        // The last cast fizzled (pillar or hole underfoot): step aside first.
-        wiggle--;
-        button = null;
-      }
-    } else if (pl.attack && (g.p.cd.melee ?? 0) <= 0) {
-      if (swingHits(g, tg, FACES[g.p.facing])) button = 'melee';
-      else {
-        // Turn towards it when a swing in that direction would connect.
-        for (const [, v] of Object.entries(FACES)) {
-          if (swingHits(g, tg, v)) {
-            move = { x: v.x, y: v.y };
-            break;
-          }
-        }
-      }
-    }
-    if (button !== null && lastHeld === button) button = null; // needs a fresh press
-    const phaseBefore = g.phase;
+    const act = brain(g, a);
+    const { move } = act;
+    const want = act.button;
+    const button: Action | null = want !== undefined && want !== lastHeld ? want : null; // needs a fresh press
+    const echo = g.echo;
     s.input.update({ move, held: new Set(button ? [button] : []) });
     g.update(SIM_DT, s.input);
     lastHeld = button;
-    if (button === 'spell') {
-      if (g.phase !== phaseBefore) out.casts++;
-      else wiggle = 12;
-    }
+    if (g.echo && g.echo !== echo) out.casts++;
     if (g.save.hp < hp) {
       out.hits++;
       out.worstHit = Math.max(out.worstHit, hp - g.save.hp);
@@ -208,290 +190,498 @@ function fight(s: Sim, a: Actor, brain: Brain, seconds: number): Fight {
     expect(Number.isFinite(a.x) && Number.isFinite(a.y) && Number.isFinite(a.hp), 'boss numbers stay finite').toBe(true);
     expect(Number.isFinite(g.p.x) && Number.isFinite(g.p.y)).toBe(true);
   }
-  if (a.dead) out.won = true;
+  out.won = a.dead;
   out.hpLeft = g.save.hp;
   return out;
 }
 
+/** How long each state lasted, shortest and longest. */
+class Times {
+  shortest: Record<string, number> = {};
+  longest: Record<string, number> = {};
+  private prev = '';
+  private t = 0;
+  /** The next state does not count: the test has set it. */
+  forget(): void {
+    this.prev = '';
+  }
+  watch(a: Actor): void {
+    if (a.state !== this.prev) {
+      if (this.prev !== '') {
+        this.shortest[this.prev] = Math.min(this.shortest[this.prev] ?? Infinity, this.t);
+        this.longest[this.prev] = Math.max(this.longest[this.prev] ?? 0, this.t);
+      }
+      this.prev = a.state;
+    }
+    this.t = a.t;
+    expect(a.t, `stuck in ${a.state}`).toBeLessThan(12);
+  }
+}
+
 // ---------------------------------------------------------------- miniboss
-const walkerBrain: Brain = {
-  plan(_g, a) {
-    const dashing = a.state === 'dash';
-    const vx = Number(a.d.dx ?? 0) * 150;
-    const vy = Number(a.d.dy ?? 0) * 150;
-    const threat: Threat = (x, y, t) => {
-      if (!dashing) return 0;
-      const left = Math.max(0, 0.36 - a.t);
-      const tt = Math.min(t, left);
-      return overlaps(x - 3, y - 3, PLAYER.hitboxW + 6, PLAYER.hitboxH + 6, a.x + vx * tt, a.y + vy * tt, a.w, a.h) ? 120 : 0;
-    };
-    if (a.state === 'tired') return { want: 12, threat, attack: true, cast: false };
-    if (a.state === 'burst') return { want: 70, threat, attack: false, cast: false };
-    if (a.state === 'emerge' || a.state === 'dash') return { want: 110, threat, attack: false, cast: false };
-    return { want: 60, threat, attack: false, cast: false };
-  },
+/** The strips its blows will run along. */
+const lanes = (a: Actor): Threat => {
+  const from = [{ x: a.x, y: a.y, f: a.facing }, ...copiesOf(a)];
+  return (x, y) => {
+    if (a.state !== 'raise') return 0;
+    let c = 0;
+    for (const o of from) {
+      const f = FACE[o.f];
+      const px = x + PLAYER.hitboxW / 2 - o.x - a.w / 2;
+      const py = y + PLAYER.hitboxH / 2 - o.y - a.h / 2;
+      const along = px * f.x + py * f.y;
+      if (along > -4 && along < CHOIR.reach + 12 && Math.abs(px * f.y - py * f.x) < 14) c += 60;
+    }
+    return c;
+  };
+};
+const choirBrain: Brain = (g, a) => {
+  const m = middle(a);
+  if (a.state === 'spent') return strikeAt(g, a) ?? { move: steer(g, m.x, m.y, 13, () => 0) };
+  return { move: steer(g, m.x, m.y, 40, lanes(a)) };
 };
 
-// -------------------------------------------------------------------- boss
-const keeperBrain: Brain = {
-  plan(g, a) {
-    const inSync = g.phase === a.d.ph;
-    const tear = a.state === 'tear';
-    const cx = Number(a.d.cx);
-    const cy = Number(a.d.cy);
-    const threat: Threat = (x, y, t) => {
-      let c = 0;
-      if (tear) {
-        const at = a.t + t;
-        if (at > 0.7 && at < 1.2 && (Math.abs(x + PLAYER.hitboxW / 2 - cx) < 7 + PLAYER.hitboxW / 2 + 3 || Math.abs(y + PLAYER.hitboxH / 2 - cy) < 7 + PLAYER.hitboxH / 2 + 3)) c += 150;
-      }
-      // Its body only hurts while it shares the player's world.
-      if (inSync && a.state !== 'slip' && overlaps(x - 2, y - 2, PLAYER.hitboxW + 4, PLAYER.hitboxH + 4, a.x + 2, a.y + 2, a.w - 4, a.h - 4)) c += 80;
-      return c;
-    };
-    // Summoned mites first: they are small, fast and hit hard.
-    let mite: Actor | undefined;
-    let miteD = 64;
-    for (const o of g.actors) {
-      if (o.type !== 'enemy' || o.dead || o.off) continue;
-      const d = Math.hypot(o.x + o.w / 2 - g.p.x - 5, o.y + o.h / 2 - g.p.y - 4);
-      if (d < miteD) {
-        miteD = d;
-        mite = o;
-      }
+// ---------------------------------------------------------------- guardian
+/** He knows the one law: whoever it looks at cannot hurt it. */
+const keeperBrain: Brain = (g, a) => {
+  const m = middle(a);
+  const h = him(g);
+  const rings: { x: number; y: number }[] = a.state === 'ring' || a.state === 'close' ? [{ x: Number(a.d.cx), y: Number(a.d.cy) }, ...(a.d.two === true ? [{ x: Number(a.d.ex), y: Number(a.d.ey) }] : [])] : [];
+  const threat: Threat = (x, y) => {
+    const cx = x + PLAYER.hitboxW / 2;
+    const cy = y + PLAYER.hitboxH / 2;
+    let c = 0;
+    for (const r of rings) if (Math.hypot(cx - r.x, cy - r.y) < KEEPER.ringR + 7) c += 90;
+    if (a.state === 'line' || a.state === 'light') {
+      const f = { x: Math.cos(Number(a.d.look)), y: Math.sin(Number(a.d.look)) };
+      if ((cx - m.x) * f.x + (cy - m.y) * f.y > 0 && Math.abs((cx - m.x) * f.y - (cy - m.y) * f.x) < 14) c += 90;
     }
-    if (mite) return { want: 15, threat, attack: true, cast: false, target: mite };
-    if (a.state === 'slip' || a.state === 'sleep') return { want: 40, threat, attack: false, cast: false };
-    // A wind-up is visible (it flashes, eye narrowed): back off and get ready to sidestep.
-    if (a.state === 'wind') return { want: 58, threat, attack: false, cast: false };
-    if (!inSync) {
-      const near = Math.hypot(a.x + a.w / 2 - g.p.x - 5, a.y + a.h / 2 - g.p.y - 4) < 34;
-      return { want: 26, threat, attack: false, cast: near };
+    return c;
+  };
+  const mite = g.actors.find((o) => o.type === 'enemy' && !o.dead && !o.off && o.room === a.room && far(middle(o), h) < 34);
+  if (mite && a.state !== 'open') return strikeAt(g, mite) ?? { move: steer(g, middle(mite).x, middle(mite).y, 15, threat) };
+  if (a.state === 'open') return strikeAt(g, a) ?? { move: steer(g, m.x, m.y, 17, threat) };
+  if (lidDown(a)) return { move: steer(g, m.x, m.y, 52, threat) };
+  const e = g.echo;
+  const ready = (g.p.cd.echo ?? 0) <= 0;
+  if (keeperStage(a) < 3) {
+    const seen = e ? { x: e.x + PLAYER.hitboxW / 2, y: e.y + PLAYER.hitboxH / 2 } : null;
+    // (One that has done no good for a while he takes along.)
+    if (!seen || far(seen, m) > 90 || (e!.t > 7 && a.d.who === 0)) {
+      // It is on its way to him: he leaves an echo that looks at it.
+      const d = far(m, h);
+      const f = FACE[g.p.facing];
+      const ahead = ((m.x - h.x) * f.x + (m.y - h.y) * f.y) / d;
+      if (rings.length === 0 && ready && d > 30 && d < 70 && a.state !== 'line' && a.state !== 'light') {
+        if (ahead > 0.85) return { move: { x: 0, y: 0 }, button: 'spell' };
+        return { move: Math.abs(m.x - h.x) > Math.abs(m.y - h.y) ? { x: Math.sign(m.x - h.x), y: 0 } : { x: 0, y: Math.sign(m.y - h.y) } };
+      }
+      return { move: steer(g, m.x, m.y, 46, threat) };
     }
-    return { want: 17, threat, attack: true, cast: false };
-  },
+    // Round behind it.
+    const look = Number(a.d.look);
+    const off = Math.abs(Math.atan2(Math.sin(Math.atan2(h.y - m.y, h.x - m.x) - look), Math.cos(Math.atan2(h.y - m.y, h.x - m.x) - look)));
+    if (a.d.who === 1 && off > KEEPER.behind + 0.1) {
+      const hit = strikeAt(g, a);
+      if (hit) return hit;
+    } else if (a.d.who === 0 && far(seen, m) < 28 && far(h, m) < 60) {
+      // It looks at him and the echo stands at its back: he strikes the air.
+      if ((g.p.cd.melee ?? 0) <= 0) return { move: steer(g, m.x, m.y, 40, threat), button: 'melee' };
+    }
+    const side = { x: m.x - Math.cos(look) * 20, y: m.y - Math.sin(look) * 20 };
+    if (a.d.who === 1) {
+      // (Not through it: round the side he is on.)
+      const cross = Math.cos(look) * (h.y - m.y) - Math.sin(look) * (h.x - m.x) > 0 ? 1 : -1;
+      const by = off < 1.9 ? { x: m.x - Math.sin(look) * cross * 34, y: m.y + Math.cos(look) * cross * 34 } : side;
+      return { move: steer(g, by.x, by.y, 0, threat) };
+    }
+    return { move: steer(g, m.x, m.y, 46, threat) };
+  }
+  // Two looks: get it between the two of them.
+  if (e) {
+    const f = FACE[e.facing];
+    const c = { x: e.x + PLAYER.hitboxW / 2, y: e.y + PLAYER.hitboxH / 2 };
+    const goal = { x: c.x + f.x * 48, y: c.y + f.y * 48 };
+    const toIt = (m.x - c.x) * f.x + (m.y - c.y) * f.y;
+    if ((a.state === 'hang' || a.state === 'close') && toIt > 10 && far(h, m) < 34) {
+      const hit = strikeAt(g, a);
+      if (hit) return hit;
+    }
+    return { move: steer(g, goal.x, goal.y, 0, threat) };
+  }
+  const f = FACE[g.p.facing];
+  const free = !g.blocked(g.p.x + f.x * 30, g.p.y + f.y * 30, PLAYER.hitboxW, PLAYER.hitboxH, 'player') && !g.blocked(g.p.x + f.x * 52, g.p.y + f.y * 52, PLAYER.hitboxW, PLAYER.hitboxH, 'player');
+  if (ready && free && rings.length === 0) return { move: { x: 0, y: 0 }, button: 'spell' };
+  const r = g.rooms.find((o) => o.id === a.room)!;
+  return { move: rings.length === 0 ? steer(g, r.x + r.w / 2, r.y + r.h / 2, 0, threat) : steer(g, m.x, m.y, 50, threat) };
 };
 
-describe('D08 fights', () => {
-  it('Betweenwalker: untouchable between the worlds, by anything', () => {
-    const s = boot('d08_f2', 'f2_down', [...OTHER_SPELLS, 'rift']);
-    const g = s.g;
-    s.place(...T(1, 1, 4, 5));
-    s.step(40);
-    const a = bossActor(g);
-    expect(g.boss).toBe(a);
-    const seen = new Set<string>();
+describe('D08 fights: the Choirmaster', () => {
+  const ID = 'd08_choirmaster';
+
+  it('nothing hurts it but when it is spent, and then the plain wand is enough', () => {
+    const { s, g, a } = boot(ID, [...OTHER_SPELLS, 'echo']);
     let openHits = 0;
-    for (let f = 0; f < 40 * 60; f++) {
+    const seen = new Set<string>();
+    for (let f = 0; f < 45 * 60; f++) {
       g.p.inv = 999;
       s.step(1);
       seen.add(a.state);
-      const vulnerable = a.state === 'dash' || a.state === 'burst' || a.state === 'tired';
-      if (!vulnerable) {
-        expect(tryEverything(g, a, [...OTHER_SPELLS, 'rift']), `hurt while ${a.state}`).toBe(false);
+      if (a.state !== 'spent') {
+        expect(tryEverything(g, a, [...OTHER_SPELLS, 'echo']), `hurt while ${a.state}`).toBe(false);
         if (f % 45 === 0) {
           const hp = a.hp;
-          const where = { x: g.p.x, y: g.p.y };
           pressAt(s, a, 'melee');
           pressAt(s, a, 'ranged');
           pressAt(s, a, 'spell', OTHER_SPELLS[(f / 45) % OTHER_SPELLS.length]!);
-          // A wand bolt still in flight may land once it steps out: only count frames where it never became solid.
-          let stayedOut = true;
-          for (let k = 0; k < 20 && stayedOut; k++) {
-            s.step(1);
-            stayedOut = a.state === 'between' || a.state === 'emerge' || a.state === 'sleep';
-            if (stayedOut) expect(a.hp, `real press while ${a.state}`).toBe(hp);
-          }
+          if ((a.state as string) !== 'spent') expect(a.hp, `real press while ${a.state}`).toBe(hp);
           g.shots = g.shots.filter((x) => x.team !== 'player');
-          g.p.x = where.x;
-          g.p.y = where.y;
         }
-      } else if (a.state === 'tired' && f % 30 === 0 && a.hp > 6) {
-        // Plain melee is enough once it is spent: no spell is needed to win.
+      } else if (f % 30 === 0 && a.hp > 6) {
         const hp = a.hp;
         a.inv = 0;
         // (Once it has lost a quarter of its health in one opening it braces, and the next blows glance off.)
         const braced = g.bossBraced(a);
-        g.hitActor(a, { dmg: 2, kx: 0, ky: 0, spell: null, kind: 'melee' });
+        g.hitActor(a, { dmg: 2, kx: 0, ky: 0, spell: null, kind: 'melee', by: 'hero' });
         expect(a.hp).toBe(braced ? hp : hp - 2);
         if (!braced) openHits++;
       }
     }
     expect(openHits).toBeGreaterThan(5);
-    for (const st of ['between', 'emerge', 'dash', 'burst', 'tired']) expect(seen.has(st), `state ${st} reached`).toBe(true);
+    expect([...seen].sort()).toEqual(['peel', 'raise', 'sleep', 'spent', 'strike']);
     expect(a.dead).toBe(false);
   });
 
-  it('Betweenwalker: telegraphs last at least 0.4 s and every state ends', () => {
-    const s = boot('d08_f2', 'f2_down', []);
-    const g = s.g;
-    s.place(...T(1, 1, 4, 5));
-    s.step(40);
-    const a = bossActor(g);
-    const shortest: Record<string, number> = {};
-    const longest: Record<string, number> = {};
-    let prev = a.state;
-    let prevT = a.t;
-    for (const hpNow of [28, 15, 6]) {
-      a.hp = hpNow;
+  it('its copies strike when it strikes: one in stage 1, two later, and none outlives the round', () => {
+    const { s, g, a } = boot(ID, []);
+    const most: number[] = [];
+    let swapped = 0;
+    for (const hp of [28, 16, 8]) {
+      a.hp = hp;
+      // (From the next round on.)
+      for (let f = 0; f < 900 && a.state !== 'spent'; f++) { g.p.inv = 999; s.step(1); }
+      let n = 0;
+      let before = a.state;
+      let where = { x: a.x, y: a.y };
+      for (let f = 0; f < 16 * 60; f++) {
+        g.p.inv = 999;
+        const old = g.shots.length;
+        s.step(1);
+        if (a.state === 'strike' && before === 'raise') {
+          // All in one tick, each from its own place.
+          expect(g.shots.length - old).toBe(copiesOf(a).length + 1);
+          expect(new Set(g.shots.map((o) => `${o.x},${o.y}`)).size).toBe(g.shots.length);
+          n = Math.max(n, copiesOf(a).length);
+        }
+        if (a.state === 'raise' && before === 'raise' && Math.hypot(a.x - where.x, a.y - where.y) > 8) swapped++;
+        if (a.state === 'spent') expect(copiesOf(a).length).toBe(0);
+        where = { x: a.x, y: a.y };
+        before = a.state;
+      }
+      most.push(n);
+      if (hp > 9) expect(swapped, 'changes places only in stage 3').toBe(0);
+    }
+    expect(most).toEqual([1, 2, 2]);
+    expect(swapped).toBeGreaterThan(0);
+  });
+
+  it('it warns for at least 0.6 s, rests long enough, and every state ends', () => {
+    const { s, g, a } = boot(ID, []);
+    const times = new Times();
+    for (const hp of [28, 15, 6]) {
+      a.hp = hp;
       for (let f = 0; f < 25 * 60; f++) {
         g.p.inv = 999;
         s.step(1);
-        if (a.state !== prev) {
-          shortest[prev] = Math.min(shortest[prev] ?? Infinity, prevT);
-          longest[prev] = Math.max(longest[prev] ?? 0, prevT);
-          prev = a.state;
-        }
-        prevT = a.t;
-        expect(a.t, `stuck in ${a.state}`).toBeLessThan(6);
+        times.watch(a);
       }
     }
-    // "emerge" is the wind-up of the lunge, "burst" the wind-up of the spark ring.
-    expect(shortest.emerge).toBeGreaterThanOrEqual(0.4);
-    expect(shortest.burst).toBeGreaterThanOrEqual(0.4);
-    // The opening is long enough to use.
-    expect(shortest.tired).toBeGreaterThanOrEqual(1.5);
-    expect(longest.dash).toBeLessThanOrEqual(0.45);
+    expect(times.shortest.raise).toBeGreaterThanOrEqual(0.6);
+    expect(times.shortest.spent).toBeGreaterThanOrEqual(1.3);
+    expect(times.longest.spent).toBeLessThan(2);
   });
 
-  it('Betweenwalker: a scripted player with 3 hearts and only the wand wins within 3 minutes', () => {
+  it('Lightning keeps it down longer, once in an opening', () => {
+    const { s, g, a } = boot(ID, ['lightning']);
+    for (let f = 0; f < 900 && a.state !== 'spent'; f++) { g.p.inv = 999; s.step(1); }
+    const bolt: Hit = { dmg: 1, kx: 0, ky: 0, spell: 'lightning', kind: 'spell' };
+    g.hitActor(a, bolt);
+    g.hitActor(a, bolt);
+    let t = 0;
+    for (; a.state === 'spent' && t < 600; t++) { g.p.inv = 999; s.step(1); }
+    expect(t / 60).toBeGreaterThan(CHOIR.spent[0] + CHOIR.daze - 0.1);
+    expect(t / 60).toBeLessThan(CHOIR.spent[0] + CHOIR.daze + 0.2);
+  });
+
+  it('a scripted player with 3 hearts and only the wand wins within 3 minutes, and has Echo then', () => {
     const lines: string[] = [];
     // Several random streams, so the result does not hang on one lucky sequence.
     for (let seed = 0; seed < 5; seed++) {
-      const s = boot('d08_f2', 'f2_down', []);
-      const g = s.g;
+      const { s, g, a } = boot(ID, [], 0, 40);
       for (let i = 0; i < seed; i++) g.rand();
-      s.place(...T(1, 1, 4, 5));
-      s.step(40);
-      const a = bossActor(g);
-      const r = fight(s, a, walkerBrain, 180);
-      lines.push(`${r.won ? 'won' : 'LOST'} in ${(r.frames / 60).toFixed(1)} s, hp left ${r.hpLeft}/6, hits taken ${r.hits}`);
+      const r = fight(s, a, choirBrain, 180);
+      lines.push(`${r.won ? 'won' : 'LOST'} in ${(r.frames / 60).toFixed(1)} s, hp left ${r.hpLeft}/6, hits ${r.hits}`);
       expect(r.died, `seed ${seed}: ${r.log.join(', ')}`).toBe(false);
       expect(r.won, `seed ${seed}`).toBe(true);
       expect(r.worstHit).toBeLessThanOrEqual(2);
       s.skipText();
-      expect(hasSpell(g.save.progress, 'rift')).toBe(true);
+      expect(hasSpell(g.save.progress, 'echo')).toBe(true);
       expect(g.flags.has('d08.miniboss')).toBe(true);
     }
-    console.log(`[d08 fights] Betweenwalker: ${lines.join(' | ')}`);
+    console.log(`[d08 fights] Choirmaster: ${lines.join(' | ')}`);
   });
+});
 
-  it('Veilkeeper: cannot be damaged without Rift (melee, wand shot, every other spell)', () => {
-    const s = boot('d08_f3', 'f3_down', OTHER_SPELLS);
+describe('D08 fights: the Veilkeeper', () => {
+  const ID = 'd08_veilkeeper';
+  /** Leave an echo at a place, looking some way, with a real cast. */
+  function leave(s: Sim, x: number, y: number, f: 'up' | 'down' | 'left' | 'right'): void {
     const g = s.g;
-    s.place(...T(3, 1, 4, 8));
-    s.step(40);
-    const a = bossActor(g);
-    expect(g.boss).toBe(a);
-    const seen = new Set<string>();
-    let shots = 0;
-    for (let f = 0; f < 45 * 60; f++) {
-      g.p.inv = 999;
-      s.step(1);
-      seen.add(a.state);
-      shots = Math.max(shots, g.shots.filter((x) => x.team === 'enemy').length);
-      expect(tryEverything(g, a, OTHER_SPELLS), `hurt while ${a.state}`).toBe(false);
-      if (f % 40 === 0) {
-        const where = { x: g.p.x, y: g.p.y };
-        pressAt(s, a, 'melee');
-        pressAt(s, a, 'ranged');
-        pressAt(s, a, 'spell', OTHER_SPELLS[(f / 40) % OTHER_SPELLS.length]!);
-        s.step(12);
-        g.p.x = where.x;
-        g.p.y = where.y;
-      }
-      expect(g.phase).toBe('a');
-      expect(a.d.ph).toBe('b');
-    }
-    expect(a.hp).toBe(a.maxHp);
-    expect(a.dead).toBe(false);
-    // It keeps fighting from the far world all the while (Telekinesis must not stun-lock it).
-    expect(seen.has('wind')).toBe(true);
-    expect(shots).toBeGreaterThan(0);
-    for (let f = 0; f < 12 * 60; f++) {
-      g.p.inv = 999;
-      if (f % 50 === 0) pressAt(s, a, 'spell', 'telekinesis');
-      s.step(1);
-      shots += g.sfx.includes('enemy_shot') ? 1 : 0;
-      g.sfx.length = 0;
-    }
-    expect(a.stun).toBeGreaterThan(0); // the engine stun was applied ...
-    expect(shots).toBeGreaterThan(3); // ... and it attacked anyway
-    expect(a.hp).toBe(a.maxHp);
-  });
+    g.p.x = x - PLAYER.hitboxW / 2;
+    g.p.y = y - PLAYER.hitboxH / 2;
+    g.p.facing = f;
+    g.p.cd = {};
+    g.save.spell = 'echo';
+    s.press('spell');
+    expect(g.echo).not.toBeNull();
+  }
+  const stand = (g: Game, x: number, y: number, f: 'up' | 'down' | 'left' | 'right'): void => {
+    g.p.x = x - PLAYER.hitboxW / 2;
+    g.p.y = y - PLAYER.hitboxH / 2;
+    g.p.facing = f;
+    g.p.kx = g.p.ky = 0;
+  };
+  /** Start it in a state of its own at a health. */
+  function set(a: Actor, hp: number, state = 'seek'): void {
+    a.hp = hp;
+    a.state = state;
+    a.t = 0;
+    a.inv = 0;
+    a.d.angry = 0;
+    a.d.took = 0;
+    a.d.over = 0;
+  }
 
-  it('Veilkeeper: only hurt while the temple is shifted to its world; slips away; three stages', () => {
-    const s = boot('d08_f3', 'f3_down', [...OTHER_SPELLS, 'rift']);
-    const g = s.g;
-    s.place(...T(3, 1, 0, 12));
-    s.step(80);
-    const a = bossActor(g);
-    const melee: Hit = { dmg: 2, kx: 0, ky: 0, spell: null, kind: 'melee' };
-    const attacks = new Set<string>();
-    const shortest: Record<string, number> = {};
-    let prev = a.state;
-    let prevT = a.t;
-    let slips = 0;
-    let minions = 0;
-    for (let f = 0; f < 170 * 60 && !a.dead; f++) {
-      g.p.inv = 999;
-      s.place(...T(3, 1, 0, 12));
-      s.step(1);
-      if (a.state !== prev) {
-        shortest[prev] = Math.min(shortest[prev] ?? Infinity, prevT);
-        if (a.state === 'slip') slips++;
-        if (a.state === 'wind') attacks.add(String(a.d.atk));
-        if (a.state === 'tear') attacks.add('tear');
-        prev = a.state;
-      }
-      prevT = a.t;
-      expect(a.t, `stuck in ${a.state}`).toBeLessThan(20);
-      minions = Math.max(minions, g.actors.filter((o) => o.type === 'enemy' && o.ent === null && !o.dead).length);
-      const hp = a.hp;
-      a.inv = 0;
-      if (g.phase !== a.d.ph || a.state === 'slip') {
-        g.hitActor(a, melee);
-        expect(a.hp, `out of phase / slipping (${a.state})`).toBe(hp);
-        // Follow it with a real Rift cast.
-        if (a.state !== 'slip' && (g.p.cd.rift ?? 0) <= 0) {
-          g.save.spell = 'rift';
-          s.press('spell');
+  it('without Echo nothing reaches it: a minute of blows, bolts, spins and all other spells, in every stage', () => {
+    for (const hp of [60, 40, 20]) {
+      const { s, g, a } = boot(ID, OTHER_SPELLS);
+      set(a, hp);
+      const seen = new Set<string>();
+      let shots = 0;
+      for (let f = 0; f < 60 * 60; f++) {
+        g.p.inv = 999;
+        s.step(1);
+        seen.add(a.state);
+        shots = Math.max(shots, g.shots.filter((x) => x.team === 'enemy').length);
+        if (f % 7 === 0) expect(tryEverything(g, a, OTHER_SPELLS), `hurt while ${a.state}`).toBe(false);
+        if (f % 40 === 0) {
+          pressAt(s, a, 'melee');
+          pressAt(s, a, 'ranged');
+          pressAt(s, a, 'spell', OTHER_SPELLS[(f / 40) % OTHER_SPELLS.length]!);
         }
-      } else if (f % 50 === 0) {
-        g.hitActor(a, melee);
-        expect(a.hp).toBeLessThan(hp);
+        if (f % 200 === 0) {
+          // Blink right through it, and strike at once.
+          stand(g, a.x + 10, a.y + 36, 'up');
+          g.save.spell = 'blink';
+          g.p.cd = {};
+          s.step(1, { x: 0, y: 0 }, ['spell']);
+          s.step(1, { x: 0, y: 1 });
+          s.step(1, { x: 0, y: 0 }, ['melee']);
+        }
       }
+      expect(a.hp, `stage ${keeperStage(a)}`).toBe(hp);
+      // (Telekinesis must not keep it still: it goes on attacking all the while.)
+      expect(seen.has('ring'), 'closes its ring').toBe(true);
+      expect(shots).toBeGreaterThan(0);
+    }
+  });
+
+  it('while it looks at him it never lets him out of its look, however he runs, rolls or blinks', () => {
+    const { s, g, a } = boot(ID, ['blink']);
+    set(a, 60);
+    s.step(40);
+    for (let f = 0; f < 1200; f++) {
+      g.p.inv = 999;
+      const an = f / 12;
+      s.step(1, { x: Math.cos(an), y: Math.sin(an) }, f % 40 === 0 ? ['dodge'] : f % 40 === 20 ? ['spell'] : []);
+      if (lidDown(a) || a.state === 'light' || a.state === 'line') continue;
+      const h = him(g);
+      const m = middle(a);
+      const d = Math.atan2(h.y - m.y, h.x - m.x) - looks(a, g)[0]!;
+      expect(Math.abs(Math.atan2(Math.sin(d), Math.cos(d)))).toBeLessThan(0.35);
+    }
+  });
+
+  it('stage 1: an echo draws its look, and a blow in its back opens it for at most 12', () => {
+    const { s, g, a } = boot(ID, ['echo']);
+    set(a, 60);
+    s.step(5);
+    const m = middle(a);
+    leave(s, m.x, m.y + 40, 'up');
+    stand(g, m.x, m.y - 24, 'down');
+    s.step(Math.ceil((KEEPER.turn + 0.1) * 60));
+    expect(a.d.who).toBe(1);
+    expect(Math.sin(looks(a, g)[0]!)).toBeGreaterThan(0.95);
+    const hp = a.hp;
+    stand(g, middle(a).x, middle(a).y - 20, 'down');
+    s.press('melee');
+    expect(a.state).toBe('open');
+    expect(a.hp).toBeLessThan(hp);
+    for (let f = 0; f < 200 && a.state === 'open'; f++) {
+      a.inv = 0;
+      g.hitActor(a, { dmg: 3, kx: 0, ky: 0, spell: null, kind: 'ranged' });
+      s.step(1);
+    }
+    expect(hp - a.hp).toBe(KEEPER.cap);
+    expect(a.state).toBe('shut');
+  });
+
+  it('stage 1: a blow turns it to him, and then the echo stands at its back and strikes when he does', () => {
+    const { s, g, a } = boot(ID, ['echo']);
+    set(a, 60);
+    s.step(5);
+    const m = middle(a);
+    leave(s, m.x, m.y + 24, 'up');
+    stand(g, m.x, m.y - 44, 'down');
+    a.d.angry = g.time + 4;
+    s.step(Math.ceil((KEEPER.turn + 0.05) * 60));
+    expect(a.d.who).toBe(0);
+    const hp = a.hp;
+    // He is too far off to reach it: he strikes the air.
+    expect(swingHits(g, a, FACE.down)).toBe(false);
+    s.press('melee');
+    expect(a.hp).toBeLessThan(hp);
+    expect(a.state).toBe('open');
+  });
+
+  it('stage 2: its stare puts the echo out and burns whoever stands in it; struck in the back before that, it flinches', () => {
+    const one = boot(ID, ['echo']);
+    set(one.a, 40);
+    one.a.d.mites = true;
+    one.s.step(5);
+    let m = middle(one.a);
+    leave(one.s, m.x, m.y + 44, 'up');
+    stand(one.g, m.x + 40, m.y, 'left');
+    for (let f = 0; f < 240 && one.a.state !== 'line'; f++) one.s.step(1);
+    expect(one.a.state).toBe('line');
+    expect(one.g.echo).not.toBeNull();
+    for (let f = 0; f < 240 && one.a.state !== 'rest'; f++) one.s.step(1);
+    expect(one.g.echo, 'put out').toBeNull();
+    expect(one.g.save.hp, 'he stood beside it').toBe(6);
+    // The next one is for him.
+    set(one.a, 40, 'line');
+    for (let f = 0; f < 240 && one.a.state !== 'rest'; f++) one.s.step(1);
+    expect(one.g.save.hp).toBe(5);
+
+    const two = boot(ID, ['echo']);
+    set(two.a, 40);
+    two.a.d.mites = true;
+    two.s.step(5);
+    m = middle(two.a);
+    leave(two.s, m.x, m.y + 44, 'up');
+    stand(two.g, m.x, m.y - 40, 'down');
+    for (let f = 0; f < 240 && two.a.state !== 'line'; f++) two.s.step(1);
+    stand(two.g, middle(two.a).x, middle(two.a).y - 20, 'down');
+    two.s.press('melee');
+    expect(two.a.state).toBe('open');
+    expect(two.a.d.for).toBe(KEEPER.flinch);
+    expect(two.g.echo, 'the echo stays').not.toBeNull();
+  });
+
+  it('stage 3: one blow alone does nothing, his or the echo\'s; both in one strike open it for long', () => {
+    const { s, g, a } = boot(ID, ['echo']);
+    set(a, 20);
+    const m = middle(a);
+    leave(s, m.x, m.y, 'down');
+    stand(g, m.x, m.y + 52, 'up');
+    for (let f = 0; f < 300 && a.state !== 'hang'; f++) s.step(1);
+    expect(a.state).toBe('hang');
+    expect(looks(a, g).length).toBe(2);
+    expect(Math.sin(looks(a, g)[0]!)).toBeGreaterThan(0.9);
+    expect(Math.sin(looks(a, g)[1]!)).toBeLessThan(-0.9);
+    // His blow does not reach: only the echo's lands. Nothing.
+    s.press('melee');
+    expect(a.hp).toBe(20);
+    expect(a.state).toBe('hang');
+    // The echo looks away: only his lands. Nothing.
+    s.step(20);
+    g.echo!.facing = 'up';
+    stand(g, middle(a).x, middle(a).y + 18, 'up');
+    s.press('melee');
+    expect(a.hp).toBe(20);
+    // Both.
+    s.step(20);
+    g.echo!.facing = 'down';
+    set(a, 20, 'hang');
+    stand(g, middle(a).x, middle(a).y + 18, 'up');
+    s.press('melee');
+    expect(a.state).toBe('open');
+    expect(a.d.for).toBe(KEEPER.both);
+    expect(a.hp).toBeLessThan(20);
+  });
+
+  it('no stage can be skipped, whatever hits it', () => {
+    const { s, a, g } = boot(ID, ['echo']);
+    set(a, 60);
+    const met: number[] = [];
+    for (let f = 0; f < 120 * 60 && !a.dead; f++) {
+      g.p.inv = 999;
+      s.step(1);
+      const st = keeperStage(a);
+      if (met[met.length - 1] !== st) met.push(st);
+      if (!lidDown(a) && a.state !== 'open') { a.state = 'open'; a.t = 0; a.d.for = 1; a.d.took = 0; }
+      a.inv = 0;
+      if (a.state === 'open') g.hitActor(a, { dmg: 50, kx: 0, ky: 0, spell: null, kind: 'melee', by: 'hero' });
     }
     expect(a.dead).toBe(true);
-    expect(slips).toBeGreaterThanOrEqual(5);
-    for (const atk of ['fan', 'ring', 'summon', 'tear']) expect(attacks.has(atk), `attack ${atk} used`).toBe(true);
-    expect(minions).toBeGreaterThanOrEqual(1);
-    expect(minions).toBeLessThanOrEqual(2);
-    // Wind-ups: "wind" precedes fans, rings and summons; "slip" announces the change of world.
-    expect(shortest.wind).toBeGreaterThanOrEqual(0.4);
-    expect(shortest.slip).toBeGreaterThanOrEqual(0.4);
-    expect(shortest.tear).toBeGreaterThanOrEqual(0.8);
+    expect(met).toEqual([1, 2, 3]);
   });
 
-  it('Veilkeeper: a scripted player with 3 hearts, no relics, melee + Rift only, wins within 3 minutes', () => {
+  it('it warns for at least 0.6 s, every state ends, two mites come once', () => {
+    const { s, g, a } = boot(ID, ['echo']);
+    const times = new Times();
+    const seen = new Set<string>();
+    let mites = 0;
+    let made = 0;
+    for (const hp of [60, 40, 20]) {
+      set(a, hp, hp === 40 ? 'shut' : 'seek');
+      times.forget();
+      for (let f = 0; f < 60 * 60; f++) {
+        g.p.inv = 999;
+        // An echo now and then, a walk in circles.
+        if (f % 700 === 300) { g.save.spell = 'echo'; g.p.cd = {}; }
+        s.step(1, { x: Math.cos(f / 50), y: Math.sin(f / 50) }, f % 700 === 300 ? ['spell'] : []);
+        if (f % 1400 === 1000) g.echo = null;
+        times.watch(a);
+        seen.add(a.state);
+        const n = g.actors.filter((o) => o.type === 'enemy' && o.ent === null && !o.dead).length;
+        if (n > mites) made += n - mites;
+        mites = n;
+      }
+    }
+    expect(made).toBe(2);
+    for (const st of ['ring', 'gather', 'fan', 'line', 'close']) {
+      expect(seen.has(st), st).toBe(true);
+      expect(times.shortest[st], st).toBeGreaterThanOrEqual(0.58);
+    }
+    expect(times.longest.light).toBeLessThan(0.7);
+  });
+
+  it('a scripted player with 3 hearts, no relics, wand and Echo only, wins within 3 minutes', () => {
     const lines: string[] = [];
     let hitsTaken = 0;
     for (let seed = 0; seed < 5; seed++) {
-      const s = boot('d08_f3', 'f3_down', ['rift']);
-      const g = s.g;
-      g.save.spell = 'rift';
+      const { s, g, a } = boot(ID, ['echo']);
+      g.save.spell = 'echo';
       for (let i = 0; i < seed; i++) g.rand();
-      s.place(...T(3, 1, 4, 8));
-      s.step(40);
-      const a = bossActor(g);
-      expect(g.boss).toBe(a);
       const r = fight(s, a, keeperBrain, 180);
-      lines.push(`${r.won ? 'won' : 'LOST'} in ${(r.frames / 60).toFixed(1)} s, hp left ${r.hpLeft}/6, hits taken ${r.hits}, Rift casts ${r.casts}`);
+      lines.push(`${r.won ? 'won' : 'LOST'} in ${(r.frames / 60).toFixed(1)} s, hp left ${r.hpLeft}/6, hits ${r.hits}, echoes ${r.casts}`);
       hitsTaken += r.hits;
-      expect(r.died, `seed ${seed}: ${r.log.join(', ')}`).toBe(false);
-      expect(r.won, `seed ${seed}`).toBe(true);
+      expect(r.died, `seed ${seed}, ${a.hp} left: ${r.log.join(', ')}`).toBe(false);
+      expect(r.won, `seed ${seed}, ${a.hp} left`).toBe(true);
       expect(r.worstHit).toBeLessThanOrEqual(2);
-      expect(r.casts).toBeGreaterThanOrEqual(4);
+      // (At least a new one for each stage.)
+      expect(r.casts).toBeGreaterThanOrEqual(3);
       s.skipText();
       expect(g.flags.has('d08.boss')).toBe(true);
       expect(g.actors.filter((o) => o.type === 'enemy' && !o.dead && o.room === a.room).length).toBe(0);

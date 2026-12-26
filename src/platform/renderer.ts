@@ -10,7 +10,7 @@ import { heapPiece, isHeap } from './art/lake';
 import { mouthImage, wallDoor } from './art/openings';
 import { TREE_H, TREE_W, TREE_X, isTree, treeAt, underLeaves } from './art/trees';
 import { OVER_ROCK, TILE_TOPS } from './art/tiles';
-import { isScar, scarTile } from './art/otherworld';
+import { isScar, scarTile } from './art/scars';
 import { dungeonVariant } from './art/tiles_dungeon';
 import { fallPiece, isFallTile } from './art/water';
 import { buildingVariantAt } from './art/tiles_buildings';

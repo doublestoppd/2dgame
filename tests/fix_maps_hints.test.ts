@@ -89,11 +89,11 @@ describe('no hint signs', () => {
 });
 
 describe('puzzle pieces share a screen', () => {
-  it('D04 Echo Gallery: the crystal and both Echo Eyes are on screen from the firing cell', () => {
+  it('D04 Crystal Gallery: the crystal and both Storm Eyes are on screen from the firing cell', () => {
     const m = map('d04_f2');
     const crystal = ent(m, 'd04_echo_switch');
     const r = roomAt(m, crystal.x, crystal.y);
-    expect(r.props.name).toBe('Echo Gallery');
+    expect(r.props.name).toBe('Crystal Gallery');
     const eyes = m.entities.filter((e) => e.type === 'enemy' && e.props.kind === 'd04_echo_eye');
     expect(eyes).toHaveLength(2);
     // The only floor in line with the crystal on the near bank.

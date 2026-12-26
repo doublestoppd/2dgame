@@ -8,7 +8,7 @@
 import { TILE } from '../core/config';
 import { cellIndex, inBounds, TERRAIN } from '../core/mapFormat';
 import type { Game } from './game';
-import { flagsOf, FROZEN, timeLeft, WARN } from './looks';
+import { flagsOf, flagSet, FROZEN, timeLeft, WARN } from './looks';
 import type { Actor } from './types';
 
 export interface WireCell { x: number; y: number; mask: number; /** Steps from the coil. */ n: number; /** It hangs over a pit, lava or water here. */ over: boolean; /** The other wires that run through here to a door that wants them all, and how far along theirs this cell is. */ joint?: { w: Wire; n: number }[] }
@@ -38,19 +38,22 @@ const FAR = 90;
 /** Where nothing can be laid on the ground, but a rail can be hung over it. */
 const GAPS: ReadonlySet<number> = new Set([TERRAIN.pit, TERRAIN.lava, TERRAIN.deep, TERRAIN.current, TERRAIN.shallow, TERRAIN.poison]);
 /** What has a line cut into the floor. */
-const LINED = ['plate', 'switch', 'torch', 'turbine'] as const;
+const LINED = ['plate', 'switch', 'torch', 'turbine', 'bell'] as const;
 type Source = 'conduit' | 'mechanism' | (typeof LINED)[number];
 const DIRS = [[0, -1, 1, 4], [1, 0, 2, 8], [0, 1, 4, 1], [-1, 0, 8, 2]] as const;
+
+/** What a thing waits for; of a bell, what lifts its hood. */
+const waitsFor = (e: { type: string; props: Record<string, unknown> }): string => String((e.type === 'bell' ? e.props.cover : e.props.cond) ?? '');
 
 /**
  * Every wire of the current map; or, for `mechanism`, every drive chain: a saw or a
  * press that keeps a door shut for as long as it runs is chained to that door; or, for
- * a plate, crystal, torch or wind wheel, the line cut into the floor from it to what it works.
+ * a plate, bell, crystal, torch or wind wheel, the line cut into the floor from it to what it works.
  */
 export function buildWires(g: Game, source: Source = 'conduit'): Wire[] {
   // (Out of doors the cables are painted into the screens themselves.)
   if (g.screens) return [];
-  const coils = g.actors.filter((a) => a.type === source && String(a.props.flag ?? '') !== '' && a.props.lit !== true);
+  const coils = g.actors.filter((a) => a.type === source && flagSet(a) !== '' && a.props.lit !== true);
   if (coils.length === 0) return [];
   const map = g.map;
   const solid = new Set<number>();
@@ -60,15 +63,17 @@ export function buildWires(g: Game, source: Source = 'conduit'): Wire[] {
     // (A drive chain goes on under the next machine.)
     if (e.type === 'mechanism' && source === 'mechanism') continue;
     if (e.type === 'patch' || e.type === 'mechanism') for (let y = e.y; y < e.y + e.h; y++) for (let x = e.x; x < e.x + e.w; x++) soft.add(cellIndex(map, x, y));
+    // (The painted line of a bell runs on under a door that only waits for something: the threshold is painted too.)
+    else if (source === 'bell' && e.type === 'door' && e.props.lock === 'cond') continue;
     // (A groove in the floor runs on under a block, and under fog, roots and whatever else will be gone one day.)
     else if (e.type === 'block' && source === 'plate') continue;
     // (A cable runs on under a door into the next room: whoever finds the door sees where to look.)
     else if ((e.type === 'obstacle' && source !== 'mechanism') || (e.type === 'door' && source === 'conduit')) hidden.add(cellIndex(map, e.x, e.y));
-    else if (['chest', 'sign', 'torch', 'turbine', 'conduit', 'switch', 'obstacle', 'rest', 'relic', 'block', 'plate', 'door', 'transition'].includes(e.type)) solid.add(cellIndex(map, e.x, e.y));
+    else if (['chest', 'sign', 'torch', 'turbine', 'conduit', 'switch', 'obstacle', 'rest', 'relic', 'block', 'plate', 'door', 'transition', 'bell'].includes(e.type)) solid.add(cellIndex(map, e.x, e.y));
   }
   const out: Wire[] = [];
   for (const coil of coils) {
-    const flag = String(coil.props.flag ?? '');
+    const flag = flagSet(coil);
     const ends = new Set<number>();
     const goals: { id: string; at: Set<number> }[] = [];
     // The line of a crystal, a torch or a wheel stays in its room: it is there to be seen as a whole.
@@ -76,7 +81,8 @@ export function buildWires(g: Game, source: Source = 'conduit'): Wire[] {
     const here = (x: number, y: number): boolean => !home || (x * TILE >= home.x - TILE && x * TILE <= home.x + home.w && y * TILE >= home.y - TILE && y * TILE <= home.y + home.h);
     for (const e of map.entities) {
       // (A chest that is not there yet: the line ends on the bare spot where it will stand.)
-      if (!['door', 'patch', 'transition', ...(home ? ['chest'] : [])].includes(e.type) || !flagsOf(e.props.cond).includes(flag) || !here(e.x, e.y)) continue;
+      // (A bell under a hood shows what the hood waits for.)
+      if (!['door', 'patch', 'transition', 'bell', ...(home ? ['chest'] : [])].includes(e.type) || !flagsOf(waitsFor(e)).includes(flag) || !here(e.x, e.y)) continue;
       const cells = new Set<number>();
       for (let y = e.y; y < e.y + e.h; y++) for (let x = e.x; x < e.x + e.w; x++) cells.add(cellIndex(map, x, y));
       goals.push({ id: e.id, at: cells });
@@ -112,7 +118,7 @@ export function buildWires(g: Game, source: Source = 'conduit'): Wire[] {
         if (!inBounds(map, x + dx, y + dy) || !here(x + dx, y + dy)) continue;
         const j = cellIndex(map, x + dx, y + dy);
         const d = dist.get(i)! + (beyond ? 14 : 0) + (ends.has(j) ? 1 : cost(j));
-        if (d > (source === 'conduit' ? FAR : MAX) || d >= (dist.get(j) ?? Infinity)) continue;
+        if (d > (source === 'conduit' || source === 'bell' ? FAR : MAX) || d >= (dist.get(j) ?? Infinity)) continue;
         dist.set(j, d);
         from.set(j, i);
         if (!open.includes(j)) open.push(j);
@@ -143,7 +149,7 @@ export function buildWires(g: Game, source: Source = 'conduit'): Wire[] {
   return joinUp(g, out);
 }
 
-/** Something lies on the floor there now (a bridge, a wall of this world only): what runs under it is not seen. */
+/** Something lies on the floor there now (a bridge, a wall that comes and goes): what runs under it is not seen. */
 export const covered = (g: Game, c: WireCell): boolean => g.patch.has(cellIndex(g.map, c.x, c.y));
 
 /** All the lines of the current map: plates, crystals, torches, wind wheels. */
@@ -153,7 +159,7 @@ export function buildLines(g: Game): Wire[] {
 
 /** Where wires meet on the way to a door that wants all of them, no light goes on from there before every one has power. */
 function joinUp(g: Game, all: Wire[]): Wire[] {
-  const conds = new Map(g.map.entities.map((e) => [e.id, String(e.props.cond ?? '')]));
+  const conds = new Map(g.map.entities.map((e) => [e.id, waitsFor(e)]));
   // ("a,b|c" wants a and b, or c alone.)
   const both = (cond: string, a: string, b: string): boolean => a === b || cond.split('|').some((alt) => flagsOf(alt).includes(a) && flagsOf(alt).includes(b));
   for (const w of all) for (const o of all) {
@@ -186,7 +192,7 @@ export function shareLeft(a: Actor): number {
 const kept = (a: Actor): boolean => a.d.kept === true;
 
 /** Is the thing at the start of a line doing its part? (Of several torches each lights its own line, long before the door has enough.) */
-const powered = (g: Game, a: Actor): boolean => (a.type === 'torch' ? a.d.lit === true || kept(a) : g.flag(String(a.props.flag ?? '')));
+const powered = (g: Game, a: Actor): boolean => (a.type === 'torch' ? a.d.lit === true || kept(a) : g.flag(flagSet(a)));
 
 /** Keep up with the flags (once a frame): power that has just come on (or frost) starts running along it. */
 export function watchWires(g: Game): void {
@@ -200,13 +206,13 @@ export function watchWires(g: Game): void {
       w.at = -1;
       w.spent = Number(w.coil.props.timer ?? 0) > 0;
     }
-    if (on && g.events) g.emit('wire', w.coil.x + TILE / 2, w.coil.y + TILE / 2, { kind: 'line', path: w.cells.flatMap((c) => [c.x * TILE + 8, c.y * TILE + 8]), who: 'thing', mat: 'stone', actor: w.coil });
+    if (on && g.events) g.emit('wire', w.coil.x + TILE / 2, w.coil.y + TILE / 2, { kind: 'line', path: [...w.cells].sort((m, n) => m.n - n.n).flatMap((c) => [c.x * TILE + 8, c.y * TILE + 8]), who: 'thing', mat: 'stone', actor: w.coil });
   }
   for (const w of [...g.wires, ...g.chains]) {
     const on = g.flag(w.flag);
     if (on && w.at === -1) {
       w.at = g.time;
-      if (g.events) g.emit('wire', w.coil.x + TILE / 2, w.coil.y + TILE / 2, { kind: g.chains.includes(w) ? 'chain' : 'wire', path: [...w.cells].sort((m, n) => m.n - n.n).flatMap((c) => [c.x * TILE + 8, c.y * TILE + 8]), who: 'thing', mat: 'metal', actor: w.coil });
+      if (g.events) g.emit('wire', w.coil.x + TILE / 2, w.coil.y + TILE / 2, { kind: g.chains.includes(w) ? 'chain' : 'wire', path: w.cells.flatMap((c) => [c.x * TILE + 8, c.y * TILE + 8]), who: 'thing', mat: 'metal', actor: w.coil });
     }
     else if (!on) w.at = -1;
   }

@@ -19,7 +19,7 @@ const WARM = ramp('#ffffff', '#fff3d2', '#e8c9a0', '#b1946a');
 /** The colour of each thing a door, a crystal or a barrier waits for. */
 const COLOURS: Record<string, Ramp> = {
   switch: CRYSTAL, plate: WARM, torch: RAMPS.ember, conduit: RAMPS.lightning, turbine: RAMPS.gale, mechanism: RAMPS.frost, key: RAMPS.gold, boss: RAMPS.gold,
-  flame: RAMPS.ember, frost: RAMPS.frost, telekinesis: RAMPS.telekinesis, gale: RAMPS.gale, lightning: RAMPS.lightning, revelation: RAMPS.revelation, blink: RAMPS.blink, rift: RAMPS.riftA,
+  flame: RAMPS.ember, frost: RAMPS.frost, telekinesis: RAMPS.telekinesis, gale: RAMPS.gale, lightning: RAMPS.lightning, revelation: RAMPS.revelation, blink: RAMPS.blink, echo: RAMPS.echo, bell: RAMPS.echo,
 };
 
 on('feel', (e, fx, g) => {

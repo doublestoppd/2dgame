@@ -171,7 +171,7 @@ function tilesLit(g: Game): Lit[] {
   return list;
 }
 
-const LINE_GLOW: Readonly<Record<string, string>> = { plate: '#ffe6b8', switch: '#ff8a7a', torch: '#ffb347', turbine: '#a9e6bc' };
+const LINE_GLOW: Readonly<Record<string, string>> = { plate: '#ffe6b8', switch: '#ff8a7a', torch: '#ffb347', turbine: '#a9e6bc', bell: '#ffe9b0' };
 const NONE: Cells[] = [];
 let breachMap: unknown = null;
 let breachEnt: MapEntity | null = null;
@@ -195,6 +195,8 @@ export function gather(fx: Fx, g: Game): void {
   const dark = g.room?.dark === true;
   const room = g.dungeonId !== '' ? g.room : null;
   if (dark && !g.p.hidden) L.add(g.p.x + 5, g.p.y + 2, 48 + g.ring('glow'), '#fff2dc', 0);
+  // (His echo carries the same light, and a small one by day.)
+  if (g.echo) L.add(g.echo.x + 5, g.echo.y + 2, dark ? 48 + g.ring('glow') : 20, dark ? '#fff2dc' : '#ffe9b0', 0);
   let n = 0;
   for (const s of g.shots) {
     const l = SHOT_LIGHT[s.kind] ?? SHOT_LIGHT.orb!;

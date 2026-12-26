@@ -1,5 +1,6 @@
 // The end of the last three dungeons: what the sealed stone and the ring must not do to their fights, and what follows
 // the eighth stone. (What is the same for all eight: bossend.test.ts.)
+import { castEcho } from '../src/game/echo';
 import { describe, expect, it } from 'vitest';
 import { PLAYER, TILE } from '../src/core/config';
 import '../src/game/bosses';
@@ -24,7 +25,7 @@ function hall(id: string, have: string[] = []): { s: Sim; stone: Actor; ring: Ac
 }
 
 describe('the seal throws him back, never into a pit, whichever side he comes from', () => {
-  it.each([['d06', 'a'], ['d07', 'a'], ['d08', 'a'], ['d08', 'b']] as const)('%s, world %s', (id, world) => {
+  it.each([['d06', false], ['d07', false], ['d08', false], ['d08', true]] as const)('%s, with an echo beside it: %s', (id, echo) => {
     const { s, stone } = hall(id);
     const { g } = s;
     g.actors = g.actors.filter((a) => a.type !== 'boss');
@@ -32,7 +33,9 @@ describe('the seal throws him back, never into a pit, whichever side he comes fr
     let pushed = 0;
     for (let k = 0; k < 24; k++) {
       s.place(Math.round(from / TILE), stone.y / TILE);
-      g.phase = world;
+      s.step(1); // (He is in the room now.)
+      // (An echo right in front of the stone changes nothing for him, and nothing throws it back.)
+      if (echo && !g.echo) expect(castEcho(g)).toBe(true);
       s.step(20);
       const a = (k / 24) * Math.PI * 2;
       const [x, y] = [stone.x + 8 + Math.cos(a) * 13, stone.y + 8 + Math.sin(a) * 13];
@@ -48,6 +51,7 @@ describe('the seal throws him back, never into a pit, whichever side he comes fr
         expect(g.p.fallT, `from ${k}`).toBeLessThanOrEqual(0);
       }
       if (hit) pushed++;
+      expect(g.echo !== null).toBe(echo);
       expect(g.save.hp).toBe(6);
     }
     expect(pushed).toBeGreaterThan(18);
@@ -73,8 +77,8 @@ describe('the eighth stone', () => {
     s.place(stone.x / TILE + (stone.props.wall === 'e' ? -2 : 2), stone.y / TILE);
     s.step(60);
     const boss = g.actors.find((a) => a.type === 'boss')!;
-    // (The Veilkeeper falls in the far world as often as in ours.)
-    if (id === 'd08') g.phase = 'b';
+    // (The Veilkeeper falls with an echo in the hall.)
+    if (id === 'd08') expect(castEcho(g)).toBe(true);
     boss.hp = 0;
     g.kill(boss);
     for (let i = 0; i < 1500 && (i < 5 || g.script.active); i++) s.step(1);
@@ -94,7 +98,7 @@ describe('the eighth stone', () => {
     s.press('interact');
     for (let i = 0; i < 200 && g.map.id !== 'overworld'; i++) s.step(1);
     expect(g.save.spawn).toBe(`from_${id}`);
-    expect(g.phase).toBe('a');
+    expect(g.echo).toBeNull();
     for (let i = 0; i < 240 && !g.script.active; i++) s.step(1);
     s.skipText();
     expect(g.flag('seen.story_tier_4')).toBe(true);

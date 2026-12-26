@@ -31,7 +31,7 @@ function keep<T>(m: Map<string, T>, key: string, cap: number, make: () => T): T 
   return v;
 }
 
-const HOLLOW = new Set(['d03_burrower', 'd08_betweenwalker', 'd08_veilkeeper']);
+const HOLLOW = new Set(['d03_burrower']);
 export interface Drawn { id: string; frame: number; x: number; y: number; flip: boolean }
 /** What a guardian would draw of itself right now, warnings and wards left out. `alive`: as if it still stood. */
 export function poseOf(a: Actor, g: Game, time = g.time): Drawn[] {

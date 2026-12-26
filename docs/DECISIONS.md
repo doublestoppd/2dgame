@@ -81,7 +81,7 @@ and the behaviour in `src/game/spells.ts`.
 | Lightning | 1.5 s | 4 damage, 6 tiles; powers conduits and arcs at half strength to up to two more enemies nearby. |
 | Revelation | 8 s | Lasts 6 s; hidden things exist only while it is active. |
 | Blink | 1.2 s | Jumps up to 3 tiles to the farthest free spot; crosses gaps, never walls, doors or spell obstacles. |
-| Rift | 2.0 s | Flips the current map between "phase a" and "phase b"; fizzles if the flip would put the hero inside something solid or over a pit. Every map starts in phase a on entry. |
+| Echo | 1.0 s | He leaves an echo of himself where he stands. It strikes when he strikes (the plain strike only), holds plates down, and creatures go for it. There is one, with no timer: a new cast or leaving the screen ends it. A way he has walked through while it stood stays open for good. It replaced Rift (two versions of every map), which nobody could read from the picture. |
 
 Other choices: a failed cast costs only 0.3 s; the Glasswing Ring shortens cooldowns (capped
 at half); the spell wheel pauses the game and shows unlearned spells as locked; pressing the
@@ -147,7 +147,7 @@ order inside a pair".
 
 | Decision | Why | Where to change it |
 |---|---|---|
-| **Compact room budgets:** 15, 14, 17, 18, 22, 20, 25 and 25 rooms (156 in all) against the design's draft of 236. Floors (17) and small keys (36) match the draft exactly. | The directive: room counts are "stretch content budgets, not reasons to leave the game incomplete"; every dungeon is inside the compact range for its tier. | Each `content-src/maps/d0N.ts`. |
+| **Compact room budgets:** 17, 14, 17, 18, 22, 20, 25 and 27 rooms (160 in all) against the design's draft of 236. Floors (17) and small keys (36) match the draft exactly. | The directive: room counts are "stretch content budgets, not reasons to leave the game incomplete"; every dungeon is inside the compact range for its tier. | Each `content-src/maps/d0N.ts`. |
 | Every dungeon has the full kit: small keys and key doors (equal numbers), gateway key and gateway door, map, compass, miniboss, spell, one rest point, boss, relic. | Design's standard rules. | Same files; the manifest script reports anything missing. |
 | The spell is won from the miniboss directly (D01, D02, D03, D08) or from a big chest just past it (D04 to D07). | Either satisfies "spell reward during exploration"; the chest variant gives a quiet room to try the spell *(inferred)*. | `drop` on the miniboss entity, or the `spell:` chest. |
 | No dungeon needs its sibling's spell or any later spell; earlier tiers' spells may be needed. | Confirmed design rule. Dungeon tests solve each dungeon with only the allowed spells. | Layouts; `tests/d0N_solver.test.ts`. |
@@ -175,9 +175,9 @@ Each boss is its own program in `src/game/bosses/`; every attack has a visible w
 | D06 **The Unseen** | Invisible body among false images. | **Revelation** burns the images away and shows the body |
 | D07 miniboss Rift Knight | Steps through space behind you and slashes. | Plain wand |
 | D07 **Severed Titan** | Always faces you; the only seam is on its back. | **Blink** through it to land behind |
-| D08 miniboss Betweenwalker | Untouchable between worlds; spent after it lunges. | Plain wand |
-| D08 **Veilkeeper** | Lives in one world at a time and keeps slipping to the other. | **Rift** shifts the room into its world |
-| **Vaelkor** (final) | 88 health in four phases, each behind a ward. | Phase 1 Flame or Frost; 2 Telekinesis or Gale; 3 Revelation or Lightning; 4 Rift or Blink |
+| D08 miniboss Choirmaster | Leaves copies of itself in light, and they strike when it strikes; spent after three blows. Shows what Echo is before the hero has it. | Plain wand |
+| D08 **Veilkeeper** | Whoever it looks at cannot hurt it. | **Echo** draws its look, he strikes its back; in the last stage both strike at once |
+| **Vaelkor** (final) | 88 health in four phases, each behind a ward. | Phase 1 Flame or Frost; 2 Telekinesis or Gale; 3 Revelation or Lightning; 4 Echo or Blink |
 | Optional: Rootmaw, Gloomwing, Cragback, Rimefang, Glass Scarab, Cinderlord | Cave bosses; none needs a spell, most have an optional spell weakness. | Plain wand |
 
 The miniboss names for D01 (Rootbound Warden) and the six optional bosses are new; the
@@ -224,7 +224,7 @@ design left them open. Vaelkor's four spell pairs are the ones the design propos
 
 Collected here so nothing is hidden in the tables above.
 
-- Dungeons are compact: 156 rooms instead of the 236 in the design's draft.
+- Dungeons are compact: 160 rooms instead of the 236 in the design's draft.
 - Optional content is at the lower end of the compact ranges: 12 caves (design target
   about 24), 20 quests (32), 24 rings (30), 34 heart fragments (48), 11 fishing spots
   (12), 6 optional bosses (8).
@@ -268,7 +268,7 @@ browser smoke run (see `docs/TEST_REPORT.md`).
 | Abyssal Maw phase 1 | Floor three or more tiles from the pools, and the doorway, were completely safe | Ink is lobbed onto a hero standing where no slam reaches: first 1.6 s after the tentacles rise, 0.7 s warning, 20 px patch, half a heart, then every 2.4 s | `src/game/bosses/d02_abyssal_maw.ts`. |
 | Vaelkor | Could be left mid-fight and found wounded on return; copies ignored hits; could telegraph off screen | Leaving the throne room resets him (full health, phase 1). Phase 3 copies scatter for 2.5 s when hit. An attack due while he is not fully in view makes him warp into view first, or use only attacks drawn around the hero. A cage bites once per cast, so it costs one heart at most (`CAGE_DMG`); a hero knocked back inside used to be hit again when it shut. Telegraph times were reviewed and kept (fan 0.7, ring 0.8, erupt 0.9, volley 0.7, cross 0.9, cage 1.0 s): each can be walked out of. | `src/game/bosses/vaelkor.ts`; `leave` hook on `BossDef`. |
 | Debug jump hearts | Always 3 | 3 plus one per finished tier (3 / 4 / 5 / 6 for tier 1 to 4 dungeons, 7 for Vaelkor); never lowers a save that has more | `src/game/debug.ts`. |
-| D04 Echo Gallery | Crystal 10 rows from the firing cell, off screen | 7 rows, on one screen. A plain wand shot still falls short; with the Farsight Ring it now reaches. | `content-src/maps/d04.ts`. |
+| D04 Crystal Gallery | Crystal 10 rows from the firing cell, off screen | 7 rows, on one screen. A plain wand shot still falls short; with the Farsight Ring it now reaches. | `content-src/maps/d04.ts`. |
 | Twin Coil Cache sign | Said a different time from the timer | Says 3.5 seconds, which is what the timer is | `content-src/maps/d05.ts`. |
 | Skipping a scene | One press of Pause | Two presses: the first shows a prompt for 3 s | `SKIP_ASK_TIME` in `src/game/script.ts`. |
 | Imported saves | Values taken as found | Hearts capped at 20, crowns at 99999, item and key counts 0 to 999, names 8 plain characters | `loadSave` in `src/game/save.ts`. |
@@ -289,7 +289,10 @@ browser smoke run (see `docs/TEST_REPORT.md`).
 | Controls help on touch | Keyboard, Gamepad and Touch pages | Only the Touch page while the touch buttons are on screen; pressing a key or pad button brings all three back | `helpPages()` in `src/game/ui.ts`. |
 | Vaelkor's ward | Could be broken again 1.5 s after an opening closed, before he had made one attack. A scripted player won in 37 to 52 s and lost no hearts. | He finishes 2 attacks first (at most 12 s); a spell cast too early says TOO SOON. Turning his own attack on him (rubble knocked back, a Blink out of the cage) still works after 1.5 s, and the first ward of the fight can be broken at once. The same player now needs 87 to 110 s and loses 0 to 1.5 hearts. | `VAELKOR.attacks`, `lock`, `lockMax` in `src/game/bosses/vaelkor.ts`. |
 | Vaelkor's heart drops | 2 hearts at each of the three phase changes (6 in all). A player who never dodged won with 3 of 7 hearts. | 1 heart each (3 in all). The one who never dodges takes 8.5 hearts of damage and wins with 1.5 left. | `hit()` in the same file. |
-| Veilkeeper | Health 56; blows during a wind-up had no limit, so a shift was worth up to 13. Won in 16 to 21 s. | Health 72, and it braces (GUARD) once a shift has cost it 8, then slips: 9 shifts. Won in 25 to 27 s, 1 to 5 hearts of 6 lost. (With the limit alone: 18 and 25 s. 80 health was tried: the scripted 3-heart player lost 1 fight of 5.) | `SHIFT_CAP` and `hp` in `src/game/bosses/d08_veilkeeper.ts`. |
+| Veilkeeper (its old fight, with Rift) | Health 56; blows during a wind-up had no limit, so a shift was worth up to 13. Won in 16 to 21 s. | Health 72, and it braces (GUARD) once a shift has cost it 8, then slips: 9 shifts. Won in 25 to 27 s, 1 to 5 hearts of 6 lost. (With the limit alone: 18 and 25 s. 80 health was tried: the scripted 3-heart player lost 1 fight of 5.) | `SHIFT_CAP` and `hp` in `src/game/bosses/d08_veilkeeper.ts`. |
+| Veilkeeper (with Echo) | 72 health, 12 a time, open for 1.2 to 3 s. The scripted player won, but the fight dragged and it wedged itself into corners. | 60 health, 10 a time (still two openings to a stage), open for 1.6 to 3.4 s, and it draws off toward the middle of the hall. | `KEEPER` and `shut` in `src/game/bosses/d08_veilkeeper.ts`. |
+| Vaelkor's hands | 8 tiles apart: never both in the picture | 6 tiles apart. His aiming line starts at the hero and swings over to the echo before the walls rise. | `HANDS`, `lines` in `src/game/bosses/vaelkor.ts`. |
+| Rootmaw and an echo | It cannot walk: one echo at its side beat it while the hero stood off | Its bite puts out the echo beside it | `biteWind` in `src/game/bosses/opt_rootmaw.ts`. |
 | Cinderlord's touch | 1 heart about once a second: 6 hearts gone in 5.5 s for a hero held in a corner | Half a heart; his fire still costs 1. The same corner now takes 10.5 s from the first hit to the last. | `src/game/bosses/opt_cinderlord.ts`. |
 
 ## After the first-time players

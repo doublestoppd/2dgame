@@ -334,7 +334,7 @@ function field(ctx: CanvasRenderingContext2D, cx: number, cy: number, fx: Fx, g:
         ctx.fillRect(x, y, 1, t < 60 ? 2 : 1);
         break;
       case 'rift': {
-        // Two worlds of them: every chip has its twin in the other colour, a little out of step.
+        // Splinters, always two together: one violet, one teal, a little out of step.
         const wide = m.s > 0.6 ? 3 : 2;
         for (let k = 0; k < 2; k++) {
           const px = x + (k ? 5 : 0);

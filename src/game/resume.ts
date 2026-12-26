@@ -20,7 +20,7 @@ export function calm(g: Game): boolean {
   if (g.mode !== 'play' || g.ui.screen !== 'none' || g.ui.hasPending || g.script.active || g.cinema.active || g.fade || g.slide || g.boss || g.first || g.opts.playtest) return false;
   if (openingActive(g) || (g.flags.has('veil.stabilised') && !g.flags.has('ending_seen'))) return false;
   if (p.dead || p.hold || p.hidden || p.swim || p.hop || p.fallT > 0 || p.stunT > 0 || p.attackT > 0 || p.raftId !== '' || p.kx !== 0 || p.ky !== 0) return false;
-  if (g.shots.length > 0 || g.marks.size > 0 || g.ice.size > 0 || g.revealT > 0 || g.phase !== 'a') return false;
+  if (g.shots.length > 0 || g.marks.size > 0 || g.ice.size > 0 || g.revealT > 0) return false;
   // Puzzles half done: a dungeon forgets them at the door, so there he waits for a better moment.
   if (g.dungeonId !== '') return false;
   for (const t of g.temp) if (!t.startsWith('t.trig.')) return false;

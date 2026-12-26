@@ -304,7 +304,7 @@ describe('the player', () => {
       r.e.set({ ...DEFAULT_STATE, piece: p.id, ambience: 'woods' });
       r.run(12);
       let t = 12;
-      for (const st of [{ intensity: 0 }, { intensity: 2 }, { hush: true }, { hush: false, low: true }, { low: false, phase: 2 }, { phase: 3 }, { over: true }] as const) {
+      for (const st of [{ intensity: 0 }, { intensity: 2 }, { hush: true }, { hush: false, low: true }, { low: false, phase: 2 }, { phase: 3 }, { echo: true }, { over: true }] as const) {
         r.e.set(st);
         r.run((t += 5));
       }

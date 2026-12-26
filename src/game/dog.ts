@@ -10,6 +10,7 @@ import { TERRAIN } from '../core/mapFormat';
 import type { Facing } from '../core/movement';
 import { SCRIPTS } from './data';
 import { canReach, DOG_H, DOG_W, dogFits, endStep, GAIT, go, inPicture, leapTo, type Legs, mayGo, nearestFit, newLegs, outOfSight, rest, setDown, type Spot, toward, turnTo } from './dogwalk';
+import type { Echo } from './echo';
 import { FACE, type Game } from './game';
 import { startleSheep } from './critters';
 import { rightWay } from './morning';
@@ -324,6 +325,34 @@ function watchHero(g: Game, d: DogState, dt: number): void {
   h.y = p.y;
 }
 
+/** The echo he has had a good sniff at, or is on his way to. */
+const met = new WeakMap<DogState, { echo: Echo; t: number; done: boolean }>();
+/** Two of him? He goes over once, sniffs at the one that stands still, and comes back. */
+function metEcho(g: Game, d: DogState, dt: number): boolean {
+  const e = g.echo;
+  if (!e) return false;
+  let m = met.get(d);
+  if (m?.echo !== e) {
+    if (Math.hypot(e.x - g.p.x, e.y - g.p.y) < 18 || Math.hypot(e.x - d.x, e.y - d.y) > 90) return false;
+    met.set(d, (m = { echo: e, t: 0, done: false }));
+  }
+  const o = offHero(g, d);
+  if (m.done || Math.hypot(o.x, o.y) > 100 || (m.t += dt) > 5) {
+    m.done = true;
+    return false;
+  }
+  const to = { x: e.x + (d.x < e.x ? -15 : 13), y: e.y + 1 };
+  if (d.act?.name !== 'sniff' && !walk(g, d, to, FOLLOW.fast, dt)) return true;
+  rest(g, d, dt);
+  if (d.moving) return true;
+  if (d.act?.name !== 'sniff') {
+    turnTo(d, to.x < e.x ? 'right' : 'left');
+    act(d, 'sniff', 1.3);
+    m.t = 0;
+  } else if (d.act.t > 1.1) m.done = true;
+  return true;
+}
+
 function think(g: Game, d: DogState, dt: number): void {
   watchHero(g, d, dt);
   const under = g.terrainAtPx(d.x + DOG_W / 2, d.y + DOG_H / 2);
@@ -348,6 +377,7 @@ function think(g: Game, d: DogState, dt: number): void {
   const way = dogWay(g);
   // (On the first morning there is only one thing on his mind.)
   if (!way && !d.foe && nose(g, d, dt)) return;
+  if (!way && !d.foe && metEcho(g, d, dt)) return;
   if (d.act?.name === 'sniff' && d.act.time === Infinity) d.act = null;
   if (leftBehind(g, d, dt)) return;
   if (d.point) {

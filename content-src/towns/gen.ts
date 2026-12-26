@@ -419,17 +419,17 @@ quest('stillwater', 'q_sw_festival', 'Lanterns on the Lake', 'Lisbet', {
 });
 
 quest('stonehaven', 'q_sh_ore', 'Starmetal Ore', 'Dorrum', {
-  find: 'Dorrum, the smith in Stonehaven, lost a lump of starmetal ore in the Echo Pit, the cave north-west of town. Find it and bring it to his forge.',
+  find: 'Dorrum, the smith in Stonehaven, lost a lump of starmetal ore in the Windy Pit, the cave north-west of town. Find it and bring it to his forge.',
   done: 'You brought Dorrum his starmetal ore. He paid you 120 crowns.',
 }, {
   offer: [
     say('Dorrum', "You look strong enough. Have you got a minute?"),
-    say('Dorrum', "My cart tipped over by the Echo Pit, the cave north-west of town. A whole lump of starmetal went in."),
+    say('Dorrum', "My cart tipped over by the Windy Pit, the cave north-west of town. A whole lump of starmetal went in."),
     say('{hero}', "Starmetal?"),
     say('Dorrum', "Best ore there is. I'll never see another piece that size. Bring it back and I'll give you 120 crowns."),
     ['quest', 'q_sh_ore', 'find'],
   ],
-  remind: [say('Dorrum', "My starmetal's still in the Echo Pit. It's as big as your head. You can't miss it.")],
+  remind: [say('Dorrum', "My starmetal's still in the Windy Pit. It's as big as your head. You can't miss it.")],
   turnin: [
     say('Dorrum', "That's it! And you carried it all the way back? Put it down before you hurt yourself."),
     ['take', 'starmetal', 1],

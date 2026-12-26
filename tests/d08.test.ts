@@ -7,8 +7,10 @@ import { PLAYER, TILE } from '../src/core/config';
 import { TERRAIN, type GameMap } from '../src/core/mapFormat';
 import type { Facing } from '../src/core/movement';
 import { acquireSpell, hasSpell, isDungeonComplete, relicCount } from '../src/core/progression';
-import '../src/game/bosses/d08_betweenwalker';
+import '../src/game/bosses/d08_choirmaster';
 import '../src/game/bosses/d08_veilkeeper';
+import { lidDown } from '../src/game/bosses/d08_veilkeeper';
+import { sawAt } from '../src/game/behaviors';
 import { DUNGEONS, ENEMIES, SCRIPTS } from '../src/game/data';
 import { ASCII_SPRITES } from '../src/game/sprites';
 import type { Actor, Hit } from '../src/game/types';
@@ -82,12 +84,39 @@ function useStairs(s: Sim, cell: [number, number], toMap: string): void {
   s.place(cell[0], cell[1]);
   s.step(90);
   expect(s.g.map.id).toBe(toMap);
-  expect(s.g.phase).toBe('a');
 }
+
+const WALK: Record<Facing, { x: number; y: number }> = { up: { x: 0, y: -1 }, down: { x: 0, y: 1 }, left: { x: -1, y: 0 }, right: { x: 1, y: 0 } };
+const footing = (s: Sim): [number, number] => [Math.floor((s.g.p.x + PLAYER.hitboxW / 2) / TILE), Math.floor((s.g.p.y + PLAYER.hitboxH / 2) / TILE)];
+/** Hold a direction until something is so. */
+function walkUntil(s: Sim, dir: Facing, done: () => boolean, max = 240): boolean {
+  for (let i = 0; i < max && !done(); i++) s.step(1, WALK[dir]);
+  s.step(1);
+  return done();
+}
+const cellIs = (s: Sim, cell: [number, number]) => (): boolean => footing(s)[0] === cell[0] && footing(s)[1] === cell[1];
+/** Up to the chest in front of him, and open it. */
+function take(s: Sim, dir: Facing): void {
+  s.step(14, WALK[dir]);
+  interact(s);
+}
+/** Leave an echo on a cell. */
+function leave(s: Sim, cell: [number, number], facing: Facing): void {
+  goto(s, cell, facing);
+  cast(s, 'echo', facing);
+  expect(s.g.echo, 'an echo stands').not.toBeNull();
+}
+/** Strike from a cell, with the button. */
+function strike(s: Sim, cell: [number, number], facing: Facing): void {
+  goto(s, cell, facing, 5);
+  s.press('melee');
+  s.step(20);
+}
+const learnt = (s: Sim): void => { s.g.save.progress = acquireSpell(s.g.save.progress, 'echo'); };
 
 describe('D08 Fractured Temple', () => {
   it('has its data: dungeon entry, enemies, scripts, sprites', () => {
-    expect(DUNGEONS.find((d) => d.id === 'd08')?.spell).toBe('rift');
+    expect(DUNGEONS.find((d) => d.id === 'd08')?.spell).toBe('echo');
     const mine = Object.keys(ENEMIES).filter((k) => k.startsWith('d08_'));
     expect(mine.length).toBeGreaterThanOrEqual(4);
     expect(mine.length).toBeLessThanOrEqual(6);
@@ -100,9 +129,9 @@ describe('D08 Fractured Temple', () => {
     }
     expect(SCRIPTS.boss_down_d08).toBeDefined();
     expect(SCRIPTS.relic_d08).toBeDefined();
-    for (const id of ['boss:d08_betweenwalker', 'boss:d08_veilkeeper']) {
+    for (const id of ['boss:d08_choirmaster', 'boss:d08_veilkeeper']) {
       const spr = ASCII_SPRITES[id]!;
-      expect(spr.frames.length).toBe(3);
+      expect(spr.frames.length).toBeGreaterThanOrEqual(3);
       for (const f of spr.frames) {
         expect(new Set(f.map((r) => r.length)).size).toBe(1);
         for (const row of f) for (const ch of row) expect(ch === '.' || ch in spr.palette, `${id} uses "${ch}"`).toBe(true);
@@ -132,17 +161,18 @@ describe('D08 Fractured Temple', () => {
             keyItems++;
             // Before the spell is won nothing may need it; no key is ever hidden.
             expect(e.props.hidden).toBeUndefined();
-            if (id === 'd08_f1') expect(e.props.phase).toBeUndefined();
           }
           if (['bosskey', 'map', 'compass'].includes(String(e.props.item))) {
             expect(e.props.hidden).toBeUndefined();
-            expect(e.props.phase).toBeUndefined();
           }
         }
         if (e.type === 'enemy') expect(ENEMIES[String(e.props.kind)], String(e.props.kind)).toBeDefined();
         if (e.type === 'sign') {
           expect(String(e.props.text)).toMatch(/^[A-Za-z0-9 .,!?'\-:()/+]+$/);
         }
+        // There is one world, and nobody here speaks of another.
+        expect('phase' in e.props, e.id).toBe(false);
+        expect(JSON.stringify(e.props), e.id).not.toMatch(/\brift\b|(far|other|two|both) worlds?/i);
         // Nothing in this dungeon may lean on the sibling spell.
         expect(JSON.stringify(e.props)).not.toContain('blink');
       }
@@ -150,15 +180,21 @@ describe('D08 Fractured Temple', () => {
     expect(doors).toBe(6);
     expect(keyItems).toBe(doors);
     expect(rooms).toBeGreaterThanOrEqual(18);
-    expect(rooms).toBeLessThanOrEqual(26);
+    expect(rooms).toBeLessThanOrEqual(27);
     for (const need of ['bosskey', 'map', 'compass', 'fragment', 'ring:protection']) expect(items.filter((i) => i === need).length, need).toBe(1);
     const all = FLOORS.flatMap((id) => maps.get(id)!.entities);
     expect(all.filter((e) => e.type === 'sign').length).toBeGreaterThanOrEqual(4);
     expect(all.filter((e) => e.type === 'rest').length).toBe(1);
     expect(all.filter((e) => e.type === 'boss' && e.props.dungeon === 'd08' && e.props.flag === 'd08.boss').length).toBe(1);
-    expect(all.filter((e) => e.type === 'boss' && !e.props.dungeon && e.props.drop === 'spell:rift').length).toBe(1);
+    expect(all.filter((e) => e.type === 'boss' && !e.props.dungeon && e.props.drop === 'spell:echo').length).toBe(1);
     expect(all.filter((e) => e.type === 'relic' && e.props.dungeon === 'd08').length).toBe(1);
     expect(all.filter((e) => e.type === 'door' && e.props.lock === 'boss').length).toBe(1);
+    expect(all.filter((e) => e.type === 'lesson' && e.props.spell === 'echo').length).toBe(1);
+    // A set of bells is two of them, never more, and both hang in one room.
+    const sets = new Map<string, string[]>();
+    for (const id of FLOORS) for (const e of maps.get(id)!.entities.filter((x) => x.type === 'bell')) sets.set(String(e.props.set), [...(sets.get(String(e.props.set)) ?? []), `${id}:${Math.floor(e.x / 10)},${Math.floor(e.y / 9)}`]);
+    expect(sets.size).toBe(5);
+    for (const [set, where] of sets) { expect(where.length, set).toBe(2); expect(where[0], set).toBe(where[1]); }
     const f1 = maps.get('d08_f1')!;
     expect(f1.entities.some((e) => e.type === 'spawn' && e.id === 'entrance')).toBe(true);
     expect(f1.entities.some((e) => e.type === 'transition' && e.props.targetMap === 'overworld' && e.props.targetSpawn === 'from_d08')).toBe(true);
@@ -186,10 +222,10 @@ describe('D08 Fractured Temple', () => {
           }
         }
         layouts.add(`${cells}|${inside.filter((e) => e.type !== 'door' && e.type !== 'spawn').map((e) => `${e.type}@${e.x - r.x},${e.y - r.y}`).sort().join(' ')}`);
-        const things = inside.filter((e) => ['enemy', 'boss', 'chest', 'sign', 'plate', 'block', 'conduit', 'rest', 'relic', 'transition', 'obstacle', 'patch'].includes(e.type));
+        const things = inside.filter((e) => ['enemy', 'boss', 'chest', 'sign', 'plate', 'block', 'conduit', 'rest', 'relic', 'transition', 'obstacle', 'patch', 'bell', 'stoneguard', 'mechanism', 'raft'].includes(e.type));
         expect(things.length, `${id} ${String(r.props.name)} has something in it`).toBeGreaterThanOrEqual(1);
         expect(special + inside.filter((e) => e.type === 'patch').length, `${id} ${String(r.props.name)} is not a bare rectangle`).toBeGreaterThanOrEqual(2);
-        const purpose = things.some((e) => e.type === 'boss') ? 'boss' : things.some((e) => ['plate', 'block', 'conduit', 'patch', 'obstacle'].includes(e.type)) ? 'puzzle'
+        const purpose = things.some((e) => e.type === 'boss') ? 'boss' : things.some((e) => ['plate', 'block', 'conduit', 'patch', 'obstacle', 'bell', 'stoneguard', 'mechanism', 'raft'].includes(e.type)) ? 'puzzle'
           : things.some((e) => e.type === 'enemy') ? 'combat' : things.some((e) => e.type === 'chest') ? 'treasure' : 'passage';
         kinds[purpose] = (kinds[purpose] ?? 0) + 1;
       }
@@ -202,7 +238,7 @@ describe('D08 Fractured Temple', () => {
     }
     expect(layouts.size).toBe(rooms);
     expect(kinds.boss).toBe(2);
-    expect(kinds.puzzle).toBeGreaterThanOrEqual(8);
+    expect(kinds.puzzle).toBeGreaterThanOrEqual(13);
     expect(kinds.combat).toBeGreaterThanOrEqual(4);
     for (const steps of [SCRIPTS.boss_down_d08!, SCRIPTS.relic_d08!]) {
       for (const st of steps) if (st[0] === 'say') for (const l of wrapText(String(st[2]), 36)) expect(l.length).toBeLessThanOrEqual(36);
@@ -231,22 +267,27 @@ describe('D08 Fractured Temple', () => {
         }
       }
     }
-    // Floor 2, Weighing Room: same from the far (east) bank and from the bridge.
-    s = start('d08_f2', 'f2_down');
+    // Floor 3, The Counterweight: once the stone lies on its plate the plate stays down, so no pull undoes it.
+    s = start('d08_f3', 'f3_down');
     g = s.g;
-    goto(s, T(0, 1, 1, 3), 'right');
-    cast(s, 'telekinesis', 'right');
-    s.step(70);
-    expect(g.flag('t.f2_weigh')).toBe(true);
+    goto(s, T(0, 1, 1, 0), 'down');
+    cast(s, 'telekinesis', 'down');
+    s.step(60);
+    expect(g.flag('t.f3_p')).toBe(false);
+    goto(s, T(0, 1, 5, 2), 'left');
+    cast(s, 'telekinesis', 'left');
+    s.step(60);
+    expect(g.flag('t.f3_p')).toBe(true);
+    const gateKey = actor(s, 'f3_gate_key');
     for (let ry = 0; ry < 7; ry++) {
-      for (let rx = 3; rx < 8; rx++) {
+      for (let rx = 0; rx < 8; rx++) {
         const cell = T(0, 1, rx, ry);
         if (terrain(s, cell) !== TERRAIN.floor || g.blocked(cell[0] * TILE + 3, cell[1] * TILE + 8, PLAYER.hitboxW, PLAYER.hitboxH, 'player')) continue;
         for (const f of facings) {
           goto(s, cell, f, 2);
           cast(s, 'telekinesis', f);
           s.step(30);
-          expect(g.flag('t.f2_weigh'), `pulled off from ${rx},${ry} facing ${f}`).toBe(true);
+          expect(gateKey.solid, `the way to the key shut from ${rx},${ry} facing ${f}`).toBe(false);
         }
       }
     }
@@ -256,20 +297,14 @@ describe('D08 Fractured Temple', () => {
       seed = (Math.imul(seed, 1103515245) + 12345) & 0x7fffffff;
       return (seed >>> 9) % n;
     };
-    const cases: [string, string, [number, number], string, boolean][] = [
-      ['d08_f1', 'entrance', [0, 1], '', false],
-      ['d08_f2', 'f2_down', [0, 1], '', false],
-      ['d08_f3', 'f3_down', [0, 1], 'f3_block', true],
+    const cases: [string, string, [number, number]][] = [
+      ['d08_f1', 'entrance', [0, 1]],
+      ['d08_f3', 'f3_down', [0, 1]],
     ];
-    for (const [mapId, spawn, room, blockId, far] of cases) {
+    for (const [mapId, spawn, room] of cases) {
       s = start(mapId, spawn);
       g = s.g;
-      if (far) {
-        g.phase = 'b';
-        g.flagVer++;
-        s.step(2);
-      }
-      const block = blockId ? actor(s, blockId) : g.actors.find((o) => o.type === 'block')!;
+      const block = g.actors.find((o) => o.type === 'block')!;
       const x0 = room[0] * 10;
       const y0 = room[1] * 9;
       let moves = 0;
@@ -302,73 +337,118 @@ describe('D08 Fractured Temple', () => {
     }
   });
 
-  it('Frozen Moment with real inputs and real cooldowns: peek, shift back, freeze, step on, shift, walk through', () => {
+  it('Under the Blade with real inputs and real cooldowns: stop the saw, step on, leave an echo, walk through; and a slow player only loses time', () => {
     const s = start('d08_f3', 'f3_down');
     const g = s.g;
-    g.save.progress = acquireSpell(g.save.progress, 'rift');
-    // Stand on the near bank under the gap (column 6), facing the channel. No cooldown resets from here on.
-    s.place(...T(1, 0, 6, 4));
+    learnt(s);
+    s.place(...T(1, 0, 3, 6));
     g.p.facing = 'up';
     s.step(30);
     const hp = g.save.hp;
+    const [saw, gate] = [actor(s, 'f3_blade'), actor(s, 'f3_gate_blade')];
     const pressSpell = (id: string): void => {
       g.save.spell = id;
       for (let i = 0; i < 400 && (g.p.cd[id] ?? 0) > 0; i++) s.step(1);
       s.press('spell');
     };
-    const t0 = g.time;
-    pressSpell('rift'); // peek: the gap shows in the far world
-    expect(g.phase).toBe('b');
-    expect(terrain(s, T(1, 0, 6, 1))).toBe(TERRAIN.floor);
-    pressSpell('rift'); // back: only here can the water freeze
-    expect(g.phase).toBe('a');
+    // It really runs, from one end of its stream to the other and back.
+    let [lo, hi] = [Infinity, -Infinity];
+    for (let i = 0; i < 400; i++) { s.step(1); lo = Math.min(lo, sawAt(saw)); hi = Math.max(hi, sawAt(saw)); }
+    expect(lo).toBeLessThan(saw.x + 3);
+    expect(hi).toBeGreaterThan(saw.x + saw.w - TILE - 3);
     pressSpell('frost');
-    for (let i = 0; i < 60 && terrain(s, T(1, 0, 6, 2)) !== TERRAIN.ice; i++) s.step(1);
-    const frozenAt = g.time;
-    expect(terrain(s, T(1, 0, 6, 3))).toBe(TERRAIN.ice);
-    // Walk onto the ice (two cells deep) and stop on the far cell.
-    for (let i = 0; i < 200 && Math.floor((g.p.y + 4) / TILE) > T(1, 0, 6, 2)[1]; i++) s.step(1, { x: 0, y: -1 });
-    s.step(1);
-    expect(Math.floor((g.p.y + 4) / TILE)).toBe(T(1, 0, 6, 2)[1]);
-    pressSpell('rift'); // waits out the 2 s cooldown of the shift back
-    expect(g.phase).toBe('b');
-    expect(g.p.fallT).toBe(0);
-    for (let i = 0; i < 200 && !g.flag('t.f3_thaw'); i++) s.step(1, { x: 0, y: -1 });
-    expect(g.flag('t.f3_thaw')).toBe(true);
-    expect(g.p.fallT).toBe(0);
+    s.step(20);
+    expect(saw.frozen).toBeGreaterThan(0);
+    const t0 = g.time;
+    expect(walkUntil(s, 'up', cellIs(s, T(1, 0, 3, 4)))).toBe(true);
+    s.step(5);
+    expect(g.flag('t.f3_blade')).toBe(true);
+    pressSpell('echo');
+    expect(walkUntil(s, 'up', cellIs(s, T(1, 0, 3, 2)))).toBe(true);
+    // Comfortable: well under the 6 s the saw stands still.
+    expect(g.time - t0).toBeLessThan(3);
+    s.step(8 * 60);
+    expect(saw.frozen).toBe(0);
+    expect(g.echo, 'steel goes through an echo').not.toBeNull();
+    expect(gate.solid).toBe(false);
+    expect(walkUntil(s, 'left', cellIs(s, T(1, 0, 1, 2)))).toBe(true);
+    expect(walkUntil(s, 'up', cellIs(s, T(1, 0, 1, 1)))).toBe(true);
+    take(s, 'up');
+    expect(keys(s)).toBe(1);
     expect(g.save.hp).toBe(hp);
-    // Comfortable: the whole crossing used well under the 8 s the ice lasts.
-    expect(g.time - frozenAt).toBeLessThan(5);
-    expect(g.time - t0).toBeLessThan(12);
-    // And if the player dawdles on the ice until it melts, the fall is free and lands on the near bank.
+    // The way back stays open with nobody left on the plate.
+    goto(s, T(1, 0, 6, 6), 'up');
+    cast(s, 'echo', 'up');
+    s.step(10);
+    expect(g.flag('t.f3_blade')).toBe(false);
+    expect(gate.solid).toBe(false);
+
+    // Whoever stays on the plate himself is hit, and by no more than a heart; the gate is shut again once he is off.
     const s2 = start('d08_f3', 'f3_down');
-    s2.g.save.progress = acquireSpell(s2.g.save.progress, 'rift');
-    s2.place(...T(1, 0, 6, 4));
-    s2.g.p.facing = 'up';
-    s2.step(30);
-    s2.g.save.spell = 'frost';
-    s2.press('spell');
-    s2.step(40);
-    for (let i = 0; i < 200 && Math.floor((s2.g.p.y + 4) / TILE) > T(1, 0, 6, 2)[1]; i++) s2.step(1, { x: 0, y: -1 });
-    s2.g.save.spell = 'rift';
-    s2.press('spell');
-    expect(s2.g.phase).toBe('b');
-    s2.step(10 * 60);
-    expect(s2.g.mode).toBe('play');
-    expect(s2.g.save.hp).toBe(6);
-    expect(Math.floor((s2.g.p.y + 4) / TILE)).toBeGreaterThanOrEqual(T(1, 0, 6, 4)[1]);
-    s2.press('spell');
-    expect(s2.g.phase).toBe('a');
+    learnt(s2);
+    goto(s2, T(1, 0, 3, 4), 'up', 5);
+    s2.g.p.inv = 0;
+    const before = s2.g.save.hp;
+    for (let i = 0; i < 600 && s2.g.save.hp === before; i++) s2.step(1);
+    expect(before - s2.g.save.hp).toBeGreaterThan(0);
+    expect(before - s2.g.save.hp).toBeLessThanOrEqual(2);
+    goto(s2, T(1, 0, 0, 6), 'up', 20);
+    expect(actor(s2, 'f3_gate_blade').solid).toBe(true);
+    // Its two ends are free: he walks from the south of the room to the north without being touched.
+    goto(s2, T(1, 0, 0, 6), 'up', 5);
+    s2.g.p.inv = 0;
+    const now = s2.g.save.hp;
+    expect(walkUntil(s2, 'up', cellIs(s2, T(1, 0, 0, 2)))).toBe(true);
+    expect(s2.g.save.hp).toBe(now);
   });
 
-  it('every room on every floor can be entered, in both phases', () => {
+  it('a Shield Sentinel that goes for the echo runs into the hole between them; one that goes for him can be struck in the back', () => {
+    const s = start('d08_f3', 'f3_down');
+    const g = s.g;
+    learnt(s);
+    goto(s, T(1, 2, 0, 1), 'right', 1);
+    for (const o of g.actors) if (o.type === 'enemy' && o.room === 'r1_2') o.dead = o.props.kind !== 'd08_shield_sentinel' || g.actors.find((q) => q.type === 'enemy' && q.room === 'r1_2' && q.props.kind === 'd08_shield_sentinel') !== o;
+    const foe = g.actors.find((o) => o.type === 'enemy' && o.room === 'r1_2' && !o.dead)!;
+    foe.x = T(1, 2, 3, 1)[0] * TILE;
+    foe.y = T(1, 2, 3, 1)[1] * TILE + 2;
+    cast(s, 'echo', 'right');
+    goto(s, T(1, 2, 0, 4), 'up', 1);
+    const crowns = g.save.crowns;
+    let sank = false;
+    for (let i = 0; i < 600 && !foe.dead; i++) {
+      g.p.inv = 999;
+      s.step(1);
+      sank ||= foe.d.plunge !== undefined;
+    }
+    expect(sank).toBe(true);
+    expect(foe.dead).toBe(true);
+    expect(g.save.crowns).toBeGreaterThanOrEqual(crowns);
+    // Its shield: nothing from the front, everything from behind, and Lightning stuns it.
+    const s2 = start('d08_f2', 'f2_down');
+    goto(s2, T(2, 0, 4, 6), 'up', 2);
+    const w = actor(s2, 'ward1');
+    const blow = (kx: number, spell: string | null = null): number => {
+      const hp = w.hp;
+      w.inv = 0;
+      s2.g.hitActor(w, { dmg: 1, kx, ky: 0, spell, kind: spell ? 'spell' : 'melee', by: 'hero' });
+      return hp - w.hp;
+    };
+    w.facing = 'right';
+    expect(blow(-60)).toBe(0);
+    expect(blow(60)).toBe(1);
+    w.facing = 'left';
+    expect(blow(60)).toBe(0);
+    expect(blow(-60)).toBe(1);
+    w.stun = 0;
+    expect(blow(60, 'lightning')).toBe(0);
+    expect(w.stun).toBeGreaterThan(0.5);
+  });
+
+  it('every room on every floor can be entered, with and without an echo standing in it', () => {
     for (const id of FLOORS) {
-      for (const phase of ['a', 'b'] as const) {
+      for (const echo of [false, true]) {
         const s = start(id, id === 'd08_f1' ? 'entrance' : id === 'd08_f2' ? 'f2_down' : 'f3_down');
         expect(s.g.map.id).toBe(id);
-        s.g.phase = phase;
-        s.g.flagVer++;
-        s.step(2);
         for (const r of s.g.rooms) {
           // The free floor cell closest to the middle of the room.
           let best: [number, number] | null = null;
@@ -386,7 +466,12 @@ describe('D08 Fractured Temple', () => {
           }
           expect(best, `${id} ${r.id} has free floor`).not.toBeNull();
           s.place(best![0], best![1]);
-          s.step(60);
+          s.step(2);
+          if (echo) {
+            learnt(s);
+            cast(s, 'echo', 'down');
+          }
+          s.step(58);
           if (s.g.mode === 'play' && !s.g.script.active) expect(s.g.room?.id, `${id} ${r.id}`).toBe(r.id);
           s.skipText();
           if (s.g.mode !== 'play') s.g.respawn();
@@ -395,7 +480,7 @@ describe('D08 Fractured Temple', () => {
     }
   });
 
-  it('critical path: keys, puzzles, Betweenwalker, Rift rooms, Veilkeeper, relic, re-entry', () => {
+  it('critical path: keys, puzzles, Choirmaster, Echo rooms, Veilkeeper, relic, re-entry', () => {
     // ------------------------------------------------------------ floor 1
     let s = start('d08_f1', 'entrance');
     let g = s.g;
@@ -414,17 +499,28 @@ describe('D08 Fractured Temple', () => {
     interact(s);
     expect(keys(s)).toBe(1);
 
-    // Drowned Cell: Frost makes a path over the current to the map.
+    // Drowned Cell: Frost makes a path over both currents to the map; mites sit on the strip between them.
     goto(s, T(0, 2, 4, 1), 'down');
-    expect(terrain(s, T(0, 2, 4, 3))).toBe(TERRAIN.current);
+    for (const ry of [2, 4]) for (let rx = 0; rx < 8; rx++) expect(terrain(s, T(0, 2, rx, ry))).toBe(TERRAIN.current);
+    expect(g.actors.filter((a) => a.type === 'enemy' && a.room === 'r0_2').length).toBe(2);
     cast(s, 'frost', 'down');
     s.step(45);
-    for (const ry of [2, 3, 4]) expect(terrain(s, T(0, 2, 4, ry))).toBe(TERRAIN.ice);
+    for (const ry of [2, 4]) expect(terrain(s, T(0, 2, 4, ry))).toBe(TERRAIN.ice);
+    expect(terrain(s, T(0, 2, 4, 3))).toBe(TERRAIN.floor);
     goto(s, T(0, 2, 3, 5), 'down');
     interact(s);
     expect(g.flags.has('dmap.d08')).toBe(true);
 
-    // Door 1 (Hall of Echoes, east).
+    // Hall of Answers: the north door opens under his feet and drops when he steps off. However he runs, he is too late.
+    const hub = actor(s, 'r1_1_door_n');
+    goto(s, T(1, 1, 4, 5), 'up');
+    s.step(20);
+    expect(hub.solid).toBe(false);
+    for (let i = 0; i < 200; i++) s.step(1, WALK.up, i % 40 === 0 ? ['dodge'] : []);
+    expect(hub.solid).toBe(true);
+    expect(g.room?.id).toBe('r1_1');
+
+    // Door 1 (Hall of Answers, east).
     unlock(s, T(1, 1, 7, 3), 'right', 'r1_1_door_e', 0);
 
     // Lantern Court: compass.
@@ -444,122 +540,129 @@ describe('D08 Fractured Temple', () => {
     interact(s);
     expect(keys(s)).toBe(1);
 
-    // Door 2 (Lantern Court, north), then the stairs.
+    // Door 2 (Lantern Court, north) leads to the Choirmaster.
     unlock(s, T(2, 1, 4, 0), 'up', 'r2_1_door_n', 0);
-    useStairs(s, T(2, 0, 3, 2), 'd08_f2');
-
-    // ------------------------------------------------------------ floor 2
-    // Weighing Room: Telekinesis pulls the heavy block onto the plate.
-    goto(s, T(0, 1, 1, 3), 'right');
-    expect(terrain(s, T(0, 1, 4, 5))).toBe(TERRAIN.pit);
-    cast(s, 'telekinesis', 'right');
-    s.step(70);
-    expect(g.flag('t.f2_weigh')).toBe(true);
-    expect(terrain(s, T(0, 1, 4, 5))).toBe(TERRAIN.floor);
-    goto(s, T(0, 1, 7, 2), 'up');
-    interact(s);
-    expect(keys(s)).toBe(1);
-
-    // Door 3 (Chapel, north) leads to the miniboss.
-    unlock(s, T(1, 2, 4, 0), 'up', 'r1_2_door_n', 0);
-    const seal = actor(s, 'r1_1_door_e');
-    goto(s, T(1, 1, 4, 5), 'up');
-    expect(seal.solid).toBe(true);
-    const walker = actor(s, 'miniboss');
-    expect(g.boss).toBe(walker);
-    expect(hasSpell(g.save.progress, 'rift')).toBe(false);
-    // Between the worlds it cannot be hurt at all.
-    for (let i = 0; i < 200 && walker.state !== 'between'; i++) s.step(1);
-    expect(walker.state).toBe('between');
-    const full = walker.hp;
-    walker.inv = 0;
-    g.hitActor(walker, MELEE);
-    g.hitActor(walker, { dmg: 4, kx: 0, ky: 0, spell: 'lightning', kind: 'spell' });
-    expect(walker.hp).toBe(full);
-    // Intended loop: wait until it has lunged and is spent, then strike.
-    for (let i = 0; i < 6000 && !walker.dead; i++) {
+    goto(s, T(2, 0, 4, 5), 'up');
+    const master = actor(s, 'miniboss');
+    expect(g.boss).toBe(master);
+    expect(hasSpell(g.save.progress, 'echo')).toBe(false);
+    // It cannot be hurt while it sings.
+    for (let i = 0; i < 600 && master.state !== 'raise'; i++) s.step(1);
+    expect(master.state).toBe('raise');
+    const full = master.hp;
+    master.inv = 0;
+    g.hitActor(master, MELEE);
+    g.hitActor(master, { dmg: 4, kx: 0, ky: 0, spell: 'lightning', kind: 'spell' });
+    expect(master.hp).toBe(full);
+    // Intended loop: wait until it leans on its baton, then strike.
+    for (let i = 0; i < 9000 && !master.dead; i++) {
       g.p.inv = 999;
-      if (walker.state === 'tired') {
-        walker.inv = 0;
-        const before = walker.hp;
+      if (master.state === 'spent') {
+        master.inv = 0;
+        const before = master.hp;
         // (Once it has lost a quarter of its health in one opening it braces, and the next blows glance off.)
-        const braced = g.bossBraced(walker);
-        g.hitActor(walker, MELEE);
-        if (braced) expect(walker.hp).toBe(before);
-        else expect(walker.hp).toBeLessThan(before);
+        const braced = g.bossBraced(master);
+        g.hitActor(master, MELEE);
+        if (braced) expect(master.hp).toBe(before);
+        else expect(master.hp).toBeLessThan(before);
         s.step(25);
       } else s.step(1);
     }
-    expect(walker.dead).toBe(true);
-    s.skipText();
+    expect(master.dead).toBe(true);
+    s.skipText(4000);
     expect(g.flags.has('d08.miniboss')).toBe(true);
-    expect(hasSpell(g.save.progress, 'rift')).toBe(true);
-    s.step(3);
-    expect(seal.solid).toBe(false);
+    expect(hasSpell(g.save.progress, 'echo')).toBe(true);
 
-    // First Step: the bridge is whole only in the far world.
-    goto(s, T(3, 1, 1, 3), 'right');
-    expect(g.phase).toBe('a');
-    expect(terrain(s, T(3, 1, 2, 3))).toBe(TERRAIN.pit);
-    cast(s, 'rift');
-    expect(g.phase).toBe('b');
-    expect(terrain(s, T(3, 1, 2, 3))).toBe(TERRAIN.floor);
-    expect(terrain(s, T(3, 1, 3, 3))).toBe(TERRAIN.floor);
-    // Standing on the bridge, shifting back is refused (never dropped in a pit).
-    goto(s, T(3, 1, 2, 3), 'right', 5);
-    cast(s, 'rift');
-    expect(g.phase).toBe('b');
-    expect(g.p.fallT).toBe(0);
+    // Hall of Answers again: now somebody stays on the plate. He walks out, and the way stays open for good.
+    leave(s, T(1, 1, 4, 5), 'up');
+    s.step(20);
+    expect(hub.solid).toBe(false);
+    expect(walkUntil(s, 'up', () => g.room?.id === 'r1_0', 400)).toBe(true);
+    s.step(60);
+    expect(g.echo, 'the echo does not come along').toBeNull();
+    expect(g.flag('t.f1_hub')).toBe(false);
+    expect(hub.solid).toBe(false);
+    useStairs(s, T(1, 0, 3, 2), 'd08_f2');
 
-    // Twin Hall: walls of each world; key 4 only exists in the far world.
-    goto(s, T(3, 0, 4, 5), 'up');
-    expect(terrain(s, T(3, 0, 0, 4))).toBe(TERRAIN.floor);
-    expect(terrain(s, T(3, 0, 0, 1))).toBe(TERRAIN.solid);
-    const farKey = actor(s, 'f2_key_b');
-    expect(farKey.off).toBe(false);
-    goto(s, T(3, 0, 2, 2), 'up', 5);
-    cast(s, 'rift');
-    expect(g.phase).toBe('a');
-    expect(terrain(s, T(3, 0, 0, 4))).toBe(TERRAIN.solid);
-    expect(terrain(s, T(3, 0, 0, 1))).toBe(TERRAIN.floor);
-    s.step(2);
-    expect(farKey.off).toBe(true);
-    // Standing where a far-world wall would be: the spell fizzles.
-    goto(s, T(3, 0, 1, 1), 'up', 5);
-    cast(s, 'rift');
-    expect(g.phase).toBe('a');
-    goto(s, T(3, 0, 1, 0), 'left', 5);
-    cast(s, 'rift');
-    expect(g.phase).toBe('b');
-    s.step(2);
-    interact(s);
+    // ------------------------------------------------------------ floor 2
+    // The One Across: alone, the gate drops in front of him.
+    const across = actor(s, 'f2_gate_x');
+    goto(s, T(0, 1, 2, 4), 'up');
+    expect(across.solid).toBe(false);
+    expect(walkUntil(s, 'up', cellIs(s, T(0, 1, 2, 1)))).toBe(true);
+    s.step(40);
+    expect(across.solid).toBe(true);
+    leave(s, T(0, 1, 4, 5), 'up');
+    goto(s, T(0, 1, 2, 3), 'up', 40);
+    expect(walkUntil(s, 'up', cellIs(s, T(0, 1, 2, 1)))).toBe(true);
+    s.step(40);
+    expect(across.solid).toBe(false);
+    expect(walkUntil(s, 'right', cellIs(s, T(0, 1, 6, 1)))).toBe(true);
+    take(s, 'right');
     expect(keys(s)).toBe(1);
 
-    // Warded Cell: wardens are untouchable in our world.
-    goto(s, T(2, 0, 6, 6), 'up', 60);
-    const shutter = actor(s, 'r2_0_door_e');
-    expect(shutter.solid).toBe(true);
-    cast(s, 'rift');
-    expect(g.phase).toBe('a');
-    const wards = ['ward1', 'ward2', 'ward3'].map((id) => actor(s, id));
-    for (const w of wards) {
+    // Door 3 (Chapel, north).
+    unlock(s, T(1, 2, 4, 0), 'up', 'r1_2_door_n', 0);
+
+    // Two Bells: one is not enough, one after the other neither.
+    const seal = actor(s, 'r1_1_door_e');
+    strike(s, T(1, 1, 1, 2), 'up');
+    strike(s, T(1, 1, 6, 2), 'up');
+    expect(g.flag('d08.f2_bells')).toBe(false);
+    expect(seal.solid).toBe(true);
+    leave(s, T(1, 1, 1, 2), 'up');
+    strike(s, T(1, 1, 6, 2), 'up');
+    expect(g.flag('d08.f2_bells')).toBe(true);
+    s.step(60);
+    expect(seal.solid).toBe(false);
+
+    // Hold and Ring: weight and hand from one spot.
+    const hold = actor(s, 'f2_gate_hold');
+    goto(s, T(2, 1, 5, 3), 'down');
+    expect(hold.solid).toBe(true);
+    leave(s, T(2, 1, 1, 1), 'left');
+    goto(s, T(2, 1, 5, 3), 'down', 40);
+    expect(hold.solid).toBe(false);
+    expect(walkUntil(s, 'down', cellIs(s, T(2, 1, 5, 5)))).toBe(true);
+    s.step(3, WALK.right);
+    s.press('melee');
+    s.step(60);
+    expect(g.flag('d08.f2_ring')).toBe(true);
+    expect(actor(s, 'f2_gate_ring').solid).toBe(false);
+    expect(walkUntil(s, 'left', cellIs(s, T(2, 1, 1, 5)))).toBe(true);
+    take(s, 'left');
+    expect(keys(s)).toBe(1);
+
+    // Warded Cell: one comes alone, then two more; the shields turn every blow from the front, and the way back is never shut.
+    goto(s, T(2, 0, 4, 5), 'up', 60);
+    const south = g.actor('r2_0_door_s');
+    expect(south?.solid ?? false).toBe(false);
+    expect([actor(s, 'ward1').off, actor(s, 'ward2').off, actor(s, 'ward3').off]).toEqual([false, true, true]);
+    const back: Record<Facing, [number, number]> = { up: [0, -60], down: [0, 60], left: [-60, 0], right: [60, 0] };
+    for (const id of ['ward1', 'ward2']) {
+      s.step(2);
+      const w = actor(s, id);
+      expect(w.off).toBe(false);
+      const [kx, ky] = back[w.facing];
       const hp = w.hp;
       w.inv = 0;
-      g.hitActor(w, MELEE);
+      g.hitActor(w, { ...MELEE, kx: -kx, ky: -ky });
       expect(w.hp).toBe(hp);
-    }
-    goto(s, T(2, 0, 6, 6), 'up', 1);
-    cast(s, 'rift');
-    expect(g.phase).toBe('b');
-    for (const w of wards) {
       for (let i = 0; i < 20 && !w.dead; i++) {
         w.inv = 0;
-        g.hitActor(w, MELEE);
+        g.hitActor(w, { ...MELEE, kx: back[w.facing][0], ky: back[w.facing][1] });
       }
       expect(w.dead).toBe(true);
     }
     s.step(5);
-    expect(shutter.solid).toBe(false);
+    expect(g.hostiles(actor(s, 'ward3').room)).toBe(1);
+    for (let i = 0; i < 20 && !actor(s, 'ward3').dead; i++) {
+      actor(s, 'ward3').inv = 0;
+      g.hitActor(actor(s, 'ward3'), MELEE);
+    }
+    s.step(5);
+    expect(g.hostiles(actor(s, 'ward3').room)).toBe(0);
+    expect(south?.solid ?? false).toBe(false);
     for (const f of ['d08.ward1', 'd08.ward2', 'd08.ward3']) expect(g.flags.has(f)).toBe(true);
 
     // Door 4 (Warded Cell, west), then the stairs.
@@ -567,110 +670,93 @@ describe('D08 Fractured Temple', () => {
     useStairs(s, T(1, 0, 2, 3), 'd08_f3');
 
     // ------------------------------------------------------------ floor 3
-    // Hall of Weights: the block exists only in the far world.
-    goto(s, T(0, 1, 2, 5), 'up');
-    const block = actor(s, 'f3_block');
-    expect(block.off).toBe(true);
-    cast(s, 'telekinesis', 'up');
-    s.step(40);
-    expect(g.flag('t.f3_weigh')).toBe(false);
-    cast(s, 'rift');
-    expect(g.phase).toBe('b');
-    expect(block.off).toBe(false);
-    cast(s, 'telekinesis', 'up');
+    // The Counterweight: off the first plate, an echo in its place, over the hole onto the second.
+    const stoneGate = actor(s, 'f3_gate_stone');
+    goto(s, T(0, 1, 1, 0), 'down');
+    expect(stoneGate.solid).toBe(false);
+    cast(s, 'telekinesis', 'down');
+    s.step(60);
+    expect(stoneGate.solid).toBe(true);
+    leave(s, T(0, 1, 1, 1), 'down');
+    s.step(20);
+    expect(stoneGate.solid).toBe(false);
+    goto(s, T(0, 1, 5, 5), 'up');
+    for (const [dir, x, y] of [['up', 5, 4], ['right', 6, 4], ['up', 6, 2], ['left', 5, 2]] as const) {
+      expect(walkUntil(s, dir, cellIs(s, T(0, 1, x, y))), `${x},${y}`).toBe(true);
+      s.step(5, WALK[dir]);
+    }
+    expect(actor(s, 'f3_gate_key').solid).toBe(true);
+    cast(s, 'telekinesis', 'left');
     s.step(70);
-    expect(g.flag('t.f3_weigh')).toBe(true);
-    expect(terrain(s, T(0, 1, 6, 2))).toBe(TERRAIN.floor);
-    expect(terrain(s, T(0, 1, 6, 1))).toBe(TERRAIN.solid);
-    cast(s, 'rift');
-    expect(g.phase).toBe('a');
-    expect(terrain(s, T(0, 1, 6, 1))).toBe(TERRAIN.floor);
-    expect(terrain(s, T(0, 1, 6, 2))).toBe(TERRAIN.floor);
-    goto(s, T(0, 1, 1, 0), 'left');
-    interact(s);
+    expect(g.flag('t.f3_p')).toBe(true);
+    expect(actor(s, 'f3_gate_key').solid).toBe(false);
+    expect(walkUntil(s, 'up', cellIs(s, T(0, 1, 5, 1)))).toBe(true);
+    take(s, 'up');
     expect(keys(s)).toBe(1);
 
-    // Door 5 (Sundered Nave, north).
+    // Door 5 (Nave, north).
     unlock(s, T(1, 2, 4, 0), 'up', 'r1_2_door_n', 0);
 
-    // Crossing of Storms: the conduit is walled in, in our world only.
-    goto(s, T(1, 1, 2, 5), 'up');
-    cast(s, 'lightning', 'up');
-    s.step(3);
-    expect(g.flags.has('d08.f3_power')).toBe(false);
-    expect(terrain(s, T(1, 1, 5, 3))).toBe(TERRAIN.pit);
-    cast(s, 'rift');
-    expect(g.phase).toBe('b');
-    cast(s, 'lightning', 'up');
-    s.step(3);
-    expect(g.flags.has('d08.f3_power')).toBe(true);
-    expect(terrain(s, T(1, 1, 5, 3))).toBe(TERRAIN.floor);
-    expect(terrain(s, T(1, 1, 6, 3))).toBe(TERRAIN.floor);
+    // The Bearer: it is always in the line, until it goes for somebody else.
+    const east = actor(s, 'r1_1_door_e');
+    for (const ry of [3, 2, 4]) {
+      goto(s, T(1, 1, 4, ry), 'left', 60);
+      cast(s, 'lightning', 'left');
+      s.step(5);
+      expect(g.flag('d08.f3_power')).toBe(false);
+    }
+    leave(s, T(1, 1, 5, 0), 'down');
+    goto(s, T(1, 1, 4, 3), 'left', 60);
+    cast(s, 'lightning', 'left');
+    s.step(60);
+    expect(g.flag('d08.f3_power')).toBe(true);
+    expect(east.solid).toBe(false);
 
-    // Frozen Moment: void in the far world (cannot freeze), wall in ours.
-    // The far wall has a gap only in the far world, above column 6.
-    goto(s, T(1, 0, 6, 4), 'up');
-    expect(g.phase).toBe('b');
-    expect(terrain(s, T(1, 0, 6, 3))).toBe(TERRAIN.pit);
-    expect(terrain(s, T(1, 0, 6, 1))).toBe(TERRAIN.floor);
-    for (const rx of [0, 1, 2, 3, 4, 5, 7]) expect(terrain(s, T(1, 0, rx, 1))).toBe(TERRAIN.solid);
+    // Under the Blade (its timing has a test of its own).
+    goto(s, T(1, 0, 3, 6), 'up');
     cast(s, 'frost', 'up');
-    s.step(40);
-    expect(terrain(s, T(1, 0, 6, 3))).toBe(TERRAIN.pit);
-    cast(s, 'rift');
-    expect(g.phase).toBe('a');
-    expect(terrain(s, T(1, 0, 6, 3))).toBe(TERRAIN.current);
-    for (let rx = 0; rx < 8; rx++) expect(terrain(s, T(1, 0, rx, 1))).toBe(TERRAIN.solid);
-    cast(s, 'frost', 'up');
-    s.step(40);
-    expect(terrain(s, T(1, 0, 6, 3))).toBe(TERRAIN.ice);
-    expect(terrain(s, T(1, 0, 6, 2))).toBe(TERRAIN.ice);
-    goto(s, T(1, 0, 6, 2), 'up', 5);
-    cast(s, 'rift');
-    expect(g.phase).toBe('b');
-    expect(g.p.fallT).toBe(0);
-    expect(terrain(s, T(1, 0, 6, 1))).toBe(TERRAIN.floor);
-    // Really walk north through the gap: it opens straight onto the plate
-    // that latches the bridge back, so the way home cannot be missed.
-    expect(g.flag('t.f3_thaw')).toBe(false);
-    for (let i = 0; i < 120 && !g.flag('t.f3_thaw'); i++) s.step(1, { x: 0, y: -1 });
-    expect(g.flag('t.f3_thaw')).toBe(true);
-    expect(g.p.fallT).toBe(0);
-    // Once the ice has melted the bridge is what remains.
-    expect(terrain(s, T(1, 0, 6, 2))).toBe(TERRAIN.ice);
-    s.step(9 * 60);
-    expect(terrain(s, T(1, 0, 6, 2))).toBe(TERRAIN.floor);
-    expect(terrain(s, T(1, 0, 6, 3))).toBe(TERRAIN.floor);
-    goto(s, T(1, 0, 1, 0), 'left', 5);
-    interact(s);
+    s.step(20);
+    leave(s, T(1, 0, 3, 4), 'up');
+    goto(s, T(1, 0, 1, 2), 'up', 20);
+    expect(walkUntil(s, 'up', cellIs(s, T(1, 0, 1, 1)))).toBe(true);
+    take(s, 'up');
     expect(keys(s)).toBe(1);
-    // In our world the far bank is closed, but the shift back always works there.
-    cast(s, 'rift');
-    expect(g.phase).toBe('a');
-    expect(terrain(s, T(1, 0, 6, 1))).toBe(TERRAIN.solid);
-    expect(terrain(s, T(1, 0, 6, 2))).toBe(TERRAIN.floor);
-    cast(s, 'rift');
-    expect(g.phase).toBe('b');
-    // Really walk home over the latched bridge.
-    goto(s, T(1, 0, 6, 0), 'down', 5);
-    for (let i = 0; i < 80; i++) s.step(1, { x: 0, y: 1 });
-    expect(g.p.fallT).toBe(0);
-    expect(Math.floor((g.p.y + 4) / TILE)).toBeGreaterThanOrEqual(T(1, 0, 6, 4)[1]);
 
-    // Door 6 (Gallery of Halves, north) and the gateway key.
+    // Door 6 (Gallery, north). The Last Choir: the hood is down unless the plate is, and the statue is in the north.
     unlock(s, T(2, 1, 4, 0), 'up', 'r2_1_door_n', 0);
-    goto(s, T(2, 0, 3, 4), 'up');
-    interact(s);
+    const vault = actor(s, 'f3_gate_choir');
+    leave(s, T(2, 0, 3, 5), 'left'); // rings the near bell, but the plate is up
+    strike(s, T(2, 0, 6, 1), 'up');
+    expect(g.flag('d08.f3_choir')).toBe(false);
+    // The echo on the plate does the weight and one hand, but it holds the statue in the south.
+    leave(s, T(2, 0, 4, 5), 'left');
+    goto(s, T(2, 0, 6, 1), 'up', 60);
+    s.press('melee');
+    s.step(60);
+    expect(g.flag('d08.f3_choir')).toBe(false);
+    // The other way round: lure and hand up there, weight and hand down here.
+    leave(s, T(2, 0, 6, 1), 'up');
+    goto(s, T(2, 0, 4, 5), 'left', 60);
+    s.press('melee');
+    s.step(60);
+    expect(g.flag('d08.f3_choir')).toBe(true);
+    expect(vault.solid).toBe(false);
+    goto(s, T(2, 0, 3, 2), 'up', 5);
+    expect(walkUntil(s, 'up', cellIs(s, T(2, 0, 3, 1)))).toBe(true);
+    take(s, 'up');
     expect(g.flags.has('bosskey.d08')).toBe(true);
-    // Optional ring: hidden AND only in the far world.
-    const ring = actor(s, 'f3_ring');
-    expect(g.phase).toBe('b');
-    expect(ring.off).toBe(true);
-    goto(s, T(2, 0, 1, 0), 'left', 5);
+
+    // The Silent Room: a bell nobody sees rings for nobody.
+    leave(s, T(3, 0, 1, 4), 'down');
+    strike(s, T(3, 0, 6, 4), 'down');
+    expect(g.flag('d08.f3_silent')).toBe(false);
     cast(s, 'revelation');
-    s.step(2);
-    expect(ring.off).toBe(false);
-    interact(s);
+    strike(s, T(3, 0, 6, 4), 'down');
+    s.step(60);
+    expect(g.flag('d08.f3_silent')).toBe(true);
+    goto(s, T(3, 0, 3, 2), 'up', 5);
+    expect(walkUntil(s, 'up', cellIs(s, T(3, 0, 3, 1)))).toBe(true);
+    take(s, 'up');
     expect(g.save.rings).toContain('protection');
 
     // Last Vigil: rest, then the boss door.
@@ -686,49 +772,43 @@ describe('D08 Fractured Temple', () => {
     expect(bossDoor.solid).toBe(false);
 
     // Veilkeeper.
-    const home = T(3, 1, 0, 12);
-    goto(s, home, 'right', 120);
+    goto(s, T(3, 1, 0, 12), 'right', 120);
     const boss = actor(s, 'boss');
     expect(g.boss).toBe(boss);
     expect(boss.state).not.toBe('sleep');
-    expect(boss.d.ph).toBe('b');
-    // In our world (where every visit starts) nothing can hurt it.
-    if (g.phase !== 'a') cast(s, 'rift');
-    expect(g.phase).toBe('a');
+    // While it looks at him nothing of his gets through.
     const bossFull = boss.hp;
     boss.inv = 0;
-    g.hitActor(boss, MELEE);
+    g.hitActor(boss, { ...MELEE, by: 'hero' });
     g.hitActor(boss, { dmg: 4, kx: 0, ky: 0, spell: 'lightning', kind: 'spell' });
     g.hitActor(boss, { dmg: 1, kx: 0, ky: 0, spell: null, kind: 'ranged' });
     expect(boss.hp).toBe(bossFull);
-    let shifts = 0;
+    // Intended loop: an echo on one side of it, he on the other, and strike.
+    const beside = (side: number): void => {
+      g.p.x = boss.x + boss.w / 2 + side * 19 - PLAYER.hitboxW / 2;
+      g.p.y = boss.y + boss.h / 2 - PLAYER.hitboxH / 2;
+      g.p.kx = g.p.ky = 0;
+      g.p.facing = side < 0 ? 'right' : 'left';
+    };
+    let echoes = 0;
     for (let i = 0; i < 4000 && !boss.dead; i++) {
-      goto(s, home, 'right', 0);
-      if (boss.state === 'slip') {
-        // Slipping away: untouchable.
-        const hp = boss.hp;
-        boss.inv = 0;
-        g.hitActor(boss, MELEE);
-        expect(boss.hp).toBe(hp);
-        s.step(4);
-      } else if (g.phase !== boss.d.ph) {
-        const hp = boss.hp;
-        boss.inv = 0;
-        g.hitActor(boss, MELEE);
-        expect(boss.hp).toBe(hp);
-        cast(s, 'rift');
-        expect(g.phase).toBe(boss.d.ph);
-        shifts++;
-      } else {
-        boss.inv = 0;
-        const hp = boss.hp;
-        g.hitActor(boss, MELEE);
-        expect(boss.hp).toBeLessThan(hp);
-        s.step(12);
+      g.p.inv = 999;
+      g.save.hp = 6;
+      if (!lidDown(boss)) {
+        beside(-1);
+        cast(s, 'echo');
+        echoes++;
+        // (Its look needs a moment to go over to the echo.)
+        for (let k = 0; k < 36; k++) {
+          beside(1);
+          s.step(1);
+        }
+        s.press('melee');
       }
+      s.step(12);
     }
     expect(boss.dead).toBe(true);
-    expect(shifts).toBeGreaterThanOrEqual(4);
+    expect(echoes).toBeGreaterThanOrEqual(4);
     s.skipText();
     expect(g.flags.has('d08.boss')).toBe(true);
     expect(g.flags.has('restored.d08')).toBe(false); // not before the stone is in the wand
@@ -751,8 +831,6 @@ describe('D08 Fractured Temple', () => {
     s.step(3);
     expect(g.actors.some((a) => a.type === 'boss')).toBe(false);
     expect(actor(s, 'f3_bosskey').frame).toBe(1);
-    goto(s, T(0, 1, 1, 0), 'left');
-    interact(s);
     expect(actor(s, 'f3_key_a').frame).toBe(1);
     const relic2 = actor(s, 'relic');
     s.place(Math.round(relic2.x / TILE), Math.round(relic2.y / TILE));
@@ -760,60 +838,76 @@ describe('D08 Fractured Temple', () => {
     s.skipText();
     expect(relicCount(DUNGEONS, g.save.progress)).toBe(relics);
     for (const d of ['r1_2_door_n', 'r2_1_door_n', 'r2_2_door_e']) expect(actor(s, d).solid).toBe(false);
-    expect(terrain(s, T(1, 1, 5, 3))).toBe(TERRAIN.floor); // storm bridge is a permanent shortcut
+    // What was opened with an echo stays open, with nobody on any plate.
+    for (const d of ['r1_1_door_e', 'f3_gate_stone', 'f3_gate_blade', 'f3_gate_choir', 'f3_gate_silent']) expect(actor(s, d).solid, d).toBe(false);
 
     g.enterMap('d08_f2', 'f2_down');
     s.step(3);
     expect(g.actors.some((a) => a.type === 'boss')).toBe(false);
     for (const id of ['ward1', 'ward2', 'ward3']) expect(actor(s, id).dead).toBe(true);
-    goto(s, T(0, 1, 7, 2), 'up');
+    goto(s, T(0, 1, 6, 1), 'right');
     interact(s);
-    for (const d of ['r1_2_door_n', 'r1_1_door_e', 'r2_0_door_w']) expect(actor(s, d).solid).toBe(false);
+    for (const d of ['r1_2_door_n', 'r1_1_door_e', 'r2_0_door_w', 'f2_gate_x', 'f2_gate_hold', 'f2_gate_ring']) expect(actor(s, d).solid).toBe(false);
 
     g.enterMap('d08_f1', 'entrance');
     s.step(3);
     goto(s, T(3, 1, 7, 1), 'up');
     interact(s);
-    for (const d of ['r1_1_door_e', 'r2_1_door_n']) expect(actor(s, d).solid).toBe(false);
+    for (const d of ['r1_1_door_e', 'r2_1_door_n', 'r1_1_door_n']) expect(actor(s, d).solid).toBe(false);
     expect({ keys: keys(s), fragments: g.save.fragments, spells: g.save.progress.spells.length, rings: g.save.rings.length }).toEqual(snapshot);
     s = start('d08_f1', 'entrance');
     g = s.g;
     expect(keys(s)).toBe(0);
   });
 
-  it('optional fragment: Rift opens the alcove, Flame clears the far-world roots', () => {
+  it('optional fragment: the ferry carries the echo to the far bell, and two statues follow two leaders', () => {
     const s = start('d08_f2', 'f2_down');
     const g = s.g;
-    g.save.progress = acquireSpell(g.save.progress, 'rift');
-    goto(s, T(3, 2, 3, 6), 'up');
-    const roots = actor(s, 'f2_roots');
-    expect(roots.off).toBe(true);
-    expect(terrain(s, T(3, 2, 3, 5))).toBe(TERRAIN.solid);
-    cast(s, 'rift');
-    expect(g.phase).toBe('b');
-    s.step(2);
-    expect(terrain(s, T(3, 2, 3, 5))).toBe(TERRAIN.floor);
-    expect(roots.off).toBe(false);
-    expect(roots.solid).toBe(true);
-    cast(s, 'flame', 'up');
-    s.step(3);
-    expect(g.flags.has('gone.d08_f2.f2_roots')).toBe(true);
-    expect(g.actor('f2_roots')).toBeUndefined();
-    // Inside the alcove a shift back is allowed and can always be undone.
-    goto(s, T(3, 2, 4, 4), 'up', 5);
-    cast(s, 'rift');
-    expect(g.phase).toBe('a');
-    cast(s, 'rift');
-    expect(g.phase).toBe('b');
-    goto(s, T(3, 2, 5, 4), 'up', 5);
-    interact(s);
+    learnt(s);
+    goto(s, T(3, 1, 1, 0), 'right');
+    expect(walkUntil(s, 'right', cellIs(s, T(3, 1, 2, 0)))).toBe(true);
+    s.step(6, WALK.right);
+    cast(s, 'echo', 'right');
+    expect(g.echo?.raft).not.toBeNull();
+    expect(walkUntil(s, 'left', cellIs(s, T(3, 1, 1, 0)))).toBe(true);
+    s.step(2, WALK.right);
+    cast(s, 'gale', 'right');
+    s.step(90);
+    // Through the blades and to the other side, unharmed.
+    expect(g.echo).not.toBeNull();
+    expect(Math.floor((g.echo!.x + 5) / TILE)).toBe(T(3, 1, 6, 0)[0]);
+    strike(s, T(3, 1, 1, 4), 'down');
+    s.step(60);
+    expect(g.flag('d08.f2_ferry')).toBe(true);
+    expect(actor(s, 'r3_1_door_s').solid).toBe(false);
+
+    const minds = actor(s, 'f2_gate_minds');
+    for (const ry of [0, 2, 4]) {
+      goto(s, T(3, 2, 3, ry), 'down', 90);
+      expect(minds.solid).toBe(true);
+    }
+    leave(s, T(3, 2, 4, 0), 'right');
+    s.step(60);
+    expect(minds.solid).toBe(true);
+    // A bolt at the statue on the right turns its head to him.
+    goto(s, T(3, 2, 4, 0), 'right', 5);
+    s.press('ranged');
+    s.step(20);
+    goto(s, T(3, 2, 3, 3), 'down', 1);
+    expect(walkUntil(s, 'down', cellIs(s, T(3, 2, 3, 6)))).toBe(true);
+    s.step(3, WALK.left);
+    expect(walkUntil(s, 'left', cellIs(s, T(3, 2, 2, 6)))).toBe(true);
+    take(s, 'left');
     expect(g.save.fragments).toBe(1);
+    // And out again, long after.
+    s.step(600);
+    expect(minds.solid).toBe(false);
   });
 
-  it('Betweenwalker AI: 30 s with the player standing still', () => {
-    const s = start('d08_f2', 'f2_down');
+  it.each([['Choirmaster', 'd08_f1', 'entrance', T(2, 0, 4, 3), 'd08_choirmaster'], ['Veilkeeper', 'd08_f3', 'f3_down', T(3, 1, 4, 8), 'd08_veilkeeper']] as const)('%s AI: 30 s with the player standing still', (_, map, spawn, cell, boss) => {
+    const s = start(map, spawn);
     const g = s.g;
-    s.place(...T(1, 1, 4, 3));
+    s.place(cell[0], cell[1]);
     let minHp = g.save.hp;
     let died = false;
     for (let f = 0; f < 30 * 60; f++) {
@@ -823,29 +917,9 @@ describe('D08 Fractured Temple', () => {
       if (f === 3 * 60) {
         expect(died).toBe(false);
         expect(g.save.hp).toBeGreaterThan(0);
+        expect(g.boss?.props.boss).toBe(boss);
       }
     }
     expect(died || minHp < 6).toBe(true);
-  });
-
-  it('Veilkeeper AI: 30 s with the player standing still', () => {
-    const s = start('d08_f3', 'f3_down');
-    const g = s.g;
-    s.place(...T(3, 1, 4, 8));
-    let minHp = g.save.hp;
-    let died = false;
-    for (let f = 0; f < 30 * 60; f++) {
-      s.step(1);
-      minHp = Math.min(minHp, g.save.hp);
-      died ||= g.mode === 'gameover';
-      if (f === 3 * 60) {
-        expect(died).toBe(false);
-        expect(g.save.hp).toBeGreaterThan(0);
-        expect(g.boss?.props.boss).toBe('d08_veilkeeper');
-      }
-    }
-    expect(died || minHp < 6).toBe(true);
-    // Without Rift the temple never leaves phase A and the boss never leaves B.
-    expect(g.phase).toBe('a');
   });
 });

@@ -3,9 +3,11 @@
 
 import { RELIC, WAYRING } from './bossend';
 import { PLAYER, TILE, VIEW_H, VIEW_W } from '../core/config';
-import { getTileId, TERRAIN } from '../core/mapFormat';
+import { cellIndex, getTileId, TERRAIN } from '../core/mapFormat';
 import { aim, BOSSES, inView } from './bossapi';
+import { BELL } from './bells';
 import { ENEMIES, KEEPSAKES, specIcon } from './data';
+import { aimHero, echoPresses, isKept, keepWay, mark, rideRaft, striker } from './echo';
 import { cues } from './fx/events';
 import { materialOf } from './fx/materials';
 import { dogFits } from './dogwalk';
@@ -15,11 +17,16 @@ import { BACK, doorSprite, flagsOf, FROZEN, obstacleSprite, SHAVINGS } from './l
 import { openingActive, openingStage, talkOswin } from './opening';
 import { SPELL_ANIM } from '../platform/art/spellanim';
 import { maxHp } from './save';
+import { plunging, ranIn, shielded, shieldHit, turnShield } from './shield';
+import { guardPresses, STONEGUARD } from './stoneguard';
 import type { Actor, Behavior, Hit } from './types';
 import { lineLag, lineRuns, WIRE_SPEED } from './wires';
 
 export const BEHAVIORS: Record<string, Behavior> = {};
 BEHAVIORS.critter = CRITTER;
+BEHAVIORS.bell = BELL;
+// (Asked for when it is needed: its file may still be loading while this one runs.)
+Object.defineProperty(BEHAVIORS, 'stoneguard', { enumerable: true, get: () => STONEGUARD });
 
 const pc = (g: Game): { x: number; y: number } => ({ x: g.p.x + PLAYER.hitboxW / 2, y: g.p.y + PLAYER.hitboxH / 2 });
 /** Seconds the hero leans on a strolling villager before he is let past. */
@@ -30,7 +37,7 @@ const num = (a: Actor, k: string, d = 0): number => Number(a.props[k] ?? d) || d
 const key = (a: Actor, g: Game, prefix: string): string => `${prefix}.${g.map.id}.${a.id}`;
 
 /** The colour of each spell, for the motes a thing gives off when the wrong blow lands on it. */
-const MOTE: Record<string, string> = { flame: '#f1863a', frost: '#a9dcef', telekinesis: '#a06be8', gale: '#a9e6bc', lightning: '#f6d72f', revelation: '#ffb8d8', blink: '#4fe0f0', rift: '#d0389a' };
+const MOTE: Record<string, string> = { flame: '#f1863a', frost: '#a9dcef', telekinesis: '#a06be8', gale: '#a9e6bc', lightning: '#f6d72f', revelation: '#ffb8d8', blink: '#4fe0f0', echo: '#ffe9b0' };
 const SOFT = new Set(['roots', 'web', 'fog', 'steam']);
 
 /**
@@ -40,7 +47,7 @@ const SOFT = new Set(['roots', 'web', 'fog', 'steam']);
  * and get no answer.)
  */
 function answer(a: Actor, g: Game, spell: string | null, own: string): void {
-  if (spell === 'revelation' || spell === 'rift' || spell === 'blink' || spell === own) return;
+  if (spell === 'revelation' || spell === 'blink' || spell === own) return;
   if (g.time - Number(a.d.wob ?? -9) < 0.3) return;
   // (Fire and wind need a moment to get there.)
   const slow = spell === 'flame' || spell === 'gale';
@@ -66,9 +73,9 @@ function took(a: Actor, g: Game, spell: string): void {
   g.emit('took', x, y, { kind: spell, who: 'thing', mat: materialOf(a), actor: a });
 }
 
-/** Where a blow landed: the middle of a thing, or of the tile of a large one that is nearest to the hero. */
+/** Where a blow landed: the middle of a thing, or of the tile of a large one that is nearest to whoever dealt it. */
 export function touched(a: Actor, g: Game): { x: number; y: number } {
-  const c = pc(g);
+  const c = striker(g);
   const near = (at: number, from: number, size: number): number => (size <= TILE ? from + size / 2 : Math.max(from + TILE / 2, Math.min(from + size - TILE / 2, at)));
   return { x: near(c.x, a.x, a.w), y: near(c.y, a.y, a.h) };
 }
@@ -231,7 +238,7 @@ BEHAVIORS.bound = {
     return tug(a, g);
   },
   spell(a, g, spell) {
-    if (spell !== 'revelation' && spell !== 'blink' && spell !== 'rift') tug(a, g);
+    if (spell !== 'revelation' && spell !== 'blink') tug(a, g);
   },
   hit(a, g) {
     tug(a, g);
@@ -437,7 +444,12 @@ BEHAVIORS.door = {
   update(a, g) {
     const lock = str(a, 'lock') || 'key';
     let open = a.d.open === true;
-    if (lock === 'cond') open = lineRuns(g, a) ? !a.solid : g.cond(a.props.cond);
+    if (lock === 'cond') {
+      const runs = lineRuns(g, a);
+      if (!runs && a.props.stays === true && g.cond(a.props.cond)) keepWay(g, a);
+      // (He has gone this way while an echo stood: it no longer asks.)
+      open = isKept(g, a) || (runs ? !a.solid : g.cond(a.props.cond));
+    }
     else if (lock === 'shutter') {
       const want = g.hostiles(a.room) > 0 && g.room?.id === a.room && g.roomT > 0.6;
       // Never slam shut on top of the player.
@@ -579,7 +591,8 @@ BEHAVIORS.plate = {
     const c = pc(g);
     // A `blockOnly` plate ignores the hero's weight: only a block presses it.
     const foot = c.x >= a.x && c.x < a.x + a.w && c.y >= a.y && c.y < a.y + a.h;
-    const down = (foot && a.props.blockOnly !== true) || g.actors.some((b) => b.type === 'block' && !b.off && !lost(b) && Math.abs(b.x - a.x) < 6 && Math.abs(b.y - a.y) < 6);
+    const heavy = (b: Actor): boolean => b.type === 'block' && !b.off && !lost(b) && Math.abs(b.x - a.x) < 6 && Math.abs(b.y - a.y) < 6;
+    const down = (a.props.blockOnly !== true && (foot || echoPresses(g, a) || guardPresses(g, a))) || g.actors.some(heavy);
     const f = str(a, 'flag');
     const was = g.flag(f);
     if (down && !was) g.sfx.push('plate_down');
@@ -722,12 +735,13 @@ function clearObstacle(a: Actor, g: Game, sfx: string): void {
   if (a.props.respawn !== true) g.setFlag(key(a, g, 'gone'));
   g.sfx.push(sfx);
   // The way is free at once. What stood there goes tile by tile from where it was struck (drawn by src/platform/gates.ts).
-  const c = pc(g);
+  const c = striker(g);
+  const f = FACE[c.facing];
   const s = g.spawn('spent', a.x, a.y, { how: str(a, 'kind') === 'brush' ? 'brush' : str(a, 'weak') || 'flame' });
   Object.assign(s, { w: a.w, h: a.h, sprite: a.sprite });
-  Object.assign(s.d, { at: g.time, cx: c.x, cy: c.y, fx: FACE[g.p.facing].x, fy: FACE[g.p.facing].y });
+  Object.assign(s.d, { at: g.time, cx: c.x, cy: c.y, fx: f.x, fy: f.y });
   const at = touched(a, g);
-  g.emit('clear', a.x + a.w / 2, a.y + a.h / 2, { kind: String(s.props.how), mat: materialOf(a), dx: FACE[g.p.facing].x, dy: FACE[g.p.facing].y, tx: at.x, ty: at.y, power: a.w * a.h > TILE * TILE ? 2 : 1, who: 'thing', actor: a });
+  g.emit('clear', a.x + a.w / 2, a.y + a.h / 2, { kind: String(s.props.how), mat: materialOf(a), dx: f.x, dy: f.y, tx: at.x, ty: at.y, power: a.w * a.h > TILE * TILE ? 2 : 1, who: 'thing', actor: a });
   // A wall that opens a whole country is worth a tremble and a second breath of sound.
   if (a.w * a.h >= 6 * TILE * TILE) g.shake = Math.max(g.shake, 0.35);
   if (a.w * a.h > TILE * TILE) s.d.again = sfx;
@@ -824,7 +838,6 @@ BEHAVIORS.obstacle = {
       lightning: 'It buzzes, and it pushes your hand away.',
       revelation: 'It looks like a wall. Your hand goes cold when you touch it.',
       blink: "You can see the other side, but you can't get through.",
-      rift: "It's here, but it looks thin. You can nearly see past it.",
     };
     const ice = "A block of ice, as tall as you are. It's dripping.";
     g.say('', str(a, 'kind') === 'ice' ? ice : seen[str(a, 'weak') || 'flame'] ?? "You can't get past.");
@@ -904,6 +917,15 @@ function timedFlag(spellId: string, sprite: string): Behavior {
 BEHAVIORS.turbine = timedFlag('gale', 'turbine');
 BEHAVIORS.conduit = timedFlag('lightning', 'conduit');
 
+/** Pixels a second at which a saw (kind "saw") runs up and down its stream. */
+const SAW_SPEED = 104;
+/** Left edge of the wheel of a saw. */
+export function sawAt(a: Actor): number {
+  const far = Math.max(1, a.w - TILE);
+  const way = Number(a.d.way ?? 0) % (2 * far);
+  return a.x + (way > far ? 2 * far - way : way);
+}
+
 BEHAVIORS.mechanism = {
   init(a) {
     // (A press in the way is drawn as one. The same machine with water pouring down it is a pump: it works something.)
@@ -920,7 +942,9 @@ BEHAVIORS.mechanism = {
     a.d.on = on;
     a.d.soon = jet && beat > 2.4;
     a.frame = a.frozen > 0 ? 3 : on ? 1 + (Math.floor(g.time * 8) % 2) : 0;
-    if (on && overlap(a.x + 2, a.y + 2, a.w - 4, a.h - 4, g.p.x, g.p.y, PLAYER.hitboxW, PLAYER.hitboxH)) g.hurt(num(a, 'damage', 2), a.x + a.w / 2, a.y + a.h / 2);
+    const saw = str(a, 'kind') === 'saw';
+    if (saw && on) a.d.way = Number(a.d.way ?? 0) + SAW_SPEED * dt;
+    if (on && overlap((saw ? sawAt(a) : a.x) + 2, a.y + 2, (saw ? TILE : a.w) - 4, a.h - 4, g.p.x, g.p.y, PLAYER.hitboxW, PLAYER.hitboxH)) g.hurt(num(a, 'damage', 2), saw ? sawAt(a) + TILE / 2 : a.x + a.w / 2, a.y + a.h / 2);
   },
   spell(a, g, spell) {
     if (spell === 'frost') {
@@ -999,10 +1023,12 @@ BEHAVIORS.raft = {
       a.y = Math.round(a.y / TILE) * TILE;
       a.d.vx = 0;
       a.d.vy = 0;
+      rideRaft(g, a);
       return;
     }
     a.x += vx * step;
     a.y += vy * step;
+    rideRaft(g, a);
     if (riding) {
       g.p.x += vx * step;
       g.p.y += vy * step;
@@ -1092,10 +1118,21 @@ BEHAVIORS.rest = {
 // ---------------------------------------------------------------- enemies
 const onScreen = (a: Actor, g: Game): boolean => a.x + a.w > g.cam.x + 2 && a.x < g.cam.x + VIEW_W - 2 && a.y + a.h > g.cam.y + 2 && a.y < g.cam.y + VIEW_H - 2;
 
+/** Does it stand in a doorway of its room, or on the tile before it? */
+function inDoorway(a: Actor, g: Game): boolean {
+  const r = g.rooms.find((o) => o.id === a.room);
+  if (!r) return false;
+  const [tx, ty] = [Math.floor((a.x + a.w / 2) / TILE), Math.floor((a.y + a.h / 2) / TILE)];
+  const [l, t, w, h] = [r.x / TILE, r.y / TILE, r.x / TILE + r.w / TILE - 1, r.y / TILE + r.h / TILE - 1];
+  if (tx <= l || ty <= t || tx >= w || ty >= h) return true;
+  const way = (x: number, y: number): boolean => g.actors.some((o) => o.type === 'door' && !o.off && Math.round(o.homeX / TILE) === x && Math.round(o.homeY / TILE) === y) || g.map.collision[cellIndex(g.map, x, y)] !== TERRAIN.solid;
+  return (tx === l + 1 && way(l, ty)) || (tx === w - 1 && way(w, ty)) || (ty === t + 1 && way(tx, t)) || (ty === h - 1 && way(tx, h));
+}
+
 function enemyHit(a: Actor, g: Game, hit: Hit): boolean {
   const def = a.def;
   if (!def) return false;
-  if (a.d.hid) return true;
+  if (a.d.hid || a.d.plunge !== undefined) return true;
   if (def.ghost && g.revealT <= 0) return true;
   const clang = (): boolean => {
     g.sfx.push('clang');
@@ -1105,7 +1142,10 @@ function enemyHit(a: Actor, g: Game, hit: Hit): boolean {
     }
     return true;
   };
-  if (def.riftShield && g.phase === 'a') return clang();
+  if (shielded(a, g, hit)) {
+    shieldHit(a, g, hit);
+    return clang();
+  }
   if (hit.spell && def.immune?.includes(hit.spell)) return clang();
   if (def.armor) {
     if (hit.spell === def.armor) {
@@ -1148,7 +1188,7 @@ BEHAVIORS.enemy = {
   hit: enemyHit,
   spell(a, g, spell) {
     const def = a.def;
-    if (!def || a.d.hid) return;
+    if (!def || a.d.hid || shielded(a, g, g.blow)) return;
     if (spell === 'frost' && def.freezable !== false) {
       a.frozen = 3;
       g.sfx.push('freeze');
@@ -1160,6 +1200,7 @@ BEHAVIORS.enemy = {
   update(a, g, dt) {
     const def = a.def;
     if (!def) return;
+    if (plunging(a, g)) return;
     const mover = def.flying ? 'fly' : def.swims ? 'swim' : 'ground';
     if (a.kx !== 0 || a.ky !== 0) {
       g.move(a, a.kx * dt, a.ky * dt, mover, a);
@@ -1189,11 +1230,23 @@ BEHAVIORS.enemy = {
     }
     const to = aim(a, g);
     const sight = (def.sight ?? 80) * (1 - g.ring('shadows'));
-    const sees = to.dist < sight && !g.p.hidden;
+    // (`aim` turns to the echo when there is one it can see.)
+    const lured = mark(a, g).echo;
+    const sees = lured || (to.dist < sight && !g.p.hidden);
+    if (def.faceShield) turnShield(a, to, dt);
     const walk = (vx: number, vy: number, speed: number): { hitX: boolean; hitY: boolean } => {
-      if (Math.abs(vx) > Math.abs(vy)) a.facing = vx < 0 ? 'left' : 'right';
+      if (def.faceShield) {
+        // (It turns its shield in its own time.)
+      } else if (Math.abs(vx) > Math.abs(vy)) a.facing = vx < 0 ? 'left' : 'right';
       else if (vy !== 0) a.facing = vy < 0 ? 'up' : 'down';
-      return g.move(a, vx * speed * dt, vy * speed * dt, mover, a);
+      const [x0, y0] = [a.x, a.y];
+      const r = g.move(a, vx * speed * dt, vy * speed * dt, def.fallsIn === true && a.state === 'lunge' ? 'fly' : mover, a);
+      // (A shield in the doorway would leave him no way in: its bearer stops short of it.)
+      if (def.faceShield && inDoorway(a, g) && !inDoorway({ ...a, x: x0, y: y0 }, g)) {
+        [a.x, a.y] = [x0, y0];
+        return { hitX: vx !== 0, hitY: vy !== 0 };
+      }
+      return r;
     };
     const wander = (speed: number): void => {
       if (a.t > Number(a.d.next ?? 0)) {
@@ -1254,11 +1307,16 @@ BEHAVIORS.enemy = {
           }
         } else if (a.state === 'lunge') {
           const r = walk(Number(a.d.lx), Number(a.d.ly), def.speed * 3.2);
+          if (ranIn(a, g)) return;
           if (a.t > 0.3 || r.hitX || r.hitY) set('rest');
         } else if (a.state === 'rest') {
           if (a.t > 0.7) set('idle');
         } else if (sees && to.dist < 44) set('windup');
-        else if (sees) walk(to.x, to.y, def.speed);
+        else if (sees) {
+          // (With a hole between them it does not go round: it runs for it. So a lunge can end in the hole.)
+          const r = walk(to.x, to.y, def.speed);
+          if (def.fallsIn === true && to.dist < 72 && (r.hitX || r.hitY)) set('windup');
+        }
         else wander(def.speed * 0.5);
         break;
       case 'charger':
@@ -1318,7 +1376,7 @@ BEHAVIORS.enemy = {
             g.shake = Math.max(g.shake, 0.25);
             g.sfx.push('slam');
             for (let i = 0; i < 10; i++) g.pop(cx, cy, 'puff', '#c9bca1');
-            if (aim(a, g).dist < 26) g.hurt(def.slam ?? def.dmg, cx, cy);
+            if (aimHero(a, g).dist < 26) g.hurt(def.slam ?? def.dmg, cx, cy);
             set('rest');
           }
         } else if (a.state === 'rest') {

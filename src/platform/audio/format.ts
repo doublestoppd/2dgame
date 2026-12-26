@@ -244,7 +244,7 @@ export interface Part {
   cut?: number;
   /**
    * When the part sounds. Words: base (always, the default), calm, full, danger, p1..p4 (dungeon progress at
-   * least that far), low (little health), hush (just before a guardian's door). "a&b" needs both, "a|b" either,
+   * least that far), low (little health), echo (his echo stands in the room), hush (just before a guardian's door). "a&b" needs both, "a|b" either,
    * "!a" not a. In hush only parts that name it sound.
    */
   layer?: string;
@@ -498,6 +498,8 @@ export interface LayerState {
   progress: number;
   low: boolean;
   hush: boolean;
+  /** His echo stands beside him. */
+  echo?: boolean;
 }
 
 /** Does a part with this layer rule sound? */
@@ -516,6 +518,7 @@ export function layerOn(rule: string | undefined, s: LayerState): boolean {
         case 'danger': on = s.intensity >= 2; break;
         case 'low': on = s.low; break;
         case 'hush': on = s.hush; break;
+        case 'echo': on = s.echo === true; break;
         default: {
           const m = /^p([1-4])$/.exec(word);
           if (!m) throw new Error(`unknown layer "${word}"`);
