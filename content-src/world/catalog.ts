@@ -31,10 +31,9 @@ for (const id of CAVE_IDS) {
   spawn(`out_${id}`);
   add(`poi_${id}`, 'poi', { name: CAVE_NAMES[id]!, icon: 'cave' });
 }
-/** Pieces of the rift around a gateway: which of its enemies are shades, how many scars. */
+/** Creatures of the rift around a gateway, and which of them are shades. (The sick land itself is painted by src/platform/rot.) */
 const SHADES: Record<string, readonly number[]> = { d01: [4], d02: [5], d03: [3], d04: [3], d05: [2, 4], d06: [3], d07: [3], d08: [3] };
 const RIFTS: Record<string, number> = { d01: 4 };
-const SCARS: Record<string, number> = { d02: 4 };
 for (const d of DUNGEON_SITES) {
   // The Sunken Palace lies under deep water: whoever stands at its door has the vest. (And the first stone has to be in
   // the wand: it would be lying forgotten in the woods for the rest of the game otherwise.)
@@ -43,7 +42,6 @@ for (const d of DUNGEON_SITES) {
   spawn(`from_${d.id}`);
   add(`poi_${d.id}`, 'poi', { name: d.name, icon: 'dungeon', dungeon: d.id });
   for (let i = 1; i <= (RIFTS[d.id] ?? 5); i++) add(`${d.id}_rift_${i}`, 'enemy', { kind: SHADES[d.id]!.includes(i) ? 'veil_shade' : 'rift_mite', dimensional: d.id });
-  for (let i = 1; i <= (SCARS[d.id] ?? 7); i++) add(`${d.id}_scar_${i}`, 'patch', { cond: `!restored.${d.id}`, terrain: 0, tile: i % 3 === 0 ? 'rift_crack' : 'corruption' });
 }
 
 // ---- towns and people

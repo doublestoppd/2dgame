@@ -43,6 +43,7 @@ import { drawMillSails, drawMillShades } from './mills';
 import { drawLayer, drawTile } from './renderer';
 import { drawStirring, type Drive } from './stirring';
 import { windAt } from './fx/world/wind';
+import { rot } from './rot';
 
 const DIR: Record<Facing, number> = { down: 0, up: 1, left: 2, right: 3 };
 
@@ -74,6 +75,7 @@ function makeDraw(ctx: CanvasRenderingContext2D, ox: number, oy: number, time: n
       const bx = sx - Math.round(c.tx * TILE - ox), by = sy - Math.round(c.ty * TILE - oy);
       if (bx < 0 || by < 0 || bx + w > BUF_W || by + depth > BUF_H) return;
       ctx.drawImage(c.canvas, bx, by, w, depth, sx, sy, w, depth);
+      rot.over(ctx, ox, oy, sx, sy, w, depth);
       const beat = Math.floor(time * (moving ? 7 : 2.5)) % 2;
       const line = (dx: number, dy: number, n: number, color: string): void => { ctx.fillStyle = color; ctx.fillRect(sx + dx, sy + dy, n, 1); };
       const a = 2 - beat;
@@ -582,6 +584,7 @@ export function renderGame(out: CanvasRenderingContext2D, g: Game, wallTime: num
   out.imageSmoothingEnabled = false;
   const ui = makeUiDraw(out, wallTime);
   if (g.mode === 'title' || !g.map) {
+    rot.ahead(g, performance.now() + 4);
     out.fillStyle = '#000';
     out.fillRect(0, 0, out.canvas.width, out.canvas.height);
     // (A scene before the title plays alone; its last picture stays behind whatever the menu leaves open.)
@@ -598,6 +601,7 @@ export function renderGame(out: CanvasRenderingContext2D, g: Game, wallTime: num
     worldCanvas.height = VIEW_H;
   }
   effects.frame(g);
+  rot.tend(g);
   const shake = g.feel.offset(g);
   const cx = g.cam.x + shake.x;
   const cy = g.cam.y + shake.y;
@@ -795,6 +799,7 @@ export function paintWorld(worldCanvas: HTMLCanvasElement, g: Game, cx: number, 
   const d = makeDraw(ctx, cx, cy, g.time);
   const map = g.map;
   drawLayerCached(ctx, map, 'ground', cx, cy, g.time);
+  rot.ground(ctx, g, cx, cy);
   surveyPatches(g, cx, cy);
   // Temporary ice and conditional terrain sit on top of the ground.
   const cell = (i: number): [number, number] => [(i % map.width) * TILE, Math.floor(i / map.width) * TILE];
@@ -860,6 +865,7 @@ export function paintWorld(worldCanvas: HTMLCanvasElement, g: Game, cx: number, 
   drawKept(g, d);
   drawWires(g, d);
   drawLayerCached(ctx, map, 'objects', cx, cy, g.time);
+  rot.walls(ctx, g, cx, cy);
   drawMillShades(ctx, map, cx, cy, VIEW_W, VIEW_H, g.time);
   for (const [a, k] of falling) {
     // Not there yet: what lies under it still shows, and the shadow of the deck runs ahead.
@@ -887,6 +893,7 @@ export function paintWorld(worldCanvas: HTMLCanvasElement, g: Game, cx: number, 
       d.sprite(look?.id ?? a.sprite, look?.frame ?? a.frame, a.x, a.y + (look?.dy ?? 0), { alpha: 0.35 });
     }
   }
+  rot.haze(ctx, g, cx, cy); // (under every warning and light on the floor)
   effects.floor(ctx, g, cx, cy);
   // (After the grass has been bent: it takes along whatever is painted in its cell.)
   drive.of = g;
@@ -914,12 +921,14 @@ export function paintWorld(worldCanvas: HTMLCanvasElement, g: Game, cx: number, 
   drawLayerCached(ctx, map, 'foreground', cx, cy, g.time);
   drawMillSails(ctx, map, cx, cy, VIEW_W, VIEW_H, g.time);
   drawStirring(ctx, map, true, cx, cy, VIEW_W, VIEW_H, g.time, drive);
+  rot.crowns(ctx, g, cx, cy);
   showBehind(ctx, (a) => drawActor(g, a, d));
   for (const a of overList) drawActor(g, a, d);
   if (closing >= 0 && closing < 0.12 && !g.save.settings.reduceFlash) {
     ctx.fillStyle = `rgba(224,194,255,${(0.45 * (1 - closing / 0.12)).toFixed(2)})`;
     ctx.fillRect(0, 0, VIEW_W, VIEW_H);
   }
+  rot.air(ctx, g, cx, cy);
   // The light of the place and what shines in it, then the effects in the air.
   const lit = effects.light(ctx, g, cx, cy);
   for (const f of g.fx) {

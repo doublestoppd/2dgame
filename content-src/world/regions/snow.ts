@@ -205,7 +205,6 @@ export default defineRegion({
       ],
       put: [
         ['d04_rift_1', 1, 6], ['d04_rift_2', 1, 3],
-        ['d04_scar_1', 6, 6], ['d04_scar_2', 3, 7], ['d04_scar_3', 2, 5],
       ],
     },
 
@@ -337,7 +336,6 @@ export default defineRegion({
       ],
       put: [
         ['d04_rift_3', 3, 3], ['d04_rift_4', 3, 5], ['d04_rift_5', 3, 6],
-        ['d04_scar_4', 5, 1], ['d04_scar_5', 4, 3], ['d04_scar_6', 5, 4], ['d04_scar_7', 4, 5],
       ],
     },
 

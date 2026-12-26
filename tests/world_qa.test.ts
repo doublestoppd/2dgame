@@ -4,6 +4,10 @@
 // wildlife, signposts and the rift corruption are checked on the shipped map.
 // Run `npm run build:maps` first.
 
+import { openGates } from '../src/platform/rot';
+import { survey } from '../src/platform/rot/land';
+import { growNet, whole } from '../src/platform/rot/net';
+import { paintSheet } from '../src/platform/rot/paint';
 import { describe, expect, it } from 'vitest';
 import { CAVE_IDS, DUNGEON_SITES, SETTLEMENTS, WAYSTONES } from '../content-src/lib/places';
 import { CAVE_NAMES } from '../content-src/maps/caves';
@@ -354,19 +358,23 @@ describe('wildlife', () => {
   });
 
   it('what came through a rift, and its corruption, is gone once that rift is closed', () => {
+    const world = maps.get('overworld')!, net = whole(growNet(survey(world, [], [world])));
     for (const d of DUNGEON_SITES) {
       const s = sim(maps, 'overworld', `from_${d.id}`);
       const g = s.g;
       const rift = g.actors.filter((a) => a.type === 'enemy' && a.props.dimensional === d.id);
-      const scars = g.actors.filter((a) => a.type === 'patch' && a.props.cond === `!restored.${d.id}`);
       expect(rift.length).toBeGreaterThanOrEqual(3);
-      expect(scars.length).toBeGreaterThanOrEqual(3);
+      // (the corruption is a picture that knows the flag: how much of this screen it covers, and for whom)
+      const sick = (): number => {
+        const sheet = whole(paintSheet(net, openGates(g.flags), Math.floor(g.p.x / 160) * 160, Math.floor(g.p.y / 144) * 144));
+        return sheet.floor.reduce((n, v, k) => n + (v !== 0 && sheet.whose[k] === Number(d.id.slice(2)) ? 1 : 0), 0);
+      };
+      expect(sick(), d.id).toBeGreaterThan(1500);
       expect(rift.every((a) => !a.off)).toBe(true);
-      for (const a of scars) expect(g.patch.get(a.ent!.y * W + a.ent!.x)?.tile).toMatch(/corruption|rift_crack/);
       g.setFlag(`restored.${d.id}`);
       s.step(2);
       expect(rift.every((a) => a.off), d.id).toBe(true);
-      for (const a of scars) expect(g.patch.has(a.ent!.y * W + a.ent!.x)).toBe(false);
+      expect(sick(), d.id).toBe(0);
       // It stays that way on the next visit, and other rifts are untouched.
       g.enterMap('overworld', `from_${d.id}`);
       expect(g.actors.filter((a) => a.props.dimensional === d.id).every((a) => a.off)).toBe(true);
