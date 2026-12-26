@@ -1,7 +1,7 @@
 {
   "_comment": "Creatures of the Shattered Veil, used in the final region (maps veil and veil_citadel).",
   "veil_mote": {
-    "name": "Fold Crane", "body": "mite", "colors": ["#efe4c4", "#8a7458", "#fff0c0"], "hp": 10, "dmg": 1, "speed": 40, "ai": "erratic", "flying": true, "crowns": 4, "tier": 4, "mat": "paper", "size": [10, 8], "view": "S", "light": true, "voice": ["tell", "hit", "die"], "life": {"play": ["rest", "up", "rest", "down"], "beat": 0.25}, "bond": ["veil_mote"], "place": {"like": "line", "dist": 46}, "answer": [{"do": "dead", "to": "hurt", "time": 2, "again": 2.2, "pose": "sheet"}], "on": {"flame": {"do": "fall"}},
+    "name": "Fold Crane", "body": "mite", "colors": ["#efe4c4", "#8a7458", "#fff0c0"], "hp": 12, "dmg": 1, "speed": 40, "ai": "erratic", "flying": true, "crowns": 4, "tier": 4, "mat": "paper", "size": [10, 8], "view": "S", "light": true, "voice": ["tell", "hit", "die"], "life": {"play": ["rest", "up", "rest", "down"], "beat": 0.25}, "bond": ["veil_mote"], "place": {"like": "line", "dist": 46}, "answer": [{"do": "dead", "to": "hurt", "time": 2, "again": 2.2, "pose": "sheet"}], "on": {"flame": {"do": "fall"}},
     "poses": ["rest", "up", "down", "sheet", "sheet2", "wind", "attack", "stuck", "hurt"],
     "moves": [
       {"id": "round", "part": "ring", "when": {"friend": 90, "near": 84}, "tell": 0.8, "pose": "up,down", "act": "up,rest", "open": 1.0, "dmg": 1, "r": 46, "far": 46, "gap": 90, "over": true, "again": 7, "after": "rest"},
@@ -9,7 +9,7 @@
     ]
   },
   "veil_stalker": {
-    "name": "Compass Walker", "body": "shade", "colors": ["#8a94b4", "#454c68", "#1fa0a8"], "hp": 22, "dmg": 2, "speed": 34, "ai": "lunge", "sight": 80, "crowns": 8, "tier": 4, "mat": "metal", "size": [12, 12], "view": "F", "voice": ["tell", "hit", "die"], "life": {"play": ["rest", "note", "plant", "swing", "plant"], "beat": 0.6}, "place": {"like": "near", "dist": 42},
+    "name": "Compass Walker", "body": "shade", "colors": ["#8a94b4", "#454c68", "#1fa0a8"], "hp": 27, "dmg": 2, "speed": 34, "ai": "lunge", "sight": 80, "crowns": 8, "tier": 4, "mat": "metal", "size": [12, 12], "view": "F", "voice": ["tell", "hit", "die"], "life": {"play": ["rest", "note", "plant", "swing", "plant"], "beat": 0.6}, "place": {"like": "near", "dist": 42},
     "poses": ["rest", "walk", "walk2", "note", "high", "stab", "plant", "swing", "swing2", "open", "hurt"],
     "moves": [
       {"id": "draw", "part": "ring", "when": {"near": 58, "far": 22}, "tell": 0.6, "pose": "plant", "act": "swing,swing2", "open": 1.2, "dmg": 1, "r": 48, "far": 48, "time": 0.4, "after": "plant"},
@@ -17,7 +17,7 @@
     ]
   },
   "veil_wisp": {
-    "name": "Loose Hymnal", "body": "wisp", "colors": ["#9a3a4c", "#4a1c2c", "#f4ecd0"], "hp": 16, "dmg": 1, "speed": 22, "ai": "shoot", "sight": 88, "flying": true, "shot": {"speed": 64, "dmg": 1, "kind": "page", "reflect": true}, "crowns": 8, "tier": 4, "mat": "paper", "size": [14, 10], "view": "F", "voice": ["tell", "hit", "die"], "leave": {"thing": "pages", "life": 1.6}, "life": {"play": ["rest", "open", "rest", "leaf"], "beat": 0.6}, "place": {"like": "near", "dist": 56}, "answer": [{"do": "shut", "to": "blow", "time": 0.8, "again": 3.2}], "on": {"gale": {"do": "stun", "time": 3}, "flame": {"do": "soft", "time": 4}},
+    "name": "Loose Hymnal", "body": "wisp", "colors": ["#9a3a4c", "#4a1c2c", "#f4ecd0"], "hp": 20, "dmg": 1, "speed": 22, "ai": "shoot", "sight": 88, "flying": true, "shot": {"speed": 64, "dmg": 1, "kind": "page", "reflect": true}, "crowns": 8, "tier": 4, "mat": "paper", "size": [14, 10], "view": "F", "voice": ["tell", "hit", "die"], "leave": {"thing": "pages", "life": 1.6}, "life": {"play": ["rest", "open", "rest", "leaf"], "beat": 0.6}, "place": {"like": "near", "dist": 56}, "answer": [{"do": "shut", "to": "blow", "time": 0.8, "again": 3.2}], "on": {"gale": {"do": "stun", "time": 3}, "flame": {"do": "soft", "time": 4}},
     "poses": ["rest", "walk", "half", "open", "leaf", "gape", "shut", "burn", "hurt"],
     "moves": [
       {"id": "shut", "part": "dash", "when": {"near": 42}, "tell": 0.5, "pose": "gape", "act": "gape", "open": 1.2, "dmg": 1, "far": 48, "speed": 125, "w": 18, "after": "shut"},
@@ -25,7 +25,7 @@
     ]
   },
   "veil_shardling": {
-    "name": "Drifting Garden", "body": "crystal", "colors": ["#7a6048", "#3a3038", "#5f9a5e"], "hp": 20, "dmg": 1, "speed": 0, "ai": "turret", "sight": 96, "kbResist": true, "freezable": false, "tk": false, "shot": {"speed": 58, "dmg": 1, "kind": "seed", "reflect": true}, "crowns": 8, "tier": 4, "mat": "stone", "size": [14, 12], "view": "F", "voice": ["tell", "hit", "die"], "life": {"play": ["rest", "sway"], "beat": 0.9, "walk": false}, "place": {"like": "still"}, "answer": [{"do": "shut", "to": "hurt", "time": 0.8, "again": 3}],
+    "name": "Drifting Garden", "body": "crystal", "colors": ["#7a6048", "#3a3038", "#5f9a5e"], "hp": 26, "dmg": 1, "speed": 0, "ai": "turret", "sight": 96, "kbResist": true, "freezable": false, "tk": false, "shot": {"speed": 58, "dmg": 1, "kind": "seed", "reflect": true}, "crowns": 8, "tier": 4, "mat": "stone", "size": [14, 12], "view": "F", "voice": ["tell", "hit", "die"], "life": {"play": ["rest", "sway"], "beat": 0.9, "walk": false}, "place": {"like": "still"}, "answer": [{"do": "shut", "to": "hurt", "time": 0.8, "again": 3}],
     "poses": ["rest", "sway", "wind", "cast", "down", "rake", "shut", "burnt", "turned", "hurt"],
     "moves": [
       {"id": "roots", "part": "line", "when": {"near": 54}, "tell": 0.6, "pose": "down", "act": "rake", "open": 1.1, "dmg": 1, "n": 3, "step": 15, "r": 9, "time": 0.26, "thing": "root", "after": "rake"},
@@ -33,7 +33,7 @@
     ]
   },
   "veil_lurker": {
-    "name": "Unmoored One", "body": "shade", "colors": ["#7c8cc8", "#3a4060", "#c08a48"], "hp": 22, "dmg": 2, "speed": 26, "ai": "chase", "sight": 72, "flying": true, "ghost": true, "crowns": 10, "tier": 4, "mat": "ghost", "size": [12, 14], "view": "F", "voice": ["tell", "hit", "die"], "life": {"play": ["rest", "reach", "hold", "rest"], "beat": 0.7}, "place": {"like": "near", "dist": 36},
+    "name": "Unmoored One", "body": "shade", "colors": ["#7c8cc8", "#3a4060", "#c08a48"], "hp": 27, "dmg": 2, "speed": 26, "ai": "chase", "sight": 72, "flying": true, "ghost": true, "crowns": 10, "tier": 4, "mat": "ghost", "size": [12, 14], "view": "F", "voice": ["tell", "hit", "die"], "life": {"play": ["rest", "reach", "hold", "rest"], "beat": 0.7}, "place": {"like": "near", "dist": 36},
     "poses": ["rest", "walk", "throw", "pull", "reach", "hold", "hurt"],
     "moves": [
       {"id": "lift", "part": "area", "when": {"near": 25}, "tell": 0.6, "pose": "reach", "act": "hold", "open": 1.1, "dmg": 2, "shape": "disc", "r": 20, "hold": 0.8, "after": "hold"},

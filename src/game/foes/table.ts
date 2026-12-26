@@ -170,7 +170,7 @@ export function begin(a: Actor, g: Game, id: string, w: FoeWorld = worldOf(g)): 
   if (!m) throw new Error(`${String(a.props.kind)} has no move "${id}"`);
   go(a, 'windup');
   a.d.rep = a.d.mv === id ? D(a, 'rep') + 1 : 1;
-  Object.assign(a.d, { tried: false, want: '' });
+  Object.assign(a.d, { tried: false, want: '', sprung: false });
   a.d.mv = id;
   a.d.tell = Math.max(LEAST_TELL, tellTime(a, m, w));
   a.d.lock = false;
@@ -185,6 +185,17 @@ export function begin(a: Actor, g: Game, id: string, w: FoeWorld = worldOf(g)): 
   point(a, g, m);
   say(a, g, 'tell');
 }
+/** A move that would fit if he stood farther off. */
+const tooClose = (a: Actor, g: Game, list: readonly MoveDef[], dist: number): MoveDef | undefined =>
+  list.find((o) => (o.when?.far ?? 0) > dist && (!o.when?.is || a.d[o.when.is]) && (!o.when?.not || !a.d[o.when.not]) && codeOf(a).when?.[o.id]?.(a, g) !== false);
+/** Back from him, far enough for this move; for two seconds it means that one and no other. */
+function makeRoom(a: Actor, g: Game, want: MoveDef): boolean {
+  const to = target(a, g);
+  if (!back(a, g, -to.ux, -to.uy, Math.min(56, want.when!.far! - to.dist + 26), 0.55)) return false;
+  a.d.want = want.id;
+  a.d.wantTill = g.time + 2.2;
+  return true;
+}
 function choose(a: Actor, g: Game, w: FoeWorld): boolean {
   const all = a.def!.moves!;
   // Whoever was called by a guardian knows one thing only.
@@ -195,22 +206,26 @@ function choose(a: Actor, g: Game, w: FoeWorld): boolean {
     if (!first) first = m;
     else other ??= m;
   }
+  // He stands so close that nothing it knows fits: it makes itself room (at most every three seconds).
+  if (!first && D(a, 'cool') < -0.35 && g.time > D(a, 'roomAt') && a.def!.speed > 0 && a.ent !== null) {
+    const to = target(a, g);
+    const want = to.dist < 24 ? tooClose(a, g, list, to.dist) : undefined;
+    if (want) {
+      a.d.roomAt = g.time + 3;
+      return makeRoom(a, g, want);
+    }
+  }
   if (!first || !mayStart(a, g, w)) return false;
   // Two that fit: rather not the same again.
   let m = other && (first.id === a.d.mv ? g.rand() < 0.75 : g.rand() < 0.35) ? other : first;
-  // Never the same three times running if it knows something else: it takes another, or makes room for another.
-  if (m.id === a.d.mv && D(a, 'rep') >= 2 && list.length > 1) {
+  // Never the same three times running (or twice, when he has just beaten it back) if it knows something else: it takes another, or makes room for another.
+  if (m.id === a.d.mv && D(a, 'rep') >= (a.d.sprung === true ? 1 : 2) && list.length > 1) {
     if (other) m = first.id === m.id ? other : first;
     else if (a.d.tried !== true) {
       a.d.tried = true;
       const to = target(a, g);
-      const want = list.find((o) => o.id !== m.id && (o.when?.far ?? 0) > to.dist && (!o.when?.is || a.d[o.when.is]) && (!o.when?.not || !a.d[o.when.not]) && codeOf(a).when?.[o.id]?.(a, g) !== false);
-      if (a.def!.speed > 0 && want && back(a, g, -to.ux, -to.uy, Math.min(56, want.when!.far! - to.dist + 26), 0.55)) {
-        // (For two seconds it means that other move and no other.)
-        a.d.want = want.id;
-        a.d.wantTill = g.time + 2.2;
-        return true;
-      }
+      const want = tooClose(a, g, list.filter((o) => o.id !== m.id), to.dist);
+      if (a.def!.speed > 0 && want && makeRoom(a, g, want)) return true;
       a.d.cool = 0.8;
       return false;
     } else if (a.d.want && g.time < D(a, 'wantTill')) return false;
@@ -426,6 +441,8 @@ export function foeInit(a: Actor, g: Game): void {
   // (From where it stands, not from g.rand(): what lives in one room must not change the luck of a fight in another.)
   const luck = ((Math.round(a.homeX) * 31 + Math.round(a.homeY) * 17) % 101) / 101;
   a.sprite = `en:${def.sprite ?? String(a.props.kind)}`;
+  // Those a guardian calls are weak: the guardian is the fight.
+  if (called) a.hp = a.maxHp = Math.min(a.maxHp, Math.max(5, Math.round(a.maxHp * 0.3)));
   a.d = {
     hid: start === 'under', under: start === 'under', mask: start === 'mask', asleep: start === 'asleep', show: start === 'under' && (def.poses ?? []).includes('hidden'),
     saw: called, tele: false, side: (Math.floor(a.homeX / TILE) + Math.floor(a.homeY / TILE)) % 2 === 0 ? -1 : 1, slow: 0.6 + luck * 0.8, cool: called ? 0.3 : 0.2, z: 0, pose: 'rest',

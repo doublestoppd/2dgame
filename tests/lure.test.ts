@@ -96,7 +96,7 @@ describe('creatures', () => {
   });
   it('what lies in wait wakes for him alone, then it can be led like any other', () => {
     const m = openMap();
-    const id = put(m, 'enemy', 10, 8, { kind: 'd01_vine_stalker' });
+    const id = put(m, 'enemy', 10, 8, { kind: 'sand_lurker' });
     const s = start(m, 10, 10);
     s.place(10, 9);
     s.g.p.inv = 9;
@@ -196,8 +196,10 @@ describe('the shield', () => {
     const once = 50 - a.hp;
     expect(once).toBeGreaterThan(0);
     // Hurt, it comes for him: now his own blow rings off, and the one of the echo lands.
-    s.step(60);
+    // (A blow it has begun it ends first, the way it was turned.)
+    for (let i = 0; i < 240 && a.facing !== 'up'; i++) { s.step(1); s.g.p.inv = 9; }
     expect(a.facing).toBe('up');
+    a.inv = 0;
     s.step(1, stop, ['melee']);
     expect(50 - a.hp).toBe(2 * once);
   });

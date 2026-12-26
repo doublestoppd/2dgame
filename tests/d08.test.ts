@@ -121,8 +121,9 @@ describe('D08 Fractured Temple', () => {
     expect(mine.length).toBeGreaterThanOrEqual(4);
     expect(mine.length).toBeLessThanOrEqual(6);
     for (const k of mine) {
-      expect(ENEMIES[k]!.hp).toBeGreaterThanOrEqual(5);
-      expect(ENEMIES[k]!.hp).toBeLessThanOrEqual(12);
+      // (His sword does 5.5 by then: two blows are too few to see what it does, seven are the most.)
+      expect(Math.ceil(ENEMIES[k]!.hp / 5.5), k).toBeGreaterThanOrEqual(3);
+      expect(Math.ceil(ENEMIES[k]!.hp / 5.5), k).toBeLessThanOrEqual(7);
       // Half a heart by touch or shot; only a heavy slam costs a full heart.
       expect(ENEMIES[k]!.dmg).toBe(1);
       expect(ENEMIES[k]!.slam ?? 1).toBeLessThanOrEqual(2);
@@ -406,7 +407,7 @@ describe('D08 Fractured Temple', () => {
     const s = start('d08_f3', 'f3_down');
     const g = s.g;
     learnt(s);
-    goto(s, T(1, 2, 0, 1), 'right', 1);
+    goto(s, T(1, 2, 0, 1), 'right');
     for (const o of g.actors) if (o.type === 'enemy' && o.room === 'r1_2') o.dead = o.props.kind !== 'd08_shield_sentinel' || g.actors.find((q) => q.type === 'enemy' && q.room === 'r1_2' && q.props.kind === 'd08_shield_sentinel') !== o;
     const foe = g.actors.find((o) => o.type === 'enemy' && o.room === 'r1_2' && !o.dead)!;
     foe.x = T(1, 2, 3, 1)[0] * TILE;

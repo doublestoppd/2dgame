@@ -5,7 +5,7 @@ import type { Game } from '../game';
 import type { Actor } from '../types';
 import { D, target } from './parts';
 import { special } from './answers';
-import { midX, midY, mustRise, type FoeWorld } from './turns';
+import { heroX, heroY, midX, midY, mustRise, type FoeWorld } from './turns';
 
 /** A blow, a spell, a bang, the bark of the dog: sleepers within `r` wake, the timid duck. */
 export function noise(g: Game, x: number, y: number, r: number): void {
@@ -44,8 +44,10 @@ export function notices(a: Actor, g: Game, w: FoeWorld, dt: number): boolean {
   const hides = a.d.hid === true || a.d.mask === true;
   if (hides || a.d.asleep === true) {
     // By itself after 4 s with him near, and as soon as nobody else is left.
-    a.d.nearT = to.dist < 90 && !g.p.hidden ? D(a, 'nearT') + dt : 0;
-    const come = a.d.saw === true || D(a, 'nearT') > 4 || mustRise(g, w) || (to.dist < (life?.wake ?? 28) && !g.p.hidden && g.time - w.enter > 0.6);
+    // (For him alone: his echo wakes nobody who lies in wait.)
+    const far = Math.hypot(heroX(g) - midX(a), heroY(g) - midY(a));
+    a.d.nearT = far < 90 && !g.p.hidden ? D(a, 'nearT') + dt : 0;
+    const come = a.d.saw === true || D(a, 'nearT') > 4 || mustRise(g, w) || (far < (life?.wake ?? 28) && !g.p.hidden && g.time - w.enter > 0.6);
     if (!come) return false;
     if (hides) rise(a, g);
     else wake(a, g);

@@ -157,7 +157,7 @@ describe('Shattered Fortress', () => {
     expect(s.g.hitActor(t, hit(null))).toBe(false);
     s.g.hitActor(t, hit('gale', 200));
     s.step(40);
-    expect(a.hp).toBe(a.maxHp - 4);
+    expect(a.hp).toBe(a.maxHp - 8);
     expect(s.g.save.hp).toBe(6);
     s.g.hitActor(a, hit('frost'));
     expect(a.d.duds).toBe(2);
@@ -215,9 +215,9 @@ describe('Fractured Temple', () => {
     s.g.hitActor(t, hit(null, 100));
     until(s, () => a.hp < a.maxHp, 60);
   });
-  it('Riftbound Sentinel: the first swing is nothing; the man behind has no armor', () => {
+  it('Shield Sentinel: the first swing is nothing; the man behind has no armor', () => {
     const { s, a } = face('d08_shield_sentinel', -30);
-    s.g.hitActor(a, hit(null));
+    s.g.hitActor(a, hit(null, 60));
     expect(a.hp).toBe(a.maxHp);
     begin(a, s.g, 'cut');
     until(s, () => a.d.pose === 'pale');
@@ -227,7 +227,7 @@ describe('Fractured Temple', () => {
     s.step(3);
     put(s, a, 24, 0);
     s.step(1);
-    s.g.hitActor(a, hit(null));
+    s.g.hitActor(a, hit(null, -60));
     expect(a.hp).toBe(a.maxHp - 1);
   });
   it('Bell Child: safe close by and between the rings; a hand on it, and it is silent', () => {

@@ -42,4 +42,33 @@ A row in `src/content/enemies/*.json` that has `moves` runs through this folder.
 
 ## Rules the engine keeps
 
-At least 0.35 s of warning, a quarter longer the first time. Nobody begins in the first 0.9 s, outside the picture, or at the door he came through. At most one to three attack at once, never two in the same moment. The aim stands still for the last 0.12 s; after a Blink it strikes where he was. Pushes stop before an edge. Whoever is called by a guardian (`a.ent === null`) knows only its first move. A blow of ten more than it has left ends anything. Nothing here takes `g.rand()` before he is near: what lives in one room must not change the luck of a fight in another.
+At least 0.35 s of warning, a quarter longer the first time. Nobody begins in the first 0.9 s, outside the picture, or at the door he came through. At most one to three attack at once, never two in the same moment. The aim stands still for the last 0.12 s; after a Blink it strikes where he was. Pushes stop before an edge. Whoever is called by a guardian (`a.ent === null`) knows only its first move and has less than a third of its hit points (never below 5). A blow of ten more than it has left ends anything. Nothing here takes `g.rand()` before he is near: what lives in one room must not change the luck of a fight in another.
+
+Never the same move three times running if it knows another: it takes the other, or springs back to where the other fits. If he stands so close that nothing fits, it makes itself room, at most every three seconds. So a creature with one move for near and one for far is never stuck; one with a single move is.
+
+Three blows without a pause and it leaps out of his reach and starts its next move there (`enough` in `answers.ts`). Not in ice, not stunned, not while blows count double, not with a coat (`armor`, `faceShield`) or `speed` 0.
+
+The first blow on one with `start: "mask"` only finds it out. Whatever he strikes at, whether it counts or not, comes for him and leaves his echo.
+
+A creature is white for the last two frames before it strikes and at no other time. A move with `dmg: 0` has a yellow mark, all others a red one.
+
+## Openings
+
+| what | how | who asks |
+| --- | --- | --- |
+| a coat or a shield does not count now | `open(a, g)` in its code, or `a.d.ajar = g.time + s` | `openNow`, in the moment of the blow |
+| a blow counts double | `soft(a, g)` in its code, or `a.d.soft = g.time + s` | `softNow` |
+
+Never set `a.armored` or `a.d.bare` for this: `bare` is only the picture. Ice and a stun do not close what is open, because the state behind it stands still as well.
+
+`pose(a, g)` in the code names the picture outright. `pieces(a, g)` names more pictures to lay beside the body (a pike thrust down, a wall on the floor): they are poses of the same painter. `away`, `hop`, `flee`, `shut`, `dead`, `roll`, `over`, `full` are the special states that are there already; `back(a, g, ux, uy, far, time)` begins `away`.
+
+## Things
+
+A thing he strikes, or fetches with Telekinesis, is his (`t.d.mine`): it hurts him no more, and rolling it is a blow like any other, so a coat turns it. `own: true` in `THINGS` (or `t.d.of`): nobody's coat helps against his own piece. `fetched(t)` lays a thing before him.
+
+## How many hit points
+
+His sword does 2, and half a point more for each relic: 2 in the first forest, 5 in the fortress, 5.5 in the temple and the Veil. Small ones stand 3 to 4 blows, middle ones 5, big ones 6 to 7, from the second dungeon on (in the first, 1 to 3). `tests/foes_engine.test.ts` plays every creature against a hero who only strikes (`bout` in `tests/foes_lab.ts`): it must begin a move, and a middle one two kinds of move, before it falls. Add your place to it.
+
+A `faceShield` one turns in 0.7 s and does not run into doorways; with `fallsIn` its run goes out over a pit.

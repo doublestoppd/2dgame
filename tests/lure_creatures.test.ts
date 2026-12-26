@@ -92,8 +92,12 @@ describe('Echo and ordinary creatures', () => {
       g.hitActor(a, { dmg: 1, kx: 0, ky: 0, spell: null, kind: 'ranged' });
       let near = Infinity;
       for (let i = 0; i < 4 * 60; i++) {
-        g.p.inv = 9;
+        g.p.inv = def.moves ? 0 : 9;
+        g.p.grace = 0;
+        g.save.hp = 6;
         s.step(1);
+        // (One with a long pike need not come so near: it is enough that it hits him, and not the echo.)
+        if (g.save.hp < 6) near = 0;
         near = Math.min(near, Math.hypot(a.x + a.w / 2 - g.p.x - 5, a.y + a.h / 2 - g.p.y - 4));
       }
       expect(near, kind).toBeLessThan(34);

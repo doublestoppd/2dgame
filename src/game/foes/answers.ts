@@ -4,6 +4,7 @@
 // after `again` seconds, and never while it warns, strikes or is open.
 
 import { TERRAIN } from '../../core/mapFormat';
+import { angerAt } from '../echo';
 import { FACE, type Game } from '../game';
 import type { Actor, AnswerDef, Hit } from '../types';
 import { codeOf } from './cast';
@@ -113,6 +114,8 @@ export function flee(a: Actor, seconds: number, pose = ''): void {
 /** The answers of the row, and of its own code, to a blow or a shot that would have hurt. True: it did nothing. */
 export function foeAnswer(a: Actor, g: Game, hit: Hit): boolean {
   a.d.saw = true;
+  // (Whoever struck at it, it knows now, whether the blow counted or not.)
+  if (hit.by !== 'echo' && hit.dmg > 0) angerAt(a, g);
   if (codeOf(a).answer?.(a, g, hit) === true) return true;
   // Shut: whatever comes rings on it, spells as well.
   if (a.state === 'special' && a.d.sp === 'shut') {
@@ -161,6 +164,7 @@ export function foeHurt(a: Actor, g: Game, kx: number, ky: number): void {
   struckGrip(g, a);
   if (a.hp > 0) say(a, g, 'hit');
   if (a.state === 'special' && a.d.sp === 'dead') return flee(a, 1.4);
+  if (enough(a, g, kx, ky)) return;
   if (a.hp <= 0 || (!free(a) && a.state !== 'rest')) return;
   for (const x of a.def!.answer ?? []) {
     if (x.to !== 'hurt' || (x.do === 'dead' && a.ent === null) || !readyFor(a, g, x)) continue;
@@ -171,6 +175,27 @@ export function foeHurt(a: Actor, g: Game, kx: number, ky: number): void {
     else continue;
     return;
   }
+}
+/** Blows of his in one go before it springs out of his reach. */
+const ENOUGH = 3;
+/**
+ * Three blows without a pause and it leaps back, and its next move begins there: nobody dies before he has shown what
+ * he can do. Not in ice, not stunned, not while a blow counts double, and not one whose coat has just been opened.
+ */
+function enough(a: Actor, g: Game, kx: number, ky: number): boolean {
+  if (g.blow?.spell) return false;
+  a.d.blows = g.time - D(a, 'blowT') < 1 ? D(a, 'blows') + 1 : 1;
+  a.d.blowT = g.time;
+  const def = a.def!;
+  if (D(a, 'blows') < ENOUGH || a.hp <= 0 || def.armor || def.faceShield || def.speed <= 0) return false;
+  if ((!free(a) && a.state !== 'rest' && a.state !== 'windup') || a.d.on || a.frozen > 0 || a.stun > 0 || softNow(a, g) || openNow(a, g)) return false;
+  const d = Math.hypot(kx, ky) || 1;
+  a.d.blows = 0;
+  if (!back(a, g, kx / d, ky / d, 30, 0.24)) return false;
+  a.kx = a.ky = 0;
+  Object.assign(a.d, { cool: 0, sprung: true, tried: false });
+  g.sfx.push('dodge');
+  return true;
 }
 /** It has fallen (called by Game.kill). */
 export function foeFell(a: Actor, g: Game): void {

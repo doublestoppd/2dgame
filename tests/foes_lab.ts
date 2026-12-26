@@ -8,6 +8,7 @@ import { ENEMIES } from '../src/game/data';
 import { codeOf, thingNames } from '../src/game/foes/cast';
 import { PARTS } from '../src/game/foes/parts';
 import { LEAST_TELL, TIERS } from '../src/game/foes/turns';
+import { FACE } from '../src/game/game';
 import type { Actor } from '../src/game/types';
 import { openMap, sim, type Sim } from './helpers';
 
@@ -217,4 +218,55 @@ export function readRow(kind: string): string[] {
   }
   for (const x of def.answer ?? []) if (x.to !== 'hurt' && (x.again ?? 1.6) < 1.6) out.push(`${kind}: answers again after ${x.again} s`);
   return out;
+}
+
+export interface Bout { won: number | null; moves: string[]; begun: number; left: number }
+/**
+ * One creature against a hero with the sword he has by then (`relics`), who does nothing but walk up to it and strike;
+ * no spell, no help. Behind a shield he goes round it. He never dies: what counts is what it gets to do.
+ */
+export function bout(kind: string, relics: number, seed = 0, seconds = 60, floor: Floor = 'open'): Bout {
+  const s = enter(arena([kind], floor), seed);
+  const g = s.g;
+  Object.defineProperty(g, 'relics', { value: relics });
+  const a = foesOf(s)[0]!;
+  const shield = a.def!.faceShield === true;
+  let swing = 0;
+  let was = '';
+  let first = -1;
+  const moves: string[] = [];
+  for (let f = 0; f < seconds * 60; f++) {
+    if (a.dead || a.remove) return { won: (f - Math.max(0, first)) / 60, moves: [...new Set(moves)], begun: moves.length, left: 0 };
+    if (g.room?.id !== 'one') s.place(3, 5);
+    g.save.hp = 6;
+    if (a.def!.ghost) g.revealT = 5;
+    const look = FACE[a.facing];
+    const ax = a.x + a.w / 2;
+    const ay = a.y + a.h / 2;
+    const [px, py] = [g.p.x + 5, g.p.y + 4];
+    const front = (px - ax) * look.x + (py - ay) * look.y > -4;
+    // (Past its shoulder first, then in behind it.)
+    const side = (px - ax) * -look.y + (py - ay) * look.x > 0 ? 1 : -1;
+    const [tx, ty] = !shield || !front ? [ax, ay] : [ax - look.y * side * 24 - look.x * 14, ay + look.x * side * 24 - look.y * 14];
+    const dx = tx - px;
+    const dy = ty - py;
+    const d = Math.hypot(dx, dy) || 1;
+    const row = Math.abs(dx) >= Math.abs(dy);
+    const held: ('melee' | 'dodge')[] = [];
+    let mx = dx / d;
+    let my = dy / d;
+    if (!(shield && front) && d < 21 && Math.abs(row ? dy : dx) < 8) {
+      [mx, my] = row ? [Math.sign(dx), 0] : [0, Math.sign(dy)];
+      if (swing <= 0) {
+        held.push('melee');
+        swing = 22;
+        if (first < 0) first = f;
+      }
+    }
+    swing--;
+    s.step(1, { x: mx, y: my }, held);
+    if (a.state === 'windup' && was !== 'windup') moves.push(String(a.d.mv));
+    was = a.state;
+  }
+  return { won: null, moves: [...new Set(moves)], begun: moves.length, left: a.hp };
 }

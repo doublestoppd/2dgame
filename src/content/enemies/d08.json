@@ -1,7 +1,7 @@
 {
   "_comment": "Creatures of the Fractured Temple (D08, tier 4). faceShield = a blow lands only from behind. fallsIn = a run does not stop at the edge of a pit.",
   "d08_hum_mite": {
-    "name": "Torn Snag", "body": "mite", "colors": ["#4c58c8", "#1c1a4e", "#7fe0e0"], "hp": 15, "dmg": 1, "speed": 42, "ai": "erratic", "crowns": 4, "tier": 4, "mat": "rift", "size": [10, 9], "view": "F", "light": true, "voice": ["tell", "hit", "die"], "life": {"play": ["rest", "wave", "rest", "walk"], "beat": 0.4}, "place": {"like": "near", "dist": 40},
+    "name": "Torn Snag", "body": "mite", "colors": ["#4c58c8", "#1c1a4e", "#7fe0e0"], "hp": 20, "dmg": 1, "speed": 42, "ai": "erratic", "crowns": 4, "tier": 4, "mat": "rift", "size": [10, 9], "view": "F", "light": true, "voice": ["tell", "hit", "die"], "life": {"play": ["rest", "wave", "rest", "walk"], "beat": 0.4}, "place": {"like": "near", "dist": 40},
     "poses": ["rest", "walk", "wave", "wind", "upper", "whole", "line", "hurt"],
     "moves": [
       {"id": "through", "part": "step", "when": {"near": 92, "far": 18}, "tell": 0.5, "pose": "upper,wind", "act": "line", "open": 1.0, "dmg": 1, "at": "behind", "time": 0.55, "r": 13, "after": "rest", "again": 1.5},
@@ -9,7 +9,7 @@
     ]
   },
   "d08_veil_acolyte": {
-    "name": "Lamplighter", "body": "shade", "colors": ["#4a4668", "#24223a", "#ffe08a"], "hp": 20, "dmg": 1, "speed": 22, "ai": "shoot", "sight": 96, "weak": ["lightning"], "shot": {"speed": 68, "dmg": 1, "kind": "orb", "reflect": true}, "crowns": 7, "tier": 4, "mat": "cloth", "size": [12, 14], "view": "S", "voice": ["tell", "hit", "die"], "leave": {"thing": "tall_hat", "life": 2}, "life": {"play": ["rest", "rest", "lift", "rest"], "beat": 0.8}, "place": {"like": "far", "dist": 62},
+    "name": "Lamplighter", "body": "shade", "colors": ["#4a4668", "#24223a", "#ffe08a"], "hp": 26, "dmg": 1, "speed": 22, "ai": "shoot", "sight": 96, "weak": ["lightning"], "shot": {"speed": 68, "dmg": 1, "kind": "orb", "reflect": true}, "crowns": 7, "tier": 4, "mat": "cloth", "size": [12, 14], "view": "S", "voice": ["tell", "hit", "die"], "leave": {"thing": "tall_hat", "life": 2}, "life": {"play": ["rest", "rest", "lift", "rest"], "beat": 0.8}, "place": {"like": "far", "dist": 62},
     "poses": ["rest", "walk", "lift", "hang", "back", "sweep", "hurt"],
     "moves": [
       {"id": "pole", "part": "area", "when": {"near": 32}, "tell": 0.5, "pose": "back", "act": "sweep", "open": 0.9, "dmg": 1, "shape": "wedge", "arc": 170, "r": 32, "push": 10, "after": "rest"},
@@ -25,7 +25,7 @@
     ]
   },
   "d08_wisp": {
-    "name": "Bell Child", "body": "wisp", "colors": ["#a87c3c", "#5e4428", "#ecd08a"], "hp": 16, "dmg": 1, "speed": 30, "ai": "chase", "sight": 90, "flying": true, "weak": ["lightning"], "crowns": 6, "tier": 4, "mat": "metal", "size": [12, 12], "view": "F", "voice": ["tell", "hit", "die", "call"], "life": {"play": ["rest", "walk", "giggle", "walk"], "beat": 0.35}, "place": {"like": "near", "dist": 34}, "answer": [{"do": "hop", "to": "blow", "again": 2.2}],
+    "name": "Bell Child", "body": "wisp", "colors": ["#a87c3c", "#5e4428", "#ecd08a"], "hp": 20, "dmg": 1, "speed": 30, "ai": "chase", "sight": 90, "flying": true, "weak": ["lightning"], "crowns": 6, "tier": 4, "mat": "metal", "size": [12, 12], "view": "F", "voice": ["tell", "hit", "die", "call"], "life": {"play": ["rest", "walk", "giggle", "walk"], "beat": 0.35}, "place": {"like": "near", "dist": 34}, "answer": [{"do": "hop", "to": "blow", "again": 2.2}],
     "poses": ["rest", "walk", "giggle", "far", "ring", "dash", "held", "hurt"],
     "moves": [
       {"id": "rings", "part": "ring", "when": {"near": 60, "not": "mute"}, "tell": 0.6, "pose": "far", "act": "ring", "open": 1.2, "dmg": 1, "r": 28, "far": 54, "after": "rest"},
@@ -33,7 +33,7 @@
     ]
   },
   "d08_fracture_golem": {
-    "name": "Column Snake", "body": "golem", "colors": ["#b3a488", "#6c5f50", "#8a6ad0"], "hp": 33, "dmg": 1, "slam": 2, "speed": 18, "ai": "heavy", "armor": "lightning", "kbResist": true, "crowns": 10, "tier": 4, "mat": "stone", "size": [16, 14], "view": "S", "voice": ["tell", "hit", "die"], "leave": {"thing": "drum", "life": 4}, "life": {"start": "mask", "wake": 40}, "place": {"like": "line", "dist": 52},
+    "name": "Column Snake", "body": "golem", "colors": ["#b3a488", "#6c5f50", "#8a6ad0"], "hp": 28, "dmg": 1, "slam": 2, "speed": 18, "ai": "heavy", "armor": "lightning", "kbResist": true, "crowns": 10, "tier": 4, "mat": "stone", "size": [16, 14], "view": "S", "voice": ["tell", "hit", "die"], "leave": {"thing": "drum", "life": 4}, "life": {"start": "mask", "wake": 40}, "place": {"like": "line", "dist": 52},
     "poses": ["rest", "walk", "pillar", "bowl", "rise", "fall", "five", "five2", "hurt", "stunned"],
     "moves": [
       {"id": "fall", "part": "area", "when": {"near": 46, "line": 22}, "tell": 0.7, "pose": "rise", "act": "fall", "open": 1.5, "dmg": 2, "shape": "lane", "r": 44, "w": 20, "after": "fall"},
@@ -41,7 +41,7 @@
     ]
   },
   "d08_gloom_eye": {
-    "name": "Lost Doorway", "body": "eye", "colors": ["#9076bc", "#2a1c48", "#1fb0a0"], "hp": 21, "dmg": 1, "speed": 18, "ai": "turret", "sight": 100, "shot": {"speed": 64, "dmg": 1, "kind": "gaze", "reflect": true}, "crowns": 5, "tier": 4, "mat": "wood", "size": [14, 14], "view": "F", "voice": ["tell", "hit", "die"], "life": {"start": "mask", "wake": 36}, "place": {"like": "near", "dist": 54}, "answer": [{"do": "shut", "to": "hurt", "time": 0.9, "again": 4}],
+    "name": "Lost Doorway", "body": "eye", "colors": ["#9076bc", "#2a1c48", "#1fb0a0"], "hp": 27, "dmg": 1, "speed": 18, "ai": "turret", "sight": 100, "shot": {"speed": 64, "dmg": 1, "kind": "gaze", "reflect": true}, "crowns": 5, "tier": 4, "mat": "wood", "size": [14, 14], "view": "F", "voice": ["tell", "hit", "die"], "life": {"start": "mask", "wake": 36}, "place": {"like": "near", "dist": 54}, "answer": [{"do": "shut", "to": "hurt", "time": 0.9, "again": 4}],
     "poses": ["rest", "hidden", "crack", "walk", "wind", "draw", "attack", "open", "shut", "hurt"],
     "moves": [
       {"id": "draught", "part": "force", "when": {"near": 46, "far": 16}, "tell": 0.6, "pose": "draw", "act": "attack", "open": 1.0, "dmg": 1, "shape": "wedge", "arc": 80, "r": 46, "push": -64, "time": 0.8, "after": "attack", "again": 3},

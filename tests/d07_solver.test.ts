@@ -595,8 +595,9 @@ describe('Shattered Fortress (d07) static solver', () => {
     expect(kinds.length).toBeLessThanOrEqual(6);
     for (const [k, def] of kinds) {
       expect(k.startsWith('d07_'), k).toBe(true);
-      expect(def.hp, k).toBeGreaterThanOrEqual(5);
-      expect(def.hp, k).toBeLessThanOrEqual(12);
+      // (His sword does 5 by then: two blows are too few to see what it does, seven are the most.)
+      expect(Math.ceil(def.hp / 5), k).toBeGreaterThanOrEqual(3);
+      expect(Math.ceil(def.hp / 5), k).toBeLessThanOrEqual(7);
       // Half a heart by touch or shot; only a heavy slam costs a full heart.
       expect(def.dmg, k).toBe(1);
       expect((def as { slam?: number }).slam ?? 1, k).toBeLessThanOrEqual(2);
