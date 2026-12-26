@@ -12,7 +12,7 @@ const LOOP = ['A', 'A2', 'B', 'B2', 'C', 'A3', 'D', 'B3'];
 // down until it nearly stops; in E somebody winds it up again.
 const D05 = {
   A: 'Em | Em | C | D', B: 'Am | Em | F | B', A3: 'Em | G | C | D | Em | Am | C | B',
-  C: 'Em | Em/D | C | B | G | D | C | B', D: 'Em | C | Am | B', E: 'Em | D | C | B',
+  C: 'Em | D | C | Am | Em/G | D/F# | C | B', D: 'Em/G | D/F# | Em | B', E: 'Em | D | C | B',
 };
 const three = "x2 m . . m . . m . | . m . . m . . m | . . m . . m . . | m . . m . m . m";
 export const d05: Piece = dungeonPiece('d05', {
@@ -72,9 +72,10 @@ export const d05: Piece = dungeonPiece('d05', {
     C: {
       bars: 8,
       parts: {
-        // One blow every three quavers: the whole of the Veil's tune needs two bars and a half.
-        sol: L("b4 - . c5 - . b4 -", ". g4 - . f#4 - . g4", "- . e4 - - - . .", R, "b4 - . c5 - . b4 -", ". g4 - . f#4 - . g4", "- . e4 - - - . .", R),
-        l: L(R, R, '. . . . g5 - e5 -', 'd#5 - - - f#5 - - .', R, '. . . . . . d5 f#5', 'g5 - e5 - c5 - e5 g5', 'f#5 - - - b5 - - .'),
+        // The hammers only fall where the wheel of three turns over; its short is one turn and its long two. The second
+        // time the last blow misses.
+        sol: L("b4 - . e4 - - - -", ". a4 - . f#4 - - -", "- . g4 - - - - .", "e4 - - - - - . .", "b4 - . e4 - - - -", ". a4 - . f#4 - - -", "- . g4 - - - - .", "d#4 - - - - - . ."),
+        l: L(R, R, '. . . . g5 - e5 -', 'c5 - - - e5 - - .', R, '. . . . . . d5 f#5', '. . e5 - c5 - e5 g5', 'f#5 - - - b5 - - .'),
         call: null,
         h: fig(D05.C, "x2 1' 3' 1' 3' 1' 3' 1' 3'", 'b2'), b: fig(D05.C, "x2 0 0 . 0 0 . 0 0", 'g2'),
         d: '[x2 k h . h k k . h]*7 x2 k h s h k s s s', cnt: wheel(D05.C, "1' . 3' . 5' . 4'", 'd4'), high: null,
@@ -96,7 +97,7 @@ export const d05: Piece = dungeonPiece('d05', {
         l: null, call: null, h: null, d: '[x2 h, . . . . . . .]*4', step: null, kit: null, high: null,
         cnt: wheel(D05.D, "1' . 3' . 5' . 4'", 'd4'), b: fig(D05.D, "x2 0' . . . 0' . . 0'", 'g2'),
         // The hammers are still falling, each one later: the tune ticks down with the wheel.
-        sol: 'x2 v6 b4 - . c5 - . b4 - | . g4 - . f#4 - . g4 | - . e4 - - - . . | v4 . . . . f#4 - d#4 -', ost: wheel(D05.D, '1! 1, 1, 3 1, 1, 2', 'd3'), war: 'x2 b . b . b . b . | x2 b . b . b b . b',
+        sol: 'x2 v6 b4 - . e4 - - - - | . a4 - . f#4 - - - | - . g4 - - - - . | v4 f#4 - - - d#4 - . .', ost: wheel(D05.D, '1! 1, 1, 3 1, 1, 2', 'd3'), war: 'x2 b . b . b . b . | x2 b . b . b b . b',
       },
     },
     E: {
@@ -210,7 +211,7 @@ export const d06: Piece = dungeonPiece('d06', {
 // A garrison that still parades, with half of it missing: the snare leaves out the last beat of every fourth bar,
 // a different hole each time. In C the horns march to the Veil's tune; they do not know why they know it.
 const D07 = {
-  A: 'Dm | Dm | Eb | A', B: 'Bb | Dm | Eb | A', B2: 'Bb | F | Eb | A', C: 'Dm | Dm | Bb | A | Gm | Gm | Eb | A', D: 'Dm | Dm | Eb | Eb | C | A | Dm | A', B3: 'Bb | F | Eb | A | Bb | C | Dm | A',
+  A: 'Dm | Dm | Eb | A', B: 'Bb | Dm | Eb | A', B2: 'Bb | F | Eb | A', C: 'Dm | Eb | Bb | Dm | Gm | Ab | Eb | A', D: 'Dm | Dm | Eb | Eb | C | A | Dm | A', B3: 'Bb | F | Eb | A | Bb | C | Dm | A',
 };
 const snare = ['x1 v6 s . . s, s . s, . s . . s, s . s, s, | s . . s, s . s, . s . s, s, s s, s, s, | s . . s, s . s, . s . . s, s . s, s, | s . . s, s . s, s, s! . . . . . . .',
   'x1 v6 s . . s, s . s, . s . . s, s . s, s, | s . . s, s . s, . s . s, s, s s, s, s, | s . . s, s . s, . s . . s, s . s, s, | s! . . . . . . . s . s, s, s s, s s,'];
@@ -280,10 +281,10 @@ export const d07: Piece = dungeonPiece('d07', {
     C: {
       bars: 8, ch: D07.C,
       parts: {
-        sol: L("a4! - - bb4 a4 - . .", "f4 - - e4 f4 - . .", "d4 - - - . . f4' f4'", "e4 - - - a4 - . .", "v8 d5! - - eb5 d5 - . .", "bb4 - - a4 bb4 - . .", "g4 - - - . . bb4' bb4'", "a4 - - - - - . ."),
-        l: L(R, '. . . . . . d5 d5', 'f5 - . f5 f5 - d5 -', 'c#5 - e5 - a5 - . .', R, '. . . . . . g5 g5', 'bb5 - . bb5 bb5 - g5 -', 'a5 - - - e5 - . .'), call: null,
-        h: fig(D07.C, "x2 1' . 3' . 1' . 3' .", 'a3'), b: 'x2 d2 . a1 . d2 . a1 . | d2 . a1 . d2 . f2 . | bb1 . f2 . bb1 . d2 . | a1 . e2 . a1 . c#2 . | g1 . d2 . g1 . d2 . | g1 . bb1 . d2 . bb1 . | eb2 . bb1 . eb2 . g1 . | a1 . a1 a1 a1 . e2 .',
-        d: '[x2 k . . . k . . .]*8', cnt: null, high: L(R, '. . . . a5 bb5 a5 .', R, '. . . . e6 f6 e6 .', R, '. . . . d6 eb6 d6 .', R, '. . c#6 - - - . .'), step: null, kit: ['[x1 v6 s . . . s, . s, . s . . . s . s, s,]*8'],
+        sol: L("a4! - d4 - - - . .", "g4 - eb4 - - - . .", "f4 - - - d4 - - -", "- - - - . . . .", "v8 d5! - g4 - - - . .", "c5 - ab4 - - - . .", "bb4 - - - g4 - - -", "a4 - - - - - . ."),
+        l: L(R, '. . . . . . eb5 eb5', 'f5 - . f5 f5 - d5 -', 'd5 - f5 - a5 - . .', R, '. . . . . . ab5 ab5', 'bb5 - . bb5 bb5 - g5 -', 'a5 - - - e5 - . .'), call: null,
+        h: fig(D07.C, "x2 1' . 3' . 1' . 3' .", 'a3'), b: 'x2 d2 . a1 . d2 . a1 . | eb2 . bb1 . eb2 . eb2 . | bb1 . f2 . bb1 . d2 . | d2 . a1 . d2 . f2 . | g1 . d2 . g1 . d2 . | ab1 . eb2 . ab1 . c2 . | eb2 . bb1 . eb2 . g1 . | a1 . a1 a1 a1 . e2 .',
+        d: '[x2 k . . . k . . .]*8', cnt: null, high: L(R, '. . . . bb5 c6 bb5 .', R, '. . . . d6 eb6 d6 .', R, '. . . . eb6 f6 eb6 .', R, '. . c#6 - - - . .'), step: null, kit: ['[x1 v6 s . . . s, . s, . s . . . s . s, s,]*8'],
         ost: fig(D07.C, drill, 'd3'), war: 'x2 b! . . . b . b .',
       },
     },
@@ -321,7 +322,7 @@ export const d07: Piece = dungeonPiece('d07', {
 // Two whole-tone scales that never agree, and a floor with pieces missing: bars lose a beat without warning (X), and
 // the middle is a waltz that limps. In D a choir almost remembers the Veil's tune, breaks off before the last note,
 // starts again, and this time finds it.
-const D08 = { A: 'Caug | Daug | Caug | A#aug', B: 'Baug | Aaug | Gaug | G#aug', A3: 'Caug | Daug | Caug | E', C: 'Caug | A#aug | Caug | E | Caug | E | Daug | E', D: 'Caug | Caug | Daug | Daug | Caug | E | E7 | Am' };
+const D08 = { A: 'Caug | Daug | Caug | A#aug', B: 'Baug | Aaug | Gaug | G#aug', A3: 'Caug | Daug | Caug | E', C: 'Caug | A#aug | Caug | E | Caug | E | Daug | E', D: 'Caug | Caug | Daug | Daug | Caug | D7 | E7 | Am' };
 const shiver = 'x1 v6 1 2, 3, 2, 1 2, 3, 4, 3 2, 1, 2, 3 2, 1, 2,';
 export const d08: Piece = dungeonPiece('d08', {
   v: 1.15,
@@ -389,10 +390,10 @@ export const d08: Piece = dungeonPiece('d08', {
     D: {
       bars: 8,
       parts: {
-        sol: L('v6 g#4 - - - a#4 - g#4 -', '- - - - e4 - - -', 'd4 - - - e4 - - -', '- - . . . . . .', 'v7 g#4 - - - a#4 - g#4 -', '- - - - e4 - - -', 'd4 - - - e4 - - -', 'c4 - - - - - . .'),
-        l: null, call: null, h: null, b: 'x16 c2 | e2 | f#1 | f#1 | c2 | e2 | x8 e2 g#1 | x16 a1',
+        sol: L('v6 g#4 - - - c4 - - -', '- - - - f#4 - - -', 'd4 - - - e4 - - -', '- - . . . . . .', 'v7 g#4 - - - c4 - - -', '- - - - f#4 - - -', 'd4 - - - e4 - - -', 'c4 - - - - - . .'),
+        l: null, call: null, h: null, b: 'x16 c2 | c2 | f#1 | f#1 | c2 | d2 | x8 e2 g#1 | x16 a1',
         // The second time the ground agrees with them, and the last note is home.
-        floor: 'x16 . | . | . | . | v6 c3+e3+g#3 | b2+e3+g#3 | b2+d3+g#3 | c3+e3+a3', d: 'x2 . . h, . . . . . | x16 .', cnt: null, high: null, step: null, kit: null, ost: fig(D08.D, 'x2 v5 1 1, 2 1, 3 1, 2 1,', 'e3'), war: 'x2 e . . . . . e, .',
+        floor: 'x16 . | . | . | . | v6 c3+e3+g#3 | c3+f#3+a3 | b2+d3+g#3 | c3+e3+a3', d: 'x2 . . h, . . . . . | x16 .', cnt: null, high: null, step: null, kit: null, ost: fig(D08.D, 'x2 v5 1 1, 2 1, 3 1, 2 1,', 'e3'), war: 'x2 e . . . . . e, .',
       },
     },
     B3: {

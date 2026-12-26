@@ -39,7 +39,7 @@ export const town: Piece = {
     I: {
       bars: 4,
       parts: {
-        lute: 'x2 v6 a4 - c5 - f5 - . . | . . . . e5 d5 c5 . | d5 - f5 - bb5 - . . | . . . . g5 e5 c5 .',
+        lute: 'x2 v6 a4 - c5 - f5 - . . | . . . . f5 d5 a4 . | d5 - f5 - bb5 - . . | . . . . g5 e5 c5 .',
         h: `${fig(W.I, 'x2 . 1 3 1 . 1 3 1', 'e3')}`,
         low: fig(W.I, 'x2 0 - . . 0, - . .', 'bb2'),
         leaves: 'x2 v4>7/4 x . x, . x . x, . | x . x, . x . x, . | x . x, . x . x, . | x . x, . x x, x x',
@@ -195,8 +195,8 @@ export const leafhollow: Piece = {
     A2: {
       bars: 8,
       parts: {
-        flute: ['x2 f#4 a4 d5 - c#5 b4 | g4 b4 e5 - f#5 g5 | v8 a5 - - e5 - c#5 | d5 - f#5 a5 - . | v9 b5! - a5 f#5 - d5 | v8 g5 - f#5 e5 d5 b4 | v7 a4 - d5 c#5 - e5 | d5 - - - - .',
-          'x2 f#4 a4 d5 - c#5 b4 | g4 b4 e5 - f#5 g5 | v8 a5 - g5 e5 - c#5 | d5 f#5 a5 - - . | v9 b5! - a5 f#5% - d5 | v8 g5 - f#5 e5 d5 b4 | v7 a4 - f#5 e5 - c#5 | d5 - - - - .'],
+        flute: ['x2 f#4 a4 d5 - c#5 b4 | g4 b4 e5 - f#5 g5 | v8 a5 - - e5 - c#5 | d5 - f#5 a5 - . | v9 b5! - f#5 a5 - d5 | v8 g5 - f#5 e5 d5 b4 | v7 a4 - d5 c#5 - e5 | d5 - - - - .',
+          'x2 f#4 a4 d5 - c#5 b4 | g4 b4 e5 - f#5 g5 | v8 a5 - g5 e5 - c#5 | d5 f#5 a5 - - . | v9 b5! - f#5 a5% - d5 | v8 g5 - f#5 e5 d5 b4 | v7 a4 - f#5 e5 - c#5 | d5 - - - - .'],
         bell: 'x2 v5 . . . . . . | . . . . . . | . . . . . . | . . . . . a5 | . . . . . . | . . . . . . | . . . . . . | . . a5 f#5 d5 .',
         step: fig(L.A2, "x2 . 2 3 2 3 2 | x2 . . 2+3 . 2+3, .", 'a3'),
         air: pads(L.A2, 12, 'f#3', 'g4'),
@@ -238,7 +238,7 @@ export const leafhollow: Piece = {
     A3: {
       like: 'A2', bars: 8,
       parts: {
-        flute: 'x2 v8 f#5 a5 d6 - c#6 b5 | g5 b5 e5 - f#5 g5 | a5 - - e5 - c#5 | d5 - f#5 a5 - . | v9 b5! - a5 f#5 - d5 | g5 - b5 d6 - b5 | v8 a5 - f#5 e5% - c#5 | d5 - - - - .',
+        flute: 'x2 v8 f#5 a5 d6 - c#6 b5 | g5 b5 e5 - f#5 g5 | a5 - - e5 - c#5 | d5 - f#5 a5 - . | v9 b5! - f#5 a5 - d5 | g5 - b5 d6 - b5 | v8 a5 - f#5 e5% - c#5 | d5 - - - - .',
         second: ['x2 v6 d5 - - f#5 - - | e5 - - b4 - - | c#5 - - a5 - - | f#5 - - - - d5 | d5 - - b4 - - | b4 - - g5 - - | f#5 - - c#5 - - | a5 - f#5 d5 - .', 'x2 v6 a5 - - f#5 - - | e5 - - d5 - - | e5 - - c#5 - - | a5 - - f#5 - - | f#5 - - d5 - - | d5 - - g5 - - | d5 - - a4 - - | f#5 - a5 f#5 - .'],
         bell: 'x2 v6 d5 - - - - - | . . . . . . | a5 - - - - - | . . . . . . | d6 - - - - - | . . . . . . | a5 - - - - - | . . a5 a5 d6 .',
       },

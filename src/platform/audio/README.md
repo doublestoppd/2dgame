@@ -104,9 +104,12 @@ Villages go `calm` when the hero stands still for 8 s, dungeons when nobody host
 `__eoa.audio.now()` in the console tells what plays. `MusicEngine.seek(seconds)` jumps, for the listening page only:
 `npx tsx scripts/music/listen.ts <file.html>` builds it, with every piece and every state on buttons. A new piece needs a line in `scripts/music/listen_list.ts`.
 
-An overworld map may carry a property `musicGrid`: one letter per 10 x 9 screen, rows joined by `/` (letters in `musicDirector.ts`). Without it, a built-in grid of the same number of columns is used.
+An overworld map may carry a property `musicGrid`: one letter per 10 x 9 screen, rows joined by `/` (letters in `musicDirector.ts`). Without it, a map of 16 columns uses the built-in grid of the overworld; any other has none.
 
 ## Rules
 
 Every note is ours. No melody, riff or jingle from, or meant to recall, any game, film or song; if something you wrote feels familiar, change it.
+Check a tune by its first five or six scale degrees **and** its rhythm, in major and in minor: what is safe in minor may be a carol in major. Mind above all what goes slowly and in three.
+Openings to keep away from, because pieces or drafts here have come near them: 5 6 5 3, long short long ("Silent Night"); 3 5 8 7 6 ("Brahms' lullaby"); 5 4 3 1 2 3 ("We Three Kings"); 5 2 3 4 3 2 1 in minor
+("Korobeiniki"); 5 1 3 2 1 5 in minor and in three (Hedwig's theme); 3 5 2 in three (a well-known game's lullaby); 3 5 4 3 7 (the first Gymnopedie); 5 2 3 1 (clock chimes).
 Nobody here can hear. The tools find wrong notes, mud, clicks and monotony; whether it is beautiful needs a human ear, and we say so.

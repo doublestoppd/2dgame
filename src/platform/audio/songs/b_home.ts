@@ -10,7 +10,7 @@ import { fig, pads } from '../helpers';
 const H = {
   A: 'F | Dm | Bb | C | F/A | Bb | C | F',
   B: 'Bb | F/A | Gm | C | Am | Dm | Gm . C | F',
-  C: 'Bb | F/A | Dm | F | Bb | Gm . Bb | C | C7',
+  C: 'Bb | F/A | Gm7 | F | Bb | Gm . Bb | C | C7',
   Z: 'Bb | F/A | Gm . C | F',
 };
 export const home: Piece = {
@@ -30,9 +30,9 @@ export const home: Piece = {
     A: {
       bars: 8,
       parts: {
-        box: ['x2 v7 a4 - c5 - f5 - | e5 - d5 a4 - . | d5 - f5 - bb5 - | a5 - g5 e5 - . | a4 - c5 - f5 - | g5 - f5 d5 - bb4 | c5 - e5 - g5 e5 | f5 - - - - .',
-          'x2 v7 a4 - c5 - f5 - | e5 - d5 f5 - . | d5 - f5 - bb5 - | c6 - bb5 g5 - . | a5 - f5 - c5 - | d5 - f5 g5 - f5 | e5 - g4 - c5 e5 | f5 - c5 a4 - .',
-          'x2 v6 . . c5 - f5 - | e5 d5 a4 - - . | . . f5 - bb5 - | g5 - e5 - - . | . . c5 - f5 a5 | g5 - f5 d5 - . | . . e5 - c5 g4 | a4 - - - - .'],
+        box: ['x2 v7 a4 - c5 - f5 - | f5 - d5 a4 - . | d5 - f5 - bb5 - | a5 - g5 e5 - . | a4 - c5 - f5 - | g5 - f5 d5 - bb4 | c5 - e5 - g5 e5 | f5 - - - - .',
+          'x2 v7 a4 - c5 - f5 - | d5 - e5 f5 - . | d5 - f5 - bb5 - | c6 - bb5 g5 - . | a5 - f5 - c5 - | d5 - f5 g5 - f5 | e5 - g4 - c5 e5 | f5 - c5 a4 - .',
+          'x2 v6 . . c5 - f5 - | d5 f5 a4 - - . | . . f5 - bb5 - | g5 - e5 - - . | . . c5 - f5 a5 | g5 - f5 d5 - . | . . e5 - c5 g4 | a4 - - - - .'],
         lute: [fig(H.A, 'x2 v5 1 . 3 . 5 . | x2 1 . 3 . 4 .', 'f3'), fig(H.A, 'x2 v5 1 . 3 5 4 . | x2 1 . 3 4 3 .', 'f3')],
         low: fig(H.A, 'x4 v5 0 - -', 'c3'),
       },
@@ -45,19 +45,17 @@ export const home: Piece = {
         box: ['x2 v4 . . . . . . | . . . . f5 a5 | . . . . . . | . . . . g5 e5 | . . . . . . | . . . . a5 f5 | . . . . . . | . . c5 f5 a5 .', 'x2 v4 . . . . . . | . . . . a5 f5 | . . . . . . | . . . . e5 c5 | . . . . . . | . . . . f5 d5 | . . . . . . | . . a5 f5 c5 .'],
         air: pads(H.B, 12, 'f3', 'g4'),
         low: fig(H.B, 'x4 v5 0 - -', 'c3'),
-        // The lullaby's first note is only an upbeat; the weight falls on the second.
-        veil: 'x4 . . . | . . . | . . . | . . . | . . . | . . . | . . . | . . v5 c4',
       },
     },
-    // Somebody else's cradle.
+    // Somebody else's cradle. It is pushed in the second bar, and has come to rest in the fifth.
     C: {
       bars: 8,
       parts: {
-        veil: 'x4 v7 d4 - c4 | a3 - g3 | a3 - - | f3 - - | v6 f4 - d4 | bb3 - - | v5 c4 - - | c4 - .',
-        veil2: 'x4 v4 . . . | d5 - c5 | a4 - g4 | . . c5 | d5 - - | . . . | g4 - - | . . .',
-        dream: ['x2 v7 d5 - - f5 bb5 - | a5 - - - g5 f5 | f5 - - d5 a5 - | g5 - f5 c5 - . | v8 d5 - - f5 d6 - | bb5 - a5 g5 f5 - | v7 e5 - - g5 e5 - | d5 - - - c5 .',
-          'x2 v7 d5 - - f5 bb5 - | c6 - - - bb5 a5 | f5 - - d5 a5 - | c5 - d5 f5 - . | v8 bb4 - - d5 bb5 - | d6 - bb5 a5 g5 f5 | v7 g5 - - e5 c5 - | bb4 - - - g4 .'],
-        crumbs: ['x2 v5 . . . . . . | . . a4 c5 f5 . | . . . . . . | . . . . c5 a4 | . . . . f5 d5 | bb4 - . . . . | . . g4 c5 e5 - | . . bb4 - g4 .', 'x2 v5 . . . . . . | . . f5 c5 a4 . | . . . . . . | . . . . a4 c5 | . . . . bb4 d5 | f5 - . . . . | . . e5 c5 g4 - | . . e4 - g4 .'],
+        veil: 'x4 v7 . . . | c5 f4 - | bb4 g4 - | a4 - f4 | - - . | v6 d4 g4 - | e4 - g4 | e4 - .',
+        veil2: 'x4 v4 . . . | . . f5 | g5 - d5 | . . c5 | f5 - d5 | . . . | g5 - - | . . .',
+        dream: ['x2 v7 d5 - - f5 bb5 - | a5 - - - g5 f5 | f5 - - d5 bb5 - | g5 - f5 c5 - . | v8 d5 - - f5 d6 - | bb5 - a5 g5 f5 - | v7 e5 - - g5 e5 - | d5 - - - c5 .',
+          'x2 v7 d5 - - f5 bb5 - | c6 - - - bb5 a5 | f5 - - d5 g5 - | c5 - d5 f5 - . | v8 bb4 - - d5 bb5 - | d6 - bb5 a5 g5 f5 | v7 g5 - - e5 c5 - | bb4 - - - g4 .'],
+        crumbs: ['x2 v5 . . d5 f5 bb5 . | . . . . . . | . . . . . . | . . . . c6 a5 | . . . . f5 d5 | bb4 - . . . . | . . c5 e5 c6 - | . . bb5 - g5 .', 'x2 v5 . . bb5 f5 d5 . | . . . . . . | . . . . . . | . . . . a5 c6 | . . . . bb5 d6 | f5 - . . . . | . . c6 g5 e5 - | . . g5 - bb4 .'],
         lute: fig(H.C, 'x2 v5 1 . 3 . 4 .', 'f3'),
         low: fig(H.C, 'x4 v4 0 - -', 'c3', 3),
       },

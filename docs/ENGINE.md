@@ -318,7 +318,7 @@ Once a frame `main.ts` calls `musicDirector().step(game, dt)` and hands the answ
 
 | What happens | What the music does |
 |---|---|
-| Region or settlement changes (a letter per 10 x 9 screen in `GRIDS`, or the map property `musicGrid`) | New piece on the next bar line, 1.2 s after the border; not in the middle of a fight |
+| Region or settlement changes (a letter per 10 x 9 screen in `GRID`, or the map property `musicGrid`) | New piece on the next bar line, 1.2 s after the border; not in the middle of a fight |
 | An enemy within its sight | `danger` layer at once; gone 3 s after the last one |
 | Nobody hostile for 9 s; in a village, standing still for 8 s | `calm` |
 | Little health | Darker and thinner, no alarm |
