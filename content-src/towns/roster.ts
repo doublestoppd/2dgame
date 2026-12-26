@@ -90,7 +90,7 @@ export const ROSTER: Record<string, Record<string, { name: string; look: string;
       "script": "town_sw_inn_brisa"
     },
     "tobin": {
-      "name": "Tobin",
+      "name": "Jasper",
       "look": "sw_inn_tobin",
       "script": "town_sw_inn_tobin"
     }

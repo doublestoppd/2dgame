@@ -11,6 +11,7 @@ import type { Actor, Draw } from '../game/types';
 import { THEME as T } from '../game/uikit';
 import { drawSprite, spriteSize } from './art';
 import { clearBanner, drawBanner, drawDialog, drawHud, drawScreens, drawSkipPrompt, drawToast, makeUiDraw, resetBanner, stepBanner } from './hud';
+import { sceneOrder, type Standing } from './order';
 import { newGate, stepGate } from './place';
 import { drawText, drawTextOutlined, textWidth } from './pixelFont';
 import type { GameMap, LayerName } from '../core/mapFormat';
@@ -307,6 +308,7 @@ const gate = newGate();
 const floorList: Actor[] = [];
 const mainList: Actor[] = [];
 const overList: Actor[] = [];
+const orderList: Standing[] = [];
 
 export function renderGame(out: CanvasRenderingContext2D, g: Game, wallTime: number): void {
   // The canvas backing store holds the hi-res interface grid.
@@ -397,30 +399,11 @@ function paintWorld(worldCanvas: HTMLCanvasElement, g: Game, cx: number, cy: num
   drawLayerCached(ctx, map, 'objects', cx, cy, g.time);
   for (const a of floorList) drawActor(g, a, d);
   // Y-sorted: actors, the hero and the dog by the bottom edge of their hitbox.
-  mainList.sort((p, q) => p.y + p.h - (q.y + q.h));
-  const heroY = g.p.y + PLAYER.hitboxH;
-  const dogY = g.dog ? g.dog.y + 8 : Infinity;
-  let heroDone = false;
-  let dogDone = g.dog === null;
-  for (const a of mainList) {
-    const y = a.y + a.h;
-    if (!dogDone && dogY < y && (heroDone || dogY < heroY)) {
-      drawDog(g, d);
-      dogDone = true;
-    }
-    if (!heroDone && heroY < y) {
-      drawPlayer(g, d);
-      heroDone = true;
-    }
-    if (!dogDone && dogY < y) {
-      drawDog(g, d);
-      dogDone = true;
-    }
-    drawActor(g, a, d);
+  for (const it of sceneOrder(g, mainList, orderList)) {
+    if (it === 'hero') drawPlayer(g, d);
+    else if (it === 'dog') drawDog(g, d);
+    else drawActor(g, it, d);
   }
-  if (!dogDone && dogY < heroY) drawDog(g, d);
-  if (!heroDone) drawPlayer(g, d);
-  if (!dogDone && dogY >= heroY) drawDog(g, d);
   for (const s of g.shots) d.sprite(`shot:${s.kind}`, Math.floor(g.time * 10) % 2, s.x - 4, s.y - 4);
   drawLayerCached(ctx, map, 'foreground', cx, cy, g.time);
   for (const a of overList) drawActor(g, a, d);

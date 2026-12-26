@@ -92,3 +92,8 @@ export function issueBadge(errors: number, warnings: number): { text: string; le
   if (warnings > 0) return { text: cap(warnings), level: 'warning' };
   return { text: '', level: 'ok' };
 }
+
+/** The small line under a map's name in the top bar: its id, and a dot while it differs from the shipped map. */
+export function mapTitleNote(id: string, changed: boolean): string {
+  return `(${id})${changed ? ' \u25CF' : ''}`;
+}

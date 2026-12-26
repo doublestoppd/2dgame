@@ -94,7 +94,7 @@ export const TOWNS: readonly TownPlan[] = [
     exits: { w: [0, 9], e: [23, 9], s: [11, 15] },
     npcs: [
       ['Fennel', 'sylvan', 9, 8, 'Welcome to Leafhollow. Elder Thistlewane lives in the bower at the north end of the village.', true],
-      ['Sorrel', 'sylvan', 19, 8 + 3, 'The Overgrown Sanctuary is just north of the village. Leave by the east road and turn north.', false],
+      ['Sorrel', 'sylvan', 19, 8 + 3, 'Leave by the east road and turn north for the sanctuary. I used to pick berries there.', false],
       ['Moss', 'sylvan', 6, 11, 'I like the rain. Everything in the forest grows after it.', true],
       ['Old Yarrow', 'sylvan_elder', 14, 6, 'The Mossy Hollow is west of here, but the trees are too thick to walk through. Go out by the north road, swim across the river, and follow the far bank south.', false],
     ],
@@ -189,8 +189,8 @@ export const TOWNS: readonly TownPlan[] = [
     exits: { w: [0, 6], e: [21, 6], s: [10, 14] },
     npcs: [
       ['Wick', 'fisher', 4, 11, 'Stay out of the poison water in the marsh. It hurts you for as long as you stand in it.', false],
-      ['Elder Sedge', 'elder', 15, 12, 'The Hollow Crypt is south-east of the village. Leave by the south road.', false],
-      ['Tam', 'child', 8, 7 - 1, 'I caught three frogs today. I let them all go again.', true],
+      ['Old Rill', 'elder', 15, 12, 'The Hollow Crypt is south-east of the village. Leave by the south road.', false],
+      ['Fen', 'child', 8, 7 - 1, 'I caught three frogs today. I let them all go again.', true],
       ['Orla', 'villager2', 17, 7, 'I mend the boardwalks. The wood rots quickly in the marsh.', true],
     ],
   },
@@ -211,7 +211,7 @@ export const TOWNS: readonly TownPlan[] = [
     exits: { w: [0, 5], e: [21, 5], s: [10, 13] },
     npcs: [
       ['Smith Ulla', 'cairn_smith', 9, 7, 'We heat our forges with the volcano. The Great Forge is the big building at the north end of town.', false],
-      ['Cinder', 'villager', 4, 7, 'The Shattered Fortress is east of town. Leave by the east road and keep going south-east.', true],
+      ['Garnet', 'villager', 4, 7, 'The Shattered Fortress is east of town. Leave by the east road and keep going south-east.', true],
       ['Ashby', 'villager2', 19, 8 - 1, 'Be careful near the lava. It burns you if you step in it.', true],
       ['Bryn', 'child', 13, 10, "When I grow up I'm going to make a sword as big as me!", true],
     ],

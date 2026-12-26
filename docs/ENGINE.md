@@ -202,3 +202,16 @@ shows the same icon and cooldown.
 - **`Game.noSpells()`** shows "You have no spells yet." when the wheel or Cast is pressed before the first spell.
 - **Town banner**: `src/platform/place.ts` decides which place name the HUD shows (settlement names within 9 tiles of a town marker; no repeat of the name last announced). `g.banner` still receives the area name on every map entry.
 - **Settings** are also stored outside the save under `eoa.settings.v1`.
+
+## Added in the third fix round
+
+- **Script `choice`** takes an optional fifth entry that says what Back (Pause, Dodge or Wand shot) does: a label to go to, `"end"` to end the talk, or `false` to forbid it. Without it Back picks the last option whose words plainly decline ("No", "Not now", "Let me think", "Leave", ...); a choice with no such option must be answered (`choiceCancel()` in `src/game/script.ts`; the open dialog carries `cancel`). Shop choices are generated with `"end"`. The touch deck shows BACK while `dialog.cancel` is set (`GameView.cancel`).
+- **Boss bodies**: the hero is pushed out of a boss's core (`BOSS_BODY`, `Game.bossCore()` in `game.ts`). **`BossDef.body(a, g)`** returns false while the boss has nothing to bump into (under water, airborne, hidden, in the other world). Contact damage is separate and unchanged.
+- **Door words**: a `cond` door says its own `text` (alias `message`) when it has one; otherwise `doorNeeds()` in `behaviors.ts` names whatever on the floor sets its flag and whether it is in this room.
+- **Stuck blocks**: a light block that cannot be pushed any way and is not on a plate goes back to its map position when its room is entered (`blockStuck`, `resetStuckBlocks` in `player.ts`). Heavy blocks and blocks on plates never move.
+- **Villagers** are a full tile wide; script `move` centres an actor by its own width.
+- **Fishing**: `FISHING.baitWait`, `FISHING.handling` and `catchesPerMinute()` in `fishing.ts`.
+- **Draw order** is the pure `sceneOrder()` in `src/platform/order.ts` (by the bottom of the hitbox).
+- **Item icons**: `itemIcon()` / `ITEM_ART` in `uikit.ts` map an item id to `icon:item_<id>` (art in `src/platform/art/objects.ts`); unknown ids keep the parcel.
+- **Touch sizes**: `TOUCH_ROW` (19 game px) for list rows on touch; `nameKeys()` is the one table for the name keyboard's layout and navigation; `placeMapNames()` places world-map names without overlap.
+- **`rimmed(frame, key, rim)`** in `sprites.ts` gives an outline frame a pale edge (Veilkeeper and Betweenwalker out of phase, now drawn at full alpha).

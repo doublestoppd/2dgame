@@ -3,7 +3,7 @@
   "wb_store": { "name": "Hobb's General Store", "stock": [
     { "item": "item:potion", "price": 30 }, { "item": "item:bait", "price": 4 }, { "item": "fragment", "price": 90, "once": true } ] },
   "wb_tackle": { "name": "Marta's Tackle", "stock": [
-    { "item": "item:bait", "price": 3 }, { "item": "item:potion", "price": 30 } ] },
+    { "item": "item:bait", "price": 4 }, { "item": "item:potion", "price": 30 } ] },
   "wb_boatshop": { "name": "Corwin's Boatyard", "stock": [
     { "item": "ring:brook", "price": 60, "once": true }, { "item": "item:bait", "price": 4 }, { "item": "item:potion", "price": 30 } ] },
   "lh_shop": { "name": "Burrlin's Root Cellar", "stock": [

@@ -202,6 +202,9 @@ describe('d02 Sunken Palace', () => {
     expect(hasSpell(g.save.progress, 'frost')).toBe(false);
     for (let i = 0; i < 6000 && !sentinel.dead; i++) {
       g.save.hp = 6;
+      // The hero holds his ground: the Sentinel's body pushes him, and its blows knock him back, toward the open south doorway.
+      w.place(...at(2, 1, 4, 5));
+      g.p.kx = g.p.ky = 0;
       w.step(1);
       if (sentinel.state === 'recover' || sentinel.state === 'cast') g.hitActor(sentinel, melee);
     }

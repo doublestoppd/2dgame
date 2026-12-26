@@ -6,7 +6,7 @@
 
 import { aim, go, registerBoss, ringShots, touch } from '../bossapi';
 import type { Game } from '../game';
-import { defineSprite } from '../sprites';
+import { defineSprite, rimmed } from '../sprites';
 import type { Actor } from '../types';
 
 const ID = 'd08_betweenwalker';
@@ -16,7 +16,7 @@ const SIZE = 16;
 defineSprite(
   SPR,
   // o: the outline it shows between the worlds - dark violet, to stand out on the temple's pale floor.
-  { k: '#1f1a24', p: '#74538e', d: '#443052', c: '#65b7bc', w: '#e8e4d8', o: '#3d2a6b' },
+  { k: '#1f1a24', p: '#74538e', d: '#443052', c: '#65b7bc', w: '#e8e4d8', o: '#3d2a6b', r: '#e8e4d8' },
   // 0: solid, stride
   [
     '......kkkk......',
@@ -56,7 +56,7 @@ defineSprite(
     '...kkk....kkk...',
   ],
   // 2: between the worlds (a broken outline)
-  [
+  rimmed([
     '......o.o.......',
     '.....o....o.....',
     '....o......o....',
@@ -73,7 +73,7 @@ defineSprite(
     '....o......o....',
     '...o........o...',
     '....o......o....',
-  ],
+  ], 'o', 'r'),
 );
 
 const stage = (a: Actor): number => (a.hp > a.maxHp * 0.66 ? 1 : a.hp > a.maxHp * 0.33 ? 2 : 3);
@@ -107,6 +107,8 @@ registerBoss(ID, {
   w: 14,
   h: 14,
   hp: 28,
+  /** Between the worlds it cannot be touched. */
+  body: (a) => solidNow(a),
   init(a) {
     a.d.tx = a.x;
     a.d.ty = a.y;
@@ -213,6 +215,6 @@ registerBoss(ID, {
     }
     if (a.state === 'burst') d.rect(a.x - 3, a.y - 3, a.w + 6, a.h + 6, '#e8e4d8', 0.15 + 0.5 * Math.min(1, a.t / 0.5));
     const ghost = a.frame === 2;
-    d.sprite(SPR, a.frame, x, y, ghost ? { alpha: 0.75 } : { flash: a.flash > 0 });
+    d.sprite(SPR, a.frame, x, y, ghost ? {} : { flash: a.flash > 0 });
   },
 });

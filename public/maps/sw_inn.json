@@ -62,7 +62,7 @@
   "entities": [
     {"id":"rest","type":"rest","x":8,"y":2,"w":1,"h":1,"props":{}},
     {"id":"brisa","type":"npc","x":4,"y":4,"w":1,"h":1,"props":{"facing":"down","look":"sw_inn_brisa","name":"Brisa","script":"town_sw_inn_brisa","wander":false}},
-    {"id":"tobin","type":"npc","x":11,"y":4,"w":1,"h":1,"props":{"facing":"down","look":"sw_inn_tobin","name":"Tobin","script":"town_sw_inn_tobin","wander":false}},
+    {"id":"tobin","type":"npc","x":11,"y":4,"w":1,"h":1,"props":{"facing":"down","look":"sw_inn_tobin","name":"Jasper","script":"town_sw_inn_tobin","wander":false}},
     {"id":"exit","type":"transition","x":5,"y":9,"w":1,"h":1,"props":{"targetMap":"overworld","targetSpawn":"out_sw_inn"}},
     {"id":"door","type":"spawn","x":5,"y":8,"w":1,"h":1,"props":{"facing":"up"}}
   ]

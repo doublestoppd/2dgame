@@ -33,11 +33,11 @@
   "quest_wb_dog_offer": [
     ["say","Nell","{hero}, look at {dog}. He just sat up at the table and pushed your almanac open with his nose."],
     ["say","Nell","Now he is looking at the page as if he can read it. Dogs don't do that."],
-    ["say","Nell","He always loved the smoked lakefish from Stillwater. Please ask Tobin at the inn there for one, and bring it home."],
+    ["say","Nell","He always loved the smoked lakefish from Stillwater. Please ask Jasper at the inn there for one, and bring it home."],
     ["quest","q_wb_dog","fetch"]
   ],
   "quest_wb_dog_remind": [
-    ["say","Nell","Please ask Tobin at the Stillwater inn for a smoked lakefish. Stillwater is north-east of here. Off you go, the pair of you."]
+    ["say","Nell","Please ask Jasper at the Stillwater inn for a smoked lakefish. Stillwater is north-east of here. Off you go, the pair of you."]
   ],
   "quest_wb_dog_turnin": [
     ["say","Nell","You have the fish. Hold it out for him."],
@@ -50,9 +50,9 @@
     ["quest","q_wb_dog","done"]
   ],
   "quest_wb_dog_tobin": [
-    ["say","Tobin","You want a smoked lakefish for a dog? This is the best fish on the lake."],
-    ["say","Tobin","Oh, Nell from Willowbrook sent you. She mended my coats all last winter, so this one is free."],
-    ["give","item:smoked_fish","q.wb_dog.item","Tobin"]
+    ["say","Jasper","You want a smoked lakefish for a dog? This is the best fish on the lake."],
+    ["say","Jasper","Oh, Nell from Willowbrook sent you. She mended my coats all last winter, so this one is free."],
+    ["give","item:smoked_fish","q.wb_dog.item","Jasper"]
   ],
   "quest_wb_boat_offer": [
     ["say","Corwin","I can't finish this boat, {hero}. The ironwood for the keel never arrived."],
@@ -60,7 +60,12 @@
     ["quest","q_wb_boat","timber"]
   ],
   "quest_wb_boat_remind": [
-    ["say","Corwin","I need one ironwood plank. Ask Burrlin at the shop in Leafhollow, north-west of here."]
+    ["say","Corwin","I need one ironwood plank. Ask Burrlin at the shop in Leafhollow, north-west of here."],
+    ["if","bought.wb_boatshop.0","sold"],
+    ["say","Corwin","The shop is still open. I sell bait, tonics and a ring that helps you swim."],
+    ["end"],
+    ["label","sold"],
+    ["say","Corwin","The shop is still open. I sell bait and tonics."]
   ],
   "quest_wb_boat_turnin": [
     ["say","Corwin","That's good ironwood. It will make a strong keel. Thank you, {hero}. Here's your pay."],

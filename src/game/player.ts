@@ -383,3 +383,38 @@ export function slideBlock(g: Game, b: Actor, dx: number, dy: number, cells: num
   g.sfx.push('push');
   return true;
 }
+
+/**
+ * A block nobody can push any more: in every direction either the cell beyond it is closed or
+ * there is nowhere to stand behind it (a corner, a dead end). Heavy blocks are never pushed, so
+ * they do not count. Such a block goes back to where the map put it when its room is entered
+ * again (see resetStuckBlocks), unless it rests on a plate.
+ */
+export function blockStuck(g: Game, b: Actor): boolean {
+  if (b.type !== 'block' || b.props.heavy === true || b.d.moving) return false;
+  const tx = Math.round(b.x / TILE);
+  const ty = Math.round(b.y / TILE);
+  const taken = (x: number, y: number): boolean => g.actors.some((a) => a !== b && a.solid && !a.off && !a.dead && a.x < x * TILE + TILE && a.x + a.w > x * TILE && a.y < y * TILE + TILE && a.y + a.h > y * TILE);
+  const open = (x: number, y: number): boolean => (g.terrain(x, y) === TERRAIN.floor || g.terrain(x, y) === TERRAIN.ice) && !taken(x, y);
+  const stand = (x: number, y: number): boolean => {
+    const k = g.terrain(x, y);
+    return k !== TERRAIN.solid && k !== TERRAIN.current && k !== TERRAIN.pit && k !== TERRAIN.lava && !taken(x, y);
+  };
+  for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) if (open(tx + dx, ty + dy) && stand(tx - dx, ty - dy)) return false;
+  return true;
+}
+
+/** Put the stuck blocks of a room back where the map placed them (called when the room is entered). */
+export function resetStuckBlocks(g: Game, roomId: string): void {
+  for (const b of g.actors) {
+    if (b.type !== 'block' || b.off || b.remove || b.room !== roomId || (b.x === b.homeX && b.y === b.homeY) || !blockStuck(g, b)) continue;
+    // A block holding a plate down is doing its work, wherever it stands.
+    if (g.actors.some((a) => a.type === 'plate' && !a.off && Math.abs(b.x - a.x) < 6 && Math.abs(b.y - a.y) < 6)) continue;
+    // Not onto the hero, and not onto anything that has come to stand there.
+    const p = g.p;
+    if (p.x < b.homeX + b.w && p.x + PLAYER.hitboxW > b.homeX && p.y < b.homeY + b.h && p.y + PLAYER.hitboxH > b.homeY) continue;
+    if (g.actors.some((a) => a !== b && a.solid && !a.off && !a.dead && a.x < b.homeX + b.w && a.x + a.w > b.homeX && a.y < b.homeY + b.h && a.y + a.h > b.homeY)) continue;
+    b.x = b.homeX;
+    b.y = b.homeY;
+  }
+}

@@ -176,7 +176,7 @@
     {"id":"r0_0_enemy_7","type":"enemy","x":5,"y":9,"w":1,"h":1,"props":{"kind":"d04_echo_eye"}},
     {"id":"d04_echo_switch","type":"switch","x":6,"y":9,"w":1,"h":1,"props":{"flag":"d04.echo_bridge","once":true}},
     {"id":"r0_0_enemy_8","type":"enemy","x":7,"y":9,"w":1,"h":1,"props":{"kind":"d04_echo_eye"}},
-    {"id":"d04_sign_echo","type":"sign","x":1,"y":16,"w":1,"h":1,"props":{"text":"The crystal across the gap is too far for a wand shot. The Echo Eyes beside it shoot at you. Cast Gale at a shot to send it back at the crystal."}},
+    {"id":"d04_sign_echo","type":"sign","x":1,"y":16,"w":1,"h":1,"props":{"text":"You cannot walk to the crystal across the gap. The Echo Eyes beside it shoot at you. Cast Gale at a shot to send it back at the crystal."}},
     {"id":"r1_2_door_n","type":"door","x":15,"y":18,"w":1,"h":1,"props":{"lock":"key"}},
     {"id":"r1_2_door_e","type":"door","x":19,"y":22,"w":1,"h":1,"props":{"cond":"d04.windlock","lock":"cond"}},
     {"id":"r0_2_door_n","type":"door","x":5,"y":18,"w":1,"h":1,"props":{"lock":"key"}},

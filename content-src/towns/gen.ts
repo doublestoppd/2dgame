@@ -78,7 +78,7 @@ function npc(town: string, map: string, key: string, spec: NpcSpec): void {
   const talk = hookSteps(spec.talkHooks ?? [], 't');
   const steps: Step[] = [...auto.checks];
   if (spec.shop) {
-    steps.push(['choice', 'What will it be?', [['Buy', 'buy'], ['Talk', 'talk']], spec.name], ['label', 'buy'], ['shop', spec.shop], ['end'], ['label', 'talk']);
+    steps.push(['choice', 'What will it be?', [['Buy', 'buy'], ['Talk', 'talk']], spec.name, 'end'], ['label', 'buy'], ['shop', spec.shop], ['end'], ['label', 'talk']);
   }
   steps.push(...talk.checks, ...chatter(spec.name, spec.lines), ...auto.bodies, ...talk.bodies);
   (townScripts[town] ??= {})[id] = steps;
@@ -160,16 +160,16 @@ quest('willowbrook', 'q_wb_lure', 'Five Fish for Marta', 'Marta', {
 });
 
 quest('willowbrook', 'q_wb_dog', 'A Fish for the Dog', 'Nell', {
-  fetch: 'Ask Tobin at the Stillwater inn for a smoked lakefish, then bring it to Nell at your house in Willowbrook.',
+  fetch: 'Ask Jasper at the Stillwater inn for a smoked lakefish, then bring it to Nell at your house in Willowbrook.',
   done: 'Your dog ate the smoked lakefish. Nell gave you a heart fragment.',
 }, {
   offer: [
     say('Nell', '{hero}, look at {dog}. He just sat up at the table and pushed your almanac open with his nose.'),
     say('Nell', "Now he is looking at the page as if he can read it. Dogs don't do that."),
-    say('Nell', 'He always loved the smoked lakefish from Stillwater. Please ask Tobin at the inn there for one, and bring it home.'),
+    say('Nell', 'He always loved the smoked lakefish from Stillwater. Please ask Jasper at the inn there for one, and bring it home.'),
     ['quest', 'q_wb_dog', 'fetch'],
   ],
-  remind: [say('Nell', "Please ask Tobin at the Stillwater inn for a smoked lakefish. Stillwater is north-east of here. Off you go, the pair of you.")],
+  remind: [say('Nell', "Please ask Jasper at the Stillwater inn for a smoked lakefish. Stillwater is north-east of here. Off you go, the pair of you.")],
   turnin: [
     say('Nell', 'You have the fish. Hold it out for him.'),
     ['take', 'smoked_fish', 1],
@@ -181,8 +181,8 @@ quest('willowbrook', 'q_wb_dog', 'A Fish for the Dog', 'Nell', {
     ['quest', 'q_wb_dog', 'done'],
   ],
   tobin: [
-    say('Tobin', 'You want a smoked lakefish for a dog? This is the best fish on the lake.'),
-    say('Tobin', 'Oh, Nell from Willowbrook sent you. She mended my coats all last winter, so this one is free.'),
+    say('Jasper', 'You want a smoked lakefish for a dog? This is the best fish on the lake.'),
+    say('Jasper', 'Oh, Nell from Willowbrook sent you. She mended my coats all last winter, so this one is free.'),
     ['give', 'item:smoked_fish', 'q.wb_dog.item'],
   ],
 });
@@ -196,7 +196,15 @@ quest('willowbrook', 'q_wb_boat', 'A Plank for Corwin', 'Corwin', {
     say('Corwin', "Ironwood grows in Leafhollow, north-west of here. Ask Burrlin at the shop there for one plank. I'll pay you 60 crowns."),
     ['quest', 'q_wb_boat', 'timber'],
   ],
-  remind: [say('Corwin', 'I need one ironwood plank. Ask Burrlin at the shop in Leafhollow, north-west of here.')],
+  // Corwin's quest lines always come before his shop talk, so the reminder also says what he sells.
+  remind: [
+    say('Corwin', 'I need one ironwood plank. Ask Burrlin at the shop in Leafhollow, north-west of here.'),
+    ['if', 'bought.wb_boatshop.0', 'sold'],
+    say('Corwin', 'The shop is still open. I sell bait, tonics and a ring that helps you swim.'),
+    ['end'],
+    ['label', 'sold'],
+    say('Corwin', 'The shop is still open. I sell bait and tonics.'),
+  ],
   turnin: [
     say('Corwin', "That's good ironwood. It will make a strong keel. Thank you, {hero}. Here's your pay."),
     ['take', 'ironwood', 1],
@@ -601,7 +609,7 @@ npc('willowbrook', 'wb_store', 'hobb', {
   lines: [
     ['tiers>=2', 'The traders are using the roads again, so I can get salt at last. Thank you for that, {hero}.'],
     ['tiers>=1', 'I heard the woods and the lake are safe again. Maybe the traders will come back now.'],
-    ['bought.wb_store.2', 'I sell Red Tonics and bait. The bait makes fish bite sooner.'],
+    ['bought.wb_store.2', 'I sell Red Tonics and bait. Fish bite sooner on the bait, and you catch better ones.'],
     [null, "I sell Red Tonics and bait. I also found a heart fragment on the river bank, and I'm selling it for 90 crowns."],
   ],
 });
@@ -623,8 +631,8 @@ npc('willowbrook', 'wb_tackle', 'marta', {
   talkHooks: [{ when: 'quest:q_wb_lure=fish', run: R('q_wb_lure', 'remind') }],
   lines: [
     ['tiers>=2', 'Each region has its own fish, {hero}. Try the marsh by Reedbank, the snow near Frostwick and the hot pool in Emberstead.'],
-    ['restored.d02', 'The lake by Stillwater is clean again, so you can fish there. Lake fish sell for more than river fish.'],
-    [null, 'Wait for the bite, then press the button straight away. If you press too early, the fish swims off.', 'I sell Fine Bait for 6 crowns. It makes the fish bite sooner.'],
+    ['restored.d02', 'The lake by Stillwater is clean again, so you can fish there. A Mirror Carp from the lake sells for more than any river fish.'],
+    [null, 'Wait for the bite, then press the button straight away. If you press too early, the fish swims off.', 'I sell Fine Bait. Fish bite sooner on it, and the better fish bite more often.'],
   ],
 });
 npc('willowbrook', 'wb_boatshop', 'corwin', {
@@ -637,9 +645,7 @@ npc('willowbrook', 'wb_boatshop', 'corwin', {
   lines: [
     ['quest:q_wb_boat=done,bought.wb_boatshop.0', 'The new boat is finished and she handles well. That ironwood keel will last for years. Thank you, {hero}.', 'I still sell bait and tonics, if you need any.'],
     ['quest:q_wb_boat=done', 'The new boat is finished and she handles well. That ironwood keel will last for years. Thank you, {hero}.', 'I still sell bait, tonics and a ring that helps you swim.'],
-    ['tiers>=1', "The river has been calm lately. It's good weather for launching a boat."],
-    ['bought.wb_boatshop.0', 'I build boats here. I also sell bait and tonics.'],
-    [null, 'I build boats here. I also sell bait, tonics and a ring that helps you swim.'],
+    // No default line: before the quest is done, the offer or the reminder plays instead.
   ],
 });
 npc('willowbrook', 'wb_boatshop', 'pip', {
@@ -736,7 +742,7 @@ npc('stillwater', 'sw_inn', 'brisa', {
   ],
 });
 npc('stillwater', 'sw_inn', 'tobin', {
-  name: 'Tobin', look: look('human', '#7a5a3d', '#3b2a20', 'cap', '#3d5a8c'),
+  name: 'Jasper', look: look('human', '#7a5a3d', '#3b2a20', 'cap', '#3d5a8c'),
   hooks: [{ when: 'quest:q_wb_dog=fetch,!q.wb_dog.item', run: R('q_wb_dog', 'tobin') }],
   lines: [
     ['tiers>=3', 'I trade in the desert now. Sunwell pays double for lake salt, and I bring back glass and dates.'],
@@ -901,7 +907,7 @@ npc('sunwell', 'su_market', 'idris', {
   lines: [
     ['is:finale', "I heard the breach is at a fishing spot east of Willowbrook. That's a long way south-west of here. Travel safely."],
     ['restored.d05', 'I carried thirty jars of water today and not one fell off the cart. The ground has stopped shaking. Thank you.'],
-    [null, 'I carry water from the well to the market. The Buried Citadel is just north-east of town, but nobody goes near it now.'],
+    [null, 'I carry water from the well to the market. The ground shakes so much that half of it spills before I get there.'],
   ],
 });
 npc('sunwell', 'su_sage', 'halvenne', {

@@ -39,7 +39,7 @@
   ],
   "town_fw_shop_yorick": [
     ["if","quest:q_em_quench=fetch,!q.em_quench.item","h0"],
-    ["choice","What will it be?",[["Buy","buy"],["Talk","talk"]],"Yorick"],
+    ["choice","What will it be?",[["Buy","buy"],["Talk","talk"]],"Yorick","end"],
     ["label","buy"],
     ["shop","fw_shop"],
     ["end"],

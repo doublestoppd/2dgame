@@ -29,11 +29,11 @@
   ],
   "veil_keeper": [
     ["if","veil.stabilised","after"],
-    ["say","Keeper Tovin","I keep the lamps lit on the crossing. Every year there are fewer islands to light. Three of my family went with Vaelkor, but I stayed here."],
-    ["say","Keeper Tovin","Each hall in his citadel needs two spells. The first needs Flame and Frost. The others need Telekinesis and Gale, then Lightning and Revelation, then Blink and Rift."],
+    ["say","Keeper Arlen","I keep the lamps lit on the crossing. Every year there are fewer islands to light. Three of my family went with Vaelkor, but I stayed here."],
+    ["say","Keeper Arlen","Each hall in his citadel needs two spells. The first needs Flame and Frost. The others need Telekinesis and Gale, then Lightning and Revelation, then Blink and Rift."],
     ["end"],
     ["label","after"],
-    ["say","Keeper Tovin","The islands have stopped drifting, so the lamps stay where I put them. My work is much easier now."]
+    ["say","Keeper Arlen","The islands have stopped drifting, so the lamps stay where I put them. My work is much easier now."]
   ],
   "veil_farmer": [
     ["if","veil.stabilised","after"],

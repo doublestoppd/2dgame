@@ -522,7 +522,7 @@ function f3(): GameMap {
           '........',
         ],
         legend: {
-          s: sign('Last record. Closing the gateways is not enough. Take the wand and all eight Aetherstones to the Nexus in the other world and steady it.', 'lore_5'),
+          s: sign('Last record. We closed the gateways, but the other world kept falling apart. The wand and all eight Aetherstones can steady the Nexus that holds it together. We never took them there.', 'lore_5'),
           R: ['rest', { id: 'f3_rest' }],
         },
       },

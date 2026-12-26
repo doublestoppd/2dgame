@@ -166,7 +166,11 @@ export function computeLayout(vw: number, vh: number, opts: LayoutOptions): Shel
   if (!opts.touch) {
     // Desktop: the screen alone, centred, with room for the key hint under it.
     const hint = ih > 420 ? 58 : 0;
-    const scale = snapScale(Math.min((iw - 2 * (BEZEL + 10)) / VIEW_W, (ih - 2 * (BEZEL + 10) - hint) / VIEW_H), dpr, unit, true);
+    const fit = Math.min((iw - 2 * (BEZEL + 10)) / VIEW_W, (ih - 2 * (BEZEL + 10) - hint) / VIEW_H);
+    // A whole multiple of the UI grid wherever there is room for 2x. In a window too small for that, any
+    // whole number of device pixels is taken instead (1.5x on a 2x display) rather than dropping to 1x.
+    const even = snapScale(fit, dpr, unit, true);
+    const scale = even < 2 ? Math.max(even, snapScale(fit, dpr, unit)) : even;
     const p = place(scale, left + iw / 2, top + (ih - hint - VIEW_H * scale) / 2);
     return { kind: 'desktop', scale, ...p, deck: null, sys: [], stickZone: null, stickHome: { x: 0, y: 0 }, stickR: 0, buttons: [], overlap: false, factor: 1 };
   }
@@ -369,6 +373,8 @@ export interface GameView {
   /** A dialogue box is open; `choice` when it asks a question. */
   dialog: boolean;
   choice: boolean;
+  /** The open question can be left with Back (ScriptRunner dialog.cancel). */
+  cancel?: boolean;
   /** UI screen id ('none' while playing). */
   screen: string;
   hasWand: boolean;
@@ -417,9 +423,10 @@ export function deckButtons(v: GameView): ButtonSpec[] {
     return out;
   }
   if (mode === 'talk') {
-    // Pause skips a cutscene; a question has to be answered.
+    // Pause skips a cutscene; a question has to be answered unless it can be declined with Back.
     const out = [b('confirm', 'interact', v.dialog ? (v.choice ? 'check' : 'next') : 'wait', v.dialog ? (v.choice ? 'CHOOSE' : 'NEXT') : '', !v.dialog, v.dialog)];
     if (!v.choice) out.push(b('back', 'pause', 'skip', 'SKIP'));
+    else if (v.cancel) out.push(b('back', 'dodge', 'back', 'BACK'));
     return out;
   }
   const act = actFor(v.facing);

@@ -119,6 +119,8 @@ registerBoss('d07_rift_knight', {
   w: W,
   h: H,
   hp: HP,
+  /** Stepping through space, it is nowhere. */
+  body: (a) => a.state !== 'fade',
   music: 'boss',
   init(a) {
     a.d.chain = 0;

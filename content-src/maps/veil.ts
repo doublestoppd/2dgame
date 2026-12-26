@@ -62,7 +62,7 @@ function veil(): GameMap {
   tree(17, 19);
   tree(24, 23);
   b.ent('sign', 22, 19, { text: 'North: the Nexus (the bridge has fallen). East: the Fields of Ruin. West: the Broken Settlement. South: the breach.' }, 'sign_hub');
-  b.ent('npc', 17, 22, { name: 'Keeper Tovin', look: 'veil_keeper', script: 'veil_keeper' }, 'keeper');
+  b.ent('npc', 17, 22, { name: 'Keeper Arlen', look: 'veil_keeper', script: 'veil_keeper' }, 'keeper');
   // The fallen bridge: two tiles of nothing. Blink crosses it.
   path(19, 17, 21, 17);
   path(19, 13, 21, 14);
@@ -219,7 +219,7 @@ function citadel(): GameMap {
         rows: [
           '.X......',
           '........',
-          '......g.',
+          '..g.....',
           '........',
           'oooo....',
           'oCoo..S.',
@@ -251,11 +251,11 @@ function citadel(): GameMap {
         at: [1, 2], name: 'Hall of Echoes', doors: { n: 'shutter' },
         rows: [
           '........',
-          '.a....b.',
+          '...a..b.',
           '........',
           '...,,...',
           '........',
-          '.c....R.',
+          '...c..R.',
           'S.......',
         ],
         legend: {

@@ -639,10 +639,10 @@ export class TouchInput implements InputSource {
     }
     const d = g.script.dialog;
     const view: GameView = {
-      mode: g.mode, script: g.script.active, dialog: d !== null, choice: d !== null && d.options !== null, screen: g.ui.screen,
+      mode: g.mode, script: g.script.active, dialog: d !== null, choice: d !== null && d.options !== null, cancel: d?.cancel !== undefined, screen: g.ui.screen,
       hasWand: g.flags.has('has_wand'), spell: g.save.spell, facing: playing ? this.facing : '', swimming: g.p.swim,
     };
-    const key = `${view.mode}|${view.script}|${view.dialog}|${view.choice}|${view.screen}|${view.hasWand}|${view.spell}|${view.facing}|${view.swimming}`;
+    const key = `${view.mode}|${view.script}|${view.dialog}|${view.choice}|${view.cancel}|${view.screen}|${view.hasWand}|${view.spell}|${view.facing}|${view.swimming}`;
     if (key !== this.viewKey) {
       this.viewKey = key;
       this.mode = deckMode(view);

@@ -24,8 +24,8 @@ const SIZE = 32;
 
 /** Seconds the core stays open, by phase (index 1..3). */
 const OPEN_TIME = [0, 5, 4.5, 4];
-/** Damage the core takes before the growth snaps shut again. */
-const OPEN_CAP = 8;
+/** Damage the core takes before the growth snaps shut again. With 30 health: five openings with the first Strike (2), six with one Aetherstone (2.5). */
+const OPEN_CAP = 5;
 /** Seconds fresh growth cannot be burned. */
 const WET_TIME = 1.2;
 /** Root warning time before it erupts, by phase. */
@@ -183,7 +183,7 @@ registerBoss(ID, {
   name: 'Hollow Bloom',
   w: 28,
   h: 26,
-  hp: 32,
+  hp: 30,
   ownCap: true,
   init(a) {
     a.solid = true;

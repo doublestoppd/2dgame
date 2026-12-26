@@ -55,7 +55,7 @@ export const ENTITY_TYPES: readonly EntityTypeDef[] = [
   { type: 'relic', label: 'Relic pedestal', sized: false, color: '#ff66cc', group: 'items', fields: [f('dungeon', 'Dungeon id', 'string', '', { required: true })] },
   {
     type: 'door', label: 'Door', sized: false, color: '#b08968', group: 'puzzle',
-    fields: [f('lock', 'Lock', 'enum', 'key', { options: ['key', 'boss', 'shutter', 'cond'] }), f('cond', 'Open when (cond lock)', 'cond'), f('text', 'Text when locked', 'text')],
+    fields: [f('lock', 'Lock', 'enum', 'key', { options: ['key', 'boss', 'shutter', 'cond'] }), f('cond', 'Open when (cond lock)', 'cond'), f('text', 'Text when locked (empty = the game names what opens it)', 'text')],
   },
   { type: 'switch', label: 'Crystal switch (hit to toggle)', sized: false, color: '#5ad1e6', group: 'puzzle', fields: [f('flag', 'Flag', 'string', 't.switch', { required: true }), f('once', 'Stays on', 'bool', false), cond, hidden, phase] },
   { type: 'plate', label: 'Pressure plate', sized: false, color: '#5ad1e6', group: 'puzzle', fields: [f('flag', 'Flag', 'string', 't.plate', { required: true }), f('latch', 'Stays down', 'bool', false), f('blockOnly', 'Blocks only (hero too light)', 'bool', false), cond, hidden] },

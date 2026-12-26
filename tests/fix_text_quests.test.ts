@@ -23,7 +23,7 @@ describe('quest wording', () => {
     const remind = says((willowbrook as Record<string, unknown>).quest_wb_dog_remind).join(' ');
     expect(offer).not.toMatch(/I came in|was sitting|he was turning/);
     expect(offer).toMatch(/\{dog\}/);
-    expect(offer).toMatch(/Tobin/);
+    expect(offer).toMatch(/Jasper/);
     expect(remind).not.toMatch(/watch \{dog\}/);
     expect(remind).toMatch(/Stillwater is north-east/);
   });

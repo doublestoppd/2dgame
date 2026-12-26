@@ -310,7 +310,7 @@ const CAVES: Record<string, Cave> = {
       '#...................d........#',
       '#.......s##..l.....##........#',
       '#........##.....s..##........#',
-      '#........##........##........#',
+      '#........##.......R##........#',
       '####D#########################',
     ],
     deco: [
@@ -321,7 +321,7 @@ const CAVES: Record<string, Cave> = {
       '......d.......................',
       '...........d.....E............',
       '........d.....................',
-      '.d.....E.K........dK.d......d.',
+      '.d.....E.K.........K.d......d.',
       '..............................',
     ],
     legend: {
@@ -331,6 +331,8 @@ const CAVES: Record<string, Cave> = {
       g: ['door', { lock: 'cond', cond: 't.c9_power', text: 'This glass door has no power. Cast Lightning at the relay near it.' }, 'gate'],
       Y: chest('chest_secret', 'crowns:150'),
       d: shutter,
+      // A fire outside the boss door: a fall to the Glass Scarab starts again here, not at the cave mouth.
+      R: ['rest', {}, 'rest_boss'],
       X: boss('cave_09', 'opt_glass_scarab', 'ring:focus'),
     },
   },

@@ -1,6 +1,11 @@
 // Cutscene / dialogue runner. A script is a JSON list of steps:
 //   ["say", speaker, text]            text may use {hero} and {dog}
-//   ["choice", prompt, [[label, gotoLabel], ...]]
+//   ["choice", prompt, [[label, gotoLabel], ...], asker?, cancel?]
+//       Back (Pause, Dodge or Wand shot) answers a choice only where that is safe:
+//       cancel = a label to go to ("end" with no such label ends the script), or
+//       false for a choice that must be answered. Without it, Back picks the last
+//       option that plainly declines ("No", "Not now", "Let me think", "Leave" ...);
+//       a choice with no such option cannot be cancelled.
 //   ["label", name] ["goto", name] ["if", cond, name] ["end"]
 //   ["set", flag] ["clear", flag] ["give", itemSpec, onceFlag?]
 //   ["take", "crowns"|itemId, amount]  ["quest", id, stage] ["heal"] ["save"]
@@ -34,6 +39,8 @@ export interface Dialog {
   index: number;
   /** Characters revealed so far on this page (typewriter effect). */
   shown: number;
+  /** A choice that Back may answer: the label Back goes to, and the option it stands for (-1 when it is none of them). */
+  cancel?: { target: string; index: number };
   /** Grant spec ("ring:haste") when this text announces a find: it is shown as an item card. */
   item?: string;
 }
@@ -105,6 +112,17 @@ export function dialogPages(text: string, named: boolean): string[][] {
   }
   const out = pages.map((pg) => wrap(pg.parts));
   return out.length > 0 ? out : [['']];
+}
+
+/** Option labels that plainly decline or walk away. Back picks the last such option of a choice. */
+const DECLINES = /^(no|no,? thanks?|no,? thank you|not now|not yet|not today|maybe later|later|let me think|never mind|nothing|leave|goodbye|bye|back|cancel|stop)[.!]?$/i;
+
+/** What Back does at a choice (see the notes at the top of this file); undefined = it must be answered. */
+export function choiceCancel(options: readonly (readonly [string, string])[], spec: unknown): { target: string; index: number } | undefined {
+  if (spec === false) return undefined;
+  if (typeof spec === 'string' && spec !== '') return { target: spec, index: options.findIndex((o) => o[1] === spec) };
+  for (let i = options.length - 1; i >= 0; i--) if (DECLINES.test(String(options[i]![0]).trim())) return { target: String(options[i]![1]), index: i };
+  return undefined;
 }
 
 const isDir = (v: unknown): v is Facing => v === 'up' || v === 'down' || v === 'left' || v === 'right';
@@ -231,6 +249,9 @@ export class ScriptRunner {
           // An optional fourth entry names who is asking, shown on the name plate.
           const asker = typeof c === 'string' ? this.text(g, c) : '';
           this.dialog = { speaker: asker, pages: [wrapUiText(this.text(g, a), dialogTextWidth(asker !== '')).slice(0, 2)], page: 0, options: opts.map((o) => this.text(g, o[0])), targets: opts.map((o) => String(o[1])), index: 0, shown: 999 };
+          // An optional fifth entry says what Back does here.
+          const cancel = choiceCancel(opts, d);
+          if (cancel) this.dialog.cancel = cancel;
           return;
         }
         case 'label': break;
@@ -305,7 +326,8 @@ export class ScriptRunner {
           const t = this.pos(g, String(a));
           if (!t) break;
           const at = this.tile(g, b, c);
-          const x = at.x * TILE + (a === 'player' ? 3 : 2);
+          // Centred in the tile: the hero is 10 wide, the dog 12, a villager a full tile.
+          const x = at.x * TILE + (a === 'player' ? 3 : 'w' in t && typeof t.w === 'number' ? (TILE - t.w) / 2 : 2);
           const y = at.y * TILE + (a === 'player' ? 8 : 4);
           if (this.skipping) {
             t.x = x;
@@ -386,6 +408,7 @@ export class ScriptRunner {
           g.sfx.push('tick');
         }
         if (input.wasPressed('interact')) this.choose(g, d.index);
+        else if (d.cancel && (input.wasPressed('pause') || input.wasPressed('dodge') || input.wasPressed('ranged'))) this.cancelChoice(g);
       } else if (input.wasPressed('interact') || input.wasPressed('melee')) this.next(g);
       else if (input.wasPressed('pause') && this.askSkip(g)) {
         this.skipping = true;
@@ -455,6 +478,17 @@ export class ScriptRunner {
     }
     this.dialog = null;
     this.advance(g);
+  }
+
+  /** Back at a choice: take the declining answer, where the choice has one. Returns false when it must be answered. */
+  cancelChoice(g: Game): boolean {
+    const d = this.dialog;
+    if (!d?.options || !d.cancel) return false;
+    g.sfx.push('tick');
+    this.dialog = null;
+    this.jump(d.cancel.target);
+    this.advance(g);
+    return true;
   }
 
   choose(g: Game, index: number): void {

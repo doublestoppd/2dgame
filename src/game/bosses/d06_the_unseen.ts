@@ -29,8 +29,8 @@ const H = 24;
 const COPIES = [0, 3, 4, 5];
 const VOLLEY_EVERY = [0, 2.6, 2.2, 1.8];
 const OPEN_TIME = [0, 5, 4.5, 4];
-/** Damage it takes before it slips out of sight again. */
-const OPEN_CAP = 9;
+/** Damage it takes before it slips out of sight again. With 56 health: five openings with a Strike of 4 or 4.5 (three blows each). */
+const OPEN_CAP = 10;
 const CAST_TIME = 0.7;
 const REEL_TIME = 1.4;
 const LASH_WIND = 0.5;
@@ -157,7 +157,9 @@ registerBoss(ID, {
   name: 'The Unseen',
   w: 16,
   h: 16,
-  hp: 48,
+  hp: 56,
+  /** Only the body dragged into sight can be bumped into. */
+  body: (a) => a.state === 'reel' || a.state === 'hunt' || a.state === 'lashwind' || a.state === 'lash',
   ownCap: true,
   init(a) {
     a.d = { open: 0, mark: 0, rv: 0, n: 0, casts: 0, dx: 0, dy: 0, tele: false, did: false };

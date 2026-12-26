@@ -109,7 +109,8 @@ Tip: if there are so many things that you cannot see the floor, untick **Show th
 
 Other ways to paint: **Box (R)** fills a rectangle you drag; **Fill (G)** fills everything
 connected to the square you click; **Eraser (E)** removes tiles from the active layer;
-**Pick (I)** (or Alt+click) picks up the tile under the pointer so you can paint more of it;
+**Pick (I)** (or Alt+click) picks up the tile under the pointer so you can paint more of it
+(on a phone narrower than 430 px there is no Pick button: press and hold on the map instead);
 **Brush size** makes the brush up to 5 x 5.
 
 About walls: the check box **Set terrain automatically when painting** is ticked by

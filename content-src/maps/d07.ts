@@ -448,7 +448,7 @@ function floor3(): GameMap {
         legend: lg({
           R: ['rest', { id: 'f3_rest' }],
           s: ['switch', { flag: 'd07.keep_gate', once: true, id: 'f3_gate_switch' }],
-          S: sign('Last log. We could have helped the other world. We closed the gateways instead. We hope that someone does better than we did.'),
+          S: sign('Last log. We could have helped the other world. We closed the gateways instead, and we told no one.'),
         }),
       },
       {

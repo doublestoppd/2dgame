@@ -15,7 +15,7 @@
 import { PLAYER } from '../../core/config';
 import { aim, go, registerBoss, ringShots, touch } from '../bossapi';
 import type { Game } from '../game';
-import { defineSprite } from '../sprites';
+import { defineSprite, rimmed } from '../sprites';
 import type { Actor } from '../types';
 
 const ID = 'd08_veilkeeper';
@@ -28,7 +28,7 @@ const TEAR_W = 14;
 defineSprite(
   SPR,
   // o: the outline it shows from the other world - dark violet, to stand out on the temple's pale floor.
-  { k: '#1f1a24', p: '#74538e', d: '#443052', c: '#65b7bc', w: '#e8e4d8', g: '#ffe066', o: '#3d2a6b' },
+  { k: '#1f1a24', p: '#74538e', d: '#443052', c: '#65b7bc', w: '#e8e4d8', g: '#ffe066', o: '#3d2a6b', r: '#e8e4d8' },
   // 0: eye open
   [
     '.........kkkkkk.........',
@@ -84,7 +84,7 @@ defineSprite(
     '...........gg...........',
   ],
   // 2: in the other world (outline only)
-  [
+  rimmed([
     '.........o.o.o..........',
     '.......o........o.......',
     '......o..........o......',
@@ -109,7 +109,7 @@ defineSprite(
     '........................',
     '...........oo...........',
     '........................',
-  ],
+  ], 'o', 'r'),
 );
 
 const stage = (a: Actor): number => (a.hp > a.maxHp * 0.66 ? 1 : a.hp > a.maxHp * 0.33 ? 2 : 3);
@@ -142,6 +142,8 @@ registerBoss(ID, {
   w: 20,
   h: 20,
   hp: 56,
+  /** In the other world it cannot be touched. */
+  body: (a, g) => same(a, g),
   ownCap: true,
   init(a) {
     a.d.ph = 'b';
@@ -304,10 +306,10 @@ registerBoss(ID, {
     if (a.state === 'slip') {
       // Flicker between solid and outline while it slips away.
       const f = Math.floor(g.time * 14) % 2 === 0 ? 2 : 0;
-      d.sprite(SPR, f, x, y, { alpha: f === 2 ? 0.7 : 1 });
+      d.sprite(SPR, f, x, y, {});
       return;
     }
-    if (a.frame === 2) d.sprite(SPR, 2, x, y, { alpha: 0.7 });
+    if (a.frame === 2) d.sprite(SPR, 2, x, y);
     else d.sprite(SPR, a.frame, x, y, { flash: a.flash > 0 || (a.state === 'wind' && Math.floor(g.time * 12) % 2 === 0) });
   },
 });

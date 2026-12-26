@@ -53,6 +53,8 @@ registerBoss(ID, {
   w: 18,
   h: 12,
   hp: 18,
+  /** On the wing it passes over the hero; only the landed bat is in the way. */
+  body: (a) => a.state === 'tired',
   init(a) {
     a.d.called = false;
     a.d.spin = 1;

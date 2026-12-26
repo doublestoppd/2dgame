@@ -243,6 +243,8 @@ function pickAttack(a: Actor, g: Game, unseen = false): string {
 
 const TELE: Record<string, number> = { fan: 0.7, ring: 0.8, erupt: 0.9, volley: 0.7, cross: 0.9, cage: 1.0 };
 const CAGE_TIME = 1.6;
+/** Half-hearts a cage wall costs. A cage bites once: staying inside to the end costs this much, not twice it. */
+export const CAGE_DMG = 2;
 const cageSize = (t: number): number => 40 - 32 * Math.max(0, Math.min(1, t / CAGE_TIME));
 
 function fireFan(a: Actor, g: Game, kind: string, spread: number): void {
@@ -260,6 +262,8 @@ registerBoss('vaelkor', {
   w: 14,
   h: 16,
   hp: VAELKOR.hp,
+  /** Hidden among his copies, or mid-warp, he is not there to bump into. */
+  body: (a, g) => a.state !== 'warp_out' && a.state !== 'warp_in' && !(vaelkorPhase(a) === 3 && !vaelkorOpen(a, g)),
   music: 'finalboss',
 
   init(a) {
@@ -400,6 +404,7 @@ registerBoss('vaelkor', {
           go(a, 'beam');
         } else if (kind === 'cage') {
           g.sfx.push('shut');
+          a.d.cgIn = g.save.hp;
           go(a, 'cage');
         } else go(a, 'idle');
         break;
@@ -423,10 +428,13 @@ registerBoss('vaelkor', {
         const s = cageSize(a.t);
         const x = n(a, 'cgx');
         const y = n(a, 'cgy');
-        touch(g, x - s, y - s, s * 2, 5, 2);
-        touch(g, x - s, y + s - 5, s * 2, 5, 2);
-        touch(g, x - s, y - s, 5, s * 2, 2);
-        touch(g, x + s - 5, y - s, 5, s * 2, 2);
+        // One cage costs one heart at most: walls that have bitten once are spent.
+        if (g.save.hp >= n(a, 'cgIn')) {
+          touch(g, x - s, y - s, s * 2, 5, CAGE_DMG);
+          touch(g, x - s, y + s - 5, s * 2, 5, CAGE_DMG);
+          touch(g, x - s, y - s, 5, s * 2, CAGE_DMG);
+          touch(g, x + s - 5, y - s, 5, s * 2, CAGE_DMG);
+        }
         if (a.t >= CAGE_TIME) {
           const p = pmid(g);
           const escaped = Math.abs(p.x - x) > 14 || Math.abs(p.y - y) > 14;

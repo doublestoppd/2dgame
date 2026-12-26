@@ -77,6 +77,7 @@ import {
   sheetHeights,
   snapSheet,
   TAP_SLOP,
+  mapTitleNote,
   toastDuration,
   type Insets,
   type LayoutMode,
@@ -394,6 +395,9 @@ function persist(): void {
 function changed(tilesKnown = false): void {
   if (!tilesKnown) lowCache.clear();
   doc().text = null;
+  // The "changed" dot shows at once; the full check (an edit can also undo itself back to the original) follows with the save.
+  const small = $('map-title').querySelector('small');
+  if (small) small.textContent = mapTitleNote(currentId, true);
   persist();
   scheduleIssues();
   scheduleMinimap();
@@ -1081,7 +1085,7 @@ function refreshMapList(): void {
   const d = docs.get(currentId);
   if (d) {
     title.textContent = '';
-    put(title, h('b', {}, d.map.name), ' ', h('small', {}, `(${currentId})${isChanged(currentId) ? ' \u25CF' : ''}`));
+    put(title, h('b', {}, d.map.name), ' ', h('small', {}, mapTitleNote(currentId, isChanged(currentId))));
     title.title = `${d.map.name} (${currentId})`;
   }
   if (sheetPanel === 'map') sheetTitle();

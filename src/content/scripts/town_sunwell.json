@@ -3,7 +3,7 @@
   "town_su_market_zafira": [
     ["if","quest:q_su_scarab=hunt,cave_09.boss","h0"],
     ["if","!quest:q_su_scarab","h1"],
-    ["choice","What will it be?",[["Buy","buy"],["Talk","talk"]],"Zafira"],
+    ["choice","What will it be?",[["Buy","buy"],["Talk","talk"]],"Zafira","end"],
     ["label","buy"],
     ["shop","su_market"],
     ["end"],
@@ -56,7 +56,7 @@
   "town_su_market_idris": [
     ["if","is:finale","c0"],
     ["if","restored.d05","c1"],
-    ["say","Idris","I carry water from the well to the market. The Buried Citadel is just north-east of town, but nobody goes near it now."],
+    ["say","Idris","I carry water from the well to the market. The ground shakes so much that half of it spills before I get there."],
     ["end"],
     ["label","c0"],
     ["say","Idris","I heard the breach is at a fishing spot east of Willowbrook. That's a long way south-west of here. Travel safely."],

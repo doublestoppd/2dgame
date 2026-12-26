@@ -74,6 +74,8 @@ registerBoss('d03_burrower', {
   w: 18,
   h: 18,
   hp: 20,
+  /** Under the floor there is nothing to bump into. */
+  body: (a) => a.d.under !== true,
   init(a) {
     a.d.under = true;
     a.frame = 2;

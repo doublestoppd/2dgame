@@ -8,7 +8,7 @@ import { ITEMS, RINGS, SPELLS } from '../game/data';
 import type { Game } from '../game/game';
 import { maxHp } from '../game/save';
 import type { Actor, Draw } from '../game/types';
-import { centerText, dialogLayout, fitText, icon, panel, plate, THEME as T, well } from '../game/uikit';
+import { centerText, dialogLayout, fitText, icon, itemIcon, panel, plate, THEME as T, well } from '../game/uikit';
 import { drawSprite } from './art';
 import { newPlace, placeBanner } from './place';
 import { drawText, drawTextOutlined, drawUiText, measureText, textWidth, UI_LINE } from './pixelFont';
@@ -374,7 +374,7 @@ function cardOf(spec: string): { icon: string; title: string } {
     case 'fragment': return { icon: 'icon:fragment', title: 'Heart Fragment' };
     case 'ring': return { icon: 'icon:ring', title: RINGS[id]?.name ?? 'Ring' };
     case 'spell': return { icon: `icon:spell_${id}`, title: SPELLS[id]?.name ?? 'Spell' };
-    case 'item': return { icon: 'icon:item', title: ITEMS[id]?.name ?? 'Item' };
+    case 'item': return { icon: itemIcon(id, !!ITEMS[id]?.heal), title: ITEMS[id]?.name ?? 'Item' };
     default: return { icon: 'icon:item', title: '' };
   }
 }

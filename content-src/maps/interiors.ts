@@ -68,10 +68,10 @@ const ROOMS: Record<string, Room> = {
       Z: REST,
       J: [
         ['sign', { text: 'Journal. I took my dog to the fishing spot east of the village today. The fish were biting.', cond: '!is:wand' }, 'journal_0', 'table'],
-        ['sign', { text: 'Journal. Oswin the wizard died today. His soul is in my dog and I have his wand. I must close the gateways in the Overgrown Sanctuary and the Sunken Palace.', cond: 'is:wand,!tiers>=1' }, 'journal_1', 'table'],
+        ['sign', { text: 'Journal. Oswin the wizard died today. His soul is in my dog and I have his wand. I do not know how to use it yet.', cond: 'is:wand,!tiers>=1' }, 'journal_1', 'table'],
         ['sign', { text: 'Journal. Oswin says the Aetherians built the gateways long ago. Each Aetherstone makes the wand stronger. My dog chased his tail today.', cond: 'tiers>=1,!tiers>=3' }, 'journal_2', 'table'],
         ['sign', { text: 'Journal. The Aetherians broke the other world and left its people there. Oswin forgets things now, and he remembers things only my dog would know.', cond: 'tiers>=3,!is:finale' }, 'journal_3', 'table'],
-        ['sign', { text: 'Journal. All eight gateways are closed. Only the breach is left, at the fishing spot east of the village. I am going through it to find Vaelkor.', cond: 'is:finale' }, 'journal_4', 'table'],
+        ['sign', { text: 'Journal. All eight gateways are closed. Tomorrow I go through the breach to find Vaelkor. I hope my dog is still my dog when this is over.', cond: 'is:finale' }, 'journal_4', 'table'],
       ],
     },
   },

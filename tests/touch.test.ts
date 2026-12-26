@@ -300,6 +300,9 @@ describe('deck buttons for a game state', () => {
     expect(get({ script: true, dialog: true }, 'confirm')).toMatchObject({ action: 'interact', caption: 'NEXT' });
     expect(get({ script: true, dialog: true }, 'back')).toMatchObject({ action: 'pause', caption: 'SKIP' });
     expect(ids({ script: true, dialog: true, choice: true })).toEqual(['confirm']);
+    // A question that can be declined shows BACK, which presses Dodge (ScriptRunner cancels the choice on it).
+    expect(ids({ script: true, dialog: true, choice: true, cancel: true })).toEqual(['confirm', 'back']);
+    expect(get({ script: true, dialog: true, choice: true, cancel: true }, 'back')).toMatchObject({ action: 'dodge', caption: 'BACK' });
     // A cutscene between lines: nothing to confirm yet, but it can be skipped.
     expect(get({ script: true }, 'confirm').locked).toBe(true);
     expect(ids({ script: true })).toContain('back');

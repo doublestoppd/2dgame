@@ -128,7 +128,7 @@ Spelling is British: traveller, colour, favourite, harbour, synthesised.
 | Who | Notes |
 |---|---|
 | **Brisa** (innkeeper, The Still Lantern Inn) | Busy, direct, kind underneath. Offers the fire to rest at. |
-| **Tobin** (trader at the inn) | A talkative travelling trader. The one mildly funny person in Stillwater. |
+| **Jasper** (trader at the inn; script key `tobin`) | A talkative travelling trader. The one mildly funny person in Stillwater. |
 | **Quill** (shop, "Quill's Lakeside Trade") | A businesslike shopkeeper. Polite, talks about prices and stock. |
 | **Old Garrow** | An old fisherman who has wanted to see a Mirror Carp all his life. Enthusiastic. |
 | **Lisbet** | Garrow's granddaughter. Cheerful organiser of the lantern festival. |
@@ -177,7 +177,7 @@ use few words.
 | **Sedge** (shop, "Sedge's Stilt Store") | A soft-spoken, generous shopkeeper. |
 | **Odalie** | The grave keeper. Serious and straightforward, not spooky. She tells {hero} plainly that two souls share the dog. |
 | **Little Rush** | A child, brave about the marsh lights. |
-| Outdoors: **Wick**, **Elder Sedge**, **Tam** (child), **Orla** | One plain line each. |
+| Outdoors: **Wick**, **Old Rill**, **Fen** (child), **Orla** | One plain line each. |
 
 ### Emberstead (humans; a forge town by the volcano; loud, hearty, hard-working)
 
@@ -190,14 +190,14 @@ use few words.
 | **Cinda** (shop, "Cinda's Cinder Goods") | A cheerful, eager seller. |
 | **Old Tavin** | A fearless old fisherman who loves the hot pools. Hearty. Funny. |
 | **Mira** | Tavin's daughter. Kind, feeds visitors, explains that her father is half deaf. |
-| Outdoors: **Smith Ulla**, **Cinder**, **Ashby**, **Bryn** (child) | One plain line each. |
+| Outdoors: **Smith Ulla**, **Garnet**, **Ashby**, **Bryn** (child) | One plain line each. |
 
 ### The Shattered Veil (Vaelkor's people; poor, tired, decent; not enemies)
 
 | Who | Notes |
 |---|---|
 | **Elder Ysmere** | The elder of those who stayed behind. Tired and honest. She did not want the war. |
-| **Keeper Tovin** | Keeps the lamps on the crossing. Plain and dutiful. He explains that the citadel's halls each need two spells. |
+| **Keeper Arlen** | Keeps the lamps on the crossing. Plain and dutiful. He explains that the citadel's halls each need two spells. |
 | **Orra** | A farmer. Practical, talks about her crops and soil. |
 | **Nim** | A child who has never seen a dog. Delighted. |
 
@@ -326,7 +326,7 @@ south).
 
 All names are in the cast sheet. Titles are part of the name and are
 capitalised: Elder Maren, Elder Thistlewane, Elder Wenna, Elder Ysmere,
-Warden Brakka, Forgemaster Valka, Sage Halvenne, Keeper Tovin, Old Garrow,
+Warden Brakka, Forgemaster Valka, Sage Halvenne, Keeper Arlen, Old Garrow,
 Old Brannoch, Old Mosswick, Old Tavin, Auntie Sefa, Little Rush.
 Default names: hero Finn, dog Biscuit. In text always use {hero} and {dog}.
 
@@ -359,20 +359,23 @@ Default names: hero Finn, dog Biscuit. In text always use {hero} and {dog}.
 ### Name proposals (the lead decides)
 
 Rows marked APPLIED are done: use the new name everywhere. The others are
-proposals only. Do not rename anything unless told to. Marta the tackle
+proposals only. Outdoor villagers live in `content-src/overworld/towns.ts`;
+nothing in the town or quest scripts names them. Do not rename anything unless told to. Marta the tackle
 shopkeeper and Corwin the boatbuilder keep their names.
 
 | Was / now | Problem | Proposal |
 |---|---|---|
 | Marta (outdoors in Willowbrook) | Same name as Marta in the tackle shop, who is indoors at the same time | APPLIED: Greta |
-| Tam (outdoors in Reedbank) | Same name as Tam, Odette's grandchild in Willowbrook | Fen |
+| Tam (outdoors in Reedbank) | Same name as Tam, Odette's grandchild in Willowbrook | APPLIED: Fen |
 | Farmer Wenna (Willowbrook) | Same name as Elder Wenna of Reedbank | APPLIED: Farmer Hazel |
-| Elder Sedge (outdoors in Reedbank) | Same name as Sedge the shopkeeper, and Reedbank's elder is Wenna | Old Rill |
+| Elder Sedge (outdoors in Reedbank) | Same name as Sedge the shopkeeper, and Reedbank's elder is Wenna | APPLIED: Old Rill |
 | Elder Yarrow (outdoors in Leafhollow) | Leafhollow's elder is Thistlewane | APPLIED: Old Yarrow |
 | Forgemaster Ulla (outdoors in Emberstead) | The forgemaster is Valka | APPLIED: Smith Ulla |
 | Corin (Willowbrook) | One letter from Corwin, and he talks about Corwin's boat shop | APPLIED: Robin |
-| Cinder (Emberstead) | One letter from Cinda the shopkeeper | Garnet |
-| Keeper Tovin (Veil) | Too close to Tobin (Stillwater) and Old Tavin (Emberstead) | Keeper Arlen |
+| Cinder (Emberstead) | One letter from Cinda the shopkeeper | APPLIED: Garnet |
+| Keeper Tovin (Veil) | Too close to Tobin (Stillwater) and Old Tavin (Emberstead) | APPLIED: Keeper Arlen (script and map). |
+| Tobin (trader at the Stillwater inn) | Still one vowel and one consonant from Old Tavin, who gives a quest and has a house named after him | APPLIED: Jasper. The script ids (`town_sw_inn_tobin`, `quest_wb_dog_tobin`) and the roster key keep the old word; only the shown name changed. |
+| Mika (Frostwick) and Mira (Emberstead) | One letter apart. They never meet, and tests quote both | Not decided. If one changes, change Mika. |
 | Well Keeper House | Grammar | Well Keeper's House |
 | "The Dimensional Crossing", "The Dimensional Nexus" (Veil signs) | Jargon, and the Nexus has three spellings | "The Crossing", "The Nexus" |
 
@@ -429,7 +432,19 @@ open, name both in one speech of at most two boxes (about 180 letters) and say
 once that either can be first. The four such hints must not open the same way.
 Directions are Oswin's job. Other people who talk about the gateways add
 something of their own: Elder Maren names who to see in each town, and a
-villager says what the gateway has done to the town.
+villager says what the gateway has done to the town. One person in a town may
+say which way the gateway lies (the elder or the shopkeeper). A second person
+in the same room or street says something else: Idris in the Sunwell market
+talks about his spilled water because Zafira beside him gives the direction.
+An outdoor villager who points the way names the road to leave by, which
+nobody indoors does. The journal is the hero's own voice: it records what
+happened and how he feels about it, and leaves place names and directions to
+Oswin.
+Lines about prices and effects must match the tables (shops, fish, items in
+the dump). Do not quote a shop price in dialogue unless a test ties the line
+to the table: Marta used to quote a bait price that was two tunings old. Fine
+Bait brings sooner bites and better fish, and only the rarest lake fish is
+worth more than a river fish.
 When the guardian is beaten but the Aetherstone was left behind, say so:
 "You beat the guardian but left the Aetherstone. Go back into the ... for it."
 
@@ -483,7 +498,7 @@ When the guardian is beaten but the Aetherstone was left behind, say so:
 
 - Title: short and literal (see proposals).
 - Each open stage is an instruction that names who and where:
-  "Ask Tobin at the Stillwater inn for a smoked lakefish, then bring it to
+  "Ask Jasper at the Stillwater inn for a smoked lakefish, then bring it to
   Nell at your house in Willowbrook."
 - The "done" stage is one plain sentence saying what happened, and may name
   the reward. No joke, no epilogue.
@@ -566,7 +581,7 @@ Villagers
     - After: I heard you closed all eight gateways, {hero}. Your mother would be so proud of you.
 12. Corwin, shop talk
     - Before: A boat is a promise you make to the water. Keep it tight and it keeps you dry.
-    - After: I build boats here. I also sell bait, tonics and a ring that helps you swim.
+    - After: The shop is still open. I sell bait, tonics and a ring that helps you swim.
 13. Dorrum, before the mines are safe
     - Before: Mines are shut. Things in the deep move the carts by themselves. No ore. Cold forge. Bad.
     - After: The mines are shut, so I have no ore. Something down there moves the carts around. I cannot work until it is gone.
@@ -598,8 +613,8 @@ Signs
 Quests and items
 
 21. Quest stage
-    - Before: Nell wants proof your dog is still a dog. Ask Tobin the trader at the Stillwater inn for smoked lakefish.
-    - After: Ask Tobin at the Stillwater inn for a smoked lakefish, then bring it to Nell at your house in Willowbrook.
+    - Before: Nell wants proof your dog is still a dog. Ask Jasper the trader at the Stillwater inn for smoked lakefish.
+    - After: Ask Jasper at the Stillwater inn for a smoked lakefish, then bring it to Nell at your house in Willowbrook.
 22. Quest done
     - Before: The dog ate the fish in one gulp. Then he said thank you. Nell is telling no one.
     - After: Your dog ate the smoked lakefish. Nell gave you a heart fragment.

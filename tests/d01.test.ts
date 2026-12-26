@@ -463,7 +463,7 @@ describe('d01 Overgrown Sanctuary', () => {
     expect(g.flags.has('dmap.d01')).toBe(true);
   });
 
-  for (const [id, tile, hp] of [['warden', [31, 22], 16], ['hollow_bloom', [25, 15], 32]] as const) {
+  for (const [id, tile, hp] of [['warden', [31, 22], 16], ['hollow_bloom', [25, 15], 30]] as const) {
     it(`${id}: 30 s of AI with the hero standing still is fair and stable`, () => {
       const w = sim(maps, MAP, 'entrance');
       const g = w.g;

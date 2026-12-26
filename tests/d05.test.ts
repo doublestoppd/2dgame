@@ -128,7 +128,9 @@ describe('d05 Buried Citadel', () => {
       const at = (x: number, y: number): boolean => seen.has(y * map.width + x);
       for (const e of ents) {
         if (blockers.has(e.type)) expect(at(e.x + 1, e.y) || at(e.x - 1, e.y) || at(e.x, e.y + 1) || at(e.x, e.y - 1), `${id} ${e.id} can be reached`).toBe(true);
-        else if (['door', 'relic', 'transition', 'boss', 'spawn', 'enemy', 'obstacle'].includes(e.type) || (e.type === 'plate' && e.props.flag !== 't.d05_cplate')) expect(at(e.x, e.y), `${id} ${e.id} can be reached`).toBe(true);
+        else if (['door', 'relic', 'transition', 'boss', 'spawn', 'enemy', 'obstacle'].includes(e.type) || (e.type === 'plate' && e.props.flag !== 't.d05_cplate' && e.props.flag !== 't.d05_cw')) expect(at(e.x, e.y), `${id} ${e.id} can be reached`).toBe(true);
+        // The Counterweight Room plate lies at the closed end of the block's slot: only the block reaches it, and the block can be walked to.
+        else if (e.type === 'plate' && e.props.flag === 't.d05_cw') expect(ents.some((b) => b.type === 'block' && b.y === e.y && b.x === e.x + 1 && at(b.x + 1, b.y)), `${id} ${e.id} has its block beside it`).toBe(true);
         else if (e.type === 'room') {
           let any = false;
           for (let y = e.y; y < e.y + e.h; y++) for (let x = e.x; x < e.x + e.w; x++) any ||= at(x, y);

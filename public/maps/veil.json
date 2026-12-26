@@ -169,7 +169,7 @@
     {"id":"arrival","type":"trigger","x":18,"y":30,"w":5,"h":3,"props":{"once":"veil.arrived","script":"veil_arrival"}},
     {"id":"sign_crossing","type":"sign","x":22,"y":30,"w":1,"h":1,"props":{"text":"The crossing. The breach to the south leads back to Aldermere."}},
     {"id":"sign_hub","type":"sign","x":22,"y":19,"w":1,"h":1,"props":{"text":"North: the Nexus (the bridge has fallen). East: the Fields of Ruin. West: the Broken Settlement. South: the breach."}},
-    {"id":"keeper","type":"npc","x":17,"y":22,"w":1,"h":1,"props":{"look":"veil_keeper","name":"Keeper Tovin","script":"veil_keeper"}},
+    {"id":"keeper","type":"npc","x":17,"y":22,"w":1,"h":1,"props":{"look":"veil_keeper","name":"Keeper Arlen","script":"veil_keeper"}},
     {"id":"sign_gap","type":"sign","x":18,"y":18,"w":1,"h":1,"props":{"text":"The bridge to the Nexus has fallen. Cast Blink to cross the gap, or go round through the Fields of Ruin to the east."}},
     {"id":"settlement_fire","type":"rest","x":7,"y":20,"w":1,"h":1,"props":{}},
     {"id":"elder","type":"npc","x":5,"y":18,"w":1,"h":1,"props":{"look":"veil_elder","name":"Elder Ysmere","script":"veil_elder"}},

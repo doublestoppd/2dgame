@@ -318,7 +318,7 @@ function floor2(): GameMap {
           e: foe('d04_echo_eye'),
           X: ['switch', { id: 'd04_echo_switch', flag: 'd04.echo_bridge', once: true }],
           K: ['chest', { id: 'd04_key4', item: 'key' }],
-          S: ['sign', { id: 'd04_sign_echo', text: 'The crystal across the gap is too far for a wand shot. The Echo Eyes beside it shoot at you. Cast Gale at a shot to send it back at the crystal.' }],
+          S: ['sign', { id: 'd04_sign_echo', text: 'You cannot walk to the crystal across the gap. The Echo Eyes beside it shoot at you. Cast Gale at a shot to send it back at the crystal.' }],
         },
       },
     ],

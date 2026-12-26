@@ -51,7 +51,7 @@ describe('shop talk', () => {
         return s;
       };
       // Before anything is bought the first talk names every one-off.
-      // (Corwin's stock line never plays: his plank quest always has something to say first.)
+      // (Corwin's stock line plays with his plank reminder instead; tests/fix_text_names.test.ts covers it.)
       const before = talk(fresh([]), k.script);
       if (k.shop !== 'wb_boatshop') for (const w of k.words) expect(before).toMatch(w);
       // Each one-off drops out of the talk when it is bought, and the others stay.

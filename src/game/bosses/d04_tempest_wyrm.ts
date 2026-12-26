@@ -180,6 +180,8 @@ registerBoss('d04_tempest_wyrm', {
   w: 20,
   h: 14,
   hp: 42,
+  /** In the air it passes over the hero. */
+  body: (a) => !airborne(a),
   init(a) {
     a.d.alt = 1;
     a.d.ang = -Math.PI / 2;

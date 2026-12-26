@@ -122,6 +122,15 @@ export function tileOf(g: Game): [number, number] {
   return [Math.floor((g.p.x + PLAYER.hitboxW / 2) / TILE), Math.floor((g.p.y + PLAYER.hitboxH / 2) / TILE)];
 }
 
+/** Would the hero's box at (x, y) be inside the body of a boss (he is pushed out of those; see BOSS_BODY in game.ts)? */
+export function insideBoss(g: Game, x: number, y: number): boolean {
+  for (const a of g.actors) {
+    const c = g.bossCore(a);
+    if (c && x < c.x + c.w && x + PLAYER.hitboxW > c.x && y < c.y + c.h && y + PLAYER.hitboxH > c.y) return true;
+  }
+  return false;
+}
+
 /** Can the hero stand on this tile right now (terrain, solid things, doors to elsewhere)? */
 export function tileFree(g: Game, tx: number, ty: number): boolean {
   if (!WALKABLE.has(g.terrain(tx, ty))) return false;

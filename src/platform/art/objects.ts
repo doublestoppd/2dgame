@@ -508,6 +508,159 @@ icon('icon:item', GP, [
   'kPPPnPPPPk',
   'kkkkkkkkkk',
 ]);
+// Quest items and bait: one small picture each (`icon:item_<item id>`), so
+// the bag does not read as a row of identical parcels.
+const QP: Pal = { ...GP, G: '#4f9a52', H: '#a5dc84' };
+icon('icon:item_warm_pie', QP, [
+  '...w..w...',
+  '..w..w....',
+  '...w..w...',
+  '.yoyoyoyo.',
+  'yooooooooy',
+  'oyoooyoooo',
+  'nnnnnnnnnn',
+  '.nNNNNNNn.',
+  '..nnnnnn..',
+]);
+icon('icon:item_smoked_fish', QP, [
+  '..oooo...n',
+  '.oyyooo.nn',
+  'okoyoooonn',
+  'oooooooonn',
+  '.oyoooo.nn',
+  '..oooo...n',
+]);
+icon('icon:item_ironwood', QP, [
+  '.......nn.',
+  '......nNNn',
+  '.....nNnNn',
+  '....nNnNn.',
+  '...nNnNn..',
+  '..nNnNn...',
+  '.nNnNn....',
+  'nNnNn.....',
+  'nNNn......',
+  '.nn.......',
+]);
+icon('icon:item_heartseed', QP, [
+  '....HH....',
+  '...HG.....',
+  '....G.....',
+  '..rr.rr...',
+  '.rRrrrrD..',
+  '.rRrrrrD..',
+  '.rrrrrDD..',
+  '..rrrDD...',
+  '...rDD....',
+  '....D.....',
+]);
+icon('icon:item_letter_brakka', QP, [
+  'PppppppppP',
+  'pPppppppPp',
+  'ppPppppPpp',
+  'pppPrrPppp',
+  'ppprRrDppp',
+  'ppprrDDppp',
+  'pppppppppp',
+  'PPPPPPPPPP',
+]);
+icon('icon:item_invite', QP, [
+  'gggggggggg',
+  'gppppppppd',
+  'gpPPyPPPpd',
+  'gpplygpppd',
+  'gpPPgPPPpd',
+  'gppppppppd',
+  'gddddddddd',
+]);
+icon('icon:item_starmetal', QP, [
+  '....SS....',
+  '..SSSsss..',
+  '.SsBwsssz.',
+  'SssswBsszz',
+  'SsBssssszz',
+  'sszssBwzzz',
+  '.szzssszz.',
+  '..zzzzzz..',
+], 1, (p) => { p.px(12, 3, '#ffffff'); p.px(3, 12, '#abdcd8'); });
+icon('icon:item_stove_plate', QP, [
+  '..IIIIII..',
+  '.IIiiiiii.',
+  'IIiiiiiiiz',
+  'Iiikkkkiiz',
+  'IiikIikiiz',
+  'Iiikkkkiiz',
+  'Iiiiiiiizz',
+  '.iiiiizzz.',
+  '..zzzzzz..',
+]);
+icon('icon:item_oswin_letter', QP, [
+  '.pp.......',
+  'pPppppppp.',
+  'pPpppppppP',
+  '.ppVVppppP',
+  '.pVvvVpppP',
+  '.ppvvppppP',
+  'pPpppppppP',
+  'pPppppppp.',
+  '.pp.......',
+]);
+icon('icon:item_reed_filter', QP, [
+  'G.H.G.H.G.',
+  'G.H.G.H.G.',
+  'GHGHGHGHG.',
+  'GHGHGHGHG.',
+  'nNnnnnnNn.',
+  'GHGHGHGHG.',
+  'GHGHGHGHG.',
+  'GHGHGHGHG.',
+  'G.H.G.H.G.',
+]);
+icon('icon:item_frostcap', QP, [
+  '...BBBB...',
+  '..BwBBBb..',
+  '.BBBBwBbb.',
+  'BBwBBBbbbb',
+  'BbBbbbbbbC',
+  '.CCCppCCC.',
+  '....pP....',
+  '....pP....',
+  '...ppPP...',
+]);
+icon('icon:item_soul_lantern', QP, [
+  '...iIIi...',
+  '..i....i..',
+  '..iIIIIi..',
+  '..EEeeee..',
+  '..EEwEee..',
+  '..EwwEee..',
+  '..EEEeee..',
+  '..iIIIIi..',
+  '...zzzz...',
+], 1, (p) => { p.px(3, 6, '#b8f4e0'); p.px(12, 9, '#4fd8b0'); });
+icon('icon:item_glacier_shard', QP, [
+  '....wB....',
+  '...wBBb...',
+  '...wBBb...',
+  '..wBBbbb..',
+  '..wBBbbb..',
+  '.wBBBbbbC.',
+  '.wBBbbbCC.',
+  '..BBbbCC..',
+  '...BbCC...',
+  '....CC....',
+], 1, (p) => { p.px(13, 4, '#ffffff'); });
+icon('icon:item_bait', QP, [
+  '......II..',
+  '.....I..I.',
+  '.....I....',
+  '.....I....',
+  '.RR..I....',
+  'R..R.I..I.',
+  'r..RRRII..',
+  '.r....r...',
+  '..rrrr....',
+]);
 icon('icon:relic', GP, [
   '....E.....',
   '...EEe....',

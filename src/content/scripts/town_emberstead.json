@@ -33,7 +33,7 @@
     ["end"]
   ],
   "town_em_shop_cinda": [
-    ["choice","What will it be?",[["Buy","buy"],["Talk","talk"]],"Cinda"],
+    ["choice","What will it be?",[["Buy","buy"],["Talk","talk"]],"Cinda","end"],
     ["label","buy"],
     ["shop","em_shop"],
     ["end"],

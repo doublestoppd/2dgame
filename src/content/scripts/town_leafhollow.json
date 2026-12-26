@@ -36,7 +36,7 @@
     ["if","quest:q_wb_boat=timber,!q.wb_boat.item","h0"],
     ["if","quest:q_lh_burrow=hunt,cave_02.boss","h1"],
     ["if","!quest:q_lh_burrow","h2"],
-    ["choice","What will it be?",[["Buy","buy"],["Talk","talk"]],"Burrlin"],
+    ["choice","What will it be?",[["Buy","buy"],["Talk","talk"]],"Burrlin","end"],
     ["label","buy"],
     ["shop","lh_shop"],
     ["end"],

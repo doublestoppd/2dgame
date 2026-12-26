@@ -4,7 +4,8 @@ import { createEmptyMap, getTileId, isSolidAt, parseMap, serializeMap, TERRAIN, 
 import { isDungeonComplete } from '../src/core/progression';
 import { loadSave, maxHp } from '../src/game/save';
 import { checkMap, checkWorld, editorChecks, sortIssues, type ContentTables } from '../src/editor/checks';
-import { centredOrigin, cleanRecent, COMPACT_MAX_WIDTH, fitZoom, issueBadge, layoutMode, pushRecent, sheetHeights, snapSheet, toastDuration } from '../src/editor/touchUi';
+import { readFileSync } from 'node:fs';
+import { centredOrigin, cleanRecent, COMPACT_MAX_WIDTH, fitZoom, issueBadge, layoutMode, mapTitleNote, pushRecent, sheetHeights, snapSheet, toastDuration } from '../src/editor/touchUi';
 import { History, metaCommand, replaceCommand, StrokeRecorder, takeMeta } from '../src/editor/history';
 import {
   autoTerrainRect,
@@ -839,5 +840,42 @@ describe('editor touch layout helpers', () => {
     expect(issueBadge(0, 3)).toEqual({ text: '3', level: 'warning' });
     expect(issueBadge(2, 3)).toEqual({ text: '2', level: 'error' });
     expect(issueBadge(150, 0)).toEqual({ text: '99+', level: 'error' });
+  });
+});
+
+describe('editor: phone layout fixes', () => {
+  const css = readFileSync(new URL('../src/editor/editor.css', import.meta.url), 'utf8');
+  const main = readFileSync(new URL('../src/editor/main.ts', import.meta.url), 'utf8');
+  const page = readFileSync(new URL('../editor.html', import.meta.url), 'utf8');
+
+  it('the title note carries the "changed" dot, and an edit shows it at once', () => {
+    expect(mapTitleNote('d01_f1', false)).toBe('(d01_f1)');
+    expect(mapTitleNote('d01_f1', true)).toBe('(d01_f1) \u25CF');
+    // changed() marks the title before the delayed save runs.
+    const body = main.slice(main.indexOf('function changed('), main.indexOf('function showHoverInfo('));
+    expect(body.indexOf('mapTitleNote(currentId, true)')).toBeGreaterThan(0);
+    expect(body.indexOf('mapTitleNote(currentId, true)')).toBeLessThan(body.indexOf('persist()'));
+  });
+
+  it('with a full-height sheet the toast sits above the dock, not over the top bar', () => {
+    const rule = /body\.compact\.sheet-full #toasts \{([^}]*)\}/.exec(css)?.[1] ?? '';
+    expect(rule).toMatch(/top:\s*auto/);
+    expect(rule).toMatch(/bottom:\s*calc\(var\(--tools-h\) \+ var\(--tabs-h\)/);
+  });
+
+  it('seven tools fit a 360 to 429 px wide dock without scrolling (Pick is a long-press there)', () => {
+    const block = /@media \(max-width: 429px\) \{([\s\S]*?)\n\}/.exec(css)?.[1] ?? '';
+    expect(block).toMatch(/button\[data-tool="pick"\] \{ display: none; \}/);
+    const basis = Number(/#dock-tool-list button \{ flex: 1 0 (\d+)px; \}/.exec(block)?.[1]);
+    const padRight = Number(/#dock-tool-list \{ padding-right: (\d+)px; \}/.exec(block)?.[1]);
+    // Dock: 8 px left padding, the 48 px swatch, a 6 px gap, then the list (2 px left padding, 2 px between tools).
+    const room = (vw: number): number => vw - 8 - 48 - 6 - 2 - padRight;
+    const tools = 7;
+    expect(tools * basis + (tools - 1) * 2).toBeLessThanOrEqual(room(360));
+    expect((room(390) - (tools - 1) * 2) / tools).toBeGreaterThanOrEqual(44);
+  });
+
+  it('the editor page names an icon, so the browser does not ask for /favicon.ico', () => {
+    expect(page).toMatch(/<link rel="icon"[^>]*href="\/icon\.svg"/);
   });
 });

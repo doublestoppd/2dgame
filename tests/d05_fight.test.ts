@@ -12,7 +12,7 @@ import { acquireSpell } from '../src/core/progression';
 import { BOSSES } from '../src/game/bossapi';
 import { ASCII_SPRITES } from '../src/game/sprites';
 import type { Actor, Hit } from '../src/game/types';
-import { shippedMaps, sim, type Sim } from './helpers';
+import { insideBoss, shippedMaps, sim, type Sim } from './helpers';
 
 const maps = shippedMaps();
 type Dir = 'up' | 'down' | 'left' | 'right';
@@ -79,7 +79,8 @@ function waypoint(s: Sim, goal: { x: number; y: number }): { x: number; y: numbe
   const from = Math.floor(c.y / TILE) * W + Math.floor(c.x / TILE);
   const to = Math.floor(goal.y / TILE) * W + Math.floor(goal.x / TILE);
   if (from === to) return goal;
-  const free = (i: number): boolean => i === to || i === from || canStand(s, (i % W) * TILE + 8, Math.floor(i / W) * TILE + 8);
+  // A boss is in the way like a pillar: the hero cannot walk through its body.
+  const free = (i: number): boolean => i === to || i === from || (canStand(s, (i % W) * TILE + 8, Math.floor(i / W) * TILE + 8) && !insideBoss(g, (i % W) * TILE + 8 - PLAYER.hitboxW / 2, Math.floor(i / W) * TILE + 8 - PLAYER.hitboxH / 2));
   const prev = new Map<number, number>([[to, to]]);
   const queue = [to];
   for (let q = 0; q < queue.length && !prev.has(from); q++) {

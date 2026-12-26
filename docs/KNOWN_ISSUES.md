@@ -13,16 +13,15 @@ two playtest rounds are listed in `docs/TEST_REPORT.md`, not here.
 
 ## Gameplay rough edges
 - Telekinesis can pull a block one cell short depending on where the hero stands; a second cast finishes it (`src/game/spells.ts`).
-- A block pushed into a bad spot is reset by leaving the floor and coming back. (A raft returns to its mooring when its room is entered again.) The Counterweight Room block can still be pushed into a dead corner.
+- A block pushed into a bad spot is reset by leaving the floor and coming back. (A raft returns to its mooring when its room is entered again.) A light block that cannot be pushed any way also returns when its room is entered again.
 - A chest directly behind an open doorway cell cannot be opened because the door takes the interact; maps avoid that layout.
 - d03's miniboss is slow to beat (about 75 s for a perfect player) compared with its boss, and the new limit per opening does not make it shorter.
 - Boss rooms larger than one screen (d01, d03) can start an attack off screen if the player retreats to a far corner. (Fixed for Vaelkor only.)
-- No enemy or boss is solid: the hero can walk through them (and take contact damage), and a miniboss's health bar can sit under its sprite.
+- Ordinary enemies and minibosses are not solid: the hero can walk through them (and take contact damage), and a miniboss's health bar can sit under its sprite. Bosses now push the hero out; a walking boss also shoves a hero who stands still, which nobody has played.
 - The empty relic pedestal is visible before the boss falls.
 - Dungeon creatures stay after a region is restored; only the overworld's rift creatures and corruption leave.
 - Three dungeons sit very close to a town (d01 Leafhollow, d05 Sunwell, d06 Reedbank); rift creatures can chase a player to the town edge.
-- The door safety on map entry does not cover room changes: the Hall 3 ghost and the Hall of Echoes guards are still close to their doors.
-- The Glass Warren has no checkpoint at the boss door.
+- The door safety on map entry does not cover room changes. The citadel guards that stood close to their doors were moved (5 and 3 tiles away); other rooms were not measured.
 - World-map markers ignore the `cond` of a map marker in some cases (the Breach marker).
 - Dungeon fronts on the overworld are plain slabs of the dungeon wall tile.
 - The flag `d06.lore_merge` (reading the two-souls inscription) and `dog_plain` (Release ending) are set but nothing else reacts to them.
@@ -31,34 +30,32 @@ two playtest rounds are listed in `docs/TEST_REPORT.md`, not here.
 ## Tuned after the playtest rounds, not yet judged by a person
 The numbers, with before and after, are in `docs/DECISIONS.md` section 13.
 - Late-game damage: ordinary enemies in dungeons 5 to 8 now cost half a heart. Tier 2 armoured enemies, the overworld, caves and the Veil were not touched.
-- Boss length: a limit per opening gives 5 to 7 openings for a guardian and 3 to 4 for a miniboss or cave boss. Hollow Bloom (about 4) and The Unseen (4 to 6) keep their own limits and are below the guardian target. Hollow Bloom may still cost too much health for a first boss; that was not looked at.
-- Fishing: about 50 to 58 crowns a minute without bait. With Fine Bait the net is about 50 to 90 a minute depending on the water, above the 40 to 60 target in the north and lava waters.
-- Vaelkor: leaving resets him, the copies react, he no longer telegraphs from off screen. Cage damage and telegraph times are still untuned.
+- Boss length: a limit per opening gives 5 to 7 openings for a guardian and 3 to 4 for a miniboss or cave boss. Hollow Bloom (5 to 6) and The Unseen (5) keep their own limits and now meet it. A 3-heart bot beats the Bloom with at least 2.5 hearts left; no person has tried.
+- Fishing: about 50 to 58 crowns a minute without bait. With Fine Bait the net is about 48 to 58 a minute after paying for it (bait is 4 crowns everywhere, the wait gain is smaller). Bait now pays in better fish, not in crowns; whether that feels worth buying is not judged.
+- Vaelkor: leaving resets him, the copies react, he no longer telegraphs from off screen. A cage now costs one heart at most; telegraph times were reviewed and kept.
 - Abyssal Maw: the safe spots in phase 1 now get ink lobbed at them. Whether the lob is fair has not been played.
-- The D04 Echo Gallery crystal can now be reached by a wand shot with the Farsight Ring, so the sign's "too far for a wand shot" is not true for a ring wearer.
+- New in the third round and unplayed: boss bodies, Back on choices, the engine's door messages, the one-block Counterweight Room, the stuck-block reset, wider villagers.
 - Sage Halvenne's line about the Aetherians now waits for two finished tiers. Olm in Stonehaven says much the same at three; the order of these reveals has not been read through as a whole.
 
 ## Writing
-- Directions are still repeated by the journal signs (`content-src/maps/interiors.ts`) and by Sorrel (`content-src/overworld/towns.ts`); Maren and Wenna were fixed. The stiff-line read covered the town, quest and story scripts, not the map signs.
-- The last log signs of D07 and D08 end on a moral; they were not rewritten.
-- Doors with a condition on D01 and D07 say only "This door will not open."
-- Names still close to each other: Tam, Elder Sedge, Cinder, Keeper Tovin.
-- Corwin only says what he sells once his boat quest is done; before that his quest lines always come first (the Buy choice still works).
-- "X gave you ..." is used for gifts that follow a villager's line in the quest scripts. Chests and story rewards still say "You found ...", as they should; rewards in the hand-written story scripts were not reviewed for a giver.
+- Old Rill (Reedbank) and Garnet (Emberstead) outdoors still repeat the direction their elder gives indoors. The journal signs and Sorrel were fixed. The stiff-line read covered the scripts and, in the third round, every map sign.
+- Mika (Frostwick) and Mira (Emberstead) are one letter apart; not decided (`docs/WRITING.md`).
+- Jasper's script ids and roster key still say `tobin`; only the shown name changed.
+- Doors with a condition now name what opens them from the map. Where nothing on the floor sets the flag (for example `d04.windlock`) the door says only "Something elsewhere in this dungeon opens it."
+- "X gave you ..." is used for gifts that follow a villager's line in the quest scripts. Chests and story rewards still say "You found ...", as they should.
 
 ## Screen and art
-- Quest items share one parcel icon; individual pictures are not drawn.
+- The 14 new item icons (13 quest items and Fine Bait) are covered by tests for existence and distinctness; the drawings have not been looked at in a browser.
 - The ice shot is close to one frame of the Frost bolt at 8 x 8.
-- Veilkeeper and Betweenwalker outlines are faint when out of phase. (The Warded Cell now has a sign explaining the wardens; the clang itself still has no message.)
+- Veilkeeper and Betweenwalker outlines out of phase are now drawn at full strength with a pale edge; not looked at in a browser. (The Warded Cell has a sign explaining the wardens; the clang itself still has no message.)
 - "The gateway closes" now draws a violet oval shutting where the guardian stood, because boss rooms have no gateway object. Covered by a headless test; not looked at in a browser.
-- Hero and villager sprites overlap when side by side (16 px sprites on narrower hitboxes; sorting is already correct).
-- In a desktop window too small for 2x the game shows at 1x and is small; the portrait phone view is small; the pause tabs and the X are small touch targets. These need a layout pass, not a tweak.
+- In a desktop window too small for 2x on a 1x display the game still shows at 1x (a 2x display now gets 1.5x). The portrait phone view stays at the largest whole-pixel scale (7/3x at 390 wide). Touch rows, the X and the name keys are now about 44 CSS px; title rows stay 33 px when a save makes six rows.
 - Seen once, not reproduced: the hero missing for 4 frames after a hit; a grey rock drawn over the hero's hat near overworld (101,104).
 
 ## Controls, menus and editor
-- Choice dialogs cannot be cancelled with Back. A general cancel is unsafe for story choices and needs a decision per script.
+- Back now leaves a choice that has a declining option, and every shop choice. Story choices without one (the ending) must be answered. There is no on-screen Back hint for keyboard players.
 - The Map tab offers PIN while indoors; it is the world map and pins do work from there, but it can read oddly.
-- Editor: a toast can cover the header when a full-height sheet is open. The "Changed" dot appears about a second late. The editor page has no icon, so a browser asks the server for `/favicon.ico` and gets a 404.
+- Editor: pinch zoom snaps between zoom steps. On phones narrower than 430 px the Pick button is hidden (long-press picks).
 - Two signposts changed wording with the new direction rule ("North-west: Ancient Crossroads" at Fisherman's Crossing; "South: Ancient Crossroads" at post_gate_20). Only the first was reported by a player; the second was not walked.
 
 ## Cut or simplified against the design

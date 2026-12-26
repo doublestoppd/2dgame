@@ -373,8 +373,10 @@ describe('d01 boss fights, played with the controller', () => {
       console.log(`[d01 bloom] delay ${delay}: won in ${log.seconds.toFixed(1)} s, hp left ${log.hpLeft}/6, hurt ${log.hurts}x, rolls ${log.rolls}, exposures ${log.exposures}, casts ${log.casts}, min telegraph ${log.minTelegraph.toFixed(2)} s`);
       expect(log.seconds).toBeLessThan(180);
       expect(log.maxPhase).toBe(3);
-      // 32 HP, at most 8 per opening: never fewer than four openings.
-      expect(log.exposures).toBeGreaterThanOrEqual(4);
+      // 30 HP, at most 6 per opening: never fewer than five openings.
+      expect(log.exposures).toBeGreaterThanOrEqual(5);
+      // A fair first boss: a competent player at 3 hearts keeps at least one heart.
+      expect(log.hpLeft).toBeGreaterThanOrEqual(2);
       expect(log.minTelegraph).toBeGreaterThanOrEqual(0.4);
       expect(log.biggestHit).toBeLessThanOrEqual(2);
       for (const st of ['idle', 'roots', 'spores']) expect(log.states.has(st), st).toBe(true);
@@ -436,13 +438,13 @@ describe('d01 boss fights, played with the controller', () => {
     s.press('spell');
     expect(bloomOpen(s, b), 'Flame opens it').toBe(true);
     expect(b.hp).toBe(b.maxHp);
-    // ... then the blade bites, at most 8 damage per opening.
+    // ... then the blade bites, at most 6 damage per opening (three blows of 2 against a limit of 5).
     for (let i = 0; i < 400 && bloomOpen(s, b); i++) {
       under();
       s.press('melee');
       s.step(20);
     }
-    expect(b.hp).toBe(b.maxHp - 8);
+    expect(b.hp).toBe(b.maxHp - 6);
     expect(bloomOpen(s, b)).toBe(false);
     // Fresh growth is wet: Flame fails for a moment, then works again (never stuck shut).
     under();
@@ -458,7 +460,7 @@ describe('d01 boss fights, played with the controller', () => {
       s.step(1);
     }
     expect(bloomOpen(s, b)).toBe(false);
-    expect(b.hp).toBe(b.maxHp - 8);
+    expect(b.hp).toBe(b.maxHp - 6);
     // In later phases one cast is not enough: two layers.
     b.hp = b.maxHp * 0.5;
     b.d.layers = 2;

@@ -9,8 +9,10 @@ export const FISHING = {
   /** A bite comes after biteMin + up to biteSpan seconds. */
   biteMin: 1.5,
   biteSpan: 3,
-  /** Fine Bait: the random part of the wait is this much shorter ... */
-  baitWait: 0.5,
+  /** Fine Bait: the random part of the wait is this much shorter (0.8 = a fifth shorter) ... */
+  baitWait: 0.8,
+  /** Seconds a catch takes besides the wait: the reel and reading the result. */
+  handling: 1,
   /** ... the commonest fish of the water leaves the bait alone, and rare fish are this much likelier. */
   baitRare: 2,
   /** Fish sold for this much or more count as rare. */
@@ -89,4 +91,9 @@ export function expectedCatch(g: Game, tableId: string): number {
   const odds = fishWeights(g, tableId);
   const total = odds.reduce((n, o) => n + o.weight, 0) || 1;
   return odds.reduce((n, o) => n + (o.weight / total) * (o.fish.crowns + Math.round(o.fish.crowns * g.ring('fishmonger'))), 0);
+}
+
+/** Catches a minute at an average wait, with or without bait (for tuning and tests). */
+export function catchesPerMinute(bait: boolean): number {
+  return 60 / (FISHING.biteMin + (FISHING.biteSpan / 2) * (bait ? FISHING.baitWait : 1) + FISHING.handling);
 }

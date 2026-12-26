@@ -322,7 +322,7 @@ No main dungeon boss gives a heart or a fragment (checked above: fragments from 
 | Shop | Map | Stock |
 | --- | --- | --- |
 | Hobb's General Store | `wb_store` | Red Tonic 30c, Fine Bait 4c, heart fragment 90c (once) |
-| Marta's Tackle | `wb_tackle` | Fine Bait 3c, Red Tonic 30c |
+| Marta's Tackle | `wb_tackle` | Fine Bait 4c, Red Tonic 30c |
 | Corwin's Boatyard | `wb_boatshop` | Brook Ring 60c (once), Fine Bait 4c, Red Tonic 30c |
 | Burrlin's Root Cellar | `lh_shop` | Red Tonic 30c, Fine Bait 4c, Strider's Band 80c (once) |
 | Quill's Lakeside Trade | `sw_shop` | Red Tonic 32c, Fine Bait 4c, Lodestone Band 120c (once), heart fragment 150c (once) |
@@ -334,7 +334,7 @@ No main dungeon boss gives a heart or a fragment (checked above: fragments from 
 
 ## Characters, scripts and enemies
 
-- Characters placed on maps: 79 (78 different names). 33 stand outdoors on the overworld, 41 indoors, 5 in the Shattered Veil. Cutscenes add more at run time.
+- Characters placed on maps: 79 (79 different names). 33 stand outdoors on the overworld, 41 indoors, 5 in the Shattered Veil. Cutscenes add more at run time.
 - Scripts (dialogue and cutscenes): 142 in 26 files under `src/content/scripts/`.
 - Character looks: 60. Carryable items: 16. Ending and credit texts: 3.
 - Enemy kinds defined: 77 (in 11 files under `src/content/enemies/`); 75 of them are placed on maps; 514 enemies placed in all.

@@ -169,3 +169,41 @@ export function fitText(text: string, maxWidth: number, opts?: TextOpts): string
   while (t.length > 1 && measureText(`${t}\u2026`, opts) > maxWidth) t = t.slice(0, -1);
   return `${t.trimEnd()}\u2026`;
 }
+
+/** Items with a picture of their own in the art module (`icon:item_<id>`). */
+export const ITEM_ART: ReadonlySet<string> = new Set([
+  'warm_pie', 'smoked_fish', 'ironwood', 'heartseed', 'letter_brakka', 'invite', 'starmetal', 'stove_plate',
+  'oswin_letter', 'reed_filter', 'frostcap', 'soul_lantern', 'glacier_shard', 'bait',
+]);
+
+/** The sprite an item is shown with: its own picture, the tonic bottle for anything that heals, or the parcel. */
+export function itemIcon(id: string, heal = false): string {
+  return ITEM_ART.has(id) ? `icon:item_${id}` : heal ? 'icon:heal' : 'icon:item';
+}
+
+export interface Box { x: number; y: number; w: number; h: number }
+export interface MapName { x: number; y: number; t: string }
+
+/**
+ * Where the place names of the zoomed world map go. Each name is centred
+ * under its marker at (x, y), kept inside `area`; if it would touch a name
+ * already placed or one of the `avoid` boxes (the cursor, the caption), it is
+ * tried above the marker instead, and left out if that collides too.
+ */
+export function placeMapNames(names: readonly MapName[], area: Box, avoid: readonly Box[], width: (t: string) => number): (Box & { t: string })[] {
+  const out: (Box & { t: string })[] = [];
+  const hits = (a: Box, b: Box): boolean => a.x < b.x + b.w + 1 && b.x < a.x + a.w + 1 && a.y < b.y + b.h + 1 && b.y < a.y + a.h + 1;
+  const h = 6;
+  for (const n of names) {
+    const w = width(n.t);
+    const x = Math.max(area.x + 1, Math.min(area.x + area.w - w - 1, n.x - w / 2));
+    for (const y of [n.y + 3, n.y - 4 - h]) {
+      const box = { x, y, w, h, t: n.t };
+      if (y < area.y + 1 || y + h > area.y + area.h - 1) continue;
+      if (avoid.some((b) => hits(box, b)) || out.some((b) => hits(box, b))) continue;
+      out.push(box);
+      break;
+    }
+  }
+  return out;
+}

@@ -111,6 +111,8 @@ registerBoss(ID, {
   w: 14,
   h: 14,
   hp: 24,
+  /** Dissolved, it has no body. */
+  body: (a) => !gone(a) && a.state !== 'fade',
   init(a) {
     a.d = { gone: false, n: 0, dx: 0, dy: 0, left: 0, tele: false };
   },

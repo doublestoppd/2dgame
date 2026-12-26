@@ -5,7 +5,7 @@ import { PLAYER, TILE } from '../core/config';
 import { getTileId, TERRAIN } from '../core/mapFormat';
 import { isRelicAvailable } from '../core/progression';
 import { aim, BOSSES } from './bossapi';
-import { ENEMIES } from './data';
+import { ENEMIES, SPELLS } from './data';
 import { overlap, type Game } from './game';
 import { maxHp } from './save';
 import type { Actor, Behavior, Hit } from './types';
@@ -35,8 +35,8 @@ BEHAVIORS.sign = {
 BEHAVIORS.npc = {
   init(a) {
     a.solid = true;
-    a.x += 2;
-    a.w = 12;
+    // As wide as the sprite (a full tile), so the hero standing beside a villager does not overlap him.
+    a.w = TILE;
     a.y += 4;
     a.h = 12;
     a.homeX = a.x;
@@ -152,6 +152,47 @@ BEHAVIORS.relic = {
 };
 
 // ----------------------------------------------------------------- puzzle
+const COUNT_WORDS: Record<number, string> = { 3: 'three', 4: 'four', 5: 'five', 6: 'six' };
+
+/**
+ * What a shut conditional door is waiting for, as far as the map shows it:
+ * the switch, plate, torches, turbine, relay, machine or enemy that sets a
+ * flag of its condition, or the spell the condition asks for. Used when the
+ * door carries no `text` (or `message`) of its own.
+ */
+export function doorNeeds(a: Actor, g: Game): string {
+  const terms = String(a.props.cond ?? '').split(/[,|]/).map((t) => t.trim()).filter((t) => t !== '' && !t.startsWith('!'));
+  const unmet = terms.filter((t) => !g.cond(t));
+  for (const t of unmet.length > 0 ? unmet : terms) {
+    const cut = t.indexOf(':');
+    const kind = cut < 0 ? 'flag' : t.slice(0, cut);
+    const id = cut < 0 ? t : t.slice(cut + 1);
+    if (kind === 'spell') return `This door is sealed. You need the ${SPELLS[id]?.name ?? id} spell to open it.`;
+    if (kind !== 'flag') continue;
+    const all = g.actors.filter((o) => o !== a && !o.remove && o.props.flag === id);
+    const live = all.filter((o) => !o.off);
+    const setters = live.length > 0 ? live : all;
+    const first = setters[0];
+    if (!first) continue;
+    const where = setters.every((o) => o.room === (g.room?.id ?? null)) ? 'in this room' : 'in another room';
+    const n = setters.filter((o) => o.type === first.type).length;
+    switch (first.type) {
+      case 'switch': return `This door is shut. Strike the crystal switch ${where}, or use a wand shot on it.`;
+      case 'plate': return first.props.latch === true ? `This door opens when the plate ${where} is pressed down.` : `This door opens while something heavy is on the plate ${where}.`;
+      case 'torch':
+        if (n === 1) return `This door opens when the torch ${where} is lit. Cast Flame at it.`;
+        return `This door opens when ${n === 2 ? 'both' : `all ${COUNT_WORDS[n] ?? n}`} torches ${where} are lit${num(first, 'timer') > 0 ? ' at the same time' : ''}. Cast Flame at them.`;
+      case 'turbine': return `This door opens while the turbine ${where} is spinning. Cast Gale at it.`;
+      case 'conduit': return `This door opens while the relay ${where} has power. Cast Lightning at it.`;
+      case 'mechanism': return `This door opens while the machine ${where} is frozen. Cast Frost at it.`;
+      case 'enemy':
+      case 'boss': return `This door opens when the enemy ${where} is beaten.`;
+      default: break;
+    }
+  }
+  return g.dungeonId !== '' ? 'This door is shut. Something elsewhere in this dungeon opens it.' : 'This door will not open yet.';
+}
+
 BEHAVIORS.door = {
   init(a, g) {
     a.sprite = `door:${str(a, 'lock') || 'key'}`;
@@ -175,21 +216,23 @@ BEHAVIORS.door = {
     if (!a.solid) return false;
     const lock = str(a, 'lock') || 'key';
     const d = g.dungeonId;
+    // A door may carry its own words (`text`, or `message`); otherwise the engine names what it needs.
+    const own = str(a, 'text') || str(a, 'message');
     if (lock === 'key') {
       if ((g.save.keys[d] ?? 0) > 0) {
         g.save.keys[d]! -= 1;
         a.d.open = true;
         g.setFlag(key(a, g, 'open'));
         g.sfx.push('unlock');
-      } else g.say('', str(a, 'text') || 'This door is locked. You need a small key.');
+      } else g.say('', own || 'This door is locked. You need a small key.');
     } else if (lock === 'boss') {
       if (g.flags.has(`bosskey.${d}`)) {
         a.d.open = true;
         g.setFlag(key(a, g, 'open'));
         g.sfx.push('unlock');
-      } else g.say('', str(a, 'text') || 'This big door is locked. You need the gateway key.');
+      } else g.say('', own || 'This big door is locked. You need the gateway key.');
     } else if (lock === 'shutter') g.say('', 'This door is shut. Beat every enemy in the room to open it.');
-    else g.say('', str(a, 'text') || 'This door will not open.');
+    else g.say('', own || doorNeeds(a, g));
     return true;
   },
 };

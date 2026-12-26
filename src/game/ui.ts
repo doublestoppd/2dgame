@@ -15,7 +15,7 @@ import { biteDelay, landFish } from './fishing';
 import type { Game } from './game';
 import { FOG_H, FOG_W, loadSave, maxHp, NAME_MAX, type SaveData, type Settings } from './save';
 import type { Draw } from './types';
-import { centerText, dialogLayout, fitText, icon, panel, plate, rightText, THEME as T, well } from './uikit';
+import { centerText, dialogLayout, fitText, icon, itemIcon, panel, placeMapNames, type Box, plate, rightText, THEME as T, well } from './uikit';
 
 /** Services the platform provides to menus (storage, files, navigation). */
 export interface Host {
@@ -91,7 +91,12 @@ type ScreenId = 'title' | 'name' | 'confirm' | 'help' | 'pause' | 'items' | 'que
 
 export { NAME_MAX };
 export const DEFAULT_NAMES = ['FINN', 'BISCUIT'] as const;
+/** Row height while the touch deck is up (T.row = 14 otherwise). */
+export const TOUCH_ROW = 19;
+/** The title logo ends here (it is 32 high, drawn at y = 4). */
+const TITLE_LOGO_BOTTOM = 37;
 const NAME_COLS = 9;
+interface NameKey { i: number; x: number; y: number; w: number; h: number }
 const KEY_DEL = 26;
 const KEY_OK = 27;
 
@@ -339,7 +344,7 @@ export class UI {
           const def = ITEMS[id];
           if (n <= 0 || !def) continue;
           items.push({
-            label: def.name, right: `X${n}`, info: def.desc, icon: def.heal ? 'icon:heal' : 'icon:item',
+            label: def.name, right: `X${n}`, info: def.desc, icon: itemIcon(id, !!def.heal),
             act: () => {
               if (def.heal && s.hp < maxHp(s)) {
                 s.items[id] = n - 1;
@@ -420,7 +425,7 @@ export class UI {
           const info = kind === 'ring' ? (RINGS[id]?.desc ?? '') : kind === 'item' ? (ITEMS[id]?.desc ?? '') : kind === 'fragment' ? 'Four heart fragments make one new heart.' : '';
           items.push({
             label: name, right: sold ? 'SOLD' : `${st.price}C`, dim: sold || s.crowns < st.price, info, kind: sold ? 'tag' : 'price', value: st.price,
-            icon: kind === 'ring' ? 'icon:ring' : kind === 'fragment' ? 'icon:fragment' : kind === 'item' && ITEMS[id]?.heal ? 'icon:heal' : 'icon:item',
+            icon: kind === 'ring' ? 'icon:ring' : kind === 'fragment' ? 'icon:fragment' : itemIcon(kind === 'item' ? id : '', kind === 'item' && !!ITEMS[id]?.heal),
             act: () => {
               if (sold) return;
               if (s.crowns < st.price) {
@@ -590,28 +595,63 @@ export class UI {
   }
 
   // ----------------------------------------------------------- naming
+  /**
+   * The keyboard of the naming screen, row by row. With keys or a pad: 9
+   * letters a row and DEL / OK in a row of their own. On a touch screen the
+   * keys are larger (8 a row, 19 x 19 game pixels each), and DEL and OK
+   * finish the last row of letters.
+   */
+  private nameKeys(): { rows: NameKey[][]; x0: number; pitch: number } {
+    const rows: NameKey[][] = [];
+    if (this.touch) {
+      const x0 = 4;
+      const pitch = 19;
+      for (let i = 0; i < LETTERS.length; i++) (rows[Math.floor(i / 8)] ??= []).push({ i, x: x0 + (i % 8) * pitch, y: 42 + Math.floor(i / 8) * 19, w: pitch - 1, h: 19 });
+      rows[3]!.push({ i: KEY_DEL, x: x0 + 2 * pitch, y: 99, w: 3 * pitch - 1, h: 19 }, { i: KEY_OK, x: x0 + 5 * pitch, y: 99, w: 3 * pitch - 1, h: 19 });
+      return { rows, x0, pitch };
+    }
+    const x0 = 5.5;
+    const pitch = 16.5;
+    for (let i = 0; i < LETTERS.length; i++) {
+      const row = Math.floor(i / NAME_COLS);
+      (rows[row] ??= []).push({ i, x: x0 + (i % NAME_COLS) * pitch + (row === 2 ? 8.5 : 0), y: 43 + row * 18, w: 15.5, h: 18 });
+    }
+    rows.push([{ i: KEY_DEL, x: x0, y: 98, w: 73.5, h: 18 }, { i: KEY_OK, x: x0 + 74.5, y: 98, w: 73.5, h: 18 }]);
+    return { rows, x0, pitch };
+  }
+
   private updateName(g: Game, back: boolean): void {
     const input = g.input;
     const mx = input.menuX();
     const my = input.menuY();
-    // Rows 0-2 hold the letters (9 per row, the last row has 8); row 3 holds DEL and OK.
-    let row = this.gridIndex >= KEY_DEL ? 3 : Math.floor(this.gridIndex / NAME_COLS);
-    let col = this.gridIndex >= KEY_DEL ? (this.gridIndex === KEY_DEL ? 0 : 1) : this.gridIndex % NAME_COLS;
+    // The keys as they are laid out (see nameKeys): rows of letters, with DEL and OK as wide keys in the last row.
+    const K = this.nameKeys();
+    const rows = K.rows;
+    let row = Math.max(0, rows.findIndex((r) => r.some((k) => k.i === this.gridIndex)));
+    let col = Math.max(0, rows[row]!.findIndex((k) => k.i === this.gridIndex));
+    const wide = (k: NameKey): boolean => k.i >= KEY_DEL;
+    // A letter's column is its place in the row; a wide key counts as the column it starts at.
+    const firstCol = (k: NameKey): number => Math.round((k.x - K.x0) / K.pitch);
     if (mx !== 0) {
-      const n = row === 3 ? 2 : row === 2 ? LETTERS.length - 2 * NAME_COLS : NAME_COLS;
+      const n = rows[row]!.length;
       col = (col + mx + n) % n;
     }
     if (my !== 0) {
-      const next = (row + my + 4) % 4;
-      // Keep the column roughly in place when moving between letters and the two wide keys.
-      if (next === 3) col = col < 5 ? 0 : 1;
-      else if (row === 3) col = col === 0 ? this.nameCol : Math.max(this.nameCol, 5);
-      if (next === 2) col = Math.min(col, LETTERS.length - 2 * NAME_COLS - 1);
-      row = next;
+      const from = rows[row]![col]!;
+      row = (row + my + rows.length) % rows.length;
+      const to = rows[row]!;
+      // Keep the column roughly in place when moving between letters and the wide keys.
+      const want = wide(from) ? Math.max(this.nameCol, firstCol(from)) : col;
+      const x = K.x0 + want * K.pitch + 1;
+      if (to.some(wide)) {
+        col = to.findIndex((k) => x >= k.x && x < k.x + k.w + 1);
+        if (col < 0) col = to.length - 1;
+      } else col = Math.min(want, to.length - 1);
     }
     if (mx !== 0 || my !== 0) {
-      this.gridIndex = row === 3 ? KEY_DEL + col : row * NAME_COLS + col;
-      if (row !== 3) this.nameCol = col;
+      const k = rows[row]![col]!;
+      this.gridIndex = k.i;
+      if (!wide(k)) this.nameCol = col;
       g.sfx.push('tick');
     }
     if (back) return this.nameKey(g, KEY_DEL);
@@ -826,8 +866,17 @@ export class UI {
   }
 
   /** Where the rows and the footer of a list screen go. */
+  /** Height of a list row in game pixels: 14 with keys or a pad, 19 under a thumb (on the title: as much of that as fits under the logo). */
+  private rowPitch(): number {
+    if (!this.touch) return T.row;
+    if (this.screen !== 'title') return TOUCH_ROW;
+    const room = VIEW_H - 4 - TITLE_LOGO_BOTTOM - (this.summary ? 19 : 0);
+    return Math.max(T.row, Math.min(TOUCH_ROW, Math.floor(room / Math.max(1, Math.min(this.items.length, 6)))));
+  }
+
   private layout(): { top: number; pitch: number; rows: number; x0: number; w: number; footTop: number; footLines: number; detail: boolean } {
-    const pitch = T.row;
+    // Under a thumb the rows are taller (a longer list scrolls); the title keeps its six rows clear of the logo.
+    const pitch = this.rowPitch();
     const n = this.items.length;
     if (this.screen === 'title') return { top: VIEW_H - 4 - Math.min(n, 6) * pitch, pitch, rows: 6, x0: 62, w: 94, footTop: 0, footLines: 0, detail: false };
     if (this.screen === 'confirm') return { top: 82, pitch, rows: 2, x0: 22, w: 116, footTop: 0, footLines: 0, detail: false };
@@ -898,7 +947,7 @@ export class UI {
       case 'credits': return this.drawCredits(g, d);
       case 'confirm':
         this.drawBackdrop(d, 0.72);
-        panel(d, 14, 34, VIEW_W - 28, 80);
+        panel(d, 14, 34, VIEW_W - 28, this.touch ? 90 : 80);
         centerText(d, nice(this.title), VIEW_W / 2, 41, T.gold, { bold: true });
         d.rect(24, 50, VIEW_W - 48, 0.5, T.line);
         wrapUiText(nice(this.items[0]?.info ?? ''), VIEW_W - 52).slice(0, 3).forEach((l, i) => centerText(d, l, VIEW_W / 2, 56 + i * UI_LINE, T.dim));
@@ -987,7 +1036,7 @@ export class UI {
 
   private closeButton(g: Game, d: Draw, x: number, y: number): void {
     icon(d, 'close', x + 3.5, y + 5.5, T.dim);
-    this.hot.push({ x, y, w: 15 + T.margin, h: T.header + 1, i: -1 });
+    this.hot.push({ x, y: 0, w: VIEW_W - x, h: PY + T.header + 1, i: -1 });
     void g;
   }
 
@@ -1087,6 +1136,8 @@ export class UI {
       const it = this.items[i];
       if (!it) break;
       const y = top + r * pitch;
+      // What a row holds stays 14 high, centred in a taller row.
+      const cy = y + (pitch - T.row) / 2;
       const on = i === this.index;
       if (title) plate(d, x0, y + 0.5, w, pitch - 1, T.ink, on ? 0.9 : 0.55);
       if (on) {
@@ -1097,12 +1148,12 @@ export class UI {
       const color = it.dim ? T.faint : on ? T.white : T.text;
       let tx = x0 + 5;
       if (it.icon) {
-        if (it.icon.includes(':')) d.sprite(it.icon, 0, tx, y + 3, { scale: 0.5, alpha: it.dim ? 0.5 : 1 });
-        else icon(d, it.icon, tx, y + 3, it.dim ? T.faint : on ? T.gold : T.dim, it.dim ? T.faint : on ? T.trim : T.faint);
-      } else if (anyIcon) d.rect(tx + 3, y + 6.5, 2, 1, it.dim ? T.line : T.faint);
+        if (it.icon.includes(':')) d.sprite(it.icon, 0, tx, cy + 3, { scale: 0.5, alpha: it.dim ? 0.5 : 1 });
+        else icon(d, it.icon, tx, cy + 3, it.dim ? T.faint : on ? T.gold : T.dim, it.dim ? T.faint : on ? T.trim : T.faint);
+      } else if (anyIcon) d.rect(tx + 3, cy + 6.5, 2, 1, it.dim ? T.line : T.faint);
       if (anyIcon) tx += 11;
-      const rw = this.drawValue(g, d, it, i, x0 + w - 4, y, on);
-      d.text(fitText(nice(it.label), x0 + w - 6 - rw - tx, { bold: on }), tx, y + 5, color, { bold: on });
+      const rw = this.drawValue(g, d, it, i, x0 + w - 4, cy, on);
+      d.text(fitText(nice(it.label), x0 + w - 6 - rw - tx, { bold: on }), tx, cy + 5, color, { bold: on });
       this.hot.push({ x: x0, y, w, h: pitch, i });
     }
     if (paged) {
@@ -1137,12 +1188,13 @@ export class UI {
       // [-] ten notches [+]: both ends are buttons of their own.
       const bw = 18;
       const track = 42;
+      const pad = (this.rowPitch() - T.row) / 2;
       const x = right - bw * 2 - track + 3;
       const v = it.value ?? 0;
       for (const [bx, sign, by] of [[x, '-', -1], [right - bw + 3, '+', 1]] as const) {
         well(d, bx + 1, y + 1.5, bw - 2, 11, on);
         centerText(d, sign, bx + bw / 2 + 0.5, y + 5 - (sign === '-' ? 1 : 0), by < 0 ? (v > 0 ? T.text : T.faint) : v < 10 ? T.text : T.faint, { bold: true });
-        this.hot.push({ x: bx, y, w: bw + (by > 0 ? 2 : 0), h: T.row, i, act: () => { this.index = i; g.sfx.push('tick'); it.side?.(by); } });
+        this.hot.push({ x: bx, y: y - pad, w: bw + (by > 0 ? 2 : 0), h: T.row + pad * 2, i, act: () => { this.index = i; g.sfx.push('tick'); it.side?.(by); } });
       }
       for (let k = 0; k < 10; k++) d.rect(x + bw + 1.5 + k * 4, y + 5 - (k < v ? 1 : 0), 3, k < v ? 5 : 3, k < v ? (on ? T.teal : T.tealDim) : T.line);
       return bw * 2 + track;
@@ -1263,7 +1315,7 @@ export class UI {
     if (s && this.messageT <= 0) {
       const on = this.items[this.index]?.label === 'CONTINUE';
       const x = 62;
-      const y = VIEW_H - 4 - Math.min(this.items.length, 6) * T.row - 19;
+      const y = VIEW_H - 4 - Math.min(this.items.length, 6) * this.rowPitch() - 19;
       plate(d, x, y, 94, 18, T.ink, 0.8);
       d.rect(x + 2, y + 0.5, 90, 0.5, on ? T.trim : T.trimDim);
       d.text(fitText(`${s.hero} & ${s.dog}`, 86, { bold: true }), x + 4, y + 3, on ? T.gold : T.text, { bold: true });
@@ -1313,13 +1365,9 @@ export class UI {
       else centerText(d, label, x + w / 2, y + 6, on ? T.white : T.text, { bold: true });
       this.hot.push({ x, y, w: w + 1, h, i });
     };
-    const kx = 5.5;
-    for (let i = 0; i < LETTERS.length; i++) {
-      const row = Math.floor(i / NAME_COLS);
-      key(i, LETTERS[i]!, kx + (i % NAME_COLS) * 16.5 + (row === 2 ? 8.5 : 0), 43 + row * 18, 15.5, 18, true);
+    for (const row of this.nameKeys().rows) {
+      for (const k of row) key(k.i, k.i === KEY_DEL ? (cur.length > 0 ? 'Delete' : 'Back') : k.i === KEY_OK ? 'OK' : LETTERS[k.i]!, k.x, k.y, k.w, k.h, k.i < KEY_DEL);
     }
-    key(KEY_DEL, cur.length > 0 ? 'Delete' : 'Back', kx, 98, 73.5, 18, false);
-    key(KEY_OK, 'OK', kx + 74.5, 98, 73.5, 18, false);
     centerText(d, cur.length > 0 ? `Up to ${NAME_MAX} letters. Choose OK to finish.` : 'Choose letters or type a name.', VIEW_W / 2, 121, T.dim);
     if (cur.length === 0) centerText(d, `Choose OK now to use the name ${DEFAULT_NAMES[this.nameStep]}.`, VIEW_W / 2, 129, T.faint);
     void g;
@@ -1539,11 +1587,14 @@ export class UI {
         plate(d, x - 2, y - 2, 4, 4, T.ink);
         d.rect(x - 1, y - 1, 2, 2, color);
         // Zoomed in, awakened waystones name their region.
-        if (z > 1 && e.type === 'waystone' && g.flags.has(`ws.${e.id}`) && !near) names.push({ x, y: y + 3, t: String(e.props.name ?? '') });
+        if (z > 1 && e.type === 'waystone' && g.flags.has(`ws.${e.id}`) && !near) names.push({ x, y, t: String(e.props.name ?? '') });
       }
-      for (const n of names) {
-        const w = measureText(n.t, { bold: true });
-        d.text(n.t, Math.max(ox + 1, Math.min(ox + size - w - 1, n.x - w / 2)), Math.min(oy + size - 7, n.y), T.white, { outline: true, bold: true });
+      // Names that would run into each other, the cursor or the caption move above their marker or stay off.
+      const avoid: Box[] = [];
+      if (shown(this.cursor)) avoid.push({ x: sx(this.cursor) + mid - 6, y: sy(this.cursor) + mid - 6, w: 12, h: 12 });
+      if (label !== '' || g.map !== world) avoid.push({ x: ox, y: oy + size - 11, w: size, h: 11 });
+      for (const n of placeMapNames(names, { x: ox, y: oy, w: size, h: size }, avoid, (t) => measureText(t, { bold: true }))) {
+        d.text(n.t, n.x, n.y, T.white, { outline: true, bold: true });
       }
       for (const pin of g.save.pins) {
         if (!shown(pin)) continue;

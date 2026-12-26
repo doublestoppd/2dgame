@@ -33,7 +33,7 @@
     ["end"]
   ],
   "town_sh_shop_kessa": [
-    ["choice","What will it be?",[["Buy","buy"],["Talk","talk"]],"Kessa"],
+    ["choice","What will it be?",[["Buy","buy"],["Talk","talk"]],"Kessa","end"],
     ["label","buy"],
     ["shop","sh_shop"],
     ["end"],

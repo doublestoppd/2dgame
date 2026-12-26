@@ -181,7 +181,7 @@
     {"id":"r1_2","type":"room","x":10,"y":18,"w":10,"h":9,"props":{"dark":false,"name":"Hall of the Severed"}},
     {"id":"f3_rest","type":"rest","x":13,"y":21,"w":1,"h":1,"props":{}},
     {"id":"f3_gate_switch","type":"switch","x":16,"y":23,"w":1,"h":1,"props":{"flag":"d07.keep_gate","once":true}},
-    {"id":"r1_2_sign_4","type":"sign","x":13,"y":24,"w":1,"h":1,"props":{"text":"Last log. We could have helped the other world. We closed the gateways instead. We hope that someone does better than we did."}},
+    {"id":"r1_2_sign_4","type":"sign","x":13,"y":24,"w":1,"h":1,"props":{"text":"Last log. We could have helped the other world. We closed the gateways instead, and we told no one."}},
     {"id":"r0_2","type":"room","x":0,"y":18,"w":10,"h":9,"props":{"dark":false,"name":"Blade Gallery"}},
     {"id":"f3_key_blades","type":"chest","x":1,"y":19,"w":1,"h":1,"props":{"item":"key"}},
     {"id":"r0_2_enemy_3","type":"enemy","x":3,"y":23,"w":1,"h":1,"props":{"kind":"d07_slag_crawler"}},

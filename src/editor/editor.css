@@ -280,7 +280,8 @@ body.compact .title-chip .brand { display: none; }
 body.compact #map-title { display: flex; flex-direction: column; align-items: flex-start; line-height: 1.12; text-align: left; }
 body.compact #map-title b { font-size: 15px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 body.compact #map-title small { font-size: 11.5px; color: var(--muted); opacity: 1; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
-body.compact.sheet-full #toasts { top: calc(var(--sat) + 4px); }
+/* A full-height sheet leaves only the top bar free: messages go to the foot of the sheet, above the dock, so the bar stays readable and tappable. */
+body.compact.sheet-full #toasts { top: auto; bottom: calc(var(--tools-h) + var(--tabs-h) + var(--sab) + 10px); flex-direction: column-reverse; }
 body.compact.sheet-full .toast { pointer-events: none; }
 body.compact .title-chip .icon { width: 16px; height: 16px; }
 body.compact #btn-inventory { width: 44px; padding: 0; flex: none; border-radius: 22px; }
@@ -506,6 +507,18 @@ body.compact.landscape #sheet-body { padding: 0 12px 14px; }
 body.compact.landscape #sheet-body #minimap { max-height: 40vh; }
 body.compact.landscape .rows { grid-template-columns: 1fr; }
 body.compact.landscape dialog.dialog { margin: auto; border-radius: 18px; border-bottom: 1px solid var(--line-2); max-height: calc(100% - 16px); max-width: 560px; }
+
+/* Narrow phones: every tool fits without scrolling sideways (Play here is the last one). Pick leaves the
+   row there: holding a finger on the map picks a tile with any tool. Seven tools are 44 px wide at 390 and
+   40 px at 360; below that the row scrolls again and keeps its fade. */
+@media (max-width: 429px) {
+  body.compact:not(.landscape) #dock-tool-list { padding-right: 4px; }
+  body.compact:not(.landscape) #dock-tool-list button { flex: 1 0 40px; }
+  body.compact:not(.landscape) #dock-tool-list button[data-tool="pick"] { display: none; }
+}
+@media (min-width: 360px) and (max-width: 429px) {
+  body.compact:not(.landscape) #dock-tool-list { -webkit-mask-image: none; mask-image: none; }
+}
 
 /* roomier dock on tablets */
 @media (min-width: 600px) {

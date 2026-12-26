@@ -165,6 +165,11 @@ export interface BossDef extends Behavior {
   music?: string;
   /** The boss limits the damage of one opening itself (and ends the opening); the engine's cap is not applied. */
   ownCap?: boolean;
+  /**
+   * Is there a body to bump into right now? Leave out for a boss that always has one. Return false
+   * while it is burrowed, airborne, faded or in the other world: the hero is then not pushed out of it.
+   */
+  body?(a: Actor, g: Game): boolean;
   /** The hero walked out of the boss's room while it was alive. */
   leave?(a: Actor, g: Game): void;
 }

@@ -101,16 +101,18 @@ function floor1(): GameMap {
         legend: {
           x: ['plate', { flag: 't.d05_cw' }],
           s: skitter,
-          S: ['sign', { text: 'Push a block onto the plate. The west gate stays open while the block is on it.' }],
+          S: ['sign', { text: 'Push the block onto the plate. The west gate stays open while the block is on it.' }],
         },
+        // The block sits in a slot that is open only to the east, with the plate at its
+        // closed end: the one push there is lands it on the plate and it can go no further.
         rows: [
           '...S....',
           '.#....#.',
-          '...B....',
-          '.....s..',
-          '.#......',
-          '.x..B...',
           '........',
+          '.....s..',
+          '.###....',
+          '.#xB....',
+          '.###....',
         ],
       },
       {
@@ -297,7 +299,7 @@ function floor1(): GameMap {
     }
     if (e.id === 'r2_0_door_s') e.props.text = 'This door opens when the lift has power.';
     if (e.id === 'r2_0_door_e') e.props.text = 'This door opens when the relay in this room has power.';
-    if (e.id === 'r1_2_door_w') e.props.text = 'This gate opens while a block is on the plate.';
+    if (e.id === 'r1_2_door_w') e.props.text = 'This gate opens while the block is on the plate.';
   }
   return dressDungeon(b.done(), 'd05');
 }

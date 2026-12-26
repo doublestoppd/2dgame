@@ -14,6 +14,14 @@ export interface AsciiSprite {
 
 export const ASCII_SPRITES: Record<string, AsciiSprite> = {};
 
+/**
+ * Give an outline frame a pale edge: every empty pixel just right of a `key` pixel becomes `rim`.
+ * A dark outline then reads on dark floors as well as pale ones.
+ */
+export function rimmed(frame: string[], key: string, rim: string): string[] {
+  return frame.map((row) => row.replace(new RegExp(`${key}\\.`, 'g'), key + rim));
+}
+
 export function defineSprite(id: string, palette: Record<string, string>, ...frames: string[][]): void {
   ASCII_SPRITES[id] = { palette, frames };
 }

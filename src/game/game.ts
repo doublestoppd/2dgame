@@ -13,7 +13,7 @@ import { BOSSES } from './bossapi';
 import { evalCond, type CondContext } from './cond';
 import { DUNGEONS, dungeonName, ITEMS, RINGS, SCRIPTS, SPELLS } from './data';
 import { newDog, placeDog, updateDog, type DogState } from './dog';
-import { newPlayer, updatePlayer, type PlayerState } from './player';
+import { newPlayer, resetStuckBlocks, updatePlayer, type PlayerState } from './player';
 import { FOG_H, FOG_W, loadSave, maxHp, newSave, type SaveData } from './save';
 import { ScriptRunner } from './script';
 import type { Actor, Fx, Hit, Room, ScriptStep, Shot } from './types';
@@ -47,6 +47,14 @@ export const BOSS_TUNE = {
   /** Seconds without a hit after which the count starts again. */
   lull: 2,
 };
+
+/**
+ * Boss bodies. The hero cannot stand inside a boss or walk through it: he is pushed out of its
+ * core (the hitbox less `inset` pixels a side, so touching the boss still hurts as it always did)
+ * at `speed` pixels a second, toward the nearest free side. A wall, a pit or a doorway in the way
+ * stops the push rather than trapping him, and a dodge roll still passes through.
+ */
+export const BOSS_BODY = { inset: 5, speed: 120 };
 
 /** Notice shown when the spell wheel is asked for before any spell is known. */
 export const NO_SPELLS = 'You have no spells yet.';
@@ -856,6 +864,7 @@ export class Game {
       // (Watched every frame so the end of a braced boss's opening is never missed.)
       if (a.type === 'boss') this.bossBraced(a);
     }
+    this.shoveFromBosses(dt);
     this.updateShots(dt);
     this.updateFx(dt);
     if (this.actors.some((a) => a.remove || (a.dead && a.team === 'enemy' && a.type !== 'boss' && a.ent === null))) {
@@ -865,6 +874,66 @@ export class Game {
     this.updateZones();
     this.updateFog();
     this.updateCamera();
+  }
+
+  /** The core of a boss the hero can bump into right now, or null (see BOSS_BODY). */
+  bossCore(a: Actor): { x: number; y: number; w: number; h: number } | null {
+    if (a.type !== 'boss' || a.dead || a.off || a.remove) return null;
+    if (this.rooms.length > 0 && a.room !== (this.room?.id ?? null)) return null;
+    const def = BOSSES[String(a.props.boss ?? '')];
+    if (!def || def.body?.(a, this) === false) return null;
+    const i = Math.max(0, Math.min(BOSS_BODY.inset, a.w / 2 - 2, a.h / 2 - 2));
+    return { x: a.x + i, y: a.y + i, w: a.w - i * 2, h: a.h - i * 2 };
+  }
+
+  /** Push the hero out of any boss he overlaps (after the boss has had its chance to hurt him by touch). */
+  private shoveFromBosses(dt: number): void {
+    const p = this.p;
+    if (p.dodgeT > 0 || p.fallT > 0 || p.dead || this.cheats.noclip) return;
+    const max = BOSS_BODY.speed * dt;
+    for (const a of this.actors) {
+      const c = this.bossCore(a);
+      if (!c || !overlap(p.x, p.y, PLAYER.hitboxW, PLAYER.hitboxH, c.x, c.y, c.w, c.h)) continue;
+      // Pushed along the line from the core's centre to his own, he slides round the body instead of snagging on it.
+      const rx = p.x + PLAYER.hitboxW / 2 - (c.x + c.w / 2);
+      const ry = p.y + PLAYER.hitboxH / 2 - (c.y + c.h / 2);
+      const len = Math.hypot(rx, ry);
+      const ux = len > 0.01 ? rx / len : 0;
+      const uy = len > 0.01 ? ry / len : 1;
+      // How far he has to go to be clear, along each axis and along that line.
+      const outX = (ux > 0 ? c.x + c.w - p.x : p.x + PLAYER.hitboxW - c.x) + 0.01;
+      const outY = (uy > 0 ? c.y + c.h - p.y : p.y + PLAYER.hitboxH - c.y) + 0.01;
+      const along = Math.min(ux !== 0 ? outX / Math.abs(ux) : Infinity, uy !== 0 ? outY / Math.abs(uy) : Infinity);
+      const push = Math.min(max, along);
+      // Straight away from the centre first; if a wall stops that, along either axis alone.
+      const outs = [
+        { dx: ux * push, dy: uy * push },
+        { dx: Math.sign(ux) * Math.min(max, outX), dy: 0 },
+        { dx: 0, dy: Math.sign(uy) * Math.min(max, outY) },
+      ].filter((o) => o.dx !== 0 || o.dy !== 0);
+      const onExit = this.transitionUnder() !== null;
+      // 'dodge' also refuses pits and lava: he is never pushed into a fall. (Already over an edge, he is pushed as a walker;
+      // already inside something solid, he is left alone, because a box that starts blocked would slide through walls.)
+      const mover: Mover = this.blocked(p.x, p.y, PLAYER.hitboxW, PLAYER.hitboxH, 'dodge') ? 'player' : 'dodge';
+      if (mover === 'player' && this.blocked(p.x, p.y, PLAYER.hitboxW, PLAYER.hitboxH, 'player')) continue;
+      for (const o of outs) {
+        const box = { x: p.x, y: p.y, w: PLAYER.hitboxW, h: PLAYER.hitboxH };
+        const fromX = p.x;
+        const fromY = p.y;
+        this.move(box, o.dx, o.dy, mover);
+        if (box.x === fromX && box.y === fromY) continue;
+        p.x = box.x;
+        p.y = box.y;
+        // Only his own steps take him through a door, or out of the boss's room.
+        const out = this.rooms.length > 0 && this.roomAt(p.x + PLAYER.hitboxW / 2, p.y + PLAYER.hitboxH / 2)?.id !== this.room?.id;
+        if (out || (!onExit && this.transitionUnder() !== null)) {
+          p.x = fromX;
+          p.y = fromY;
+          continue;
+        }
+        break;
+      }
+    }
   }
 
   private updateShots(dt: number): void {
@@ -931,6 +1000,8 @@ export class Game {
     }
     // A raft left adrift is back at its mooring.
     for (const a of this.actors) if (a.type === 'raft' && a.room === r.id) resetRaft(a);
+    // A block shoved where it can never be pushed again (a corner) is back where it started.
+    resetStuckBlocks(this, r.id);
     this.shots = [];
     // Walking out of a boss room ends the encounter display until re-entry.
     if (this.boss && this.boss.room !== r.id) {
