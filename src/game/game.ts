@@ -13,7 +13,7 @@ import { BOSSES } from './bossapi';
 import { evalCond, type CondContext } from './cond';
 import { DUNGEONS, dungeonName, ITEMS, RINGS, SCRIPTS, SPELLS } from './data';
 import { newDog, placeDog, updateDog, type DogState } from './dog';
-import { newPlayer, resetStuckBlocks, updatePlayer, type PlayerState } from './player';
+import { newPlayer, resetStuckBlocks, updatePlayer, type PlayerState, swimmingAt } from './player';
 import { FOG_H, FOG_W, loadSave, maxHp, newSave, type SaveData } from './save';
 import { ScriptRunner } from './script';
 import type { Actor, Fx, Hit, Room, ScriptStep, Shot } from './types';
@@ -52,7 +52,8 @@ export const BOSS_TUNE = {
  * Boss bodies. The hero cannot stand inside a boss or walk through it: he is pushed out of its
  * core (the hitbox less `inset` pixels a side, so touching the boss still hurts as it always did)
  * at `speed` pixels a second, toward the nearest free side. A wall, a pit or a doorway in the way
- * stops the push rather than trapping him, and a dodge roll still passes through.
+ * stops the push rather than trapping him, and a dodge roll still passes through. When he has
+ * nowhere to go (a corner), the boss is the one that backs off, unless it is `rooted`.
  */
 export const BOSS_BODY = { inset: 5, speed: 120 };
 
@@ -145,6 +146,10 @@ export class Game {
     this.flags = new Set(s.flags);
     this.mode = 'play';
     this.enterMap(this.maps.has(s.map) ? s.map : this.opts.startMap, s.spawn);
+    // Closed between Vaelkor's surrender and the choice: the scene picks up where it stopped.
+    if (this.flags.has('veil.stabilised') && !this.flags.has('ending_seen') && !this.opts.playtest) {
+      this.run(this.save.spawn === 'from_veil' ? 'veil_choice' : 'veil_finale');
+    }
     return true;
   }
 
@@ -391,6 +396,8 @@ export class Game {
     this.dog = this.dungeonId === '' && map.properties.noDog !== true && !this.flags.has('dog_away') ? newDog() : null;
     if (this.dog) placeDog(this, this.dog);
     this.refreshPresence();
+    // Put down in deep water he swims from the first frame.
+    this.p.swim = swimmingAt(this);
     this.room = this.roomAt(this.p.x + 5, this.p.y + 4);
     this.roomT = 0;
     this.slide = null;
@@ -921,6 +928,8 @@ export class Game {
       // already inside something solid, he is left alone, because a box that starts blocked would slide through walls.)
       const mover: Mover = this.blocked(p.x, p.y, PLAYER.hitboxW, PLAYER.hitboxH, 'dodge') ? 'player' : 'dodge';
       if (mover === 'player' && this.blocked(p.x, p.y, PLAYER.hitboxW, PLAYER.hitboxH, 'player')) continue;
+      const heroX = p.x;
+      const heroY = p.y;
       for (const o of outs) {
         const box = { x: p.x, y: p.y, w: PLAYER.hitboxW, h: PLAYER.hitboxH };
         const fromX = p.x;
@@ -938,7 +947,23 @@ export class Game {
         }
         break;
       }
+      // Pinned (or only creeping along a wall): the boss gives way.
+      const freed = Math.hypot(p.x - heroX, p.y - heroY);
+      if (freed < push * 0.25) this.backOff(a, -ux * (push - freed), -uy * (push - freed));
     }
+  }
+
+  /** Move a boss away from a hero it has pinned, within its own room and over ground it can stand on. */
+  private backOff(a: Actor, dx: number, dy: number): void {
+    if (a.solid || BOSSES[String(a.props.boss ?? '')]?.rooted === true) return;
+    const mover: Mover = this.blocked(a.x, a.y, a.w, a.h, 'ground', a) ? 'fly' : 'ground';
+    if (mover === 'fly' && this.blocked(a.x, a.y, a.w, a.h, 'fly', a)) return;
+    const box = { x: a.x, y: a.y, w: a.w, h: a.h };
+    this.move(box, dx, dy, mover, a);
+    const room = this.rooms.find((r) => r.id === a.room);
+    if (room && (box.x < room.x || box.y < room.y || box.x + box.w > room.x + room.w || box.y + box.h > room.y + room.h)) return;
+    a.x = box.x;
+    a.y = box.y;
   }
 
   private updateShots(dt: number): void {
@@ -1026,6 +1051,23 @@ export class Game {
     return this.transitions.find((e) => entityContains(e, tx, ty)) ?? null;
   }
 
+  /** Has this trigger its scene still to play (condition met, not played yet)? */
+  triggerReady(t: MapEntity): boolean {
+    const once = String(t.props.once ?? '');
+    return !(once !== '' && this.flags.has(once)) && !this.temp.has(`t.trig.${t.id}`) && this.cond(t.props.cond);
+  }
+
+  /** Is there a scene in this room that the hero has not walked into yet? */
+  sceneWaiting(roomId: string | null): boolean {
+    return roomId !== null && this.triggers.some((t) => this.roomAt((t.x + t.w / 2) * TILE, (t.y + t.h / 2) * TILE)?.id === roomId && this.triggerReady(t));
+  }
+
+  /** A boss of the room the hero is in is awake: no scene may start now. */
+  private fighting(): boolean {
+    const b = this.boss;
+    return b !== null && !b.dead && this.room !== null && b.room === this.room.id && b.state !== 'sleep';
+  }
+
   private updateZones(): void {
     const zone = this.transitionUnder();
     if (!zone) this.transitionArmed = true;
@@ -1039,9 +1081,9 @@ export class Game {
     const tx = Math.floor((this.p.x + PLAYER.hitboxW / 2) / TILE);
     const ty = Math.floor((this.p.y + PLAYER.hitboxH / 2) / TILE);
     for (const t of this.triggers) {
-      if (!entityContains(t, tx, ty)) continue;
+      // (A scene missed because the fight had begun plays when the hero next comes in and the boss is asleep again.)
+      if (!entityContains(t, tx, ty) || !this.triggerReady(t) || this.fighting()) continue;
       const once = String(t.props.once ?? '');
-      if ((once !== '' && this.flags.has(once)) || this.temp.has(`t.trig.${t.id}`) || !this.cond(t.props.cond)) continue;
       if (once !== '') this.setFlag(once);
       else this.temp.add(`t.trig.${t.id}`);
       this.run(String(t.props.script));
@@ -1118,6 +1160,8 @@ export class Game {
     const found: { a: Actor; score: number }[] = [];
     for (const a of this.actors) {
       if (a.off || a.remove || (a.dead && a.type !== 'boss') || !BEHAVIORS[a.type]?.interact) continue;
+      // An open door is only a doorway: whatever stands behind it gets the press (and the touch deck's label).
+      if (a.type === 'door' && !a.solid) continue;
       if (!overlap(cx - 5, cy - 5, 10, 10, a.x, a.y, a.w, a.h)) continue;
       // From the hero's centre to the nearest point of the actor, split along and across his facing.
       // Something off to one side counts three times as far as something straight ahead.

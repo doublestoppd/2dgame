@@ -4,8 +4,8 @@
 import { PLAYER, TILE } from '../core/config';
 import { getTileId, TERRAIN } from '../core/mapFormat';
 import { isRelicAvailable } from '../core/progression';
-import { aim, BOSSES } from './bossapi';
-import { ENEMIES, SPELLS } from './data';
+import { aim, BOSSES, inView } from './bossapi';
+import { ENEMIES, specIcon, SPELLS } from './data';
 import { overlap, type Game } from './game';
 import { maxHp } from './save';
 import type { Actor, Behavior, Hit } from './types';
@@ -100,7 +100,7 @@ BEHAVIORS.chest = {
 BEHAVIORS.pickup = {
   init(a, g) {
     if (g.flags.has(key(a, g, 'got'))) a.remove = true;
-    a.sprite = `icon:${str(a, 'item').split(':')[0]}`;
+    a.sprite = specIcon(str(a, 'item'));
     a.x += 3;
     a.y += 3;
     a.w = a.h = 10;
@@ -117,7 +117,7 @@ BEHAVIORS.pickup = {
 BEHAVIORS.drop = {
   init(a) {
     a.w = a.h = 8;
-    a.sprite = `icon:${str(a, 'item').split(':')[0]}`;
+    a.sprite = specIcon(str(a, 'item'));
   },
   update(a, g) {
     const c = pc(g);
@@ -135,11 +135,14 @@ BEHAVIORS.drop = {
 };
 
 BEHAVIORS.relic = {
-  init(a) {
+  init(a, g) {
     a.sprite = 'relic';
+    // Not even the empty pedestal shows before the guardian falls (`hid`: not drawn).
+    a.d.hid = g.save.progress.dungeons[str(a, 'dungeon')]?.bossDefeated !== true;
   },
   update(a, g) {
     const d = str(a, 'dungeon');
+    a.d.hid = g.save.progress.dungeons[d]?.bossDefeated !== true;
     a.d.shown = isRelicAvailable(g.save.progress, d);
     a.frame = a.d.shown ? 1 : 0;
     if (a.d.shown && onPlayer(a, g)) g.takeRelic(d);
@@ -786,6 +789,11 @@ BEHAVIORS.boss = {
     }
     a.frozen = Math.max(0, a.frozen - dt);
     a.stun = Math.max(0, a.stun - dt);
+    // Words still to be said on the way in: it sleeps on until the hero has walked into them (or into its sight).
+    if (a.state === 'sleep' && !inView(a, g) && g.sceneWaiting(a.room)) {
+      a.t = 0;
+      return;
+    }
     def.update?.(a, g, dt);
   },
   hit(a, g, hit) {

@@ -170,6 +170,8 @@ export interface BossDef extends Behavior {
    * while it is burrowed, airborne, faded or in the other world: the hero is then not pushed out of it.
    */
   body?(a: Actor, g: Game): boolean;
+  /** It is fixed to its spot: it never backs off from a hero it has pinned against a wall. */
+  rooted?: boolean;
   /** The hero walked out of the boss's room while it was alive. */
   leave?(a: Actor, g: Game): void;
 }

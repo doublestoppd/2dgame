@@ -31,7 +31,7 @@
     ["say","Sunniva","Please catch one Frost Pike. Try the fishing spot north-west of the village. You may catch other fish first."]
   ],
   "quest_fw_ice_turnin": [
-    ["say","Sunniva","You caught a Frost Pike! Then they're back. Mika, run and tell Halvar and Bjarn to mend their nets."],
+    ["say","Sunniva","You caught a Frost Pike! Then they're back. Eskil, run and tell Halvar and Bjarn to mend their nets."],
     ["say","Sunniva","Here are 100 crowns, and a Golden Tonic for the road."],
     ["give","crowns:100","q.fw_ice.reward","Sunniva"],
     ["give","item:tonic_gold","q.fw_ice.reward2","Sunniva"],

@@ -10,7 +10,7 @@
 // Every attack has a wind-up of at least 0.6 s and can be walked out of.
 
 import { PLAYER } from '../../core/config';
-import { aim, go, registerBoss, ringShots, touch } from '../bossapi';
+import { aim, go, inView, registerBoss, ringShots, touch } from '../bossapi';
 import type { Game } from '../game';
 import { defineSprite } from '../sprites';
 import type { Actor } from '../types';
@@ -19,6 +19,10 @@ const SIZE = 32;
 const SLAM_R = 34;
 const RAIN_R = 10;
 const RAIN_N = 4;
+/** Pace while the hero is too far off to see it (the lode is four screens large). */
+const STALK_SPEED = 48;
+/** Least time between coming into view and the next wind-up. */
+const SEEN_WAIT = 0.4;
 
 // ------------------------------------------------------------------ sprite
 function art(plates: number, glow: boolean): string[] {
@@ -119,16 +123,19 @@ registerBoss('d03_crystal_colossus', {
           a.d.plates = ph + 1;
           g.shake = Math.max(g.shake, 0.2);
           g.sfx.push('slam');
-          if (ph >= 2) ringShots(g, c.x, c.y, 8, 55, { kind: 'd03_shard', life: 2, offset: g.rand() * Math.PI });
+          if (ph >= 2 && inView(a, g)) ringShots(g, c.x, c.y, 8, 55, { kind: 'd03_shard', life: 2, offset: g.rand() * Math.PI });
           a.d.cool = 1;
           go(a, 'walk');
         }
         break;
       case 'walk': {
         body();
-        const sp = 14 + ph * 6;
+        // Out of sight it only hurries closer: every wind-up starts in plain view.
+        const seen = inView(a, g);
+        const sp = seen ? 14 + ph * 6 : STALK_SPEED;
         if (to.dist > 16) g.move(a, to.x * sp * dt, to.y * sp * dt, 'fly', a);
         a.d.cool = Number(a.d.cool) - dt;
+        if (!seen) a.d.cool = Math.max(SEEN_WAIT, Number(a.d.cool));
         if (Number(a.d.cool) <= 0) {
           a.d.turn = Number(a.d.turn) + 1;
           if (to.dist < SLAM_R + 2) go(a, 'slam');

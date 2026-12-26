@@ -216,3 +216,16 @@ shows the same icon and cooldown.
 - **Touch sizes**: `TOUCH_ROW` (19 game px) for list rows on touch; `nameKeys()` is the one table for the name keyboard's layout and navigation; `placeMapNames()` places world-map names without overlap.
 - **`rimmed(frame, key, rim)`** in `sprites.ts` gives an outline frame a pale edge (Veilkeeper and Betweenwalker out of phase, now drawn at full alpha).
 - **Name plate on a choice**: `dialogLayout(named, ...)` lifts the options by `NAME_PLATE_RISE` when the choice has a speaker; drawing and tapping must pass the same `named`.
+
+## Added in the fourth fix round
+
+- **`BossDef.rooted`**: the boss never gives way. Without it a boss backs off (`Game.backOff()`) from a hero it has pinned, staying in its room. Solid bosses never move.
+- **`inView(a, g)`** in `bossapi.ts`: is the boss's whole body on the hero's screen? In a room larger than one screen do not begin an attack while it is false, unless the warning is drawn around the hero.
+- **Scenes and bosses**: no trigger in a boss's room starts a scene while that boss is awake (`Game.sceneWaiting()`, `triggerReady()`); the scene waits for the next visit. A boss sleeps on while a scene is waiting and it is out of view.
+- **`specIcon(spec)`** in `data.ts` gives the picture of an item spec (`heal:2` is a heart, not a bottle).
+- **`wheelWorks()`** in `touchLayout.ts` says whether the WHEEL key does anything now; the deck dims it otherwise.
+- **`a.frozen` on any actor** is drawn as ice (a boss's parts included), and `a.d.tele` does not blink while it is above 0.
+- **Script `["fx", "light", x, y, color]`** leaves a light rising over a spot for a few seconds, long enough to be seen behind a text box. Use `"@dog"` or `"@player"` for the live position.
+- **`Game.loadGame`** resumes the ending by itself when `veil.stabilised` is set and `ending_seen` is not.
+- **Vaelkor's ward**: `lockWard()` shuts it, `attackDone()` counts his attacks; a new attack must end through `attackDone()`.
+- In a boss fight `sceneOrder()` always draws the dog behind the hero.

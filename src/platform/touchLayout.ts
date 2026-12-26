@@ -395,6 +395,15 @@ export interface ButtonSpec {
   pulse: boolean;
 }
 
+/**
+ * Does the WHEEL key do anything now? It needs a spell to show; behind a menu it only works in the
+ * wheel itself (next spell) and on the map (zoom).
+ */
+export function wheelWorks(v: Pick<GameView, 'mode' | 'screen'>, spells: number): boolean {
+  if (v.mode !== 'play' && v.screen === 'map') return true;
+  return spells > 0 && (v.mode === 'play' || v.screen === 'wheel');
+}
+
 export function deckMode(v: GameView): DeckMode {
   if (v.mode !== 'play' || v.screen !== 'none') return 'menu';
   return v.script ? 'talk' : 'play';

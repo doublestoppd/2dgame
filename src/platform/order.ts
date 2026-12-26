@@ -20,7 +20,9 @@ export function sceneOrder(g: Game, main: Actor[], out: Standing[] = []): Standi
   out.length = 0;
   main.sort((p, q) => p.y + p.h - (q.y + q.h));
   const heroY = g.p.y + PLAYER.hitboxH;
-  const dogY = g.dog ? g.dog.y + DOG_FEET : Infinity;
+  // In a boss fight the dog never covers the hero, whose place the player must be able to read.
+  const fight = g.boss !== null && !g.boss.dead;
+  const dogY = g.dog ? Math.min(g.dog.y + DOG_FEET, fight ? heroY - 0.01 : Infinity) : Infinity;
   let heroDone = false;
   let dogDone = g.dog === null;
   for (const a of main) {

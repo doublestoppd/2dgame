@@ -20,7 +20,10 @@ import type { Actor } from '../types';
 
 const ID = 'd08_veilkeeper';
 const SPR = `boss:${ID}`;
+const WARN = `${SPR}:warn`;
 const SIZE = 24;
+/** Damage after which it slips to the other world. */
+const SHIFT_CAP = 8;
 const TEAR_WARN = 0.8;
 const TEAR_LIVE = 0.35;
 const TEAR_W = 14;
@@ -112,6 +115,66 @@ defineSprite(
   ], 'o', 'r'),
 );
 
+/** The second picture of a wind-up (it blinks between this and the plain one), so an attack is announced in either world. */
+defineSprite(
+  WARN,
+  { k: '#1f1a24', p: '#74538e', d: '#443052', c: '#65b7bc', w: '#e8e4d8', g: '#ffe066', o: '#3d2a6b', r: '#e8e4d8', y: '#ffd21f' },
+  // 0: winding up in the other world: the outline burns yellow and the eye shows through
+  rimmed([
+    '.........y.y.y..........',
+    '.......y........y.......',
+    '......y..........y......',
+    '.....y............y.....',
+    '..y..y............y..y..',
+    '.....y...kkkkkk...y.....',
+    '..y.y...kggggggk...y.y..',
+    '....y...kgwkkwgk...y....',
+    '....y...kgwkkwgk...y....',
+    '..y.y...kggggggk...y.y..',
+    '.....y...kkkkkk...y.....',
+    '..y..y............y..y..',
+    '.....y............y.....',
+    '......y..........y......',
+    '.......y........y.......',
+    '........y.y..y.y........',
+    '.......y........y.......',
+    '......y..........y......',
+    '.....y.....yy.....y.....',
+    '.....y............y.....',
+    '......y....yy....y......',
+    '........................',
+    '...........yy...........',
+    '........................',
+  ], 'y', 'k'),
+  // 1: winding up in this world: the body flares yellow inside its dark edge
+  [
+    '.........kkkkkk.........',
+    '.......kkyyyyyykk.......',
+    '......kyyddddddyyk......',
+    '.kk..kydd......ddyk..kk.',
+    'kcck.kyd........dyk.kcck',
+    'kcck.ky..kkkkkk..yk.kcck',
+    '.kk.kyd.kggggggk.dyk.kk.',
+    '....kyd.kgwkkwgk.dyk....',
+    '....kyd.kgwkkwgk.dyk....',
+    '.kk.kyd.kggggggk.dyk.kk.',
+    'kcck.ky..kkkkkk..yk.kcck',
+    'kcck.kyd........dyk.kcck',
+    '.kk..kydd......ddyk..kk.',
+    '......kyyddddddyyk......',
+    '.......kkyyyyyykk.......',
+    '........kykkkkyk........',
+    '.......kydk..kdyk.......',
+    '......kydk....kdyk......',
+    '.....kydk..gg..kdyk.....',
+    '.....kyk..g..g..kyk.....',
+    '......k....gg....k......',
+    '...........gg...........',
+    '..........g..g..........',
+    '...........gg...........',
+  ],
+);
+
 const stage = (a: Actor): number => (a.hp > a.maxHp * 0.66 ? 1 : a.hp > a.maxHp * 0.33 ? 2 : 3);
 const same = (a: Actor, g: Game): boolean => g.phase === a.d.ph;
 const open = (a: Actor, g: Game): boolean => same(a, g) && a.state !== 'slip' && a.state !== 'sleep';
@@ -141,7 +204,8 @@ registerBoss(ID, {
   name: 'Veilkeeper',
   w: 20,
   h: 20,
-  hp: 56,
+  /** Nine shifts of `SHIFT_CAP`. */
+  hp: 72,
   /** In the other world it cannot be touched. */
   body: (a, g) => same(a, g),
   ownCap: true,
@@ -188,7 +252,7 @@ registerBoss(ID, {
     if (inSync) {
       a.d.sync = Number(a.d.sync) + dt;
       const took = Number(a.d.mark) - a.hp;
-      if (a.state === 'idle' && (took >= 8 || Number(a.d.sync) > (st === 1 ? 7 : st === 2 ? 6 : 5))) {
+      if (a.state === 'idle' && (took >= SHIFT_CAP || Number(a.d.sync) > (st === 1 ? 7 : st === 2 ? 6 : 5))) {
         go(a, 'slip');
         g.sfx.push('emerge');
         return;
@@ -273,7 +337,16 @@ registerBoss(ID, {
     }
   },
   hit(a, g) {
-    if (open(a, g)) return false;
+    if (open(a, g)) {
+      // One shift is worth `SHIFT_CAP` damage: struck that often in the middle of a wind-up, it braces and finishes the attack before it slips.
+      if (Number(a.d.mark) - a.hp < SHIFT_CAP) return false;
+      g.sfx.push('clang');
+      if (Number(a.d.msg ?? 0) <= g.time) {
+        a.d.msg = g.time + 0.8;
+        g.pop(a.x + a.w / 2, a.y - 8, 'text', '#9fd3e6', 'GUARD');
+      }
+      return true;
+    }
     g.sfx.push('clang');
     g.pop(a.x + a.w / 2, a.y, 'spark', '#65b7bc');
     if (!same(a, g) && a.state !== 'sleep' && Number(a.d.msg ?? 0) <= g.time) {
@@ -309,7 +382,9 @@ registerBoss(ID, {
       d.sprite(SPR, f, x, y, {});
       return;
     }
-    if (a.frame === 2) d.sprite(SPR, 2, x, y);
-    else d.sprite(SPR, a.frame, x, y, { flash: a.flash > 0 || (a.state === 'wind' && Math.floor(g.time * 12) % 2 === 0) });
+    const warn = (a.state === 'wind' || a.state === 'tear') && Math.floor(g.time * 10) % 2 === 0;
+    if (a.frame === 2) d.sprite(warn ? WARN : SPR, warn ? 0 : 2, x, y);
+    else if (warn && a.flash <= 0) d.sprite(WARN, 1, x, y);
+    else d.sprite(SPR, a.frame, x, y, { flash: a.flash > 0 });
   },
 });

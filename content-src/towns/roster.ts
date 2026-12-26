@@ -166,7 +166,7 @@ export const ROSTER: Record<string, Record<string, { name: string; look: string;
       "script": "town_fw_house1_sunniva"
     },
     "mika": {
-      "name": "Mika",
+      "name": "Eskil",
       "look": "fw_house1_mika",
       "script": "town_fw_house1_mika"
     }

@@ -223,6 +223,7 @@ BEHAVIORS[TENTACLE] = {
       return;
     }
     if (a.frozen > 0) {
+      a.d.tele = false; // no "about to slam" blinking under the ice
       a.frozen -= dt;
       // A thawed tentacle has had enough and waits to be pulled under.
       if (a.frozen <= 0) go(a, 'done');
@@ -338,6 +339,7 @@ registerBoss('d02_abyssal_maw', {
   w: 30,
   h: 22,
   hp: 32,
+  rooted: true,
   /** Under water there is nothing to bump into. */
   body: (a) => a.state === 'exposed' || a.state === 'sink',
   init(a) {

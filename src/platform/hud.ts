@@ -8,7 +8,7 @@ import { ITEMS, RINGS, SPELLS } from '../game/data';
 import type { Game } from '../game/game';
 import { maxHp } from '../game/save';
 import type { Actor, Draw } from '../game/types';
-import { centerText, dialogLayout, fitText, icon, itemIcon, NAME_PLATE_RISE, panel, plate, THEME as T, well } from '../game/uikit';
+import { BACK_HINT, backHintBox, centerText, dialogLayout, fitText, icon, itemIcon, NAME_PLATE_RISE, panel, plate, THEME as T, well } from '../game/uikit';
 import { drawSprite } from './art';
 import { newPlace, placeBanner } from './place';
 import { drawText, drawTextOutlined, drawUiText, measureText, textWidth, UI_LINE } from './pixelFont';
@@ -415,6 +415,12 @@ export function drawDialog(g: Game, d: Draw): void {
       } else if (i > 0) d.rect(r.x + 4, r.y, r.w - 8, 0.5, T.line);
       d.text(fitText(o, r.w - 12, { bold: on }), r.x + 7, r.y + 5, on ? T.white : T.text, { bold: on });
     });
+    // The touch deck has a BACK button of its own while a question can be left.
+    if (dl.cancel && !g.ui.touch) {
+      const b = backHintBox(ob);
+      plate(d, b.x, b.y, b.w, b.h, T.ink, 0.9);
+      d.text(BACK_HINT, b.x + 4, b.y + 2.5, T.dim);
+    }
   }
   panel(d, box.x, box.y, box.w, box.h);
   if (card) {

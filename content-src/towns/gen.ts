@@ -424,7 +424,7 @@ quest('frostwick', 'q_fw_ice', 'A Frost Pike for Sunniva', 'Sunniva', {
   ],
   remind: [say('Sunniva', 'Please catch one Frost Pike. Try the fishing spot north-west of the village. You may catch other fish first.')],
   turnin: [
-    say('Sunniva', "You caught a Frost Pike! Then they're back. Mika, run and tell Halvar and Bjarn to mend their nets."),
+    say('Sunniva', "You caught a Frost Pike! Then they're back. Eskil, run and tell Halvar and Bjarn to mend their nets."),
     say('Sunniva', 'Here are 100 crowns, and a Golden Tonic for the road.'),
     ['give', 'crowns:100', 'q.fw_ice.reward'],
     ['give', 'item:tonic_gold', 'q.fw_ice.reward2'],
@@ -827,7 +827,8 @@ npc('stonehaven', 'sh_hall', 'brakka', {
 npc('stonehaven', 'sh_hall', 'olm', {
   name: 'Olm', look: look('cairn', '#6a6a4a', '#55534a'),
   lines: [
-    ['tiers>=3', 'The oldest records say the Aetherians broke another world and then closed the gateways. I did not enjoy reading that.'],
+    // Only after Oswin has read the same thing in the stones (story_tier_2). It is the log at the bottom of the Forgotten Mines.
+    ['tiers>=3', 'The miners brought me an old log. It says the Aetherians broke another world and told no one. I did not enjoy reading that.'],
     ['restored.d03', 'I carved a new record today. It says the mines were opened again by a fisherman from Willowbrook.'],
     [null, 'I carve the records of Stonehaven. The oldest ones say the Aetherians dug the Forgotten Mines, long before we lived here.'],
   ],
@@ -875,11 +876,12 @@ npc('frostwick', 'fw_house1', 'sunniva', {
   ],
   lines: [
     ['restored.d04', "The wind has stopped, so I can sit out by the water again. We'll eat well this winter."],
-    [null, "Warm your hands by the stove. There's tea in the pot. Mika, please fetch a cup."],
+    [null, "Warm your hands by the stove. There's tea in the pot. Eskil, please fetch a cup."],
   ],
 });
+// The script id and roster key keep the old name (docs/WRITING.md).
 npc('frostwick', 'fw_house1', 'mika', {
-  name: 'Mika', look: look('human', '#d08a4a', '#c9a24e'),
+  name: 'Eskil', look: look('human', '#d08a4a', '#c9a24e'),
   lines: [
     ['tiers>=3', 'I like your dog. I dropped my mitten in the snow and he brought it back to me.'],
     ['restored.d04', 'I built a snowman that looks like a wizard! He has a stick for a wand and a snowball for a dog.'],

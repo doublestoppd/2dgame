@@ -28,6 +28,12 @@ export const SPELLS = table<SpellDef>('spells');
 export const FISH = table<FishDef[]>('fish');
 export const TEXT = table<string>('text');
 
+/** Picture of something lying on the ground, from its item spec ("heal:2" is a life heart, not a tonic). */
+export function specIcon(spec: string): string {
+  const kind = spec.split(':')[0]!;
+  return kind === 'heal' ? 'icon:heart' : `icon:${kind}`;
+}
+
 export const SPELL_ORDER = ['flame', 'frost', 'telekinesis', 'gale', 'lightning', 'revelation', 'blink', 'rift'] as const;
 export function dungeonName(id: string): string {
   return DUNGEONS.find((d) => d.id === id)?.name ?? id;

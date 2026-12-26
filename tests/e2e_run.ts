@@ -1010,6 +1010,8 @@ export class Run {
   dieAndContinue(killer?: Actor): 'killed' | 'forced' {
     const g = this.g;
     let how: 'killed' | 'forced' = 'forced';
+    // Held on top of the foe while he falls, the hero would pick up whatever it dropped there; that is not what these checks are about.
+    for (const a of g.actors) if (a.type === 'drop') a.remove = true;
     this.read();
     g.p.inv = 0;
     if (killer) {

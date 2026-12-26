@@ -10,7 +10,8 @@
 //                                overloads a pylon (or strikes the true body)
 //   4  half in the other world   Rift beside him drags him back / Blink out of
 //                                his closing walls (or Blink right onto him)
-// One opening is worth at most 11 damage, so each phase takes two openings.
+// One opening is worth at most 11 damage, so each phase takes two openings, and
+// after each of them he makes two attacks before the ward can be broken again.
 // Oswin calls out what to do (banner text) at the start of each phase and
 // again every few seconds while the ward is up. Every attack is telegraphed
 // for at least 0.7 s. On defeat the script "veil_finale" runs.
@@ -20,7 +21,7 @@ import { aim, go, registerBoss, ringShots, touch } from '../bossapi';
 import { SCRIPTS } from '../data';
 import { FACE, type Game } from '../game';
 import { defineSprite } from '../sprites';
-import type { Actor, Hit } from '../types';
+import type { Actor, Draw, Hit } from '../types';
 
 export const VAELKOR = {
   hp: 88,
@@ -28,8 +29,14 @@ export const VAELKOR = {
   /** Most damage one hit can do, and most damage one opening allows. */
   hitCap: 4,
   openingCap: 11,
-  /** Seconds the ward needs to re-form before it can be broken again. */
+  /**
+   * After an opening the ward cannot be broken again until he has finished this many attacks
+   * (or `lockMax` seconds have passed, so nothing can keep it shut for good). Answering one of his
+   * own attacks - rubble knocked back, a Blink out of the cage - works sooner, after `lock` seconds.
+   */
+  attacks: 2,
   lock: 1.5,
+  lockMax: 12,
 } as const;
 
 /** The two spells that break the ward in each phase (index = phase - 1). */
@@ -113,6 +120,30 @@ function canOpen(a: Actor, g: Game): boolean {
   return !a.dead && !busy(a) && !vaelkorOpen(a, g) && g.time >= n(a, 'lock');
 }
 
+/** The same for turning his own attack against him, which need not wait for the ward to settle. */
+function canCounter(a: Actor, g: Game): boolean {
+  return !a.dead && !busy(a) && !vaelkorOpen(a, g) && g.time >= n(a, 'lockMin');
+}
+
+/** Hold the ward shut until he has made his attacks. */
+function lockWard(a: Actor, g: Game): void {
+  a.d.need = VAELKOR.attacks;
+  a.d.lockMin = g.time + VAELKOR.lock;
+  a.d.lock = g.time + VAELKOR.lockMax;
+}
+
+/** An attack has run its course: one step nearer to a ward that can be broken. */
+function attackDone(a: Actor, g: Game): void {
+  go(a, 'idle');
+  a.d.need = n(a, 'need') - 1;
+  if (n(a, 'need') > 0 || n(a, 'lock') <= g.time) return;
+  a.d.lock = g.time;
+  g.sfx.push('power');
+  const c = mid(a);
+  // (Not in phase 3: it would show which of the three figures is real.)
+  if (vaelkorPhase(a) !== 3) for (let i = 0; i < 10; i++) g.pop(c.x, c.y, 'ring', '#ffe066');
+}
+
 function open(a: Actor, g: Game, seconds: number, word: string): void {
   a.d.open = g.time + seconds;
   a.d.took = 0;
@@ -128,7 +159,7 @@ function open(a: Actor, g: Game, seconds: number, word: string): void {
 
 function closeOpening(a: Actor, g: Game): void {
   a.d.open = 0;
-  a.d.lock = g.time + VAELKOR.lock;
+  lockWard(a, g);
   a.d.hintT = g.time + 5;
   a.frozen = 0;
   for (const [, flag] of PYLONS) g.setFlag(flag, false);
@@ -146,7 +177,9 @@ function removePylons(g: Game): void {
 function setPhase(a: Actor, g: Game, ph: number): void {
   a.d.ph = ph;
   a.d.open = 0;
+  // The first ward can be broken at once; the later ones follow an opening like any other.
   a.d.lock = 0;
+  if (ph > 1) lockWard(a, g);
   a.d.atk = 0;
   a.d.hintI = 0;
   // The Blink hint of phase 4 must come before the first cage (3.6 s in).
@@ -257,6 +290,12 @@ function fireFan(a: Actor, g: Game, kind: string, spread: number): void {
   g.sfx.push('enemy_shot');
 }
 
+/** A bright point with a dark edge, readable on any floor. */
+function dot(d: Draw, x: number, y: number, color: string): void {
+  d.rect(x - 2, y - 2, 4, 4, '#1f1a24');
+  d.rect(x - 1, y - 1, 2, 2, color);
+}
+
 registerBoss('vaelkor', {
   name: 'Vaelkor, Lord of the Veil',
   w: 14,
@@ -304,7 +343,7 @@ registerBoss('vaelkor', {
         if (s.team !== 'player' || s.kind !== 'vdebris' || s.dead) continue;
         if (s.x < a.x - 6 || s.x > a.x + a.w + 6 || s.y < a.y - 6 || s.y > a.y + a.h + 6) continue;
         s.dead = true;
-        if (canOpen(a, g)) open(a, g, 5, 'SHIELD BROKEN');
+        if (canCounter(a, g)) open(a, g, 5, 'SHIELD BROKEN');
       }
     }
     if (ph === 3 && canOpen(a, g)) {
@@ -315,10 +354,11 @@ registerBoss('vaelkor', {
     const isOpen = vaelkorOpen(a, g);
 
     // Oswin repeats his advice while the ward holds.
-    if (!isOpen && g.time > n(a, 'hintT')) {
+    if (!isOpen && g.time > n(a, 'hintT') && (g.time >= n(a, 'lock') || ph === 4)) {
       a.d.hintT = g.time + 7;
       a.d.hintI = n(a, 'hintI') + 1;
-      bark(g, BARKS[ph - 1]![1 + (n(a, 'hintI') % 2)]!);
+      // (While the ward still settles only the answer to his cage works, so that is the one he calls.)
+      bark(g, BARKS[ph - 1]![g.time < n(a, 'lock') ? 2 : 1 + (n(a, 'hintI') % 2)]!);
     }
 
     const hidden = ph === 3 && !isOpen;
@@ -381,11 +421,11 @@ registerBoss('vaelkor', {
         if (a.t < (TELE[kind] ?? 0.7)) break;
         if (kind === 'fan') {
           fireFan(a, g, 'orb', 0.32);
-          go(a, 'idle');
+          attackDone(a, g);
         } else if (kind === 'ring') {
           ringShots(g, c.x, c.y, 10, 52, { offset: g.rand() * Math.PI, life: 3, kind: ph === 2 ? 'vdebris' : 'orb', reflect: true });
           g.sfx.push('burst');
-          go(a, 'idle');
+          attackDone(a, g);
         } else if (kind === 'erupt') {
           for (let k = 0; k < 3; k++) {
             const x = n(a, `m${k}x`);
@@ -395,7 +435,7 @@ registerBoss('vaelkor', {
           }
           g.sfx.push('slam');
           g.shake = Math.max(g.shake, 0.2);
-          go(a, 'idle');
+          attackDone(a, g);
         } else if (kind === 'volley') {
           a.d.volley = 3;
           go(a, 'volley');
@@ -414,14 +454,14 @@ registerBoss('vaelkor', {
           fireFan(a, g, 'vdebris', 0);
           a.d.volley = n(a, 'volley') - 1;
           a.t = 0;
-          if (n(a, 'volley') <= 0) go(a, 'idle');
+          if (n(a, 'volley') <= 0) attackDone(a, g);
         }
         break;
       case 'beam': {
         const r = g.room ?? { x: c.x - 160, y: c.y - 160, w: 320, h: 320 };
         touch(g, r.x, c.y - 5, r.w, 10, 2);
         touch(g, c.x - 5, r.y, 10, r.h, 2);
-        if (a.t > 0.35) go(a, 'idle');
+        if (a.t > 0.35) attackDone(a, g);
         break;
       }
       case 'cage': {
@@ -441,8 +481,8 @@ registerBoss('vaelkor', {
           g.shake = Math.max(g.shake, 0.25);
           g.sfx.push('slam');
           // The walls slam shut on nothing: the backlash breaks his shell.
-          go(a, 'idle');
-          if (escaped && a.d.cgBlink === true && g.save.hp >= n(a, 'cgHp') && canOpen(a, g)) open(a, g, 5, 'BACKLASH');
+          attackDone(a, g);
+          if (escaped && a.d.cgBlink === true && g.save.hp >= n(a, 'cgHp') && canCounter(a, g)) open(a, g, 5, 'BACKLASH');
         }
         break;
       }
@@ -463,9 +503,19 @@ registerBoss('vaelkor', {
   },
 
   spell(a, g, spell) {
-    if (!canOpen(a, g)) return;
     const pair = VAELKOR_PAIRS[vaelkorPhase(a) - 1]!;
     if (!pair.includes(spell)) return;
+    if (!canOpen(a, g)) {
+      // The right spell, but too early: say so, or the player will think it is the wrong one.
+      const fleeing = spell === 'blink' && a.d.kind === 'cage' && (a.state === 'tele' || a.state === 'cage');
+      if (!a.dead && !busy(a) && !vaelkorOpen(a, g) && !fleeing && g.time >= n(a, 'soonT')) {
+        a.d.soonT = g.time + 1;
+        g.sfx.push('clang');
+        g.pop(g.p.x + PLAYER.hitboxW / 2, g.p.y - 16, 'text', '#c77dff', 'TOO SOON');
+        bark(g, 'Oswin: Not yet! Dodge until his shield settles.');
+      }
+      return;
+    }
     switch (spell) {
       case 'flame': open(a, g, 5, 'THORNS BURNED'); break;
       case 'frost':
@@ -510,8 +560,7 @@ registerBoss('vaelkor', {
       }
       // Next phase: he sheds a little light the hero can use to mend.
       const c = mid(a);
-      g.spawn('drop', c.x - 12, c.y + 10, { item: 'heal:2' });
-      g.spawn('drop', c.x + 6, c.y + 10, { item: 'heal:2' });
+      g.spawn('drop', c.x - 4, c.y + 10, { item: 'heal:2' });
       g.shots = [];
       g.shake = Math.max(g.shake, 0.5);
       g.sfx.push('die');
@@ -588,6 +637,28 @@ registerBoss('vaelkor', {
 
     // Telegraphs.
     const kind = String(a.d.kind ?? '');
+    if (a.state === 'tele' && (kind === 'fan' || kind === 'ring' || kind === 'volley')) {
+      // Each kind of shot has its own sign, shown by the copies too, so it does not give him away.
+      const k = Math.min(1, a.t / (TELE[kind] ?? 0.7));
+      const at = [{ x: a.x, y: a.y }];
+      if (hidden) for (const id of ['d1', 'd2']) if (n(a, `${id}gone`) <= g.time) at.push({ x: n(a, `${id}x`), y: n(a, `${id}y`) });
+      const p = pmid(g);
+      for (const o of at) {
+        const x = o.x + a.w / 2;
+        const y = o.y + a.h / 2;
+        const base = Math.atan2(p.y - y, p.x - x);
+        if (kind === 'fan') {
+          // Three rays towards the hero.
+          for (const off of [-0.32, 0, 0.32]) for (let i = 0; i < 4; i++) dot(d, x + Math.cos(base + off) * (14 + i * 6 * k), y + Math.sin(base + off) * (14 + i * 6 * k), '#ffe066');
+        } else if (kind === 'ring') {
+          // A circle that draws in on him.
+          for (let i = 0; i < 10; i++) dot(d, x + Math.cos((i / 10) * Math.PI * 2) * (26 - 14 * k), y + Math.sin((i / 10) * Math.PI * 2) * (26 - 14 * k), '#ffe066');
+        } else {
+          // Rubble gathered on the hero's side.
+          for (let i = 0; i < 3; i++) d.sprite('shot:vdebris', i % 2, x + Math.cos(base) * (18 + i * 5 * k) - 4, y + Math.sin(base) * (18 + i * 5 * k) - 4);
+        }
+      }
+    }
     if (a.state === 'tele' && kind === 'erupt') {
       for (let k = 0; k < 3; k++) {
         const x = n(a, `m${k}x`);

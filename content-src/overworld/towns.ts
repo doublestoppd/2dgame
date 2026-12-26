@@ -189,7 +189,7 @@ export const TOWNS: readonly TownPlan[] = [
     exits: { w: [0, 6], e: [21, 6], s: [10, 14] },
     npcs: [
       ['Wick', 'fisher', 4, 11, 'Stay out of the poison water in the marsh. It hurts you for as long as you stand in it.', false],
-      ['Old Rill', 'elder', 15, 12, 'The Hollow Crypt is south-east of the village. Leave by the south road.', false],
+      ['Old Rill', 'elder', 15, 12, "I fish at the south-west corner of the village. It's mostly loach, but I caught a Lantern Gar once.", false],
       ['Fen', 'child', 8, 7 - 1, 'I caught three frogs today. I let them all go again.', true],
       ['Orla', 'villager2', 17, 7, 'I mend the boardwalks. The wood rots quickly in the marsh.', true],
     ],
@@ -211,7 +211,7 @@ export const TOWNS: readonly TownPlan[] = [
     exits: { w: [0, 5], e: [21, 5], s: [10, 13] },
     npcs: [
       ['Smith Ulla', 'cairn_smith', 9, 7, 'We heat our forges with the volcano. The Great Forge is the big building at the north end of town.', false],
-      ['Garnet', 'villager', 4, 7, 'The Shattered Fortress is east of town. Leave by the east road and keep going south-east.', true],
+      ['Garnet', 'villager', 4, 7, "The west road goes all the way to Willowbrook. It's a long walk, so wake our waystone before you leave.", true],
       ['Ashby', 'villager2', 19, 8 - 1, 'Be careful near the lava. It burns you if you step in it.', true],
       ['Bryn', 'child', 13, 10, "When I grow up I'm going to make a sword as big as me!", true],
     ],

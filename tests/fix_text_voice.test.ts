@@ -116,7 +116,7 @@ describe('fishing quests', () => {
   it('each giver does something different with the news', () => {
     const cases: [map: string, keeper: string, quest: string, fish: string, heard: RegExp][] = [
       ['sw_house1', 'town_sw_house1_garrow', 'q_sw_catch', 'mirror_carp', /you tell old garrow about the fish/],
-      ['fw_house1', 'town_fw_house1_sunniva', 'q_fw_ice', 'frost_pike', /mika, run and tell halvar and bjarn/],
+      ['fw_house1', 'town_fw_house1_sunniva', 'q_fw_ice', 'frost_pike', /eskil, run and tell halvar and bjarn/],
       ['em_house1', 'town_em_house1_tavin', 'q_em_eel', 'cinder_eel', /Mira: a cinder eel\? all right, father/],
     ];
     for (const [map, keeper, quest, fish, heard] of cases) {

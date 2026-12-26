@@ -126,6 +126,8 @@ const DLG_X = T.margin + 1;
 const DLG_W = VIEW_W - DLG_X * 2;
 const DLG_PAD = 6;
 const PORTRAIT = 22;
+/** Tells a keyboard or gamepad player that a question can be left (the Dodge button goes back everywhere). */
+export const BACK_HINT = 'Dodge: back';
 /** How far the name plate stands above the dialogue box. */
 export const NAME_PLATE_RISE = 8;
 
@@ -165,6 +167,12 @@ export function dialogLayout(named: boolean, lines: number, options: number, car
   return { box, portrait, textX, textY: y + (card ? 26 : 5.5), options: rows, optionsBox };
 }
 
+/** Strip for BACK_HINT: just above the right end of the choices, level with nothing that can be tapped. */
+export function backHintBox(options: { x: number; y: number; w: number }): { x: number; y: number; w: number; h: number } {
+  const w = measureText(BACK_HINT) + 8;
+  return { x: options.x + options.w - w, y: options.y - 11, w, h: 10 };
+}
+
 /** The text itself when it fits `maxWidth` (game pixels), otherwise cut short with an ellipsis. */
 export function fitText(text: string, maxWidth: number, opts?: TextOpts): string {
   if (measureText(text, opts) <= maxWidth) return text;
@@ -176,10 +184,10 @@ export function fitText(text: string, maxWidth: number, opts?: TextOpts): string
 /** Items with a picture of their own in the art module (`icon:item_<id>`). */
 export const ITEM_ART: ReadonlySet<string> = new Set([
   'warm_pie', 'smoked_fish', 'ironwood', 'heartseed', 'letter_brakka', 'invite', 'starmetal', 'stove_plate',
-  'oswin_letter', 'reed_filter', 'frostcap', 'soul_lantern', 'glacier_shard', 'bait',
+  'oswin_letter', 'reed_filter', 'frostcap', 'soul_lantern', 'glacier_shard', 'bait', 'tonic_gold',
 ]);
 
-/** The sprite an item is shown with: its own picture, the tonic bottle for anything that heals, or the parcel. */
+/** The sprite an item is shown with: its own picture, the red tonic bottle for anything else that heals, or the parcel. */
 export function itemIcon(id: string, heal = false): string {
   return ITEM_ART.has(id) ? `icon:item_${id}` : heal ? 'icon:heal' : 'icon:item';
 }

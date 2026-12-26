@@ -75,8 +75,11 @@ export function castSpell(g: Game, id: string): void {
         g.hitActor(a, hit(0, 0));
       } else if (a.type === 'block') {
         // Adjacent: shove away. Distant: pull closer. Floats over gaps.
-        if (dist < 22) slideBlock(g, a, f.x, f.y, 6, true);
-        else slideBlock(g, a, -f.x, -f.y, Math.max(1, Math.floor((dist - 14) / TILE)), true);
+        // Measured along the cast only, so standing a little to one side changes nothing. A pull runs
+        // until the block meets the hero's own box (slideBlock stops there), wherever in his tile he is.
+        const along = Math.abs((a.x + a.w / 2 - c.x) * f.x + (a.y + a.h / 2 - c.y) * f.y);
+        if (along < 22) slideBlock(g, a, f.x, f.y, 6, true);
+        else slideBlock(g, a, -f.x, -f.y, Math.ceil(along / TILE), true);
       } else if (a.team === 'enemy') {
         g.hitActor(a, { ...hit(power(g, id), dist < 30 ? 220 : -180) });
         if (a.def?.tk !== false) a.stun = Math.max(a.stun, 1.5);

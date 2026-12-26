@@ -19,6 +19,7 @@ import {
   type PropValue,
 } from '../core/mapFormat';
 import { tileTerrain } from '../core/tileset';
+import { specIcon } from '../game/data';
 import type { StrokeRecorder } from './history';
 
 export interface Rect {
@@ -294,7 +295,7 @@ export function entitySpriteId(e: MapEntity, map?: GameMap): string | null {
   switch (e.type) {
     case 'npc': return `hum:${s('look', 'villager')}`;
     case 'chest': return e.props.big === true ? 'bigchest' : 'chest';
-    case 'pickup': return `icon:${s('item', 'fragment').split(':')[0]}`;
+    case 'pickup': return specIcon(s('item', 'fragment'));
     case 'relic': return 'relic';
     case 'door': return `door:${s('lock', 'key')}`;
     case 'switch': return 'switch';

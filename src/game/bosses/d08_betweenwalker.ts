@@ -213,8 +213,27 @@ registerBoss(ID, {
         d.rect(a.x - 3 + qx * (a.w + 5), a.y - 3 + qy * (a.h + 3), 1, 3, blink ? '#3d2a6b' : '#74538e');
       }
     }
-    if (a.state === 'burst') d.rect(a.x - 3, a.y - 3, a.w + 6, a.h + 6, '#e8e4d8', 0.15 + 0.5 * Math.min(1, a.t / 0.5));
+    if (a.state === 'burst') {
+      // The ring of sparks is coming: a violet glow with a hard blinking edge that grows to its full size.
+      const r = 3 + 4 * Math.min(1, a.t / 0.5);
+      const edge = Math.floor(g.time * 12) % 2 === 0 ? '#ffd21f' : '#5b2a86';
+      d.rect(a.x - r, a.y - r, a.w + r * 2, a.h + r * 2, '#c77dff', 0.45);
+      d.rect(a.x - r, a.y - r, a.w + r * 2, 1, edge);
+      d.rect(a.x - r, a.y + a.h + r - 1, a.w + r * 2, 1, edge);
+      d.rect(a.x - r, a.y - r, 1, a.h + r * 2, edge);
+      d.rect(a.x + a.w + r - 1, a.y - r, 1, a.h + r * 2, edge);
+    }
     const ghost = a.frame === 2;
     d.sprite(SPR, a.frame, x, y, ghost ? {} : { flash: a.flash > 0 });
+    if (a.state === 'tired') {
+      // Spent: three stars circle its head while it can be hurt.
+      for (let i = 0; i < 3; i++) {
+        const ang = g.time * 5 + (i / 3) * Math.PI * 2;
+        const sx = a.x + a.w / 2 + Math.cos(ang) * 8;
+        const sy = y - 1 + Math.sin(ang) * 3;
+        d.rect(sx - 2, sy - 2, 4, 4, '#1f1a24');
+        d.rect(sx - 1, sy - 1, 2, 2, '#ffd21f');
+      }
+    }
   },
 });

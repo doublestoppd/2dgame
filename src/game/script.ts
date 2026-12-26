@@ -13,7 +13,8 @@
 //   ["spawn", id, look, tx, ty, facing?] ["remove", id] ["face", id, dir]
 //   ["move", id, tx, ty, speed?]       id may be "player" or "dog"
 //   ["hide", id] ["show", id] ["cam", tx, ty] ["cam"]
-//   ["fx", "flash"|"shake"|"burst"|"portal", tx?, ty?, color?]
+//   ["fx", "flash"|"shake"|"burst"|"portal"|"light", tx?, ty?, color?]
+//       ("light" hangs over the spot and rises for a few seconds, so it can be seen behind a text box)
 //   Any tx,ty pair may instead be "@entityId" or "@entityId:dx:dy", 0
 //   (a named mark on the map, e.g. a spawn), so scripts survive map edits.
 //   ["sfx", id] ["music", id] ["shop", id] ["run", scriptId] ["ending", id]
@@ -346,6 +347,10 @@ export class ScriptRunner {
           if (this.skipping) break;
           if (a === 'shake') g.shake = 0.6;
           else if (a === 'flash') { if (!g.save.settings.reduceFlash) g.flashT = 0.25; }
+          else if (a === 'light') {
+            const at = this.tile(g, b, c);
+            for (let i = 0; i < 14; i++) g.fx.push({ kind: 'light', x: at.x * TILE + 8 + (g.rand() - 0.5) * 10, y: at.y * TILE + 6 - g.rand() * 6, t: 0, life: 4 + g.rand() * 2, vx: (g.rand() - 0.5) * 2, vy: -4 - g.rand() * 5, color: String(d ?? '#8ab4ff') });
+          }
           else for (let i = 0; i < 24; i++) g.pop(this.tile(g, b, c).x * TILE + 8, this.tile(g, b, c).y * TILE + 8, a === 'portal' ? 'ring' : 'puff', String(d ?? '#c77dff'));
           break;
         case 'sfx': if (!this.skipping) g.sfx.push(String(a)); break;

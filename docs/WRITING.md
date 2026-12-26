@@ -94,7 +94,7 @@ Spelling is British: traveller, colour, favourite, harbour, synthesised.
 |---|---|
 | **{hero}** | A young fisherman from Willowbrook ("he"). Speaks rarely and briefly, in plain words. Practical and kind. He never makes speeches. |
 | **{dog}** (before the breach, and after the Release ending) | The hero's dog ("he"). Says only "Woof!". Narration about him is literal: he wags, he waits, he brings a stick. |
-| **Oswin** (label "Oswin", shown with the dog's face) | An old wizard and teacher whose soul is inside the dog. Polite, a little formal, patient. He explains things step by step and always says where to go next and in which direction. He is sorry he took the dog's body and says so simply. He is not pompous and not a comedian. His decline is shown by plain facts: after 1 to 2 Aetherstones he is sometimes distracted like a dog ("Sorry. I saw a squirrel. Where was I?"); after 3 to 4 he forgets things ("I had an apprentice once. I can't remember her name."); after 5 to 6 he has the dog's memories; after 7 to 8 he is afraid of forgetting who he is. One such line per talk, short and sincere, then the hint. The hint plays only the first time he is spoken to after each map entry (flag t.dog_hinted); later talks on that map give the line alone. In the Veil the hint follows veil.arrived, veil.gate_seen and veil.throne_seen, and never points back at the breach. |
+| **Oswin** (label "Oswin", shown with the dog's face) | An old wizard and teacher whose soul is inside the dog. Polite, a little formal, patient. He explains things step by step and always says where to go next and in which direction. He is sorry he took the dog's body and says so simply. He is not pompous and not a comedian. His decline is shown by plain facts: after 1 to 2 Aetherstones he is sometimes distracted like a dog ("Sorry. I saw a squirrel. Where was I?"); after 3 to 4 he forgets things ("I had an apprentice once. I can't remember her name."); after 5 to 6 he has the dog's memories; after 7 to 8 he is afraid of forgetting who he is. One such line per talk, short and sincere, then the hint. The hint plays only the first time he is spoken to after each map entry (flag t.dog_hinted); later talks on that map give the line alone. If the hero has read the two-souls writing in the Hollow Crypt, he tells Oswin once, the next time they talk before the third story scene. In the Veil the hint follows veil.arrived, veil.gate_seen and veil.throne_seen, and never points back at the breach. |
 | **{dog}** when he speaks (two side-quest scenes, and the Union ending) | In the two quest scenes (Halvenne's letter, Odalie's lantern) the label is the dog's name but the words are Oswin's: keep them short and sincere. After the Union ending he is one new person, part wizard and part dog: a loyal, simple, kind friend. Short happy sentences about fishing, the lake, sticks and being with {hero}. Not a wit. No "academically", no jokes about calculating. |
 | **Vaelkor** | Lord of the people of the Shattered Veil. Serious, direct, tired. He says plainly that his world is breaking, that the Aetherians caused it, and that he will take Aldermere so his people can live. He does not gloat or threaten for effect. After the ending he is rebuilding and speaks plainly and without warmth, but fairly. |
 
@@ -155,7 +155,7 @@ use few words.
 | **Old Brannoch** (at the inn) | An old storyteller who knew Oswin. Friendly and a bit rambling, but each line still tells one clear thing. |
 | **Yorick** (shop, "Yorick's Winter Stores") | A jolly shopkeeper. |
 | **Sunniva** | A capable ice fisher and mother. Brisk and kind. |
-| **Mika** | Sunniva's child. Honest and a little scared of the tower, then proud of a snowman. |
+| **Eskil** (script key `mika`) | Sunniva's child. Honest and a little scared of the tower, then proud of a snowman. |
 | Outdoors: **Inga**, **Bjarn**, **Little Odda** (child), **Halvar** | One plain line each. |
 
 ### Sunwell (humans; a desert market town; polite and hospitable)
@@ -375,7 +375,7 @@ shopkeeper and Corwin the boatbuilder keep their names.
 | Cinder (Emberstead) | One letter from Cinda the shopkeeper | APPLIED: Garnet |
 | Keeper Tovin (Veil) | Too close to Tobin (Stillwater) and Old Tavin (Emberstead) | APPLIED: Keeper Arlen (script and map). |
 | Tobin (trader at the Stillwater inn) | Still one vowel and one consonant from Old Tavin, who gives a quest and has a house named after him | APPLIED: Jasper. The script ids (`town_sw_inn_tobin`, `quest_wb_dog_tobin`) and the roster key keep the old word; only the shown name changed. |
-| Mika (Frostwick) and Mira (Emberstead) | One letter apart. They never meet, and tests quote both | Not decided. If one changes, change Mika. |
+| Mika (Frostwick) | One letter from Mira, who has a part in Old Tavin's quest | APPLIED: Eskil. The script id (`town_fw_house1_mika`), the look and the roster key keep the old word; only the shown name changed. |
 | Well Keeper House | Grammar | Well Keeper's House |
 | "The Dimensional Crossing", "The Dimensional Nexus" (Veil signs) | Jargon, and the Nexus has three spellings | "The Crossing", "The Nexus" |
 

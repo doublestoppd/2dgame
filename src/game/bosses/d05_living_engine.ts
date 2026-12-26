@@ -100,6 +100,8 @@ registerBoss('d05_living_engine', {
       phase += 1;
       a.d.phase = phase;
       g.shake = Math.max(g.shake, 0.4);
+      // The relay count matters more than the "GUARD" the same blow may have raised, and there is room for one of them.
+      g.fx = g.fx.filter((f) => f.text !== 'GUARD');
       g.pop(cx, a.y - 6, 'text', '#e0668a', phase === 3 ? '4 RELAYS' : '3 RELAYS');
       if (a.state === 'open') go(a, 'purge');
     }

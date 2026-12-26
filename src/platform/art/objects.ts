@@ -458,7 +458,8 @@ icon('icon:fragment', GP, [
   '...rr.....',
   '....r.....',
 ], 1, (p) => { for (const [x, y] of [[8, 4], [9, 4], [10, 5], [11, 6], [11, 7], [10, 8], [9, 9], [8, 10], [8, 11]] as const) if ((x + y) % 2 === 0) p.px(x, y, '#7a3040'); });
-icon('icon:heal', GP, [
+// A life heart lying on the ground (enemy drops, `heal:` pickups).
+icon('icon:heart', GP, [
   '.RRr..rrr.',
   'RwRrrrrrrD',
   'RRrrrrrrrD',
@@ -468,6 +469,37 @@ icon('icon:heal', GP, [
   '..rrrrDD..',
   '...rrDD...',
   '....DD....',
+]);
+// Red Tonic: a round flask, corked, not quite full.
+icon('icon:heal', GP, [
+  '....nn....',
+  '....Nn....',
+  '...kwBk...',
+  '....BB....',
+  '...kBBk...',
+  '..kBwBBk..',
+  '.kBwBBBBk.',
+  '.kRRRrrrk.',
+  '.kRwrrrDk.',
+  '.krrrrrDk.',
+  '..krrDDk..',
+  '...kkkk...',
+]);
+// Golden Tonic: a tall square bottle with a wax seal and a label.
+icon('icon:item_tonic_gold', GP, [
+  '...vv...',
+  '..vVvv..',
+  '..kwyk..',
+  '..kygk..',
+  '.kyyggk.',
+  'kwyyggdk',
+  'kwyggggk',
+  'kppppPPk',
+  'kpvVvpPk',
+  'kppppPPk',
+  'kwygggdk',
+  'kyyggddk',
+  '.kkkkkk.',
 ]);
 icon('icon:ring', GP, [
   '...cc...',

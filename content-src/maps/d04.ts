@@ -42,6 +42,13 @@ function patch(b: MapBuilder, cell: [number, number], rx: number, ry: number, w:
   b.ent('patch', x, y, { cond, terrain, tile }, id, w, h);
 }
 
+/** What a shut door says when it is tried. */
+function doorText(b: MapBuilder, id: string, text: string): void {
+  const e = b.map.entities.find((o) => o.id === id && o.type === 'door');
+  if (!e) throw new Error(`d04: no door ${id}`);
+  e.props.text = text;
+}
+
 /** A sign entity is an invisible body: give each one its post to be read from. */
 function signPosts(b: MapBuilder): void {
   for (const e of b.map.entities) if (e.type === 'sign') b.set('objects', e.x, e.y, 'sign_post');
@@ -178,6 +185,7 @@ function floor1(): GameMap {
   const [cx, cy] = at(F1.dock, 3, 0);
   b.ent('chest', cx, cy, { item: 'fragment' }, 'd04_fragment');
   patch(b, F1.dock, 2, 6, 4, 1, 'd04.dock_bridge', 'bridge', 'd04_dock_bridge');
+  doorText(b, 'r1_1_door_e', 'This door is shut. A turbine in the Squall Engine room, one floor up, opens it. Cast Gale at the turbine.');
   signPosts(b);
   return dressDungeon(b.done(), 'd04');
 }
@@ -323,6 +331,10 @@ function floor2(): GameMap {
       },
     ],
   });
+  doorText(b, 'r1_1_door_e', 'This door will not open until the Storm Sentinel in this room is beaten.');
+  // Both leaves of the way between the Landing and the engine: the fan stands on the engine's side.
+  doorText(b, 'r1_2_door_e', 'This door is shut. A turbine in the Squall Engine room, on the other side, opens it. Cast Gale at the turbine.');
+  doorText(b, 'r2_2_door_w', 'This door is shut. Cast Gale at the turbine in the south-west corner of this room to open it.');
   patch(b, F2.bellows, 2, 1, 2, 1, '!t.bellows', 'bridge', 'd04_bellows_a');
   patch(b, F2.bellows, 2, 5, 2, 1, 't.bellows', 'bridge', 'd04_bellows_b');
   patch(b, F2.engine, 2, 3, 2, 1, 't.engine_fan|d04.windlock', 'bridge', 'd04_engine_bridge');

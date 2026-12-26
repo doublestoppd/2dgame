@@ -91,6 +91,11 @@ function raftUnder(g: Game): Actor | null {
   return null;
 }
 
+/** Is the hero over deep water with no raft under him? */
+export function swimmingAt(g: Game): boolean {
+  return g.terrainAtPx(g.p.x + PLAYER.hitboxW / 2, g.p.y + PLAYER.hitboxH / 2) === TERRAIN.deep && raftUnder(g) === null;
+}
+
 export function updatePlayer(g: Game, dt: number): void {
   const p = g.p;
   const input = g.input;

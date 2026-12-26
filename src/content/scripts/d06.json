@@ -1,5 +1,5 @@
 {
-  "_comment": "Hollow Crypt (D06). d06.lore_merge is set when the hidden inscription about merging souls has been read; the overworld can use it when the hero tells Oswin.",
+  "_comment": "Hollow Crypt (D06). d06.lore_merge is set when the hidden inscription about merging souls has been read; the hero tells Oswin the next time they talk outdoors (dog_talk, label merge), or story_tier_3 covers it.",
   "d06_lore_merge": [
     ["say", "", "Hidden writing appears on the wall. It says that two souls in one body do not stay apart."],
     ["say", "", "In time they join and become one new soul."],

@@ -1,0 +1,236 @@
+// Content fixes of the fourth round: outdoor lines, names, door words, the
+// order of the reveals, the companion's two unused flags, one signpost and
+// the fronts of the eight dungeons.
+
+import { describe, expect, it } from 'vitest';
+import fish from '../src/content/fish/fish.json';
+import { TERRAIN } from '../src/core/mapFormat';
+import { acquireSpell, collectRelic, defeatBoss } from '../src/core/progression';
+import { DUNGEONS } from '../src/game/data';
+import { doorNeeds } from '../src/game/behaviors';
+import type { Game } from '../src/game/game';
+import { dialogPages } from '../src/game/script';
+import { findPath, readScene, shippedMaps, sim, tileFree, walkTo, type Sim } from './helpers';
+
+const maps = shippedMaps();
+const world = maps.get('overworld')!;
+const byId = (map: string, id: string) => maps.get(map)!.entities.find((e) => e.id === id)!;
+const outdoor = (name: string) => world.entities.find((e) => e.type === 'npc' && e.props.name === name)!;
+const talk = (s: Sim, script: string): string => {
+  s.g.run(script);
+  return readScene(s).join(' | ');
+};
+function relics(g: Game, count: number): void {
+  let pr = g.save.progress;
+  for (const d of DUNGEONS.slice(0, count)) pr = collectRelic(defeatBoss(acquireSpell(pr, d.spell), d.id), d.id);
+  g.save.progress = pr;
+  g.flagVer++;
+}
+
+describe('outdoor villagers', () => {
+  it('Old Rill and Garnet do not repeat the elder, and what they say is true', () => {
+    const rill = String(outdoor('Old Rill').props.text);
+    const garnet = String(outdoor('Garnet').props.text);
+    expect(rill).not.toMatch(/Hollow Crypt/);
+    expect(garnet).not.toMatch(/Shattered Fortress/);
+    for (const t of [rill, garnet]) expect(dialogPages(t, true).length, t).toBe(1);
+    // A marsh fishing spot in the south-west corner of Reedbank, with those fish in it.
+    expect(rill).toMatch(/south-west corner of the village.*loach.*Lantern Gar/);
+    const town = byId('overworld', 'poi_reedbank');
+    const spot = world.entities.find((e) => e.type === 'fishing' && e.props.table === 'marsh' && Math.abs(e.x - town.x) <= 11 && Math.abs(e.y - town.y) <= 8)!;
+    expect(spot.x).toBeLessThan(town.x);
+    expect(spot.y).toBeGreaterThan(town.y);
+    const names = fish.marsh.map((f) => f.name);
+    expect(names).toContain('Lantern Gar');
+    expect(names[0]).toBe('Mud Loach');
+    // The west road of Emberstead: its signpost names Willowbrook.
+    expect(garnet).toMatch(/west road.*Willowbrook/);
+    expect(byId('overworld', 'post_gate_30').props.text).toBe('West: Willowbrook.');
+    expect(byId('overworld', 'emberstead').type).toBe('waystone');
+  });
+
+  it("Sunniva's child is called Eskil everywhere, and is a face in the house", () => {
+    expect(byId('fw_house1', 'mika').props.name).toBe('Eskil');
+    const s = sim(maps, 'fw_house1', 'door');
+    expect(talk(s, 'town_fw_house1_mika')).toMatch(/^Eskil: /);
+    s.g.save.quests.q_fw_ice = 'done';
+    expect(talk(s, 'town_fw_house1_sunniva')).toMatch(/eskil, please fetch a cup/);
+    s.g.save.quests.q_fw_ice = 'fish';
+    s.g.setFlag('fish.frost_pike');
+    expect(talk(s, 'town_fw_house1_sunniva')).toMatch(/eskil, run and tell halvar and bjarn/);
+  });
+});
+
+describe('doors', () => {
+  it('no door of the shipped game says only that something elsewhere opens it', () => {
+    let seen = 0;
+    const vague: string[] = [];
+    for (const m of maps.values()) {
+      if (!m.entities.some((e) => e.type === 'door' && e.props.lock === 'cond')) continue;
+      const g = sim(maps, m.id, m.entities.find((e) => e.type === 'spawn')!.id).g;
+      for (const a of g.actors.filter((o) => o.type === 'door' && o.props.lock === 'cond')) {
+        seen++;
+        const words = String(a.props.text ?? a.props.message ?? '') || doorNeeds(a, g);
+        if (/Something elsewhere|will not open yet/.test(words)) vague.push(`${m.id}/${a.id}`);
+      }
+    }
+    expect(vague).toEqual([]);
+    expect(seen).toBeGreaterThan(30);
+  });
+
+  it('the wind lock doors name the turbine that really opens them', () => {
+    const fan = byId('d04_f2', 'd04_windlock_fan');
+    expect([fan.type, fan.props.flag]).toEqual(['turbine', 'd04.windlock']);
+    const room = maps.get('d04_f2')!.entities.find((e) => e.type === 'room' && fan.x >= e.x && fan.x < e.x + e.w && fan.y >= e.y && fan.y < e.y + e.h)!;
+    expect(room.props.name).toBe('Squall Engine');
+    // South-west corner of that room.
+    expect(fan.x - room.x).toBeLessThanOrEqual(1);
+    expect(room.y + room.h - 1 - fan.y).toBeLessThanOrEqual(1);
+    const doors = ['d04_f1', 'd04_f2'].flatMap((id) => maps.get(id)!.entities.filter((e) => e.type === 'door' && e.props.cond === 'd04.windlock').map((e) => [id, e] as const));
+    expect(doors.length).toBe(3);
+    for (const [id, e] of doors) {
+      const inside = id === 'd04_f2' && e.x >= room.x && e.x < room.x + room.w;
+      expect(String(e.props.text)).toMatch(id === 'd04_f1' ? /Squall Engine room, one floor up.*Gale/ : inside ? /Gale.*south-west corner of this room/ : /Squall Engine room, on the other side.*Gale/);
+    }
+    // Trying the door shows it, and the flag opens the door.
+    const s = sim(maps, 'd04_f1', 'entrance');
+    const door = s.g.actor('r1_1_door_e')!;
+    s.place(18, 13);
+    s.step(1, { x: 1, y: 0 });
+    s.press('interact');
+    expect(readScene(s).join(' ')).toMatch(/squall engine room, one floor up/);
+    s.g.setFlag('d04.windlock');
+    s.step(2);
+    expect(door.solid).toBe(false);
+  });
+});
+
+describe('the order of the reveals', () => {
+  const broke = /broke (another|vaelkor's) world/;
+
+  it('Olm and Halvenne say nothing of the broken world until Oswin has read it in the stones', () => {
+    for (const count of [0, 2, 3]) {
+      const olm = sim(maps, 'sh_hall', 'door');
+      const sage = sim(maps, 'su_sage', 'door');
+      for (const s of [olm, sage]) {
+        relics(s.g, count);
+        s.g.save.quests.q_fw_apprentice = 'done';
+        s.g.setFlag('restored.d03', count === 3);
+      }
+      expect(talk(olm, 'town_sh_hall_olm'), `${count} relics`).not.toMatch(broke);
+      expect(talk(sage, 'town_su_sage_halvenne'), `${count} relics`).not.toMatch(broke);
+    }
+    // Four relics: the way out of the dungeon leads outdoors, and there Oswin tells it first.
+    const s = sim(maps, 'd04_f1', 'entrance');
+    relics(s.g, 4);
+    s.g.setFlag('seen.story_tier_1');
+    s.g.enterMap('overworld', 'from_d04');
+    s.step(120);
+    expect(s.g.flag('seen.story_tier_2')).toBe(true);
+    expect(readScene(s).join(' ')).toMatch(/took too much, and the other world broke/);
+    s.g.save.quests.q_fw_apprentice = 'done';
+    s.g.enterMap('su_sage', 'door');
+    s.step(5);
+    expect(talk(s, 'town_su_sage_halvenne')).toMatch(broke);
+    relics(s.g, 6);
+    s.g.enterMap('sh_hall', 'door');
+    s.step(5);
+    const olm = talk(s, 'town_sh_hall_olm');
+    expect(olm).toMatch(broke);
+    expect(olm).toMatch(/told no one/); // as the last log in the mines does
+  });
+});
+
+describe('what the dog makes of it', () => {
+  const at = (count: number, flags: string[]): Sim => {
+    const s = sim(maps, 'overworld', 'start');
+    relics(s.g, count);
+    for (const f of flags) s.g.setFlag(f);
+    return s;
+  };
+  const merge = /two souls in one body become one/;
+
+  it('the hero tells Oswin once about the writing in the Hollow Crypt, then the hint follows', () => {
+    const s = at(4, ['d06.lore_merge']);
+    const first = talk(s, 'dog_talk');
+    expect(first).toMatch(merge);
+    expect(first).toMatch(/Oswin: i was afraid of that/);
+    expect(first).toMatch(/buried citadel/);
+    expect(talk(s, 'dog_talk')).not.toMatch(merge);
+  });
+
+  it('not before it has been read, and not after the third story scene has dealt with it', () => {
+    expect(talk(at(4, []), 'dog_talk')).not.toMatch(merge);
+    expect(talk(at(6, ['d06.lore_merge', 'seen.story_tier_3']), 'dog_talk')).not.toMatch(merge);
+  });
+
+  it('after the Release ending he does not know the name Oswin; he is told once', () => {
+    const s = at(8, ['veil.vaelkor', 'veil.stabilised', 'ending.release', 'ending_seen', 'dog_plain']);
+    const said = [0, 1, 2, 3, 4].map(() => talk(s, 'dog_talk'));
+    expect(said[0]).toMatch(/barks happily/);
+    expect(said[1]).toMatch(/you say oswin's name/);
+    expect(said[2]).toMatch(/drops a stick/);
+    expect(said[3]).toMatch(/barks happily/);
+    expect(said[4]).toMatch(/drops a stick/);
+    const union = at(8, ['veil.vaelkor', 'veil.stabilised', 'ending.union', 'ending_seen']);
+    for (let i = 0; i < 4; i++) expect(talk(union, 'dog_talk')).not.toMatch(/you say oswin's name/);
+  });
+});
+
+describe('the signpost west of Stonehaven', () => {
+  it('points the way the road goes: the crossroads are further south than west', () => {
+    const post = byId('overworld', 'post_gate_20');
+    expect(post.props.text).toBe('South: Ancient Crossroads.');
+    const goal = byId('overworld', 'ancient_crossroads');
+    expect(goal.y - post.y).toBeGreaterThan(Math.abs(goal.x - post.x));
+    // With the roots of this road burnt, the cobbled road leads there from the post, and leaves southwards.
+    const s = sim(maps, 'overworld', 'start');
+    s.g.setFlag('gone.overworld.gate_roots_ws_ancient_crossroads');
+    s.g.enterMap('overworld', 'start');
+    s.step(3);
+    s.place(144, 55);
+    const path = findPath(s.g, [goal.x, goal.y + 1])!;
+    expect(path).not.toBeNull();
+    const [x, y] = path[Math.min(path.length - 1, 30)]!;
+    expect(y - 55).toBeGreaterThan(Math.abs(x - 144));
+  });
+});
+
+describe('dungeon fronts', () => {
+  const W = world.width;
+  const tile = (layer: 'ground' | 'objects', x: number, y: number): string => world.palette[world.layers[layer][y * W + x]! - 1] ?? '';
+  const HALF: Record<string, [hw: number, ht: number]> = { d01: [3, 3], d02: [3, 3], d03: [3, 2], d04: [2, 5], d05: [4, 2], d06: [2, 2], d07: [4, 3], d08: [3, 3] };
+  const MARK: Record<string, string> = { d01: 'wall_roots', d02: 'wall_waterfall', d03: 'wall_ore_vein', d04: 'ice_pillar', d05: 'wall_conduit_node', d06: 'sarcophagus', d07: 'forge_fire', d08: 'rift_shard' };
+
+  for (const [id, [hw, ht]] of Object.entries(HALF)) {
+    it(`${id} has a front of its own, closed all round, with an open way to the door`, () => {
+      const door = byId('overworld', `to_${id}`);
+      const land = byId('overworld', `from_${id}`);
+      expect([land.x, land.y]).toEqual([door.x, door.y + 1]);
+      const used = new Set<string>();
+      let plain = 0;
+      for (let y = door.y - ht; y <= door.y; y++) for (let x = door.x - hw; x <= door.x + hw; x++) {
+        const isDoor = x === door.x && y === door.y;
+        expect(world.collision[y * W + x], `${x},${y}`).toBe(isDoor ? TERRAIN.floor : TERRAIN.solid);
+        const t = tile('objects', x, y);
+        used.add(t);
+        if (t === `${id}_wall`) plain++;
+      }
+      expect(used.has(MARK[id]!), [...used].join(' ')).toBe(true);
+      expect(used.size).toBeGreaterThanOrEqual(6);
+      expect(plain).toBeLessThan(((ht + 1) * (hw * 2 + 1)) / 2);
+      // The paved walk is clear, and walking up it goes in.
+      const s = sim(maps, 'overworld', `from_${id}`);
+      relics(s.g, 8);
+      for (let t = 1; t <= 4; t++) s.g.setFlag(`seen.story_tier_${t}`);
+      for (let y = door.y + 1; y <= door.y + 3; y++) {
+        expect(tile('ground', door.x, y)).toBe(`${id}_floor2`);
+        expect(tileFree(s.g, door.x, y), `${door.x},${y}`).toBe(true);
+      }
+      s.place(door.x, door.y + 3);
+      expect(walkTo(s, [door.x, door.y], { tick: () => { s.g.p.inv = 1; } })).toBe(true);
+      s.step(60);
+      expect(s.g.map.id).toBe(`${id}_f1`);
+    });
+  }
+});

@@ -93,7 +93,11 @@ registerBoss(ID, {
       case 'callWind':
         a.d.tele = true;
         if (a.t >= 0.8) {
-          const m = g.spawn('enemy', cx(a) - 6 + (g.rand() < 0.5 ? -22 : 22), cy(a) + 4, { kind: 'ember_crawler' });
+          // To one side of him, or wherever around him there is room (never inside a wall).
+          const side = g.rand() < 0.5 ? -22 : 22;
+          const spots = [[side, 4], [-side, 4], [0, 22], [0, -22], [0, 4]].map(([dx, dy]) => ({ x: cx(a) - 6 + dx!, y: cy(a) + dy! }));
+          const at = spots.find((s) => !g.blocked(s.x, s.y, 12, 12, 'ground', a)) ?? spots[4]!;
+          const m = g.spawn('enemy', at.x, at.y, { kind: 'ember_crawler' });
           m.stun = 0.8;
           for (let i = 0; i < 8; i++) g.pop(m.x + 6, m.y + 6, 'flame', '#f1a64e');
           g.sfx.push('emerge');
@@ -118,7 +122,8 @@ registerBoss(ID, {
         // rest
         if (a.t > (fast ? 0.6 : 1)) go(a, 'walk');
     }
-    if (a.state !== 'sleep') touch(g, a.x + 2, a.y + 2, a.w - 4, a.h - 4, 2);
+    // (Half a heart: he walks into a hero once a second. His fire costs a whole one.)
+    if (a.state !== 'sleep') touch(g, a.x + 2, a.y + 2, a.w - 4, a.h - 4, 1);
   },
   hit(a, g, hit) {
     if (a.state === 'sleep') return true;

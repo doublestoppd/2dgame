@@ -116,7 +116,7 @@
     {"id":"d04_dock_fan","type":"turbine","x":28,"y":10,"w":1,"h":1,"props":{"flag":"d04.dock_bridge","timer":0}},
     {"id":"d04_key3","type":"chest","x":28,"y":12,"w":1,"h":1,"props":{"item":"key"}},
     {"id":"d04_sign_dock","type":"sign","x":21,"y":15,"w":1,"h":1,"props":{"text":"Stand on the raft and cast Gale. The raft moves the way you face and carries you over the pit. You cannot cross without riding it."}},
-    {"id":"r1_1_door_e","type":"door","x":19,"y":13,"w":1,"h":1,"props":{"cond":"d04.windlock","lock":"cond"}},
+    {"id":"r1_1_door_e","type":"door","x":19,"y":13,"w":1,"h":1,"props":{"cond":"d04.windlock","lock":"cond","text":"This door is shut. A turbine in the Squall Engine room, one floor up, opens it. Cast Gale at the turbine."}},
     {"id":"exit_r1_1","type":"transition","x":15,"y":17,"w":1,"h":1,"props":{"targetMap":"overworld","targetSpawn":"from_d04"}},
     {"id":"entrance","type":"spawn","x":15,"y":16,"w":1,"h":1,"props":{"facing":"up"}},
     {"id":"r0_1_door_e","type":"door","x":9,"y":13,"w":1,"h":1,"props":{"lock":"shutter"}},

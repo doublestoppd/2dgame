@@ -12,7 +12,7 @@
 // mosslings. Phase 3 (below 1/3): faster roots, a spore spiral, less time.
 
 import { PLAYER } from '../../core/config';
-import { go, registerBoss, ringShots, touch } from '../bossapi';
+import { go, inView, registerBoss, ringShots, touch } from '../bossapi';
 import type { Game } from '../game';
 import { defineSprite } from '../sprites';
 import type { Actor } from '../types';
@@ -171,12 +171,13 @@ function closeUp(a: Actor, g: Game): void {
   for (let i = 0; i < 10; i++) g.pop(cx(a), cy(a), 'puff', '#5f9a4a');
 }
 
-function nextAttack(a: Actor): void {
+function nextAttack(a: Actor, g: Game): void {
   const list = PATTERNS[phaseOf(a)]!;
   const i = Number(a.d.step ?? 0) % list.length;
   a.d.step = i + 1;
   a.d.n = 0;
-  go(a, list[i]!);
+  // Off the hero's screen it only sends roots: their warning opens under him. The rest winds up on its body.
+  go(a, inView(a, g) ? list[i]! : 'roots');
 }
 
 registerBoss(ID, {
@@ -227,7 +228,7 @@ registerBoss(ID, {
         if (a.t > 1.2) go(a, 'idle');
         break;
       case 'idle':
-        if (a.t > (ph === 1 ? 1.4 : ph === 2 ? 1.1 : 0.8)) nextAttack(a);
+        if (a.t > (ph === 1 ? 1.4 : ph === 2 ? 1.1 : 0.8)) nextAttack(a, g);
         break;
       case 'roots': {
         // Volleys aimed at where the hero stands.

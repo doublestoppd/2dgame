@@ -8,6 +8,7 @@ import { acquireSpell, collectRelic, completedTiers, defeatBoss, isDungeonComple
 import { BOSSES } from './bossapi';
 import { DUNGEONS, RINGS, SPELL_ORDER } from './data';
 import type { Game } from './game';
+import type { Room } from './types';
 import { BASE_HP, FRAGMENTS_PER_HEART, maxHp } from './save';
 
 export interface BossSpot {
@@ -93,6 +94,27 @@ export function gotoDungeon(g: Game, id: string): boolean {
   return arrive(g, `${id}_f1`, 'entrance');
 }
 
+/** The open tile of a waiting scene's trigger that lies farthest from the boss, or null. */
+function sceneEdge(g: Game, spot: BossSpot, room: Room | null): [number, number] | null {
+  let best: [number, number] | null = null;
+  let far = 0;
+  for (const t of g.triggers) {
+    if (!g.triggerReady(t)) continue;
+    for (let y = t.y; y < t.y + t.h; y++) {
+      for (let x = t.x; x < t.x + t.w; x++) {
+        if (g.roomAt(x * TILE + 8, y * TILE + 8) !== room || g.terrain(x, y) !== TERRAIN.floor || g.blocked(x * TILE + 3, y * TILE + 8, PLAYER.hitboxW, PLAYER.hitboxH, 'player')) continue;
+        // Farthest up or down the room first, then nearest to its middle line.
+        const d = Math.abs(y - spot.y) * 100 - Math.abs(x - spot.x);
+        if (d > far) {
+          far = d;
+          best = [x, y];
+        }
+      }
+    }
+  }
+  return best;
+}
+
 /**
  * Go straight to a boss fight. Earlier tiers are finished, a main boss also
  * gets its own dungeon's spell (the fight needs it), the final boss gets all
@@ -138,7 +160,10 @@ export function gotoBoss(g: Game, spot: BossSpot): boolean {
     }
     frontier = next;
   }
-  const [px, py] = best ?? [spot.x, spot.y + 2, 0];
+  // A scene still to be played on the way in (Vaelkor's throne): arrive on the near edge of its trigger, so it
+  // plays before the fight and not in the middle of it.
+  const scene = g.sceneWaiting(boss?.room ?? null) ? sceneEdge(g, spot, room) : null;
+  const [px, py] = scene ?? best ?? [spot.x, spot.y + 2, 0];
   g.p.x = g.p.safeX = px * TILE + (TILE - PLAYER.hitboxW) / 2;
   g.p.y = g.p.safeY = py * TILE + TILE - PLAYER.hitboxH;
   g.p.facing = py > spot.y ? 'up' : py < spot.y ? 'down' : px > spot.x ? 'left' : 'right';

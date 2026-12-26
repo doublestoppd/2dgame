@@ -63,7 +63,7 @@
     ["if","quest:q_fw_ice=fish","h1"],
     ["if","!quest:q_fw_ice","h2"],
     ["if","restored.d04","c0"],
-    ["say","Sunniva","Warm your hands by the stove. There's tea in the pot. Mika, please fetch a cup."],
+    ["say","Sunniva","Warm your hands by the stove. There's tea in the pot. Eskil, please fetch a cup."],
     ["end"],
     ["label","c0"],
     ["say","Sunniva","The wind has stopped, so I can sit out by the water again. We'll eat well this winter."],
@@ -81,13 +81,13 @@
   "town_fw_house1_mika": [
     ["if","tiers>=3","c0"],
     ["if","restored.d04","c1"],
-    ["say","Mika","The wind from the tower is very loud at night. It scares me. Mama says it's only wind."],
+    ["say","Eskil","The wind from the tower is very loud at night. It scares me. Mama says it's only wind."],
     ["end"],
     ["label","c0"],
-    ["say","Mika","I like your dog. I dropped my mitten in the snow and he brought it back to me."],
+    ["say","Eskil","I like your dog. I dropped my mitten in the snow and he brought it back to me."],
     ["end"],
     ["label","c1"],
-    ["say","Mika","I built a snowman that looks like a wizard! He has a stick for a wand and a snowball for a dog."],
+    ["say","Eskil","I built a snowman that looks like a wizard! He has a stick for a wand and a snowball for a dog."],
     ["end"]
   ]
 }

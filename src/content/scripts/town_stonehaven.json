@@ -88,7 +88,7 @@
     ["say","Olm","I carve the records of Stonehaven. The oldest ones say the Aetherians dug the Forgotten Mines, long before we lived here."],
     ["end"],
     ["label","c0"],
-    ["say","Olm","The oldest records say the Aetherians broke another world and then closed the gateways. I did not enjoy reading that."],
+    ["say","Olm","The miners brought me an old log. It says the Aetherians broke another world and told no one. I did not enjoy reading that."],
     ["end"],
     ["label","c1"],
     ["say","Olm","I carved a new record today. It says the mines were opened again by a fisherman from Willowbrook."],

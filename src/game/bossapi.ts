@@ -3,7 +3,7 @@
 // of type "boss"; the engine handles its health bar, room lock, defeat,
 // rift closure and relic. The boss file only describes how it fights.
 
-import { PLAYER } from '../core/config';
+import { PLAYER, VIEW_H, VIEW_W } from '../core/config';
 import type { Game } from './game';
 import type { Actor, BossDef } from './types';
 
@@ -19,6 +19,14 @@ export function aim(a: Actor, g: Game): { x: number; y: number; dist: number } {
   const dy = g.p.y + PLAYER.hitboxH / 2 - (a.y + a.h / 2);
   const dist = Math.hypot(dx, dy) || 1;
   return { x: dx / dist, y: dy / dist, dist };
+}
+
+/**
+ * Is the boss's whole body on the hero's screen? In a room larger than one screen a boss must not
+ * begin an attack while this is false, unless the warning is drawn around the hero himself.
+ */
+export function inView(a: Actor, g: Game): boolean {
+  return a.x >= g.cam.x && a.x + a.w <= g.cam.x + VIEW_W && a.y >= g.cam.y && a.y + a.h <= g.cam.y + VIEW_H;
 }
 
 /** Fire `n` shots in a ring from a point. */

@@ -5,7 +5,7 @@
 // Below half health it tunnels faster and throws a ring of rubble as it
 // breaks the surface. Beaten with the wand alone: it guards Telekinesis.
 
-import { aim, go, registerBoss, ringShots, touch } from '../bossapi';
+import { aim, go, inView, registerBoss, ringShots, touch } from '../bossapi';
 import { defineSprite } from '../sprites';
 
 const SIZE = 24;
@@ -111,7 +111,8 @@ registerBoss('d03_burrower', {
           } else a.d.slip = 0;
         }
         if (Math.floor(g.time * 10) !== Math.floor((g.time - dt) * 10)) g.pop(cx, cy + 4, 'puff', '#9a8468');
-        if (a.t > (rage ? 1.2 : 1.6) || (to.dist < 6 && a.t > 0.5)) go(a, 'rumble');
+        // (The burrow is two screens wide: it keeps coming until the hero can see the ground shake.)
+        if (inView(a, g) && (a.t > (rage ? 1.2 : 1.6) || (to.dist < 6 && a.t > 0.5))) go(a, 'rumble');
         break;
       }
       case 'rumble':
@@ -136,6 +137,8 @@ registerBoss('d03_burrower', {
         // Above ground: open to the wand. One telegraphed fan of shards.
         a.d.under = false;
         const spitAt = rage ? 1.2 : 1.5;
+        // No spitting at a hero who has gone where he could not see it rear up.
+        if (!a.d.spat && a.t <= spitAt - 0.5 + dt && a.t > spitAt - 0.5 && !inView(a, g)) a.d.spat = true;
         a.d.tele = !a.d.spat && a.t > spitAt - 0.5;
         a.frame = a.d.tele ? 1 : 0;
         touch(g, a.x + 2, a.y + 2, a.w - 4, a.h - 4, 1);

@@ -7,10 +7,10 @@ headless Chromium through Playwright. **No human has played the game by hand
 and no real phone, physical gamepad, Safari or Firefox was available**, so
 feel, difficulty and real-device behaviour are not verified.
 
-Automated suite at the time of writing: **56 test files, 786 tests, all
+Automated suite at the time of writing: **59 test files, 836 tests, all
 passing** (`npm test`, about 95 seconds). Type check and production build:
 passing. `npm run build:maps`: 59 maps, 0 errors, 0 warnings. Browser
-checks after the third round of fixes (see the last section): no page errors.
+checks after the fourth round of fixes (see the last section): no page errors.
 
 | Criterion | Result | Method and limits |
 |---|---|---|
@@ -23,7 +23,7 @@ checks after the third round of fixes (see the last section): no page errors.
 | Persistence: save, load, export, import, damaged saves | **Pass (headless + browser)** | Round-trip, damaged-field repair, newer-version rejection, backup fallback, export and import of a file, garbage import refused. No older save versions exist yet, so migration is untested beyond the version check. |
 | Death keeps items, keys, flags; respawn point | **Pass (headless)** | `tests/engine.test.ts`, `tests/e2e_deaths.test.ts` (including after a rest point and in a boss fight). |
 | No duplicate rewards (chests, relics, quest rewards, shop once-items, boss drops) | **Pass (headless)** | Asserted in engine, dungeon, towns and end-to-end tests on re-entry and repeat interaction. |
-| Interruption after boss defeat, before the relic | **Pass (headless)** for dungeons. **Partly** for the finale: the game now saves the moment a boss falls and the finale can resume, but resuming the finale from such a save was not re-tested after that change. |
+| Interruption after boss defeat, before the relic | **Pass (headless + browser)**. In the browser the page was reloaded right after Vaelkor fell and again at the ending choice; both went on to the ending. The halls' puzzles were marked as solved before the walk back. |
 | Controls: keyboard | **Pass (browser)** | Every binding and every menu. |
 | Controls: gamepad | **Pass (browser, mocked pad)** | Standard-mapping pad fed through a mocked `navigator.getGamepads`. No physical gamepad tested; non-standard mappings are not handled. |
 | Controls: touch | **Pass (browser, emulated)** | Phone viewports, virtual stick plus simultaneous button, tapping menus. Not tested on a real phone; safe-area insets checked by reading the CSS only. The accidental-zoom fix was not confirmed on a real device. |
@@ -199,3 +199,58 @@ Not watched: GUARD on Abyssal Maw, drops over pits and lava, fishing
 prompts on touch, the out-of-phase outlines, the engine's door messages,
 the stuck-block reset and the Counterweight Room, other late bosses and
 Vaelkor played properly from start to end, Safari, Firefox, real devices.
+
+## Fourth round: known issues and the late bosses
+
+The open items of `docs/KNOWN_ISSUES.md` were worked through (tests
+`fix_known_issues_engine`, `fix_content_round4`), and Vaelkor, the finale
+and seven late bosses were played from start to end in headless Chromium
+by a scripted player using real key presses, who sees shots and boss states
+200 to 400 ms late. **No person played.** It aims and dodges better than
+most people, so read the times as fast and the losses as low.
+
+| Fixed after those runs | How it was checked |
+|---|---|
+| Vaelkor could be opened again before he had attacked; too many heart drops | Test: a player who casts every frame meets at least 2 attacks before each later opening; browser fights below |
+| His fan, ring and volley had the same warning | Seen in browser pictures: rays, a closing circle, gathered rubble |
+| The surrender left the hero on top of Vaelkor, or off screen after a reload | Test at all six places he can fall; seen in the browser both ways |
+| Release: the light came out of the hero and was gone before the line about it | Test; seen in the browser |
+| The last lines spoke of the bank while the pair stood in a meadow | Test for both endings; seen in the browser for both |
+| A reload at the choice left the player with no direction | Test; seen in the browser |
+| The Veilkeeper gave no warning from the other world, and turned white on a pale floor in this one | Test for the other world; both seen in the browser |
+| The Veilkeeper was too short | Test of the limit per shift; browser fights below |
+| A frozen tentacle of the Maw looked unfrozen, or about to slam | Test for the blinking; the ice seen in the browser |
+| The Unseen could be revealed off screen | Test over 12 random starts; one browser fight |
+| Betweenwalker's ring warning and its opening were hard to read | Seen in the browser: violet glow with a hard edge, stars while spent |
+| Cinderlord called crawlers into the wall; his touch drained a cornered hero | Test along the whole width of the room for the first; one browser run in the corner for the second |
+| "GUARD" covered the Living Engine's relay count; the dog covered the hero in fights | Seen in the browser; test for the draw order |
+
+Fights on the fixed build (arrival by the Debug menu, no cheats):
+
+| Fight | Hearts | Result | Time | Hearts lost |
+|---|---|---|---|---|
+| Vaelkor, dodging, casts as soon as he can | 7 | won 4 of 4 | 87, 91, 93, 110 s | 1.5, 0, 0, 1.5 |
+| Vaelkor, never dodges | 7 | won, 1.5 hearts left | 85 s | 8.5 (3 healed) |
+| Veilkeeper | 6 | won 2 of 2 | 27, 25 s | 5, 1 |
+| Betweenwalker | 6 | won | 14 s | 0 |
+| The Unseen | 5 | won | 36 s | 2 net |
+| Living Engine | 5 | won 2 of 2 | 56, 57 s | 0.5, 1.5 |
+| Abyssal Maw | 3 | lost, the boss had 6 of 32 health left | 82 s | 3 |
+| Cinderlord, 6 relics | 6 | won | 15 s | 0 |
+| Cinderlord, 0 relics | 3 | lost | 23 s | 3 |
+| Burrowing Horror | 4 | won once; one run void (the bot stood in the doorway and never struck) | 16 s | 0.5 |
+
+The Betweenwalker, Unseen and Maw fights, and the 6-heart Cinderlord win,
+were played just before the last small changes of this round (the
+Veilkeeper's health, Cinderlord's touch, the relay text), which do not
+touch those fights except Cinderlord's.
+
+Also looked at in the browser: all eight new dungeon fronts (the first two
+walked into), the two tonic pictures, the "Dodge: back" hint, and one
+emulated touch session at 390 x 844 (title, the deck, walking into the
+Sunken Palace with the stick, the pause menu, a choice with BACK). No page
+or console errors.
+
+Tests changed: one word in `fix_text_voice` (Mika is now Eskil), and
+`dieAndContinue` in `e2e_run.ts` clears drops first, because the helper
+holds the hero on top of the boss and he picked up a crown.

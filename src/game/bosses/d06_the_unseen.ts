@@ -13,8 +13,8 @@
 // Phase 3 (below 1/3): five images, faster volleys, a shorter opening.
 // Without Revelation nothing can ever damage it.
 
-import { PLAYER } from '../../core/config';
-import { aim, go, registerBoss, ringShots, touch } from '../bossapi';
+import { PLAYER, VIEW_H, VIEW_W } from '../../core/config';
+import { aim, go, inView, registerBoss, ringShots, touch } from '../bossapi';
 import type { Game } from '../game';
 import { defineSprite } from '../sprites';
 import type { Actor } from '../types';
@@ -138,9 +138,23 @@ function stayIn(a: Actor, g: Game): void {
   a.y = Math.max(r.y + 16, Math.min(r.y + r.h - 16 - a.h, a.y));
 }
 
+/** Revelation must show something: a body standing off the hero's screen is dragged to the nearest standing point on it. */
+function bringIntoView(a: Actor, g: Game): void {
+  if (inView(a, g)) return;
+  const c = mid(a);
+  const spots = anchors(a, g)
+    .filter((s) => inView({ ...a, x: s.x - a.w / 2, y: s.y - a.h / 2 }, g) && Math.hypot(s.x - g.p.x - PLAYER.hitboxW / 2, s.y - g.p.y - PLAYER.hitboxH / 2) > 32)
+    .sort((s, o) => Math.hypot(s.x - c.x, s.y - c.y) - Math.hypot(o.x - c.x, o.y - c.y));
+  const to = spots[0];
+  a.x = to ? to.x - a.w / 2 : Math.max(g.cam.x + 8, Math.min(g.cam.x + VIEW_W - 8 - a.w, a.x));
+  a.y = to ? to.y - a.h / 2 : Math.max(g.cam.y + 24, Math.min(g.cam.y + VIEW_H - 24 - a.h, a.y));
+  stayIn(a, g);
+}
+
 /** A fresh Revelation: images burn away, the body is dragged into sight. */
 function expose(a: Actor, g: Game): void {
   if (a.dead || isOpen(a, g)) return;
+  bringIntoView(a, g);
   a.d.open = g.time + (OPEN_TIME[phase(a)] ?? 4);
   a.d.mark = a.hp;
   for (const o of copies(a, g)) {

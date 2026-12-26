@@ -14,7 +14,7 @@ import { loadJson, saveJson } from './storage';
 import { ICON_SIZE, paintIcon, type IconColors } from './touchIcons';
 import {
   BUTTON_IDS, clampStickBase, computeLayout, cooldownFraction, deckButtons, deckMode, hitButton, inRect, OPACITY_STEPS, parseTouchSettings, slideButton, stickState,
-  TOUCH_SETTINGS_KEY, type ButtonId, type ButtonSpec, type DeckMode, type GameView, type Insets, type ShellLayout, type SysId, type TouchSettings,
+  TOUCH_SETTINGS_KEY, type ButtonId, type ButtonSpec, type DeckMode, type GameView, type Insets, type ShellLayout, type SysId, type TouchSettings, wheelWorks,
 } from './touchLayout';
 
 const SYS_ACTION: Partial<Record<SysId, Action>> = { pause: 'pause', map: 'map', inventory: 'inventory', wheel: 'wheel' };
@@ -651,8 +651,8 @@ export class TouchInput implements InputSource {
       this.specs = deckButtons(view);
       this.applySpecs();
     }
-    // The wheel has nothing to show before the first spell: its icon says so.
-    const noWheel = g.save.progress.spells.length === 0;
+    // Before the first spell, and behind the pause menu, the wheel does nothing: its icon says so.
+    const noWheel = !wheelWorks(view, g.save.progress.spells.length);
     if (noWheel !== this.noWheel) {
       this.noWheel = noWheel;
       this.root.classList.toggle('no-wheel', noWheel);

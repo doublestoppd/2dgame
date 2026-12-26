@@ -26,15 +26,18 @@ export function placeDog(g: Game, d: DogState): void {
   // Sit beside the hero (first free side), not on top of them.
   d.x = g.p.x - 2;
   d.y = g.p.y + 2;
-  for (const [ox, oy] of [[-14, 0], [14, 0], [0, 12], [0, -12]] as const) {
-    if (!g.blocked(g.p.x + ox, g.p.y + oy, 10, 8, 'ground')) {
-      d.x = g.p.x + ox - 2;
-      d.y = g.p.y + oy + 2;
-      break;
+  // Dry ground first; with none about he treads water beside a swimming hero ('dodge' refuses walls, pits and lava).
+  search: for (const mover of ['ground', 'dodge'] as const) {
+    for (const [ox, oy] of [[-14, 0], [14, 0], [0, 12], [0, -12]] as const) {
+      if (!g.blocked(g.p.x + ox, g.p.y + oy, 10, 8, mover)) {
+        d.x = g.p.x + ox - 2;
+        d.y = g.p.y + oy + 2;
+        break search;
+      }
     }
   }
   d.trail = [];
-  d.sit = true;
+  d.sit = g.terrainAtPx(d.x + 6, d.y + 4) !== TERRAIN.deep;
 }
 
 const FOLLOW_DIST = 18;
