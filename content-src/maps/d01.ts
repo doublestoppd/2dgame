@@ -1,4 +1,4 @@
-// D01 - Overgrown Sanctuary (tier 1, spell: Flame). One floor, 15 rooms.
+// D01 - Overgrown Sanctuary (tier 1, spell: Flame). One floor, 17 rooms.
 //
 // Grid (5 x 6 cells, north is up):
 //
@@ -10,8 +10,10 @@
 //      Braziers                  Walk         1 x 2)      Cell
 //   3  Drowned   -  Thorn      K Great     -  Stone     c  Spore
 //      Roots        Gallery      Hall         Cellar       Garden
-//   4                            Mossy Vestibule
-//   5                            Root Gate (entrance)
+//   4                            Mossy     c  Rain
+//                                Vestibule    Court
+//   5                            Root Gate -  Fallen
+//                                (entrance)   Stone
 //
 // KEY GRAPH (3 small keys, 3 key doors) - safe in every door order:
 //   Key A: Great Hall chest             (needs no key door)
@@ -24,7 +26,18 @@
 //   are free, so both can always be opened. Door 3 lies behind door 1, in the
 //   very room that holds key B, so its key can never have been spent elsewhere.
 //
-// CRITICAL PATH: Root Gate -> Vestibule (switch) -> Great Hall (key A) ->
+// HOW BLOCKS AND PLATES ARE TAUGHT, one step to a room, nothing hostile in any of them:
+//   Fallen Stone    one block in a passage one tile wide: pushing it is the only thing to do,
+//                   and it can only go where it is out of the way.
+//   Rain Court      one plate on the way to the door it works, all in one picture. He walks over
+//                   it: the door opens, and shuts when he steps off. One block, whose only way
+//                   leads onto the plate. (The puddle holds the hero but not the block, so it can
+//                   never be shoved out of reach, and on the plate nothing can move it again.)
+//   Stone Cellar    the same, in the open, round a corner. A block pushed astray comes back.
+//   Twin Braziers   roots in front of the block, then the block, which has to stay behind while he goes on. What waits on the far side is one new thing: two
+//                   lamps that burn out, near each other and alone there (Ember Walk sets them far apart).
+//
+// CRITICAL PATH: Root Gate -> Fallen Stone (block) -> Rain Court (block, plate) -> Vestibule (switch) -> Great Hall (key A) ->
 //   door 2 -> Lantern Walk (wand shot at the far crystal: bridge) -> Warden's
 //   Court (miniboss, drops Flame) -> Kindling Cell (safe lesson: roots + lamp)
 //   -> roots shortcut down to the Spore Garden (key C) -> door 1 -> Thorn
@@ -37,8 +50,8 @@
 //
 // PERSISTENCE: every gate that could strand a player uses a permanent
 //   `d01.` flag (vestibule door, lantern bridge, lamp doors, maze shortcut).
-//   The Stone Cellar door needs its block on the plate (`t.`), but latches
-//   open for good (`d01.cellar`) the first time the hero walks through it.
+//   The doors of the Rain Court and the Stone Cellar need the block on the plate (`t.`), but
+//   latch open for good (`d01.rain`, `d01.cellar`) the first time the hero walks through.
 //   The Twin Braziers plank is held by a block the hero cannot dislodge from
 //   the far side, and the Drowned Roots switch can be struck from both sides.
 
@@ -62,7 +75,7 @@ export default function d01(): GameMap {
         at: [2, 5],
         name: 'Root Gate',
         entry: { side: 's', map: 'overworld', spawn: 'from_d01' },
-        doors: { n: 'open' },
+        doors: { e: 'open' },
         rows: [
           ',......,',
           '..m.....',
@@ -123,9 +136,9 @@ export default function d01(): GameMap {
           '.......M',
           '......#.',
           '......#.',
-          '...#...,',
+          '.......,',
           '.....B.,',
-          '.B.#...,',
+          '.......,',
           '.......P',
         ],
         legend: {
@@ -286,9 +299,9 @@ export default function d01(): GameMap {
         name: 'Root Maze',
         doors: { w: 'open', e: 'cond:d01.maze_gate' },
         rows: [
-          '#...r...',
+          '#...rs..',
           '#.s.r.X,',
-          '....r.s,',
+          '....r..,',
           '..#rr#.,',
           'rr#..#rr',
           'c.r..r..',
@@ -305,19 +318,18 @@ export default function d01(): GameMap {
         name: 'Twin Braziers',
         doors: { n: 'cond:d01.braziers' },
         rows: [
+          '..o#....',
           'T.o#....',
-          '..o#T...',
           '..o.....',
-          '..o.s...',
+          '..o.....',
           '..o###..',
-          '..oPrB..',
+          'T.oPBr..',
           '..o###..',
         ],
         legend: {
           T: ['torch', { flag: 'd01.braziers', timer: 5 }],
           P: ['plate', { flag: 't.brazier_plate', id: 'brazier_plate' }],
           B: ['block', { id: 'brazier_block' }],
-          s: ['enemy', { kind: 'd01_sporeling' }],
         },
       },
       {
@@ -334,7 +346,8 @@ export default function d01(): GameMap {
         ],
         legend: {
           1: ['enemy', { kind: 'd01_husk', flag: 'd01.husk1', id: 'husk1' }],
-          2: ['enemy', { kind: 'd01_husk', flag: 'd01.husk2', id: 'husk2' }],
+          // (The first of its kind is met alone. When it falls, a chain breaks, and the second one stirs.)
+          2: ['enemy', { kind: 'd01_husk', flag: 'd01.husk2', id: 'husk2', cond: 'd01.husk1' }],
           Q: ['chest', { item: 'bosskey', big: true, cond: 'd01.husk1,d01.husk2', id: 'chest_bosskey' }],
         },
       },
@@ -368,6 +381,45 @@ export default function d01(): GameMap {
           G: ['relic', { dungeon: 'd01', id: 'relic' }],
         },
       },
+      // ------------------------------------------------ the first block, and nothing else
+      {
+        at: [3, 5],
+        name: 'Fallen Stone',
+        doors: { n: 'open' },
+        rows: [
+          '####.###',
+          '####.###',
+          '...#.###',
+          '...B....',
+          '...#####',
+          '########',
+          '########',
+        ],
+        legend: {
+          // (The entry is three tiles deep: coming home from the north he pushes it out of the
+          // passage and walks round it.)
+          B: ['block', { id: 'first_block' }],
+        },
+      },
+      // ------------------------------------------------ the first plate, with its door in the picture
+      {
+        at: [3, 4],
+        name: 'Rain Court',
+        doors: { w: 'cond:t.rain_plate|d01.rain' },
+        rows: [
+          '########',
+          '########',
+          '...#####',
+          ',..#P.B_',
+          ',,,,,##.',
+          '........',
+          '........',
+        ],
+        legend: {
+          B: ['block', { id: 'rain_block' }],
+          P: ['plate', { flag: 't.rain_plate', id: 'rain_plate' }],
+        },
+      },
     ],
   });
 
@@ -382,9 +434,14 @@ export default function d01(): GameMap {
   b.ent('patch', ...at(4, 1, 4, 2), { cond: 'd01.ember', terrain: 0, tile: 'bridge_v' }, 'ember_bridge', 1, 2);
   // Twin Braziers: the plate (held by the block) keeps the plank out.
   b.ent('patch', ...at(0, 2, 2, 3), { cond: 't.brazier_plate', terrain: 0, tile: 'bridge' }, 'brazier_bridge');
+  // Thorn Gallery and Canopy Vault: the chest stands there from the start, held shut by chains, one for each keeper.
+  b.ent('bound', ...at(1, 3, 7, 6), { for: 'chest_key_b' }, 'chains_key_b');
+  b.ent('bound', ...at(0, 1, 3, 3), { for: 'chest_bosskey' }, 'chains_bosskey');
   // Stone Cellar: the east door needs the block on the plate, but once the
   // hero has walked through it stays open for good.
   b.ent('trigger', 4 * CELL_W, 3 * CELL_H + 4, { script: 'd01_cellar_open', once: 'd01.cellar' }, 'cellar_latch');
+  // Rain Court: the same, latched on the first step into the Vestibule.
+  b.ent('trigger', 3 * CELL_W - 1, 4 * CELL_H + 4, { script: 'd01_cellar_open', once: 'd01.rain' }, 'rain_latch');
   // Roots choke the doorway between the Kindling Cell and the Spore Garden:
   // burning them (from either side) opens a loop back to the hub.
   b.ent('obstacle', 4 * CELL_W + 5, 3 * CELL_H - 1, ROOTS, 'shortcut_roots');

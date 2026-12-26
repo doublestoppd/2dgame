@@ -147,6 +147,8 @@ describe('Hollow Crypt (d06)', () => {
     });
     r.s.step(3);
     expect(g.flag('t.oss1') && g.flag('t.oss2')).toBe(true);
+    // (The door waits for the light to run to it from the plate.)
+    r.s.step(45);
     expect(r.actor('r2_2_door_e').solid).toBe(false);
     r.go(at(3, 2, 2, 3), 'up');
     r.use();
@@ -279,19 +281,19 @@ describe('Hollow Crypt (d06)', () => {
     // --- Veiled Bridge: east bank -> middle stone (K4) -> west bank, one cast each.
     r.go(at(1, 0, 14, 5), 'left');
     r.cast('revelation');
-    r.walk('left', 4);
+    r.walk('left', 3);
     r.walk('up', 2);
     r.walk('left', 1);
-    expect(r.tile()).toEqual(at(1, 0, 9, 3));
+    expect(r.tile()).toEqual(at(1, 0, 10, 3));
     expect(g.revealT).toBeGreaterThan(0);
     expect(g.save.hp).toBe(6);
-    g.p.facing = 'left';
+    g.p.facing = 'up';
     r.use();
     expect(r.keys()).toBe(1);
-    r.go(at(1, 0, 7, 2), 'up');
+    r.go(at(1, 0, 8, 2), 'up');
     r.cast('revelation');
     r.walk('up', 1);
-    r.walk('left', 5);
+    r.walk('left', 6);
     expect(r.tile()).toEqual(at(1, 0, 2, 1));
     expect(g.revealT).toBeGreaterThan(0);
     expect(g.save.hp).toBe(6);
@@ -837,6 +839,8 @@ describe('Hollow Crypt (d06) puzzles by hand', () => {
     push(at(2, 2, 1, 2), 'down', b2, at(2, 2, 1, 5));
     expect(g.flag('t.oss2')).toBe(true);
     expect(g.save.hp).toBe(6);
+    // (The door waits for the light to run to it from the plate.)
+    r.s.step(45);
     expect(r.actor('r2_2_door_e').solid).toBe(false);
     // Walk through the opened door into the niche.
     r.s.place(...at(2, 2, 6, 3));

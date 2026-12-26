@@ -22,7 +22,7 @@ import { dogInScene, newDog, placeDog, updateDog, type DogState } from './dog';
 import { flyOn, standsInTheWay } from './critters';
 import { FACE, overlap } from './geometry';
 import { GoalWatch, inVeil, nearPlace } from './goals';
-import { newPlayer, resetStuckBlocks, updatePlayer, type PlayerState, swimmingAt } from './player';
+import { markScuffs, newPlayer, resetStuckBlocks, updatePlayer, type PlayerState, swimmingAt } from './player';
 import { breakCharge, stopSpin } from './spin';
 import { FOG_H, FOG_PER, FOG_W, loadSave, maxHp, newSave, type SaveData } from './save';
 import { newNudge, updateNudge, type Nudge } from './nudge';
@@ -32,7 +32,7 @@ import { ScriptRunner } from './script';
 import { usedControl, watchControls } from './tips';
 import type { Actor, Fx, Hit, Room, ScriptStep, Shot } from './types';
 import { UI } from './ui';
-import { buildWires, watchWires, type Wire } from './wires';
+import { buildLines, buildWires, watchWires, type Wire } from './wires';
 
 export type Mode = 'title' | 'play' | 'menu' | 'gameover' | 'ending';
 export type Mover = 'player' | 'dodge' | 'ground' | 'fly' | 'swim' | 'block';
@@ -77,6 +77,9 @@ export const DROP_REACH = 10;
 /** Seconds the camera takes from one room to the next. */
 const ROOM_SLIDE = 0.35;
 
+/** What he may use without looking at it, if he touches it and nothing else. */
+const BESIDE: ReadonlySet<string> = new Set(['chest', 'switch', 'sign']);
+
 export class Game {
   save: SaveData;
   flags = new Set<string>();
@@ -113,6 +116,10 @@ export class Game {
   wires: Wire[] = [];
   /** Drive chains along the floor, from each machine to the door it holds shut. */
   chains: Wire[] = [];
+  /** Lines cut into the floor, from each plate, crystal, torch and wind wheel to what it works. */
+  lines: Wire[] = [];
+  /** Where the light blocks of this map have worn the floor (see markScuffs in player.ts). */
+  scuffs: { x: number; y: number; dx: number; dy: number; whole: boolean }[] = [];
   /** What the hero sees of the things his deeds have changed. */
   cues = new Cues();
   /** Cells whose footing can vanish (ice, patches): falling there is free. */
@@ -513,6 +520,8 @@ export class Game {
     this.requestSave();
     this.wires = buildWires(this);
     this.chains = buildWires(this, 'mechanism');
+    this.lines = buildLines(this);
+    markScuffs(this);
     this.cues.reset(this);
     if (openingActive(this)) {
       openingEnter(this);
@@ -689,12 +698,17 @@ export class Game {
     const calm = openingActive(this);
     for (const a of this.actors) {
       const pr = a.props;
-      let off = !this.cond(pr.cond) && a.type !== 'door' && a.type !== 'patch' && a.type !== 'transition';
+      // (A creature that a crystal or a lamp has called up does not go back when that goes out again.)
+      const called = a.type === 'enemy' && /^t\.\w+$/.test(String(pr.cond ?? ''));
+      if (called && this.cond(pr.cond)) a.d.called = true;
+      let off = !this.cond(pr.cond) && a.d.called !== true && a.type !== 'door' && a.type !== 'patch' && a.type !== 'transition';
       if (pr.phase === 'a' || pr.phase === 'b') off ||= pr.phase !== this.phase;
       if (pr.hidden === true) off ||= !revealed;
       if (typeof pr.dimensional === 'string' && pr.dimensional !== '') off ||= this.flags.has(`restored.${pr.dimensional}`);
       if (calm && a.type === 'enemy' && a.ent) off = true;
       // Only Revelation is missing: the renderer lets it be glimpsed. (Not what has been emptied or struck already.)
+      // (Someone who was only waiting has come out: the fight goes on.)
+      if (a.type === 'enemy' && a.off && !off && a.ent && a.room !== '' && a.room === this.room?.id && String(pr.cond ?? '') !== '' && !a.dead && !revealed) this.sfx.push('emerge');
       a.d.veiled = off && pr.hidden === true && !revealed && this.cond(pr.cond) && a.frame !== 1 && !(typeof pr.flag === 'string' && this.flag(pr.flag)) && !a.dead;
       a.off = off;
       // (Sheep that have gone home are in nobody's way.)
@@ -936,7 +950,11 @@ export class Game {
       this.bossDefeated(a);
       return;
     }
-    if (typeof a.props.flag === 'string' && a.props.flag !== '') this.setFlag(a.props.flag);
+    if (typeof a.props.flag === 'string' && a.props.flag !== '') {
+      this.setFlag(a.props.flag);
+      // (Whoever was waiting for this one to fall is there at once, or a shutter would think the fight was over.)
+      this.refreshPresence();
+    }
     if (a.def?.crowns === 0) return;
     // Drops: crowns and the occasional heart.
     const r = this.rand();
@@ -1406,7 +1424,7 @@ export class Game {
     }
     // A raft left adrift is back at its mooring.
     for (const a of this.actors) if (a.type === 'raft' && a.room === r.id) resetRaft(a);
-    // A block shoved where it can never be pushed again (a corner) is back where it started.
+    // A block shoved where it is of no more use goes back to where it started, before his eyes.
     resetStuckBlocks(this, r.id);
     this.shots = [];
     // Walking out of a boss room ends the encounter display until re-entry.
@@ -1575,6 +1593,11 @@ export class Game {
       const along = Math.abs(nx * d.x) + Math.abs(ny * d.y);
       // Something wholly to one side (not ahead at all) comes after anything that is ahead.
       found.push({ a, score: across * 3 + along + (along === 0 && across > 0 ? 100 : 0) });
+    }
+    // Nothing ahead, but he stands right against one thing that wants a hand, and looks past it: he means that.
+    if (found.length === 0) {
+      const by = this.actors.filter((a) => BESIDE.has(a.type) && a.solid && !a.off && !a.remove && !a.dead && !(a.type === 'chest' && a.frame === 1) && overlap(p.x - 3, p.y - 3, PLAYER.hitboxW + 6, PLAYER.hitboxH + 6, a.x, a.y, a.w, a.h));
+      if (by.length === 1) return by;
     }
     return found.sort((m, n) => m.score - n.score).map((f) => f.a);
   }

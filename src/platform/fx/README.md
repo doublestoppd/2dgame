@@ -97,7 +97,9 @@ Every event has `x, y`, a direction `dx, dy` (0, 0 = none), `power` (1 = ordinar
 | act | a creature or guardian changes what it does | its new state |
 | slam / wake / phase / cue | heavy landing; guardian wakes; its next phase; a sound it made | wake: boss id; phase: number; cue: sound id |
 | ignite / douse, press / release, power / unpower, lift / thump | torches; switches and plates; coils and turbines; blocks and rafts | actor type |
-| wire | current runs (`path` = its points) | `cable`, `wire`, `chain` |
+| push, sink | hands laid on a block (`gives`, `stuck`, `heavy`); a block going home through the floor (`down`, `up`) | see column 2 |
+| feel | a hand on a thing that is shut or waits (`need` = the spell or key it wants) | actor type; `raft` = he steps aboard |
+| wire | current runs (`path` = its points) | `cable`, `wire`, `chain`; `line` = the light of a plate, crystal, torch or wind wheel |
 | unlock, open / shut | a key turns; a door moves | lock: `key`, `boss`, ... |
 | clear | a barrier gives way (`tx, ty` = tile touched, power 2 = several tiles) | the spell that did it, or `brush` |
 | wrong / took / lure | wrong spell on a thing (`need` = the right one); right one; a thing that asks for a spell | spell id |

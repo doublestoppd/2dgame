@@ -171,6 +171,8 @@ describe('D07 Shattered Fortress', () => {
     push(w, 'r0_0_block_1', { x: 0, y: 1 }, at(0, 0, 1, 4));
     push(w, 'r0_0_block_1', { x: 0, y: 1 }, at(0, 0, 1, 5));
     expect(g.flag('t.f1_arm')).toBe(true);
+    // (The door waits for the light to run to it from the plate.)
+    w.step(45);
     expect(actor(w, 'f1_arm_gate').solid).toBe(false);
     use(w, at(0, 0, 4, 0), 'right');
     expect(keys(w)).toBe(2);

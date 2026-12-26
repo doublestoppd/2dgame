@@ -8,7 +8,7 @@
   "tileSize": 16,
   "tileset": "aldermere-v1",
   "properties": {"dungeon":"d08","music":"d08"},
-  "palette": ["d08_floor","d08_wall","stairs_down","d08_floor2","pit","shallows","stairs","pillar","floor_crack","wall_torch_bracket","wall_crack","wall_crystal","floor_rubble","candle_cluster","wall_rift_seam","floor_crack2","wall_banner","floor_rune","wall_niche","broken_pillar"],
+  "palette": ["d08_floor","d08_wall","stairs_down","d08_floor2","pit","d08_pond","stairs","pillar","floor_crack","wall_torch_bracket","wall_crack","wall_crystal","floor_rubble","candle_cluster","wall_rift_seam","floor_crack2","wall_banner","floor_rune","wall_niche","broken_pillar"],
   "layers": {
     "ground": [
       1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,
@@ -146,8 +146,8 @@
     {"id":"f2_key_b","type":"chest","x":31,"y":1,"w":1,"h":1,"props":{"item":"key","phase":"b"}},
     {"id":"r2_0","type":"room","x":20,"y":0,"w":10,"h":9,"props":{"dark":false,"name":"Warded Cell"}},
     {"id":"ward1","type":"enemy","x":23,"y":3,"w":1,"h":1,"props":{"flag":"d08.ward1","kind":"d08_riftbound_sentinel"}},
-    {"id":"ward2","type":"enemy","x":26,"y":3,"w":1,"h":1,"props":{"flag":"d08.ward2","kind":"d08_riftbound_sentinel"}},
-    {"id":"ward3","type":"enemy","x":24,"y":5,"w":1,"h":1,"props":{"flag":"d08.ward3","kind":"d08_echo_wisp"}},
+    {"id":"ward2","type":"enemy","x":26,"y":3,"w":1,"h":1,"props":{"cond":"d08.ward1","flag":"d08.ward2","kind":"d08_riftbound_sentinel"}},
+    {"id":"ward3","type":"enemy","x":24,"y":5,"w":1,"h":1,"props":{"cond":"d08.ward1","flag":"d08.ward3","kind":"d08_echo_wisp"}},
     {"id":"r1_0","type":"room","x":10,"y":0,"w":10,"h":9,"props":{"dark":false,"name":"Echo Stair"}},
     {"id":"lore_4","type":"sign","x":17,"y":2,"w":1,"h":1,"props":{"text":"One light, the Nexus, holds their whole world together, and it's going out. A wand with all eight Aetherstones could mend it."}},
     {"id":"to_f2_up","type":"transition","x":13,"y":4,"w":1,"h":1,"props":{"targetMap":"d08_f3","targetSpawn":"f3_down"}},

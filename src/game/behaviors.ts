@@ -11,12 +11,12 @@ import { materialOf } from './fx/materials';
 import { dogFits } from './dogwalk';
 import { FACE, overlap, type Game } from './game';
 import { countSheep, CRITTER } from './critters';
-import { doorSprite, flagsOf, obstacleSprite, SHAVINGS } from './looks';
+import { BACK, doorSprite, flagsOf, FROZEN, obstacleSprite, SHAVINGS } from './looks';
 import { openingActive, openingStage, talkOswin } from './opening';
 import { SPELL_ANIM } from '../platform/art/spellanim';
 import { maxHp } from './save';
 import type { Actor, Behavior, Hit } from './types';
-import { WIRE_SPEED } from './wires';
+import { lineLag, lineRuns, WIRE_SPEED } from './wires';
 
 export const BEHAVIORS: Record<string, Behavior> = {};
 BEHAVIORS.critter = CRITTER;
@@ -67,10 +67,32 @@ function took(a: Actor, g: Game, spell: string): void {
 }
 
 /** Where a blow landed: the middle of a thing, or of the tile of a large one that is nearest to the hero. */
-function touched(a: Actor, g: Game): { x: number; y: number } {
+export function touched(a: Actor, g: Game): { x: number; y: number } {
   const c = pc(g);
   const near = (at: number, from: number, size: number): number => (size <= TILE ? from + size / 2 : Math.max(from + TILE / 2, Math.min(from + size - TILE / 2, at)));
   return { x: near(c.x, a.x, a.w), y: near(c.y, a.y, a.h) };
+}
+
+/** Seconds between two answers of a thing he goes on leaning on. */
+export const FEEL_AGAIN = 0.8;
+
+/**
+ * He leans on a thing, or puts his hand to it: whatever it is, it answers in that very frame. It gives a
+ * shiver and a sound of its own, and shows a little of what it is waiting for (src/platform/fx/effects/touch.ts).
+ * False when there is nothing about it to feel.
+ */
+export function feel(a: Actor, g: Game): boolean {
+  if (a.twin && !a.twin.remove) return a.solid && through(a, (t) => feel(t, g));
+  if (g.time - Number(a.d.felt ?? -9) < 0.3) return a.solid;
+  const sound = a.solid ? BEHAVIORS[a.type]?.touch?.(a, g) : undefined;
+  if (!sound) return false;
+  a.d.felt = g.time;
+  g.sfx.push(sound);
+  const { x, y } = touched(a, g);
+  const f = FACE[g.p.facing];
+  const own = a.type === 'obstacle' ? str(a, 'weak') || 'flame' : a.type === 'door' ? (str(a, 'lock') === 'cond' ? String(a.d.art ?? '').split(/[:+]/)[2] ?? '' : str(a, 'lock') || 'key') : '';
+  g.emit('feel', x - f.x * 6, y - f.y * 6, { dx: f.x, dy: f.y, tx: x, ty: y, kind: a.type, need: own, who: 'thing', mat: materialOf(a), power: 0.5, actor: a });
+  return true;
 }
 
 // ------------------------------------------------------------------ story
@@ -173,6 +195,53 @@ BEHAVIORS.chest = {
     return true;
   },
 };
+
+/** Seconds a chain takes to break and fall. */
+export const WITHER = 0.7;
+
+/**
+ * Iron chains round a chest that waits for its keepers to fall: the chest itself is not there yet (`cond`), but
+ * from the first moment he sees what it is they keep. With each flag it waits for one chain breaks and drops. No
+ * blow and no spell does anything to them; whatever he tries, they rattle, and a glint runs from them to each
+ * keeper that still stands (src/platform/fx/effects/touch.ts).
+ */
+BEHAVIORS.bound = {
+  init(a, g) {
+    a.solid = true;
+    a.sprite = g.map.entities.find((e) => e.id === str(a, 'for'))?.props.big === true ? 'bigchest' : 'chest';
+  },
+  update(a, g) {
+    const kept = g.actor(str(a, 'for'));
+    if (!kept || !kept.off) {
+      a.remove = true;
+      a.solid = false;
+      if (kept && a.d.down !== undefined && kept.frame === 0) for (let i = 0; i < 6; i++) g.pop(a.x + 2 + i * 2.4, a.y + 9, 'puff', i % 2 ? '#8a8694' : '#7a4a34');
+      return;
+    }
+    const down = flagsOf(kept.props.cond).filter((f) => g.flag(f)).length;
+    if (a.d.down !== undefined && down > Number(a.d.down)) {
+      a.d.fellAt = g.time;
+      g.sfx.push('creak');
+    }
+    a.d.down = down;
+    a.d.all = flagsOf(kept.props.cond).length;
+  },
+  touch: () => 'rattle_big',
+  interact(a, g) {
+    return tug(a, g);
+  },
+  spell(a, g, spell) {
+    if (spell !== 'revelation' && spell !== 'blink' && spell !== 'rift') tug(a, g);
+  },
+  hit(a, g) {
+    tug(a, g);
+    return true;
+  },
+};
+function tug(a: Actor, g: Game): boolean {
+  if (g.time - Number(a.d.felt ?? -9) >= 0.3) feel(a, g);
+  return true;
+}
 
 BEHAVIORS.pickup = {
   init(a, g) {
@@ -386,7 +455,7 @@ BEHAVIORS.door = {
   update(a, g) {
     const lock = str(a, 'lock') || 'key';
     let open = a.d.open === true;
-    if (lock === 'cond') open = g.cond(a.props.cond);
+    if (lock === 'cond') open = lineRuns(g, a) ? !a.solid : g.cond(a.props.cond);
     else if (lock === 'shutter') {
       const want = g.hostiles(a.room) > 0 && g.room?.id === a.room && g.roomT > 0.6;
       // Never slam shut on top of the player.
@@ -395,10 +464,14 @@ BEHAVIORS.door = {
     if (open !== !a.solid) {
       g.sfx.push(open ? 'open' : 'shut');
       // (Not for a door that stands open already when the map is entered.)
-      if (open && a.t > 0.1) a.d.openAt = g.time;
+      if (open && a.t > 0.1) a.d.openAt = g.time + lineLag(g, a);
     }
     a.solid = !open;
     a.frame = open ? 1 : 0;
+  },
+  touch(a) {
+    const lock = str(a, 'lock') || 'key';
+    return lock === 'key' ? 'rattle' : lock === 'boss' ? 'rattle_big' : 'barred';
   },
   interact(a, g) {
     if (!a.solid) return false;
@@ -421,8 +494,7 @@ BEHAVIORS.door = {
         g.sfx.push('unlock');
         g.emit('unlock', a.x + a.w / 2, a.y + a.h / 2, { kind: 'boss', who: 'thing', mat: 'wood', power: 2, actor: a });
       } else g.say('', own || "It's locked. The keyhole is as big as your hand.");
-    } else if (lock === 'shutter') g.say('', "It won't open. Something in here is still moving.");
-    else g.say('', own || SHUT);
+    } else g.say('', own || SHUT);
     return true;
   },
   hit(a, g, hit) {
@@ -500,6 +572,12 @@ BEHAVIORS.switch = {
   update(a, g) {
     a.frame = g.flag(str(a, 'flag')) ? 1 : 0;
   },
+  touch: () => 'chime',
+  // (A hand on it does what a blow does.)
+  interact(a, g) {
+    if (a.t >= 0.3) BEHAVIORS.switch!.hit!(a, g, { dmg: 0, kx: 0, ky: 0, spell: null, kind: 'melee' });
+    return true;
+  },
   hit(a, g) {
     if (a.t < 0.3) return true;
     a.t = 0;
@@ -518,15 +596,65 @@ BEHAVIORS.plate = {
   update(a, g) {
     const c = pc(g);
     // A `blockOnly` plate ignores the hero's weight: only a block presses it.
-    let down = a.props.blockOnly !== true && c.x >= a.x && c.x < a.x + a.w && c.y >= a.y && c.y < a.y + a.h;
-    if (!down) down = g.actors.some((b) => b.type === 'block' && !b.off && Math.abs(b.x - a.x) < 6 && Math.abs(b.y - a.y) < 6);
+    const foot = c.x >= a.x && c.x < a.x + a.w && c.y >= a.y && c.y < a.y + a.h;
+    const down = (foot && a.props.blockOnly !== true) || g.actors.some((b) => b.type === 'block' && !b.off && !lost(b) && Math.abs(b.x - a.x) < 6 && Math.abs(b.y - a.y) < 6);
     const f = str(a, 'flag');
-    if (down && !g.flag(f)) g.sfx.push('switch');
+    const was = g.flag(f);
+    if (down && !was) g.sfx.push('plate_down');
     if (down) g.setFlag(f, true);
-    else if (a.props.latch !== true) g.setFlag(f, false);
+    else if (a.props.latch !== true) {
+      if (was) g.sfx.push('plate_up');
+      g.setFlag(f, false);
+    }
     a.frame = g.flag(f) ? 1 : 0;
+    // He is too light for this one: it gives a little under him, creaks, and comes up again when he goes.
+    const light = foot && a.frame === 0;
+    if (light && a.d.light !== true) {
+      a.d.lightAt = g.time;
+      g.sfx.push('plate_light');
+      g.emit('feel', a.x + 8, a.y + 12, { kind: 'plate', who: 'thing', mat: 'stone', power: 0.5, actor: a });
+    }
+    a.d.light = light;
   },
 };
+
+/** It is on its way home: it holds nothing down. */
+const lost = (b: Actor): boolean => b.d.back !== undefined;
+
+/**
+ * It goes home (see resetStuckBlocks in player.ts), and he watches it go. It is solid where it is seen: at the old
+ * place until it has sunk, then nowhere, then at home, once nobody stands there.
+ */
+function comeBack(a: Actor, g: Game, dt: number): void {
+  const was = Number(a.d.back);
+  let t = was + dt;
+  const down = BACK.wait + BACK.sink;
+  const past = (at: number): boolean => was < at && t >= at;
+  if (past(down)) {
+    a.solid = false;
+    a.x = a.homeX;
+    a.y = a.homeY;
+  }
+  // (While the hero or a creature stands on the place it waits below.)
+  const busy = overlap(a.x, a.y, a.w, a.h, g.p.x, g.p.y, PLAYER.hitboxW, PLAYER.hitboxH) || g.actors.some((o) => o.type === 'enemy' && !o.off && !o.dead && overlap(a.x, a.y, a.w, a.h, o.x, o.y, o.w, o.h));
+  if (t >= down + BACK.away && !a.solid) {
+    if (busy) t = was;
+    else a.solid = true;
+  }
+  a.d.back = t;
+  if (past(BACK.wait)) {
+    g.sfx.push('sink');
+    g.emit('sink', Number(a.d.bx) + 8, Number(a.d.by) + 14, { kind: 'down', who: 'thing', mat: 'stone', actor: a });
+  }
+  if (past(down + BACK.away)) {
+    g.sfx.push('sink');
+    g.emit('sink', a.x + 8, a.y + 14, { kind: 'up', who: 'thing', mat: 'stone', actor: a });
+  }
+  if (t < down + BACK.away + BACK.rise) return;
+  a.solid = true;
+  delete a.d.back;
+  g.sfx.push('settle');
+}
 
 BEHAVIORS.block = {
   init(a) {
@@ -534,15 +662,18 @@ BEHAVIORS.block = {
     a.sprite = a.props.heavy === true ? 'block_heavy' : 'block';
   },
   update(a, g, dt) {
+    if (a.d.back !== undefined) return comeBack(a, g, dt);
     if (!a.d.moving) return;
     const tx = Number(a.d.tx);
     const ty = Number(a.d.ty);
-    const step = 110 * dt;
+    // A stone that is pushed goes at the pace of the man behind it, and settles over its last pixels. A lifted one flies.
+    const left = Math.abs(tx - a.x) + Math.abs(ty - a.y);
+    const step = (a.props.heavy === true ? 110 : left > 4 ? 76 : 48) * dt;
     a.x += Math.max(-step, Math.min(step, tx - a.x));
     a.y += Math.max(-step, Math.min(step, ty - a.y));
     if (a.x !== tx || a.y !== ty) return;
     a.d.moving = false;
-    if (a.props.heavy !== true) return;
+    if (a.props.heavy !== true) return void g.sfx.push('settle');
     a.d.landed = g.time;
     g.sfx.push('shut');
   },
@@ -558,10 +689,13 @@ BEHAVIORS.torch = {
     a.sprite = str(a, 'look') === 'beacon' ? 'beacon' : 'torch';
     // A flame that set a lasting flag burns on when the hero comes back.
     const f = str(a, 'flag');
-    a.d.lit = a.props.lit === true || (f !== '' && !f.startsWith('t.') && num(a, 'timer') === 0 && g.flags.has(f));
+    a.d.lit = a.props.lit === true || (f !== '' && !f.startsWith('t.') && g.flags.has(f));
   },
   update(a, g, dt) {
-    if (a.d.lit && num(a, 'timer') > 0 && a.props.lit !== true) {
+    // What it was lit for has happened, for good: it burns on, and its line stays alight.
+    const f0 = str(a, 'flag');
+    a.d.kept = f0 !== '' && !f0.startsWith('t.') && g.flags.has(f0);
+    if (a.d.lit && num(a, 'timer') > 0 && a.props.lit !== true && !a.d.kept) {
       a.d.left = Number(a.d.left ?? 0) - dt;
       if (Number(a.d.left) <= 0) {
         a.d.lit = false;
@@ -571,6 +705,7 @@ BEHAVIORS.torch = {
     }
     a.frame = a.d.lit ? 1 + (Math.floor(g.time * 6) % 2) : 0;
   },
+  touch: () => 'tink',
   spell(a, g, spell) {
     if (a.d.lit ? spell === 'frost' : spell !== 'flame') answer(a, g, spell, 'flame');
     if (spell === 'frost' && a.props.lit !== true) a.d.lit = false;
@@ -660,6 +795,12 @@ BEHAVIORS.obstacle = {
       for (let i = 0; i < 3; i++) g.pop(c.x + f.x * 10, c.y + f.y * 10 - 4, 'puff', bits[i % 2]!);
     }
     a.d.rustle = lean || (a.d.rustle === true && g.time - Number(a.d.shook ?? 0) < 0.4 + dt);
+  },
+  touch(a) {
+    // (Brush has its own way of giving: see update.)
+    const kind = str(a, 'kind') || 'roots';
+    const by: Record<string, string> = { brush: '', roots: 'creak', web: 'creak', fog: 'hush', steam: 'hush', rubble: 'stuck_heavy', ice: 'chime' };
+    return by[kind] ?? (str(a, 'weak') === 'lightning' ? 'crackle' : str(a, 'weak') === 'telekinesis' ? 'stuck_heavy' : 'hum');
   },
   spell(a, g, spell) {
     if (a.dead || a.remove) return;
@@ -763,6 +904,7 @@ function timedFlag(spellId: string, sprite: string): Behavior {
       if (g.flag(f) && a.d.live === false) runSparks(a, g);
       a.d.live = g.flag(f);
     },
+    touch: () => (spellId === 'gale' ? 'whir' : 'crackle'),
     spell(a, g, spell) {
       if (spell !== spellId) return answer(a, g, spell, spellId);
       took(a, g, spell);
@@ -782,7 +924,8 @@ BEHAVIORS.conduit = timedFlag('lightning', 'conduit');
 
 BEHAVIORS.mechanism = {
   init(a) {
-    a.sprite = `mech:${str(a, 'kind') || 'jet'}`;
+    // (A press in the way is drawn as one. The same machine with water pouring down it is a pump: it works something.)
+    a.sprite = `mech:${str(a, 'kind') || 'jet'}${str(a, 'kind') === 'crusher' && str(a, 'flag') === '' ? ':press' : ''}`;
     a.layer = 'floor';
   },
   update(a, g, dt) {
@@ -790,14 +933,16 @@ BEHAVIORS.mechanism = {
     const f = str(a, 'flag');
     if (f !== '') g.setFlag(f, a.frozen > 0);
     const jet = (str(a, 'kind') || 'jet') === 'jet';
-    const on = a.frozen <= 0 && (!jet || (g.time + (a.homeX + a.homeY) * 0.01) % 3 < 1.8);
+    const beat = (g.time + (a.homeX + a.homeY) * 0.01) % 3;
+    const on = a.frozen <= 0 && (!jet || beat < 1.8);
     a.d.on = on;
+    a.d.soon = jet && beat > 2.4;
     a.frame = a.frozen > 0 ? 3 : on ? 1 + (Math.floor(g.time * 8) % 2) : 0;
     if (on && overlap(a.x + 2, a.y + 2, a.w - 4, a.h - 4, g.p.x, g.p.y, PLAYER.hitboxW, PLAYER.hitboxH)) g.hurt(num(a, 'damage', 2), a.x + a.w / 2, a.y + a.h / 2);
   },
   spell(a, g, spell) {
     if (spell === 'frost') {
-      a.frozen = 6;
+      a.frozen = FROZEN;
       took(a, g, spell);
       g.sfx.push('freeze');
     } else if (a.d.on) answer(a, g, spell, 'frost');
@@ -854,6 +999,10 @@ BEHAVIORS.raft = {
     if (riding && a.d.ridden !== true) {
       a.d.bx = a.x;
       a.d.by = a.y;
+      // It takes his weight: the planks creak, and the sail stirs.
+      a.d.boardAt = g.time;
+      g.sfx.push('creak');
+      g.emit('feel', a.x + a.w / 2, a.y + a.h - 3, { kind: 'raft', who: 'thing', mat: 'wood', power: 0.5, actor: a });
     }
     a.d.ridden = riding;
     if (vx === 0 && vy === 0) return;

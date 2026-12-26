@@ -878,6 +878,30 @@ export const SFX: Record<string, SfxLayer[]> = {
   // World
   step: [n('lowpass', 650, 300, 0.045, 0.14)],
   push: [n('lowpass', 320, 180, 0.2, 0.4), o('square', 72, 60, 0.16, 0.1)],
+  // A stone under his hands: it gives (grit), it grinds along the floor, it settles; and one that will not go.
+  lean: [n('bandpass', 1500, 900, 0.05, 0.34, 0, { q: 0.9 }), n('bandpass', 700, 420, 0.13, 0.3, 0.03, { q: 0.8 }), o('triangle', 96, 78, 0.09, 0.22)],
+  scrape: [n('bandpass', 520, 380, 0.3, 0.5, 0, { q: 0.8, a: 0.02, hold: true }), n('bandpass', 1700, 1300, 0.26, 0.12, 0.01, { q: 1.4, a: 0.03, hold: true }), o('triangle', 70, 62, 0.28, 0.2, 0, { a: 0.02 })],
+  settle: [n('lowpass', 520, 160, 0.09, 0.42), o('sine', 118, 58, 0.13, 0.4)],
+  stuck: [o('sine', 150, 90, 0.08, 0.42), n('lowpass', 900, 260, 0.05, 0.3), o('triangle', 210, 160, 0.05, 0.14)],
+  stuck_heavy: [o('sine', 84, 46, 0.2, 0.55), n('lowpass', 400, 120, 0.09, 0.35)],
+  // A stone goes down into the floor, or comes up out of it.
+  sink: [n('lowpass', 260, 140, 0.36, 0.5, 0, { a: 0.05, hold: true }), o('sine', 58, 48, 0.36, 0.26, 0, { a: 0.05 })],
+  // Pressure plates: down with a click and a clack, up with a spring, and too little weight on one.
+  plate_down: [n('highpass', 2600, 2200, 0.018, 0.3), o('triangle', 330, 170, 0.06, 0.34), n('lowpass', 700, 260, 0.07, 0.34, 0.035), o('sine', 392, 392, 0.24, 0.1, 0.06), o('sine', 588, 588, 0.24, 0.07, 0.1)],
+  plate_up: [o('triangle', 170, 320, 0.07, 0.3), n('highpass', 2200, 2800, 0.018, 0.24, 0.05), o('sine', 588, 392, 0.22, 0.08, 0.05), n('lowpass', 480, 200, 0.06, 0.24, 0.05)],
+  plate_light: [o('triangle', 180, 150, 0.07, 0.24), n('bandpass', 900, 700, 0.06, 0.16, 0, { q: 2 }), o('triangle', 150, 180, 0.07, 0.16, 0.09)],
+  // Things that answer a hand: a locked door on its latch, a great one on its bar, a barred one, a crystal, an iron
+  // brazier, a wheel, a coil, roots, fog, and whatever stands between two worlds.
+  rattle: [n('bandpass', 2300, 2000, 0.03, 0.3, 0, { q: 2 }), o('square', 620, 560, 0.03, 0.07), n('bandpass', 2600, 2100, 0.03, 0.26, 0.07, { q: 2 }), o('square', 540, 500, 0.03, 0.06, 0.07), n('lowpass', 500, 200, 0.06, 0.3)],
+  rattle_big: [n('lowpass', 420, 140, 0.14, 0.45), o('triangle', 120, 80, 0.14, 0.3), n('bandpass', 1500, 1200, 0.05, 0.24, 0.05, { q: 2 }), n('bandpass', 1700, 1300, 0.05, 0.2, 0.14, { q: 2 })],
+  barred: [n('lowpass', 620, 220, 0.09, 0.4), o('triangle', 150, 100, 0.1, 0.3), n('bandpass', 1200, 900, 0.03, 0.18, 0.06, { q: 2 })],
+  chime: [o('sine', 1319, 1319, 0.4, 0.12), o('sine', 1976, 1970, 0.3, 0.06, 0.01), o('triangle', 2637, 2637, 0.12, 0.04)],
+  tink: [o('triangle', 620, 590, 0.12, 0.2), o('square', 1480, 1460, 0.05, 0.04), n('lowpass', 900, 400, 0.05, 0.2)],
+  whir: [n('bandpass', 700, 1100, 0.12, 0.2, 0, { q: 2, a: 0.03 }), n('bandpass', 1000, 600, 0.2, 0.16, 0.12, { q: 2 }), o('triangle', 240, 190, 0.09, 0.1)],
+  crackle: [n('highpass', 4200, 5200, 0.025, 0.24), n('highpass', 3600, 4800, 0.02, 0.2, 0.06), n('highpass', 4600, 5400, 0.02, 0.16, 0.13), o('square', 118, 120, 0.12, 0.04)],
+  creak: [o('sawtooth', 150, 210, 0.13, 0.07, 0, { vib: [22, 70], a: 0.02 }), n('bandpass', 900, 1400, 0.09, 0.2, 0, { q: 1.6 }), n('bandpass', 1500, 1100, 0.05, 0.14, 0.09, { q: 1.6 })],
+  hush: [n('bandpass', 500, 900, 0.26, 0.2, 0, { q: 0.8, a: 0.09 })],
+  hum: [o('sine', 220, 208, 0.34, 0.16, 0, { a: 0.04, vib: [9, 30] }), o('sine', 331, 314, 0.3, 0.08, 0.02, { a: 0.05, vib: [7, 40] })],
   door: [n('lowpass', 420, 140, 0.2, 0.4), o('square', 92, 66, 0.2, 0.12), o('triangle', 180, 120, 0.08, 0.2, 0.16)],
   open: [n('lowpass', 300, 900, 0.16, 0.3), o('triangle', 150, 300, 0.16, 0.2)],
   shut: [n('lowpass', 900, 200, 0.14, 0.4), o('square', 110, 60, 0.12, 0.12)],

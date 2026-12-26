@@ -139,7 +139,7 @@ describe('D03 Forgotten Mines', () => {
     expect(g.room?.name).toBe('The Adit');
 
     // ---- Cart Shed: push the block onto the plate, cross the plank, key 1.
-    t.stand(cell(0, 2, 5, 4), 'up', 5);
+    t.stand(cell(0, 2, 5, 6), 'up', 5);
     const plateTile = cell(0, 2, 5, 1);
     for (let i = 0; i < 400 && !t.blockAt(plateTile); i++) s.step(1, { x: 0, y: -1 });
     s.step(20);
@@ -324,7 +324,8 @@ describe('D03 Forgotten Mines', () => {
     expect(g.flag('t.torch_r0_2')).toBe(true);
     expect(g.terrain(span[0], span[1])).toBe(0);
     t.stand(cell(0, 2, 4, 2), 'up', 2);
-    t.walk(0, -1, 60);
+    // Up to the door, and no longer: leaning on it would turn the key.
+    t.walk(0, -1, 34);
     expect(t.tile()).toEqual(cell(0, 2, 4, 0));
     expect(g.save.hp).toBe(6);
     g.p.facing = 'up';

@@ -134,6 +134,8 @@ function modeColour(id: string): string {
 function familyFor(id: string): Family | null {
   const known = FAMILY_OF.get(id);
   if (known) return known;
+  // (A puddle lies in its floor: no shore, no foam.)
+  if (id.endsWith('_pond')) return familyFor(id.replace('_pond', '_floor'));
   const def = TILE_BY_ID.get(id);
   if (!def || def.category !== 'ground') return null;
   const byTerrain: Record<number, string> = { [TERRAIN.deep]: 'water', [TERRAIN.shallow]: 'shallows', [TERRAIN.current]: 'current', [TERRAIN.poison]: 'poison', [TERRAIN.lava]: 'lava', [TERRAIN.pit]: 'pit', [TERRAIN.ice]: 'ice' };

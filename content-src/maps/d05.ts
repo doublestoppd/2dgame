@@ -187,17 +187,14 @@ function floor1(): GameMap {
         at: [1, 1],
         name: 'Frozen Works',
         doors: { n: 'key', w: 'open' },
-        legend: {
-          g: golem,
-          m: mite,
-        },
+        // (The first press in the game: nothing else stirs here. The guards are next door, with the chests.)
         rows: [
           '###..###',
           '###..###',
           '.#......',
           '........',
-          '.#..m...',
-          '.#...g..',
+          '.#......',
+          '.#......',
           '.#......',
         ],
       },
@@ -207,11 +204,13 @@ function floor1(): GameMap {
         legend: {
           c: ['chest', { item: 'compass', id: 'chest_compass' }],
           d: ['chest', { item: 'crowns:40' }],
+          g: golem,
+          m: mite,
         },
         rows: [
           '...==...',
-          '.d.==...',
-          '...==...',
+          '.d.==m..',
+          '.g.==...',
           '.c.==...',
           '...==...',
           '...==...',
@@ -379,7 +378,7 @@ function floor2(): GameMap {
           h: shell,
         },
         rows: [
-          '.M..,.M.',
+          '....,...',
           '.P..,.P.',
           '..g.,...',
           ',,,,,...',

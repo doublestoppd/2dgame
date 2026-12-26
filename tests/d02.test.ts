@@ -142,8 +142,11 @@ describe('d02 Sunken Palace', () => {
     w.step(40, { x: 1, y: 0 });
     expect(tileOf(w)[0]).toBe(at(3, 2, 2, 3)[0]);
     stand(w, at(3, 2, 2, 3), 'right');
-    w.press('ranged');
-    w.step(40);
+    // (The crab over there walks into the line now and then: he shoots again.)
+    for (let i = 0; i < 5 && !g.flag('t.d02_sluice'); i++) {
+      w.press('ranged');
+      w.step(40);
+    }
     expect(g.flag('t.d02_sluice')).toBe(true);
     w.step(60, { x: 1, y: 0 });
     expect(tileOf(w)[0]).toBeGreaterThan(at(3, 2, 3, 3)[0]);
@@ -231,6 +234,13 @@ describe('d02 Sunken Palace', () => {
     castFrost(w, at(2, 0, 4, 3), 'right', 10);
     w.step(60, { x: 1, y: 0 });
     expect(tileOf(w)[0]).toBeGreaterThan(at(2, 0, 5, 3)[0]);
+    // The saw in the way out bites, and stands still under frost.
+    castFrost(w, at(2, 0, 6, 3), 'right', 5);
+    expect(actor(w, 'font_blade').frozen).toBeGreaterThan(0);
+    g.save.hp = 6;
+    w.step(45, { x: 1, y: 0 });
+    expect(tileOf(w)[0]).toBeGreaterThan(at(2, 0, 7, 3)[0]);
+    expect(g.save.hp).toBe(6);
 
     // --- Rapids: two crossings, a shellback that only Frost cracks, key C.
     stand(w, at(3, 0, 5, 2), 'down');
@@ -290,7 +300,9 @@ describe('d02 Sunken Palace', () => {
     expect(actor(w, 'blades').frozen).toBeGreaterThan(0);
     g.p.inv = 0;
     g.save.hp = 6;
-    w.step(110, { x: -1, y: 0 });
+    // As far as the plate and no further: leaning on the door behind it would turn the key in it.
+    for (let i = 0; i < 110 && !g.flag('t.d02_gate_w'); i++) w.step(1, { x: -1, y: 0 });
+    w.step(4);
     expect(g.save.hp).toBe(6);
     expect(tileOf(w)[0]).toBe(at(1, 1, 0, 3)[0]);
     expect(g.flag('t.d02_gate_w')).toBe(true);

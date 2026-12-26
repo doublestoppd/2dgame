@@ -106,16 +106,18 @@ function floor1(): GameMap {
         },
       },
       {
+        // The block stands clear of the way in, between two posts, and a puddle lies where he has to stand (a block
+        // never goes into one): the only push there is to make sends it up towards the plate.
         at: [0, 2],
         name: 'Cart Shed',
         rows: [
           '..o.....',
           '..o,,P..',
           '..o,....',
-          'K.o,.B..',
-          '..o.#...',
+          'K.o,....',
           '..o.....',
-          '..o.....',
+          '..o.#B#.',
+          '..o.._..',
         ],
         legend: {
           P: ['plate', { id: 'shed_plate', flag: 't.shed', latch: true, blockOnly: true }],
@@ -137,7 +139,8 @@ function floor1(): GameMap {
           'T......l',
         ],
         legend: {
-          b: ['enemy', { kind: 'd03_gloom_bat' }],
+          // They hang there asleep until the last flame is lit; the way in and the lamps are his alone.
+          b: ['enemy', { kind: 'd03_gloom_bat', cond: 't.torch_r1_1' }],
           M: ['chest', { id: 'map_chest', item: 'map' }],
           // The fourth corner still burns, and lights the sockets of the other three.
           l: ['torch', { id: 'gallery_lit', lit: true, flag: '' }],
@@ -341,14 +344,13 @@ function floor2(): GameMap {
           '.oPH.Qo.',
           '.oooooo.',
           '........',
-          '...d....',
+          '........',
         ],
         legend: {
           K: ['chest', { id: 'key4', item: 'key' }],
           P: ['plate', { id: 'twin_plate_a', flag: 't.twin_a' }],
           Q: ['plate', { id: 'twin_plate_b', flag: 't.twin_b' }],
           H: ['block', { id: 'twin_block', heavy: true }],
-          d: ['enemy', { kind: 'd03_drift_eye' }],
         },
       },
       {

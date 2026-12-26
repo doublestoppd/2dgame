@@ -6,7 +6,7 @@
     ["sfx","shut"],
     ["fx","flash"],
     ["wait",0.75],
-    ["say","","The gateway closes."],
+    ["wait",1.1],
     ["pan","@d07_relic:-1:-1",0,0.5],
     ["wait",0.7],
     ["sfx","relic"],

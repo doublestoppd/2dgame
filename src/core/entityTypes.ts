@@ -90,7 +90,11 @@ export const ENTITY_TYPES: readonly EntityTypeDef[] = [
   { type: 'boss', label: 'Boss / miniboss', sized: false, color: '#ff0054', group: 'combat', fields: [f('boss', 'Boss id', 'string', '', { required: true }), f('dungeon', 'Dungeon id (main boss only)', 'string'), f('flag', 'Flag when defeated', 'string', '', { required: true }), f('drop', 'Reward', 'item')] },
   {
     type: 'mark', label: 'Mark on the floor (only to look at)', sized: false, color: '#4fe0f0', group: 'puzzle',
-    fields: [f('sprite', 'Look', 'enum', 'blink:mark', { options: ['blink:mark', 'hidden:steps', 'mark:ash'] }), f('far', 'Lights up second', 'bool', false), cond, phase],
+    fields: [f('sprite', 'Look', 'enum', 'blink:mark', { options: ['blink:mark', 'hidden:steps', 'hidden:steps:right', 'hidden:steps:left', 'mark:ash'] }), f('far', 'Lights up second', 'bool', false), cond, phase],
+  },
+  {
+    type: 'bound', label: 'Chains round a chest (one breaks with every flag it waits for)', sized: false, color: '#a8a6b4', group: 'puzzle',
+    fields: [f('for', 'Chest (entity id)', 'string', '', { required: true })],
   },
   {
     type: 'lesson', label: 'New spell: where the hero tries it', sized: false, color: '#fffbd0', group: 'puzzle',

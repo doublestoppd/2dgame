@@ -24,8 +24,24 @@ type Tile = readonly [number, number];
 /** Interior cell (rx, ry) of the room at grid cell (cx, cy). */
 const C = (cx: number, cy: number, rx: number, ry: number): Tile => [cx * 10 + 1 + rx, cy * 9 + 1 + ry];
 
+/** Lean on a block from `from` until it lies on `to`, and wait for the light from the plate to reach its door. */
+function shove(r: Run, id: string, from: Tile, dir: 'up' | 'down' | 'left' | 'right', to: Tile): void {
+  const b = r.actor(id);
+  const v = { up: { x: 0, y: -1 }, down: { x: 0, y: 1 }, left: { x: -1, y: 0 }, right: { x: 1, y: 0 } }[dir];
+  r.go(from, dir, 2);
+  for (let i = 0; i < 300 && !(Number(b.d.tx) === to[0] * TILE && Number(b.d.ty) === to[1] * TILE); i++) r.step(1, v);
+  r.step(45);
+  expect([Math.round(b.x / TILE), Math.round(b.y / TILE)]).toEqual(to);
+}
+
 // ---------------------------------------------------------------- d01
 function d01(r: Run): void {
+  // Fallen Stone: the block fills the passage; push it past the way north.
+  shove(r, 'first_block', C(3, 5, 2, 3), 'right', C(3, 5, 5, 3));
+  // Rain Court: the block onto the plate, and the door stands open.
+  expect(r.actor('r3_4_door_w').solid).toBe(true);
+  shove(r, 'rain_block', C(3, 4, 7, 3), 'left', C(3, 4, 4, 3));
+  expect(r.actor('r3_4_door_w').solid).toBe(false);
   // Vestibule: strike the crystal with the wand.
   const vest = r.ent('vest_switch');
   r.go([vest.x + 1, vest.y], 'left', 30);
@@ -78,8 +94,8 @@ function d01(r: Run): void {
   // Twin Braziers: roots, block on plate, two timed lamps.
   r.castAt('flame', [7, 24], 'left');
   r.pushUntil([7, 24], 'left', 't.brazier_plate');
-  r.castAt('flame', [5, 21], 'up');
-  r.castAt('flame', [1, 20], 'up');
+  r.castAt('flame', [1, 23], 'down');
+  r.castAt('flame', [1, 21], 'up');
   expect(r.g.flag('d01.braziers')).toBe(true);
   // Canopy Vault: the gateway key appears when both husks fall.
   r.go([5, 16], 'down', 10);
@@ -146,6 +162,12 @@ function d02(r: Run): void {
   expect(r.g.terrain(...(C(2, 0, 5, 3) as [number, number]))).toBe(TERRAIN.ice);
   r.step(60, { x: 1, y: 0 });
   expect(r.tile()[0]).toBeGreaterThan(C(2, 0, 5, 3)[0]);
+  // The saw in the way out: it stands still under frost, and he walks through.
+  const saw = r.actor('font_blade');
+  r.castAt('frost', C(2, 0, 6, 3), 'right', 5);
+  expect(saw.frozen).toBeGreaterThan(0);
+  r.step(45, { x: 1, y: 0 });
+  expect(r.tile()[0]).toBeGreaterThan(C(2, 0, 7, 3)[0]);
   // Rapids: key C. Gateway Vault: the gateway key and the shortcut gate.
   r.go(C(3, 0, 5, 2), 'down', 5);
   r.clear();
@@ -203,7 +225,7 @@ function d02(r: Run): void {
 function d03(r: Run): void {
   const blockAt = (t: Tile): boolean => r.g.actors.some((a) => a.type === 'block' && Math.round(a.x / TILE) === t[0] && Math.round(a.y / TILE) === t[1]);
   // Cart Shed: push the block onto the plate, key 1.
-  r.pushUntil(C(0, 2, 5, 4), 'up', 't.shed');
+  r.pushUntil(C(0, 2, 5, 6), 'up', 't.shed');
   r.chest('key1');
   expect(r.keys()).toBe(1);
   r.at('key');
@@ -608,10 +630,10 @@ function d06(r: Run): void {
   r.go(C(1, 0, 14, 5), 'left', 5);
   r.clear();
   r.cast('revelation');
-  r.step(15 * 4, { x: -1, y: 0 });
+  r.step(15 * 3, { x: -1, y: 0 });
   r.step(15 * 2, { x: 0, y: -1 });
   r.step(15, { x: -1, y: 0 });
-  expect(r.tile()).toEqual(C(1, 0, 9, 3));
+  expect(r.tile()).toEqual(C(1, 0, 10, 3));
   expect(r.g.revealT).toBeGreaterThan(0);
   r.chest('k4');
   // Phantom Ward: key 5. Hall of False Faces: Revelation dissolves the false wall; door east.
@@ -667,14 +689,7 @@ function d06(r: Run): void {
 
 // ---------------------------------------------------------------- d07
 function d07(r: Run): void {
-  const push = (id: string, from: Tile, dir: 'up' | 'down' | 'left' | 'right', to: Tile): void => {
-    const b = r.actor(id);
-    const v = { up: { x: 0, y: -1 }, down: { x: 0, y: 1 }, left: { x: -1, y: 0 }, right: { x: 1, y: 0 } }[dir];
-    r.go(from, dir, 2);
-    for (let i = 0; i < 300 && !(Number(b.d.tx) === to[0] * TILE && Number(b.d.ty) === to[1] * TILE); i++) r.step(1, v);
-    r.step(20);
-    expect([Math.round(b.x / TILE), Math.round(b.y / TILE)]).toEqual(to);
-  };
+  const push = (id: string, from: Tile, dir: 'up' | 'down' | 'left' | 'right', to: Tile): void => shove(r, id, from, dir, to);
   // 1F. Barracks: shutters + key 1.
   r.go(C(0, 1, 4, 3), 'down', 60);
   r.clear();

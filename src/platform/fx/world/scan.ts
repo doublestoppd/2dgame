@@ -107,7 +107,7 @@ export function sight(g: Game): Sight {
       if (kind !== 0) now.kinds.set(spot(x, y), kind);
       if (object === 'puddle') now.pools.push(c);
       if (VENT.test(object)) now.vents.push(c);
-      const wet = isWet(k);
+      const wet = isWet(k) && !ground.endsWith('_pond');
       if (wet && object === '') {
         now.wet.push(c);
         if (k === TERRAIN.deep && ground === 'water') now.deep.push(c);
@@ -151,6 +151,7 @@ export function nearby(g: Game): readonly Actor[] {
 /** Nothing of use lies here: no plate, chest, wire or creature that a mark on the floor could be mistaken for or hide. */
 export function clearCell(g: Game, c: Cell): boolean {
   for (const a of nearby(g)) if (!a.off && !a.remove && a.type !== 'trigger' && a.x < c.x + TILE + 6 && a.x + a.w > c.x - 6 && a.y < c.y + TILE + 6 && a.y + a.h > c.y - 6) return false;
+  for (const w of g.lines) for (const o of w.cells) if (o.x === c.tx && o.y === c.ty) return false;
   for (const w of g.wires) for (const o of w.cells) if (Math.abs(o.x - c.tx) < 2 && Math.abs(o.y - c.ty) < 2) return false;
   for (const w of g.chains) for (const o of w.cells) if (Math.abs(o.x - c.tx) < 2 && Math.abs(o.y - c.ty) < 2) return false;
   return true;

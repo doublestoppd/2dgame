@@ -4,7 +4,7 @@ import { PLAYER, TILE } from '../core/config';
 import { cellIndex, getTileId, TERRAIN } from '../core/mapFormat';
 import { chooseFacing, type Facing } from '../core/movement';
 import { hasSpell } from '../core/progression';
-import { BEHAVIORS, resetRaft } from './behaviors';
+import { BEHAVIORS, feel, FEEL_AGAIN, resetRaft } from './behaviors';
 import { dogAhead, interactDog } from './dog';
 import { swung } from './fx/events';
 import { floorAt } from './fx/materials';
@@ -69,6 +69,10 @@ export interface PlayerState {
   /** Id of the raft the hero last stood on since leaving safe ground ('' if none). */
   raftId: string;
   pushT: number;
+  /** The thing he leans on (door, crystal, roots ...): when it last answered, and seconds since he last touched it. */
+  feel: { a: Actor; at: number; idle: number } | null;
+  /** The block he has his hands on: which way he leans, for how long, and seconds since the hands last touched it. */
+  push: { b: Actor; dx: number; dy: number; t: number; idle: number; knock: number } | null;
   kx: number;
   ky: number;
   /** Seconds since the last poison tick; negative while not standing in poison water. */
@@ -92,7 +96,7 @@ export interface PlayerState {
 export function newPlayer(): PlayerState {
   return {
     x: 0, y: 0, facing: 'down', moving: false, anim: 0, inv: 0, swim: false, dodgeT: 0, dodgeCd: 0, dx: 0, dy: 0, cd: {}, attackT: 0, charge: 0, spinT: 0, spinFrom: 'down', spun: null, castT: 0,
-    safeX: 0, safeY: 0, fallT: 0, fallDmg: 0, fallFree: false, invFall: false, stunT: 0, grace: 0, raftId: '', pushT: 0, kx: 0, ky: 0, poisonT: -1, regenT: 0, splashT: 0, rapidAt: -9, wet: false, hop: null, ledgeT: 0, dead: false, hold: false, hidden: false,
+    safeX: 0, safeY: 0, fallT: 0, fallDmg: 0, fallFree: false, invFall: false, stunT: 0, grace: 0, raftId: '', pushT: 0, feel: null, push: null, kx: 0, ky: 0, poisonT: -1, regenT: 0, splashT: 0, rapidAt: -9, wet: false, hop: null, ledgeT: 0, dead: false, hold: false, hidden: false,
   };
 }
 
@@ -131,6 +135,11 @@ export function updatePlayer(g: Game, dt: number): void {
   p.attackT = Math.max(0, p.attackT - dt);
   p.castT = Math.max(0, p.castT - dt);
   if (p.hop || p.fallT > 0 || p.dodgeT > 0 || p.swim || p.hold) stopSpin(p);
+
+  // (Let go for a moment only, as a thumb does: still the same push.)
+  if (p.push && (p.push.idle += dt) > (p.push.b.d.moving && p.moving ? 0.3 : 0.08)) p.push = null;
+
+  if (p.feel && (p.feel.idle += dt) > 0.2) p.feel = null;
 
   if (p.hop) return updateHop(g, dt);
 
@@ -199,7 +208,10 @@ export function updatePlayer(g: Game, dt: number): void {
       const before = { x: box.x, y: box.y };
       // A thumb on a stick never points quite straight. Leaning on a block, he keeps to it and does not slide off sideways.
       const lean = leaning(mx, my);
-      if (lean && blockAhead(g, lean.x, lean.y)) {
+      const stone = lean ? blockAhead(g, lean.x, lean.y) : undefined;
+      // (Nor while it slides ahead of him, or he would drift past it and catch on the next corner.)
+      const after = lean && p.push && p.push.b.d.moving && p.push.dx === lean.x && p.push.dy === lean.y;
+      if (lean && (stone || after)) {
         if (lean.x !== 0) my = 0;
         else mx = 0;
       }
@@ -208,9 +220,13 @@ export function updatePlayer(g: Game, dt: number): void {
       p.anim += dt;
       // Pushing blocks, hopping off ledges: he leans on one for a moment, more or less straight.
       const stuck = lean !== null && (lean.x !== 0 ? r.hitX && box.x === before.x : r.hitY && box.y === before.y);
+      // From the first touch the stone and he answer each other.
+      if (lean && stone && (r.hitX || r.hitY || stone.d.moving)) layHands(g, stone, lean.x, lean.y, dt);
+      else if (lean && (lean.x !== 0 ? r.hitX : r.hitY)) leanOn(g, lean.x, lean.y);
       if (stuck) {
-        p.pushT += dt;
-        if (p.pushT > 0.3) {
+        // (Not while it slides: every tile is a push of its own.)
+        p.pushT = stone?.d.moving ? 0 : p.pushT + dt;
+        if (p.pushT > PUSH_TIME) {
           p.pushT = 0;
           pushBlock(g);
         }
@@ -305,10 +321,14 @@ export function updatePlayer(g: Game, dt: number): void {
     const near = g.dog && dogAhead(g, g.dog) ? [...g.facingActors(), ...g.facingActors(10)] : g.facingActors();
     for (const a of near) {
       if (!BEHAVIORS[a.type]?.interact?.(a, g)) continue;
+      turnTo(g, a);
+      // (Whatever stays shut shakes under his hand before a word is said.)
+      if (a.solid && (a.type === 'door' || a.type === 'doorback' || a.type === 'obstacle')) feel(a, g);
       usedThing(g, a.type);
       return;
     }
     if (g.dog && interactDog(g, g.dog)) return usedThing(g, 'dog');
+    layHand(g);
   }
   if (input.wasPressed('dodge') && p.dodgeCd <= 0 && !p.swim && p.dodgeT <= 0) {
     const d = mx !== 0 || my !== 0 ? { x: mx, y: my } : FACE[p.facing];
@@ -513,15 +533,18 @@ function leaning(mx: number, my: number): { x: number; y: number } | null {
   return null;
 }
 
-/** The block he touches on that side: the one he overlaps most, if it is more than a corner. */
-function blockAhead(g: Game, dx: number, dy: number): Actor | undefined {
+/** The block he touches on that side. */
+const blockAhead = (g: Game, dx: number, dy: number): Actor | undefined => touchedOn(g, dx, dy, 3, (a) => a.type === 'block');
+
+/** The thing on that side, up to `far` pixels away: the one he overlaps most, if it is more than a corner. */
+function touchedOn(g: Game, dx: number, dy: number, far: number, which: (a: Actor) => boolean): Actor | undefined {
   const p = g.p;
-  const x = p.x + dx * 3;
-  const y = p.y + dy * 3;
+  const x = p.x + dx * far;
+  const y = p.y + dy * far;
   let best: Actor | undefined;
   let most = 3;
   for (const a of g.actors) {
-    if (a.type !== 'block' || a.off || a.remove) continue;
+    if (!which(a) || a.off || a.remove) continue;
     const ox = Math.min(x + PLAYER.hitboxW, a.x + a.w) - Math.max(x, a.x);
     const oy = Math.min(y + PLAYER.hitboxH, a.y + a.h) - Math.max(y, a.y);
     if (ox <= 0 || oy <= 0) continue;
@@ -533,32 +556,110 @@ function blockAhead(g: Game, dx: number, dy: number): Actor | undefined {
   return best;
 }
 
+/** Seconds he leans on a lock before his key turns in it. */
+const UNLOCK = 0.25;
+/** Has he the key to this door? */
+function keyFor(g: Game, door: Actor): boolean {
+  const lock = String(door.props.lock ?? '') || 'key';
+  return door.solid && (lock === 'key' ? (g.save.keys[g.dungeonId] ?? 0) > 0 : lock === 'boss' && g.flags.has(`bosskey.${g.dungeonId}`));
+}
+
+/** His shoulder is against something that is no block: it answers in this very frame, and again now and then while he leans. */
+function leanOn(g: Game, dx: number, dy: number): void {
+  const p = g.p;
+  const a = touchedOn(g, dx, dy, 3, (o) => o.solid && o.type !== 'block');
+  if (!a) return;
+  // He walks into a lock with the key in his pocket: a moment later it turns.
+  const lock = a.twin ?? a;
+  if (lock.type === 'door' && p.pushT > UNLOCK && keyFor(g, lock)) {
+    if (BEHAVIORS.door!.interact!(lock, g)) usedThing(g, 'door');
+    return;
+  }
+  if (p.feel?.a === a && g.time - p.feel.at < FEEL_AGAIN) return void (p.feel.idle = 0);
+  if (feel(a, g)) p.feel = { a, at: g.time, idle: 0 };
+}
+
+/** He used something he stood right beside while he looked past it: he turns to it. */
+function turnTo(g: Game, a: Actor): void {
+  const p = g.p;
+  const x = p.x + PLAYER.hitboxW / 2;
+  const y = p.y + PLAYER.hitboxH / 2;
+  const dx = Math.max(a.x, Math.min(x, a.x + a.w)) - x;
+  const dy = Math.max(a.y, Math.min(y, a.y + a.h)) - y;
+  const f = FACE[p.facing];
+  if (dx * f.x + dy * f.y > 0 || (dx === 0 && dy === 0)) return;
+  p.facing = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 'left' : 'right') : dy < 0 ? 'up' : 'down';
+}
+
+/** The interact button on something that has nothing to say: he puts his hand to it all the same. */
+function layHand(g: Game): void {
+  const f = FACE[g.p.facing];
+  const a = touchedOn(g, f.x, f.y, 8, (o) => (o.solid || o.type === 'block') && !o.dead);
+  if (!a) return;
+  if (a.type === 'block') layHands(g, a, f.x, f.y, 0);
+  else feel(a, g);
+}
+
+/** Seconds he leans on a block before it slides. */
+const PUSH_TIME = 0.3;
+/** Seconds between two knocks of a block that will not go. */
+const KNOCK = 0.7;
+
+/**
+ * His hands are on a block. In this very frame it gives a pixel and grates on the floor, long before it
+ * slides; one that cannot go that way knocks against what is behind it, and one too heavy for hands only thuds.
+ */
+function layHands(g: Game, b: Actor, dx: number, dy: number, dt: number): void {
+  const p = g.p;
+  const old = p.push;
+  if (old && old.b === b && old.dx === dx && old.dy === dy) {
+    old.t += dt;
+    old.idle = 0;
+  } else p.push = { b, dx, dy, t: 0, idle: 0, knock: 0 };
+  const now = p.push!;
+  if (b.d.moving) {
+    now.knock = 0;
+    return;
+  }
+  const heavy = b.props.heavy === true;
+  // (Nor does one that is on its way home: see comeBack in behaviors.ts.)
+  const goes = !heavy && b.d.back === undefined && restingPlace(g, b, dx, dy, 1, false) !== null;
+  if (goes) {
+    // (It stays leaning for as long as he does: see lookOf.)
+    b.d.leanX = dx;
+    b.d.leanY = dy;
+    b.d.leanAt = g.time;
+  }
+  if (now.t < now.knock) return;
+  now.knock = goes ? Infinity : now.t + KNOCK;
+  if (!goes) {
+    b.d.knockX = heavy ? 0 : dx;
+    b.d.knockY = heavy ? 0 : dy;
+    b.d.knockAt = g.time;
+    if (heavy) b.d.wob = g.time;
+    if (heavy) for (let i = 0; i < 2; i++) g.pop(b.x + 3 + i * 10, b.y + b.h, 'spark', '#a06be8');
+  }
+  g.sfx.push(goes ? 'lean' : heavy ? 'stuck_heavy' : 'stuck');
+  g.emit('push', b.x + 8 - dx * 8, b.y + 8 - dy * 8, { dx, dy, who: 'hero', mat: 'stone', kind: goes ? 'gives' : heavy ? 'heavy' : 'stuck', power: 0.5, actor: b });
+}
+
 /** Slide the block in front of the player one tile, if there is room. */
 function pushBlock(g: Game): void {
   const f = FACE[g.p.facing];
   const b = blockAhead(g, f.x, f.y);
-  if (b?.props.heavy === true && !b.d.moving) {
-    // It gives a hair and settles again: not a wall, but not for hands either.
-    b.d.wob = g.time;
-    g.pop(b.x + b.w / 2, b.y + b.h, 'spark', '#a06be8');
-  }
-  if (!b || b.props.heavy === true || b.d.moving) return;
-  if (slideBlock(g, b, f.x, f.y, 1, false) || g.time - Number(b.d.wob ?? -9) < 0.6) return;
-  // It meets something and stays where it is.
-  b.d.wob = g.time;
-  g.sfx.push('step');
-  g.pop(b.x + b.w / 2 + f.x * 8, b.y + b.h / 2 + f.y * 8, 'puff', '#c9bca1');
+  if (b && b.props.heavy !== true && !b.d.moving) slideBlock(g, b, f.x, f.y, 1, false);
 }
 
 /**
- * Move a block up to `cells` tiles. With `float` (telekinesis) it may pass
- * over pits and water but must come to rest on solid floor.
+ * Where a block comes to rest when it is moved up to `cells` tiles that way, or null when it cannot go. With
+ * `float` (telekinesis) it may pass over pits, water and doorsteps but must come to rest on solid floor, and one
+ * that hands can move must not come to rest in a doorway, or it would seem to bar the way.
  */
-export function slideBlock(g: Game, b: Actor, dx: number, dy: number, cells: number, float: boolean): boolean {
+function restingPlace(g: Game, b: Actor, dx: number, dy: number, cells: number, float: boolean): { x: number; y: number } | null {
   let tx = Math.round(b.x / TILE);
   let ty = Math.round(b.y / TILE);
-  let restX = tx;
-  let restY = ty;
+  let rest: { x: number; y: number } | null = null;
+  const light = b.props.heavy !== true;
   for (let i = 0; i < cells; i++) {
     tx += dx;
     ty += dy;
@@ -566,53 +667,181 @@ export function slideBlock(g: Game, b: Actor, dx: number, dy: number, cells: num
     if (kind === TERRAIN.solid) break;
     const pb = { x: g.p.x, y: g.p.y, w: PLAYER.hitboxW, h: PLAYER.hitboxH };
     const hitsPlayer = pb.x < tx * TILE + TILE && pb.x + pb.w > tx * TILE && pb.y < ty * TILE + TILE && pb.y + pb.h > ty * TILE;
-    const occupied = hitsPlayer || g.actors.some((a) => a !== b && a.solid && !a.off && !a.dead && a.x < tx * TILE + TILE && a.x + a.w > tx * TILE && a.y < ty * TILE + TILE && a.y + a.h > ty * TILE);
-    if (occupied) break;
-    const floor = kind === TERRAIN.floor || kind === TERRAIN.ice;
-    if (floor) {
-      restX = tx;
-      restY = ty;
-    } else if (!float) break;
+    if (hitsPlayer || taken(g, b, tx, ty) || (!float && doorway(g, b, tx, ty))) break;
+    if (light && doorway(g, b, tx, ty)) continue;
+    if (kind === TERRAIN.floor || kind === TERRAIN.ice) rest = { x: tx, y: ty };
+    else if (!float) break;
   }
-  if (restX === Math.round(b.x / TILE) && restY === Math.round(b.y / TILE)) return false;
-  b.d.tx = restX * TILE;
-  b.d.ty = restY * TILE;
+  return rest;
+}
+
+/** Does anything solid but this block stand on that tile? */
+const taken = (g: Game, b: Actor | null, x: number, y: number): boolean => g.actors.some((a) => a !== b && a.solid && !a.off && !a.dead && a.x < x * TILE + TILE && a.x + a.w > x * TILE && a.y < y * TILE + TILE && a.y + a.h > y * TILE);
+
+/**
+ * The opening between two rooms, a way to another map, or the tile right in front of either: a pushed block never
+ * goes there, or he could shut himself in for good.
+ */
+export function doorway(g: Game, b: Actor, x: number, y: number): boolean {
+  const r = g.rooms.find((o) => o.id === b.room);
+  if (!r) return false;
+  const out = (X: number, Y: number): boolean => X * TILE < r.x || Y * TILE < r.y || X * TILE >= r.x + r.w || Y * TILE >= r.y + r.h;
+  const leads = (X: number, Y: number): boolean => g.map.entities.some((e) => e.type === 'transition' && X >= e.x && X < e.x + e.w && Y >= e.y && Y < e.y + e.h);
+  const opening = (X: number, Y: number): boolean => leads(X, Y) || g.terrain(X, Y) !== TERRAIN.solid && SIDES.some(([dx, dy]) => out(X + dx, Y + dy) && g.terrain(X + dx, Y + dy) !== TERRAIN.solid);
+  return opening(x, y) || SIDES.some(([dx, dy]) => !out(x + dx, y + dy) && opening(x + dx, y + dy));
+}
+
+/** Move a block (see restingPlace). False when it cannot go. */
+export function slideBlock(g: Game, b: Actor, dx: number, dy: number, cells: number, float: boolean): boolean {
+  // (It is on its way home, down in the floor or coming up out of it: nothing gets hold of it.)
+  if (b.d.back !== undefined) return false;
+  const rest = restingPlace(g, b, dx, dy, cells, float);
+  if (!rest) return false;
+  b.d.tx = rest.x * TILE;
+  b.d.ty = rest.y * TILE;
   b.d.moving = true;
-  g.sfx.push('push');
+  g.sfx.push(b.props.heavy === true ? 'push' : 'scrape');
   return true;
 }
+
+const SIDES = [[1, 0], [-1, 0], [0, 1], [0, -1]] as const;
+/** May he stand there to push? */
+const standable = (k: number): boolean => k !== TERRAIN.solid && k !== TERRAIN.current && k !== TERRAIN.pit && k !== TERRAIN.lava;
+const bare = (k: number): boolean => k === TERRAIN.floor || k === TERRAIN.ice;
 
 /**
  * A block nobody can push any more: in every direction either the cell beyond it is closed or
  * there is nowhere to stand behind it (a corner, a dead end). Heavy blocks are never pushed, so
- * they do not count. Such a block goes back to where the map put it when its room is entered
- * again (see resetStuckBlocks), unless it rests on a plate.
+ * they do not count.
  */
 export function blockStuck(g: Game, b: Actor): boolean {
   if (b.type !== 'block' || b.props.heavy === true || b.d.moving) return false;
   const tx = Math.round(b.x / TILE);
   const ty = Math.round(b.y / TILE);
-  const taken = (x: number, y: number): boolean => g.actors.some((a) => a !== b && a.solid && !a.off && !a.dead && a.x < x * TILE + TILE && a.x + a.w > x * TILE && a.y < y * TILE + TILE && a.y + a.h > y * TILE);
-  const open = (x: number, y: number): boolean => (g.terrain(x, y) === TERRAIN.floor || g.terrain(x, y) === TERRAIN.ice) && !taken(x, y);
-  const stand = (x: number, y: number): boolean => {
-    const k = g.terrain(x, y);
-    return k !== TERRAIN.solid && k !== TERRAIN.current && k !== TERRAIN.pit && k !== TERRAIN.lava && !taken(x, y);
-  };
-  for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) if (open(tx + dx, ty + dy) && stand(tx - dx, ty - dy)) return false;
-  return true;
+  return !SIDES.some(([dx, dy]) => bare(g.terrain(tx + dx, ty + dy)) && !taken(g, b, tx + dx, ty + dy) && standable(g.terrain(tx - dx, ty - dy)) && !taken(g, b, tx - dx, ty - dy));
 }
 
-/** Put the stuck blocks of a room back where the map placed them (called when the room is entered). */
+type Cell = { x: number; y: number };
+const cellOf = (a: Actor): Cell => ({ x: Math.round(a.x / TILE), y: Math.round(a.y / TILE) });
+
+/**
+ * Which of the `goals` can the hero, standing where he stands, still push this block to? Everything else
+ * in the room stays as it is; the other loose blocks stand on `others`.
+ */
+function withinReach(g: Game, roomId: string, from: Cell, goals: readonly Cell[], others: readonly Cell[]): Cell[] {
+  const r = g.rooms.find((o) => o.id === roomId)!;
+  const W = g.map.width;
+  const key = (x: number, y: number): number => y * W + x;
+  const shut = new Set(others.map((c) => key(c.x, c.y)));
+  // The room as it is but for its light blocks: 0 closed, 1 he can walk there, 2 a block can lie there as well.
+  const kind = new Map<number, number>();
+  const probe = g.actors.find((a) => a.type === 'block' && a.room === roomId)!;
+  const solid = g.actors.filter((a) => a.solid && !a.off && !a.dead && !(a.type === 'block' && a.props.heavy !== true && a.room === roomId));
+  for (let y = Math.floor(r.y / TILE); y < (r.y + r.h) / TILE; y++) for (let x = Math.floor(r.x / TILE); x < (r.x + r.w) / TILE; x++) {
+    const k = g.terrain(x, y);
+    if (!standable(k) || shut.has(key(x, y)) || solid.some((a) => a.x < x * TILE + TILE && a.x + a.w > x * TILE && a.y < y * TILE + TILE && a.y + a.h > y * TILE)) continue;
+    kind.set(key(x, y), bare(k) && !doorway(g, probe, x, y) ? 2 : 1);
+  }
+  const flood = (hero: number, block: number): Set<number> => {
+    const seen = new Set([hero]);
+    for (const c of seen) for (const [dx, dy] of SIDES) {
+      const n = c + dx + dy * W;
+      if (n !== block && kind.has(n)) seen.add(n);
+    }
+    return seen;
+  };
+  const found: Cell[] = [];
+  const known = new Set<string>();
+  const hero = key(Math.floor((g.p.x + PLAYER.hitboxW / 2) / TILE), Math.floor((g.p.y + PLAYER.hitboxH / 2) / TILE));
+  const open: [number, number][] = [[key(from.x, from.y), hero]];
+  while (open.length > 0) {
+    const [block, at] = open.pop()!;
+    const area = flood(at, block);
+    const id = `${block}:${Math.min(...area)}`;
+    if (known.has(id)) continue;
+    known.add(id);
+    const goal = goals.find((c) => key(c.x, c.y) === block);
+    if (goal && !found.includes(goal)) found.push(goal);
+    for (const [dx, dy] of SIDES) {
+      const to = block + dx + dy * W;
+      if (kind.get(to) === 2 && area.has(block - dx - dy * W)) open.push([to, block]);
+    }
+  }
+  return found;
+}
+
+/** Can every one of these be given a different goal (or every goal one of these, when there are more of them)? */
+function allServed(reach: readonly Cell[][], goals: number): boolean {
+  const need = Math.min(reach.length, goals);
+  const best = (i: number, used: readonly Cell[]): number => (i === reach.length ? 0 : Math.max(best(i + 1, used), ...reach[i]!.filter((c) => !used.includes(c)).map((c) => 1 + best(i + 1, [...used, c]))));
+  return best(0, []) >= need;
+}
+
+/**
+ * No dead ends (called when a room is entered). A light block that can no longer be pushed to a plate still
+ * waiting for a weight goes back to where the map put it, and he watches it go (`d.back`, see behaviors.ts).
+ * A block on a plate is doing its work and stays; so does every block of a room that has no plate.
+ */
 export function resetStuckBlocks(g: Game, roomId: string): void {
+  const here = g.actors.filter((a) => a.room === roomId && !a.off && !a.remove);
+  const plates = here.filter((a) => a.type === 'plate');
+  const on = (b: Actor, a: Actor): boolean => Math.abs(b.x - a.x) < 6 && Math.abs(b.y - a.y) < 6;
+  const blocks = here.filter((a) => a.type === 'block');
+  const loose = blocks.filter((b) => b.props.heavy !== true && !b.d.moving && !plates.some((a) => on(b, a)));
+  if (plates.length === 0 || loose.every((b) => b.x === b.homeX && b.y === b.homeY)) return;
+  const goals = plates.filter((a) => !(a.props.latch === true && g.flag(String(a.props.flag ?? ''))) && !blocks.some((b) => on(b, a))).map(cellOf);
+  const away = new Set(loose.filter((b) => blockStuck(g, b)));
+  const home = (b: Actor): Cell => ({ x: Math.round(b.homeX / TILE), y: Math.round(b.homeY / TILE) });
+  const reach = (gone: ReadonlySet<Actor>): Cell[][] => {
+    const at = loose.map((b) => (gone.has(b) ? home(b) : cellOf(b)));
+    const held = blocks.filter((b) => b.props.heavy !== true && !loose.includes(b)).map(cellOf);
+    return at.map((c, i) => withinReach(g, roomId, c, goals, [...held, ...at.filter((_, j) => j !== i)]));
+  };
+  const all = new Set(loose);
+  // (Where even a fresh start does not lead to a plate, something else is in the way still, and only a cornered block goes back.)
+  if (g.rooms.some((r) => r.id === roomId) && !allServed(reach(away), goals.length) && allServed(reach(all), goals.length)) {
+    reach(away).forEach((c, i) => c.length === 0 && away.add(loose[i]!));
+    if (!allServed(reach(away), goals.length)) for (const b of all) away.add(b);
+  }
+  const onHome = (b: Actor, a: Actor): boolean => a !== b && a.solid && !a.off && !a.dead && a.x < b.homeX + b.w && a.x + a.w > b.homeX && a.y < b.homeY + b.h && a.y + a.h > b.homeY;
+  // Another loose block stands on its place: that one goes home as well, and so on.
+  for (const b of away) for (const a of loose) if (onHome(b, a)) away.add(a);
+  for (const b of away) {
+    if (b.x === b.homeX && b.y === b.homeY) continue;
+    // (Not onto anything else that has come to stand there. If the hero does, it waits below until he goes: comeBack.)
+    if (g.actors.some((a) => onHome(b, a) && !away.has(a))) continue;
+    b.d.bx = b.x;
+    b.d.by = b.y;
+    b.d.back = 0;
+  }
+}
+
+/**
+ * The marks a light block has worn into the floor: a short scuff on every side it can be pushed to from its
+ * place, and a track all the way where a straight push ends on a plate. Worked out when the map is entered.
+ */
+export function markScuffs(g: Game): void {
+  g.scuffs = [];
+  if (g.screens) return;
+  const plates = g.actors.filter((a) => a.type === 'plate').map(cellOf);
   for (const b of g.actors) {
-    if (b.type !== 'block' || b.off || b.remove || b.room !== roomId || (b.x === b.homeX && b.y === b.homeY) || !blockStuck(g, b)) continue;
-    // A block holding a plate down is doing its work, wherever it stands.
-    if (g.actors.some((a) => a.type === 'plate' && !a.off && Math.abs(b.x - a.x) < 6 && Math.abs(b.y - a.y) < 6)) continue;
-    // Not onto the hero, and not onto anything that has come to stand there.
-    const p = g.p;
-    if (p.x < b.homeX + b.w && p.x + PLAYER.hitboxW > b.homeX && p.y < b.homeY + b.h && p.y + PLAYER.hitboxH > b.homeY) continue;
-    if (g.actors.some((a) => a !== b && a.solid && !a.off && !a.dead && a.x < b.homeX + b.w && a.x + a.w > b.homeX && a.y < b.homeY + b.h && a.y + a.h > b.homeY)) continue;
-    b.x = b.homeX;
-    b.y = b.homeY;
+    if (b.type !== 'block' || b.props.heavy === true) continue;
+    // (Where no plate waits for it, it only stands in the way, and has been shoved about more than once.)
+    const free = g.actors.some((a) => a.type === 'plate' && a.room === b.room) ? 1 : 3;
+    const { x, y } = cellOf(b);
+    for (const [dx, dy] of SIDES) {
+      if (!standable(g.terrain(x - dx, y - dy)) || taken(g, b, x - dx, y - dy)) continue;
+      const way: Cell[] = [];
+      let to = -1;
+      for (let i = 1; i < 10; i++) {
+        const c = { x: x + dx * i, y: y + dy * i };
+        if (!bare(g.terrain(c.x, c.y)) || taken(g, b, c.x, c.y) || doorway(g, b, c.x, c.y)) break;
+        way.push(c);
+        if (!plates.some((q) => q.x === c.x && q.y === c.y)) continue;
+        to = i;
+        break;
+      }
+      way.slice(0, to > 0 ? to - 1 : free).forEach((c, i, all) => g.scuffs.push({ ...c, dx, dy, whole: to > 0 || i < all.length - 1 }));
+    }
   }
 }
