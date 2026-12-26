@@ -7,8 +7,8 @@ import { TILE } from '../core/config';
 import type { Game } from '../game/game';
 
 /** A settlement counts as entered this many tiles from its map marker, and as left a little further out. */
-export const TOWN_ENTER = 9;
-export const TOWN_LEAVE = 12;
+export const TOWN_ENTER = 11;
+export const TOWN_LEAVE = 14;
 /** Seconds a settlement name stays up (the same as an area name). */
 export const TOWN_BANNER_TIME = 2.5;
 

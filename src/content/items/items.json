@@ -1,19 +1,19 @@
 {
   "potion": { "name": "Red Tonic", "desc": "Restores three hearts.", "heal": 6, "price": 30 },
-  "bait": { "name": "Fine Bait", "desc": "Fish bite sooner and the better fish bite more often. Each catch uses one.", "price": 4 },
+  "bait": { "name": "Fine Bait", "desc": "Fish bite sooner, and better ones come. Each catch uses one.", "price": 4 },
   "tonic_gold": { "name": "Golden Tonic", "desc": "Restores six hearts.", "heal": 12, "price": 70 },
 
-  "warm_pie": { "name": "Warm Pie", "desc": "A pie from Odette for Elder Maren." },
+  "warm_pie": { "name": "Warm Pie", "desc": "Odette's pie for Elder Maren." },
   "smoked_fish": { "name": "Smoked Lakefish", "desc": "A smoked fish for your dog. Take it to Nell." },
-  "ironwood": { "name": "Ironwood Plank", "desc": "A plank from Burrlin for Corwin's boat." },
+  "ironwood": { "name": "Ironwood Plank", "desc": "A plank for Corwin's boat in Willowbrook." },
   "heartseed": { "name": "Heartseed", "desc": "A seed for Elder Thistlewane of Leafhollow." },
-  "letter_brakka": { "name": "Innkeeper's Letter", "desc": "A letter from Brisa for Warden Brakka." },
+  "letter_brakka": { "name": "Innkeeper's Letter", "desc": "Brisa's letter to Warden Brakka in Stonehaven." },
   "invite": { "name": "Festival Invitation", "desc": "Invitations for Elder Maren and Elder Thistlewane." },
-  "starmetal": { "name": "Starmetal Ore", "desc": "Dorrum's ore from the Echo Pit." },
-  "stove_plate": { "name": "Stove Plate", "desc": "A stove plate from Dorrum for Hilde." },
-  "oswin_letter": { "name": "Sealed Letter", "desc": "A letter from Old Brannoch for Sage Halvenne." },
-  "reed_filter": { "name": "Reed Filter", "desc": "A water filter from Sedge for Nadim." },
+  "starmetal": { "name": "Starmetal Ore", "desc": "Rare ore for Dorrum, the smith in Stonehaven." },
+  "stove_plate": { "name": "Stove Plate", "desc": "A new stove plate for Hilde's inn in Frostwick." },
+  "oswin_letter": { "name": "Sealed Letter", "desc": "Oswin's letter to Halvenne in Sunwell." },
+  "reed_filter": { "name": "Reed Filter", "desc": "A water filter for Nadim, the Sunwell well keeper." },
   "frostcap": { "name": "Frostcap", "desc": "A cave mushroom for Elder Wenna of Reedbank." },
-  "soul_lantern": { "name": "Soul Lantern", "desc": "A lantern from the Whisper Vault for Odalie." },
-  "glacier_shard": { "name": "Glacier Shard", "desc": "Ice from Yorick for Forgemaster Valka." }
+  "soul_lantern": { "name": "Soul Lantern", "desc": "A lantern for Odalie, Reedbank's grave keeper." },
+  "glacier_shard": { "name": "Glacier Shard", "desc": "Ice for Forgemaster Dagny in Emberstead." }
 }

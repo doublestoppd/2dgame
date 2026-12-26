@@ -298,25 +298,26 @@ describe('signposts', () => {
       const e = ent(w.id);
       expect(signs.some((p) => cheb(p.x, p.y, e.x, e.y) <= 22 && (p.id.startsWith('post_') || p.id.startsWith('sign_'))), `a sign near ${w.id}`).toBe(true);
     }
-    // The first signpost of the game points the way to both first dungeons.
+    // The first signpost of the game points the way to the first two towns (and names no ruin nobody has told him about).
     const first = posts.find((p) => cheb(p.x, p.y, ent('willowbrook').x, ent('willowbrook').y) < 8)!;
-    expect(text(first)).toMatch(/Ancient Crossroads.*Leafhollow.*Overgrown Sanctuary.*Stillwater.*Sunken Palace/);
+    expect(text(first)).toMatch(/Ancient Crossroads.*west for Leafhollow.*east for Stillwater/);
+    for (const d of DUNGEON_SITES) expect(text(first)).not.toContain(d.name);
     expect(text(posts.find((p) => text(p).startsWith('Ancient Crossroads.'))!)).toMatch(/Leafhollow/);
   });
 
-  it('a sealed gateway says which gateways still hold it shut', () => {
+  it('a sealed gateway says that it will not open, not what to do about it', () => {
     for (const d of DUNGEON_SITES) {
       const locked = String(ent(`to_${d.id}`).props.lockedText);
-      const earlier = DUNGEON_SITES.filter((q) => q.tier === d.tier - 1);
-      for (const q of earlier) expect(locked, d.id).toContain(q.name);
-      if (d.tier === 1) expect(locked).toMatch(/wand/);
+      expect(locked, d.id).toMatch(/^It won't open\./);
+      for (const q of DUNGEON_SITES) expect(locked, d.id).not.toContain(q.name);
+      if (d.tier > 1) expect(locked).toMatch(/wand/);
     }
     const s = sim(maps, 'overworld', 'from_d03');
     const door = ent('to_d03');
     s.step(30, { x: 0, y: -1 });
     expect(cellOf(s)).toEqual([door.x, door.y]);
     expect(s.g.script.active).toBe(true);
-    expect(s.g.script.dialog?.pages.flat().join(' ')).toMatch(/Overgrown Sanctuary and the Sunken Palace/i);
+    expect(s.g.script.dialog?.pages.flat().join(' ')).toMatch(/too weak/);
     expect(s.g.map.id).toBe('overworld');
   });
 
@@ -377,7 +378,7 @@ describe('wildlife', () => {
     s.step(3);
     const g = s.g;
     const scars = g.actors.filter((a) => a.id.startsWith('breach_scar_'));
-    expect(scars).toHaveLength(4);
+    expect(scars).toHaveLength(1);
     expect(scars.every((a) => a.d.on === true)).toBe(true); // the test hero already carries the wand
     g.setFlag('has_wand', false);
     g.update0();

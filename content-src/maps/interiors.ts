@@ -44,7 +44,7 @@ const ROOMS: Record<string, Room> = {
     rows: [
       '###W####W###',
       '#bZ..K.J.pF#',
-      '#........,.#',
+      '#m.......,.#',
       '#...TT...,.#',
       '#...TT.....#',
       '#1.........#',
@@ -65,13 +65,14 @@ const ROOMS: Record<string, Room> = {
     ],
     npcs: ['nell'],
     extra: {
+      m: ['spawn', { facing: 'right' }, 'morning'],
       Z: REST,
       J: [
-        ['sign', { text: 'Journal. I took my dog to the fishing spot east of the village today. The fish were biting.', cond: '!is:wand' }, 'journal_0', 'table'],
-        ['sign', { text: 'Journal. Oswin the wizard died today. His soul is in my dog and I have his wand. I do not know how to use it yet.', cond: 'is:wand,!tiers>=1' }, 'journal_1', 'table'],
-        ['sign', { text: 'Journal. Oswin says the Aetherians built the gateways long ago. Each Aetherstone makes the wand stronger. My dog chased his tail today.', cond: 'tiers>=1,!tiers>=3' }, 'journal_2', 'table'],
-        ['sign', { text: 'Journal. The Aetherians broke the other world and left its people there. Oswin forgets things now, and he remembers things only my dog would know.', cond: 'tiers>=3,!is:finale' }, 'journal_3', 'table'],
-        ['sign', { text: 'Journal. All eight gateways are closed. Tomorrow I go through the breach to find Vaelkor. I hope my dog is still my dog when this is over.', cond: 'is:finale' }, 'journal_4', 'table'],
+        ['sign', { text: "Journal. A year today since I found my dog in the rain and carried him home inside my coat. It was too quiet here after Mother died. He's lost his blue ball again.", cond: '!is:wand' }, 'journal_0', 'table'],
+        ['sign', { text: "Journal. Oswin died today. There was nothing left of him but the wand, and now he's in my dog. I haven't told Nell.", cond: 'is:wand,!tiers>=1' }, 'journal_1', 'table'],
+        ['sign', { text: "Journal. The wand gets stronger with every stone. I asked Oswin when I get my dog back. He asked me what was for supper.", cond: 'tiers>=1,!tiers>=3' }, 'journal_2', 'table'],
+        ['sign', { text: "Journal. Oswin asked where his blue ball was. It's my dog's ball. I hadn't told him about it.", cond: 'tiers>=3,!is:finale' }, 'journal_3', 'table'],
+        ['sign', { text: "Journal. That's all eight. Tomorrow we go through the Breach. I let my dog sleep on the bed tonight. Oswin didn't say a word.", cond: 'is:finale' }, 'journal_4', 'table'],
       ],
     },
   },

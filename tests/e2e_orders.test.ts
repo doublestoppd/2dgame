@@ -86,7 +86,8 @@ describe('end to end: alternating pair orders', () => {
             }
             if (n % 2 === 0 && n > 0) {
               // Half a pair done: the companion names the gateway that is left, not the finished one.
-              const said = run.talkToDog().join(' ');
+              // (Something of his own first, then the way to go.)
+              const said = [...run.talkToDog(), ...run.talkToDog()].join(' ');
               expect(said).toContain(name(sibling(id)));
               expect(said).not.toContain(name(id));
               hints.push(id);

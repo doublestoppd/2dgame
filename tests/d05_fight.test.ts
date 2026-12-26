@@ -396,7 +396,7 @@ describe('d05 boss fights, played with the controller', () => {
       { name: 'Bridge Circuit, east to west', map: 'd05_f2', spawn: 'f2_lift', room: [2, 1], casts: [{ spell: 'lightning', at: [7, 2], face: 'up' }], path: [[7, 3], [4, 3]], live: ['t.d05_br'] },
       { name: 'Bridge Circuit, west to east', map: 'd05_f2', spawn: 'f2_lift', room: [2, 1], casts: [{ spell: 'lightning', at: [4, 1], face: 'up' }], path: [[4, 3], [7, 3]], live: ['t.d05_br2'] },
       { name: 'Storm Turbine span', map: 'd05_f2', spawn: 'f2_lift', room: [1, 2], casts: [{ spell: 'gale', at: [2, 1], face: 'left' }], path: [[4, 1], [4, 5]], live: ['t.d05_st'] },
-      { name: 'Twin Relay Cache', map: 'd05_f2', spawn: 'f2_lift', room: [0, 2], casts: [{ spell: 'lightning', at: [4, 1], face: 'left' }, { spell: 'lightning', at: [4, 1], face: 'right' }], path: [[4, 4]], live: ['t.d05_tin'] },
+      { name: 'Twin Coil Cache', map: 'd05_f2', spawn: 'f2_lift', room: [0, 2], casts: [{ spell: 'lightning', at: [4, 1], face: 'left' }, { spell: 'lightning', at: [4, 1], face: 'right' }], path: [[4, 4]], live: ['t.d05_tin'] },
       { name: 'Regulator Room', map: 'd05_f2', spawn: 'f2_lift', room: [2, 2], casts: [{ spell: 'frost', at: [4, 1], face: 'left' }, { spell: 'lightning', at: [4, 1], face: 'right' }], path: [[4, 4]], live: ['t.d05_regin'] },
     ];
     for (const leg of legs) {

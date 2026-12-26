@@ -55,7 +55,7 @@ export const ENTITY_TYPES: readonly EntityTypeDef[] = [
   { type: 'relic', label: 'Relic pedestal', sized: false, color: '#ff66cc', group: 'items', fields: [f('dungeon', 'Dungeon id', 'string', '', { required: true })] },
   {
     type: 'door', label: 'Door', sized: false, color: '#b08968', group: 'puzzle',
-    fields: [f('lock', 'Lock', 'enum', 'key', { options: ['key', 'boss', 'shutter', 'cond'] }), f('cond', 'Open when (cond lock)', 'cond'), f('text', 'Text when locked (empty = the game names what opens it)', 'text')],
+    fields: [f('lock', 'Lock', 'enum', 'key', { options: ['key', 'boss', 'shutter', 'cond'] }), f('cond', 'Open when (cond lock)', 'cond'), f('text', "Text when locked (empty = It won't open.)", 'text')],
   },
   { type: 'switch', label: 'Crystal switch (hit to toggle)', sized: false, color: '#5ad1e6', group: 'puzzle', fields: [f('flag', 'Flag', 'string', 't.switch', { required: true }), f('once', 'Stays on', 'bool', false), cond, hidden, phase] },
   { type: 'plate', label: 'Pressure plate', sized: false, color: '#5ad1e6', group: 'puzzle', fields: [f('flag', 'Flag', 'string', 't.plate', { required: true }), f('latch', 'Stays down', 'bool', false), f('blockOnly', 'Blocks only (hero too light)', 'bool', false), cond, hidden] },
@@ -78,6 +78,14 @@ export const ENTITY_TYPES: readonly EntityTypeDef[] = [
     fields: [f('kind', 'Enemy id', 'string', 'meadow_slime', { required: true }), cond, phase, f('flag', 'Flag when defeated (permanent)', 'string'), f('dimensional', 'Leaves after restoration of', 'string')],
   },
   { type: 'boss', label: 'Boss / miniboss', sized: false, color: '#ff0054', group: 'combat', fields: [f('boss', 'Boss id', 'string', '', { required: true }), f('dungeon', 'Dungeon id (main boss only)', 'string'), f('flag', 'Flag when defeated', 'string', '', { required: true }), f('drop', 'Reward', 'item')] },
+  {
+    type: 'mark', label: 'Mark on the floor (only to look at)', sized: false, color: '#4fe0f0', group: 'puzzle',
+    fields: [f('sprite', 'Look', 'enum', 'blink:mark', { options: ['blink:mark', 'hidden:steps', 'mark:ash'] }), f('far', 'Lights up second', 'bool', false), cond, phase],
+  },
+  {
+    type: 'lesson', label: 'New spell: where the hero tries it', sized: false, color: '#fffbd0', group: 'puzzle',
+    fields: [f('spell', 'Spell', 'enum', 'gale', { options: ['flame', 'frost', 'telekinesis', 'gale', 'lightning', 'revelation', 'blink', 'rift'] }), f('facing', 'Facing', 'facing', 'down')],
+  },
   { type: 'waystone', label: 'Waystone', sized: false, color: '#b5e48c', group: 'world', fields: [f('name', 'Name', 'string', 'Waystone', { required: true })] },
   { type: 'poi', label: 'Map marker', sized: false, color: '#ffffff', group: 'world', fields: [f('name', 'Name', 'string', ''), f('icon', 'Icon', 'enum', 'town', { options: ['town', 'dungeon', 'cave', 'landmark'] }), f('dungeon', 'Dungeon id', 'string')] },
   { type: 'fishing', label: 'Fishing spot', sized: false, color: '#48cae4', group: 'world', fields: [f('table', 'Fish table id', 'string', 'common')] },

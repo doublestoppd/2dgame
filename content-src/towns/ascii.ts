@@ -67,6 +67,8 @@ export function paint(spec: AsciiSpec): GameMap {
       const custom = spec.legend?.[ch];
       if (custom) {
         const list = (Array.isArray(custom[0]) ? custom : [custom]) as Ent[];
+        // Whoever stands on a carpet has carpet under his feet.
+        if (line[x - 1] === ',' && line[x + 1] === ',') b.set('ground', x, y, spec.floor2);
         for (const [type, props = {}, id, tile] of list) {
           b.ent(type, x, y, props, id ?? '');
           if (tile ?? (type === 'sign' ? 'sign_post' : '')) b.set('objects', x, y, tile ?? 'sign_post');

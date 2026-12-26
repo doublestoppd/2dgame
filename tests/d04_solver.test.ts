@@ -762,7 +762,7 @@ describe('d04 rooms, read one by one', () => {
   it('every line of text fits the pixel font: allowed characters, 36 to a line, at most 2 pages a sign', () => {
     const texts: [string, string][] = [];
     for (const [f, list] of ENTS.entries()) for (const e of list) if (e.type === 'sign') texts.push([`${FLOORS[f]!}/${e.id}`, String(e.props.text ?? '')]);
-    expect(texts.length, 'lore signs').toBeGreaterThanOrEqual(8);
+    expect(texts.length, 'lore signs').toBe(4);
     for (const [id, steps] of Object.entries(scripts as Record<string, unknown>)) {
       if (id.startsWith('_') || !Array.isArray(steps)) continue;
       for (const st of steps as unknown[][]) if (st[0] === 'say') texts.push([id, String(st[2])]);

@@ -11,6 +11,8 @@ import willowbrookTown from '../src/content/scripts/town_willowbrook.json';
 import willowbrook from '../src/content/scripts/quest_willowbrook.json';
 import veil from '../src/content/scripts/veil.json';
 import { ROSTER } from '../content-src/towns/roster';
+import { acquireSpell, collectRelic, defeatBoss } from '../src/core/progression';
+import { DUNGEONS, ITEMS } from '../src/game/data';
 import { readScene, shippedMaps, sim, type Sim } from './helpers';
 
 const maps = shippedMaps();
@@ -27,8 +29,9 @@ const talk = (s: Sim, script: string): string => {
 
 describe('names that were too close', () => {
   it('the Stillwater trader is Jasper wherever he speaks or is named, under his old script ids', () => {
-    expect(new Set(speakers(steps(stillwater, 'town_sw_inn_tobin')))).toEqual(new Set(['Jasper']));
-    expect(new Set(speakers(steps(willowbrook, 'quest_wb_dog_tobin')))).toEqual(new Set(['Jasper']));
+    // The hero answers him now, so he is a speaker too. Nobody else is.
+    expect(new Set(speakers(steps(stillwater, 'town_sw_inn_tobin')))).toEqual(new Set(['Jasper', '{hero}']));
+    expect(new Set(speakers(steps(willowbrook, 'quest_wb_dog_tobin')))).toEqual(new Set(['Jasper', '{hero}']));
     expect(says(steps(willowbrook, 'quest_wb_dog_remind')).join(' ')).toMatch(/ask Jasper at the Stillwater inn/);
     expect((quests as unknown as Record<string, { stages: Record<string, string> }>).q_wb_dog!.stages.fetch).toMatch(/^Ask Jasper at the Stillwater inn/);
     expect(ROSTER.sw_inn!.tobin!.name).toBe('Jasper');
@@ -36,10 +39,11 @@ describe('names that were too close', () => {
     expect(JSON.stringify(quests)).not.toMatch(/\bTobin\b/);
   });
 
-  it('the lamp keeper of the Veil is Keeper Arlen and still gives the four spell pairs', () => {
+  it('the lamp keeper of the Veil is Keeper Arlen, and he gives none of the halls away', () => {
     const keeper = steps(veil, 'veil_keeper');
     expect(new Set(speakers(keeper))).toEqual(new Set(['Keeper Arlen']));
-    expect(says(keeper).join(' ')).toMatch(/Flame and Frost.*Telekinesis and Gale.*Lightning and Revelation.*Blink and Rift/);
+    expect(says(keeper).join(' ')).toMatch(/lamps/);
+    expect(says(keeper).join(' ')).not.toMatch(/Flame|Frost|Telekinesis|Gale|Lightning|Revelation|Blink|Rift/);
   });
 
   it('the fish still reaches the dog: Nell asks, Jasper gives it, Nell rewards', () => {
@@ -61,7 +65,7 @@ describe('lines that quote the tuning', () => {
   const price = (shop: string, what: (s: Record<string, unknown>) => boolean): number =>
     (stockOf(shop) as unknown as Record<string, unknown>[]).filter(what).map((s) => Number(s.price))[0]!;
 
-  it('Marta says both things the bait does and quotes no price but her own', () => {
+  it('Marta quotes no price but her own, and leaves what the bait does to the shop window', () => {
     const s = sim(maps, 'wb_tackle', 'door');
     s.g.save.quests.q_wb_lure = 'done';
     const said = talk(s, 'town_wb_tackle_marta');
@@ -69,20 +73,20 @@ describe('lines that quote the tuning', () => {
     expect(bait).toBeGreaterThan(0);
     // She used to quote a price that was two tunings old. Any price she names must be the one on her shelf.
     for (const quoted of said.matchAll(/(\d+) crowns/g)) expect(Number(quoted[1])).toBe(bait);
-    expect(said).toMatch(/i sell fine bait/);
-    expect(said).toMatch(/bite sooner/);
-    expect(said).toMatch(/better fish bite more often/);
+    expect(said).not.toMatch(/bait/);
+    expect(ITEMS.bait!.desc).toMatch(/bite sooner, and better ones come/);
   });
 
   it('Hobb quotes the price his heart fragment sells for, and what bait does once it is sold', () => {
     const fragment = price('wb_store', (x) => JSON.stringify(x).includes('fragment'));
-    expect(talk(sim(maps, 'wb_store', 'door'), 'town_wb_store_hobb')).toContain(`${fragment} crowns`);
     const s = sim(maps, 'wb_store', 'door');
+    s.g.setFlag('met.wb_store_hobb'); // (first he wants to hear about the light)
+    expect(talk(s, 'town_wb_store_hobb')).toContain(`${fragment} crowns`);
     s.g.setFlag('bought.wb_store.2');
     expect(talk(s, 'town_wb_store_hobb')).toMatch(/bite sooner on the bait, and you catch better ones/);
   });
 
-  it('Marta only promises more for the one lake fish that is worth more than every river fish', () => {
+  it('Marta sends him after a fish that lives in the lake, and does not promise more money for lake fish', () => {
     const tables = fish as unknown as Record<string, unknown>;
     const worth = (water: string): { name: string; price: number }[] => {
       const out: { name: string; price: number }[] = [];
@@ -107,8 +111,9 @@ describe('lines that quote the tuning', () => {
     s.g.save.quests.q_wb_lure = 'done';
     s.g.setFlag('restored.d02');
     const said = talk(s, 'town_wb_tackle_marta');
-    expect(said).toMatch(/a mirror carp from the lake sells for more than any river fish/);
-    expect(said).not.toMatch(/lake fish sell for more/);
+    expect(said).toMatch(/catfish in that lake/);
+    expect(lake.map((f) => f.name)).toContain('Whiskered Catfish');
+    expect(said).not.toMatch(/sells? for more|mirror carp/); // (the carp is Old Garrow's)
   });
 });
 
@@ -120,25 +125,26 @@ describe('Corwin', () => {
     return talk(s, 'town_wb_boatshop_corwin');
   };
 
-  it('says what he sells while his plank quest is open, and drops the ring once it is bought', () => {
-    const before = during([]);
-    expect(before).toMatch(/ironwood plank/);
-    expect(before).toMatch(/i sell bait, tonics and a ring that helps you swim/);
-    const after = during(['bought.wb_boatshop.0']);
-    expect(after).toMatch(/ironwood plank/);
-    expect(after).toMatch(/i sell bait and tonics\./);
-    expect(after).not.toMatch(/ring/);
+  it('says that his shop is open while his plank quest is, and does not recite the stock', () => {
+    for (const said of [during([]), during(['bought.wb_boatshop.0'])]) {
+      expect(said).toMatch(/ironwood plank/);
+      expect(said).toMatch(/still open/);
+      expect(said).not.toMatch(/ring|tonics/);
+    }
   });
 
   it('has no line that can never play', () => {
     const all = says(steps(willowbrookTown, 'town_wb_boatshop_corwin')).join(' ');
     expect(all).not.toMatch(/I build boats here|good weather for launching/);
-    // Finished quest: both states of the ring still have a line.
-    for (const flags of [[], ['bought.wb_boatshop.0']]) {
+    // Finished quest: the boat takes time, and then she floats.
+    for (const [flags, words] of [[[], /in the clamps/], [['d01', 'd02', 'd03', 'd04'], /she's finished/]] as const) {
       const s = sim(maps, 'wb_boatshop', 'door');
       s.g.save.quests.q_wb_boat = 'done';
-      for (const f of flags) s.g.setFlag(f);
-      expect(talk(s, 'town_wb_boatshop_corwin')).toMatch(/i still sell bait/);
+      let pr = s.g.save.progress;
+      for (const id of flags) pr = collectRelic(defeatBoss(acquireSpell(pr, DUNGEONS.find((d) => d.id === id)!.spell), id), id);
+      s.g.save.progress = pr;
+      s.g.flagVer++;
+      expect(talk(s, 'town_wb_boatshop_corwin')).toMatch(words);
     }
   });
 });

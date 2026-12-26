@@ -7,6 +7,7 @@ import { BOSSES } from '../game/bossapi';
 import { ITEMS, RINGS, SPELLS } from '../game/data';
 import type { Game } from '../game/game';
 import { maxHp } from '../game/save';
+import { currentTip, type Device } from '../game/tips';
 import type { Actor, Draw } from '../game/types';
 import { BACK_HINT, backHintBox, centerText, dialogLayout, fitText, icon, itemIcon, NAME_PLATE_RISE, panel, plate, THEME as T, well } from '../game/uikit';
 import { drawSprite } from './art';
@@ -91,7 +92,7 @@ const HEART_COLS = 8;
 const EDGE = T.margin + 2;
 
 /** How dark the backing strips of the hearts and the boss bar are. */
-const STRIP_ALPHA = 0.5;
+export const STRIP_ALPHA = 0.72;
 /** The backing strip of each heart row (the last row may be shorter). */
 export function heartStrips(hearts: number): { x: number; y: number; w: number; h: number }[] {
   const out: { x: number; y: number; w: number; h: number }[] = [];
@@ -137,7 +138,8 @@ export function drawHud(g: Game, d: Draw): void {
   // A soft dark strip behind the rows, so wall decoration does not show between the hearts.
   for (const r of heartStrips(max)) plate(d, r.x, r.y, r.w, r.h, T.ink, STRIP_ALPHA);
   for (let i = 0; i < max; i++) {
-    const v = s.hp - i * 2;
+    // (The save is whole again the moment he falls; the picture is not.)
+    const v = g.mode === 'gameover' ? 0 : s.hp - i * 2;
     const frame = v >= 2 ? 0 : v === 1 ? 1 : 2;
     let x = EDGE + (i % HEART_COLS) * 8;
     let y = EDGE + Math.floor(i / HEART_COLS) * 8;
@@ -158,6 +160,7 @@ export function drawHud(g: Game, d: Draw): void {
   }
   const counter = (sprite: string, value: string, y: number, hot: boolean): void => {
     const w = measureText(value, { bold: true });
+    plate(d, VIEW_W - EDGE - w - 11.5, y - 1, w + 13, 9.5, T.ink, STRIP_ALPHA);
     d.sprite(sprite, 0, VIEW_W - EDGE - w - 10, y);
     d.text(value, VIEW_W - EDGE, y + 2, hot ? T.gold : T.text, { bold: true, outline: true, align: 'right' });
   };
@@ -341,6 +344,76 @@ export function drawToast(ctx: CanvasRenderingContext2D, g: Game, d: Draw): void
   ctx.globalAlpha = prev;
 }
 
+// ----------------------------------------------- goal notice and prompts
+const goal = { text: '', at: -9 };
+const GOAL_TIME = 4.5;
+
+/** The main goal has changed: one line under the hearts, like the quest news but in gold. */
+export function drawGoalNote(ctx: CanvasRenderingContext2D, g: Game, d: Draw): void {
+  const now = d.time;
+  // (A place name or quest news on screen goes first.)
+  if (g.goals.note !== '' && shown.t <= 0 && now - toast.at > TOAST_TIME && g.script.toasts.length === 0) {
+    goal.text = g.goals.note;
+    g.goals.note = '';
+    goal.at = now;
+  }
+  const t = now - goal.at;
+  if (t < 0 || t > GOAL_TIME || goal.text === '' || goal.text !== g.goals.title) return;
+  const text = fitText(goal.text, VIEW_W - 30, { bold: true });
+  const w = measureText(text, { bold: true }) + 19;
+  const x = Math.floor((VIEW_W - w) / 2);
+  let y = EDGE + 3 + Math.ceil(maxHp(g.save) / 2 / HEART_COLS) * 8;
+  const hy = g.p.y - g.cam.y;
+  if (hy - 14 < y + 12 && hy + 12 > y) y += 40;
+  const k = Math.min(1, t / 0.2, (GOAL_TIME - t) / 0.35);
+  const prev = ctx.globalAlpha;
+  ctx.globalAlpha = prev * k;
+  y -= (1 - k) * 3;
+  plate(d, x, y, w, 12, T.ink, 0.92);
+  d.rect(x + 1, y + 10.5, w - 2, 0.5, T.gold);
+  icon(d, 'star', x + 3, y + 2, T.gold);
+  d.text(text, x + 14, y + 4, T.gold, { bold: true });
+  ctx.globalAlpha = prev;
+}
+
+/** The button for something the player has not done yet: a key cap and a word, low in the picture. */
+export function drawTip(g: Game, d: Draw): void {
+  const tip = currentTip(g);
+  if (!tip) return;
+  const kw = Math.max(11, measureText(tip.key, { bold: true }) + 7);
+  const lead = tip.text === '' ? measureText('Tap', { bold: true }) + 5 : 0;
+  const w = lead + kw + (lead > 0 ? 7 : measureText(tip.text, { bold: true }) + 12);
+  const px = Math.floor((VIEW_W - w) / 2);
+  const x = px + lead;
+  // Low in the middle; above the hero when he stands down there himself.
+  const hy = g.p.y - g.cam.y;
+  // (Over the bar of a boss, and never on the way out of the house: the first one stands at the top.)
+  const bar = g.boss && !g.boss.dead ? 19 : 0;
+  const y = tip.id === 'move' ? 35 : hy > VIEW_H - 38 - bar ? VIEW_H - 62 - bar : VIEW_H - EDGE - 17 - bar;
+  plate(d, px, y, w, 17, T.ink, 0.92);
+  if (lead > 0) d.text('Tap', px + 5, y + 6, T.white, { bold: true });
+  // The key gives a little, so it reads as something to press.
+  const down = Math.floor(d.time * 1.6) % 2 === 0 ? 0 : 1;
+  plate(d, x + 3, y + 3, kw, 12, T.trimDim);
+  plate(d, x + 3, y + 2 + down, kw, 11, T.gold);
+  centerText(d, tip.key, x + 3 + kw / 2, y + 5 + down, T.ink, { bold: true });
+  d.text(tip.text, x + kw + 7, y + 6, T.white, { bold: true });
+}
+
+/** A few words over a scene, without a box: the name of a thing being held up. */
+export function drawCaption(ctx: CanvasRenderingContext2D, g: Game, d: Draw): void {
+  const c = g.script.caption;
+  if (!g.script.active || !c || g.mode !== 'play') return;
+  const w = measureText(c.text, { bold: true }) + 14;
+  const x = Math.floor((VIEW_W - w) / 2);
+  const prev = ctx.globalAlpha;
+  ctx.globalAlpha = prev * Math.min(1, c.t / 0.3);
+  plate(d, x, VIEW_H - 30, w, 13, T.ink, 0.92);
+  d.rect(x + 2, VIEW_H - 18.5, w - 4, 0.5, T.trim);
+  centerText(d, c.text, VIEW_W / 2, VIEW_H - 26, T.gold, { bold: true });
+  ctx.globalAlpha = prev;
+}
+
 // ------------------------------------------------------------- dialogue
 interface Face { id: string; frame: number; crop: readonly [number, number, number, number] }
 const HUMAN_FACE = [3, 1, 10, 10] as const;
@@ -380,14 +453,14 @@ function cardOf(spec: string): { icon: string; title: string } {
 }
 
 /** What the skip prompt says, for the input in use. */
-export function skipPromptText(touch: boolean): string {
-  return touch ? 'Tap SKIP again to skip' : 'Press Pause again to skip';
+export function skipPromptText(device: Device): string {
+  return device === 'touch' ? 'Tap SKIP again to skip' : device === 'pad' ? 'Press Start again to skip' : 'Press Esc again to skip';
 }
 
 /** After a first Pause in a scene: say that a second one skips it. */
 export function drawSkipPrompt(g: Game, d: Draw): void {
   if (!g.script.active || g.script.skipAsk <= 0 || g.mode !== 'play') return;
-  const text = skipPromptText(g.ui.touch);
+  const text = skipPromptText(g.ui.touch ? 'touch' : g.ui.device);
   const w = measureText(text, { bold: true }) + 10;
   plate(d, (VIEW_W - w) / 2, 3, w, 11, T.ink, 0.9);
   centerText(d, text, VIEW_W / 2, 6, T.gold, { bold: true });

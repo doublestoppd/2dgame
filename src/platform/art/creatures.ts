@@ -14,11 +14,13 @@ export interface Look {
   legs?: string;
   hat?: string;
   hatColor?: string;
+  /** The wizard without his wand in hand (poses draw it where it is needed). */
+  emptyHanded?: boolean;
 }
 
 export const HERO_LOOK: Look = { species: 'human', skin: '#f0c8a0', hair: '#6b4a2f', coat: '#2f6f8f', legs: '#3b3350', hat: 'straw', hatColor: '#e0c070' };
 
-type Dir = 'down' | 'up' | 'side';
+export type Dir = 'down' | 'up' | 'side';
 
 const SHADOW = 'rgba(21,15,31,0.34)';
 const GOLD = '#e0c070';
@@ -67,12 +69,13 @@ export function paintHumanoid(p: Pix, look: Look, frame: number): void {
   groundShadow(p, 8, look.species === 'cairn' || look.species === 'vaelkor' ? 6 : 5);
 }
 
-function body(p: Pix, look: Look, dir: Dir, step: number): void {
+/** The bare figure without outline or shadow; art/poses.ts bends it into the acting poses. */
+export function body(p: Pix, look: Look, dir: Dir, step: number): void {
   switch (look.species) {
     case 'sylvan': sylvan(p, look, dir, step); break;
     case 'cairn': cairn(p, look, dir, step); break;
     case 'veil': veil(p, look, dir, step); break;
-    case 'wizard': wizard(p, look, dir, step); break;
+    case 'wizard': wizard(p, look, dir, step, look.emptyHanded === true); break;
     case 'vaelkor': vaelkor(p, look, dir, step); break;
     default: human(p, look, dir, step);
   }
@@ -293,7 +296,7 @@ function veil(p: Pix, L: Look, dir: Dir, step: number): void {
   } else if (hat !== 'none') hatOn(u, hat, hc, dir, skin);
 }
 
-function wizard(p: Pix, L: Look, dir: Dir, step: number): void {
+function wizard(p: Pix, L: Look, dir: Dir, step: number, emptyHanded = false): void {
   const skin = L.skin ?? '#f0c8a0', beard = L.hair ?? '#e8e4da', robe = L.coat ?? '#5a4a9a', hc = L.hatColor ?? robe;
   const rd = darken(robe, 0.3), rl = lighten(robe, 0.3), hd = darken(hc, 0.3), hl = lighten(hc, 0.38), bd = darken(beard, 0.2), wood = '#8f6a42';
   const u = pen(p, step);
@@ -301,11 +304,9 @@ function wizard(p: Pix, L: Look, dir: Dir, step: number): void {
   u.r(5, 9, 6, 3, robe); p.rect(4, 12, 8, 3, robe); p.rect(4, 14, 8, 1, rd); u.r(10, 9, 1, 4, rd); p.rect(11, 12, 1, 2, rd); u.d(5, 9, rl); u.d(5, 10, rl); p.px(4, 12, rl);
   p.rect(4, 13, 8, 1, GOLD); p.px(4, 13, '#f8e6a0'); p.px(11, 13, '#a8842f');
   p.px(step ? 4 : 11, 14, null); p.px(step ? 7 : 8, 14, K);
-  // staff with a glowing head, held on the far side
-  const staff = (x: number): void => { p.rect(x, 6 + step, 1, 9 - step, wood); p.px(x, 14, darken(wood, 0.3)); p.rect(x - (x > 8 ? 0 : 1), 4 + step, 2, 2, '#65e0e8'); p.px(x > 8 ? x : x - 1, 4 + step, '#e3ffff'); };
-  if (dir === 'down') staff(13);
-  else if (dir === 'up') staff(2);
-  else staff(3);
+  // a short wand with a small lit tip, held low in the far hand
+  const wand = (x: number): void => { u.r(x, 8, 1, 4, wood); u.d(x, 11, darken(wood, 0.3)); u.d(x, 7, '#e3ffff'); u.d(x, 6, '#65e0e8'); };
+  if (!emptyHanded) wand(dir === 'down' ? 13 : dir === 'up' ? 2 : 3);
   if (dir !== 'side') { u.r(4, 9, 1, 3, robe); u.r(11, 9, 1, 3, rd); u.d(dir === 'down' ? 12 : 3, 10, robe); u.d(dir === 'down' ? 12 : 3, 11, skin); u.d(dir === 'down' ? 4 : 11, step ? 11 : 12, skin); }
   else { u.r(5, 10, 2, 1, rl); u.d(4, 10, skin); u.d(6, 9, rl); }
   // head and beard
@@ -424,7 +425,7 @@ export function paintHeroPose(p: Pix, look: Look, pose: string, frame: number): 
 
 // ---------------------------------------------------------------- dog
 // t tan, T light tan, d dark tan, c cream, e ear, k eye, n nose, r collar, g tag, p tongue
-const DOG: Record<string, string[]> = {
+export const DOG: Record<string, string[]> = {
   down: [
     '',
     '',
@@ -488,6 +489,11 @@ const DOG: Record<string, string[]> = {
     '..cc.cc..cc.cc..',
   ],
 };
+/** Fur colours of the dog, shared with his acting poses. */
+export function dogPal(): Record<string, string> {
+  const tan = '#d9a066', ear = '#8a5a3a';
+  return { t: tan, T: lighten(tan, 0.35), d: darken(tan, 0.22), c: '#f6e3bc', e: ear, k: K, n: '#2a1f26', r: '#c4493e', g: '#f6d76a', p: '#f1909c', E: darken(ear, 0.3), w: '#ffffff' };
+}
 /** Frames 0-7 as humanoids, 8 = sitting facing down. */
 export function paintDog(p: Pix, frame: number): void {
   const tan = '#d9a066', cream = '#f6e3bc', ear = '#8a5a3a', td = darken(tan, 0.22), tl = lighten(tan, 0.35), earD = darken(ear, 0.3);

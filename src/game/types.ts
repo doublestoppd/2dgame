@@ -33,6 +33,8 @@ export interface EnemyDef {
   /** Damage of a "heavy" enemy's slam (half-hearts); its touch still does `dmg`. Defaults to `dmg`. */
   slam?: number;
   crowns?: number;
+  /** Seconds a "charger" gathers itself before it runs (default 0.5). */
+  windup?: number;
 }
 
 export interface LookDef {
@@ -134,6 +136,8 @@ export interface Actor {
   def: EnemyDef | null;
   /** Behaviour-private scratch data. */
   d: Record<string, number | string | boolean>;
+  /** A `doorback`: the door or obstacle whose other side this is (see doorbacks in game.ts). */
+  twin?: Actor;
 }
 
 export interface Hit {
@@ -200,7 +204,10 @@ export interface Fx {
   vx: number;
   vy: number;
   color: string;
+  /** kind 'text': words on the screen, or the name of a sign the renderer draws instead (SIGNS in render.ts). */
   text?: string;
+  /** kind 'sprite': a small animation played once, centred on (x, y). */
+  sprite?: string;
 }
 
 export interface Room {

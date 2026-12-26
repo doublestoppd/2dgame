@@ -4,6 +4,6 @@
   "d05_dune_skitter": { "name": "Dune Skitter", "body": "spider", "colors": ["#c98f4e", "#6b4226", "#ffe9b0"], "hp": 5, "dmg": 1, "speed": 30, "ai": "lunge", "sight": 72, "crowns": 5 },
   "d05_spark_wisp": { "name": "Spark Wisp", "body": "wisp", "colors": ["#fff59d", "#b98a2e", "#ffffff"], "hp": 4, "dmg": 1, "speed": 22, "ai": "shoot", "flying": true, "immune": ["lightning"], "weak": ["frost"], "shot": { "speed": 62, "dmg": 1, "kind": "bolt" }, "crowns": 5 },
   "d05_shellback": { "name": "Copper Shellback", "body": "beetle", "colors": ["#c77a45", "#5c3524", "#ffd9a0"], "hp": 6, "dmg": 1, "speed": 24, "ai": "charger", "sight": 76, "armor": "lightning", "crowns": 7 },
-  "d05_relay_turret": { "name": "Relay Warden", "body": "turret", "colors": ["#9a8f78", "#4a4338", "#65d6e0"], "hp": 6, "dmg": 1, "speed": 0, "ai": "turret", "sight": 88, "armor": "lightning", "tk": false, "kbResist": true, "shot": { "speed": 66, "dmg": 1, "kind": "orb" }, "crowns": 7 },
+  "d05_relay_turret": { "name": "Coil Warden", "body": "turret", "colors": ["#9a8f78", "#4a4338", "#65d6e0"], "hp": 6, "dmg": 1, "speed": 0, "ai": "turret", "sight": 88, "armor": "lightning", "tk": false, "kbResist": true, "shot": { "speed": 66, "dmg": 1, "kind": "orb" }, "crowns": 7 },
   "d05_citadel_golem": { "name": "Sandstone Golem", "body": "golem", "colors": ["#cfae78", "#6e553a", "#f3e2b8"], "hp": 9, "dmg": 1, "slam": 2, "speed": 14, "ai": "heavy", "kbResist": true, "weak": ["lightning"], "size": [14, 14], "crowns": 9 }
 }

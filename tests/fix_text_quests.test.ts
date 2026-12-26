@@ -25,14 +25,16 @@ describe('quest wording', () => {
     expect(offer).toMatch(/\{dog\}/);
     expect(offer).toMatch(/Jasper/);
     expect(remind).not.toMatch(/watch \{dog\}/);
-    expect(remind).toMatch(/Stillwater is north-east/);
+    expect(remind).toMatch(/Jasper at the Stillwater inn/);
+    // A neighbour does not explain the map: the quest log says where the town is.
+    expect(remind).not.toMatch(/north-east/);
+    expect((quests as unknown as Record<string, { stages: Record<string, string> }>).q_wb_dog!.stages.fetch).toMatch(/Stillwater is north-east of Willowbrook/);
   });
 
   it('describes the real way to the Mossy Hollow: out by the north, across the river, south along the far bank', () => {
     const texts = [
       (quests as unknown as Record<string, { stages: Record<string, string> }>).q_lh_seed!.stages.find!,
       says((leafhollow as Record<string, unknown>).quest_lh_seed_offer).join(' '),
-      says((leafhollow as Record<string, unknown>).quest_lh_seed_remind).join(' '),
     ];
     for (const t of texts) {
       expect(t).toMatch(/north road/);
@@ -40,6 +42,10 @@ describe('quest wording', () => {
       expect(t).toMatch(/far bank south/);
       expect(t).not.toMatch(/a cave west of (here|Leafhollow)\./);
     }
+    // The reminder does not read the log aloud, but it still names the cave and the swim.
+    const remind = says((leafhollow as Record<string, unknown>).quest_lh_seed_remind).join(' ');
+    expect(remind).toMatch(/Mossy Hollow/);
+    expect(remind).toMatch(/swim that river/);
     // The quest log footer shows five lines at most.
     expect(wrapUiText(texts[0]!, 136).length).toBeLessThanOrEqual(5);
 

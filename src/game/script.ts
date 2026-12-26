@@ -17,9 +17,26 @@
 //       ("light" hangs over the spot and rises for a few seconds, so it can be seen behind a text box)
 //   Any tx,ty pair may instead be "@entityId" or "@entityId:dx:dy", 0
 //   (a named mark on the map, e.g. a spawn), so scripts survive map edits.
+//       ("@beside" is the free tile next to the hero that is nearest to the mover)
 //   ["sfx", id] ["music", id] ["shop", id] ["run", scriptId] ["ending", id]
+// Acting:
+//   ["pose", id, name, beats?]          hold an acting pose (src/platform/art/poses.ts): the sprite "<sprite>:<name>",
+//       `beats` a second (0 = hold beat 0, -1 = hold beat 1). ["pose", id] goes back to normal. Poses end with the script.
+//   ["go", id, tx, ty, speed?]          like move, but the script goes on while they walk
+//   ["arrive"]                          wait until everybody sent off with "go" is there
+//   ["pan", tx, ty, seconds?] ["pan"]   move the camera smoothly to a spot, or back to the hero
+//   ["prop", id, sprite, tx, ty]        put a thing on the stage (a sprite id, or "orb" for a ball of light)
+//   ["fly", id, tx, ty, speed?]         move a prop through the air to a spot (waits)
+//   ["caption", text, seconds]          a few words over the picture, without a box
+//   ["calm"]                            no enemies near the hero until the map is entered again (scenes out in the world)
+//   ["lesson", spell]                 the wand casts a new spell once by itself (src/game/lesson.ts); Interact or Pause cuts it short
+//   ["breach", "open"|"wide"|"rest"]    how the breach by the fishing spot stands (see breachSize)
+// The playable opening (src/game/opening.ts):
+//   ["scene"]                           a new scene: skipping the one before stops here
+//   ["checkpoint", spawn]               Continue comes back to this spawn of the current map
+//   ["opening", stage]                  what follows a scene (see openingStep)
 // Pressing Pause twice during a cutscene (the first press asks) skips ahead to
-// the next choice or the end, still applying every state change, so skipping
+// the next choice, the next ["scene"] or the end, still applying every state change, so skipping
 // is always safe.
 
 import { PLAYER, TILE } from '../core/config';
@@ -27,7 +44,9 @@ import type { Facing } from '../core/movement';
 import { wrapUiText } from '../platform/pixelFont';
 import { QUESTS, SCRIPTS } from './data';
 import type { Game } from './game';
+import { beginLesson, endLesson, stepLesson, type Lesson } from './lesson';
 import { maxHp } from './save';
+import { besideHero, openingStep } from './opening';
 import type { ScriptStep } from './types';
 import { DIALOG_LINES, dialogTextWidth } from './uikit';
 
@@ -131,6 +150,16 @@ const isDir = (v: unknown): v is Facing => v === 'up' || v === 'down' || v === '
 /** How long the "press again to skip" prompt stays up, in seconds. */
 export const SKIP_ASK_TIME = 3;
 
+/** An acting pose somebody holds: beat `rate` times a second since `at` (0: beat 0, below 0: beat 1). */
+export interface Pose { name: string; rate: number; at: number }
+
+/** Which of its two drawings a pose shows at `time`. */
+export function poseBeat(p: Pose, time: number): number {
+  return p.rate === 0 ? 0 : p.rate < 0 ? 1 : Math.floor((time - p.at) * p.rate) % 2;
+}
+
+interface Walk { id: string; x: number; y: number; speed: number; air: boolean }
+
 export class ScriptRunner {
   active = false;
   dialog: Dialog | null = null;
@@ -140,7 +169,16 @@ export class ScriptRunner {
   private steps: ScriptStep[] = [];
   private pc = 0;
   private waitT = 0;
-  private mover: { id: string; x: number; y: number; speed: number } | null = null;
+  private mover: Walk | null = null;
+  /** People sent off with "go", who walk while the script goes on. */
+  private walkers: Walk[] = [];
+  private arriving = false;
+  /** The wand showing what a new spell does, while it lasts. */
+  lesson: Lesson | null = null;
+  /** Poses held right now, by "player", "dog" or actor id (drawn by the renderer). */
+  poses = new Map<string, Pose>();
+  /** Words over the picture and the seconds they still stay. */
+  caption: { text: string; t: number } | null = null;
   private skipping = false;
   /** Seconds left in which a second Pause skips the scene (the HUD shows the prompt while above 0). */
   skipAsk = 0;
@@ -166,6 +204,8 @@ export class ScriptRunner {
 
   start(g: Game, steps: ScriptStep[]): void {
     if (this.active) this.stack.push({ steps: this.steps, pc: this.pc });
+    // Nothing hangs in the air while people talk.
+    else g.shots = g.shots.filter((s) => s.spell !== null && s.team === 'player');
     this.steps = steps;
     this.pc = 0;
     this.active = true;
@@ -190,10 +230,16 @@ export class ScriptRunner {
     this.dialog = null;
     this.camTarget = null;
     this.skipping = false;
+    this.poses.clear();
+    this.caption = null;
+    this.walkers = [];
+    this.arriving = false;
     this.dark = 0;
     this.darkDir = 0;
     g.p.hold = false;
     for (const a of g.actors) a.d.scripted = false;
+    // A breath before anything can hit him again.
+    g.p.grace = Math.max(g.p.grace, 0.8);
     g.requestSave();
   }
 
@@ -212,7 +258,8 @@ export class ScriptRunner {
    * the first slot: "@entityId" or "@entityId:dx:dy" (any entity on the
    * current map, usually a spawn used as a named stage mark).
    */
-  private tile(g: Game, x: unknown, y: unknown): { x: number; y: number } {
+  private tile(g: Game, x: unknown, y: unknown, who = ''): { x: number; y: number } {
+    if (x === '@beside') return besideHero(g, this.pos(g, who));
     if (typeof x === 'string' && x.startsWith('@')) {
       const [id, dx = '0', dy = '0'] = x.slice(1).split(':');
       // The live actor first (a boss lies where it fell, a spawned npc stands where it walked), then the map entity.
@@ -226,6 +273,47 @@ export class ScriptRunner {
       return { x: (e?.x ?? 0) + Number(dx), y: (e?.y ?? 0) + Number(dy) };
     }
     return { x: Number(x) || 0, y: Number(y) || 0 };
+  }
+
+  /** Where someone stands on a tile: centred (the hero is 10 wide, the dog 12, a villager a full tile). */
+  private walkTo(g: Game, id: string, x: unknown, y: unknown, speed: unknown): Walk | null {
+    const t = this.pos(g, id);
+    if (!t) return null;
+    const at = this.tile(g, x, y, id);
+    return {
+      id, speed: Number(speed) || 48, air: false,
+      x: at.x * TILE + (id === 'player' ? 3 : 'w' in t && typeof t.w === 'number' ? (TILE - t.w) / 2 : 2),
+      y: at.y * TILE + (id === 'player' ? 8 : 4),
+    };
+  }
+
+  /** One frame of a walk. True once it is over. */
+  private stepWalk(g: Game, m: Walk, dt: number): boolean {
+    const t = this.pos(g, m.id);
+    if (!t) return true;
+    const dx = m.x - t.x;
+    const dy = m.y - t.y;
+    const dist = Math.hypot(dx, dy);
+    const step = m.speed * dt;
+    const act = g.actor(m.id);
+    if (dist <= step || this.skipping) {
+      t.x = m.x;
+      t.y = m.y;
+      if ('moving' in t) t.moving = false;
+      if (act) act.d.step = 0;
+      return true;
+    }
+    t.x += (dx / dist) * step;
+    t.y += (dy / dist) * step;
+    // (Someone who recoils goes backwards, still looking at what frightened him.)
+    if (m.air || this.poses.get(m.id)?.name === 'back') return false;
+    t.facing = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 'left' : 'right') : dy < 0 ? 'up' : 'down';
+    if ('moving' in t) {
+      t.moving = true;
+      t.anim = (t.anim ?? 0) + dt;
+    }
+    if (act) act.d.step = 1;
+    return false;
   }
 
   /** Run steps until one needs to wait for time or the player. */
@@ -323,21 +411,80 @@ export class ScriptRunner {
           if (t && isDir(b)) t.facing = b;
           break;
         }
-        case 'move': {
-          const t = this.pos(g, String(a));
-          if (!t) break;
+        case 'move':
+        case 'go': {
+          const m = this.walkTo(g, String(a), b, c, d);
+          if (!m) break;
+          this.walkers = this.walkers.filter((w) => w.id !== m.id);
+          if (this.skipping) this.stepWalk(g, m, 0);
+          else if (op === 'go') this.walkers.push(m);
+          else {
+            this.mover = m;
+            return;
+          }
+          break;
+        }
+        case 'arrive':
+          if (this.skipping || this.walkers.length === 0) break;
+          this.arriving = true;
+          return;
+        case 'pose':
+          if (typeof b === 'string' && b !== '') this.poses.set(String(a), { name: b, rate: typeof c === 'number' ? c : 1, at: g.time });
+          else this.poses.delete(String(a));
+          break;
+        case 'pan': {
+          const at = a === undefined ? null : this.tile(g, a, b);
+          this.camTarget = at ? { x: at.x * TILE - 72, y: at.y * TILE - 64 } : null;
+          if (!this.skipping) g.slide = { fx: g.cam.x, fy: g.cam.y, t: 0, time: Number(c) || 0.8 };
+          break;
+        }
+        case 'prop': {
+          const at = this.tile(g, c, d);
+          const act = g.newActor('prop', String(a), at.x * TILE, at.y * TILE, TILE, TILE);
+          act.sprite = String(b);
+          act.layer = 'over';
+          act.d.scripted = true;
+          g.actors.push(act);
+          break;
+        }
+        case 'fly': {
+          const act = g.actor(String(a));
+          if (!act) break;
           const at = this.tile(g, b, c);
-          // Centred in the tile: the hero is 10 wide, the dog 12, a villager a full tile.
-          const x = at.x * TILE + (a === 'player' ? 3 : 'w' in t && typeof t.w === 'number' ? (TILE - t.w) / 2 : 2);
-          const y = at.y * TILE + (a === 'player' ? 8 : 4);
+          const m: Walk = { id: String(a), x: at.x * TILE, y: at.y * TILE, speed: Number(d) || 48, air: true };
           if (this.skipping) {
-            t.x = x;
-            t.y = y;
+            this.stepWalk(g, m, 0);
             break;
           }
-          this.mover = { id: String(a), x, y, speed: Number(d) || 48 };
+          this.mover = m;
           return;
         }
+        case 'calm':
+          // Whatever was prowling about here has gone off somewhere (it is back the next time he comes by).
+          for (const o of g.actors) if (o.type === 'enemy' && Math.hypot(o.x - g.p.x, o.y - g.p.y) < 130) o.dead = true;
+          break;
+        case 'lesson':
+          if (this.skipping) break;
+          this.lesson = beginLesson(g, String(a));
+          if (!this.lesson) break;
+          return;
+        case 'caption':
+          if (!this.skipping) this.caption = { text: this.text(g, a), t: Number(b) || 2 };
+          break;
+        case 'breach':
+          g.breach = { to: String(a), at: g.time };
+          break;
+        case 'scene':
+          this.skipping = false;
+          break;
+        case 'checkpoint':
+          g.save.map = g.map.id;
+          g.save.spawn = String(a);
+          g.requestSave();
+          break;
+        case 'opening':
+          openingStep(g, String(a));
+          break;
         case 'hide': if (a === 'player') g.p.hidden = true; else { const t = g.actor(String(a)); if (t) t.off = true; } break;
         case 'show': if (a === 'player') g.p.hidden = false; else { const t = g.actor(String(a)); if (t) t.off = false; } break;
         case 'cam':
@@ -370,6 +517,8 @@ export class ScriptRunner {
           g.setFlag('ending_seen');
           this.active = false;
           this.dialog = null;
+          this.poses.clear();
+          this.caption = null;
           this.stack = [];
           g.p.hold = false;
           g.ui.open('credits', String(a));
@@ -378,6 +527,23 @@ export class ScriptRunner {
           break;
       }
     }
+  }
+
+  /** Stop whatever is playing, wherever it is (debug jumps, skipping the opening). Nothing more of it is applied. */
+  abort(g: Game): void {
+    this.stack = [];
+    this.waitT = 0;
+    this.mover = null;
+    if (this.lesson) endLesson(g, this.lesson);
+    this.lesson = null;
+    this.fadeHeld = false;
+    this.steps = [];
+    this.finish(g);
+  }
+
+  /** The scene is being skipped: everybody still on the way is there. */
+  private landAll(g: Game): void {
+    for (const m of this.walkers.splice(0)) this.stepWalk(g, m, 0);
   }
 
   private jump(label: string): void {
@@ -397,7 +563,16 @@ export class ScriptRunner {
       }
       return;
     }
+    if (this.lesson) {
+      const cut = input.wasPressed('interact') || input.wasPressed('pause') || input.wasPressed('melee');
+      if (!stepLesson(g, this.lesson, dt) && !cut) return;
+      endLesson(g, this.lesson);
+      this.lesson = null;
+      return this.advance(g);
+    }
     this.skipAsk = Math.max(0, this.skipAsk - dt);
+    if (this.caption && (this.caption.t -= dt) <= 0) this.caption = null;
+    if (this.walkers.length > 0) this.walkers = this.walkers.filter((m) => !this.stepWalk(g, m, dt));
     const d = this.dialog;
     if (d) {
       const page = d.pages[d.page] ?? [];
@@ -418,6 +593,7 @@ export class ScriptRunner {
       else if (input.wasPressed('pause') && this.askSkip(g)) {
         this.skipping = true;
         this.dialog = null;
+        this.landAll(g);
         this.advance(g);
       }
       return;
@@ -425,43 +601,23 @@ export class ScriptRunner {
     if (input.wasPressed('pause') && this.askSkip(g)) this.skipping = true;
     if (this.waitT > 0) {
       this.waitT -= dt;
+      if (this.skipping) this.landAll(g);
       if (this.waitT <= 0 || this.skipping) {
         this.waitT = 0;
         this.advance(g);
       }
       return;
     }
+    if (this.arriving) {
+      if (this.skipping) for (const m of this.walkers.splice(0)) this.stepWalk(g, m, 0);
+      if (this.walkers.length > 0) return;
+      this.arriving = false;
+      return this.advance(g);
+    }
     if (this.mover) {
-      const m = this.mover;
-      const t = this.pos(g, m.id);
-      if (!t) {
-        this.mover = null;
-        return this.advance(g);
-      }
-      const dx = m.x - t.x;
-      const dy = m.y - t.y;
-      const dist = Math.hypot(dx, dy);
-      const step = m.speed * dt;
-      if (dist <= step || this.skipping) {
-        t.x = m.x;
-        t.y = m.y;
-        if ('moving' in t) t.moving = false;
-        const act = g.actor(m.id);
-        if (act) act.d.step = 0;
-        this.mover = null;
-        this.advance(g);
-        return;
-      }
-      t.x += (dx / dist) * step;
-      t.y += (dy / dist) * step;
-      t.facing = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 'left' : 'right') : dy < 0 ? 'up' : 'down';
-      if ('moving' in t) {
-        t.moving = true;
-        t.anim = (t.anim ?? 0) + dt;
-      }
-      const act = g.actor(m.id);
-      if (act) act.d.step = 1;
-      return;
+      if (!this.stepWalk(g, this.mover, dt)) return;
+      this.mover = null;
+      return this.advance(g);
     }
     this.advance(g);
   }

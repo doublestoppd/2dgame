@@ -85,7 +85,7 @@ function floor1(): GameMap {
           '........',
           '........',
         ],
-        legend: lg({ S: sign('We trained the wardens of the gateways in this fortress. They learned the Blink spell here.') }),
+        legend: lg({ S: sign("Guards, sign in here. Nobody comes through the gateway from the other side. It doesn't matter what they tell you.") }),
       },
       {
         at: [1, 1], name: 'Muster Hall', doors: { e: 'key', n: 'key' },
@@ -126,13 +126,13 @@ function floor1(): GameMap {
         rows: [
           '#....k.#',
           '###G####',
-          '........',
-          '..B..o..',
-          '.....o..',
+          '.,,,....',
+          '.,B..o..',
+          '.,...o..',
           '.x...o..',
           '........',
         ],
-        legend: lg({ k: chest('key', 'f1_key_armoury'), G: ['door', { lock: 'cond', cond: 't.f1_arm', text: 'This gate opens while a block is on the plate.', id: 'f1_arm_gate' }], x: ['plate', { flag: 't.f1_arm', id: 'f1_arm_plate' }] }),
+        legend: lg({ k: chest('key', 'f1_key_armoury'), G: ['door', { lock: 'cond', cond: 't.f1_arm', text: "It won't open.", id: 'f1_arm_gate' }], x: ['plate', { flag: 't.f1_arm', id: 'f1_arm_plate' }] }),
       },
       {
         // The crystal sits out in the slag: only a wand bolt reaches it.
@@ -140,13 +140,13 @@ function floor1(): GameMap {
         rows: [
           '........',
           'LL......',
-          'sLL..LLL',
-          'LLL..LLL',
+          'sLL,,LLL',
+          'LLL.,LLL',
           '####G###',
           '..c...q.',
           '........',
         ],
-        legend: lg({ s: ['switch', { flag: 't.f1_sw', id: 'f1_cellar_switch' }], G: ['door', { lock: 'cond', cond: 't.f1_sw', text: 'This gate is shut. Use a wand shot on the crystal across the lava.', id: 'f1_cellar_gate' }], q: chest('map', 'f1_map') }),
+        legend: lg({ s: ['switch', { flag: 't.f1_sw', id: 'f1_cellar_switch' }], G: ['door', { lock: 'cond', cond: 't.f1_sw', text: "It won't open.", id: 'f1_cellar_gate' }], q: chest('map', 'f1_map') }),
       },
       {
         // Steam jets on a rhythm; the east ledge needs Blink (2-tile gap).
@@ -157,10 +157,10 @@ function floor1(): GameMap {
           '#....#o.',
           '.....oo.',
           '.....#o.',
-          '.S...#o.',
+          '.....#o.',
           '...n.#o.',
         ],
-        legend: lg({ S: sign('Forge log. The heat of the volcano powers this gateway. If the gateway ever opens again, the volcano will grow hotter too.') }),
+        legend: lg({ }),
       },
       {
         at: [2, 0], name: 'Forge Vault',
@@ -182,7 +182,7 @@ function floor1(): GameMap {
           '........',
           '.oooooo.',
           '.oo..oo.',
-          '.oo.qoo.',
+          ',oo.qoo.',
           '.oo..oo.',
           '.oooooo.',
           '........',
@@ -205,6 +205,7 @@ function floor1(): GameMap {
     ],
   });
   b.ent('mechanism', ...at(2, 1, 1, 1), { kind: 'jet', damage: 2 }, 'f1_forge_jets', 4, 1);
+  b.gaps([[25, 13, 28, 13], [31, 13, 34, 13]]);
   return dressDungeon(b.done(), 'd07');
 }
 
@@ -220,17 +221,18 @@ function floor2(): GameMap {
       {
         at: [1, 2], name: 'Rampart Landing', doors: { n: 'key', w: 'open' },
         rows: [
-          '........',
+          '...l.l..',
           '.P....P.',
           '........',
           '........',
-          '...W..S.',
+          '...W....',
           '.P....P.',
           '........',
         ],
         legend: lg({
+          // Two lamps by the locked door: the only thing in this room to look at is the way on.
+          l: ['torch', { lit: true, flag: '' }],
           W: ['link', { id: 'down_a', map: 'd07_f1', spawn: 'up_a', tile: 'stairs_down', out: 's' }],
-          S: sign("Ramparts. West: Counterweight Vault. East: Drill Yard. North: Knight's Hall (small key)."),
         }),
       },
       {
@@ -240,16 +242,15 @@ function floor2(): GameMap {
           '..k.#...',
           '....#...',
           '##G##...',
-          '........',
-          '.....S..',
+          '.,,.....',
+          '.,......',
           '.x.oo.H.',
           '........',
         ],
         legend: lg({
           k: chest('key', 'f2_key_vault'),
-          G: ['door', { lock: 'cond', cond: 't.f2_cw', text: 'This gate opens while the heavy block is on the plate.', id: 'f2_cw_gate' }],
+          G: ['door', { lock: 'cond', cond: 't.f2_cw', text: "It won't open.", id: 'f2_cw_gate' }],
           x: ['plate', { flag: 't.f2_cw', id: 'f2_cw_plate' }],
-          S: sign('This block is too heavy to push. Stand west of the plate, face the block and cast Telekinesis. It pulls the block onto the plate.'),
         }),
       },
       {
@@ -265,7 +266,7 @@ function floor2(): GameMap {
         ],
         legend: lg({
           q: chest('crowns:40', 'f2_crowns'),
-          S: sign("Wardens' orders. We closed the eight gateways with eight Aetherstones. We did not help the people on the other side."),
+          S: sign("I caught a man coming through last night. He had a baby under his coat. I let him go. Please don't tell the captain."),
         }),
       },
       {
@@ -286,16 +287,17 @@ function floor2(): GameMap {
         at: [0, 1], name: 'Thin Place', doors: { n: 'open' },
         rows: [
           '........',
-          '........',
+          '....,...',
           'oooooooo',
-          '........',
-          '.S.q....',
-          '........',
+          '....,...',
+          '...q....',
+          '...soo..',
           '........',
         ],
         legend: lg({
+          // The new spell carries the hero over this gap by itself. The one across the room is his.
+          s: ['lesson', { spell: 'blink', facing: 'right' }],
           q: chest('spell:blink', 'f2_blink', { big: true }),
-          S: sign('Face the pit and cast Blink to cross it. Blink cannot take you through walls or doors.'),
         }),
       },
       {
@@ -303,12 +305,12 @@ function floor2(): GameMap {
         at: [0, 0], name: 'Broken Bridge', doors: { e: 'open' },
         rows: [
           'k..oo...',
-          '...oo.b.',
+          '..,oo,b.',
           'ooooo...',
-          'ooooo...',
+          'ooooo.,.',
           'oooooooo',
           'oooooooo',
-          'ooo.....',
+          'ooo...,.',
         ],
         legend: lg({ k: chest('key', 'f2_key_bridge') }),
       },
@@ -320,7 +322,7 @@ function floor2(): GameMap {
           'LLLLLLLLLLLLLLLLLL',
           'LLLLLL.CLLLLLLLLLL',
           '..#.LL..LLLLLL..E.',
-          '..X.LL..LLLLLL....',
+          '..X,LL,,LLLLLL,...',
           '..#.LL..LLLLLL.g.k',
           'LLLLLLLLLLLLLL.LLL',
           'LLLLLLLLLLLLLL.LLL',
@@ -338,15 +340,14 @@ function floor2(): GameMap {
           '........',
           '.g....g.',
           '........',
-          '.S.s..q.',
-          '........',
-          '........',
-          '........',
+          '...s,.q.',
+          '....,...',
+          '....,...',
+          '....,...',
         ],
         legend: lg({
           s: ['switch', { flag: 'd07.f2_short', once: true, id: 'f2_short_switch' }],
           q: chest('ring:nimble', 'f2_ring', { hidden: true }),
-          S: sign('A closed gateway can open again while another is open. All eight must be closed. A chest is hidden in this room. Cast Revelation to see it.'),
         }),
       },
       {
@@ -356,13 +357,12 @@ function floor2(): GameMap {
           '........',
           '........',
           '........',
-          '.S......',
+          '........',
           '..n..n..',
           '........',
         ],
         legend: lg({
           U: ['link', { id: 'up_b', map: 'd07_f3', spawn: 'down_b', tile: 'stairs', out: 's' }],
-          S: sign('Closing all eight gateways does not stop the other world from falling apart. That can only be done from inside it, at the Nexus.'),
         }),
       },
     ],
@@ -371,6 +371,11 @@ function floor2(): GameMap {
   b.ent('enemy', ...at(1, 0, 9, 0), { kind: 'd07_cinder_bat' }, 'f2_span_bat_a');
   b.ent('enemy', ...at(1, 0, 12, 6), { kind: 'd07_cinder_bat' }, 'f2_span_bat_b');
   b.ent('mechanism', ...at(3, 0, 0, 2), { kind: 'jet', damage: 2 }, 'f2_landing_jets', 8, 1);
+  b.gaps([[5, 13, 5, 11], [4, 15, 7, 15], [6, 7, 6, 4], [6, 2, 3, 2], [12, 4, 14, 4]]);
+  b.ent('mark', 17, 4, { sprite: 'blink:mark', far: true });
+  // The bridge stands only while a coil has power, and so do the marks on it.
+  b.gaps([[18, 4, 25, 4]]);
+  for (const x of [21, 22]) b.ent('mark', x, 4, { sprite: 'blink:mark', far: true, cond: 't.f2_pa|t.f2_pb' });
   return dressDungeon(b.done(), 'd07');
 }
 
@@ -391,12 +396,12 @@ function floor3(): GameMap {
           '........',
           '..W.....',
           '........',
-          '.P..S.P.',
+          '.P.S..P.',
           '........',
         ],
         legend: lg({
           W: ['link', { id: 'down_b', map: 'd07_f2', spawn: 'up_b', tile: 'stairs_down', out: 's' }],
-          S: sign('The eight Aetherstones were made for one wand. A wand that holds all eight can steady the Nexus.'),
+          S: sign("The captain says we broke their world, so we ought to go and mend it. He's asked the council three times now."),
         }),
       },
       {
@@ -404,34 +409,32 @@ function floor3(): GameMap {
         // then Blink again to the far ledge.
         at: [2, 3], name: 'Collapsing Gallery', doors: { n: 'open' },
         rows: [
-          'oooY..oo',
+          'oooY,.oo',
           '..oooooo',
           '..oooooo',
-          '..oooooo',
-          '..oooooo',
-          'SYoooooo',
+          '.,oooooo',
+          '.,oooooo',
+          '.Yoooooo',
           '..oooooo',
         ],
         legend: lg({
           Y: ['turbine', { flag: 't.f3_ta', timer: 6 }],
-          S: sign('Cast Gale at the turbine. A platform appears over the pit for 6 seconds. Blink onto it, then Blink north to the ledge.'),
         }),
       },
       {
         // Blink over the lava to the beacon ledge, light both with Flame.
         at: [2, 2], name: 'Ember Shrine', doors: { w: 'cond:t.f3_beacons' },
         rows: [
-          'F......F',
+          'F...,..F',
           '##LLLL##',
           'LLLLLLLL',
-          '........',
-          '..S..c..',
+          '....,...',
+          '.....c..',
           '.c......',
           '........',
         ],
         legend: lg({
           F: ['torch', { flag: 't.f3_beacons' }],
-          S: sign('Blink north over the lava to the ledge. Cast Flame at both torches there. Then the west door opens.'),
         }),
       },
       {
@@ -441,14 +444,14 @@ function floor3(): GameMap {
           '.P....P.',
           '..R.....',
           '........',
-          '.....s..',
-          '.PS...P.',
-          '........',
+          '....,s..',
+          '.PS.,.P.',
+          '....,...',
         ],
         legend: lg({
           R: ['rest', { id: 'f3_rest' }],
           s: ['switch', { flag: 'd07.keep_gate', once: true, id: 'f3_gate_switch' }],
-          S: sign('Last log. We could have helped the other world. We closed the gateways instead, and we told no one.'),
+          S: sign('We offered to go. The council said no. They had the gateways closed tonight instead, with everybody still on the other side.'),
         }),
       },
       {
@@ -456,17 +459,16 @@ function floor3(): GameMap {
         // it sleeps. Steam jets guard the way to the vault door.
         at: [0, 2], name: 'Blade Gallery', doors: { n: 'key' },
         rows: [
-          'k.LL....',
+          'k,LL,...',
           '..LL....',
           '#####..#',
           '........',
           '..c.....',
-          '......S.',
+          '........',
           '........',
         ],
         legend: lg({
           k: chest('key', 'f3_key_blades'),
-          S: sign('Cast Frost at the blade across the lava. It stops for 6 seconds. Blink over the lava while it is stopped.'),
         }),
       },
       {
@@ -518,6 +520,8 @@ function floor3(): GameMap {
   b.ent('mechanism', ...at(0, 2, 1, 0), { kind: 'blade', damage: 2 }, 'f3_blade', 1, 2);
   b.ent('mechanism', ...at(0, 2, 5, 2), { kind: 'jet', damage: 2 }, 'f3_blade_jets', 2, 1);
   b.ent('mechanism', ...at(0, 1, 0, 2), { kind: 'crusher', damage: 2 }, 'f3_vault_crusher', 8, 1);
+  b.gaps([[24, 22, 24, 19], [5, 20, 2, 20], [22, 31, 25, 28]]);
+  b.ent('mark', 25, 31, { sprite: 'blink:mark', far: true, cond: 't.f3_ta|t.f3_tb' });
   return dressDungeon(b.done(), 'd07');
 }
 

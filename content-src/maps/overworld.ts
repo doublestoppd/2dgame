@@ -54,9 +54,9 @@ const CANOPY: Record<string, string> = { tree: 'tree_canopy', pine: 'pine_canopy
 
 const TOWN_TAGLINE: Record<string, string> = {
   willowbrook: 'Willowbrook. A fishing village.',
-  leafhollow: 'Leafhollow. Home of the Sylvans.',
+  leafhollow: 'Leafhollow. A village in the woods.',
   stillwater: 'Stillwater. A market town on the Great Lake.',
-  stonehaven: 'Stonehaven. Home of the Cairnfolk.',
+  stonehaven: 'Stonehaven. A mining town.',
   frostwick: 'Frostwick. A village in the snow.',
   sunwell: 'Sunwell. A market town in the desert.',
   reedbank: 'Reedbank. A village in the marsh. Please stay on the boardwalks.',
@@ -106,12 +106,24 @@ const FACADES: Record<string, { rows: readonly string[]; guard: string }> = {
   d08: { guard: 'rift_shard', rows: ['C . . . . . C', 'z y z q z y z', 'Q R P # P R Q'] },
 };
 
-/** What a sealed gateway says, by tier: it names the gateways that still hold it shut. */
+/** What a sealed gateway says, by tier. */
 const SEAL_TEXT: Record<number, string> = {
-  1: 'This door is sealed. Only someone with a wand can open it.',
-  2: 'You cannot go in yet. Close the gateways in the Overgrown Sanctuary and the Sunken Palace first.',
-  3: 'You cannot go in yet. Close the gateways in the Forgotten Mines and the Whispering Tower first.',
-  4: 'You cannot go in yet. Close the gateways in the Buried Citadel and the Hollow Crypt first.',
+  1: "It won't open. There isn't even a keyhole.",
+  2: "It won't open. The wand's too weak.",
+  3: "It won't open. The wand's too weak.",
+  4: "It won't open. The wand's too weak.",
+};
+
+/** What the people who live near by have written under the name of a ruin. */
+const DUNGEON_SIGN: Record<string, string> = {
+  d01: 'Good for blackberries. Mind the stairs.',
+  d02: 'Boats keep out. The roof is just under the water.',
+  d03: 'Miners only. Hats on, and no singing.',
+  d04: 'Older than the village. Hold on to your hat.',
+  d05: 'Everything past this post is sand.',
+  d06: 'Please be quiet.',
+  d07: 'Loose stones. Children, this means you.',
+  d08: 'Nobody has lived here for a very long time.',
 };
 
 /** Centres of the waystones that stand alone in the wild. */
@@ -123,12 +135,12 @@ const LONE_WAYSTONES: Record<string, readonly [number, number]> = {
 type GateKind = 'roots' | 'current' | 'rubble' | 'fog' | 'barrier' | 'reveal';
 const GATE_OBSTACLE: Record<string, readonly [string, string]> = { roots: ['roots', 'flame'], rubble: ['rubble', 'telekinesis'], fog: ['fog', 'gale'], barrier: ['barrier', 'lightning'] };
 const GATE_SIGN: Record<GateKind, string> = {
-  roots: 'Thick roots block this path. The Flame spell can burn them.',
-  current: 'The bridge is gone and the water is too fast to swim. The Frost spell can freeze it.',
-  rubble: 'Fallen rocks block this path. The Telekinesis spell can move them.',
-  fog: 'Thick fog blocks this path. The Gale spell can blow it away.',
-  barrier: 'A magic barrier blocks this path. The Lightning spell can break it.',
-  reveal: 'The bridge ahead is hidden. The Revelation spell shows it for a short time.',
+  roots: "Road closed. The roots grow back faster than we can cut them.",
+  current: 'The bridge is gone and the water is too fast to swim.',
+  rubble: 'Rocks came down here in the night.',
+  fog: "The fog hasn't lifted in weeks.",
+  barrier: "Road closed. Don't touch the light.",
+  reveal: 'There was a bridge here.',
 };
 
 /** [from, to, main road?, gate]. Order matters: later roads merge into earlier ones. */
@@ -204,12 +216,12 @@ const SECRETS: readonly (readonly [number, number, number, Style, string])[] = [
   [186, 196, 4, 'open', 'cave:cave_12'], [216, 80, 4, 'barrier', 'cave:cave_11'], [118, 28, 2, 'rubble', 'cave:cave_08'], [138, 40, 2, 'open', 'cave:cave_05'],
 ];
 
-/** What the signpost outside each cave says under its name. */
+/** What the signpost outside each cave says after its name, if anything. */
 const CAVE_SIGN: Record<string, string> = {
-  cave_01: 'Slimes live in this cave.', cave_02: 'A Rootmaw lives in this cave.', cave_03: 'The water inside is too fast to swim.',
-  cave_04: 'This cave is full of bats.', cave_05: 'The floor has many holes.', cave_06: 'Danger. Miners must keep out.',
-  cave_07: 'Frostcap mushrooms grow in this ice cave.', cave_08: 'A dangerous monster lives in this ice cave.', cave_09: 'A Glass Scarab lives in this cave.',
-  cave_10: 'One room inside is very dark.', cave_11: 'Two unlit torches stand inside.', cave_12: 'There are pools of lava inside.',
+  cave_01: 'Slippery.', cave_02: '', cave_03: '',
+  cave_04: 'Not after dark, thank you.', cave_05: '', cave_06: 'Danger. Miners must keep out.',
+  cave_07: 'Please leave some for next year.', cave_08: '', cave_09: '',
+  cave_10: '', cave_11: '', cave_12: '',
 };
 
 const REST_SPOTS: readonly (readonly [number, number, number])[] = [[18, 96, 1], [110, 128, 1], [122, 38, 2], [184, 72, 2], [206, 136, 3], [20, 131, 3], [196, 204, 4], [222, 54, 4]];
@@ -513,10 +525,10 @@ export default function overworld(): GameMap {
     ent('sign', ax(t.sign[0]), ay(t.sign[1]), { text: TOWN_TAGLINE[t.id]! }, `sign_${t.id}`);
     flag[ix(ax(t.sign[0]), ay(t.sign[1]))] |= LOCK;
     ent('poi', ax(Math.floor(t.w / 2)), ay(Math.floor(t.h / 2)), { name: s.name, icon: 'town' }, `poi_${t.id}`);
-    for (const [name, look, x, y, text, wander] of t.npcs) {
+    for (const [name, look, x, y, text, wander, script] of t.npcs) {
       const i = ix(ax(x), ay(y));
       if (flag[i]! & LOCK || terr(i) !== T_FLOOR) throw new Error(`town ${t.id}: ${name} stands on a blocked cell`);
-      ent('npc', ax(x), ay(y), wander ? { name, look, text, wander: true } : { name, look, text });
+      ent('npc', ax(x), ay(y), { name, look, text, ...(wander ? { wander: true } : {}), ...(script ? { script } : {}) });
     }
     if (t.rest) {
       ent('rest', ax(t.rest[0]), ay(t.rest[1]));
@@ -551,7 +563,9 @@ export default function overworld(): GameMap {
     ent('transition', d.dx, d.dy, { targetMap: `${d.id}_f1`, targetSpawn: 'entrance', cond: `tier:${site.tier},is:wand`, lockedText: SEAL_TEXT[site.tier]! }, `to_${d.id}`);
     ent('spawn', d.dx, d.dy + 1, { facing: 'down' }, `from_${d.id}`);
     ent('poi', d.dx, d.dy, { name: site.name, icon: 'dungeon', dungeon: d.id }, `poi_${d.id}`);
-    ent('sign', d.dx + d.hw, d.dy + 3, { text: `${site.name}. An Aetherian ruin.` }, `sign_${d.id}`);
+    ent('sign', d.dx + d.hw, d.dy + 3, { text: `${site.name}. ${DUNGEON_SIGN[d.id]!}` }, `sign_${d.id}`);
+    // The dog stays outside, and says why at the first door they come to.
+    if (site.tier === 1) ent('trigger', d.dx - 1, d.dy + 2, { script: 'first_door', cond: 'is:wand,!dungeon:d01,!dungeon:d02', once: 'seen.first_door' }, `door_scene_${d.id}`, 3, 1);
     flag[ix(d.dx + d.hw, d.dy + 3)] |= LOCK;
     nodes.set(d.id, [d.dx, d.dy + 3]);
     noWild.push([d.dx, d.dy + 2, 7]);
@@ -649,15 +663,19 @@ export default function overworld(): GameMap {
       }
     }
     ent('spawn', fx, fy, { facing: 'up' }, 'intro_fish');
+    // The opening (src/game/opening.ts): the stranger on the boardwalk, and where Continue starts after he has gone.
+    ent('npc', 120, 173, { name: 'Old man', look: 'oswin', script: 'opening_3', facing: 'right', cond: 'op.on,!op.met' }, 'old_man');
+    ent('spawn', 119, 174, { facing: 'right' }, 'opening_road');
     ent('fishing', fx, fy - 1, { table: 'common' }, 'fishing_breach');
     ent('spawn', 131, fy + 4, { facing: 'right' }, 'intro_portal');
     ent('spawn', 128, fy + 2, { facing: 'right' }, 'intro_oswin');
     ent('spawn', 132, fy + 3, { facing: 'left' }, 'intro_vaelkor');
     ent('spawn', 132, fy + 5, { facing: 'down' }, 'from_veil');
-    ent('transition', 132, fy + 4, { targetMap: 'veil', targetSpawn: 'entrance', cond: 'is:finale', lockedText: 'The breach will not open yet. Close all eight gateways first.' }, 'to_veil');
+    ent('transition', 132, fy + 4, { targetMap: 'veil', targetSpawn: 'entrance', cond: 'is:finale', lockedText: "The light pushes you back. The wand isn't strong enough yet." }, 'to_veil');
     ent('poi', 132, fy + 4, { name: 'The Breach', icon: 'landmark', cond: 'has_wand' }, 'poi_breach');
     // The scar is not there until the opening scene tears it open.
-    [[132, fy + 4], [133, fy + 3], [133, fy + 5], [133, fy + 4]].forEach(([x, y], n) => ent('patch', x!, y!, { cond: 'breach_open|has_wand', terrain: 0, tile: 'rift_crack' }, `breach_scar_${n + 1}`));
+    // (One crack under it, where it stands.)
+    ent('patch', 132, fy + 4, { cond: 'breach_open|has_wand', terrain: 0, tile: 'rift_crack' }, 'breach_scar_1');
     nodes.set('breach', [126, fy + 5]);
     noWild.push([130, fy + 4, 9]);
   }
@@ -922,8 +940,8 @@ export default function overworld(): GameMap {
     const start = nodes.get('willowbrook.n')!;
     posts.forEach((p, n) => {
       let text = DIRS.filter((d) => p.ways.has(d)).map((d) => `${d}: ${[...p.ways.get(d)!].join(', ')}.`).join(' ');
-      // The first signpost of the game also says what lies beyond the crossroads.
-      if (p.x === start[0] && p.y === start[1]) text += ' From the crossroads, Leafhollow and the Overgrown Sanctuary are west. Stillwater and the Sunken Palace are east.';
+      // The first signpost of the game also says which way the first two towns lie.
+      if (p.x === start[0] && p.y === start[1]) text += ' Then west for Leafhollow, or east for Stillwater.';
       const before = ents.length;
       signNear(p.x, p.y, p.head + text, `post_${n < nodePosts ? 'gate' : 'fork'}_${n + 1}`);
       if (ents.length === before && n < nodePosts) throw new Error(`no room for the signpost at ${p.x},${p.y}`);
@@ -1025,7 +1043,7 @@ export default function overworld(): GameMap {
   if (CAVE_IDS.some((id) => !ents.some((e) => e.id === `out_${id}`))) throw new Error('a cave entrance is missing');
   for (const [x, y, id] of caveSigns) {
     const before = ents.length;
-    signNear(x, y, `${CAVE_NAMES[id]!}. ${CAVE_SIGN[id]!}`, `sign_${id}`, 0);
+    signNear(x, y, `${CAVE_NAMES[id]!}. ${CAVE_SIGN[id]!}`.trim(), `sign_${id}`, 0);
     if (ents.length === before) throw new Error(`no room for the sign of ${id}`);
   }
 
@@ -1525,6 +1543,18 @@ export default function overworld(): GameMap {
       if (FG[i]) b.set('foreground', x, y, FG[i]!);
       if (TR[i]! >= 0) b.terrain(x, y, TR[i]!);
     }
+  }
+  // The lantern festival at Stillwater: lights on the water all round the west dock.
+  {
+    const t = TOWNS.find((q) => q.id === 'stillwater')!;
+    let n = 0;
+    for (const [x, y] of [[-9, 2], [-10, 4], [-8, 8], [-9, 6], [-4, 2], [-3, 3], [-5, 8], [-3, 9], [-2, 7], [-11, 7], [-7, 11], [-4, 11], [-12, 3], [-6, 1]] as const) {
+      const cx = t.ox + x;
+      const cy = t.oy + y;
+      if (terr(ix(cx, cy)) !== T_DEEP || O[ix(cx, cy)] !== null) continue;
+      ent('patch', cx, cy, { cond: 'ending_seen,quest:q_sw_festival=done', terrain: T_DEEP, tile: 'candle_cluster' }, `festival_light_${++n}`);
+    }
+    if (n < 6) throw new Error('no water for the lanterns');
   }
   for (const e of ents) {
     // A sign is an invisible body: give it its post.

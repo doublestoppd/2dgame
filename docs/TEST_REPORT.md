@@ -7,8 +7,10 @@ headless Chromium through Playwright. **No human has played the game by hand
 and no real phone, physical gamepad, Safari or Firefox was available**, so
 feel, difficulty and real-device behaviour are not verified.
 
-Automated suite at the time of writing: **59 test files, 836 tests, all
-passing** (`npm test`, about 95 seconds). Type check and production build:
+Automated suite at the time of writing: **65 test files, 919 tests, all
+passing** (`npm test`). In two later full runs, on a machine busy with other
+work, one and two tests of `d03_solver` timed out; that file passed when run
+by itself on the same code. No other test failed. Type check and production build:
 passing. `npm run build:maps`: 59 maps, 0 errors, 0 warnings. Browser
 checks after the fourth round of fixes (see the last section): no page errors.
 
@@ -254,3 +256,30 @@ or console errors.
 Tests changed: one word in `fix_text_voice` (Mika is now Eskil), and
 `dieAndContinue` in `e2e_run.ts` clears drops first, because the helper
 holds the hero on top of the boss and he picked up a crown.
+
+## The opening and the first-time players
+
+Four automated players who knew nothing of the game (desktop, phone, two in
+dungeons) played the build. What they ran into, and what now guards it:
+
+| Found | Guard |
+|---|---|
+| A defeat at the first dungeon door sent the hero back to the lake | `fix_first_players`: last waystone or dungeon door, also on Continue |
+| Closed doors were bare walls from the far side | `fix_first_players`: every doorway of every dungeon map; key and look from behind |
+| Coil doors and half-powered doors gave no sign | `fix_first_players`: flicker, lamps |
+| Blows into deep water; currents like walls | `fix_first_players` |
+| The first fight on a phone: back to the water, creature out of the picture | `fix_first_players`: start place, 300 frames in view |
+| No direction to the lake | `fix_first_players`: the dog stays in the picture and ends at the spot |
+
+Then the whole opening was played through with real key presses and with
+emulated touch (390 x 844) on the built game, from the bed to the free world:
+no page or console errors, fight won at the first try on both. That run found
+one more: walking up to the fishing spot put the hero in the water. He now
+stops at the edge. Skipping one scene and the whole opening was also done by
+keyboard.
+
+Tests changed because they encoded the old behaviour or wording: `e2e`,
+`e2e_deaths` (place of return; door twins), `opening` ("Stick", words after a
+skip), `fix_playtest2` (skip prompt names the real key; wheel hint),
+`ui_playtest` (strip opacity read from the code), `world_qa` (one crack under
+the breach, not four), `story` (new op `calm`).

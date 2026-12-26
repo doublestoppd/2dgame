@@ -27,6 +27,8 @@ export const ITEMS = table<ItemDef>('items');
 export const SPELLS = table<SpellDef>('spells');
 export const FISH = table<FishDef[]>('fish');
 export const TEXT = table<string>('text');
+/** Help for those who ask: map id -> room id ("0" on a map without rooms) -> [nudge, plain answer]. */
+export const HINTS = table<Record<string, readonly string[]>>('hints');
 
 /** Picture of something lying on the ground, from its item spec ("heal:2" is a life heart, not a tonic). */
 export function specIcon(spec: string): string {

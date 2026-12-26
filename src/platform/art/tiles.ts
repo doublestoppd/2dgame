@@ -318,17 +318,23 @@ T.shallows = (p, f, v = 0) => {
 };
 TILE_VARIANTS.shallows = 3;
 T.current = (p, f, v = 0) => {
-  p.fill('#3f7ea8');
-  swell(p, '#37729b', 3, 1.4);
-  // streaks racing to the right, 4px a frame
+  p.fill('#3a769f');
+  swell(p, '#326a92', 3, 1.2);
+  // foam racing to the right, 4px a frame, in long thin lines that break into a white crest at the head
   for (let i = 0; i < 4; i++) {
     const y = i * 4 + 1 + (v && i % 2 ? 1 : 0);
-    const x0 = Math.floor(hash(i, v, 40) * 16) + f * 4, len = 5 + Math.floor(hash(i, v, 41) * 4);
-    for (let j = 0; j < len; j++) p.px((x0 + j) % 16, y, j >= len - 2 ? '#e3f6f0' : j >= len - 4 ? '#a9d6dc' : '#6fa9c9');
-    for (let j = 0; j < 3; j++) p.px((x0 + j + 8) % 16, y + 2, '#5c9cc0');
+    const x0 = Math.floor(hash(i, v, 40) * 16) + f * 4, len = 11 + Math.floor(hash(i, v, 41) * 3);
+    for (let j = 0; j < len; j++) p.px((x0 + j) % 16, y + (j % 8 < 4 ? 0 : 1), j >= len - 4 ? '#ffffff' : j >= len - 7 ? '#a9d6e8' : '#5c9cc0');
   }
+  if (v !== 2) return;
+  // a small floe of blue ice that has caught here: it bobs, and the water breaks white against its upstream side
+  const oy = f === 1 || f === 2 ? 1 : 0;
+  p.poly([4, 6 + oy, 7, 4 + oy, 12, 4 + oy, 14, 7 + oy, 12, 11 + oy, 6, 11 + oy], '#d6f4fb');
+  p.poly([4, 7 + oy, 14, 7 + oy, 12, 11 + oy, 6, 11 + oy], '#93cfe4'); p.rect(6, 11 + oy, 6, 1, '#235578'); p.rect(12, 8 + oy, 2, 2, '#8fc4dc');
+  p.line(8, 5 + oy, 10, 8 + oy, '#8fc4dc');
+  for (const [x, y] of f % 2 ? [[3, 5], [2, 7], [3, 9], [4, 11]] : [[3, 4], [3, 6], [2, 8], [3, 10]]) p.rect(x!, y!, 1, 2, '#ffffff');
 };
-TILE_VARIANTS.current = 2;
+TILE_VARIANTS.current = 3;
 T.poison = (p, f, v = 0) => {
   for (let y = 0; y < 16; y++)
     for (let x = 0; x < 16; x++) {

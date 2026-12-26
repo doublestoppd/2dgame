@@ -7,6 +7,7 @@ import { TERRAIN } from '../core/mapFormat';
 import type { Facing } from '../core/movement';
 import { SCRIPTS } from './data';
 import { FACE, type Game } from './game';
+import { dogWay } from './opening';
 
 export interface DogState {
   x: number;
@@ -16,6 +17,8 @@ export interface DogState {
   anim: number;
   trail: { x: number; y: number }[];
   sit: boolean;
+  /** Running ahead of the hero: how far along the way he is (in pixels), and how long he has waited. */
+  ahead?: { at: number; wait: number } | undefined;
 }
 
 export function newDog(): DogState {
@@ -55,7 +58,9 @@ export function updateDog(g: Game, d: DogState, dt: number): void {
     placeDog(g, d);
     return;
   }
+  if (leadOn(g, d, dt)) return;
   if (dist <= FOLLOW_DIST) {
+    makeRoom(g, d, dt);
     if (d.trail.length > 12) d.trail.splice(0, d.trail.length - 12);
     d.anim = 0;
     return;
@@ -75,6 +80,99 @@ export function updateDog(g: Game, d: DogState, dt: number): void {
     d.moving = true;
     d.anim += dt;
   }
+}
+
+/** Nobody wants a dog on his feet: standing where somebody else stands, he shuffles aside. */
+function makeRoom(g: Game, d: DogState, dt: number): void {
+  for (const a of g.actors) {
+    if (a.type !== 'npc' || a.off || a.remove) continue;
+    const dx = d.x + 6 - (a.x + a.w / 2);
+    const dy = d.y + 4 - (a.y + a.h / 2);
+    if (Math.abs(dx) > 13 || Math.abs(dy) > 9) continue;
+    const step = (dx < 0 ? -1 : 1) * 40 * dt;
+    if (g.terrainAtPx(d.x + 6 + Math.sign(step) * 8, d.y + 4) === TERRAIN.floor) d.x += step;
+    return;
+  }
+}
+
+/** How far ahead he runs, how far he lets the hero stray from the way before he comes back to him. */
+const LEAD = { ahead: 46, stray: 60, speed: 88 };
+
+/**
+ * On the first morning he knows where they are going: he runs ahead along the way, waits for the
+ * hero, and barks at the water once he is there. False when he should follow as usual.
+ */
+function leadOn(g: Game, d: DogState, dt: number): boolean {
+  const way = dogWay(g)?.map(([x, y]) => ({ x: x * 16 + 2, y: y * 16 + 4 }));
+  if (!way) {
+    d.ahead = undefined;
+    return false;
+  }
+  // The point of the way nearest to somebody: how far along it is, and how far off.
+  const along = (x: number, y: number): { at: number; off: number } => {
+    let best = { at: 0, off: Infinity };
+    let sum = 0;
+    for (let i = 1; i < way.length; i++) {
+      const a = way[i - 1]!;
+      const b = way[i]!;
+      const len = Math.hypot(b.x - a.x, b.y - a.y);
+      const k = Math.max(0, Math.min(1, ((x - a.x) * (b.x - a.x) + (y - a.y) * (b.y - a.y)) / (len * len)));
+      const off = Math.hypot(a.x + (b.x - a.x) * k - x, a.y + (b.y - a.y) * k - y);
+      if (off < best.off) best = { at: sum + len * k, off };
+      sum += len;
+    }
+    return best;
+  };
+  const total = way.slice(1).reduce((n, b, i) => n + Math.hypot(b.x - way[i]!.x, b.y - way[i]!.y), 0);
+  const point = (at: number): { x: number; y: number } => {
+    let left = at;
+    for (let i = 1; i < way.length; i++) {
+      const a = way[i - 1]!;
+      const b = way[i]!;
+      const len = Math.hypot(b.x - a.x, b.y - a.y);
+      if (left <= len) return { x: a.x + ((b.x - a.x) * left) / len, y: a.y + ((b.y - a.y) * left) / len };
+      left -= len;
+    }
+    return way[way.length - 1]!;
+  };
+  const hero = along(g.p.x, g.p.y);
+  if (hero.off > LEAD.stray) {
+    d.ahead = undefined;
+    return false;
+  }
+  const s = (d.ahead ??= { at: along(d.x, d.y).at, wait: 0 });
+  const want = Math.min(total, hero.at + LEAD.ahead);
+  if (want > s.at) s.at = Math.min(want, s.at + LEAD.speed * dt);
+  const to = point(s.at);
+  const dx = to.x - d.x;
+  const dy = to.y - d.y;
+  const len = Math.hypot(dx, dy);
+  d.trail = [];
+  if (len > 1.5) {
+    const step = Math.min(len, LEAD.speed * 1.25 * dt);
+    d.x += (dx / len) * step;
+    d.y += (dy / len) * step;
+    d.facing = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 'left' : 'right') : dy < 0 ? 'up' : 'down';
+    d.moving = true;
+    d.sit = false;
+    d.anim += dt;
+    s.wait = 0;
+    return true;
+  }
+  d.anim = 0;
+  // There, or waiting: he looks back at the hero (at the spot itself, at the water), and barks when it takes too long.
+  const there = s.at >= total - 1 && dogWay(g)!.length > 2;
+  const hx = g.p.x - d.x;
+  const hy = g.p.y - d.y;
+  d.facing = there && Math.hypot(hx, hy) < 40 ? 'left' : Math.abs(hx) > Math.abs(hy) ? (hx < 0 ? 'left' : 'right') : hy < 0 ? 'up' : 'down';
+  const was = s.wait;
+  s.wait += dt;
+  const beat = 5;
+  if (Math.floor(s.wait / beat) > Math.floor(was / beat) || (there && was === 0)) {
+    g.script.poses.set('dog', { name: 'bark', rate: 6, at: g.time });
+    g.sfx.push('bark');
+  } else if (s.wait % beat > 0.7) g.script.poses.delete('dog');
+  return true;
 }
 
 /** Talk to the dog when the player faces him: he must be ahead, within reach, and not off to one side. */

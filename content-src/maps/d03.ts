@@ -83,7 +83,7 @@ function floor1(): GameMap {
           '........',
         ],
         legend: {
-          S: ['sign', { id: 'lore_adit', text: 'Forgotten Mines. The Aetherians dug ore here to power the gateway on the floor below.' }],
+          S: ['sign', { id: 'lore_adit', text: 'Miners wanted. Double pay for the night shift. The gateway is burning through twice as much ore as it did last year.' }],
         },
       },
       {
@@ -102,7 +102,7 @@ function floor1(): GameMap {
         legend: {
           m: ['enemy', { kind: 'd03_tunnel_mite' }],
           s: ['enemy', { kind: 'd03_shardling' }],
-          N: ['sign', { id: 'note_miner', text: "A miner's note: Strange crystals grew here in one night. Durn and Hessa went down to look at them. Nobody else should go down." }],
+          N: ['sign', { id: 'note_miner', text: "Durn, the crystals by the north door weren't there yesterday. Don't touch them. I've gone down to tell the foreman. Hessa" }],
         },
       },
       {
@@ -110,9 +110,9 @@ function floor1(): GameMap {
         name: 'Cart Shed',
         rows: [
           '..o.....',
-          '..o..P..',
-          '..o.....',
-          'K.o..B..',
+          '..o,,P..',
+          '..o,....',
+          'K.o,.B..',
           '..o.#...',
           '..o.....',
           '..o.....',
@@ -134,11 +134,13 @@ function floor1(): GameMap {
           '.M......',
           '..b.##..',
           '........',
-          'T.......',
+          'T......l',
         ],
         legend: {
           b: ['enemy', { kind: 'd03_gloom_bat' }],
           M: ['chest', { id: 'map_chest', item: 'map' }],
+          // The fourth corner still burns, and lights the sockets of the other three.
+          l: ['torch', { id: 'gallery_lit', lit: true, flag: '' }],
         },
       },
       {
@@ -182,16 +184,15 @@ function floor1(): GameMap {
         at: [0, 1],
         name: 'Hoist Room',
         rows: [
-          '..S.....',
+          '........',
           '........',
           '........',
           '######H#',
-          '.Hoo.P.#',
+          '.Hoo,P.#',
           '..oo....',
           'v.oo....',
         ],
         legend: {
-          S: ['sign', { id: 'teach_sign', text: 'The dark blocks are too heavy to push. Cast Telekinesis at one. From far away it pulls the block to you. From close by it pushes it away.' }],
           P: ['plate', { id: 'hoist_plate', flag: 'd03.hoist', latch: true, blockOnly: true }],
           v: ['link', { id: 'down_a', map: 'd03_f2', spawn: 'up_a', tile: 'stairs_down', out: 'e' }],
         },
@@ -220,8 +221,8 @@ function floor1(): GameMap {
           '...==...',
           '...==..v',
           '...==...',
-          '...==...',
-          '...==...',
+          ',,,==,,.',
+          '...==.,.',
           '...==.X.',
           '...==...',
         ],
@@ -236,9 +237,9 @@ function floor1(): GameMap {
   b.ent('patch', ...at(0, 2, 2, 3), { cond: 't.shed', terrain: 0, tile: 'bridge' }, 'shed_bridge');
   // Hoist Room: once the weight is set, the lift bridge stays for good.
   b.ent('patch', ...at(0, 1, 2, 5), { cond: 'd03.hoist', terrain: 0, tile: 'bridge' }, 'hoist_bridge', 2, 1);
-  doorText(b, 'r1_3_door_e', 'This door is shut. A crystal in the Flooded Cut, on the other side, opens it.');
-  doorText(b, 'r1_1_door_e', 'This gate opens when all three torches in the Lamp Gallery are lit. Cast Flame at each one.');
-  doorText(b, 'r0_0_door_s0', 'This door will not open until the Burrowing Horror is beaten.');
+  doorText(b, 'r1_3_door_e', "It won't open from this side.");
+  doorText(b, 'r1_1_door_e', "It won't open.");
+  doorText(b, 'r0_0_door_s0', "It won't open.");
   signPosts(b);
   return dressDungeon(b.done(), 'd03');
 }
@@ -266,7 +267,7 @@ function floor2(): GameMap {
           '........',
         ],
         legend: {
-          S: ['sign', { id: 'lore_landing', text: 'Mine log. The gateway needs more ore every year. The sky of the other world has started to crack. We were told to dig faster.' }],
+          S: ['sign', { id: 'lore_landing', text: "I saw through the gateway tonight. There's a crack right across their sky. The foreman says to keep digging. Hessa" }],
           F: ['pickup', { id: 'fragment', item: 'fragment' }],
           C: ['chest', { id: 'compass_chest', item: 'compass' }],
           '^': ['link', { id: 'up_a', map: 'd03_f1', spawn: 'down_a', tile: 'stairs', out: 'e' }],
@@ -286,7 +287,7 @@ function floor2(): GameMap {
           '........',
         ],
         legend: {
-          S: ['sign', { id: 'lore_rest', text: 'Last entry. The other world is breaking apart and its people are starving. We caused this. We were ordered to close the gateway and tell no one.' }],
+          S: ['sign', { id: 'lore_rest', text: "We close the gateway tomorrow. I asked what'll happen to the people on the other side. Nobody would look at me. Hessa" }],
           R: ['rest', { id: 'rest' }],
           '^': ['link', { id: 'up_b', map: 'd03_f1', spawn: 'down_b', tile: 'stairs', out: 's' }],
         },
@@ -297,8 +298,8 @@ function floor2(): GameMap {
         doors: { w: 'key' },
         rows: [
           '........',
-          '......P.',
-          '........',
+          '...,,,P.',
+          '...,....',
           '.#oooooo',
           '##oooooo',
           'K.....H.',
@@ -358,18 +359,17 @@ function floor2(): GameMap {
         rows: [
           '........',
           'oooooooo',
-          'T......T',
-          '..b.....',
+          'T,,,,,,T',
+          '..b..,..',
           'H.r..P.#',
           '.....b..',
-          '..S...X.',
+          '......X.',
         ],
         legend: {
           b: ['enemy', { kind: 'd03_gloom_bat' }],
           H: ['block', { id: 'stope_block', heavy: true }],
           r: ['obstacle', { id: 'stope_roots', kind: 'roots', weak: 'flame' }],
           P: ['plate', { id: 'stope_plate', flag: 't.stope', latch: true, blockOnly: true }],
-          S: ['sign', { id: 'stope_sign', text: 'Cast Flame at both torches and burn the roots. Then use Telekinesis to pull the heavy block onto the plate. A bridge will appear to the north.' }],
           X: ['switch', { id: 'gate_switch', flag: 'd03.gate', once: true }],
         },
       },
@@ -428,7 +428,7 @@ function floor2(): GameMap {
   b.ent('patch', ...at(0, 3, 7, 1), { cond: 't.twin_b', terrain: 0, tile: 'bridge_v' }, 'twin_bridge_b');
   // Dark Stope: the span needs both lamps lit AND the weight set.
   b.ent('patch', ...at(0, 2, 4, 1), { cond: 't.stope,t.torch_r0_2', terrain: 0, tile: 'bridge_v' }, 'stope_bridge');
-  doorText(b, 'r1_2_door_w', 'This gate is shut. A crystal in the Dark Stope, on the other side, opens it.');
+  doorText(b, 'r1_2_door_w', "It won't open from this side.");
   signPosts(b);
   return dressDungeon(b.done(), 'd03');
 }

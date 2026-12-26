@@ -2,6 +2,7 @@
 // one, puzzle pieces that share a screen, safe entries, and tidy overworld
 // spots. Everything is read from the shipped maps (npm run build:maps).
 
+import HINTS from '../src/content/hints/hints.json';
 import { describe, expect, it } from 'vitest';
 import { SIM_DT, TILE, VIEW_H, VIEW_W } from '../src/core/config';
 import type { GameMap, MapEntity } from '../src/core/mapFormat';
@@ -34,51 +35,54 @@ const tile = (m: GameMap, layer: 'ground' | 'objects', x: number, y: number): st
 };
 const SECOND = Math.round(1 / SIM_DT);
 
-describe('hint signs', () => {
-  const SIGNS: [string, string, string, RegExp[]][] = [
-    ['d04_f1', 'd04_sign_dock', 'Windlass Dock', [/raft/, /Gale/, /rid/]],
-    ['d04_f3', 'd04_sign_loft', 'Beacon Loft', [/Flame/, /torch/, /8 seconds/]],
-    ['d02_f1', 'sign_shrine_way', 'Barnacle Hall', [/Frost/, /Tidecaller's Shrine/, /[Ff]ast water/]],
-    ['d08_f2', 'teach_ward', 'Warded Cell', [/Rift/, /other world/]],
+describe('no hint signs', () => {
+  // These four rooms used to have a sign with the answer on it. The room shows it now,
+  // and the pause menu keeps the answer for whoever asks (tests/hints.test.ts).
+  const ROOMS: [string, string, string][] = [
+    ['d04_f1', 'd04_sign_dock', 'Windlass Dock'],
+    ['d04_f3', 'd04_sign_loft', 'Beacon Loft'],
+    ['d02_f1', 'sign_shrine_way', 'Barnacle Hall'],
+    ['d08_f2', 'teach_ward', 'Warded Cell'],
   ];
-  it.each(SIGNS)('%s %s stands in the %s and names what to do', (mapId, id, roomName, words) => {
+  it.each(ROOMS)('%s: no %s in the %s, but a hint for whoever asks', (mapId, id, roomName) => {
     const m = map(mapId);
-    const s = ent(m, id);
-    expect(s.type).toBe('sign');
-    expect(roomAt(m, s.x, s.y).props.name).toBe(roomName);
-    const text = String(s.props.text);
-    for (const w of words) expect(text).toMatch(w);
-    // One dialogue box, and none of the punctuation the writing guide bans.
-    expect(text.length).toBeLessThanOrEqual(141);
-    expect(text).not.toMatch(/[;\u2013\u2014]| - |\.\.\./);
+    const r = room(m, roomName);
+    expect(m.entities.some((e) => e.id === id)).toBe(false);
+    expect(m.entities.filter((e) => e.type === 'sign' && roomAt(m, e.x, e.y) === r)).toEqual([]);
+    expect((HINTS as unknown as Record<string, Record<string, string[]>>)[mapId]![r.id]).toHaveLength(2);
   });
 
-  it('the Beacon Loft sign gives the real torch timer', () => {
+  it('the Beacon Loft torches burn for 8 seconds', () => {
     const m = map('d04_f3');
     const loft = room(m, 'Beacon Loft');
     const torches = m.entities.filter((e) => e.type === 'torch' && roomAt(m, e.x, e.y) === loft);
     expect(torches).toHaveLength(3);
-    for (const t of torches) expect(String(ent(m, 'd04_sign_loft').props.text)).toContain(`${String(t.props.timer)} seconds`);
+    for (const t of torches) expect(t.props.timer).toBe(8);
   });
 
-  it('the Twin Relay Cache sign gives the real relay timer', () => {
+  it('the Twin Coil Cache relays hold their power for 3.5 seconds', () => {
     const m = map('d05_f2');
-    const cache = room(m, 'Twin Relay Cache');
-    const inCache = (e: MapEntity): boolean => roomAt(m, e.x, e.y) === cache;
-    const relays = m.entities.filter((e) => e.type === 'conduit' && inCache(e));
-    const sign = m.entities.find((e) => e.type === 'sign' && inCache(e));
+    const cache = room(m, 'Twin Coil Cache');
+    const relays = m.entities.filter((e) => e.type === 'conduit' && roomAt(m, e.x, e.y) === cache);
     expect(relays).toHaveLength(2);
-    for (const r of relays) expect(String(sign?.props.text)).toContain(`only ${String(r.props.timer)} seconds`);
+    for (const r of relays) expect(r.props.timer).toBe(3.5);
   });
 
-  it('the signs do not stand in a doorway line or on a puzzle cell', () => {
-    for (const [mapId, id] of SIGNS) {
-      const m = map(mapId);
-      const s = ent(m, id);
-      const r = roomAt(m, s.x, s.y);
-      expect(s.x === r.x + 5 || s.y === r.y + 4, `${id} in a door line`).toBe(false);
-      expect(m.entities.filter((e) => e !== s && e.type !== 'room' && e.x === s.x && e.y === s.y)).toEqual([]);
+  it('the signs that are left fit one box and do not stand in a doorway line or on another thing', () => {
+    let seen = 0;
+    for (const m of maps.values()) {
+      if (!/^d0\d_f\d$/.test(m.id)) continue;
+      for (const s of m.entities.filter((e) => e.type === 'sign')) {
+        seen++;
+        const text = String(s.props.text);
+        expect(text.length, `${m.id} ${s.id}`).toBeLessThanOrEqual(141);
+        expect(text, `${m.id} ${s.id}`).not.toMatch(/[;\u2013\u2014]| - |\.\.\./);
+        const r = roomAt(m, s.x, s.y);
+        expect(s.x === r.x + 5 || s.y === r.y + 4, `${m.id} ${s.id} in a door line`).toBe(false);
+        expect(m.entities.filter((e) => e !== s && e.type !== 'room' && e.x === s.x && e.y === s.y)).toEqual([]);
+      }
     }
+    expect(seen).toBeGreaterThanOrEqual(24);
   });
 });
 

@@ -2,7 +2,7 @@
 // one continuous save, from "new game" to the credits on the shipped maps.
 //
 // REAL (driven through input only, through the normal game code):
-//  - the intro (read with the confirm button), every dialogue and choice;
+//  - the opening (walked, fished and fought), every dialogue and choice;
 //  - every step on the overworld, in the Shattered Veil and in the citadel:
 //    a route is planned over the live terrain and walked with the stick
 //    through the real movement / collision code (tests/helpers.ts walkTo);
@@ -43,6 +43,7 @@ import { meleeDamage } from '../src/game/player';
 import { maxHp } from '../src/game/save';
 import type { Actor } from '../src/game/types';
 import { DIR_VEC, drive, face, findPath, interactWith, readScene, selectSpell, shippedMaps, tileFree, tileOf, walkTo, type Dir, type Sim } from './helpers';
+import { playOpening } from './opening_play';
 
 export const MAPS = shippedMaps();
 export const TIERS = [1, 2, 3, 4].map((t) => DUNGEONS.filter((d) => d.tier === t).map((d) => d.id));
@@ -187,49 +188,31 @@ export class Run {
 
   // ------------------------------------------------------------ new game
   /**
-   * g.newGame on the real overworld: the intro plays (read with the confirm
-   * button), its stage marks are checked as it goes, and the hero ends at
-   * the fishing spot with the wand and the dog.
+   * A new game from the hero's bed: the whole opening is played with the stick
+   * and the buttons (tests/opening_play.ts), and the hero ends in front of the
+   * breach with the wand and the dog.
    */
   newGame(hero = 'Finn', dog = 'Biscuit'): void {
     const g = this.g;
-    const s = this.s;
     g.newGame(hero, dog);
     g.ui.open('none');
+    expect(g.map.id).toBe('wb_home');
     expect(g.script.active).toBe(true);
     expect(g.flag('has_wand')).toBe(false);
-    const ow = MAPS.get('overworld')!;
-    const mark = (id: string): MapEntity => this.ent(id, ow);
-    const seen: Record<string, [number, number][]> = {};
-    const said: string[] = [];
-    let last: unknown = null;
-    for (let i = 0; i < 20000 && (g.script.active || g.fade); i++) {
-      for (const id of ['vaelkor', 'oswin']) {
-        const a = g.actor(id);
-        if (a) (seen[id] ??= []).push([Math.round((a.x - 2) / TILE), Math.round((a.y - 4) / TILE)]);
-      }
-      const d = g.script.dialog;
-      if (d && d !== last) {
-        last = d;
-        said.push(d.pages.flat().join(' ').toLowerCase());
-      }
-      if (d) s.press('interact');
-      else s.step(1);
-    }
-    expect(said.length).toBeGreaterThan(20);
-    // Stage marks: Vaelkor steps out of the breach and walks to his mark, Oswin appears on his.
-    const at = (id: string): [number, number] => [mark(id).x, mark(id).y];
-    expect(seen.vaelkor?.[0]).toEqual(at('intro_portal'));
-    expect(seen.vaelkor).toContainEqual(at('intro_vaelkor'));
-    expect(seen.oswin?.[0]).toEqual(at('intro_oswin'));
-    for (const id of ['intro_fish', 'intro_portal', 'intro_oswin', 'intro_vaelkor', 'from_veil']) expect(tileFree(g, mark(id).x, mark(id).y), id).toBe(true);
-    expect(g.actor('vaelkor')).toBeUndefined();
-    expect(g.actor('oswin')).toBeUndefined();
-    // The hero: at the fishing spot, wand in hand, free to move, the dog beside them.
+    const { said, seen } = playOpening(this.s);
+    const at = (id: string): [number, number] => [this.ent(id).x, this.ent(id).y];
+    expect(said.length).toBeGreaterThan(35);
+    // Stage marks: he steps out of the breach and goes back into it, Oswin comes running.
+    expect(seen.stranger?.[0]).toEqual(at('to_veil'));
+    expect(seen.stranger?.[seen.stranger.length - 1]).toEqual(at('to_veil'));
+    expect(seen.oswin?.length).toBeGreaterThan(3);
+    for (const id of ['intro_fish', 'intro_portal', 'intro_oswin', 'intro_vaelkor', 'from_veil', 'opening_road']) expect(tileFree(g, ...at(id)), id).toBe(true);
+    for (const id of ['stranger', 'oswin', 'old_man', 'first_foe']) expect(g.actor(id) && !g.actor(id)!.off ? id : '').toBe('');
+    // The hero: at the lake, wand in hand, free to move, the dog beside them.
     expect(g.map.id).toBe('overworld');
     expect(g.flag('has_wand')).toBe(true);
     expect(g.save.spawn).toBe('intro_fish');
-    expect(this.tile()).toEqual(at('intro_fish'));
+    expect(this.tile()).toEqual([at('to_veil')[0] - 2, at('to_veil')[1]]);
     expect(g.p.hold).toBe(false);
     expect(g.p.hidden).toBe(false);
     expect(g.script.camTarget).toBeNull();
@@ -411,7 +394,9 @@ export class Run {
     const said = this.read();
     this.s.step(15);
     expect(g.dog).not.toBeNull();
-    expect(this.tile()).toEqual([this.ent(`from_${id}`).x, this.ent(`from_${id}`).y]);
+    // On the doorstep, or two steps down the path: in the third milestone scene he walks away from Oswin.
+    const angry = said.join(' ').includes('you promised me');
+    expect(this.tile()).toEqual([this.ent(`from_${id}`).x, this.ent(`from_${id}`).y + (angry ? 2 : 0)]);
     this.log.push(`leave:${id}`);
     return said;
   }
@@ -451,7 +436,7 @@ export class Run {
     g.save.hp = 1;
     this.s.press('interact');
     expect(g.save.hp).toBe(maxHp(g.save));
-    expect(this.read().join(' ')).toMatch(/rest/);
+    expect(this.read().join(' ')).toMatch(/sit by the fire/);
     expect(g.restAt).toEqual({ map: g.map.id, x: g.p.x, y: g.p.y });
     this.step(2);
   }
@@ -942,7 +927,7 @@ export class Run {
         asked++;
         return hesitate && asked === 1 ? 1 - want : want;
       }
-      expect(prompt).toContain('cannot undo this');
+      expect(prompt).toContain("can't undo this");
       return hesitate && asked === 1 ? 1 : 0; // "Let me think" the first time round
     });
     expect(asked).toBe(hesitate ? 2 : 1);

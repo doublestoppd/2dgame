@@ -1,0 +1,167 @@
+// The one thing the main story asks for next, worked out from the state of the
+// game (never stored, so it cannot go stale). It is the entry pinned to the
+// top of the quest log, the "Goal" mark on the world map and the short notice
+// when it changes. The texts are written for somebody who has not played for
+// a week: who or what, where that is, and nothing about how to do it.
+
+import type { MapEntity } from '../core/mapFormat';
+import { hasSpell, isDungeonComplete, isTierUnlocked } from '../core/progression';
+import { DUNGEONS } from './data';
+import type { Game } from './game';
+import { openingStage } from './opening';
+
+export interface Goal {
+  id: string;
+  title: string;
+  text: string;
+  /** Entity of the world map the mark goes on ('' = none): a town or an area, never the thing itself. */
+  target: string;
+}
+
+/**
+ * The gateways in the order the story suggests them. Two are open at a time
+ * and either may be closed first; the first of the pair here is the one the
+ * game points at (docs/STORY.md).
+ */
+interface Place {
+  id: string;
+  /** What the goal is called, and where the place is. */
+  title: string;
+  name: string;
+  where: string;
+  target: string;
+}
+const PLACES: readonly Place[] = [
+  { id: 'd01', title: 'Close the gateway near Leafhollow', name: 'the Overgrown Sanctuary', where: 'just north-east of Leafhollow, a village in the woods north-west of Willowbrook', target: 'poi_leafhollow' },
+  { id: 'd02', title: 'Close the gateway near Stillwater', name: 'the Sunken Palace', where: 'out in the lake by Stillwater, a town north-east of Willowbrook', target: 'poi_stillwater' },
+  { id: 'd03', title: 'Close the gateway near Stonehaven', name: 'the Forgotten Mines', where: 'just east of Stonehaven, a town in the mountains north of Stillwater', target: 'poi_stonehaven' },
+  { id: 'd04', title: 'Close the gateway near Frostwick', name: 'the Whispering Tower', where: 'just north of Frostwick, a village in the snow west of Stonehaven', target: 'poi_frostwick' },
+  { id: 'd05', title: 'Close the gateway near Sunwell', name: 'the Buried Citadel', where: 'just north-east of Sunwell, a town in the desert east of Stillwater', target: 'poi_sunwell' },
+  { id: 'd06', title: 'Close the gateway near Reedbank', name: 'the Hollow Crypt', where: 'just south-east of Reedbank, a village in the marsh west of Willowbrook', target: 'poi_reedbank' },
+  { id: 'd07', title: 'Close the gateway near Emberstead', name: 'the Shattered Fortress', where: 'just east of Emberstead, a town by the volcano south of Sunwell', target: 'poi_emberstead' },
+  { id: 'd08', title: 'Close the gateway in the north-east', name: 'the Fractured Temple', where: 'in the far north-east, well past Stonehaven and the Forgotten Mines', target: 'veils_edge' },
+];
+
+/** Has the hero begun this dungeon: learned its spell, or seen more of it than the way in? */
+function started(g: Game, id: string): boolean {
+  if (hasSpell(g.save.progress, DUNGEONS.find((d) => d.id === id)?.spell ?? '')) return true;
+  let rooms = 0;
+  for (const f of g.flags) if (f.startsWith(`vis.${id}_`)) rooms++;
+  return rooms > 2;
+}
+
+/** The gateway to go to next: a stone left behind first, then the one already begun, then the suggested one. */
+export function nextGateway(g: Game): { place: Place; left: boolean } | null {
+  const pr = g.save.progress;
+  const open = PLACES.filter((p) => {
+    const d = DUNGEONS.find((o) => o.id === p.id);
+    return d !== undefined && isTierUnlocked(DUNGEONS, pr, d.tier) && !isDungeonComplete(pr, p.id);
+  });
+  const left = open.find((p) => pr.dungeons[p.id]?.bossDefeated === true);
+  if (left) return { place: left, left: true };
+  const here = open.find((p) => p.id === g.dungeonId);
+  const place = here ?? open.find((p) => started(g, p.id)) ?? open[0];
+  return place ? { place, left: false } : null;
+}
+
+function openingGoal(g: Game): Goal | null {
+  switch (openingStage(g)) {
+    case null: return null;
+    case 'fight': return { id: 'op.fight', title: 'Stay alive', text: 'Something came out of the purple light by your fishing spot. Fight it off with the old man\'s wand.', target: 'poi_breach' };
+    case 'after': return { id: 'op.after', title: 'Find out what happened', text: 'Talk to {dog} by your fishing spot. He isn\'t quite himself.', target: 'poi_breach' };
+    default: return { id: 'op.fish', title: 'Go fishing with {dog}', text: 'Your fishing spot is by the lake, just east of Willowbrook. {dog} knows the way.', target: 'fishing_breach' };
+  }
+}
+
+function endGoal(g: Game): Goal {
+  if (g.flags.has('ending_seen')) {
+    return {
+      id: 'end', title: 'The gateways are closed', target: '',
+      text: "Vaelkor's people are safe in their own world, and yours are safe here. The Breach is still open, if you'd like to visit them.",
+    };
+  }
+  const base = { target: 'poi_breach' };
+  // The way in is only news to somebody who is not there already.
+  const inside = g.map?.id.startsWith('veil') === true;
+  const far = inside ? '' : '. The way in is the Breach, by your fishing spot';
+  const way = inside ? '' : ', in the Shattered Veil. The way in is the Breach, by your fishing spot';
+  if (g.flags.has('veil.vaelkor')) {
+    return { ...base, id: 'veil.mend', title: "Mend Vaelkor's world", text: `Vaelkor has stopped fighting. Go back to him at the top of his citadel${way}.` };
+  }
+  if (g.flags.has('veil.gate_seen')) {
+    return { ...base, id: 'veil.throne', title: 'Find Vaelkor in his citadel', text: `He is at the very top. The citadel is in the north of the Shattered Veil, his broken world${far}.` };
+  }
+  if (g.flags.has('veil.arrived')) {
+    return { ...base, id: 'veil.citadel', title: "Reach Vaelkor's citadel", text: `It is in the north of the Shattered Veil, his broken world, past the big light${far}.` };
+  }
+  return { ...base, id: 'breach', title: 'Go through the Breach', text: "Mend Vaelkor's world, and he won't need yours. Go through the Breach, the hole he made by your fishing spot, just east of Willowbrook." };
+}
+
+/** The main goal right now. {hero} and {dog} are already filled in. */
+export function mainGoal(g: Game): Goal {
+  const goal = openingGoal(g) ?? gatewayGoal(g) ?? endGoal(g);
+  const fill = (t: string): string => t.replace(/\{hero\}/g, g.save.hero).replace(/\{dog\}/g, g.save.dog);
+  return { ...goal, title: fill(goal.title), text: fill(goal.text) };
+}
+
+function gatewayGoal(g: Game): Goal | null {
+  // Back to the dog first: he has something to say before the next one.
+  const tier = DUNGEONS.find((d) => d.id === g.dungeonId)?.tier ?? 0;
+  if (tier > 0 && isDungeonComplete(g.save.progress, g.dungeonId)) {
+    const pair = DUNGEONS.filter((d) => d.tier === tier).every((d) => isDungeonComplete(g.save.progress, d.id));
+    if (!g.flags.has(pair ? `seen.story_tier_${tier}` : `seen.after_${g.dungeonId}`)) {
+      return { id: 'out', title: 'Go back outside to {dog}', text: `The gateway in ${PLACES.find((p) => p.id === g.dungeonId)!.name} is closed. {dog} is waiting for you by the way in.`, target: '' };
+    }
+  }
+  const next = nextGateway(g);
+  if (!next) return null;
+  const { place: p, left } = next;
+  // (Still in there with it: the stone is a few steps away.)
+  if (left && p.id === g.dungeonId) return { id: `pick.${p.id}`, title: 'Pick up the stone', text: `The stone that held the gateway open is lying on the floor in ${p.name}. The wand needs it.`, target: '' };
+  if (left) return { id: `left.${p.id}`, title: 'Go back for the stone', text: `The stone that held the gateway open is still lying in ${p.name}, ${p.where}. The wand needs it.`, target: p.target };
+  // (The very first one also says what the hero is looking for in there.)
+  const first = p.id === 'd01' && g.relics === 0;
+  return { id: p.id, title: p.title, text: first ? `Take the stone that holds it open. It is in ${p.name}, an old ruin ${p.where}.` : `It is in ${p.name}, ${p.where}.`, target: p.target };
+}
+
+/** The world map, whichever map the hero is on. */
+export function worldOf(g: Game) {
+  for (const m of g.maps.values()) if (m.properties.world === true) return m;
+  return null;
+}
+
+/** Where the goal's mark goes on the world map, or null. */
+export function goalSpot(g: Game): MapEntity | null {
+  const { target } = mainGoal(g);
+  return target === '' ? null : (worldOf(g)?.entities.find((e) => e.id === target) ?? null);
+}
+
+/** Watches the goal during play and hands the interface a short notice when it is a new one. */
+export class GoalWatch {
+  /** Notice waiting to be shown (the interface takes it). */
+  note = '';
+  /** The goal last announced ('' once it is out of date): a notice still up for another one goes away. */
+  title = '';
+  private last = '';
+  private t = 0;
+
+  /** A game was begun or continued: the goal is announced afresh. */
+  reset(): void {
+    this.last = '';
+    this.note = '';
+    this.t = 0;
+  }
+
+  update(g: Game, dt: number): void {
+    // (Looked at a few times a second: it only changes with the story.)
+    this.t -= dt;
+    if (this.t > 0) return;
+    this.t = 0.4;
+    const goal = mainGoal(g);
+    if (goal.id === this.last) return;
+    this.last = goal.id;
+    // The first fight speaks for itself.
+    this.note = goal.id === 'op.fight' ? '' : goal.title;
+    this.title = this.note;
+  }
+}

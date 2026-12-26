@@ -65,11 +65,15 @@ export function playToFinale(plan: Plan, r = new Run()): Run {
       // The milestone scene plays as the hero steps outside, and says where to go next.
       expect(said.length, `story_tier_${tier} plays`).toBeGreaterThan(3);
       const text = said.join(' ');
-      if (tier < 4) for (const next of DUNGEONS.filter((d) => d.tier === tier + 1)) expect(text).toContain(next.name.toLowerCase());
+      // One goal at a time: the first gateway of the next pair; the other is given when that one is closed.
+      if (tier < 4) expect(text).toContain(DUNGEONS.find((d) => d.tier === tier + 1)!.name.toLowerCase());
       else expect(text).toContain('breach');
       expect(g.flag(scene)).toBe(true);
     } else {
-      expect(said).toEqual([]);
+      // Half a pair: the dog comes running, says what changed and names the gateway that is left.
+      expect(said.length, `after_${id} plays`).toBeGreaterThan(3);
+      expect(said.join(' ')).toContain(DUNGEONS.find((d) => d.tier === tier && d.id !== id)!.name.toLowerCase());
+      expect(g.flag(`seen.after_${id}`)).toBe(true);
       expect(g.flag(scene)).toBe(false);
     }
     for (let t = tier + 1; t <= 4; t++) expect(g.flag(`seen.story_tier_${t}`)).toBe(false);

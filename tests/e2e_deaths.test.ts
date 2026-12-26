@@ -107,7 +107,7 @@ describe('end to end: second of each pair first, with deaths on the way', () => 
       expect(g.boss).toBeNull();
       expect(g.shots).toEqual([]);
       expect(g.phase).toBe('a');
-      expect(g.actors.filter((a) => a.ent === null && a.type !== 'drop')).toEqual([]);
+      expect(g.actors.filter((a) => a.ent === null && !a.twin && a.type !== 'drop')).toEqual([]);
       expect(g.flag(String(fresh.props.flag))).toBe(false);
       expect(g.flag(`restored.${g.dungeonId}`)).toBe(false);
       const door = g.actors.find((a) => a.type === 'door' && a.props.lock === 'boss')!;
@@ -129,7 +129,8 @@ describe('end to end: second of each pair first, with deaths on the way', () => 
           run.walk(road[Math.floor(road.length * 0.6)]!, 'part of the way');
           const own = run.belongings();
           const spawn = g.save.spawn;
-          expect(spawn).toBe(`from_${ORDERS.second[1]}`);
+          // (The last dungeon door or waystone on the way.)
+          expect(spawn).toMatch(/^(from_d\d\d|at_\w+)$/);
           run.dieAndContinue();
           expect(g.map.id).toBe('overworld');
           expect(run.tile()).toEqual(spawnTile(run));

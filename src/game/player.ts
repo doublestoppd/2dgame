@@ -7,6 +7,7 @@ import { BEHAVIORS, resetRaft } from './behaviors';
 import { interactDog } from './dog';
 import { FACE, type Game } from './game';
 import { castSpell } from './spells';
+import { usedThing } from './tips';
 import type { Actor } from './types';
 
 /** Provisional tuning (design spec section 3). All values are editable here. */
@@ -64,6 +65,8 @@ export interface PlayerState {
   poisonT: number;
   regenT: number;
   splashT: number;
+  /** Game time at which a current last threw him back. */
+  rapidAt: number;
   dead: boolean;
   /** Frozen in place by a cutscene. */
   hold: boolean;
@@ -73,7 +76,7 @@ export interface PlayerState {
 export function newPlayer(): PlayerState {
   return {
     x: 0, y: 0, facing: 'down', moving: false, anim: 0, inv: 0, swim: false, dodgeT: 0, dodgeCd: 0, dx: 0, dy: 0, cd: {}, attackT: 0, castT: 0,
-    safeX: 0, safeY: 0, fallT: 0, fallDmg: 0, fallFree: false, invFall: false, stunT: 0, grace: 0, raftId: '', pushT: 0, kx: 0, ky: 0, poisonT: -1, regenT: 0, splashT: 0, dead: false, hold: false, hidden: false,
+    safeX: 0, safeY: 0, fallT: 0, fallDmg: 0, fallFree: false, invFall: false, stunT: 0, grace: 0, raftId: '', pushT: 0, kx: 0, ky: 0, poisonT: -1, regenT: 0, splashT: 0, rapidAt: -9, dead: false, hold: false, hidden: false,
   };
 }
 
@@ -152,7 +155,8 @@ export function updatePlayer(g: Game, dt: number): void {
     // A blow never pushes the hero through a door: only his own steps leave the map.
     p.x = box.x;
     p.y = box.y;
-    if (!onExit && g.transitionUnder() !== null) {
+    // (Nor off the bank into deep water, where he can neither strike nor see what hit him.)
+    if ((!onExit && g.transitionUnder() !== null) || (!p.swim && swimmingAt(g))) {
       p.x = box.x = fromX;
       p.y = box.y = fromY;
       p.kx = p.ky = 0;
@@ -184,6 +188,7 @@ export function updatePlayer(g: Game, dt: number): void {
           pushBlock(g);
         }
       } else p.pushT = 0;
+      if (r.hitX || r.hitY) currentPushes(g, box, r.hitX ? Math.sign(mx) : 0, r.hitY ? Math.sign(my) : 0);
     } else {
       p.anim = 0;
       p.pushT = 0;
@@ -251,9 +256,15 @@ export function updatePlayer(g: Game, dt: number): void {
 
   // Actions.
   if (input.wasPressed('interact')) {
+    // (Nobody stops to fish or to pat the dog in the first fight.)
+    if (g.first !== null) return;
     // The best candidate first; one with nothing to say (an opened chest) passes the press on to the next.
-    for (const a of g.facingActors()) if (BEHAVIORS[a.type]?.interact?.(a, g)) return;
-    if (g.dog && interactDog(g, g.dog)) return;
+    for (const a of g.facingActors()) {
+      if (!BEHAVIORS[a.type]?.interact?.(a, g)) continue;
+      usedThing(g, a.type);
+      return;
+    }
+    if (g.dog && interactDog(g, g.dog)) return usedThing(g, 'dog');
   }
   if (input.wasPressed('dodge') && p.dodgeCd <= 0 && !p.swim && p.dodgeT <= 0) {
     const d = mx !== 0 || my !== 0 ? { x: mx, y: my } : FACE[p.facing];
@@ -297,6 +308,20 @@ export function updatePlayer(g: Game, dt: number): void {
   }
 }
 
+/** He has put a foot into a current: it breaks white against him and sets him back on the bank. */
+function currentPushes(g: Game, box: { x: number; y: number }, dx: number, dy: number): void {
+  const p = g.p;
+  if (g.time - p.rapidAt < 0.7) return;
+  const x = box.x + PLAYER.hitboxW / 2 + dx * 12;
+  const y = box.y + PLAYER.hitboxH / 2 + dy * 11;
+  if (g.terrainAtPx(x, y) !== TERRAIN.current) return;
+  p.rapidAt = g.time;
+  p.kx = -dx * 60;
+  p.ky = -dy * 60;
+  for (let i = 0; i < 10; i++) g.pop(x + (g.rand() - 0.5) * 12, y + (g.rand() - 0.5) * 6, i % 3 ? 'splash' : 'puff', i % 2 ? '#ffffff' : '#cfeaf2');
+  g.sfx.push('splash');
+}
+
 /** Plain safe ground under the whole hitbox (where a fall puts the hero back). */
 function safeSpot(g: Game, x: number, y: number): boolean {
   return g.isSafeGround(x + PLAYER.hitboxW / 2, y + PLAYER.hitboxH / 2) && g.isSafeGround(x, y) && g.isSafeGround(x + PLAYER.hitboxW - 1, y + PLAYER.hitboxH - 1);
@@ -329,7 +354,7 @@ function cornerAssist(g: Game, box: { x: number; y: number; w: number; h: number
   const fx = box.x + mx * 3;
   const fy = box.y + my * 3;
   for (const a of g.actors) {
-    if (!a.solid || a.off || a.dead || a.type === 'door' || a.type === 'chest') continue;
+    if (!a.solid || a.off || a.dead || a.type === 'door' || a.type === 'doorback' || a.type === 'chest') continue;
     if (fx < a.x + a.w && fx + box.w > a.x && fy < a.y + a.h && fy + box.h > a.y) return;
   }
   for (let off = 1; off <= ASSIST; off++) {
@@ -353,8 +378,17 @@ function pushBlock(g: Game): void {
   const px = p.x + PLAYER.hitboxW / 2 + f.x * 10;
   const py = p.y + PLAYER.hitboxH / 2 + f.y * 9;
   const b = g.actors.find((a) => a.type === 'block' && !a.off && px >= a.x && px < a.x + a.w && py >= a.y && py < a.y + a.h);
+  if (b?.props.heavy === true && !b.d.moving) {
+    // It gives a hair and settles again: not a wall, but not for hands either.
+    b.d.wob = g.time;
+    g.pop(b.x + b.w / 2, b.y + b.h, 'spark', '#a06be8');
+  }
   if (!b || b.props.heavy === true || b.d.moving) return;
-  slideBlock(g, b, f.x, f.y, 1, false);
+  if (slideBlock(g, b, f.x, f.y, 1, false) || g.time - Number(b.d.wob ?? -9) < 0.6) return;
+  // It meets something and stays where it is.
+  b.d.wob = g.time;
+  g.sfx.push('step');
+  g.pop(b.x + b.w / 2 + f.x * 8, b.y + b.h / 2 + f.y * 8, 'puff', '#c9bca1');
 }
 
 /**

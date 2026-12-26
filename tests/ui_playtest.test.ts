@@ -9,7 +9,7 @@ import { maxHp } from '../src/game/save';
 import type { Draw } from '../src/game/types';
 import { Pix } from '../src/platform/art/draw';
 import { OBJECTS } from '../src/platform/art/objects';
-import { drawHud, heartStrips } from '../src/platform/hud';
+import { drawHud, heartStrips, STRIP_ALPHA } from '../src/platform/hud';
 import { GATE_TIME, newGate, newPlace, placeBanner, stepGate, TOWN_BANNER_TIME } from '../src/platform/place';
 import { readScene, shippedMaps, sim, type Sim } from './helpers';
 
@@ -63,7 +63,7 @@ describe('waystone with nowhere to go', () => {
     expect(s.g.mode).toBe('play');
     const lines = readScene(s);
     expect(lines.length).toBe(1);
-    expect(lines[0]).toMatch(/no other waystone is awake/i);
+    expect(lines[0]).toMatch(/no other waystone is lit/i);
     // With a second stone awake the list opens as before.
     s.g.setFlag('ws.leafhollow');
     s.g.ui.open('waystone', 'willowbrook');
@@ -119,7 +119,7 @@ describe('HUD', () => {
     s.g.boss = boss;
     const strips: { x: number; y: number; w: number; h: number }[] = [];
     let nameY = -1;
-    const d: Draw = { time: 1, sprite: () => undefined, rect: (x, y, w, h, _c, a) => { if (a === 0.5) strips.push({ x, y, w, h }); }, text: (_t, _x, y, _c, o) => { if (o?.bold && y > 100) nameY = y; } };
+    const d: Draw = { time: 1, sprite: () => undefined, rect: (x, y, w, h, _c, a) => { if (a === STRIP_ALPHA) strips.push({ x, y, w, h }); }, text: (_t, _x, y, _c, o) => { if (o?.bold && y > 100) nameY = y; } };
     drawHud(s.g, d);
     expect(nameY).toBeGreaterThan(0);
     const low = strips.filter((r) => r.y > 100 && r.w > 80);

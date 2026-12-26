@@ -11,7 +11,6 @@ import { paint, type Ent } from '../towns/ascii';
 
 const en = (kind: string): Ent => ['enemy', { kind }];
 const chest = (id: string, item: string, extra: Record<string, string | boolean> = {}): Ent => ['chest', { item, ...extra }, id];
-const sign = (text: string): Ent => ['sign', { text }];
 const shutter: Ent = ['door', { lock: 'shutter' }];
 const boss = (map: string, id: string, drop: string): Ent => ['boss', { boss: id, flag: `${map}.boss`, drop }, 'boss'];
 
@@ -132,7 +131,7 @@ const CAVES: Record<string, Cave> = {
       B: ['block', {}],
       p: ['plate', { flag: 't.c3_a' }, 'plate_a'],
       q: ['plate', { flag: 't.c3_b' }, 'plate_b'],
-      g: ['door', { lock: 'cond', cond: 't.c3_a,t.c3_b', text: 'This gate is shut. Push a block onto each of the two stone plates to open it.' }, 'gate'],
+      g: ['door', { lock: 'cond', cond: 't.c3_a,t.c3_b', text: "It won't open." }, 'gate'],
       s: en('moss_slime'),
       C: chest('chest_main', 'crowns:40'),
       F: chest('chest_secret', 'crowns:80'),
@@ -263,7 +262,7 @@ const CAVES: Record<string, Cave> = {
     legend: {
       w: en('rime_bat'),
       u: ['turbine', { flag: 't.c7_wind' }, 'turbine'],
-      g: ['door', { lock: 'cond', cond: 't.c7_wind', text: 'This gate opens when the turbine near it spins. Cast Gale at the turbine.' }, 'gate'],
+      g: ['door', { lock: 'cond', cond: 't.c7_wind', text: "It won't open." }, 'gate'],
       G: chest('chest_secret', 'crowns:150'),
       Q: chest('chest_frostcap', 'item:frostcap', { cond: 'quest:q_rb_remedy=find' }),
       M: chest('chest_main', 'crowns:120'),
@@ -328,7 +327,7 @@ const CAVES: Record<string, Cave> = {
       s: en('glass_shard'),
       l: en('sand_lurker'),
       z: ['conduit', { flag: 't.c9_power' }, 'conduit'],
-      g: ['door', { lock: 'cond', cond: 't.c9_power', text: 'This glass door has no power. Cast Lightning at the relay near it.' }, 'gate'],
+      g: ['door', { lock: 'cond', cond: 't.c9_power', text: "It won't open." }, 'gate'],
       Y: chest('chest_secret', 'crowns:150'),
       d: shutter,
       // A fire outside the boss door: a fall to the Glass Scarab starts again here, not at the cave mouth.
@@ -343,7 +342,7 @@ const CAVES: Record<string, Cave> = {
     rows: [
       '####################',
       '#........##........#',
-      '#..v..J..##.Q...v..#',
+      '#..v.....##.Q...v..#',
       '#......v.##........#',
       '#..................#',
       '#........##..v.....#',
@@ -364,7 +363,6 @@ const CAVES: Record<string, Cave> = {
     ],
     legend: {
       v: en('gloom_shade'),
-      J: sign('Something is hidden in the dark room. The Revelation spell will show it.'),
       Q: chest('chest_lantern', 'item:soul_lantern', { cond: 'quest:q_rb_shadows=find' }),
       M: chest('chest_main', 'crowns:150'),
       h: chest('chest_secret', 'crowns:200', { hidden: true }),
@@ -379,7 +377,7 @@ const CAVES: Record<string, Cave> = {
       '#.t....t.##...oo...#',
       '#........##...oo...#',
       '#.l...l..##.M.oo...#',
-      '#........g....oo.Y.#',
+      '#........g...noofY.#',
       '#........##...oo...#',
       '#........##...oo...#',
       '#........##...oo...#',
@@ -399,9 +397,11 @@ const CAVES: Record<string, Cave> = {
     legend: {
       t: ['torch', { flag: 't.c11_torch' }],
       l: en('sand_lurker'),
-      g: ['door', { lock: 'cond', cond: 't.c11_torch', text: 'This door is shut. Light both torches with the Flame spell to open it.' }, 'gate'],
+      g: ['door', { lock: 'cond', cond: 't.c11_torch', text: "It won't open." }, 'gate'],
       M: chest('chest_main', 'crowns:120'),
       Y: chest('chest_secret', 'crowns:200'),
+      n: ['mark', { sprite: 'blink:mark' }],
+      f: ['mark', { sprite: 'blink:mark', far: true }],
     },
   },
   // 12 - optional boss: Cinderlord. Drop: fragment. Rift secret in the pillar hall.
@@ -412,7 +412,7 @@ const CAVES: Record<string, Cave> = {
       '##############################',
       '#..LL....##........##........#',
       '#..LL..e.##.i....i.##........#',
-      '#.e......##.J.Y....##....X...#',
+      '#.e......##...Y....##....X...#',
       '#...................d........#',
       '#....LL..##........##........#',
       '#....LL..##.i..c.i.##........#',
@@ -433,7 +433,6 @@ const CAVES: Record<string, Cave> = {
     legend: {
       e: en('ember_crawler'),
       c: en('cinder_imp'),
-      J: sign('A chest in this hall can only be seen in the other world. Cast Rift to go there.'),
       Y: chest('chest_secret', 'crowns:250', { phase: 'b' }),
       d: shutter,
       X: boss('cave_12', 'opt_cinderlord', 'fragment'),

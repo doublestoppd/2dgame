@@ -69,6 +69,15 @@ export class MapBuilder {
     return eid;
   }
 
+  /** Twin marks cut into the floor on the two sides of a gap that Blink crosses: [near x, near y, far x, far y]. */
+  gaps(list: readonly (readonly [number, number, number, number])[]): this {
+    for (const [x, y, fx, fy] of list) {
+      this.ent('mark', x, y, { sprite: 'blink:mark' });
+      this.ent('mark', fx, fy, { sprite: 'blink:mark', far: true });
+    }
+    return this;
+  }
+
   /** Finish: derive terrain from tiles, apply manual overrides, validate. */
   done(): GameMap {
     const m = this.map;

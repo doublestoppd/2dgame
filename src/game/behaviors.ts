@@ -1,12 +1,15 @@
 // Behaviours for every placeable entity type. These are the reusable
 // building blocks of puzzles, towns and combat; maps only supply data.
 
-import { PLAYER, TILE } from '../core/config';
+import { PLAYER, TILE, VIEW_H, VIEW_W } from '../core/config';
 import { getTileId, TERRAIN } from '../core/mapFormat';
 import { isRelicAvailable } from '../core/progression';
 import { aim, BOSSES, inView } from './bossapi';
-import { ENEMIES, specIcon, SPELLS } from './data';
+import { ENEMIES, specIcon } from './data';
 import { overlap, type Game } from './game';
+import { doorSprite, flagsOf, obstacleSprite } from './looks';
+import { openingStage } from './opening';
+import { SPELL_ANIM, spellHitFrame } from '../platform/art/spellanim';
 import { maxHp } from './save';
 import type { Actor, Behavior, Hit } from './types';
 
@@ -18,13 +21,45 @@ const str = (a: Actor, k: string): string => String(a.props[k] ?? '');
 const num = (a: Actor, k: string, d = 0): number => Number(a.props[k] ?? d) || d;
 const key = (a: Actor, g: Game, prefix: string): string => `${prefix}.${g.map.id}.${a.id}`;
 
+/** The colour of each spell, for the motes a thing gives off when the wrong blow lands on it. */
+const MOTE: Record<string, string> = { flame: '#f1863a', frost: '#a9dcef', telekinesis: '#a06be8', gale: '#a9e6bc', lightning: '#f6d72f', revelation: '#ffb8d8', blink: '#4fe0f0', rift: '#d0389a' };
+const SOFT = new Set(['roots', 'web', 'fog', 'steam']);
+
+/**
+ * What a thing answers to a blow that does nothing for it: it shivers, and it
+ * rings, hisses or sheds a little of what it is made of. `own` is the spell it
+ * is waiting for. (Spells that wash over a whole area are not aimed at anything
+ * and get no answer.)
+ */
+function answer(a: Actor, g: Game, spell: string | null, own: string): void {
+  if (spell === 'revelation' || spell === 'rift' || spell === 'blink' || spell === own) return;
+  if (g.time - Number(a.d.wob ?? -9) < 0.3) return;
+  a.d.wob = g.time;
+  const cx = a.x + a.w / 2;
+  const cy = a.y + a.h / 2;
+  const soft = a.type === 'obstacle' && SOFT.has(str(a, 'kind') || 'roots');
+  if ((spell === 'flame' && !soft) || (spell === 'frost' && own === 'flame' && a.d.lit === true)) {
+    g.play('fx:steam', cx, cy, 0.4);
+    g.sfx.push('dodge');
+  } else if (soft) g.sfx.push('step');
+  else {
+    g.play('fx:clank', cx, cy, 0.25);
+    g.sfx.push('clang');
+  }
+  if (own !== '') for (let i = 0; i < 3; i++) g.pop(cx, cy, 'spark', MOTE[own] ?? '#e6dcc4');
+}
+
+/** The right spell has landed. */
+const took = (a: Actor, g: Game, spell: string): void => g.play(`fx:${spell}`, a.x + a.w / 2, a.y + a.h / 2);
+
 // ------------------------------------------------------------------ story
 BEHAVIORS.sign = {
   init(a, g) {
     a.solid = true;
     // A sign placed on bare floor still needs to be seen: draw a post
     // unless the map already has an object tile (plaque, statue...) there.
-    if (a.ent && a.props.hidden !== true && getTileId(g.map, 'objects', a.ent.x, a.ent.y) === null) a.sprite = 'sign_post';
+    // (A hidden one is not drawn until it is revealed, but it needs a post too.)
+    if (a.ent && getTileId(g.map, 'objects', a.ent.x, a.ent.y) === null) a.sprite = 'sign_post';
   },
   interact(a, g) {
     g.say('', str(a, 'text'));
@@ -92,7 +127,7 @@ BEHAVIORS.chest = {
     const text = g.grant(str(a, 'item'), key(a, g, 'got'));
     a.frame = 1;
     g.sfx.push('chest');
-    if (text) g.say('', text);
+    if (text) g.announce(str(a, 'item'), text);
     return true;
   },
 };
@@ -155,52 +190,15 @@ BEHAVIORS.relic = {
 };
 
 // ----------------------------------------------------------------- puzzle
-const COUNT_WORDS: Record<number, string> = { 3: 'three', 4: 'four', 5: 'five', 6: 'six' };
-
-/**
- * What a shut conditional door is waiting for, as far as the map shows it:
- * the switch, plate, torches, turbine, relay, machine or enemy that sets a
- * flag of its condition, or the spell the condition asks for. Used when the
- * door carries no `text` (or `message`) of its own.
- */
-export function doorNeeds(a: Actor, g: Game): string {
-  const terms = String(a.props.cond ?? '').split(/[,|]/).map((t) => t.trim()).filter((t) => t !== '' && !t.startsWith('!'));
-  const unmet = terms.filter((t) => !g.cond(t));
-  for (const t of unmet.length > 0 ? unmet : terms) {
-    const cut = t.indexOf(':');
-    const kind = cut < 0 ? 'flag' : t.slice(0, cut);
-    const id = cut < 0 ? t : t.slice(cut + 1);
-    if (kind === 'spell') return `This door is sealed. You need the ${SPELLS[id]?.name ?? id} spell to open it.`;
-    if (kind !== 'flag') continue;
-    const all = g.actors.filter((o) => o !== a && !o.remove && o.props.flag === id);
-    const live = all.filter((o) => !o.off);
-    const setters = live.length > 0 ? live : all;
-    const first = setters[0];
-    if (!first) continue;
-    const where = setters.every((o) => o.room === (g.room?.id ?? null)) ? 'in this room' : 'in another room';
-    const n = setters.filter((o) => o.type === first.type).length;
-    switch (first.type) {
-      case 'switch': return `This door is shut. Strike the crystal switch ${where}, or use a wand shot on it.`;
-      case 'plate': return first.props.latch === true ? `This door opens when the plate ${where} is pressed down.` : `This door opens while something heavy is on the plate ${where}.`;
-      case 'torch':
-        if (n === 1) return `This door opens when the torch ${where} is lit. Cast Flame at it.`;
-        return `This door opens when ${n === 2 ? 'both' : `all ${COUNT_WORDS[n] ?? n}`} torches ${where} are lit${num(first, 'timer') > 0 ? ' at the same time' : ''}. Cast Flame at them.`;
-      case 'turbine': return `This door opens while the turbine ${where} is spinning. Cast Gale at it.`;
-      case 'conduit': return `This door opens while the relay ${where} has power. Cast Lightning at it.`;
-      case 'mechanism': return `This door opens while the machine ${where} is frozen. Cast Frost at it.`;
-      case 'enemy':
-      case 'boss': return `This door opens when the enemy ${where} is beaten.`;
-      default: break;
-    }
-  }
-  return g.dungeonId !== '' ? 'This door is shut. Something elsewhere in this dungeon opens it.' : 'This door will not open yet.';
-}
+/** What every door says that opens by something other than a key. The picture on it shows by what (see doorSprite in looks.ts). */
+export const SHUT = "It won't open.";
 
 BEHAVIORS.door = {
   init(a, g) {
     a.sprite = `door:${str(a, 'lock') || 'key'}`;
     a.solid = true;
     a.d.open = g.flags.has(key(a, g, 'open'));
+    if (str(a, 'lock') === 'cond') a.d.art = doorSprite(a, g);
   },
   update(a, g) {
     const lock = str(a, 'lock') || 'key';
@@ -211,7 +209,11 @@ BEHAVIORS.door = {
       // Never slam shut on top of the player.
       open = !want || (!a.solid && onPlayer(a, g));
     }
-    if (open !== !a.solid) g.sfx.push(open ? 'open' : 'shut');
+    if (open !== !a.solid) {
+      g.sfx.push(open ? 'open' : 'shut');
+      // (Not for a door that stands open already when the map is entered.)
+      if (open && a.t > 0.1) a.d.openAt = g.time;
+    }
     a.solid = !open;
     a.frame = open ? 1 : 0;
   },
@@ -219,7 +221,7 @@ BEHAVIORS.door = {
     if (!a.solid) return false;
     const lock = str(a, 'lock') || 'key';
     const d = g.dungeonId;
-    // A door may carry its own words (`text`, or `message`); otherwise the engine names what it needs.
+    // A door may carry its own words (`text`, or `message`).
     const own = str(a, 'text') || str(a, 'message');
     if (lock === 'key') {
       if ((g.save.keys[d] ?? 0) > 0) {
@@ -227,15 +229,79 @@ BEHAVIORS.door = {
         a.d.open = true;
         g.setFlag(key(a, g, 'open'));
         g.sfx.push('unlock');
-      } else g.say('', own || 'This door is locked. You need a small key.');
+      } else g.say('', own || "It's locked. There's a small keyhole.");
     } else if (lock === 'boss') {
       if (g.flags.has(`bosskey.${d}`)) {
         a.d.open = true;
         g.setFlag(key(a, g, 'open'));
         g.sfx.push('unlock');
-      } else g.say('', own || 'This big door is locked. You need the gateway key.');
-    } else if (lock === 'shutter') g.say('', 'This door is shut. Beat every enemy in the room to open it.');
-    else g.say('', own || doorNeeds(a, g));
+      } else g.say('', own || "It's locked. The keyhole is as big as your hand.");
+    } else if (lock === 'shutter') g.say('', "It won't open. Something in here is still moving.");
+    else g.say('', own || SHUT);
+    return true;
+  },
+  hit(a, g, hit) {
+    if (!a.solid) return;
+    if (hit.spell !== null && LURE.some(([device, spell]) => spell === hit.spell && String(a.d.art).includes(device))) return lure(a, g, hit.spell);
+    answer(a, g, hit.spell, '');
+  },
+};
+
+/** The spell that works each device a door may have a picture of. */
+const LURE = [['conduit', 'lightning'], ['turbine', 'gale'], ['torch', 'flame']] as const;
+
+/**
+ * The right spell, on the door instead of on the thing that works it. Its emblem catches for a moment
+ * and dies again, and what was left of it runs back along the wire, the way it ought to have come.
+ */
+function lure(a: Actor, g: Game, spell: string): void {
+  if (g.time - Number(a.d.lure ?? -9) < 0.7) return;
+  a.d.lure = g.time;
+  took(a, g, spell);
+  g.sfx.push('power');
+  const from = { x: a.x / TILE, y: a.y / TILE };
+  for (const w of g.wires) {
+    if (spell !== 'lightning' || !flagsOf(a.props.cond).includes(w.flag) || g.flag(w.flag)) continue;
+    const near = w.cells.map((c) => ({ c, d: Math.abs(c.x - from.x) + Math.abs(c.y - from.y) })).sort((m, n) => m.d - n.d);
+    if (near.length === 0 || near[0]!.d > 2) continue;
+    for (const { c, d } of near) if (d < 14) g.fx.push({ kind: 'spark', x: c.x * TILE + 8, y: c.y * TILE + 8, t: 0 - 0.15 - d * 0.045, life: 0.3, vx: 0, vy: 0, color: MOTE.lightning! });
+  }
+}
+
+/** Do something to the thing behind a `doorback` as if it stood on this side. */
+function through<T>(a: Actor, act: (t: Actor) => T): T {
+  const t = a.twin!;
+  const { x, y } = t;
+  t.x = a.x;
+  t.y = a.y;
+  try {
+    return act(t);
+  } finally {
+    t.x = x;
+    t.y = y;
+  }
+}
+
+/** The other side of a door or obstacle in a doorway (see doorbacks in game.ts). It is whatever that is. */
+BEHAVIORS.doorback = {
+  update(a, g) {
+    const t = a.twin;
+    if (!t || t.remove) {
+      a.solid = false;
+      a.remove = true;
+      return;
+    }
+    const shut = t.solid && !t.off && !t.dead;
+    a.solid = shut && (a.solid || !onPlayer(a, g));
+  },
+  interact(a, g) {
+    return a.solid && a.twin ? (BEHAVIORS[a.twin.type]?.interact?.(a.twin, g) ?? false) : false;
+  },
+  spell(a, g, spell) {
+    if (a.solid && a.twin && !a.twin.remove) through(a, (t) => BEHAVIORS[t.type]?.spell?.(t, g, spell));
+  },
+  hit(a, g, hit) {
+    if (a.solid && a.twin && !a.twin.remove) through(a, (t) => BEHAVIORS[t.type]?.hit?.(t, g, hit));
     return true;
   },
 };
@@ -281,14 +347,22 @@ BEHAVIORS.block = {
     a.solid = true;
     a.sprite = a.props.heavy === true ? 'block_heavy' : 'block';
   },
-  update(a, _g, dt) {
+  update(a, g, dt) {
     if (!a.d.moving) return;
     const tx = Number(a.d.tx);
     const ty = Number(a.d.ty);
     const step = 110 * dt;
     a.x += Math.max(-step, Math.min(step, tx - a.x));
     a.y += Math.max(-step, Math.min(step, ty - a.y));
-    if (a.x === tx && a.y === ty) a.d.moving = false;
+    if (a.x !== tx || a.y !== ty) return;
+    a.d.moving = false;
+    if (a.props.heavy !== true) return;
+    a.d.landed = g.time;
+    g.sfx.push('shut');
+  },
+  hit(a, g, hit) {
+    // (An ordinary block is only a stone.)
+    if (a.props.heavy === true) answer(a, g, hit.spell, 'telekinesis');
   },
 };
 
@@ -310,15 +384,18 @@ BEHAVIORS.torch = {
     a.frame = a.d.lit ? 1 + (Math.floor(g.time * 6) % 2) : 0;
   },
   spell(a, g, spell) {
+    if (a.d.lit ? spell === 'frost' : spell !== 'flame') answer(a, g, spell, 'flame');
     if (spell === 'frost' && a.props.lit !== true) a.d.lit = false;
     if (spell !== 'flame' || a.d.lit) return;
+    took(a, g, spell);
     a.d.lit = true;
     a.d.left = num(a, 'timer');
     g.sfx.push('ignite');
     const f = str(a, 'flag');
     if (f !== '' && g.actors.every((o) => o.type !== 'torch' || str(o, 'flag') !== f || o.d.lit)) g.setFlag(f, true);
   },
-  hit() {
+  hit(a, g, hit) {
+    if (hit.spell === null) answer(a, g, null, 'flame');
     return true;
   },
 };
@@ -326,30 +403,63 @@ BEHAVIORS.torch = {
 BEHAVIORS.obstacle = {
   init(a, g) {
     a.solid = true;
-    a.sprite = `obstacle:${str(a, 'kind') || 'roots'}`;
-    if (g.flags.has(key(a, g, 'gone'))) a.remove = true;
+    a.sprite = obstacleSprite(a);
+    if (!g.flags.has(key(a, g, 'gone'))) return;
+    a.remove = true;
+    const left = SPELL_ANIM[a.sprite]?.leaves;
+    if (left) g.spawn('mark', a.x, a.y, { sprite: left });
   },
   spell(a, g, spell) {
-    if (spell !== (str(a, 'weak') || 'flame') || a.dead) return;
+    if (a.dead || a.remove) return;
+    const weak = str(a, 'weak') || 'flame';
+    if (spell !== weak) return answer(a, g, spell, weak);
     a.remove = true;
     a.solid = false;
     if (a.props.respawn !== true) g.setFlag(key(a, g, 'gone'));
     g.sfx.push('burn');
-    for (let i = 0; i < 8; i++) g.pop(a.x + 8, a.y + 8, 'puff', '#c9bca1');
+    took(a, g, spell);
+    // The way is clear at once; what is left of it plays out where it stood.
+    const s = g.spawn('spent', a.x, a.y);
+    s.sprite = a.sprite;
+    s.d.at = g.time;
+    s.d.flip = weak === 'gale' && g.p.facing === 'left';
   },
   hit(a, g, hit) {
-    if (hit.spell === null) g.pop(a.x + 8, a.y + 4, 'spark', '#8a867c');
+    if (hit.spell === null) answer(a, g, null, str(a, 'weak') || 'flame');
     return true;
   },
   interact(a, g) {
-    const hint: Record<string, string> = {
-      flame: 'You cannot get past this. The Flame spell could burn it away.', frost: 'You cannot get past this. The Frost spell could freeze it.',
-      telekinesis: 'This is too heavy to move by hand. The Telekinesis spell could move it.', gale: 'You cannot get past this. The Gale spell could blow it away.',
-      lightning: 'You cannot get past this. The Lightning spell could break it.', revelation: 'You cannot get past this. The Revelation spell could make it disappear.',
-      blink: 'You cannot get past this. The Blink spell could remove it.', rift: 'You cannot get past this. The Rift spell could remove it.',
+    // What the hero sees and feels, never what to do about it.
+    const seen: Record<string, string> = {
+      flame: "Thick roots. They're bone dry.",
+      frost: "The water's far too fast to swim.",
+      telekinesis: "It's too heavy to push. It didn't even wobble.",
+      gale: "Fog. You can't see where to put your feet.",
+      lightning: 'It buzzes, and it pushes your hand away.',
+      revelation: 'It looks like a wall. Your hand goes cold when you touch it.',
+      blink: "You can see the other side, but you can't get through.",
+      rift: "It's here, but it looks thin. You can nearly see past it.",
     };
-    g.say('', hint[str(a, 'weak') || 'flame'] ?? 'You cannot get past this.');
+    g.say('', seen[str(a, 'weak') || 'flame'] ?? "You can't get past.");
     return true;
+  },
+};
+
+/** What an obstacle leaves behind: it burns, blows away or crumbles, and may leave a mark on the floor. */
+BEHAVIORS.spent = {
+  update(a, g) {
+    if (spellHitFrame(a.sprite, g.time - Number(a.d.at)) >= 0) return;
+    a.remove = true;
+    const left = SPELL_ANIM[a.sprite]?.leaves;
+    if (left) g.spawn('mark', a.x, a.y, { sprite: left });
+  },
+};
+
+/** A mark on the floor: the twin marks of a gap, footprints that stop, ash. Only ever something to look at. */
+BEHAVIORS.mark = {
+  init(a) {
+    a.layer = 'floor';
+    a.sprite = str(a, 'sprite') || 'blink:mark';
   },
 };
 
@@ -374,13 +484,15 @@ function timedFlag(spellId: string, sprite: string): Behavior {
       a.frame = g.flag(f) ? 1 + (Math.floor(g.time * 8) % 2) : 0;
     },
     spell(a, g, spell) {
-      if (spell !== spellId) return;
+      if (spell !== spellId) return answer(a, g, spell, spellId);
+      took(a, g, spell);
       a.d.left = num(a, 'timer');
       a.d.mine = true;
       if (!g.flag(str(a, 'flag'))) g.sfx.push('power');
       g.setFlag(str(a, 'flag'), true);
     },
-    hit() {
+    hit(a, g, hit) {
+      if (hit.spell === null) answer(a, g, null, spellId);
       return true;
     },
   };
@@ -406,8 +518,12 @@ BEHAVIORS.mechanism = {
   spell(a, g, spell) {
     if (spell === 'frost') {
       a.frozen = 6;
+      took(a, g, spell);
       g.sfx.push('freeze');
-    }
+    } else if (a.d.on) answer(a, g, spell, 'frost');
+  },
+  hit(a, g, hit) {
+    if (hit.spell === null && a.d.on) answer(a, g, null, 'frost');
   },
 };
 
@@ -475,16 +591,29 @@ BEHAVIORS.waystone = {
   },
   interact(a, g) {
     if (!g.flags.has(`ws.${a.id}`)) {
+      const first = ![...g.flags].some((f) => f.startsWith('ws.'));
       g.setFlag(`ws.${a.id}`);
       a.frame = 1;
+      warm(a, g);
       g.sfx.push('relic');
-      g.say('', `You woke the ${str(a, 'name')} waystone. Touch any waystone to travel to another one you have woken.`);
+      g.say('', `The ${str(a, 'name')} waystone lights up.${first ? " Touch it again to travel to any other one you've lit." : ''}`);
       return true;
     }
+    warm(a, g);
     g.ui.open('waystone', a.id);
     return true;
   },
 };
+
+/** A hand on a lit waystone: whatever hurt, stops hurting. */
+function warm(a: Actor, g: Game): void {
+  if (g.save.hp >= maxHp(g.save)) return;
+  g.save.hp = maxHp(g.save);
+  g.requestSave();
+  g.sfx.push('heal');
+  for (let i = 0; i < 12; i++) g.fx.push({ kind: 'light', x: g.p.x + 5 + (g.rand() - 0.5) * 14, y: g.p.y + 4 - g.rand() * 10, t: 0, life: 0.6 + g.rand() * 0.6, vx: 0, vy: -12 - g.rand() * 10, color: i % 2 ? '#8ab4ff' : '#ff9ab0' });
+  g.pop(a.x + 8, a.y + 4, 'ring', '#8ab4ff');
+}
 
 BEHAVIORS.poi = {};
 
@@ -495,9 +624,19 @@ BEHAVIORS.fishing = {
   },
   update(a, g) {
     a.frame = Math.floor(g.time * 3) % 2;
+    // Now and then something jumps: that is where the fish are. (Often, on the morning he is looking for the place.)
+    const quick = a.id === 'fishing_breach' && openingStage(g) !== null;
+    if (a.t < Number(a.d.jump ?? 1)) return;
+    a.d.jump = a.t + (quick ? 1.6 : 3.5) + g.rand() * (quick ? 1 : 4);
+    if (!onScreen(a, g)) return;
+    const x = a.x + 8 + (g.rand() - 0.5) * 8;
+    g.fx.push({ kind: 'sprite', sprite: 'fx:fishjump', x, y: a.y + 2, t: 0, life: 0.55, vx: 0, vy: 0, color: '' });
+    for (let i = 0; i < 6; i++) g.pop(x, a.y + 8, 'splash', i % 2 ? '#ffffff' : '#abdcd8');
+    if (quick && g.first === null) g.sfx.push('splash');
   },
   interact(a, g) {
-    g.ui.open('fishing', str(a, 'table') || 'common');
+    // The first cast of the opening is a scene of its own (it cannot be lost).
+    g.ui.open('fishing', a.id === 'fishing_breach' && openingStage(g) === 'lake' ? 'opening' : str(a, 'table') || 'common');
     return true;
   },
 };
@@ -516,12 +655,14 @@ BEHAVIORS.rest = {
     g.restAt = { map: g.map.id, x: g.p.x, y: g.p.y };
     g.requestSave();
     g.sfx.push('item');
-    g.say('', 'You rest by the fire. Your hearts are full again.');
+    g.say('', 'You sit by the fire for a while. Your hearts are full again.');
     return true;
   },
 };
 
 // ---------------------------------------------------------------- enemies
+const onScreen = (a: Actor, g: Game): boolean => a.x + a.w > g.cam.x + 2 && a.x < g.cam.x + VIEW_W - 2 && a.y + a.h > g.cam.y + 2 && a.y < g.cam.y + VIEW_H - 2;
+
 function enemyHit(a: Actor, g: Game, hit: Hit): boolean {
   const def = a.def;
   if (!def) return false;
@@ -529,7 +670,10 @@ function enemyHit(a: Actor, g: Game, hit: Hit): boolean {
   if (def.ghost && g.revealT <= 0) return true;
   const clang = (): boolean => {
     g.sfx.push('clang');
-    g.pop(a.x + a.w / 2, a.y, 'spark', '#9fd3e6');
+    if (g.time - Number(a.d.rang ?? -9) > 0.2) {
+      a.d.rang = g.time;
+      g.play(hit.spell === 'flame' ? 'fx:steam' : 'fx:clank', a.x + a.w / 2, a.y + a.h / 2, 0.25);
+    }
     return true;
   };
   if (def.riftShield && g.phase === 'a') return clang();
@@ -538,7 +682,9 @@ function enemyHit(a: Actor, g: Game, hit: Hit): boolean {
     if (hit.spell === def.armor) {
       a.d.bare = g.time + 5;
       a.stun = Math.max(a.stun, 1.2);
-      g.pop(a.x + a.w / 2, a.y - 4, 'text', '#ffe066', 'EXPOSED');
+      // The coat comes off (see the :bare sprites).
+      took(a, g, hit.spell);
+      for (let i = 0; i < 8; i++) g.pop(a.x + a.w / 2, a.y + a.h / 2, 'spark', MOTE[hit.spell] ?? '#ffe066');
     }
     if (Number(a.d.bare ?? 0) < g.time) return clang();
   }
@@ -686,7 +832,7 @@ BEHAVIORS.enemy = {
         break;
       case 'charger':
         if (a.state === 'windup') {
-          if (a.t > 0.5) set('lunge');
+          if (a.t > (def.windup ?? 0.5)) set('lunge');
         } else if (a.state === 'lunge') {
           const r = walk(Number(a.d.lx), Number(a.d.ly), def.speed * 3);
           if (r.hitX || r.hitY || a.t > 1.5) {
@@ -714,7 +860,8 @@ BEHAVIORS.enemy = {
             if (sees && to.dist < 36) walk(-to.x, -to.y, def.speed);
             else wander(def.speed * 0.6);
           }
-          if (sees && a.t > 1.6) set('windup');
+          // (Never from outside the picture: a shot the player could not see coming.)
+          if (sees && a.t > 1.6 && onScreen(a, g)) set('windup');
         }
         break;
       case 'burst':

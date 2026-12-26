@@ -7,7 +7,8 @@ import fish from '../src/content/fish/fish.json';
 import { TERRAIN } from '../src/core/mapFormat';
 import { acquireSpell, collectRelic, defeatBoss } from '../src/core/progression';
 import { DUNGEONS } from '../src/game/data';
-import { doorNeeds } from '../src/game/behaviors';
+import { SHUT } from '../src/game/behaviors';
+import { doorSprite } from '../src/game/looks';
 import type { Game } from '../src/game/game';
 import { dialogPages } from '../src/game/script';
 import { findPath, readScene, shippedMaps, sim, tileFree, walkTo, type Sim } from './helpers';
@@ -57,12 +58,12 @@ describe('outdoor villagers', () => {
     expect(talk(s, 'town_fw_house1_sunniva')).toMatch(/eskil, please fetch a cup/);
     s.g.save.quests.q_fw_ice = 'fish';
     s.g.setFlag('fish.frost_pike');
-    expect(talk(s, 'town_fw_house1_sunniva')).toMatch(/eskil, run and tell halvar and bjarn/);
+    expect(talk(s, 'town_fw_house1_sunniva')).toMatch(/eskil, run and tell torsten and bjarn/);
   });
 });
 
 describe('doors', () => {
-  it('no door of the shipped game says only that something elsewhere opens it', () => {
+  it('every such door of the shipped game shows what opens it, and does not say it', () => {
     let seen = 0;
     const vague: string[] = [];
     for (const m of maps.values()) {
@@ -70,15 +71,17 @@ describe('doors', () => {
       const g = sim(maps, m.id, m.entities.find((e) => e.type === 'spawn')!.id).g;
       for (const a of g.actors.filter((o) => o.type === 'door' && o.props.lock === 'cond')) {
         seen++;
-        const words = String(a.props.text ?? a.props.message ?? '') || doorNeeds(a, g);
+        const words = String(a.props.text ?? a.props.message ?? '') || SHUT;
         if (/Something elsewhere|will not open yet/.test(words)) vague.push(`${m.id}/${a.id}`);
+        // The plain picture tells the player nothing about what opens it.
+        if (doorSprite(a, g) === 'door:cond') vague.push(`${m.id}/${a.id}: no picture (${String(a.props.cond)})`);
       }
     }
     expect(vague).toEqual([]);
     expect(seen).toBeGreaterThan(30);
   });
 
-  it('the wind lock doors name the turbine that really opens them', () => {
+  it('the wind lock doors open with the turbine of the Squall Engine and do not say so', () => {
     const fan = byId('d04_f2', 'd04_windlock_fan');
     expect([fan.type, fan.props.flag]).toEqual(['turbine', 'd04.windlock']);
     const room = maps.get('d04_f2')!.entities.find((e) => e.type === 'room' && fan.x >= e.x && fan.x < e.x + e.w && fan.y >= e.y && fan.y < e.y + e.h)!;
@@ -88,17 +91,14 @@ describe('doors', () => {
     expect(room.y + room.h - 1 - fan.y).toBeLessThanOrEqual(1);
     const doors = ['d04_f1', 'd04_f2'].flatMap((id) => maps.get(id)!.entities.filter((e) => e.type === 'door' && e.props.cond === 'd04.windlock').map((e) => [id, e] as const));
     expect(doors.length).toBe(3);
-    for (const [id, e] of doors) {
-      const inside = id === 'd04_f2' && e.x >= room.x && e.x < room.x + room.w;
-      expect(String(e.props.text)).toMatch(id === 'd04_f1' ? /Squall Engine room, one floor up.*Gale/ : inside ? /Gale.*south-west corner of this room/ : /Squall Engine room, on the other side.*Gale/);
-    }
+    for (const [id, e] of doors) expect(String(e.props.text), `${id} ${e.id}`).toMatch(/^It won't open( from this side)?\.$/);
     // Trying the door shows it, and the flag opens the door.
     const s = sim(maps, 'd04_f1', 'entrance');
     const door = s.g.actor('r1_1_door_e')!;
     s.place(18, 13);
     s.step(1, { x: 1, y: 0 });
     s.press('interact');
-    expect(readScene(s).join(' ')).toMatch(/squall engine room, one floor up/);
+    expect(readScene(s).join(' ')).toMatch(/it won't open/);
     s.g.setFlag('d04.windlock');
     s.step(2);
     expect(door.solid).toBe(false);
@@ -155,8 +155,9 @@ describe('what the dog makes of it', () => {
     const first = talk(s, 'dog_talk');
     expect(first).toMatch(merge);
     expect(first).toMatch(/Oswin: i was afraid of that/);
-    expect(first).toMatch(/buried citadel/);
-    expect(talk(s, 'dog_talk')).not.toMatch(merge);
+    const next = talk(s, 'dog_talk');
+    expect(next).toMatch(/buried citadel/);
+    expect(next).not.toMatch(merge);
   });
 
   it('not before it has been read, and not after the third story scene has dealt with it', () => {
@@ -233,4 +234,27 @@ describe('dungeon fronts', () => {
       expect(s.g.map.id).toBe(`${id}_f1`);
     });
   }
+});
+
+describe('the first gateway door', () => {
+  it('the dog stops there and says why, once, and the hero can go in', () => {
+    for (const id of ['d01', 'd02']) {
+      const s = sim(maps, 'overworld', `from_${id}`);
+      const door = maps.get('overworld')!.entities.find((e) => e.id === `to_${id}`)!;
+      s.place(door.x, door.y + 4);
+      s.step(5);
+      expect(s.g.script.active).toBe(false);
+      s.step(40, { x: 0, y: -1 });
+      expect(s.g.flag('seen.first_door'), id).toBe(true);
+      expect(readScene(s).join(' ')).toMatch(/i can't go in there.*holding the gateway open.*i was going to/);
+      expect(s.g.script.active).toBe(false);
+      s.step(90, { x: 0, y: -1 });
+      expect(s.g.map.id).toBe(`${id}_f1`);
+      // The other door says nothing more.
+      s.g.enterMap('overworld', id === 'd01' ? 'from_d02' : 'from_d01');
+      s.step(10);
+      s.step(30, { x: 0, y: 1 });
+      expect(s.g.script.active).toBe(false);
+    }
+  });
 });

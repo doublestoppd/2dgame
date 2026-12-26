@@ -1,0 +1,6 @@
+{
+  "_comment": "The first fight, by the fishing spot (src/game/opening.ts): three creatures out of the breach, one after another. They leave nothing behind.",
+  "breach_mite": { "name": "Breach Mite", "body": "slime", "colors": ["#9a6fd0", "#3c2a5c", "#f0d8ff"], "hp": 3, "dmg": 1, "speed": 24, "ai": "chase", "sight": 200, "crowns": 0 },
+  "breach_drifter": { "name": "Breach Drifter", "body": "wisp", "colors": ["#c77dff", "#443052", "#ffffff"], "hp": 2, "dmg": 1, "speed": 0, "ai": "turret", "sight": 130, "flying": true, "size": [14, 14], "kbResist": true, "shot": { "speed": 42, "dmg": 1, "kind": "orb", "reflect": true }, "crowns": 0 },
+  "breach_ram": { "name": "Breach Ram", "body": "beetle", "colors": ["#7a4fb0", "#2a1f3d", "#ffd08a"], "hp": 4, "dmg": 1, "speed": 30, "ai": "charger", "sight": 160, "windup": 0.8, "crowns": 0 }
+}
