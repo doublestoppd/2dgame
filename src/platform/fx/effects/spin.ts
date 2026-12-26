@@ -128,3 +128,11 @@ on('spin', (e, fx, g) => {
     fx.spray(SPARKS, 2, h.x + Math.cos(a) * 22, h.y - 2 + Math.sin(a) * 19, Math.cos(a), Math.sin(a));
   });
 });
+// A blow while it gathers: the light bursts and falls to the ground as sparks.
+const SPILL: Spray = { ramp: LIGHT, shape: 'dot', speed: [25, 80], up: [30, 80], z: [5, 9], grav: 320, drag: 0.15, life: [20, 36], size: [2.4, 1], bounce: 0.4 };
+on('fizzle', (e, fx, g) => {
+  if (e.kind !== 'spin') return;
+  const t = tip(fx, g);
+  fx.spray(SPILL, 12, t.x, t.y + 4);
+  fx.play('tick', t.x, t.y, { every: 2, layer: 'over' });
+});

@@ -23,7 +23,7 @@ import { flyOn, standsInTheWay } from './critters';
 import { FACE, overlap } from './geometry';
 import { GoalWatch, inVeil, nearPlace } from './goals';
 import { newPlayer, resetStuckBlocks, updatePlayer, type PlayerState, swimmingAt } from './player';
-import { stopSpin } from './spin';
+import { breakCharge, stopSpin } from './spin';
 import { FOG_H, FOG_PER, FOG_W, loadSave, maxHp, newSave, type SaveData } from './save';
 import { newNudge, updateNudge, type Nudge } from './nudge';
 import { newMorning, updateOldMan, type Morning } from './morning';
@@ -1009,6 +1009,7 @@ export class Game {
       p.kx = (dx / len) * 110;
       p.ky = (dy / len) * 110;
     }
+    breakCharge(this);
     stung(this, dmg, fromX, fromY);
     this.sfx.push('hurt');
     if (this.save.hp <= 0) this.die();

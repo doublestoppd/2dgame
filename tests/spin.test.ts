@@ -93,6 +93,22 @@ describe('spin attack', () => {
     expect(s.g.p.cd.spin ?? 0).toBe(0);
   });
 
+  it('a blow knocks the light out; it takes a new press to gather it again', () => {
+    const s = ring();
+    s.step(FULL, undefined, ['melee']);
+    s.g.p.inv = s.g.p.grace = 0;
+    s.g.hurt(1, s.g.p.x + 20, s.g.p.y);
+    expect(s.g.save.hp).toBeLessThan(6);
+    expect(s.g.p.charge).toBe(0);
+    s.step(FULL, undefined, ['melee']);
+    expect(spinCharge(s.g.p)).toBe(0);
+    s.step(20);
+    expect(s.g.p.spinT).toBe(0);
+    expect(s.g.p.cd.spin ?? 0).toBe(0);
+    s.step(FULL, undefined, ['melee']);
+    expect(spinCharge(s.g.p)).toBe(1);
+  });
+
   it('keeps facing one way and walks slowly while it gathers', () => {
     const s = ring();
     s.place(4, 15);
