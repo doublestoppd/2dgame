@@ -30,6 +30,7 @@ import {
 import { TILE_BY_ID, TILES, TILESET_ID } from '../core/tileset';
 import { DUNGEONS, ENEMIES, LOOKS, RINGS, SCRIPTS, SPELL_ORDER, SPELLS } from '../game/data';
 import { loadShippedWorld, type PlaytestBundle } from '../platform/mapSource';
+import { drawMillSails, millsOf } from '../platform/mills';
 import { drawCollisionOverlay, drawLayer, drawTile, type View } from '../platform/renderer';
 import { KEY_EDITOR_MAPS, KEY_PLAYTEST, loadJson, saveJson } from '../platform/storage';
 import { checkMap, checkWorld, sortIssues, type ContentTables, type EditorIssue } from './checks';
@@ -2037,6 +2038,7 @@ function drawTilesZoomedOut(m: GameMap): void {
         cctx.imageSmoothingEnabled = false;
         const cv: View = { originX: cx * CHUNK * TILE, originY: cy * CHUNK * TILE, scale: view.zoom, width: px, height: px };
         for (const name of LAYER_NAMES) if (visible[name]) drawLayer(cctx, m, name, cv, 0);
+        if (visible.objects) drawMillSails(cctx, millsOf(m), cv.originX, cv.originY, px, px, 0, view.zoom);
         if (overlay) drawCollisionOverlay(cctx, m, cv);
         lowCache.set(cy * 4096 + cx, c);
       }
@@ -2062,6 +2064,7 @@ function draw(): void {
   else {
     // drawLayer only draws the cells that are on screen, so huge maps stay fast.
     for (const name of LAYER_NAMES) if (visible[name]) drawLayer(ctx, m, name, v, time);
+    if (visible.objects) drawMillSails(ctx, millsOf(m), v.originX, v.originY, v.width, v.height, time, v.scale);
     if ($<HTMLInputElement>('chk-collision').checked) drawCollisionOverlay(ctx, m, v);
   }
 

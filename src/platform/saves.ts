@@ -18,6 +18,29 @@ export function readSave(): SaveData | null {
   return null;
 }
 
+/** The save as this tab last took it up or wrote it. */
+let known: string | null = null;
+
+/** The save to play on with: from here on this tab knows it. */
+export function takeSave(): SaveData | null {
+  const s = readSave();
+  try {
+    known = localStorage.getItem(KEY);
+  } catch {
+    known = null;
+  }
+  return s;
+}
+
+/** Does the store hold something this tab neither took up nor wrote (another tab has saved)? */
+export function savedElsewhere(): boolean {
+  try {
+    return localStorage.getItem(KEY) !== known;
+  } catch {
+    return true;
+  }
+}
+
 /** Is there nothing to continue but a save from an older version of the game? It stays where it is until a new game is saved. */
 export function hasOlderSave(): boolean {
   try {
@@ -54,6 +77,7 @@ export function writeSave(s: SaveData): boolean {
     const old = localStorage.getItem(KEY);
     if (old !== null && loadSave(old)) localStorage.setItem(BACKUP, old);
     localStorage.setItem(KEY, text);
+    known = text;
     return true;
   } catch {
     return false;

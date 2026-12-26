@@ -1049,6 +1049,22 @@ export class Game {
     }
   }
 
+  /** Back on the spot where he stood before the page was loaded again (src/game/resume.ts): no door, no name of the place, nothing waiting. */
+  putAt(x: number, y: number, facing: PlayerState['facing']): void {
+    const p = this.p;
+    p.x = p.safeX = x;
+    p.y = p.safeY = y;
+    p.facing = facing;
+    this.room = this.roomAt(x + 5, y + 4);
+    if (this.dog) placeDog(this, this.dog);
+    this.transitionArmed = !this.transitionUnder();
+    this.bannerT = 0;
+    this.banner = '';
+    this.snapCamera();
+    this.music = this.placeMusic();
+    this.wakeInPeace();
+  }
+
   shoot(s: Partial<Shot> & { x: number; y: number; vx: number; vy: number }): Shot {
     const shot: Shot = { r: 3, dmg: 1, team: 'enemy', kind: 'orb', life: 2, spell: null, reflect: false, dead: false, ...s };
     this.shots.push(shot);

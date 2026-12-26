@@ -412,7 +412,7 @@ export default defineRegion({
     // A bird on one leg, looking down.
     J9: {
       base: 'water',
-      legend: { ...SHORE, ',': { g: 'grass', o: 'clover' }, g: { g: 'grass', o: 'cattail' }, p: { g: 'grass', o: 'heron' } },
+      legend: { ...SHORE, ',': { g: 'grass', o: 'clover' }, g: { g: 'grass', o: 'cattail' }, p: { g: 'grass', t: 1 } },
       map: [
         'b%r~~~~~~~',
         'T.J~~~~~~~',
@@ -427,8 +427,7 @@ export default defineRegion({
       // The tuft that the heron looks at.
       stamps: [fill('tallgrass', 5, 4), spread('tuft_edge', [6, 4])],
       put: [['keep_02', 5, 4]],
-      // A stone stands in for the bird until there is one; it will stand here and look at the tuft.
-      add: [['spawn', 'heron', 6, 4, { facing: 'left' }], ...murk([6, 0], [6, 1], [5, 1])],
+      add: [['spawn', 'heron', 6, 4, { facing: 'left' }], ['critter', 'bird', 6, 3, { kind: 'heron' }], ...murk([6, 0], [6, 1], [5, 1])],
       foes: [['snapper', 7, 5]],
     },
 

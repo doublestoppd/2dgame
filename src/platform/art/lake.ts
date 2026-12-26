@@ -8,6 +8,7 @@
 import type { GameMap } from '../../core/mapFormat';
 import { Pix, darken, hash, mix } from './draw';
 import { BARK, CINDER, DRIFT, GREY, MOSSY, WOOD, type Tone, JL, JR, crag, piece, prop, spot } from './props';
+import { RAGS } from './stirring';
 import { type Piece, Sheet, at, keep } from './terrain';
 import { TILE_PAINTERS as T } from './tiles';
 
@@ -459,33 +460,23 @@ T.road_stones = (p) => {
 };
 /** The last blades on the east side of a tuft of tall grass. */
 T.tuft_edge = (p) => { for (const [x, y, h] of [[0, 5, 3], [1, 8, 2], [2, 6, 2], [0, 11, 3], [3, 10, 2], [1, 13, 2], [4, 13, 1]] as const) for (let i = 0; i < h; i++) p.px(x + (i === h - 1 ? 1 : 0), y - i, i === h - 1 ? '#8db45c' : '#5a964c'); };
-/** A pole at the mouth of the pass, and the strips of cloth that the wind has left on it. The upper half stands in the cell above. */
-const rags = (p: Pix, f: number, up: number): void => {
-  const w = new Pix(16, 32);
-  piece(w, '#2b1d15', (q) => { q.rect(3, 3, 2, 28, DRIFT.base); q.rect(3, 3, 1, 28, DRIFT.light); q.rect(4, 12, 1, 6, DRIFT.dark); q.rect(3, 2, 2, 1, DRIFT.hi); });
-  const strip = (y0: number, n: number, h: number, c: string, d: string, l: string, ph: number): void => piece(w, '#231d26', (q) => {
-    for (let i = 0; i < n; i++) { const t = i / n, y = y0 + Math.round(Math.sin(i * 0.75 + ph + f * 1.7) * (0.4 + t * 1.5) + t * 2), k = Math.max(1, Math.round(h * (1 - t * 0.55))); for (let j = 0; j < k; j++) q.px(5 + i, y + j, j === 0 ? l : (i + f) % 5 > 2 ? d : c); }
-    q.rect(2, y0, 4, 2, d);
-  }, false);
-  strip(15, 8, 2, '#c4693e', '#8a4329', '#ec9c6c', 2); strip(9, 11, 3, '#4f8fb0', '#2f5f7c', '#9fd0de', 1); strip(4, 9, 3, '#e6d9b4', '#b3a27c', '#fbf4dc', 0);
-  if (!up) { w.rect(5, 30, 6, 1, '#1f1a2448'); w.px(2, 31, '#1f1a2448'); }
-  for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const c = w.get(x, y + (up ? 0 : 16)); if (c) p.px(x, y, c); }
+/** The two poles at the mouth of the pass; the second leans. What the wind has left on them flies in stirring.ts. The upper half stands in the cell above. */
+const POLES: Record<string, (w: Pix) => void> = {
+  rag_pole: (w) => {
+    piece(w, '#2b1d15', (q) => { q.rect(3, 3, 2, 28, DRIFT.base); q.rect(3, 3, 1, 28, DRIFT.light); q.rect(4, 12, 1, 6, DRIFT.dark); q.rect(3, 2, 2, 1, DRIFT.hi); });
+    w.rect(5, 30, 6, 1, '#1f1a2448'); w.px(2, 31, '#1f1a2448');
+  },
+  rag_pole_b: (w) => {
+    const px = (y: number): number => 7 - Math.round((31 - y) * 0.13);
+    piece(w, '#2b1d15', (q) => { for (let y = 5; y < 31; y++) { const x = px(y); q.px(x, y, DRIFT.light); q.px(x + 1, y, DRIFT.base); } q.px(px(5) + 1, 4, DRIFT.hi); });
+    w.rect(8, 30, 6, 1, '#1f1a2448'); w.px(5, 31, '#1f1a2448');
+  },
 };
-/** The second pole: it leans, one long red rag and the stump of a pale one are left on it. */
-const ragsB = (p: Pix, f: number, up: number): void => {
-  const w = new Pix(16, 32), px = (y: number): number => 7 - Math.round((31 - y) * 0.13);
-  piece(w, '#2b1d15', (q) => { for (let y = 5; y < 31; y++) { const x = px(y); q.px(x, y, DRIFT.light); q.px(x + 1, y, DRIFT.base); } q.px(px(5) + 1, 4, DRIFT.hi); });
-  piece(w, '#231d26', (q) => {
-    for (let i = 0; i < 9; i++) { const y = 8 + Math.round(i * 0.7 + Math.sin(i * 0.8 + f * 1.8) * 0.9), k = i > 6 ? 1 : i > 3 ? 2 : 3; for (let j = 0; j < k; j++) q.px(px(8) + 2 + i, y + j, j === 0 ? '#ec9c6c' : (i + f) % 4 > 2 ? '#8a4329' : '#c4693e'); }
-    q.rect(px(8) - 1, 8, 4, 2, '#8a4329');
-    for (let i = 0; i < 3; i++) q.rect(px(15) + 2 + i, 15 + i, 1, 3 - i, i ? '#b3a27c' : '#e6d9b4');
-    q.rect(px(15) - 1, 15, 4, 2, '#b3a27c');
-  }, false);
-  if (!up) { w.rect(8, 30, 6, 1, '#1f1a2448'); w.px(5, 31, '#1f1a2448'); }
-  for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const c = w.get(x, y + (up ? 0 : 16)); if (c) p.px(x, y, c); }
-};
-T.rag_pole_b = (p, f) => ragsB(p, f, 0); T.rag_top_b = (p, f) => ragsB(p, f, 1);
-T.rag_pole = (p, f) => rags(p, f, 0); T.rag_top = (p, f) => rags(p, f, 1);
+for (const [pole, top] of [['rag_pole', 'rag_top'], ['rag_pole_b', 'rag_top_b']] as const) for (const [id, y0] of [[pole, 16], [top, 0]] as const) {
+  const half = (p: Pix, paint: (w: Pix) => void): void => { const w = new Pix(24, 32); paint(w); for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const c = w.get(x, y + y0); if (c) p.px(x, y, c); } };
+  T[`${id}~still`] = (p) => half(p, POLES[pole]!);
+  T[id] = (p, f) => half(p, (w) => { POLES[pole]!(w); RAGS[pole]!(w, f * 4); });
+}
 /** Flat stones piled up by those who jumped here: one pile to either side of the place. */
 prop('cairn', 2, (p, _f, v = 0) => {
   const k = v & 1;

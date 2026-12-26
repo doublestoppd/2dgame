@@ -119,6 +119,8 @@ Good to know:
   It is checked first; a file that is not a save, or one from an older
   version of the game, changes nothing. A good file replaces the
   current save and the game starts from it.
+- **New versions** arrive by themselves: an open tab notices a newer release when you come back to it or sit at the title
+  screen, saves, loads itself and puts you back where you stood. If you have played on in a second tab, that save is kept.
 - **Moving to another device or browser:** export there, import here.
 - **NEW GAME** asks before replacing an existing save. Export first if you want to keep the
   old adventure - the automatic backup is overwritten again soon after.

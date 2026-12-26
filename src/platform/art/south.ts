@@ -366,29 +366,15 @@ const PAINT: Record<string, Paint> = {
       p.px(x, line + 1, FOAM); if (g < 0.62) p.px(x, line + 2, g < 0.3 ? FOAM : '#a9d6e8'); p.px(x, line + 3, '#3a6f99'); if (hash(x >> 3, 2, 48) < 0.4 && line + 4 < 32) p.px(x, line + 4, '#a9d6e8');
     }
   },
-  /** 2 x 2. A round wet rock with a seal on it. */
+  /** 2 x 2. A round wet rock. (The seal on it is a living one: perched.ts.) */
   sealrock1(p, f) {
     surf(p, 16, 24, 15, 7, f);
     stoneAt(p, 16, 22, 13.5, 8, WET, 3); weed(p, 4, 24, 6); weed(p, 21, 26, 5);
-    piece(p, (q) => {
-      const c: Tone = { deep: '#3c3a46', dark: '#5a5866', base: '#7d7c88', light: '#a5a6ac', hi: '#d5d8d4' };
-      limb(q, [28, 13, 23, 17, 16, 17, 11, 13, 10, 8], 3, 3.6, c); limb(q, [28, 13, 30, 9], 1.6, 1.3, c);
-      q.ell(9.5, 7, 4, 3.6, c.base); q.rect(7, 4, 4, 1, c.hi); q.rect(5, 8, 4, 2, c.light); q.px(5, 8, OUT); q.px(8, 6 , OUT); q.px(11, 6, OUT);
-      if (f) q.px(4, 6, c.light);
-      for (const [x, y] of [[17, 15], [21, 16], [14, 18]] as const) q.px(x, y, c.dark);
-      // the flipper it leans on, the fold of the belly
-      q.poly([12, 16, 16, 16, 15, 21, 10, 22], c.dark); q.line(12, 16, 10, 21, c.light); q.line(16, 19, 23, 19, c.deep);
-    });
   },
-  /** 2 x 2. A lower rock, a smaller seal lying on its back. */
+  /** 2 x 2. A lower rock, for the smaller seal. */
   sealrock2(p, f) {
     surf(p, 15, 25, 13, 5.5, f);
     stoneAt(p, 15, 24, 11.5, 6, WET, 5); weed(p, 7, 26, 5);
-    piece(p, (q) => {
-      const c: Tone = { deep: '#6b5a50', dark: '#94806c', base: '#c0ab90', light: '#dccbae', hi: '#f8eed4' };
-      limb(q, [5, 14, 10, 18, 17, 18, 23, 16], 1.6, 3.6, c); q.ell(23.5, 15, 3.6, 3.4, c.light); q.px(23, 14, OUT); q.px(26, 14, OUT); q.px(25, 16, OUT);
-      limb(q, f ? [16, 17, 15, 12] : [16, 17, 18, 12], 1.6, 1.2, c); q.px(4, 13, c.base); q.px(4, 16, c.base);
-    });
   },
   /** 2 x 1. The last rock: flat and empty. */
   sealrock3(p, f) { surf(p, 13, 9, 12, 6, f); stoneAt(p, 13, 9, 10, 5, WET, 8); weed(p, 4, 11, 5); },

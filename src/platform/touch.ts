@@ -211,6 +211,11 @@ export class TouchInput implements InputSource {
     return this.visible && !this.faded;
   }
 
+  /** The sheet of touch settings is up. */
+  get isSheetOpen(): boolean {
+    return this.sheetOpen;
+  }
+
   /** Show the deck (first touch, or a touch-first device). */
   show(): void {
     this.lastTouch = performance.now();

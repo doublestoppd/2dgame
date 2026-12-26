@@ -458,9 +458,12 @@ export default defineRegion({
         'b:::::..fb',
         ':::bbSfffb',
       ],
-      stamps: [greatMill, spread('trough', [7, 7]), spread(pic('sheep', 'sack'), [2, 5], [5, 6], [1, 3]), fill('grass', 0, 0, 1, 9), fill('grass', 3, 8, 2), fill('grass', 5, 8, 5), fill('grass', 9, 6, 1, 2), fill('grass', 8, 7), fill('dirt_path', 4, 3, 1, 2), above('doorway_00', [5, 4]), above('doorway_10', [6, 4])],
+      stamps: [greatMill, spread('trough', [7, 7]), fill('grass', 0, 0, 1, 9), fill('grass', 3, 8, 2), fill('grass', 5, 8, 5), fill('grass', 9, 6, 1, 2), fill('grass', 8, 7), fill('dirt_path', 4, 3, 1, 2), above('doorway_00', [5, 4]), above('doorway_10', [6, 4])],
       put: [['landmark_mill', 5, 2], ['toy_sheep', 3, 6]],
-      add: [['npc', 'wat', 2, 6, { name: 'Shepherd Wat', look: 'wat', script: 'town_willowbrook_wat', cond: 'is:wand' }]],
+      add: [
+        ['npc', 'wat', 2, 6, { name: 'Shepherd Wat', look: 'wat', script: 'town_willowbrook_wat', cond: 'is:wand' }],
+        ...([[3, 2], [5, 6], [7, 3]] as const).map(([x, y], i) => ['critter', `ewe_${i + 1}`, x, y, { kind: 'ewe' }] as const),
+      ],
     },
 
     // Two long beds from hedge to hedge, and one old coat.
