@@ -651,6 +651,7 @@
     ["say","{hero}","Is it?"],
     ["say","Oswin","No. It's been happening since the lake. I don't know if you'll get him back."],
     ["label","quarrel"],
+    ["music","quarrel"],
     ["say","{hero}","You promised me!"],
     ["say","Oswin","I was dying, {hero}. I was frightened. I didn't stop to think about him."],
     ["move","player","@player:0:2",0,60],
