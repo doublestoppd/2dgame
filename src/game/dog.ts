@@ -57,7 +57,7 @@ export interface DogState extends Legs {
   /** How long the two have been standing in each other's picture. */
   under: number;
   /** Digging here; `there` once he has got to it (the digging waits for him). */
-  dig: { x: number; y: number; there: boolean; t: number } | null;
+  dig: { x: number; y: number; there: boolean; t: number; face?: Facing } | null;
   /** Pointing at something buried nearby: which, and seconds until the next whine. */
   nose: string;
   sniff: number;
@@ -205,6 +205,11 @@ function actOver(d: DogState): void {
 
 /** The picture he shows (its id is "dog:" and this) while nobody holds a pose for him: what he does, or how he stands. */
 export const dogPicture = (d: DogState): string => d.pic;
+/** The same as a sheet and a frame, for whoever wants to draw him a second time (his reflection). */
+export function dogSprite(d: DogState): [string, number] {
+  const dir = { down: 0, up: 1, left: 2, right: 3 }[d.facing];
+  return d.pic === 'run' || d.pic === 'trot' ? [`dog:${d.pic}`, dir * 4 + (Math.floor(d.stride / (d.pic === 'run' ? 9 : 6)) % 4)] : [`dog:${d.pic}`, dir * 2];
+}
 function picture(d: DogState, dt: number): void {
   const want = d.moving ? (d.run ? 'run' : 'trot') : d.act ? (d.act.name === 'dig' ? 'sniff' : d.act.name) : d.sit ? 'sit' : 'wag';
   d.picT += dt;
@@ -266,6 +271,23 @@ export function dogToMark(g: Game, d: DogState, to: Spot, speed: number, dt: num
   if (!there) setDown(d, to.x, to.y);
   d.told = null;
   return true;
+}
+
+/** One step of a scene that has its own clock and path (src/game/cinema): on his own legs, but exactly where the scene wants him. */
+export function dogGlide(d: DogState, x: number, y: number, dt: number): void {
+  const dx = x - d.x;
+  const dy = y - d.y;
+  const far = Math.hypot(dx, dy);
+  d.led = true;
+  if (far < 0.001) return;
+  if (!d.moving) d.sinceGo = d.stride = 0;
+  Object.assign(d, { x, y, moving: true, hx: dx / far, hy: dy / far, speed: dt > 0 ? far / dt : d.speed, sit: false, act: null, idle: 0, path: [], look: null });
+  d.stride += far;
+}
+/** And there he is: he stands at once. */
+export function dogStands(d: DogState): void {
+  if (d.moving) d.sinceStop = 0;
+  Object.assign(d, { moving: false, run: false, speed: 0, path: [], told: null, led: true });
 }
 
 /** Clocks, water in his coat, and the pixel he is drawn on. */
@@ -847,6 +869,7 @@ function digHere(g: Game, d: DogState, dt: number): void {
   if (!at.there) return;
   rest(g, d, dt);
   d.sit = false;
+  if (at.face) turnTo(d, at.face);
   if (d.act?.name !== 'dig') act(d, 'dig', Infinity);
 }
 

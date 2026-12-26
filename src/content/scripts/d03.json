@@ -5,11 +5,11 @@
     ["wait",0.9],
     ["sfx","shut"],
     ["fx","flash"],
+    ["wait",0.75],
     ["say","","The gateway closes."],
     ["pan","@relic:-2:1",0,0.5],
     ["wait",0.7],
     ["sfx","relic"],
-    ["fx","light","@relic",0,"#ffe9a8"],
     ["wait",1.2],
     ["pan"],
     ["wait",0.8]

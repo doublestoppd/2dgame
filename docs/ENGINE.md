@@ -330,6 +330,19 @@ shows the same icon and cooldown.
 - **Vaelkor's ward**: `lockWard()` shuts it, `attackDone()` counts his attacks; a new attack must end through `attackDone()`.
 - In a boss fight `sceneOrder()` always draws the dog behind the hero.
 
+## Special effects (`src/game/fx/`, `src/platform/fx/`)
+
+How to write one: `src/platform/fx/README.md`. What the rest of the engine has to know:
+
+- **The game tells, effects draw.** `g.emit(name, x, y, more)` puts an event in `g.events` (null while nobody listens: tests, solvers). Emit only inside `Game.update`: an event made between two frames is dropped.
+- **Nothing drawn changes the game**, with one exception: `g.feel` holds hit-stop, slow time and the knock of the camera, in fixed numbers of frames (`FEEL` in `fx/feel.ts`). `Game.frame` gets a `dt` of 0 or less than usual then. Longer stops break the solvers.
+- **Danger has one look**: the red rim of `fx/danger.ts`, on whoever has `a.d.tele === true`, on a guardian that is gathering (`gathering()` in `combat/guards.ts`), and on every enemy shot, drawn over light and effects. Nothing else may be outlined in red.
+- **A mote kind or sprite that starts with `~`** is the old picture of something an effect has replaced. It is still made (the dice fall the same) and drawn only with effects off.
+- **Light** of a region, a lamp tile or an hour is in `ambience.ts`: `AIR`, `TILE_LIGHT`, `MOODS`, `setMood()`.
+- **Quality** steps down by itself when effects take over 1.6 ms a frame. `node scripts/fxstress.mjs` measures, `node scripts/fxstrip.mjs <dir> <scenes>` makes filmstrips, `/fxcheck.html` plays the scenes.
+- **After a guardian** the story waits (`FEEL.bossDown.hush`), then `boss_down_<dungeon>` runs. Its first 0.9 s end in the frame the gateway shuts, so do not change that wait alone.
+- **Sound** for a moment only the picture knows (a guardian breaking after its silence): `fx.sound(id)`.
+
 ## Music
 
 Scores are text in `src/platform/audio/songs/*.ts` and `pieces/*.ts`; `src/platform/audio/README.md` explains the
@@ -340,7 +353,7 @@ Once a frame `main.ts` calls `musicDirector().step(game, dt)` and hands the answ
 
 | What happens | What the music does |
 |---|---|
-| Region or settlement changes (a letter per 10 x 9 screen in `GRIDS`, or the map property `musicGrid`) | New piece on the next bar line, 1.2 s after the border; not in the middle of a fight |
+| Region or settlement changes (a letter per 10 x 9 screen in `GRID`, or the map property `musicGrid`) | New piece on the next bar line, 1.2 s after the border; not in the middle of a fight |
 | An enemy within its sight | `danger` layer at once; gone 3 s after the last one |
 | Nobody hostile for 9 s; in a village, standing still for 8 s | `calm` |
 | Little health | Darker and thinner, no alarm |

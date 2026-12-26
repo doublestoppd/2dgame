@@ -310,15 +310,15 @@ export const reedbank: Piece = {
 };
 
 // -------------------------------------------------------------- Emberstead
-// People who sing together because the ground shakes. Trait: a hymn in steps with one blow of the anvil on the
+// People who sing together because the ground shakes. Trait: a hymn that sways, short and long, with one blow of the anvil on the
 // third beat, and every round, against its own key, ends in major. Nobody there knows where the hymn comes from.
 // Here a count is a beat ("x4").
 const M = {
   I: 'Em | Em | Am/E | Em',
-  A: 'Em . C | Em | G . D | Em | Am | Em/G | D | Bsus4 . B',
-  A2: 'Em . C | Em | G . D | Em | Am | C . Am | B7 | E',
+  A: 'Em | D | C | Em | Am | Em/G | D | Bsus4 . B',
+  A2: 'Em | B7 | C | Em | Am | C . Am | B7 | E',
   B: 'C | G/B | Am | Em | F | C/E | Am | B',
-  A3: 'Em . C | G/B | G . D | Em | Am | F | B7 | E',
+  A3: 'Em/G | D/F# | C/E | Em/D | Am/C | F | B7 | E',
 };
 export const emberstead: Piece = {
   id: 'town_emberstead', role: 'town', metre: '3/4', bpm: 74, beat: 4, bar: 12, key: 'e', mode: 'minor', v: 1.23,
@@ -348,9 +348,9 @@ export const emberstead: Piece = {
       bars: 8,
       parts: {
         // The hymn: the people of the other side, note for note.
-        brass: ['x4 v7 b4 - c5 | b4 - - | g4 - f#4 | g4 - e4 | v8 a4 - b4 | b4 - g4 | f#4 - a4 | b4 - .', 'x4 v7 b4 - c5 | b4 - - | g4 - f#4 | g4 - e4 | v8 a4 - x2 b4 c5 | x4 b4 - g4 | a4 - f#4 | f#4 - .'],
-        alto: 'x4 v6 g4 - g4 | g4 - - | d4 - d4 | e4 - b3 | e4 - e4 | e4 - e4 | d4 - d4 | e4 - d#4',
-        bass: 'x4 e3 - c3 | e3 - - | g2 - d3 | e3 - - | a2 - - | g2 - - | d3 - - | b2 - b2',
+        brass: ['x4 v7 b4 e4 - | a4 f#4 - | g4 - e4 | - - . | v8 a4 c5 - | b4 g4 - | f#4 - a4 | b4 - .', 'x4 v7 b4 e4 - | a4 f#4 - | g4 - e4 | - - . | v8 a4 - x2 b4 c5 | x4 b4 - g4 | a4 - f#4 | f#4 - .'],
+        alto: 'x4 v6 g4 b3 - | d4 d4 - | e4 - c4 | b3 - - | e4 e4 - | e4 e4 - | d4 - d4 | e4 - d#4',
+        bass: 'x4 e3 - - | d3 - - | c3 - - | e3 - - | a2 - - | g2 - - | d3 - - | b2 - b2',
         harp: [fig(M.A, 'x2 v5 . . 1 3 4 .', 'e3'), fig(M.A, 'x2 v5 . . 4 3 1 .', 'e3')],
         anvil: 'x4 . . j',
         big: 'x4 b . . | b, . .',
@@ -360,9 +360,9 @@ export const emberstead: Piece = {
     A2: {
       bars: 8,
       parts: {
-        choir: ['x4 v7 e4+b4 - e4+c5 | e4+b4 - - | d4+g4 - d4+f#4 | e4+g4 - b3+e4 | v8 e4+a4 - x2 e4+a4 e4+c5 | x4 g4+c5 - e4+a4 | d#4+f#4 - x2 d#4+a4 d#4+f#4 | x4 b3+e4 - .', 'x4 v7 e4+b4 - e4+c5 | e4+b4 - - | d4+g4 - d4+a4 | e4+g4 - b3+e4 | v8 e4+a4 - x2 e4+a4 e4+c5 | x4 g4+e5 - e4+c5 | d#4+a4 - d#4+f#4 | x4 b3+e4 - .'],
-        answer: 'x4 v6 . . . | . . g4 | b4 - a4 | b4 - . | v7 c5 - - | . . . | . . . | g#4 - -',
-        bass: 'x4 e3 - c3 | e3 - d3 | g2 - d3 | e3 - - | a2 - a2 | c3 - a2 | b2 - - | e2 - -',
+        choir: ['x4 v7 g4+b4 b3+e4 - | d#4+a4 d#4+f#4 - | e4+g4 - c4+e4 | b3+e4 - - | v8 e4+a4 - x2 e4+a4 e4+c5 | x4 g4+c5 - e4+a4 | d#4+f#4 - x2 d#4+a4 d#4+f#4 | x4 b3+e4 - .', 'x4 v7 g4+b4 b3+e4 - | d#4+a4 d#4+f#4 - | e4+g4 - c4+e4 | b3+e4 - - | v8 e4+a4 - x2 e4+a4 e4+c5 | x4 g4+e5 - e4+c5 | d#4+a4 - d#4+f#4 | x4 b3+e4 - .'],
+        answer: 'x4 v6 . . . | . . f#4 | g4 - a4 | b4 - . | v7 c5 - - | . . . | . . . | g#4 - -',
+        bass: 'x4 e3 - - | b2 - - | c3 - - | e3 - - | a2 - a2 | c3 - a2 | b2 - - | e2 - -',
         harp: fig(M.A2, 'x2 v5 1 . 3 4 . 5', 'e3'),
         anvil: 'x4 . . j',
         big: 'x4 b . . | b, . x2 . b,',
@@ -384,11 +384,11 @@ export const emberstead: Piece = {
     A3: {
       bars: 8,
       parts: {
-        brass: ['x4 v8 b4 - c5 | b4 - - | g4 - f#4 | g4 - e4 | v9 a4 - x2 b4 c5 | x4 c5 - a4 | f#4 - x2 a4 f#4 | x4 e4 - -', 'x4 v8 b4 - c5 | b4 - - | g4 - a4 | g4 - e4 | v9 a4 - x2 b4 c5 | x4 a4 - f4 | f#4 - x2 a4 b4 | x4 b4 - -'],
-        alto: 'x4 v6 g4 - g4 | g4 - - | d4 - d4 | e4 - b3 | e4 - e4 | f4 - f4 | d#4 - d#4 | b3 - -',
-        choir: 'x4 v5 e4 - e4 | d4 - d4 | b3 - a3 | b3 - - | c4 - e4 | c4 - a3 | b3 - d#4 | g#3+e4 - -',
-        oboe: ['x4 v6 e5 - e5 | g5 - - | d5 - a5 | b5 - g5 | e5 - a5 | v7 c6 - a5 | a5 - x2 f#5 d#5 | x4 e5 - g#5', 'x4 v6 g5 - e5 | d5 - g5 | b5 - a5 | g5 - b5 | c6 - a5 | v7 f5 - c5 | d#5 - x2 f#5 a5 | x4 g#5 - e5'],
-        bass: 'x4 e3 - c3 | b2 - - | g2 - d3 | e3 - - | a2 - - | f2 - - | b2 - b2 | e2 - -',
+        brass: ['x4 v8 b4 e4 - | a4 f#4 - | g4 - e4 | - - . | v9 a4 - x2 b4 c5 | x4 c5 - a4 | f#4 - x2 a4 f#4 | x4 e4 - -', 'x4 v8 b4 e4 - | a4 f#4 - | g4 - e4 | - - . | v9 a4 - x2 b4 c5 | x4 a4 - f4 | f#4 - x2 a4 b4 | x4 b4 - -'],
+        alto: 'x4 v6 g4 b3 - | d4 d4 - | e4 - c4 | b3 - - | e4 - e4 | f4 - f4 | d#4 - d#4 | b3 - -',
+        choir: 'x4 v5 b3 - - | a3 - - | c4 - - | b3 - - | c4 - e4 | c4 - a3 | b3 - d#4 | g#3+e4 - -',
+        oboe: ['x4 v6 e5 - g5 | f#5 - d5 | e5 - g5 | b5 - g5 | e5 - a5 | v7 c6 - a5 | a5 - x2 f#5 d#5 | x4 e5 - g#5', 'x4 v6 g5 - b5 | a5 - f#5 | g5 - c6 | b5 - e5 | c6 - a5 | v7 f5 - c5 | d#5 - x2 f#5 a5 | x4 g#5 - e5'],
+        bass: 'x4 g3 - - | f#3 - - | e3 - - | d3 - - | c3 - - | f2 - - | b2 - b2 | e2 - -',
         harp: fig(M.A3, 'x1 v5 1 . 3 . 4 . 5 . 4 . 3 .', 'e3'),
         anvil: 'x4 . . j',
         big: 'x4 b . . | b, . x2 b, b,',

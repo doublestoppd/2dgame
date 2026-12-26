@@ -6,7 +6,7 @@
 // none there (brush, ice) is animated here.
 
 import { TILE } from '../core/config';
-import { SPENT } from '../game/behaviors';
+import { SPENT, spentAt } from '../game/behaviors';
 import { thornAt } from '../game/critters';
 import type { Game } from '../game/game';
 import type { Actor, Draw } from '../game/types';
@@ -77,7 +77,7 @@ function drawSpent(g: Game, a: Actor, d: D): void {
   }
   for (let y = a.y; y < a.y + a.h; y += TILE) {
     for (let x = a.x; x < a.x + a.w; x += TILE) {
-      const t = age - (SPENT.step * (Math.abs(x + 8 - Number(a.d.cx)) + Math.abs(y + 8 - Number(a.d.cy)) - 16)) / TILE;
+      const t = age - spentAt(how, (Math.abs(x + 8 - Number(a.d.cx)) + Math.abs(y + 8 - Number(a.d.cy)) - 16) / TILE);
       const k = t / SPENT.tile;
       if (k <= 0) {
         d.sprite(a.sprite, 0, x, y);

@@ -49,7 +49,7 @@ function watch(s: Sim): Watch {
         was = null;
         continue;
       }
-      const shown = inPicture(g, d) && !g.fade && g.script.dark < 1;
+      const shown = inPicture(g, d) && !g.fade && g.script.dark < 1 && !g.cinema.covers(g);
       if (was && was.dog === d) {
         const came = Math.hypot(d.x - was.x, d.y - was.y);
         if (came > 3) {
@@ -136,6 +136,7 @@ function wander(s: Sim, frames: number, seed: number): void {
 describe('the dog on the first morning', () => {
   it('moves like a dog from the bed to the lake and through every scene', () => {
     const s = fresh();
+    s.g.cinema.live = true; // (The scenes take their time, as they do on a screen.)
     const w = watch(s);
     playOpening(s);
     expect(w.bad).toEqual([]);

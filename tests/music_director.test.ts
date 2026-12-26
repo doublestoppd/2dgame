@@ -4,7 +4,7 @@ import { BEDS } from '../src/platform/audio/beds';
 import { BED_OF } from '../src/platform/audio/catalog';
 import { resolvePiece } from '../src/platform/audio/library';
 import '../src/game/bosses/index';
-import { countryAt, direct, dungeonProgress, GRIDS, musicDirector, musicReader, newDirector, TIMING, type Direction, type MusicContext } from '../src/game/musicDirector';
+import { countryAt, direct, dungeonProgress, GRID, musicDirector, musicReader, newDirector, TIMING, type Direction, type MusicContext } from '../src/game/musicDirector';
 import { openMap, shippedMaps, sim } from './helpers';
 
 const base: MusicContext = {
@@ -76,15 +76,13 @@ describe('where the hero is', () => {
     expect(f.play({ hunting: 1, region: 'lake' }, 5).piece).toBe('lake');
   });
 
-  it('knows the country of every screen on both maps', () => {
-    for (const [i, g] of GRIDS.entries()) {
-      expect(g.length).toBe([12, 24][i]);
-      for (const row of g) expect(row.length).toBe([16, 24][i]);
-    }
+  it('knows the country of every screen of the overworld', () => {
+    expect(GRID.length).toBe(12);
+    for (const row of GRID) expect(row.length).toBe(16);
     expect(countryAt(7, 8, 16)).toEqual({ region: 'field', town: 'town' }); // H9, Willowbrook
     expect(countryAt(9, 9, 16)).toEqual({ region: 'field', town: '' }); // J10, the cove
     expect(countryAt(3, 5, 16)).toEqual({ region: 'woods', town: 'town_leafhollow' }); // D6
-    expect(countryAt(10, 9, 24)?.region).toBe('road');
+    expect(countryAt(10, 9, 24)).toBeNull(); // another width, and no grid of its own
     expect(countryAt(0, 0, 16)).toBeNull();
     expect(countryAt(1, 0, 2, 'ws/Fd')).toEqual({ region: 'snow', town: '' });
     expect(countryAt(-3, 40, 16)).toBeNull();

@@ -392,48 +392,31 @@ const COUNTRY_OF: Record<string, string> = { W: 'f', L: 'w', S: 'l', T: 'm', F: 
 
 /**
  * Which country each screen (10 x 9 tiles) belongs to: small letters are regions, capitals settlements, "." has
- * nothing. A world map may bring its own grid as the property `musicGrid` (rows joined by "/"); otherwise the
- * one with its number of screens is used.
+ * nothing. This one is for the overworld, 16 x 12 screens; a world map may bring its own as the property `musicGrid`
+ * (rows joined by "/"). A map of another width without one has no countries.
  */
-export const GRIDS: string[][] = [
-  // The composed overworld, 16 x 12.
-  [
-    '...sssssssm...n.',
-    '...ssssssmmmm.nn',
-    '..wwssFFsmmmmmnn',
-    '.wwwwwssmTTTmmnn',
-    'wwwwwwrrrrmmmdnn',
-    'wwLLLrrrrrlldddd',
-    '.wwwwrrrllSSlUUd',
-    'bbbbrrrrlllldadd',
-    'bRRRrrrWllllaaaa',
-    'bbbbffWWffffEEEa',
-    '.bbbffWWffy.aaaa',
-    '....ffffff..aa..',
-  ],
-  // The first overworld, 24 x 24 (settlements are found by their map markers).
-  [
-    '........................', '.......ssssssss.........', '.....ssssssssssmmmm.....', '....ssssssssssmmmmmmnn..',
-    '...wwsssssssssmmmmmmnnn.', '..wwwwsssssssmmmmmmmnnn.', '..wwwwwwsssssmmmmmmmnnn.', '.wwwwwwwwsssrrmmmmmmnnn.',
-    '.wwwwwwwwwrrrrrmmmmmnnn.', '.wwwwwwwwrrrrrrrmmmmddd.', '.wwwwwwwwrrrrrrrddddddd.', '.wwwwwwwrrrrrlllddddddd.',
-    '.wwwwwwrrrrrllllddddddd.', '.bbbbwwrrrrrlllllddddddd', '.bbbbbbrrrrllllllddddddd', '.bbbbbbfffflllllldddddaa',
-    '.bbbbbbffffflllllddddaaa', '.bbbbbbffffffllllaaaaaa.', '..bbbbbfffffffllaaaaaaa.', '..bbbbbffffffffaaaaaaa..',
-    '...bbbffffffffffaaaaaa..', '....ffffffffffffaaaaa...', '......ffffffffffaaa.....', '........................',
-  ],
+export const GRID: string[] = [
+  '...sssssssm...n.',
+  '...ssssssmmmm.nn',
+  '..wwssFFsmmmmmnn',
+  '.wwwwwssmTTTmmnn',
+  'wwwwwwrrrrmmmdnn',
+  'wwLLLrrrrrlldddd',
+  '.wwwwrrrllSSlUUd',
+  'bbbbrrrrlllldadd',
+  'bRRRrrrWllllaaaa',
+  'bbbbffWWffffEEEa',
+  '.bbbffWWffy.aaaa',
+  '....ffffff..aa..',
 ];
 
 export function countryAt(col: number, row: number, cols: number, own?: unknown): { region: string; town: string } | null {
-  const grid = typeof own === 'string' && own !== '' ? own.split('/') : GRIDS.find((g) => g[0]!.length === cols);
+  const grid = typeof own === 'string' && own !== '' ? own.split('/') : cols === GRID[0]!.length ? GRID : undefined;
   const ch = grid?.[row]?.[col] ?? '.';
   const town = TOWN_OF[ch] ?? '';
   const region = PIECE_OF[COUNTRY_OF[ch] ?? ch] ?? '';
   return region ? { region, town } : null;
 }
-
-const TOWN_NAMES: Record<string, string> = {
-  Willowbrook: 'town', Leafhollow: 'town_leafhollow', Stillwater: 'town_stillwater', Stonehaven: 'town_stonehaven',
-  Frostwick: 'town_frostwick', Sunwell: 'town_sunwell', Reedbank: 'town_reedbank', Emberstead: 'town_emberstead',
-};
 
 // ------------------------------------------------------------ the game
 const phaseOf = (hp: number, max: number): number => (hp > (max * 2) / 3 ? 1 : hp > max / 3 ? 2 : 3);
@@ -502,11 +485,6 @@ export function musicReader(): { read(g: Game): MusicContext } {
         // Open sea belongs to the coast he came from.
         region = at?.region ?? (region || 'field');
         town = at?.town ?? '';
-        if (cols === 24) {
-          for (const e of g.map.entities) {
-            if (e.type === 'poi' && e.props.icon === 'town' && Math.max(Math.abs(e.x - g.p.x / TILE), Math.abs(e.y - g.p.y / TILE)) <= 10) town = TOWN_NAMES[String(e.props.name)] ?? '';
-          }
-        }
       }
       let hunting = 0;
       let enemies = 0;

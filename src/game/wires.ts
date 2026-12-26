@@ -101,7 +101,10 @@ export function buildWires(g: Game, source: 'conduit' | 'mechanism' = 'conduit')
 export function watchWires(g: Game): void {
   for (const w of [...g.wires, ...g.chains]) {
     const on = g.flag(w.flag);
-    if (on && w.at === -1) w.at = g.time;
+    if (on && w.at === -1) {
+      w.at = g.time;
+      if (g.events) g.emit('wire', w.coil.x + TILE / 2, w.coil.y + TILE / 2, { kind: g.chains.includes(w) ? 'chain' : 'wire', path: [...w.cells].sort((m, n) => m.n - n.n).flatMap((c) => [c.x * TILE + 8, c.y * TILE + 8]), who: 'thing', mat: 'metal', actor: w.coil });
+    }
     else if (!on) w.at = -1;
   }
 }

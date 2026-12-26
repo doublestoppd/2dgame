@@ -20,8 +20,12 @@ export const MOTIFS = {
   dog: { degrees: [5, 5, 8, 6, 5, 3], rhythm: [1, 1, 1, 1, 1, 1], about: 'the dog' },
   /** A careful sentence that climbs, reaches, and stops one note before it is finished. */
   oswin: { degrees: [1, 2, 3, 5, 4], rhythm: [1, 1, 1, 2, 3], about: 'Oswin and the promise he is not sure of' },
-  /** Sways on the fifth, sinks, turns once more and lies down. In minor a lament, in major a lullaby: it is the same people. */
-  veil: { degrees: [5, 6, 5, 3, 2, 3, 1], rhythm: [2, 1, 3, 2, 1, 2, 4], about: "Vaelkor's people" },
+  /**
+   * A cradle that is pushed once and left to itself: down a fifth, up a fourth, down a third, up a step, each swing
+   * smaller than the last, and then it lies down. Short-long, short-long, long-short, rest. In minor a lament, in
+   * major a lullaby: it is the same people.
+   */
+  veil: { degrees: [5, 1, 4, 2, 3, 1], rhythm: [1, 2, 1, 2, 2, 4], about: "Vaelkor's people" },
   /** Two open leaps and the way down: a boat lifting and settling. */
   lake: { degrees: [1, 5, 9, 8, 5], rhythm: [2, 1, 2, 1, 3], about: 'the lake' },
 } as const satisfies Record<string, Motif>;

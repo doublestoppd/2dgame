@@ -1,5 +1,5 @@
 // The title tune grown up, the ending, and the credits. Here the two families of tunes meet: the hero's, which climbs,
-// and that of Vaelkor's people, which sinks. In the title it lies so low that nobody will notice; in the ending both
+// and that of Vaelkor's people, which swings and comes to rest. In the title it lies so low that nobody will notice; in the ending both
 // are sung together, and they fit.
 
 import { pieceFromTrack, type Piece, type Section } from '../format';
@@ -10,7 +10,7 @@ const flutes = 'x2 . . x, . . . x x,%';
 // ------------------------------------------------------------------- Title
 const T = {
   I: 'D | Bm | G | A',
-  E: 'D/A | Bm | D/F# | Em | D/F# | Bm | G | Asus4 . A .',
+  E: 'D/A . D . | Bm/D . G . | A/E | D/F# | Bm/D | Em7/D | G | Asus4 . A .',
   F: 'D | Bm | G | A | F#m | G | Em . A . | D',
 };
 const oldTitle = pieceFromTrack('title', 2);
@@ -56,9 +56,9 @@ export const title: Piece = {
     E: {
       bars: 8,
       parts: {
-        veil: 'x4 v7 a2 - - - | b2 - a2 - | - - f#2 - | e2 - - - | f#2 - - - | d2 - - - | - - - - | . . . .',
-        song: ['x2 v7 f#5 - - e5 d5 - a4 - | b4 - - - d5 - e5 - | f#5 - - a5 b5 - a5 - | g5 - - - e5 - - . | a4 - d5 - f#5 - e5 a5 | b5 - - a5 f#5 - d5 - | v6 e5 - d5 - b4 - g4 - | a4 - - - - - . .',
-          'x2 v7 f#5 - - e5 d5 - f#5 - | d5 - - - f#5 - e5 - | d5 - - f#5 a5 - f#5 - | g5 - - - e5 - - . | d5 - f#5 - a5 - f#5 a5 | b5 - - d6 b5 - f#5 - | v6 g5 - e5 - d5 - b4 - | d5 - - - c#5 - . .'],
+        veil: 'x4 v7 a2 - d2 - | - - g2 - | e2 - - - | f#2 - - - | d2 - - - | - - - . | . . . . | . . . .',
+        song: ['x2 v7 f#5 - - e5 d5 - a4 - | b4 - - - d5 - e5 - | c#5 - - e5 a5 - e5 - | f#5 - - - d5 - - . | f#5 - b5 - a5 - f#5 - | g5 - - e5 b4 - d5 - | v6 e5 - d5 - b4 - g4 - | a4 - - - - - . .',
+          'x2 v7 f#5 - - e5 d5 - f#5 - | d5 - - - g5 - a5 - | e5 - - c#5 a4 - c#5 - | d5 - f#5 - a5 - - . | b5 - - d6 b5 - f#5 - | e5 - g5 - b5 - d6 - | v6 b5 - g5 - d5 - e5 - | d5 - - - c#5 - . .'],
         harp: fig(T.E, 'x2 v5 1 . 3 4 . 5 4 3', 'd3'),
         air: pads(T.E, 16, 'f#3', 'g4'),
         low: 'x4 . . . . | . . . . | . . . . | . . . . | . . . . | . . . . | v5 g2 - - - | a2 - - .',
@@ -86,12 +86,12 @@ export const title: Piece = {
 
 // The hero over the other people's lullaby, as they were made: eight bars, in D. Used by the ending (in C) and the credits.
 const HERO = 'x2 v7 d5 - a4 - f#4 a4 d5 e5 | f#5 - - - - - e5 d5 | e5 - a4 - c#5 - d5 - | d5 - - - a4 - d5 -';
-const VEIL = 'x2 v7 a3 - - - b3 - a3 - | - - - - f#3 - - - | e3 - f#3 - - - d3 - | d3 - - - - - . .';
-const TWO = 'D | D . Bm . | A . D . | D';
+const VEIL = 'x2 v7 a3 - - - d3 - - - | - - - - - - g3 - | e3 - - - f#3 - - - | d3 - - - - - . .';
+const TWO = 'D | D . Bm Em | A . D . | D';
 
 // ------------------------------------------------------------------ Ending
 const E = {
-  C: 'F | C/E | Am | C | F | Dm | G | G7',
+  C: 'C | Dm | Am | C/E | C | G/B | F | F | C/E | Dm | G | G7',
 };
 const oldEnd = pieceFromTrack('ending', 2);
 const E0 = oldEnd.sections;
@@ -118,30 +118,30 @@ export const ending: Piece = {
     A: { ...E0.A!, auto: SOFT, parts: { ...E0.A!.parts, low: 'x2 c3 - - . g2 - - . | b2 - - . g2 - - . | a2 - - . e3 - - . | f2 - - . c3 - - .' } },
     A2: { ...E0.A2!, auto: SOFT, parts: { ...E0.A2!.parts, low: 'x2 c3 - - . g2 - - . | g2 - - . d3 - - . | f2 - - . c3 - - . | g2 - - . d3 - - .', air: pads('C | G | F | G', 16, 'e3', 'g4') } },
     B: { ...E0.B!, auto: SOFT, parts: { ...E0.B!.parts, low: 'x2 f2 - - . c3 - - . | g2 - - . d3 - - . | e3 - - . b2 - - . | a2 - - . e3 - - .', air: pads('F | G | Em | Am', 16, 'e3', 'g4') } },
-    B2: { ...E0.B2!, auto: SOFT, parts: { ...E0.B2!.parts, low: 'x2 f2 - - . c3 - - . | g2 - - . d3 - - . | c3 - - . g2 - - . | c3 - - - - - . .', air: pads('F | G | C | C', 16, 'e3', 'g4'), veil: 'x4 v6 . . . . | . . . . | . . . . | . . . g4' } },
-    // Their song, in major, by itself: it was a cradle song all along. Its first note is an upbeat, the weight is on the second.
+    B2: { ...E0.B2!, auto: SOFT, parts: { ...E0.B2!.parts, low: 'x2 f2 - - . c3 - - . | g2 - - . d3 - - . | c3 - - . g2 - - . | c3 - - - - - . .', air: pads('F | G | C | C', 16, 'e3', 'g4') } },
+    // Their song, in major, by itself and in three, as it was sung: it was a cradle song all along.
     C: {
-      bars: 8,
+      bars: 12, bar: 12, bpm: 92,
       parts: {
-        veil: ['x4 v7 a4 - - g4 | e4 - - d4 | e4 - - - | c4 - - - | . . . . | . . x2 a4 g4 f4 e4 | x4 d4 - g4 - | f4 - - .', 'x4 v7 a4 - - g4 | e4 - - d4 | e4 - - - | c4 - - - | . . . . | . . x2 f4 g4 a4 c5 | x4 b4 - g4 - | f4 - - .'],
-        box: ['x2 v5 . . . . . . . . | . . . . . . . . | . . . . . . . . | . . g5 c6 e6 - c6 - | a5 - c6 - f5 - a5 - | f5 - d5 - - - . . | . . . . . . . . | . . d5 g5 b5 - g5 .', 'x2 v5 . . . . . . . . | . . . . . . . . | . . . . . . . . | . . e6 c6 g5 - e5 - | f5 - a5 - c6 - a5 - | a5 - f5 - - - . . | . . . . . . . . | . . b5 g5 d5 - f5 .'],
-        harp: fig(E.C, 'x2 v5 1 . 2 . 3 . 2 .', 'c3'),
-        air: pads(E.C, 16, 'e3', 'g4'),
-        low: 'x4 v5 f2 - - - | e3 - - - | a2 - - - | c3 - - - | f2 - - - | d3 - - - | g2 - - - | g2 - - .',
+        veil: ['x4 v7 g4 c4 - | f4 d4 - | e4 - c4 | - - . | g4 c5 - | b4 g4 - | a4 - f4 | - - . | v6 g4 e4 - | f4 d4 - | d4 - f4 | g4 - .', 'x4 v7 g4 c4 - | f4 d4 - | e4 - c4 | - - . | g4 e5 - | d5 b4 - | c5 - a4 | - - . | v6 g4 c5 - | a4 f4 - | d4 - f4 | g4 - .'],
+        box: ['x2 v5 . . . . . . | . . . . . . | . . . . . . | . . g5 c6 e6 - | . . . . . . | . . . . . . | . . . . c6 a5 | f5 - a5 - c6 - | . . . . . . | . . . . . . | . . . . . . | . . d5 g5 b5 .', 'x2 v5 . . . . . . | . . . . . . | . . . . . . | . . e6 c6 g5 - | . . . . . . | . . . . . . | . . . . a5 c6 | f6 - c6 - a5 - | . . . . . . | . . . . . . | . . . . . . | . . b5 g5 d5 .'],
+        harp: fig(E.C, 'x2 v5 1 . 2 . 3 . | x2 1 . 3 . 4 .', 'c3'),
+        air: pads(E.C, 12, 'e3', 'g4'),
+        low: fig(E.C, 'x4 v5 0 - -', 'c3'),
       },
     },
     // Both at once. First as they were made, then once more with the hero's tune climbing out of the top.
     D: {
       bars: 8,
       parts: {
-        l: `${HERO.replace('v7', 'v8')} | x2 v9 d5 - a4 - f#4 a4 d5 e5 | f#5 - a5 - b5 - a5 f#5 | e5 - c#5 e5 a5 - f#5 a5 | d6 - - - - - . .`,
+        l: `${HERO.replace('v7', 'v8')} | x2 v9 d5 - a4 - f#4 a4 d5 e5 | f#5 - d5 - b5 - a5 g5 | e5 - c#5 e5 a5 - f#5 a5 | d6 - - - - - . .`,
         veil: `${VEIL.replace('v7', 'v8')} | ${VEIL.replace('v7', 'v9')}`,
         // Second time: everybody. The lullaby is doubled in the middle, and a horn stands under the hero.
-        veil8: `x2 . . . . . . . . | . . . . . . . . | . . . . . . . . | . . . . . . . . | v8 a4 - - - b4 - a4 - | - - - - f#4 - - - | e4 - f#4 - - - d4 - | d4 - - - - - . .`,
+        veil8: `x2 . . . . . . . . | . . . . . . . . | . . . . . . . . | . . . . . . . . | v8 a4 - - - d4 - - - | - - - - - - g4 - | e4 - - - f#4 - - - | d4 - - - - - . .`,
         horn: 'x4 . . . . | . . . . | . . . . | . . . . | v8 d4 - f#4 - | d4 - b3 - | c#4 - d4 - | v9 f#4 - a4 .',
         air: pads(`${TWO} | ${TWO}`, 16, 'f#3', 'g4'),
         h: `x16 . | . | . | . | ${fig(TWO, 'x2 1 2 3 2 1 2 3 2', 'a3')}`,
-        low: 'x2 v7 d3 - - . d3 - a2 . | d3 - - . b2 - - . | a2 - - . d3 - - . | d3 - - . a2 - - . | v8 d3 - - . d3 - a2 . | d3 - - . b2 - - . | a2 - - . d3 - - . | d3 - - - - - . .',
+        low: 'x2 v7 d3 - - . a2 - - . | f#2 - - . b2 - g2 . | a2 - - . d3 - - . | d3 - - . a2 - - . | v8 d3 - - . a2 - - . | f#2 - - . b2 - g2 . | a2 - - . d3 - - . | d3 - - - - - . .',
         song: 'x2 v5 . . . . . . . . | . . . . . . . . | . . . . . . . . | . . f#5 a5 d6 - - - | . . . . . . . . | . . . . . . . . | . . . . . . . . | v7 . . a5 f#5 a5 - . .',
         d: 'x2 [k . h . s . h .]*3 k . h . s s s s [k h h h s h h h]*3 k . h . s . s .',
       },
@@ -188,17 +188,17 @@ const R = {
   lake: 'F | G/F | F | C/E | Am | G/B | C | F | Dm | G | C | A7',
   guard: 'E | A | F#m | B | E | A | F#m B | E',
 };
-const FIN = `${TWO} | Bm | D/F# | A . D . | D`;
+const FIN = `${TWO} | D . Bm . | D/F# . Bm Em | A . D . | D`;
 const fin = (loud: boolean): Section => ({
   bars: 8, bar: 16, beat: 4, bpm: loud ? 96 : 84, key: 'd', mode: 'major',
   parts: {
     ...(loud
       ? {
         // Four bars as before, only the whistle flies; then the drums, and the tune ends an octave up.
-        lead: `${HERO.replace('v7', 'v8')} | x2 v9 d5 - a4 - f#4 a4 d5 e5 | f#5 - a5 - b5 - a5 f#5 | e5 - c#5 e5 a5 - f#5 a5 | d6 - - - - - . .`,
+        lead: `${HERO.replace('v7', 'v8')} | x2 v9 d5 - a4 - f#4 a4 d5 e5 | f#5 - d5 - b5 - a5 g5 | e5 - c#5 e5 a5 - f#5 a5 | d6 - - - - - . .`,
         horn: `${VEIL} | ${VEIL.replace('v7', 'v9')}`,
         d: 'x2 [k . . . h, . . .]*3 k . h . s s s s [k . h . s . h .]*3 k . h . s s s s',
-        high: 'x2 v7 . . . . . . . . | . . a5 - - - f#5 a5 | e5 - - - - - . . | . . a5 - f#5 - a5 - | v8 f#5 - - - d5 - f#5 - | d6 - - - f#5 - a5 - | c#6 - a5 - - - f#5 - | a5 - f#5 - a5 - . .',
+        high: 'x2 v7 . . . . . . . . | . . a5 - - - g5 b5 | e5 - - - - - . . | . . a5 - f#5 - a5 - | v8 f#5 - - - d5 - f#5 - | d6 - - - f#5 - e5 - | c#6 - a5 - - - f#5 - | a5 - f#5 - a5 - . .',
       }
       : {
         box: `${HERO} | x2 v7 d5 - a4 - f#4 a4 d5 e5 | f#5 - a5 - f#5 - e5 d5 | e5 - c#5 e5 a5 - f#5 - | d5 - - - - - . .`,
@@ -207,7 +207,7 @@ const fin = (loud: boolean): Section => ({
     choir: `${VEIL} | ${VEIL}`,
     harp: fig(FIN, loud ? 'x2 v7 1 . 3 . 5 . 4 .' : 'x1 v5 1 . 2 . 3 . 4 . 5 . 4 . 3 . 2 .', 'd3'),
     air: pads(FIN, 16, 'f#3', 'g4'),
-    low: 'x2 d3 - - . d3 - a2 . | d3 - - . b2 - - . | a2 - - . d3 - - . | d3 - - . a2 - - . | b2 - - . b2 - f#2 . | f#2 - - . a2 - - . | a2 - - . d3 - - . | d3 - - - - - . .',
+    low: 'x2 d3 - - . a2 - - . | f#2 - - . b2 - g2 . | a2 - - . d3 - - . | d3 - - . a2 - - . | d3 - - . b2 - f#2 . | f#2 - - . b2 - g2 . | a2 - - . d3 - - . | d3 - - - - - . .',
   },
 });
 export const credits: Piece = {
@@ -229,7 +229,7 @@ export const credits: Piece = {
     H: {
       bars: 8, bar: 12, bpm: 76, key: 'f',
       parts: {
-        box: 'x2 v7 a4 - c5 - f5 - | e5 - d5 a4 - . | d5 - f5 - bb5 - | a5 - g5 e5 - . | a4 - c5 - f5 - | g5 - f5 d5 - bb4 | c5 - e5 - g5 e5 | f5 - - - e5 -',
+        box: 'x2 v7 a4 - c5 - f5 - | f5 - d5 a4 - . | d5 - f5 - bb5 - | a5 - g5 e5 - . | a4 - c5 - f5 - | g5 - f5 d5 - bb4 | c5 - e5 - g5 e5 | f5 - - - e5 -',
         // Its last beat already leans towards the woods (F sharp 7, for B).
         harp: fig(R.home, 'x2 v5 1 . 3 . 5 . | x2 1 . 3 . 4 .', 'f3'), air: pads(R.home, 12, 'f3', 'g4'), low: `${fig(R.home.split(' | ').slice(0, 7).join(' | '), 'x4 v5 0 - -', 'c3')} | f2 - f#2`,
       },
@@ -266,7 +266,7 @@ export const credits: Piece = {
     X: fin(false),
     Y: fin(true),
     // He is home.
-    Z: { bars: 4, bpm: 72, bpmTo: 52, key: 'd', parts: { box: 'x2 v6 d5 - a4 - f#4 - . . | . . . . . . . . | v5 a4 - - - g4 - f#4 - | d4 - - - - - . .', choir: 'x4 v5 a3 - b3 a3 | - - f#3 - | e3 - - f#3 | d3 - - .', air: 'x4 v5 f#3+a3+d4 - - - | f#3+a3+d4 - - - | g3+b3+e4 - - f#3+a3+d4 | f#3+a3+d4 - - .', low: 'x4 v5 d3 - - - | b2 - - - | g2 - - a2 | d2 - - .' } },
+    Z: { bars: 4, bpm: 72, bpmTo: 52, key: 'd', parts: { box: 'x2 v6 d5 - a4 - f#4 - . . | . . . . . . . . | v5 a4 - - g4 f#4 - - - | d4 - - - - - . .', choir: 'x4 v5 a3 - d3 - | - - g3 - | e3 - f#3 - | d3 - - .', air: 'x4 v5 f#3+a3+d4 - - - | f#3+b3+d4 - g3+b3+d4 - | g3+c#4+e4 - f#3+a3+d4 - | f#3+a3+d4 - - .', low: 'x4 v5 d3 - - - | b2 - g2 - | a2 - d3 - | d2 - - .' } },
   },
   form: { loop: ['H', 'W', 'L', 'G', 'V', 'X', 'Y', 'Z'] },
 };

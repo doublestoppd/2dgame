@@ -104,12 +104,12 @@ export const ash: Piece = gentle({
     C: {
       bars: 8,
       parts: {
-        flute: ['x2 v7 . . g5 - - - ab5 - g5 - | - - - - eb5 - - - db5 - | eb5 - - - - - c5 - - - | - - - - - - . . . . | v8 . . g5 - - - ab5 - g5 - | - - bb5 - - - g5 - eb5 - | v7 f5 - - - - - db5 - - - | c5 - - - - - . . . .', 'x2 v7 . . g5 - - - ab5 - g5 - | - - - - eb5 - - - db5 - | eb5 - - - - - c5 - - - | - - - - . . g4 - c5 - | v8 eb5 - - - - - f5 - eb5 - | - - g5 - - - eb5 - c5 - | v7 db5 - - - - - f5 - - - | g5 - - - - - . . . .'],
+        flute: ['x2 v7 . . g5 - c5 - - - - - | - - f5 - db5 - - - - - | eb5 - - - - - c5 - - - | - - - - - - . . . . | v8 . . g5 - c6 - - - - - | - - bb5 - f5 - - - - - | v7 ab5 - - - f5 - db5 - - - | c5 - - - - - . . . .', 'x2 v7 . . g5 - c5 - - - - - | - - f5 - db5 - - - - - | eb5 - - - - - c5 - - - | - - - - . . g4 - c5 - | v8 eb5 - - - - - g5 - - - | - - db5 - f5 - - - - - | v7 ab5 - - - - - f5 - - - | g5 - - - - - . . . .'],
         pulse: 'x2 v6 b . . b, . . b . . .',
         great: 'x2 v6 b . . b, . . b . . . | b . . b, . b, b . . .',
-        ground: 'x20 v3 c3 | c3 | c3 | c3 | c3 | c3 | db3 | c3',
+        ground: 'x20 v3 c3 | bb2 | c3 | c3 | c3 | bb2 | db3 | c3',
         second_drum: 'x2 v6 . . t, . . t . . t, .',
-        gnaw: fig('Cm | Cm | Cm | Cm | Cm | Cm | Db | Cm', GNAW.replace(/3/g, '1'), 'c3'),
+        gnaw: fig('Cm | Bbm | Cm | Cm | Cm | Bbm | Db | Cm', GNAW.replace(/3/g, '1'), 'c3'),
       },
     },
     A2: {
@@ -143,7 +143,7 @@ export const ash: Piece = gentle({
       bars: 4,
       parts: {
         brass: "x2 v5 g4' g4' ab4 - g4 - - - - . | . . . . . . . . . . | . . . . . . . . . . | . . . . . . . . . .",
-        flute: 'x2 v4 . . . . . . . . . . | . . . . . . . . . . | g5 - - - - - eb5 - - - | c5 - - - - - - - . .',
+        flute: 'x2 v4 . . . . . . . . . . | . . . . . . . . . . | eb5 - - - - - c5 - - - | - - - - - - - - . .',
         air: 'x20 v5 c3+g3+c4 | db3+ab3+f4 | c3+g3+c4 | c3+g3+c4',
         ground: 'x20 v4 c3 | db3 | c3 | c3',
         pulse: 'x2 v5 b . . b, . . b . . . | b . . . . . b . . . | b . . . . . . . . . | b, . . . . . . . . .',
