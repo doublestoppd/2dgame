@@ -32,7 +32,7 @@ export type FxName =
   | 'bell' | 'way_kept' | 'ignite' | 'douse' | 'power' | 'unpower' | 'press' | 'release' | 'open' | 'shut' | 'unlock' | 'clear' | 'lift' | 'thump' | 'sink' | 'feel' | 'appear' | 'vanish'
   // finds and places
   | 'gateway' | 'breach' | 'heal' | 'dig' | 'rustle' | 'splash' | 'hop' | 'hopland' | 'crash' | 'wire' | 'took' | 'wrong' | 'lure' | 'bare' | 'parry' | 'deny' | 'choose' | 'crowns'
-  | 'chest' | 'drop' | 'pickup' | 'grant' | 'relic' | 'sealed' | 'unseal' | 'wayring' | 'wayout' | 'wayin' | 'waystone' | 'enter' | 'room';
+  | 'chest' | 'drop' | 'pickup' | 'grant' | 'relic' | 'sealed' | 'unseal' | 'tabletcharge' | 'tabletwake' | 'tabletdull' | 'tabletgift' | 'tabletspent' | 'wayring' | 'wayout' | 'wayin' | 'waystone' | 'enter' | 'room';
 
 export interface FxEvent {
   name: FxName;

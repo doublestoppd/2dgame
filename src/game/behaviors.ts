@@ -2,6 +2,7 @@
 // building blocks of puzzles, towns and combat; maps only supply data.
 
 import { RELIC, WAYRING } from './bossend';
+import { TABLETS } from './tablet';
 import { PLAYER, TILE, VIEW_H, VIEW_W } from '../core/config';
 import { cellIndex, getTileId, TERRAIN } from '../core/mapFormat';
 import { aim, BOSSES, inView } from './bossapi';
@@ -429,6 +430,8 @@ BEHAVIORS.drop = {
 // The Aetherstones and the ring that leads out.
 BEHAVIORS.relic = RELIC;
 BEHAVIORS.wayring = WAYRING;
+// The ancient tablets that give the spells.
+BEHAVIORS.tablet = TABLETS;
 
 // ----------------------------------------------------------------- puzzle
 /** What every door says that opens by something other than a key. The picture on it shows by what (see doorSprite in looks.ts). */

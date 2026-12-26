@@ -228,7 +228,7 @@ function wake(a: Actor, g: Game): void {
 
 // ----------------------------------------------------------------- the scene
 /** Turn the camera to a spot of the room, if it is not well in the picture already. Never past the walls of the room. */
-function look(g: Game, x: number, y: number, m: number): boolean {
+export function look(g: Game, x: number, y: number, m: number): boolean {
   const sx = x - g.cam.x;
   const sy = y - g.cam.y;
   if (sx >= m && sx <= VIEW_W - m && sy >= m && sy <= VIEW_H - m) return false;

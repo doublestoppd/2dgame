@@ -8,6 +8,10 @@ export type SpellId = keyof typeof SPELL_INK;
 type Line = readonly (readonly [number, number])[];
 interface Cut { lines: readonly Line[]; /** Full shapes: rows of [x, y, width]. */ fill?: readonly (readonly [number, number, number])[] }
 
+/** The picture of a tablet, in pixels. */
+export const TABLET_W = 48, TABLET_H = 44;
+/** Pictures of the light running into the sign; after them BREATH pictures of the full sign, then the rest that stays. */
+export const FILL = 20, BREATH = 4, REST = FILL + 1 + BREATH;
 /** A sign is this large, and sits here in the picture of a tablet (48 x 44). */
 export const SIGN = { w: 27, h: 24, x: 11, y: 6 };
 

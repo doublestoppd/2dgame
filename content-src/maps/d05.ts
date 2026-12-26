@@ -36,6 +36,7 @@
 import type { GameMap } from '../../src/core/mapFormat';
 import { buildFloor, type Legend } from '../lib/dungeon';
 import { bossEnd } from '../lib/bossend';
+import { tablet } from '../lib/tablet';
 import { dressDungeon } from '../lib/decor';
 
 const P: Legend[string] = ['tile', 'pillar'];
@@ -228,7 +229,7 @@ function floor1(): GameMap {
         },
         rows: [
           '........',
-          '.P....P.',
+          '........',
           '....X...',
           '........',
           '........',
@@ -241,14 +242,11 @@ function floor1(): GameMap {
         name: 'Silent Coil',
         doors: { e: 'cond:t.d05_teach|d05.lift', s: 'cond:d05.lift' },
         legend: {
-          G: ['chest', { item: 'spell:lightning', big: true, id: 'chest_spell' }],
           Z: ['conduit', { flag: 't.d05_teach', timer: 0, id: 'relay_teach' }],
-          // The new spell wakes this coil by itself. The one that runs the lift is the hero's.
-          s: ['lesson', { spell: 'lightning', facing: 'right' }],
         },
         rows: [
           '........',
-          '.G..soZ,',
+          '.....oZ,',
           '.....oo,',
           '.......,',
           '........',
@@ -297,6 +295,7 @@ function floor1(): GameMap {
     if (e.id === 'r2_0_door_e') e.props.text = "It won't open.";
     if (e.id === 'r1_2_door_w') e.props.text = "It won't open.";
   }
+  tablet(b, { spell: 'lightning', boss: 'arc_sentinel', flag: 'd05.mini', room: [1, 0], at: [4, 1] });
   return dressDungeon(b.done(), 'd05');
 }
 

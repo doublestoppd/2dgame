@@ -27,6 +27,7 @@
 
 import { buildFloor, CELL_H, CELL_W, type Legend } from '../lib/dungeon';
 import { bossEnd } from '../lib/bossend';
+import { tablet } from '../lib/tablet';
 import { dressDungeon } from '../lib/decor';
 import type { MapBuilder } from '../lib/builder';
 import type { GameMap } from '../../src/core/mapFormat';
@@ -252,7 +253,7 @@ function floor2(): GameMap {
         doors: { e: 'cond:d04.sentinel' },
         rows: [
           '........',
-          '.#....#.',
+          '........',
           '....X...',
           '........',
           '........',
@@ -267,8 +268,8 @@ function floor2(): GameMap {
         doors: { s: 'cond:d04.vault_fan' },
         rows: [
           '........',
-          '...G....',
-          '...s.e..',
+          '........',
+          '........',
           '........',
           'ffffffff',
           '....,,t.',
@@ -276,10 +277,6 @@ function floor2(): GameMap {
         ],
         legend: {
           f: FOG,
-          G: ['chest', { id: 'd04_spell', item: 'spell:gale', big: true }],
-          // The new spell clears this one bank of fog by itself; the wall of it below is the hero's.
-          e: ['obstacle', { kind: 'fog', weak: 'gale', id: 'd04_lesson_fog' }],
-          s: ['lesson', { spell: 'gale', facing: 'right' }],
           t: ['turbine', { id: 'd04_vault_fan', flag: 'd04.vault_fan', timer: 0 }],
         },
       },
@@ -352,6 +349,7 @@ function floor2(): GameMap {
   // (about 5.5 tiles) falls short. (One row less and it does not.)
   patch(b, F2.echo, 2, 9, 1, 5, 'd04.echo_bridge', 'bridge_v', 'd04_echo_bridge');
   signPosts(b);
+  tablet(b, { spell: 'gale', boss: 'd04_miniboss', flag: 'd04.sentinel', room: F2.sentinel, at: [4, 1] });
   return dressDungeon(b.done(), 'd04');
 }
 

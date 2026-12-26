@@ -10,11 +10,7 @@ import { rim } from './creatures';
 import { darken, hash, lighten, mix, Pix } from './draw';
 import { OBJECTS } from './objects';
 import { SPELL_INK } from './spellart';
-import { SIGN, signOfSpell, type SpellId } from './tabletsign';
-
-export const TABLET_W = 48, TABLET_H = 44;
-/** Pictures of the light running in; after them BREATH pictures of the full sign, then the rest. */
-export const FILL = 20, BREATH = 4, REST = FILL + 1 + BREATH;
+import { FILL, REST, SIGN, signOfSpell, TABLET_H, TABLET_W, type SpellId } from './tabletsign';
 
 interface Stone { d: string; m: string; l: string; h: string }
 const stone = (m: string): Stone => ({ d: darken(m, 0.42), m, l: lighten(m, 0.24), h: lighten(m, 0.5) });
@@ -101,7 +97,7 @@ const DRESS: Record<SpellId, (p: Pix, f: number, s: Stone) => void> = {
   },
   // The Palace: the water stood up to here once. Shells, and weed that hangs from the shoulder.
   frost: (p, f) => {
-    p.map((x, y, c) => (y > 27 && y < 43 && c.length === 7 ? mix(c, '#1f4a5e', y === 28 ? 0.55 : 0.28) : undefined));
+    p.map((_x, y, c) => (y > 27 && y < 43 && c.length === 7 ? mix(c, '#1f4a5e', y === 28 ? 0.55 : 0.28) : undefined));
     const shell = (x: number, y: number, c: string): void => { const l = dim(lighten(c, 0.45), f), m = dim(c, f), d = dim(darken(c, 0.4), f); p.rect(x, y + 1, 6, 2, m); p.rect(x + 1, y, 4, 4, m); p.rect(x + 1, y, 3, 1, l); for (let i = 0; i < 3; i++) p.px(x + 1 + i * 2, y + 2, d); p.px(x + 2, y + 1, l); };
     shell(3, 32, '#d8a08c'); shell(9, 35, '#e0d0b4'); shell(39, 33, '#c08ca0');
     for (const [x, y] of [[5, 26], [7, 24], [41, 27], [42, 23], [4, 21]] as const) { p.rect(x, y, 2, 2, dim('#c9d0c4', f)); p.px(x + 1, y + 1, dim('#52606a', f)); }
@@ -138,7 +134,7 @@ const DRESS: Record<SpellId, (p: Pix, f: number, s: Stone) => void> = {
     const m = dim('#d8cfb4', f), l = dim('#f4eeda', f), d = dim('#8f8570', f), k = dim('#2c2430', f);
     const skull = (x: number, y: number): void => { p.rect(x, y, 8, 5, m); p.rect(x + 1, y - 1, 6, 1, l); p.rect(x, y, 7, 1, l); p.rect(x + 1, y + 5, 6, 2, m); p.rect(x + 1, y + 2, 2, 2, k); p.rect(x + 5, y + 2, 2, 2, k); p.px(x + 4, y + 4, k); for (let i = 2; i < 7; i += 2) p.px(x + i, y + 6, d); p.px(x + 7, y + 4, d); };
     skull(1, 34); skull(39, 34);
-    for (const [x, s] of [[4, 1], [43, -1]] as const) for (let i = 0; i < 26; i++) { const X = x + s * Math.round(Math.sin((i / 26) * Math.PI) * -2); p.px(X, 33 - i, i % 6 === 5 ? d : l); p.px(X + 1, 33 - i, i % 6 === 5 ? d : m); }
+    for (const [x, side] of [[4, 1], [43, -1]] as const) for (let i = 0; i < 26; i++) { const X = x + side * Math.round(Math.sin((i / 26) * Math.PI) * -2); p.px(X, 33 - i, i % 6 === 5 ? d : l); p.px(X + 1, 33 - i, i % 6 === 5 ? d : m); }
     for (const x of [13, 20, 28]) { p.rect(x, 40, 6, 1, l); p.rect(x, 41, 6, 1, d); p.rect(x - 1, 39, 1, 3, m); p.rect(x + 6, 39, 1, 3, m); }
   },
   // The Forge under the volcano: slag has run over it and cooled, black, with a thin red still in the cracks.

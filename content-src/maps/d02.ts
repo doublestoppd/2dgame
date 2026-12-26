@@ -33,6 +33,7 @@
 
 import { buildFloor, CELL_H, CELL_W, type Legend } from '../lib/dungeon';
 import { bossEnd } from '../lib/bossend';
+import { tablet } from '../lib/tablet';
 import { dressDungeon } from '../lib/decor';
 
 const enemy = (kind: string): [string, { kind: string }] => ['enemy', { kind }];
@@ -173,15 +174,15 @@ export default () => {
         name: 'Drowned Court',
         doors: { n: 'shutter', w: 'shutter' },
         rows: [
-          '_......_',
-          '....M...',
+          '_.......',
+          '...M....',
           '..,..,..',
           '........',
           '..,..,..',
           '........',
           '_......_',
         ],
-        legend: { M: ['boss', { boss: 'd02_sentinel', flag: 'd02.sentinel', drop: 'spell:frost', id: 'sentinel' }] },
+        legend: { M: ['boss', { boss: 'd02_sentinel', flag: 'd02.sentinel', id: 'sentinel' }] },
       },
       {
         at: [2, 0],
@@ -354,6 +355,7 @@ export default () => {
 
   // The stone hangs at the west wall, between the two corner pools: the lanes round the big pool, where the tentacles
   // strike and he has to dodge, stay clear of it. The ring lies on the dry floor between it and the pool.
+  tablet(b, { spell: 'frost', boss: 'sentinel', flag: 'd02.sentinel', room: [2, 1], at: [6, 1] });
   bossEnd(b, { dungeon: 'd02', room: [0, 0], stone: [1, 4], wall: 'w', ring: [3, 3] });
   return dressDungeon(b.done(), 'd02');
 };

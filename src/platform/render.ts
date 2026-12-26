@@ -175,7 +175,7 @@ function drawActor(g: Game, a: Actor, d: WorldDraw, behind?: string | null): voi
     t.y = y;
     return;
   }
-  if (a.type === 'relic' || a.type === 'wayring' || (a.d.fell !== undefined && b?.draw && a.type !== 'boss')) return b!.draw!(a, g, penFor(g, a, d));
+  if (a.type === 'relic' || a.type === 'wayring' || a.type === 'tablet' || (a.d.fell !== undefined && b?.draw && a.type !== 'boss')) return b!.draw!(a, g, penFor(g, a, d));
   const stone = a.type === 'critter' ? stoneOf(a) : null;
   if (stone) d.rect(stone.x - 1, stone.y - 1, 3, 2, '#5e5a58');
   if (a.sprite === '' || a.d.hid) return;

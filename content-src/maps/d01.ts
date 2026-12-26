@@ -58,6 +58,7 @@
 import type { GameMap } from '../../src/core/mapFormat';
 import { buildFloor, CELL_H, CELL_W } from '../lib/dungeon';
 import { bossEnd } from '../lib/bossend';
+import { tablet } from '../lib/tablet';
 import { dressDungeon } from '../lib/decor';
 
 const ROOTS = { kind: 'roots', weak: 'flame' };
@@ -240,18 +241,21 @@ export default function d01(): GameMap {
           '........',
           '........',
           '........',
+          '.....###',
           '........',
           '........',
           '.....W..',
           '........',
           '........',
-          '........',
-          '.#....#.',
+          '.T....t.',
           '........',
         ],
         legend: {
-          // In the lower half, in plain view of the hero coming in by the west door.
-          W: ['boss', { boss: 'd01_warden', flag: 'd01.warden', drop: 'spell:flame', id: 'warden' }],
+          // In the lower half, in plain view of the hero coming in by the west door, and before the tablet it has drunk dry.
+          W: ['boss', { boss: 'd01_warden', flag: 'd01.warden', id: 'warden' }],
+          // Two cold lamps. They catch from the tablet, and burn from then on.
+          T: ['torch', { flag: 'd01.court', id: 'court_lamp_w' }],
+          t: ['torch', { flag: 'd01.court', id: 'court_lamp_e' }],
         },
       },
       // ------------------------------------------------ Flame lesson (safe)
@@ -454,6 +458,8 @@ export default function d01(): GameMap {
   for (const e of b.map.entities) if (e.type === 'sign') b.set('objects', e.x, e.y, 'sign_post');
 
   // The stone hangs at the east wall behind the flower: in the picture from the boss door.
+  // The tablet leans on a spur of the east wall, in the lower half, where he comes in.
+  tablet(b, { spell: 'flame', boss: 'warden', flag: 'd01.warden', room: [3, 1], at: [6, 10] });
   bossEnd(b, { dungeon: 'd01', room: [1, 0], stone: [18, 12], wall: 'e', ring: [12, 12] });
   return dressDungeon(b.done(), 'd01');
 }

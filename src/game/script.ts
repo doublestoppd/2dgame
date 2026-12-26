@@ -31,6 +31,7 @@
 //   ["calm"]                            no enemies near the hero until the map is entered again (scenes out in the world)
 //   ["lesson", spell]                 the wand casts a new spell once by itself (src/game/lesson.ts); Interact or Pause cuts it short
 //   ["bossend", what]                the end of a dungeon: seal, stone, gateway, ring (src/game/bossend.ts)
+//   ["tablet", what]                 a tablet charges, or gives its spell (src/game/tablet.ts)
 //   ["breach", "open"|"wide"|"rest"]    how the breach by the fishing spot stands (see breachSize)
 // The playable opening (src/game/opening.ts):
 //   ["scene"]                           a new scene: skipping the one before stops here
@@ -46,6 +47,7 @@
 
 import { calmEcho } from './echo';
 import { bossEndStep } from './bossend';
+import { tabletStep } from './tablet';
 import { wayWords } from './goals';
 import { PLAYER, TILE, VIEW_H, VIEW_W } from '../core/config';
 import type { Facing } from '../core/movement';
@@ -538,9 +540,10 @@ export class ScriptRunner {
           this.lesson = beginLesson(g, String(a));
           if (!this.lesson) break;
           return;
-        // The end of a dungeon (bossend.ts): "unseal", "power", "shut", "ring", "lift", "out".
-        case 'bossend': {
-          const next = bossEndStep(g, String(a), this.skipping);
+        // The end of a dungeon (bossend.ts): "unseal", "power", "shut", "ring", "lift", "out". The tablets (tablet.ts).
+        case 'bossend':
+        case 'tablet': {
+          const next = (op === 'tablet' ? tabletStep : bossEndStep)(g, String(a), this.skipping);
           if (typeof next !== 'number') {
             this.stack.push({ steps: this.steps, pc: this.pc });
             this.steps = next;

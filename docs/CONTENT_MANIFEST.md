@@ -122,18 +122,18 @@ Fish tables: common (4 kinds), lake (4 kinds), marsh (4 kinds), north (4 kinds),
 | D01 Overgrown Sanctuary | 1 | 1 | 17 | 10-16 | 20 | yes (compact) | 3 | 3 | 9 | 16 | 6 | 3 |
 | D02 Sunken Palace | 1 | 1 | 14 | 10-16 | 20 | yes (compact) | 3 | 3 | 8 | 17 | 6 | 4 |
 | D03 Forgotten Mines | 2 | 2 | 17 | 12-20 | 26 | yes (compact) | 4 | 4 | 8 | 17 | 6 | 4 |
-| D04 Whispering Tower | 2 | 3 | 18 | 12-20 | 26 | yes (compact) | 4 | 4 | 12 | 17 | 6 | 4 |
-| D05 Buried Citadel | 3 | 2 | 22 | 14-24 | 32 | yes (compact) | 5 | 5 | 13 | 19 | 6 | 4 |
-| D06 Hollow Crypt | 3 | 2 | 20 | 14-24 | 32 | yes (compact) | 5 | 5 | 12 | 20 | 5 | 4 |
-| D07 Shattered Fortress | 4 | 3 | 25 | 16-30 | 40 | yes (compact) | 6 | 6 | 13 | 25 | 6 | 4 |
+| D04 Whispering Tower | 2 | 3 | 18 | 12-20 | 26 | yes (compact) | 4 | 4 | 11 | 17 | 6 | 4 |
+| D05 Buried Citadel | 3 | 2 | 22 | 14-24 | 32 | yes (compact) | 5 | 5 | 12 | 19 | 6 | 4 |
+| D06 Hollow Crypt | 3 | 2 | 20 | 14-24 | 32 | yes (compact) | 5 | 5 | 11 | 20 | 5 | 4 |
+| D07 Shattered Fortress | 4 | 3 | 25 | 16-30 | 40 | yes (compact) | 6 | 6 | 12 | 25 | 6 | 4 |
 | D08 Fractured Temple | 4 | 3 | 27 | 16-30 | 40 | yes (compact) | 6 | 6 | 11 | 21 | 6 | 4 |
 
-Totals: 17 floors, 160 rooms, 36 small keys, 36 key doors, 86 chests, 152 enemies placed.
+Totals: 17 floors, 160 rooms, 36 small keys, 36 key doors, 82 chests, 152 enemies placed.
 
 ### D01 - Overgrown Sanctuary (tier 1)
 
 - Floors: 1 (`d01_f1` 50 x 54 tiles, 17 rooms). Design draft: 1 floor(s), 20 rooms, 3 small keys.
-- Spell: Flame - dropped by the miniboss (d01_warden).
+- Spell: Flame - ancient tablet in the room of the miniboss (charged by `d01.warden`).
 - Miniboss: `d01_warden`. Boss: `d01_hollow_bloom`.
 - Small keys 3 / key doors 3; gateway (boss) doors 1; gateway key yes; map yes; compass yes; relic pedestals 1; rest points 1.
 - Chests 9, signs and inscriptions 3, enemies placed 16 of 6 kinds: Husk Sentinel, Mossling, Rift Mite, Sporeling, Thorncrawler, Vine Stalker.
@@ -141,7 +141,7 @@ Totals: 17 floors, 160 rooms, 36 small keys, 36 key doors, 86 chests, 152 enemie
 ### D02 - Sunken Palace (tier 1)
 
 - Floors: 1 (`d02_f1` 50 x 36 tiles, 14 rooms). Design draft: 1 floor(s), 20 rooms, 3 small keys.
-- Spell: Frost - dropped by the miniboss (d02_sentinel).
+- Spell: Frost - ancient tablet in the room of the miniboss (charged by `d02.sentinel`).
 - Miniboss: `d02_sentinel`. Boss: `d02_abyssal_maw`.
 - Small keys 3 / key doors 3; gateway (boss) doors 1; gateway key yes; map yes; compass yes; relic pedestals 1; rest points 1.
 - Chests 8, signs and inscriptions 4, enemies placed 17 of 6 kinds: Drift Jelly, Brine Slime, Shellback, Snapjaw, Reef Spitter, Tide Crawler.
@@ -149,7 +149,7 @@ Totals: 17 floors, 160 rooms, 36 small keys, 36 key doors, 86 chests, 152 enemie
 ### D03 - Forgotten Mines (tier 2)
 
 - Floors: 2 (`d03_f1` 30 x 36 tiles, 9 rooms; `d03_f2` 30 x 36 tiles, 8 rooms). Design draft: 2 floor(s), 26 rooms, 4 small keys.
-- Spell: Telekinesis - dropped by the miniboss (d03_burrower).
+- Spell: Telekinesis - ancient tablet in the room of the miniboss (charged by `d03.burrower`).
 - Miniboss: `d03_burrower`. Boss: `d03_crystal_colossus`.
 - Small keys 4 / key doors 4; gateway (boss) doors 1; gateway key yes; map yes; compass yes; relic pedestals 1; rest points 1.
 - Chests 8, signs and inscriptions 4, enemies placed 17 of 6 kinds: Drift Eye, Gloom Bat, Ore Beetle, Plateback, Shardling, Tunnel Mite.
@@ -157,39 +157,39 @@ Totals: 17 floors, 160 rooms, 36 small keys, 36 key doors, 86 chests, 152 enemie
 ### D04 - Whispering Tower (tier 2)
 
 - Floors: 3 (`d04_f1` 30 x 18 tiles, 6 rooms; `d04_f2` 30 x 27 tiles, 6 rooms; `d04_f3` 30 x 27 tiles, 6 rooms). Design draft: 3 floor(s), 26 rooms, 4 small keys.
-- Spell: Gale - big chest past the miniboss.
+- Spell: Gale - ancient tablet in the room of the miniboss (charged by `d04.sentinel`).
 - Miniboss: `d04_storm_sentinel`. Boss: `d04_tempest_wyrm`.
 - Small keys 4 / key doors 4; gateway (boss) doors 1; gateway key yes; map yes; compass yes; relic pedestals 1; rest points 1.
-- Chests 12, signs and inscriptions 4, enemies placed 17 of 6 kinds: Storm Eye, Gust Mite, Hailer, Rime Crawler, Squall Bat, Storm Husk.
+- Chests 11, signs and inscriptions 4, enemies placed 17 of 6 kinds: Storm Eye, Gust Mite, Hailer, Rime Crawler, Squall Bat, Storm Husk.
 
 ### D05 - Buried Citadel (tier 3)
 
 - Floors: 2 (`d05_f1` 50 x 36 tiles, 12 rooms; `d05_f2` 40 x 27 tiles, 10 rooms). Design draft: 2 floor(s), 32 rooms, 5 small keys.
-- Spell: Lightning - big chest past the miniboss.
+- Spell: Lightning - ancient tablet in the room of the miniboss (charged by `d05.mini`).
 - Miniboss: `d05_arc_sentinel`. Boss: `d05_living_engine`.
 - Small keys 5 / key doors 5; gateway (boss) doors 1; gateway key yes; map yes; compass yes; relic pedestals 1; rest points 1.
-- Chests 13, signs and inscriptions 4, enemies placed 19 of 6 kinds: Sandstone Golem, Dune Skitter, Coil Warden, Static Mite, Copper Shellback, Spark Wisp.
+- Chests 12, signs and inscriptions 4, enemies placed 19 of 6 kinds: Sandstone Golem, Dune Skitter, Coil Warden, Static Mite, Copper Shellback, Spark Wisp.
 
 ### D06 - Hollow Crypt (tier 3)
 
 - Floors: 2 (`d06_f1` 40 x 27 tiles, 12 rooms; `d06_f2` 40 x 27 tiles, 8 rooms). Design draft: 2 floor(s), 32 rooms, 5 small keys.
-- Spell: Revelation - big chest past the miniboss.
+- Spell: Revelation - ancient tablet in the room of the miniboss (charged by `d06.keeper`).
 - Miniboss: `d06_faceless_keeper`. Boss: `d06_the_unseen`.
 - Small keys 5 / key doors 5; gateway (boss) doors 1; gateway key yes; map yes; compass yes; relic pedestals 1; rest points 1.
-- Chests 12, signs and inscriptions 4, enemies placed 20 of 5 kinds: Bone Warden, Crypt Eye, Grave Mite, Mist Veil, Wraith.
+- Chests 11, signs and inscriptions 4, enemies placed 20 of 5 kinds: Bone Warden, Crypt Eye, Grave Mite, Mist Veil, Wraith.
 
 ### D07 - Shattered Fortress (tier 4)
 
 - Floors: 3 (`d07_f1` 40 x 27 tiles, 9 rooms; `d07_f2` 40 x 27 tiles, 9 rooms; `d07_f3` 30 x 36 tiles, 7 rooms). Design draft: 3 floor(s), 40 rooms, 6 small keys.
-- Spell: Blink - big chest past the miniboss.
+- Spell: Blink - ancient tablet in the room of the miniboss (charged by `d07.knight`).
 - Miniboss: `d07_rift_knight`. Boss: `d07_severed_titan`.
 - Small keys 6 / key doors 6; gateway (boss) doors 1; gateway key yes; map yes; compass yes; relic pedestals 1; rest points 1.
-- Chests 13, signs and inscriptions 4, enemies placed 25 of 6 kinds: Bastion Guard, Cinder Bat, Magma Golem, Rift Eye, Seam Mite, Slag Crawler.
+- Chests 12, signs and inscriptions 4, enemies placed 25 of 6 kinds: Bastion Guard, Cinder Bat, Magma Golem, Rift Eye, Seam Mite, Slag Crawler.
 
 ### D08 - Fractured Temple (tier 4)
 
 - Floors: 3 (`d08_f1` 40 x 27 tiles, 8 rooms; `d08_f2` 40 x 27 tiles, 9 rooms; `d08_f3` 40 x 27 tiles, 10 rooms). Design draft: 3 floor(s), 40 rooms, 6 small keys.
-- Spell: Echo - dropped by the miniboss (d08_choirmaster).
+- Spell: Echo - ancient tablet in the room of the miniboss (charged by `d08.miniboss`).
 - Miniboss: `d08_choirmaster`. Boss: `d08_veilkeeper`.
 - Small keys 6 / key doors 6; gateway (boss) doors 1; gateway key yes; map yes; compass yes; relic pedestals 1; rest points 1.
 - Chests 11, signs and inscriptions 4, enemies placed 21 of 6 kinds: Fracture Golem, Gloom Eye, Hum Mite, Shield Sentinel, Veil Acolyte, Choir Wisp.
@@ -198,14 +198,14 @@ Totals: 17 floors, 160 rooms, 36 small keys, 36 key doors, 86 chests, 152 enemie
 
 | Spell | From | Tier | Cooldown (s) | How it is obtained |
 | --- | --- | ---: | ---: | --- |
-| Flame | D01 Overgrown Sanctuary | 1 | 1 | dropped by the miniboss (d01_warden) |
-| Frost | D02 Sunken Palace | 1 | 1.2 | dropped by the miniboss (d02_sentinel) |
-| Telekinesis | D03 Forgotten Mines | 2 | 0.8 | dropped by the miniboss (d03_burrower) |
-| Gale | D04 Whispering Tower | 2 | 1 | big chest past the miniboss |
-| Lightning | D05 Buried Citadel | 3 | 1.5 | big chest past the miniboss |
-| Revelation | D06 Hollow Crypt | 3 | 8 | big chest past the miniboss |
-| Blink | D07 Shattered Fortress | 4 | 1.2 | big chest past the miniboss |
-| Echo | D08 Fractured Temple | 4 | 1 | dropped by the miniboss (d08_choirmaster) |
+| Flame | D01 Overgrown Sanctuary | 1 | 1 | ancient tablet in the room of the miniboss (charged by `d01.warden`) |
+| Frost | D02 Sunken Palace | 1 | 1.2 | ancient tablet in the room of the miniboss (charged by `d02.sentinel`) |
+| Telekinesis | D03 Forgotten Mines | 2 | 0.8 | ancient tablet in the room of the miniboss (charged by `d03.burrower`) |
+| Gale | D04 Whispering Tower | 2 | 1 | ancient tablet in the room of the miniboss (charged by `d04.sentinel`) |
+| Lightning | D05 Buried Citadel | 3 | 1.5 | ancient tablet in the room of the miniboss (charged by `d05.mini`) |
+| Revelation | D06 Hollow Crypt | 3 | 8 | ancient tablet in the room of the miniboss (charged by `d06.keeper`) |
+| Blink | D07 Shattered Fortress | 4 | 1.2 | ancient tablet in the room of the miniboss (charged by `d07.knight`) |
+| Echo | D08 Fractured Temple | 4 | 1 | ancient tablet in the room of the miniboss (charged by `d08.miniboss`) |
 
 ## Bosses
 

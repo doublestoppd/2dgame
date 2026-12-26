@@ -74,6 +74,7 @@ for (const m of maps) {
     if ((e.type === 'chest' || e.type === 'pickup') && str(e.props.item) !== '') {
       sources.push({ item: str(e.props.item), where: `${m.name} (${m.id})`, how: e.type === 'chest' ? (e.props.hidden === true ? 'hidden chest (needs Revelation)' : 'chest') : e.props.hidden === true ? 'hidden pickup (needs Revelation)' : 'lying in the open' });
     }
+    if (e.type === 'tablet') sources.push({ item: `spell:${str(e.props.spell)}`, where: `${m.name} (${m.id})`, how: 'ancient tablet' });
     if (e.type === 'boss' && str(e.props.drop) !== '') sources.push({ item: str(e.props.drop), where: `${m.name} (${m.id})`, how: `dropped by ${str(e.props.boss)}` });
   }
 }
@@ -139,9 +140,7 @@ const dungeonRows: DungeonRow[] = DUNGEONS.map((def) => {
   const all = floors.flatMap((m) => m.entities);
   const holds = (item: string): number => all.filter((e) => (e.type === 'chest' || e.type === 'pickup') && e.props.item === item).length;
   const bossEnts = all.filter((e) => e.type === 'boss');
-  const spellItem = `spell:${def.spell}`;
-  const spellChest = holds(spellItem) > 0;
-  const spellDrop = bossEnts.find((e) => e.props.drop === spellItem);
+  const tablet = all.find((e) => e.type === 'tablet' && e.props.spell === def.spell);
   return {
     def, floors,
     rooms: all.filter((e) => e.type === 'room').length,
@@ -153,7 +152,7 @@ const dungeonRows: DungeonRow[] = DUNGEONS.map((def) => {
     kinds: [...new Set(all.filter((e) => e.type === 'enemy').map((e) => str(e.props.kind)))].sort(),
     minis: bossEnts.filter((e) => str(e.props.dungeon) === '').map((e) => str(e.props.boss)),
     bosses: bossEnts.filter((e) => str(e.props.dungeon) !== '').map((e) => str(e.props.boss)),
-    spellHow: spellDrop ? `dropped by the miniboss (${str(spellDrop.props.boss)})` : spellChest ? 'big chest past the miniboss' : 'NOT FOUND',
+    spellHow: tablet ? `ancient tablet in the room of the miniboss (charged by \`${str(tablet.props.flag)}\`)` : 'NOT FOUND',
     signs: all.filter((e) => e.type === 'sign').length,
     rests: all.filter((e) => e.type === 'rest').length,
     hasMap: holds('map') > 0, hasCompass: holds('compass') > 0, hasBossKey: holds('bosskey') > 0,

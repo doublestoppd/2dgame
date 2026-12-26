@@ -41,6 +41,7 @@
 import type { GameMap } from '../../src/core/mapFormat';
 import { buildFloor } from '../lib/dungeon';
 import { bossEnd } from '../lib/bossend';
+import { tablet } from '../lib/tablet';
 import { dressDungeon } from '../lib/decor';
 import type { MapBuilder } from '../lib/builder';
 
@@ -173,7 +174,7 @@ function floor1(): GameMap {
         doors: { s0: 'cond:d03.burrower' },
         rows: [
           '..................',
-          '..#............#..',
+          '..#...............',
           '..................',
           '........X.........',
           '..................',
@@ -181,7 +182,7 @@ function floor1(): GameMap {
           '..................',
         ],
         legend: {
-          X: ['boss', { id: 'burrower', boss: 'd03_burrower', flag: 'd03.burrower', drop: 'spell:telekinesis' }],
+          X: ['boss', { id: 'burrower', boss: 'd03_burrower', flag: 'd03.burrower' }],
         },
       },
       {
@@ -245,6 +246,8 @@ function floor1(): GameMap {
   doorText(b, 'r1_1_door_e', "It won't open.");
   doorText(b, 'r0_0_door_s0', "It won't open.");
   signPosts(b);
+  // (In the place of the fourth stalagmite: straight ahead of the way in.)
+  tablet(b, { spell: 'telekinesis', boss: 'burrower', flag: 'd03.burrower', room: [0, 0], at: [14, 1] });
   return dressDungeon(b.done(), 'd03');
 }
 

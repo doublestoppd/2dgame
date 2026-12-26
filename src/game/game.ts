@@ -1298,7 +1298,7 @@ export class Game {
   stage(dt: number): void {
     this.timedWorld(dt);
     for (const a of this.actors) {
-      if (a.off || a.remove || a.dead || a.team === 'enemy' || a.type === 'npc' || a.type === 'pickup' || a.type === 'drop' || a.type === 'relic' || a.type === 'wayring' || (this.room && a.room !== this.room.id)) continue;
+      if (a.off || a.remove || a.dead || a.team === 'enemy' || a.type === 'npc' || a.type === 'pickup' || a.type === 'drop' || a.type === 'relic' || a.type === 'wayring' || a.type === 'tablet' || (this.room && a.room !== this.room.id)) continue;
       a.t += dt;
       BEHAVIORS[a.type]?.update?.(a, this, dt);
     }
