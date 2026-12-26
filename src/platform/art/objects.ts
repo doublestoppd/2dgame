@@ -7,6 +7,7 @@
 import { groundShadow, rim } from './creatures';
 import { registerCritters } from './critters';
 import { registerDog } from './dog';
+import { registerDogFace } from './dogface';
 import { registerPoses } from './poses';
 import { registerSpellArt } from './spellart';
 import { K, Pix, type Pal, type SpriteDef, darken, lighten } from './draw';
@@ -839,6 +840,7 @@ def('title_logo', 1, (p) => {
 
 registerPoses(OBJECTS);
 registerDog(OBJECTS);
+registerDogFace(OBJECTS);
 registerCritters(OBJECTS);
 registerSpellArt(OBJECTS); // everything a spell works on
 

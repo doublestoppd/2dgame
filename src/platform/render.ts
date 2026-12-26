@@ -10,9 +10,7 @@ import { BEHAVIORS, WITHER } from '../game/behaviors';
 import { FACE, type Game } from '../game/game';
 import { DOOR_LIT, doorLamps, flagLeft, fromBehind, lookOf, LIGHT, patchWarns, shiver, WARN, WOBBLE } from '../game/looks';
 import { breachSize, openingActive } from '../game/opening';
-import { dogPicture } from '../game/dog';
-import { leapHeight } from '../game/dogwalk';
-import { growlBeat, poseBeat } from '../game/script';
+import { poseBeat } from '../game/script';
 import { defineSprite } from '../game/sprites';
 import type { Actor, Draw } from '../game/types';
 import { THEME as T } from '../game/uikit';
@@ -21,7 +19,6 @@ import { GLOW_TIME } from '../game/cues';
 import { drawSprite, spriteSize } from './art';
 import { effects } from './fx/hooks';
 import { drawShots, rim } from './fx/danger';
-import { drawDigger } from './fx/rewards/finds';
 import { heroFalls } from './fx/combat/hero';
 import { penFor } from './fx/combat/pen';
 import { OBJECTS } from './art/objects';
@@ -29,6 +26,7 @@ import { drawWandLight } from './art/seal';
 import { wandFresh } from '../game/bossend';
 import { spellFrame, spellHitFrame } from './art/spellanim';
 import { clearBanner, drawBanner, drawCaption, drawDialog, drawGoalNote, drawHud, drawScreens, drawTip, drawSkipPrompt, drawToast, makeUiDraw, resetBanner, stepBanner } from './hud';
+import { dogView } from './dogview';
 import { digOn, drawBarrier, drawRemains } from './gates';
 import { filmBackdrop, filmFrame, filmWords } from './art/shots/view';
 import { sceneOrder, type Standing } from './order';
@@ -322,49 +320,17 @@ function drawPlayer(g: Game, d: WorldDraw): void {
 }
 
 function drawDog(g: Game, d: WorldDraw): void {
-  dogBody(g, d);
-  const dog = g.dog;
-  if (dog && !dog.leap && waterAt(g, dog.x + 5, dog.y + 6) === 1) d.wade(dog.px - 2, dog.py + 8, 14, 3, dog.moving);
-}
-function dogBody(g: Game, d: WorldDraw): void {
-  const dog = g.dog;
-  if (!dog) return;
-  // (The pixel his legs have settled on, see endStep in dogwalk.ts.)
-  const x = (Math.abs(dog.px - dog.x) < 3 ? dog.px : Math.round(dog.x)) - 3;
-  const y = (Math.abs(dog.py - dog.y) < 3 ? dog.py : Math.round(dog.y)) - 8;
-  const dir = DIR[dog.facing];
-  if (dog.leap) {
-    d.rect(x + 4, y + 14, 8, 2, '#1f1a24', 0.35);
-    return d.sprite('dog:run', dir * 4 + 2, x, y - leapHeight(dog));
-  }
-  // (Nobody holds a pose on the run.)
-  const pose = dog.moving ? null : posed(g, 'dog', 'dog', dog.facing);
-  if (!pose && effects.on && drawDigger(g, d.sprite, d.rect)) return;
-  if (pose) return d.sprite(pose.id, pose.frame, x, y);
-  if (g.terrainAtPx(dog.x + 6, dog.y + 4) === TERRAIN.deep) {
-    // Paddling: only his head and back show, with a ring of ripples.
-    d.sprite('fishing', Math.floor(g.time * 3) % 2, x, y + 5, { alpha: 0.6 });
-    d.sprite('dog:swim', dir * 2 + (Math.floor(g.time * (dog.moving ? 5 : 2)) % 2), x, y + 3);
-    return;
-  }
-  // By the ground he has covered, so his feet never slide.
-  const shows = dogPicture(dog);
-  if (shows === 'run' || shows === 'trot') return d.sprite(`dog:${shows}`, dir * 4 + (Math.floor(dog.stride / (shows === 'run' ? 9 : 6)) % 4), x, y);
-  const a = dog.act;
-  const beat = (rate: number): number => dir * 2 + (Math.floor((a ? a.t : dog.idle) * rate) % 2);
-  switch (shows) {
-    case 'growl': return d.sprite('dog:growl', dir * 2 + growlBeat(a?.t ?? 0), x, y);
-    case 'bark': return d.sprite('dog:bark', beat(6), x, y);
-    case 'sniff': return a?.name === 'dig' ? d.sprite('dog:sniff', beat(11), x, y - (Math.floor(a.t * 11) % 2)) : d.sprite('dog:sniff', beat(5), x, y);
-    case 'shake': return d.sprite('dog:shake', beat(18), x, y);
-    case 'lie': return d.sprite('dog:lie', beat(0.7), x, y);
-    case 'paw': return d.sprite('dog:paw', beat(9), x, y);
-  }
-  if (a?.name === 'wag') return d.sprite('dog:wag', beat(7), x, y);
-  // Sitting he beats the ground with his tail now and then; standing he hardly moves it.
-  // (Not while people talk: what he feels then, the scene says.)
-  const now = !g.script.active && dog.idle % 3 > 2.2;
-  d.sprite(`dog:${shows}`, dir * 2 + (now ? Math.floor(dog.idle * 6) % 2 : 0), x, y);
+  const dog = g.dog, v = dogView(g);
+  if (!dog || !v) return;
+  if (v.how === 'leap') d.rect(v.x + 5, dog.py + 6, 14, 2, '#1f1a24', 0.35);
+  d.sprite(v.id, v.frame, v.x, v.y);
+  if (v.how !== 'land' || waterAt(g, dog.x + 5, dog.y + 6) !== 1) return;
+  // (Only as far as the water goes: he is longer than he is wide, and the bank stays dry.)
+  const long = dog.facing === 'left' || dog.facing === 'right';
+  let x0 = v.x + (long ? 1 : 3), x1 = x0 + (long ? 22 : 18);
+  while (x0 < x1 && waterAt(g, x0, dog.y + 6) !== 1) x0++;
+  while (x1 > x0 && waterAt(g, x1 - 1, dog.y + 6) !== 1) x1--;
+  if (x1 - x0 > 7) d.wade(x0, dog.py + 8, x1 - x0, 3, dog.moving);
 }
 
 // ------------------------------------------------------------- dark rooms

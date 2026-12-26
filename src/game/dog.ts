@@ -205,11 +205,6 @@ function actOver(d: DogState): void {
 
 /** The picture he shows (its id is "dog:" and this) while nobody holds a pose for him: what he does, or how he stands. */
 export const dogPicture = (d: DogState): string => d.pic;
-/** The same as a sheet and a frame, for whoever wants to draw him a second time (his reflection). */
-export function dogSprite(d: DogState): [string, number] {
-  const dir = { down: 0, up: 1, left: 2, right: 3 }[d.facing];
-  return d.pic === 'run' || d.pic === 'trot' ? [`dog:${d.pic}`, dir * 4 + (Math.floor(d.stride / (d.pic === 'run' ? 9 : 6)) % 4)] : [`dog:${d.pic}`, dir * 2];
-}
 function picture(d: DogState, dt: number): void {
   const want = d.moving ? (d.run ? 'run' : 'trot') : d.act ? (d.act.name === 'dig' ? 'sniff' : d.act.name) : d.sit ? 'sit' : 'wag';
   d.picT += dt;

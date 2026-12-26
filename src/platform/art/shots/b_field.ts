@@ -11,9 +11,9 @@ defineSprite('prop:oswin_hat', { k: '#1f1a24', d: '#31386b', h: '#3d4a8c', l: '#
 ]);
 // The same wand carried across a dog's mouth, seen from the front end: only as long as his head is wide.
 defineSprite('prop:wand_held', WOOD, [
-  '................', '................', '................', '................', '................', '................', '................', '................',
+  '................', '................', '................', '................', '................', '................',
   '...kkkkkkkkk....', '..kbccccckttk...', '..kaabbbbktwk...', '...kkkkkkkkk....',
-  '................', '................', '................', '................',
+  '................', '................', '................', '................', '................', '................',
 ]);
 // Oswin on his back in the grass, seen from above: hair, a face with its eyes shut, all that beard, and two shoes at the other end.
 const LYING = [

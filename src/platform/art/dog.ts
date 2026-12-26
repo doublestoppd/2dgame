@@ -1,222 +1,482 @@
-// How the dog moves and rests, in the fur of paintDog (art/creatures.ts).
-// Facings in the usual order: down, up, left, right (right is left, mirrored).
-//   dog:trot dog:run       4 frames a facing: one full round of his legs
-//   dog:sit dog:lie        2 frames a facing: the tail beats, he breathes
-//   dog:wag dog:shake      2 frames a facing
+// The dog, small: every picture of him in the game comes from here.
+//
+// A small scruffy mongrel, 24 x 20 a frame, paws on row 18, outline and shadow on row 19.
+// His one mark is the odd pair of ears: his RIGHT ear is tan and stands up, his LEFT ear is dark and hangs. It is never
+// mirrored: walking left he shows the dark ear, walking right the pricked one.
+// One skull a view; every pose stamps the same skull, and moods change ears, eyes and mouth only.
+//
+// Facings in the usual order: down, up, left, right.
+//   dog                       as people: two a facing, and frame 8 sitting
+//   dog:trot dog:run          8 frames a facing: one full round of his legs; how far each carries him: DOG_STEP
+//   dog:stand and the poses   2 frames a facing: the tail beats, he breathes, he trembles ...
+//   dog:sitting lying bow     1 frame a facing: half way between standing and sitting, lying, nosing the ground
+//   dog:leap                  1 frame a facing: in the air
 
-import { type Dir, DOG, dogPal, groundShadow, rim } from './creatures';
-import { hash, lighten, Pix, type SpriteDef } from './draw';
+import { groundShadow, rim } from './creatures';
+import { K, Pix, type SpriteDef } from './draw';
 
-const P = dogPal();
-const t = P.t!, d = P.d!, c = P.c!, E = P.E!;
-/** A paw of the far side: cream in the shade. */
-const cd = '#cfae84';
+/** One frame of him, and where its corner lies from the corner of the body he walks with (see platform/dogview.ts). */
+export const DOG_FRAME = { w: 24, h: 20, x: -7, y: -12 } as const;
+const W = DOG_FRAME.w, H = DOG_FRAME.h;
+const tan = '#d6995f', ear = '#754530';
+export const DOG_PAL = {
+  t: tan, T: '#e9bf90', d: '#aa7550', D: '#7d5440',
+  c: '#f6e3bc', C: '#cfae84', e: ear, E: '#522f26', h: '#96644a',
+  k: K, n: K, r: '#c4493e', R: '#8f3835', g: '#f6d76a', p: '#f1909c', m: '#7a2a30', w: '#ffffff',
+};
+const { t, d, D, c, C, E, r, R, g } = DOG_PAL;
+type View = 'down' | 'up' | 'left' | 'right';
+type Mood = 'calm' | 'back' | 'fly' | 'growl' | 'bark' | 'shut' | 'sad';
+const st = (p: Pix, rows: string[], x: number, y: number): void => p.stamp(rows, DOG_PAL, x, y);
 
-const HEAD_DOWN = DOG.down!.slice(2, 9), HEAD_UP = DOG.up!.slice(2, 9), HEAD_SIDE = DOG.side!.slice(3, 9).map((r, i) => (i < 5 ? r : r.slice(0, 7)));
-
-/** Head and trunk without legs or tail, moved down by `oy`. */
-function trunk(p: Pix, dir: Dir, oy: number): void {
-  const rows = dir === 'down' ? DOG.down! : dir === 'up' ? DOG.up! : DOG.side!;
-  p.stamp(rows, P, 0, oy);
-  const hi = lighten(P.e!, 0.25);
-  if (dir === 'side') {
-    for (const [x, y] of [[12, 5], [12, 6], [10, 7], [11, 6]] as const) p.px(x, y + oy, E);
-    p.px(9, 4 + oy, hi);
-  } else {
-    p.rect(12, 4 + oy, 2, 3, E);
-    p.px(2, 3 + oy, hi);
-  }
-}
-
-/** The tail, held high from the side, behind the hip from the front, over the back from behind. */
-function tail(p: Pix, dir: Dir, oy: number, swing: 0 | 1): void {
-  if (dir === 'side') {
-    if (swing) { p.px(14, 8 + oy, t); p.px(15, 7 + oy, t); p.px(15, 6 + oy, c); }
-    else { p.px(14, 8 + oy, t); p.px(14, 7 + oy, t); p.px(14, 6 + oy, t); p.px(14, 5 + oy, c); }
-  } else if (dir === 'down') {
-    p.px(12, 11 + oy, t);
-    if (swing) { p.px(13, 11 + oy, t); p.px(14, 10 + oy, c); } else { p.px(13, 10 + oy, t); p.px(13, 9 + oy, c); }
-  } else {
-    const x = swing ? 8 : 7;
-    p.rect(x, 10 + oy, 1, 2, d); p.px(x, 9 + oy, c); p.px(swing ? 9 : 6, 8 + oy, c); p.px(x, 10 + oy, t);
-  }
-}
-
-/** Scruffy fur. */
-const fur = (p: Pix): void => p.map((x, y, col) => (col === t && hash(x, y, 90) < 0.1 ? P.T! : undefined));
-
-function trot(p: Pix, dir: Dir, f: number): void {
-  // On the beat (0 and 2) his weight comes down, between (1 and 3) he floats a pixel higher.
-  const oy = f % 2 === 0 ? 1 : 0;
-  trunk(p, dir, oy);
-  tail(p, dir, oy, f < 2 ? 0 : 1);
-  if (dir === 'side') {
-    if (f === 0) { // near fore and far hind reach out
-      p.px(4, 13, t); p.rect(2, 14, 3, 1, c); p.px(8, 14, d);
-      p.px(10, 14, cd); p.px(9, 14, d); p.px(13, 14, d); p.rect(14, 14, 2, 1, c);
-    } else if (f === 1) {
-      p.rect(5, 13, 2, 1, t); p.rect(5, 14, 2, 1, c); p.px(8, 13, cd);
-      p.px(10, 13, d); p.rect(9, 14, 2, 1, cd); p.rect(12, 13, 2, 1, c);
-    } else if (f === 2) { // and now the other pair
-      p.px(4, 14, d); p.px(3, 14, cd); p.rect(7, 14, 2, 1, c);
-      p.rect(10, 14, 2, 1, c); p.px(12, 14, t); p.px(14, 14, d);
-    } else {
-      p.rect(4, 13, 2, 1, c); p.px(8, 13, d); p.rect(7, 14, 2, 1, cd);
-      p.rect(12, 13, 2, 1, d); p.rect(11, 14, 3, 1, c); p.px(10, 13, cd);
-    }
-    return;
-  }
-  const near = dir === 'down' ? c : t, far = dir === 'down' ? c : d;
-  if (oy === 1) {
-    // one paw forward, the other off the ground
-    if (f === 0) { p.rect(4, 14, 2, 1, near); p.px(10, 14, d); }
-    else { p.rect(10, 14, 2, 1, far); p.px(5, 14, d); }
-  } else if (f === 1) {
-    p.rect(4, 13, 2, 1, t); p.rect(4, 14, 2, 1, near); p.rect(10, 13, 2, 1, dir === 'down' ? cd : d);
-  } else {
-    p.rect(10, 13, 2, 1, d); p.rect(10, 14, 2, 1, far); p.rect(4, 13, 2, 1, dir === 'down' ? cd : t);
-  }
-}
-
-function run(p: Pix, dir: Dir, f: number): void {
-  // Gathered, pushing off, flying, landing.
-  const oy = [1, 0, -1, 0][f]!;
-  trunk(p, dir, oy);
-  if (dir === 'side') {
-    // The ear streams behind him and the tail lies level.
-    p.rect(13, 5 + oy, 1, 2, f === 2 ? P.e! : null);
-    p.px(15, 9 + oy, t); p.px(15, 8 + oy, c);
-    if (f === 0) { p.rect(6, 14, 2, 1, c); p.px(8, 14, cd); p.px(10, 14, d); p.rect(9, 14, 1, 1, c); p.px(12, 13, null); }
-    else if (f === 1) { p.px(4, 12, t); p.rect(2, 13, 2, 1, c); p.px(5, 13, d); p.rect(13, 13, 1, 1, d); p.rect(13, 14, 2, 1, c); p.px(12, 13, d); }
-    else if (f === 2) { p.px(4, 10, t); p.rect(3, 11, 2, 1, t); p.rect(0, 11, 3, 1, c); p.rect(2, 12, 2, 1, cd); p.rect(14, 11, 1, 1, d); p.rect(14, 12, 2, 1, c); p.rect(12, 12, 2, 1, cd); }
-    else { p.px(4, 13, t); p.rect(3, 14, 2, 1, c); p.px(6, 13, d); p.px(6, 14, cd); p.rect(10, 13, 2, 1, c); p.px(12, 13, d); }
-    return;
-  }
-  const near = dir === 'down' ? c : t, far = dir === 'down' ? c : d;
-  tail(p, dir, oy, f < 2 ? 0 : 1);
-  // Seen from the front the ears fly up as he comes down, and flap down as he rises.
-  if (f === 2 || f === 3) {
-    p.rect(2, 7 + oy, 2, 2, null); p.rect(12, 7 + oy, 2, 2, null);
-    p.rect(1, 4 + oy, 1, 2, P.e!); p.rect(14, 4 + oy, 1, 2, E);
-  }
-  if (f === 0) { p.rect(5, 14, 2, 1, near); p.rect(9, 14, 2, 1, far); }
-  else if (f === 1) { p.rect(4, 13, 2, 2, t); p.rect(10, 13, 2, 2, d); p.rect(4, 14, 2, 1, near); p.rect(10, 14, 2, 1, far); }
-  else if (f === 2) { p.rect(4, 12, 2, 1, near); p.rect(10, 12, 2, 1, far); }
-  else { p.rect(3, 13, 2, 1, t); p.rect(11, 13, 2, 1, d); p.rect(3, 14, 2, 1, near); p.rect(11, 14, 2, 1, far); }
-}
-
-const SIT_SIDE = [
-  '.....tcggTtt....',
-  '.....tccttttt...',
-  '.....tcctttttd..',
-  '.....tct.ttttdd.',
-  '.....tt.tttttdd.',
-  '....ccc.cccctdt.',
-];
-const SIT_UP = [
-  '.....rrrrrr.....',
-  '....tTttttdd....',
-  '...tTttttttdd...',
-  '..tTtttttttddd..',
-  '..ttttttttttdd..',
-  '..tttttttttddd..',
-  '...cc.tttd.cc...',
-];
-/** Sitting with his back to us; `head` moves the head down. */
-export function sitBack(p: Pix, s: number, head = 0): void {
-  p.stamp(SIT_UP, P, 0, 8);
-  p.stamp(HEAD_UP, P, 0, 1 + head);
-  p.rect(12, 3 + head, 2, 3, E);
-  if (s) { p.px(9, 13, d); p.rect(10, 14, 2, 1, t); p.px(12, 14, c); } else { p.px(6, 13, d); p.rect(4, 14, 2, 1, t); p.px(3, 14, c); }
-}
-function sit(p: Pix, dir: Dir, s: number): void {
-  if (dir === 'side') {
-    p.stamp(SIT_SIDE, P, 0, 9);
-    if (s) { p.px(14, 13, t); p.px(15, 12, c); } else p.px(15, 14, c);
-    p.stamp(HEAD_SIDE, P, 1, 3);
-    p.rect(6, 9, 5, 1, P.r!);
-  } else if (dir === 'down') {
-    p.stamp(DOG.sit!, P);
-    p.rect(12, 3, 2, 3, E); p.px(2, 2, lighten(P.e!, 0.25));
-    if (s) { p.px(14, 13, t); p.px(15, 12, c); } else { p.px(14, 12, t); p.px(15, 11, t); p.px(15, 10, c); }
-  } else sitBack(p, s);
-}
-
-const LIE_SIDE = [
-  '....TTtt........',
-  '...Ttttee.......',
-  '...tktteeee.....',
-  '.cctktteeerTTtt.',
-  'ncccttteeettttTt',
-  '.cccccttrtttttdd',
-  '.cccccccttcccctc',
-];
-function lie(p: Pix, dir: Dir, s: number): void {
-  if (dir === 'side') {
-    // Chin on his paws; every other breath the eye is shut.
-    p.stamp(LIE_SIDE, P, 0, 8);
-    p.px(9, 12, E); p.px(10, 10, E);
-    if (s) { p.px(4, 10, t); p.px(4, 11, d); p.px(3, 11, d); p.px(12, 11, t); p.px(13, 10, P.T!); p.px(12, 10, t); }
-  } else if (dir === 'down') {
-    p.ball(8, 9, 5.4, 4, t, d, P.T!);
-    p.rect(3, 13, 3, 2, c); p.rect(10, 13, 3, 2, c);
-    p.stamp(HEAD_DOWN, P, 0, 7);
-    p.rect(12, 9, 2, 3, E);
-    if (s) { p.px(5, 10, t); p.px(10, 10, t); p.px(5, 11, d); p.px(10, 11, d); }
-  } else {
-    p.stamp(HEAD_UP, P, 0, 3);
-    p.ball(8, 12, 6, 3.4, t, d, P.T!);
-    p.rect(5, 9, 6, 1, P.r!); p.rect(12, 5, 2, 3, E);
-    p.rect(s ? 9 : 6, 13, 1, 2, d); p.px(s ? 10 : 5, 14, c);
-  }
-}
-
-function wag(p: Pix, dir: Dir, s: number): void {
-  trunk(p, dir, 0);
-  if (dir === 'side') {
-    p.rect(6, 13, 2, 1, t); p.rect(5, 14, 3, 1, c); p.px(8, 13, d);
-    p.rect(12, 13, 2, 1, d); p.rect(11, 14, 3, 1, c); p.px(10, 13, d);
-  } else {
-    p.rect(4, 13, 2, 1, t); p.rect(10, 13, 2, 1, d);
-    p.rect(4, 14, 2, 1, dir === 'down' ? c : t); p.rect(10, 14, 2, 1, dir === 'down' ? c : d);
-  }
-  if (dir !== 'side') return tail(p, dir, 0, s ? 1 : 0);
-  // From the side it goes the whole way: straight up like a flag, and down behind him.
-  if (s) { p.rect(13, 9, 2, 1, t); p.px(15, 10, t); p.px(15, 11, c); }
-  else { p.rect(14, 5, 1, 4, t); p.rect(14, 3, 1, 2, c); }
-}
-
-function shake(p: Pix, dir: Dir, s: number): void {
-  // Feet planted, everything above them thrown from side to side.
-  const q = new Pix(16, 16);
-  trunk(q, dir, 1);
-  const k = s ? 1 : -1;
-  if (dir !== 'side') { p.rect(3, 14, 3, 1, dir === 'down' ? c : t); p.rect(10, 14, 3, 1, dir === 'down' ? c : d); }
-  else { p.rect(4, 14, 3, 1, c); p.px(8, 14, d); p.rect(11, 14, 3, 1, c); p.px(10, 14, d); }
-  for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const v = q.get(x, y); if (v) p.px(x + (y < 9 ? k : 0), y, v); }
-  if (dir !== 'side') { p.rect(s ? 14 : 1, 4, 1, 3, s ? E : P.e!); p.px(s ? 15 : 0, 4, s ? E : P.e!); }
-  else { p.px(s ? 14 : 10, 3, P.e!); p.px(s ? 14 : 9, 4, P.e!); }
-}
-
-type Paint = (p: Pix, dir: Dir, f: number) => void;
-const sheet = (per: number, half: number, paint: Paint, side = half + 2): SpriteDef => ({
-  w: 16, h: 16, frames: per * 4,
-  paint: (p, frame) => {
-    const k = Math.floor(frame / per) % 4;
-    const dir: Dir = k === 0 ? 'down' : k === 1 ? 'up' : 'side';
-    paint(p, dir, frame % per);
-    fur(p);
-    if (k === 3) p.mirror();
-    rim(p);
-    groundShadow(p, 8, dir === 'side' ? side : half);
+// ------------------------------------------------------------ heads
+// Side heads face left; the right-facing dog is mirrored at the very end, so `right` is his right side drawn facing left.
+const SKULL: Record<View, string[]> = {
+  down: [
+    '..tTTttt..',
+    '.tTTttttt.',
+    'tTtttttttd',
+    'ttkttttktd',
+    'ttkttttktd',
+    '.tccnnccd.',
+    '.ccccccCd.',
+    '..ccDDcC..',
+  ],
+  up: [
+    '..tTTttt..',
+    '.tTTttttt.',
+    'tTtttttttd',
+    'ttttttttdd',
+    'ttttttttdd',
+    'ttttttttdd',
+    '.tttttddd.',
+    '..ttddDD..',
+  ],
+  left: [
+    '...tTttt....',
+    '..tTTttttt..',
+    '..tttttttt..',
+    '..tkttttttd.',
+    'nnckttttttd.',
+    'cccccttttdd.',
+    'cccccttttd..',
+    '.cccCttd....',
+  ],
+  right: [
+    '...tTTttt...',
+    '..tTTttttt..',
+    '..ttttttttd.',
+    '..tkttttttd.',
+    'nnckttttttd.',
+    'cccccttttdd.',
+    'cccccttttd..',
+    '.cccCttd....',
+  ],
+};
+/** Nose to the ground: the same skull tipped forward. */
+const NOSE_DOWN: Record<'left' | 'right', string[]> = {
+  left: ['...tTTttt..', '..tTTttttt.', '..tttttttt.', '..tktttttd.', '.tckttttd..', '.ccctttd...', '.cccct.....', '.nncc......'],
+  right: ['...tTTttt..', '..tTTttttt.', '..tttttttd.', '..tktttttd.', '.tckttttd..', '.ccctttd...', '.cccct.....', '.nncc......'],
+};
+/** Every ear: rows, and where they start against the skull. [pricked, hanging] */
+type Ear = [string[], number, number];
+const EARS: Record<View, Record<'calm' | 'back' | 'fly', [Ear, Ear]>> = {
+  down: {
+    calm: [[['.t..', '.Tt.', 'tdt.', 'tddt', 'tt..'], 0, -2], [['.eh..', 'eeee.', 'EeeeE', '.EeeE', '..eeE', '..eeE', '..EE.'], 7, 0]],
+    back: [[['tt..', '.tdt', '..tt'], -1, 1], [['.eh..', 'EeeE.', '.EeeE', '..EeE', '...EE'], 7, 1]],
+    fly: [[['tt..', 'tdt.', '.tdt', '..tt'], -1, -1], [['..hee.', 'heeeeE', 'EeEEE.'], 8, 0]],
   },
-});
+  up: {
+    calm: [[['..t.', '.tt.', '.tTt', 'ttdt', '..dd'], 6, -2], [['..he.', '.eeee', 'EeeeE', 'EeeE.', 'Eee..', 'Eee..', '.EE..'], -2, 0]],
+    back: [[['..tt', 'ttd.', 'dd..'], 7, 1], [['..he.', '.EeeE', 'EeeE.', 'EeE..', 'EE...'], -2, 1]],
+    fly: [[['..tt', '.ttd', 'ttd.', 'dd..'], 7, -1], [['.eeh..', 'EeeeeE', '.EEEeE'], -4, 0]],
+  },
+  left: {
+    calm: [[['.t.', 'tTt'], 4, -2], [['.ehe.', 'eeeee', 'EeeeE', 'EeeeE', '.EeeE', '.EeE.', '..E..'], 6, 0]],
+    back: [[['.tt'], 6, -1], [['Ehee...', '.EeeeeE', '...EEE.'], 6, 1]],
+    fly: [[['.tt', 'tTt'], 4, -2], [['...eee', 'ehheeE', 'EeeeE.', '.EE...'], 7, -1]],
+  },
+  right: {
+    calm: [[['..t.', '.tT.', '.tdt', 'tddt', '.dd.'], 6, -2], [['.eeE', 'eeE.'], 2, -1]],
+    back: [[['.TTtt..', 'dddddtt', '.dd.dd.'], 6, 1], [['.eeE'], 4, -1]],
+    fly: [[['..ttt', '.Tddt', 'tddt.', '.d...'], 7, -2], [['.ee', 'eE.'], 4, -2]],
+  },
+};
+function head(to: Pix, v: View, x: number, y: number, mood: Mood = 'calm', nose = false, lag = 0): void {
+  const p = new Pix(to.w, to.h);
+  paintHead(p, v, x, y, mood, nose, lag);
+  lay(to, p);
+}
+/** Puts one layer over another with a dark seam where they meet, so that head and trunk never run into one lump. */
+function lay(to: Pix, p: Pix, seam = D): void {
+  const under = to.d.slice();
+  for (let y = 0; y < p.h; y++) for (let x = 0; x < p.w; x++) {
+    const v = p.get(x, y);
+    if (v != null) { to.px(x, y, v); continue; }
+    const u = under[y * p.w + x];
+    if (u == null || u === r || u === R || u === g) continue;
+    if (p.get(x - 1, y) != null || p.get(x + 1, y) != null || p.get(x, y - 1) != null || p.get(x, y + 1) != null) to.px(x, y, seam);
+  }
+}
+function paintHead(p: Pix, v: View, x: number, y: number, mood: Mood, nose: boolean, lag: number): void {
+  const set = EARS[v][mood === 'growl' || mood === 'sad' ? 'back' : mood === 'fly' ? 'fly' : mood === 'back' ? 'back' : 'calm'];
+  const put = (q: Ear): void => st(p, q[0], x + q[1], y + q[2] + (q === set[1] ? lag : 0)); // the hanging ear follows late
+  if (v === 'right') put(set[1]); // the hanging ear is the far one
+  if (v === 'left') put(set[0]);
+  st(p, nose && (v === 'left' || v === 'right') ? NOSE_DOWN[v] : SKULL[v], x, y);
+  if (v !== 'left') put(set[0]);
+  if (v !== 'right') put(set[1]);
+  const px = (i: number, j: number, col: string): void => p.px(x + i, y + j, col);
+  if (v === 'up') return;
+  if (v === 'down') {
+    if (mood === 'shut') for (const i of [2, 7]) { px(i, 3, t); px(i, 4, E); px(i + (i < 5 ? -1 : 1), 4, E); }
+    if (mood === 'growl') {
+      st(p, ['tEttttEd', 'tkEttEkd', 'twkttkwd', 'cccnncCd', 'cwmmmmwC', '.mwmmwm.'], x + 1, y + 2);
+    }
+    if (mood === 'bark') { st(p, ['mmmm', 'mppm', 'cccC'], x + 3, y + 6); }
+    if (mood === 'sad') { px(1, 3, D); px(2, 2, D); px(7, 2, D); px(8, 3, D); }
+    return;
+  }
+  if (mood === 'shut') { px(3, 3, t); px(3, 4, E); px(4, 4, E); }
+  if (mood === 'growl') { st(p, ['ttEE', '.EkEt', '.ckwt'], x + 2, y + 2); st(p, ['nncDct', 'cccccC', 'mwmwmC', '.cccC'], x, y + 4); }
+  if (mood === 'bark') { p.rect(x, y + 2, 5, 6, null); st(p, ['nntt.', 'ccckt', 'ccckt', '.mmmc', '..ppm', '.cccc'], x, y + 2); }
+}
 
+// ------------------------------------------------------------ limbs
+/** A leg two wide from (x, y) down to a paw at (fx, fy). */
+const leg = (p: Pix, x: number, y: number, fx = x, fy = 18, far = false): void => {
+  for (let j = y; j < fy; j++) p.rect(Math.round(x + ((fx - x) * (j - y)) / (fy - y)), j, 2, 1, far ? D : t);
+  p.rect(fx, fy, 2, 1, far ? C : c);
+};
+const TRUNK = ['..TTTttttt...', '.tTttttttttt.', 'crtttttttttt.', 'cctttttttttdd', '..tttttt.tddd'];
+type Tail = 'up' | 'wag' | 'level' | 'low';
+const PLUME: Record<Tail, [string[], number, number]> = {
+  up: [['..cc', '..tc', '..tt', '.tt.', 'tt..'], 18, -4],
+  wag: [['.cc.', 'cct.', '.tt.', '.tt.', 'tt..'], 17, -4],
+  level: [['..tcc', 'tttc.', 'tt...'], 18, -1],
+  low: [['tt..', '.tt.', '.dt.', '..cc'], 18, 1],
+};
+interface Side { oy?: number; hx?: number; hy?: number; mood?: Mood; tail?: Tail; nose?: boolean; lag?: number }
+function side(p: Pix, v: View, o: Side = {}): void {
+  const oy = o.oy ?? 0, [rows, tx, ty] = PLUME[o.tail ?? 'up'], hx = o.hx ?? 1, hy = (o.hy ?? 7) + oy;
+  st(p, rows, tx, 11 + oy + ty);
+  st(p, TRUNK, 7, 11 + oy);
+  head(p, v, hx, hy, o.mood, o.nose, o.lag);
+  collar(p, hx + 6, hy + 7);
+}
+/** The band from throat to nape, and its tag. */
+function collar(p: Pix, x: number, y: number): void {
+  p.rect(x, y, 3, 1, r); p.rect(x + 2, y - 1, 2, 1, r); p.rect(x + 3, y - 2, 2, 1, r); p.px(x + 5, y - 3, R); p.px(x + 4, y - 3, R); p.px(x + 4, y - 1, R); p.px(x, y + 1, g);
+}
+
+// ------------------------------------------------------------ poses
+type Paint = (p: Pix, v: View, f: number) => void;
+const isSide = (v: View): boolean => v === 'left' || v === 'right';
+const TAIL_FRONT: [string[], number, number][] = [[['c...', 'cc..', '.tt.', '..tt'], 4, 14], [['.c..', '.cc.', '..tt', '..tt'], 4, 13], [['..cc', '.tcc', 'tt..'], 16, 14]];
+/** Chest and forelegs from the front; each paw's row, the tail's beat, and his weight on the shoulders. */
+function front(p: Pix, oy: number, a = 18, b = 18, s = 0): void {
+  const q = TAIL_FRONT[s]!; st(p, q[0], q[1], q[2] + oy);
+  if (a < 17) { st(p, ['.rrrggrrR.', '.ttccccdd.', 'cttcCCCddC', 'cct....dCC'], 7, 15 + oy); return; } // in the air, forepaws reaching
+  const paw = (x: number, y: number, col: string, foot: string): void => { p.rect(x, 16, 2, y - 16, col); p.rect(x, y - (y < 18 ? 1 : 0), 2, y < 18 ? 2 : 1, foot); };
+  paw(8, a, t, c); paw(14, b, d, c);
+  st(p, ['rrrggrrR', 'ttccccdd'], 8, 15 + oy); if (oy) st(p, ['ttccCCdd'], 8, 16);
+}
+/** Seen from behind the tail stands out beside his hip. (Over his back it looked like a trunk.) */
+const TAIL_BACK: [string[], number, number][] = [[['..cc', '.tcc', '.tt.', 'tt..'], 16, 12], [['.cc.', 'tcc.', 'tt..', 'tt..'], 16, 12], [['cc..', 'cct.', '.tt.', '..tt'], 4, 12]];
+function rear(p: Pix, oy: number, a = 18, b = 18, s = 0, hy = 7, mood: Mood = 'calm', lag = 0): void {
+  const foot = (x: number, y: number, col: string): void => { p.rect(x, 16, 2, y - 15, col); p.rect(x, y, 2, 1, y < 18 ? D : C); };
+  if (a > 16) { foot(8, a, t); foot(14, b, d); }
+  st(p, ['.tTttdd.', 'tTtttddd', 'tttttddd'], 8, 14 + oy); if (oy) st(p, ['tttttddd'], 8, 16); if (a > 16) st(p, ['tt.DD.dd'], 8, 17); else st(p, ['ttttdddd', 'tt....dd', 'CC....CC'], 8, 14); // in the air: both pads
+  head(p, 'up', 7, hy + oy, mood, false, lag);
+  st(p, ['rrrrrR'], 9, hy + 8 + oy);
+  const q = new Pix(W, H); st(q, TAIL_BACK[s]![0], TAIL_BACK[s]![1], TAIL_BACK[s]![2] + oy); lay(p, q, E);
+}
+const stand: Paint = (p, v, f) => {
+  if (v === 'down') { front(p, 0, 18, 18, f); head(p, v, 7, 7); }
+  else if (v === 'up') rear(p, 0, 18, 18, f);
+  else { leg(p, 10, 15, 10, 18, true); leg(p, 16, 15, 16, 18, true); side(p, v, { tail: f ? 'wag' : 'up' }); leg(p, 8, 15); leg(p, 18, 15); }
+};
+/** Pixels he covers in one frame of a gait. A paw on the ground goes back by as much, so that it stays where it is. */
+export const DOG_STEP = { trot: 3, run: 4.5 } as const;
+type Paw = readonly [number, number];
+// One foreleg and one hind leg through the round of a trot, x and y of the paw: four frames on the ground, four in the air.
+const FORE: readonly Paw[] = [[5, 18], [8, 18], [10, 18], [13, 18], [12, 16], [10, 16], [7, 16], [5, 17]];
+const HIND: readonly Paw[] = [[13, 18], [16, 18], [18, 18], [21, 18], [20, 16], [18, 16], [15, 16], [13, 17]];
+const step = (p: Pix, far: boolean, fore: Paw, hind: Paw): void => { leg(p, far ? 9 : 8, 14, ...fore, far); leg(p, far ? 17 : 18, 14, ...hind, far); };
+const trot: Paint = (p, v, f) => {
+  // Diagonal pairs. He sinks as a pair comes down and rises over it; ear and tail follow a frame late.
+  const oy = f % 4 < 2 ? 0 : -1, lag = f % 4 === 2 ? 1 : 0, s = f > 2 && f < 7 ? 1 : 0, o = (f + 4) % 8;
+  if (isSide(v)) { step(p, true, FORE[o]!, HIND[f]!); side(p, v, { oy, tail: s ? 'wag' : 'up', lag }); step(p, false, FORE[f]!, HIND[o]!); return; }
+  const a = f === 5 || f === 6 ? 17 : 18, b = f === 1 || f === 2 ? 17 : 18;
+  if (v === 'down') { front(p, oy, a, b, s); head(p, v, 7, 7 + oy, 'calm', false, lag); } else rear(p, oy, a, b, s, 7, 'calm', lag);
+};
+// The run: hind legs come down under him, push, he flies, the forelegs catch him and are gone again.
+const RUN: readonly { oy: number; hy: number; fore: Paw; hind: Paw; mood?: Mood }[] = [
+  { oy: 0, hy: 8, fore: [12, 16], hind: [13, 18] },
+  { oy: 0, hy: 7, fore: [8, 16], hind: [17, 18] },
+  { oy: -1, hy: 7, fore: [3, 16], hind: [21, 18], mood: 'fly' },
+  { oy: -2, hy: 7, fore: [2, 15], hind: [21, 16], mood: 'fly' },
+  { oy: -2, hy: 7, fore: [2, 16], hind: [21, 15], mood: 'fly' },
+  { oy: -1, hy: 8, fore: [4, 18], hind: [20, 16] },
+  { oy: 0, hy: 8, fore: [8, 18], hind: [17, 16] },
+  { oy: 0, hy: 8, fore: [12, 18], hind: [14, 16] },
+];
+const run: Paint = (p, v, f) => {
+  const { oy, hy, fore, hind, mood = 'calm' } = RUN[f]!, air = f === 3 || f === 4;
+  if (isSide(v)) {
+    const off = ([x, y]: Paw, by: number): Paw => [Math.max(1, Math.min(21, x + by)), y];
+    step(p, true, off(fore, 2), off(hind, -2)); side(p, v, { oy, hy, tail: 'level', mood }); step(p, false, fore, hind);
+    return;
+  }
+  const y = air ? 16 : 18, s = f > 1 && f < 6 ? 1 : 0;
+  if (v === 'down') { front(p, oy, y, y, s); head(p, v, 7, 7 + oy, mood, false, f === 5 ? 1 : 0); } else rear(p, oy, y, y, s, 7, mood, f === 5 ? 1 : 0);
+};
+const leap: Paint = (p, v) => run(p, v, 3);
+/** Haunches on the ground, forelegs straight. */
+function sitBody(p: Pix, v: View, s: number): void {
+  if (v === 'down') {
+    if (s === 2) st(p, ['..cc', '.tcc', 'ttt.'], 17, 16); // (out of the way of a paw held up)
+    else st(p, s ? ['c...', 'cc..', '.tt.', '..tt'] : ['cc..', '.ttt'], 3, s ? 14 : 17);
+    st(p, ['.rrrggrrR.', '.ttccccdd.', 'ttTccccddd', 'tttccCCddd', 'ccccKKcccC'], 7, 14);
+  } else if (v === 'up') {
+    st(p, ['..rrrrrR..', '..tTtttd..', '.tTttttdd.', 'tTttttttdd', 'tttttttddd', 'CCttttddCC'], 7, 13);
+    st(p, s ? ['..cc', '.tcc', 'tt..'] : ['..cc', 'tttc'], 17, s ? 15 : 17);
+  } else {
+    st(p, s ? ['..cc', '..tc', 'ttt.'] : ['....', '..cc', 'tttc'], 18, 16);
+    leg(p, 10, 14, 11, 18, true);
+    st(p, ['.TTttt....', 'cTTttttt..', 'cttttttttt', 'cttdTTTttt', 'tt.DTTtttd', 'tt.Dttttdd', 'cc.ccccddd'], 8, 12);
+  }
+}
+const sit: Paint = (p, v, s) => {
+  sitBody(p, v, s);
+  if (isSide(v)) { head(p, v, 2, 6); collar(p, 8, 13); } else { head(p, v, 7, 6); if (v === 'up') st(p, ['rrrrrR'], 9, 13); }
+};
+const lieBody = (p: Pix): void => {
+  // His back behind him, the elbows out, both forepaws towards us.
+  st(p, ['.....tttttt.....', '...tTTttttttd...', '..tTttttttttdd..', '.tTttttttttttdd.', 'tTttttttttttttdd', 'tttttttttttttddd', 'cctttt....dddddC', 'cccccc....cccccC'], 4, 11);
+  p.rect(10, 17, 4, 1, r); p.rect(11, 17, 2, 1, g); p.rect(10, 18, 4, 1, D);
+};
+const lieBack = (p: Pix, hy: number, mood: Mood): void => {
+  head(p, 'up', 7, hy, mood);
+  const q = new Pix(W, H); st(q, ['...rrrrrR...', '..tTtttttd..', '.tTTttttttd.', 'tTTttttttddd', 'tTtttttttddd', 'ttttttttdddd'], 6, 13);
+  lay(p, q); st(p, ['CCC'], 5, 18); st(p, ['CCC'], 16, 18); p.rect(8, 18, 8, 1, d);
+};
+const lie: Paint = (p, v, s) => {
+  const mood: Mood = s ? 'shut' : 'calm';
+  if (v === 'down') {
+    lieBody(p);
+    head(p, v, 7, 9, mood); p.rect(9, 17, 6, 1, r); p.rect(11, 17, 2, 1, g);
+  } else if (v === 'up') {
+    // Stretched out away from us: head low and far, the rump wide and near, both soles showing.
+    lieBack(p, 7, s ? 'back' : 'calm');
+    st(p, s ? ['..cc', '.tcc', 'tt..'] : ['..cc', 'tttc'], 18, s ? 15 : 17);
+  } else {
+    st(p, ['.cc', 'ttc', 'tt.'], 20, s ? 15 : 16);
+    st(p, ['....TTtttt...', '.tTTTtttttt..', 'ttttttTTttttd', 'tttttTTtttttd', 'cccctTttttddd'], 9, 14);
+    p.rect(14, 18, 5, 1, c); p.rect(13, 16, 1, 2, d);
+    p.rect(2, 18, 8, 1, c); p.px(9, 18, C);
+    head(p, v, 1, 10, mood); p.rect(10, 16, 2, 2, r); p.px(12, 15, r); p.px(12, 14, R); p.px(11, 15, r);
+  }
+};
+const sniff: Paint = (p, v, s) => {
+  if (v === 'down') {
+    // The rump behind and above with the tail up; the crown towards us, the nose on the ground.
+    // Turned a little: the head low in front with the nose on the ground, the rump behind it with the tail up.
+    leg(p, 13, 14, 13, 18, true); leg(p, 16, 13, 16, 18, true);
+    st(p, s ? ['..cc', '.tcc', '.tt.', 'tt..', 'tt..'] : ['cc..', 'cct.', '.tt.', '.tt.', '.tt.'], s ? 17 : 16, 3);
+    st(p, ['...TTttt..', '.TTTttttt.', 'tTttttttdd', 'tttttttddd', 'ttttttdddd', '..tttt.ddd', '.......ddd', '........dd', '........dd', '........dd', '........CC'], 10, 8);
+    const q = new Pix(W, H), y = 9 + s;
+    paintHead(q, v, 3, y, 'calm', false, 0);
+    st(q, ['tTttttttdd', 'tTttttttdd', 'ttttttttdd', 'ttkttttkdd', '.tkccccktd', '..cccccC..', '..ccnncC..'], 3, y + 2);
+    q.rect(0, 19, W, 1, null); lay(p, q); p.rect(13, 9 + s, 1, 2, r);
+  } else if (v === 'up') {
+    // The rump towards us, and his head reaching out to the side, nose down.
+    const q = new Pix(W, H); paintHead(q, 'left', 1, 10 + s, 'calm', true, 0); q.rect(0, 19, W, 1, null); lay(p, q);
+    p.rect(9, 11, 2, 5, r);
+    const b = new Pix(W, H);
+    b.rect(11, 14, 2, 4, t); b.rect(17, 14, 2, 4, d); b.rect(11, 18, 2, 1, C); b.rect(17, 18, 2, 1, C);
+    st(b, ['..TTttt..', '.TTttttt.', 'tTttttttd', 'tttttttdd', 'ttttttddd', 'tttDDdddd', 'tt....ddd'], 11, 9);
+    st(b, s ? ['..cc', '.tcc', '.tt.', 'tt..', 'tt..'] : ['cc..', 'cct.', '.tt.', '.tt.', '.tt.'], s ? 15 : 13, 4);
+    lay(p, b, D);
+  } else {
+    leg(p, 10, 14, 11, 18, true); leg(p, 16, 14, 15, 18, true);
+    st(p, PLUME[s ? 'wag' : 'up'][0], 18, 5);
+    st(p, ['......TTttt..', '...TTTttttttt', '.tTttttttttt.', 'tttttttttttdd', 'ccttttttttddd', '.cc.....dddd.'], 7, 9);
+    leg(p, 9, 15, 9, 18); head(p, v, 1, 11, 'calm', true); p.rect(10, 10, 1, 2, r); p.rect(11, 12, 1, 3, r); p.px(11, 15, R); leg(p, 18, 14);
+    if (s) p.px(1, 17, c);
+  }
+};
+/** The hair along his spine stands up: a dark saddle with an uneven edge. Beat 1 is one pixel off, so that he trembles. */
+const growl: Paint = (p, v, s) => {
+  if (v === 'down') {
+    // Head below the shoulders, forelegs wide.
+    st(p, [s ? '....eeeeE...' : '...eeeeE....', '..eeeeeeEE..', '.tTeeeeeEtd.', 'tTttttttttdd', 'tttttttttddd', 'ttttttttdddd', 'tt.ddddddDdd', 'tt.DDDDDD.dd', 'tt........dd', 'tt........dd', 'ccc......ccc'], 6, 8);
+    head(p, v, 7, 9, 'growl'); st(p, ['rrggrR'], 9, 17);
+  } else if (v === 'up') {
+    // Legs wide, the head low before him, the tail stiff and straight up.
+    head(p, v, 7, 7, 'back');
+    st(p, ['...tttttt...', s ? '..tteeeeEd..' : '..teeeeEdd..', s ? '.tTteeeEEdd.' : '.tTeeeEEddd.', s ? 'tTttteeEdddd' : 'tTtteeEddddd', 'ttt.DDDD.ddd', 'tt........dd'], 6, 12);
+    st(p, ['CC........CC'], 6, 18); st(p, ['rrrrrR'], 9, 12);
+    const q = new Pix(W, H); st(q, ['cc', 'cc', 'tt', 'tt', 'tt', 'tt', 'td'], 18, 7); lay(p, q, E);
+  } else {
+    leg(p, 10, 14, 10, 18, true); leg(p, 16, 14, 15, 18, true);
+    side(p, v, { hx: 1, hy: 9, mood: 'growl', tail: 'level' });
+    st(p, s ? ['....eeee.', '.eeeEeeEe'] : ['..eeee...', 'eeeEeeEee'], 10, 10);
+    leg(p, 7, 15, 6, 18); leg(p, 18, 14, 19, 18);
+  }
+};
+const bark: Paint = (p, v, s) => {
+  const m: Mood = s ? 'bark' : 'calm';
+  if (v === 'down') { front(p, 0, 18, 18, s); head(p, v, 7, 7 - s, m); }
+  else if (v === 'up') rear(p, 0, 18, 18, s, 7 - s, s ? 'fly' : 'calm');
+  else { leg(p, 10, 15, 10, 18, true); leg(p, 16, 15, 16, 18, true); side(p, v, { hx: s ? 1 : 1, hy: 7 - s, mood: m, tail: s ? 'wag' : 'up' }); leg(p, 8, 15, 8 - s, 18); leg(p, 18, 15); }
+};
+
+/** Glad: standing, the tail going the whole way from side to side. */
+const wag: Paint = (p, v, s) => {
+  if (v === 'down') { front(p, 0, 18, 18, s ? 2 : 1); head(p, v, 7, 7); }
+  else if (v === 'up') rear(p, 0, 18, 18, s ? 2 : 1);
+  else { leg(p, 10, 15, 10, 18, true); leg(p, 16, 15, 16, 18, true); side(p, v, { tail: s ? 'level' : 'up' }); leg(p, 8, 15); leg(p, 18, 15); }
+};
+/** Feet planted, head and ears thrown from side to side. */
+const shake: Paint = (p, v, s) => {
+  const k = s ? 1 : -1;
+  if (v === 'down') { front(p, 0, 18, 18, s ? 2 : 1); head(p, v, 7 + k, 7, 'fly'); }
+  else if (v === 'up') { rear(p, 0, 18, 18, s ? 2 : 1, 7, 'fly'); }
+  else { leg(p, 10, 15, 11, 18, true); leg(p, 16, 15, 15, 18, true); side(p, v, { hx: 2 + k, tail: s ? 'wag' : 'level', mood: s ? 'fly' : 'back' }); leg(p, 8, 15, 7, 18); leg(p, 18, 15, 19, 18); }
+};
+/** Afraid: pressed to the ground, ears flat, the tail gone. */
+const low: Paint = (p, v, s) => {
+  if (v === 'down') { lieBody(p); head(p, v, 7, 10 + s, 'sad'); p.rect(0, 19, W, 1, null); }
+  else if (v === 'up') { lieBack(p, 7 + s, 'sad'); const q = new Pix(W, H); st(q, ['dd', 'dt', 'tc'], 11, 16); lay(p, q, D); }
+  else {
+    leg(p, 10, 16, 9, 18, true); leg(p, 16, 16, 15, 18, true);
+    st(p, ['...tTTttttt..', '.tTTttttttttt', 'tttttttttttdd', 'cctttttttdddd'], 7, 13); st(p, ['dd', 'cd'], 16, 17);
+    head(p, v, 1, 10 + s, 'sad'); collar(p, 7, 17); leg(p, 8, 16, 6, 18); leg(p, 18, 16, 18, 18);
+  }
+};
+/** Flat on his side, legs out, eyes shut. */
+const still: Paint = (p, v) => {
+  const slant = (x: number, y: number, dx: number, far: boolean): void => { for (let j = 0; y + j < 18; j++) p.rect(x + Math.round(dx * j), y + j, 2, 1, far ? D : t); p.rect(x + Math.round(dx * (18 - y)), 18, 3, 1, far ? C : c); };
+  st(p, ['tt..', '.ttc', '..cc'], 19, 13);
+  slant(12, 15, 0.4, true); slant(18, 14, 0.4, true); slant(9, 15, 0.4, false); slant(15, 15, 0.4, false);
+  st(p, ['...TTttttt...', '.tTTttttttttd', 'ttttttttttttd', 'ttttttttttttd', 'cccccccttttd.', '.CCCCCCCdd...'], 8, 10);
+  head(p, v === 'right' ? 'right' : 'left', 1, 11, 'shut'); p.rect(10, 11, 1, 5, r); p.rect(0, 19, W, 1, null);
+};
+/** Sitting up, one paw held out. */
+const paw: Paint = (p, v, s) => {
+  sit(p, v, v === 'down' ? 2 : s);
+  if (v === 'down') { p.rect(7, 17, 4, 2, null); st(p, ['.ttt', 'ttcc'], 7, 17); st(p, ['cc..', 'pct.', 'cctt', '..tt'], 3, 12 - s); }
+  else if (v === 'up') { st(p, ['cc.', 'cct', '.tt'], 4, 13 - s); }
+  else { p.rect(7, 16, 3, 3, null); st(p, ['..tt', 'cttt', 'cct.', 'p...'], 4, 14 - s); }
+};
+/** Sitting, the head bent over a paw he has never seen before: first the one, then the other. */
+const paws: Paint = (p, v, s) => {
+  sitBody(p, v, 0);
+  if (isSide(v)) {
+    head(p, v, 2, 8, 'shut'); collar(p, 8, 15);
+    if (s) { p.rect(8, 16, 2, 2, null); st(p, ['cctt', 'cct.'], 5, 16); } else { p.rect(7, 18, 3, 1, null); st(p, ['ccct'], 5, 18); }
+  } else if (v === 'down') {
+    head(p, v, 7, 8, 'shut'); st(p, ['rrggrR'], 9, 16);
+    st(p, s ? ['ttcc', 'ttpc'] : ['cctt', 'cptt'], s ? 13 : 7, 17); p.rect(s ? 7 : 13, 17, 4, 1, s ? t : d); p.rect(s ? 7 : 13, 18, 4, 1, c);
+  } else {
+    head(p, v, 7, 8, 'back'); st(p, ['rrrrrR'], 9, 15); st(p, s ? ['.dd', '.dC'] : ['tt.', 'Ct.'], s ? 16 : 5, 15);
+  }
+};
+/** A head of the other side than the body has: he looks round. */
+const lookRound = (p: Pix, v: View, x: number, y: number, mood: Mood): void => {
+  const q = new Pix(W, H); paintHead(q, v, W - x - 11, y, mood, false, 0); q.mirror(); lay(p, q);
+};
+/** Sitting, the face turned from whoever he is talking to, ears down. Beat 1: he glances at the ground. */
+const away: Paint = (p, v, s) => {
+  sitBody(p, v, 0);
+  if (isSide(v)) { lookRound(p, v === 'left' ? 'right' : 'left', 7, 6 + s, 'back'); st(p, ['rrrrR'], 9, 14 + s); }
+  else { head(p, 'left', 5, 6 + s, 'back'); st(p, ['rrrrrR'], 9, 14 + s); }
+};
+/** Nose in the hole and rump up; the forepaws take turns. */
+const dig: Paint = (p, v, s) => {
+  if (isSide(v)) {
+    leg(p, 16, 14, 15, 18, true); if (s) leg(p, 9, 14, 2, 18, true); else leg(p, 10, 14, 11, 17, true);
+    st(p, PLUME[s ? 'wag' : 'up'][0], 18, 5);
+    st(p, ['......TTttt..', '...TTTttttttt', '.tTttttttttt.', 'tttttttttttdd', 'ccttttttttddd', '.cc.....dddd.'], 7, 9);
+    head(p, v, 1, 10 + s, 'calm', true); p.rect(10, 10, 1, 2, r); p.rect(11, 12, 1, 3, r); p.px(11, 15, R); leg(p, 18, 14);
+    if (s) leg(p, 9, 15, 11, 17); else leg(p, 9, 15, 3, 18);
+    return;
+  }
+  sniff(p, v, 0);
+  if (v === 'down') st(p, ['tt', 'cc'], s ? 2 : 11, 17);
+  else st(p, ['tt', 'cc'], s ? 2 : 6, 17);
+};
+/** Falling over his own legs: chin on the ground and rump in the air; then on his back, four paws up. */
+const tumble: Paint = (p, view, s) => {
+  const v = view === 'right' ? 'right' : 'left';
+  if (s === 0) {
+    leg(p, 16, 12, 15, 18, true); p.rect(2, 18, 4, 1, C);
+    st(p, PLUME.up[0], 18, 3);
+    st(p, ['......TTttt..', '....TTttttttt', '...Tttttttttt', '..Tttttttttdd', '.ttttttttdddd', 'tttttttt.dddd', 'ttttttt..ddd.', 'tttttt...dd..', 'ccc..........'], 7, 7);
+    leg(p, 18, 13); head(p, v, 1, 11, 'back'); p.rect(11, 15, 1, 3, r); p.rect(5, 18, 6, 1, c); return;
+  }
+  // Forelegs folded over the chest, hind legs kicking.
+  const up = (x: number, bend: number, y: number, far: boolean): void => { const col = far ? D : t; p.rect(x, 10, 2, 3, col); p.rect(Math.min(x, x + bend), y + 2, 2 + Math.abs(bend), 1, col); for (let j = y; j < y + 3; j++) p.rect(x + bend, j, 2, 1, j === y ? (far ? C : c) : col); if (y + 3 < 10) p.rect(x, y + 3, 2, 7 - y, col); };
+  up(14, -1, 8, true); up(18, 1, 7, true); up(11, -2, 7, false); up(17, 3, 9, false);
+  st(p, ['...cccccccc..', '.ccccccccccc.', 'tccccccccccCt', 'ttcccccccCCtt', 'tttttttttttdd', '.ttttttttddd.', '..ddddddddd..'], 9, 12);
+  st(p, ['tt.', '.tt', '.cc'], 20, 16); head(p, v, 1, 11, 'back'); p.rect(11, 12, 1, 5, r); p.rect(0, 19, W, 1, null);
+};
+/** Water up to his chest. */
+const WATER_ROW = 15;
+const swim: Paint = (p, v) => {
+  if (isSide(v)) side(p, v, { tail: 'level' }); else if (v === 'down') { st(p, ['.ttttttt.'], 8, 14); head(p, v, 7, 7); } else rear(p, 0);
+};
+export const DOG_FOAM = ['#f2fbf6', '#abdcd8'] as const;
+const foam = (p: Pix, v: View, f: number): void => {
+  p.rect(0, WATER_ROW, W, H - WATER_ROW, null);
+  const [x0, x1] = isSide(v) ? [4, 20] : [6, 18];
+  for (let x = x0 - 2; x < x1 + 2; x++) if ((x + f) % 4 !== 0) p.px(x, WATER_ROW, x < x0 || x >= x1 ? DOG_FOAM[1] : DOG_FOAM[0]);
+  for (let x = x0 - 3; x < x1 + 3; x++) if ((x + f * 2) % 5 < 3) p.px(x, WATER_ROW + (x < x0 || x >= x1 ? 0 : 1), DOG_FOAM[1]);
+  // The bow wave goes before him.
+  if (v === 'left') p.px(f, WATER_ROW - 1, DOG_FOAM[0]); if (v === 'right') p.px(W - 1 - f, WATER_ROW - 1, DOG_FOAM[0]);
+};
+
+// ------------------------------------------------------------ half way, so that no pose jumps into another
+const sitting: Paint = (p, v) => {
+  if (isSide(v)) {
+    leg(p, 10, 14, 10, 18, true); leg(p, 16, 15, 14, 18, true);
+    st(p, ['..cc', '.ttc', 'tt..'], 18, 13);
+    st(p, ['.TTtt......', 'cTTttttt...', 'ctttttttttt', 'ctttttTTttt', 'tttttTTtttd', '.....Tttdd.', '.....ccc...'], 8, 12);
+    leg(p, 8, 15); head(p, v, 2, 7); collar(p, 8, 14); return;
+  }
+  sitBody(p, v, 0); head(p, v, 7, 7); if (v === 'up') st(p, ['rrrrrR'], 9, 14);
+};
+const lying: Paint = (p, v) => {
+  if (isSide(v)) {
+    leg(p, 10, 16, 8, 18, true); leg(p, 16, 16, 14, 18, true);
+    st(p, ['..cc', '.ttc', 'tt..'], 19, 12);
+    st(p, TRUNK, 7, 13); head(p, v, 1, 9); collar(p, 7, 16); leg(p, 8, 16, 5, 18); leg(p, 18, 16, 17, 18);
+  } else if (v === 'down') { lieBody(p); head(p, v, 7, 8); st(p, ['rrggrR'], 9, 16); }
+  else { lieBack(p, 7, 'calm'); st(p, ['..cc', '.tcc', 'tt..'], 18, 15); }
+};
+const bow: Paint = (p, v) => {
+  if (isSide(v)) { leg(p, 10, 15, 11, 18, true); leg(p, 16, 15, 15, 18, true); side(p, v, { hy: 9 }); leg(p, 8, 15); leg(p, 18, 15); }
+  else if (v === 'down') { front(p, 0); head(p, v, 7, 9); st(p, ['rrggrR'], 9, 17); }
+  else rear(p, 0, 18, 18, 0, 8);
+};
+
+// ------------------------------------------------------------ the sheets
+const VIEWS: View[] = ['down', 'up', 'left', 'right'];
+const sheet = (per: number, paint: Paint, half = 8, after?: Paint): SpriteDef => ({ w: W, h: H, frames: per * 4, paint: (p, fr) => {
+  const v = VIEWS[Math.floor(fr / per) % 4]!;
+  paint(p, v, fr % per);
+  if (v === 'right') p.mirror();
+  rim(p);
+  if (after) after(p, v, fr % per); else groundShadow(p, 12, isSide(v) ? half : 6);
+} });
+const SHEETS: Record<string, SpriteDef> = {
+  stand: sheet(2, stand), trot: sheet(8, trot), run: sheet(8, run), leap: sheet(1, leap, 0, () => undefined), sit: sheet(2, sit), lie: sheet(2, lie, 9), wag: sheet(2, wag), shake: sheet(2, shake),
+  sniff: sheet(2, sniff), dig: sheet(2, dig), growl: sheet(2, growl), bark: sheet(2, bark), low: sheet(2, low), still: sheet(2, still, 9), tumble: sheet(2, tumble, 9),
+  paw: sheet(2, paw), paws: sheet(2, paws), away: sheet(2, away), swim: sheet(2, swim, 0, foam),
+  sitting: sheet(1, sitting), lying: sheet(1, lying), bow: sheet(1, bow),
+};
 export function registerDog(reg: Record<string, SpriteDef>): void {
-  reg['dog:trot'] = sheet(4, 5, trot);
-  reg['dog:run'] = sheet(4, 5, run);
-  reg['dog:sit'] = sheet(2, 6, sit);
-  reg['dog:lie'] = sheet(2, 6, lie, 8);
-  reg['dog:wag'] = sheet(2, 5, wag);
-  reg['dog:shake'] = sheet(2, 5, shake);
+  for (const [id, s] of Object.entries(SHEETS)) reg[`dog:${id}`] = s;
+  reg.dog = { w: W, h: H, frames: 9, paint: (p, f) => (f === 8 ? SHEETS.sit!.paint(p, 0) : f % 2 ? SHEETS.trot!.paint(p, (f >> 1) * 8 + 2) : SHEETS.stand!.paint(p, f)) };
 }

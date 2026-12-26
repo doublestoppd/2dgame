@@ -5,6 +5,7 @@
 import { describe, expect, it } from 'vitest';
 import { TILES } from '../src/core/tileset';
 import { ENEMIES, SPELL_ORDER } from '../src/game/data';
+import { DOG_FRAME } from '../src/platform/art/dog';
 import { Pix } from '../src/platform/art/draw';
 import { OBJECTS } from '../src/platform/art/objects';
 import '../src/platform/art/overworld';
@@ -38,9 +39,9 @@ const keyOf = (id: string): string => (id === 'wire' || id === 'chain' ? `${id}:
 const POSES = ['hum:vaelkor:kneel', 'hum:vaelkor:look', 'hum:vaelkor:strike', 'hum:oswin:raise', 'hum:oswin:run', 'hum:oswin:fallen', 'hum:oswin:reach', 'hero:kneel', 'hero:back', 'hero:raise', 'hero:lift', 'dog:sniff', 'dog:growl', 'dog:still', 'dog:tumble', 'dog:paws', 'dog:paw', 'dog:away', 'dog:bark'];
 
 describe('acting poses', () => {
-  it('are 16x16 with eight frames, all painted', () => {
+  it('are of one size with eight frames, all painted', () => {
     for (const id of POSES) {
-      expect(OBJECTS[id], id).toMatchObject({ w: 16, h: 16, frames: 8 });
+      expect(OBJECTS[id], id).toMatchObject(id.startsWith('dog:') ? { w: DOG_FRAME.w, h: DOG_FRAME.h, frames: 8 } : { w: 16, h: 16, frames: 8 });
       for (let f = 0; f < 8; f++) expect(painted(frame(id, f)), `${id} ${f}`).toBeGreaterThan(50);
     }
   });
