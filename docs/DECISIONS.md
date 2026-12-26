@@ -265,7 +265,7 @@ browser smoke run (see `docs/TEST_REPORT.md`).
 | Twin Relay Cache sign | Said a different time from the timer | Says 3.5 seconds, which is what the timer is | `content-src/maps/d05.ts`. |
 | Skipping a scene | One press of Pause | Two presses: the first shows a prompt for 3 s | `SKIP_ASK_TIME` in `src/game/script.ts`. |
 | Imported saves | Values taken as found | Hearts capped at 20, crowns at 99999, item and key counts 0 to 999, names 8 plain characters | `loadSave` in `src/game/save.ts`. |
-| Drops | Fell where the enemy died, also into water or a pit | Moved to the nearest floor, shallows or ice within 3 tiles | `dropSpot()` in `src/game/game.ts`. |
+| Drops | Fell where the enemy died, also into water or a pit | Moved to the nearest floor, shallows or ice of the same room within 10 tiles (first 3, which is less than a wand bolt flies) | `DROP_REACH`, `dropSpot()` in `src/game/game.ts`. |
 | Sage Halvenne's line about the Aetherians | After her letter quest, which can be done at tier 1 | Also needs two tiers finished, in line with the Whispering Tower logs | `content-src/towns/gen.ts`. |
 | Hollow Bloom | Health 32, at most 8 per opening (about 4 openings) | Health 30, at most 5 per opening: 5 to 6 openings. A 3-heart bot keeps at least 2.5 hearts. | `src/game/bosses/d01_hollow_bloom.ts`. |
 | The Unseen | Health 48, at most 9 per opening (4 to 6 openings) | Health 56, at most 10 per opening: 5 openings | `src/game/bosses/d06_the_unseen.ts`. |
@@ -278,3 +278,5 @@ browser smoke run (see `docs/TEST_REPORT.md`).
 | Locked doors | "This door will not open." | The door names what opens it and where, unless it has its own `text` | `doorNeeds()` in `src/game/behaviors.ts`. |
 | Touch menus | Rows 14 game px (32.7 CSS px at 390 wide) | 19 game px (44.3 CSS px) on touch only; name-entry keys 19 x 19 | `TOUCH_ROW` in `src/game/uikit.ts`, `nameKeys()`. |
 | Small desktop windows | 1x when 2x did not fit | Any whole device-pixel scale (1.5x on a 2x display); still 1x on a 1x display | `computeLayout` in `src/platform/touchLayout.ts`. |
+| Buying by tap | The ware lit on opening was bought by the first tap | Every ware needs two taps: the first chooses it, the second buys. Interact still buys the lit ware at once. | `armed` in `src/game/ui.ts`. |
+| Controls help on touch | Keyboard, Gamepad and Touch pages | Only the Touch page while the touch buttons are on screen; pressing a key or pad button brings all three back | `helpPages()` in `src/game/ui.ts`. |

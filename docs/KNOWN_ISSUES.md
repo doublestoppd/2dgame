@@ -6,8 +6,8 @@ two playtest rounds are listed in `docs/TEST_REPORT.md`, not here.
 
 ## Not verified
 - No human playthrough. Two playtest rounds were done by automated players driving the built game in a browser, slice by slice (the second round covered the phone and the menus / saves / editor). They found real problems, but that is not a person playing from start to end.
-- Every tuning change made after those rounds (`docs/DECISIONS.md`, section 13) was checked by headless tests and one browser smoke run with a bot. Nobody has felt whether late-game damage, boss length or fishing income are now right.
-- Real devices: iOS Safari, Android Chrome, Firefox, physical gamepads. The fix for accidental page zoom on phones is untested on a real phone. The touch-shell changes of the last round (dimmed WHEEL icon, landscape captions, two-tap buying, pause on rotation, settings sheet closing) were seen only in one emulated 390 x 844 session; landscape and rotation were not exercised there.
+- Every tuning change (`docs/DECISIONS.md`, section 13) was checked by headless tests and by scripted players in a browser. No person has felt whether late-game damage, boss length or fishing income are now right.
+- Real devices: iOS Safari, Android Chrome, Firefox, physical gamepads, real thumbs, vibration and phone frame rate. Portrait, landscape and rotation were checked only in emulated Chromium at 390 x 844 and 844 x 390. The fix for accidental page zoom on phones is untested on a real phone.
 - The music and sound mix have never been listened to.
 - Resuming the finale from a save written right after the final boss falls.
 
@@ -17,7 +17,8 @@ two playtest rounds are listed in `docs/TEST_REPORT.md`, not here.
 - A chest directly behind an open doorway cell cannot be opened because the door takes the interact; maps avoid that layout.
 - d03's miniboss is slow to beat (about 75 s for a perfect player) compared with its boss, and the new limit per opening does not make it shorter.
 - Boss rooms larger than one screen (d01, d03) can start an attack off screen if the player retreats to a far corner. (Fixed for Vaelkor only.)
-- Ordinary enemies and minibosses are not solid: the hero can walk through them (and take contact damage), and a miniboss's health bar can sit under its sprite. Bosses now push the hero out; a walking boss also shoves a hero who stands still, which nobody has played.
+- Ordinary enemies and minibosses are not solid: the hero can walk through them (and take contact damage), and a miniboss's health bar can sit under its sprite.
+- A walking boss can come to stand on a hero who stays still in a corner, because the push has nowhere to go (seen with Cinderlord for 1.5 s, with Invincible on, so the contact damage was not measured). He can walk out normally.
 - The empty relic pedestal is visible before the boss falls.
 - Dungeon creatures stay after a region is restored; only the overworld's rift creatures and corruption leave.
 - Three dungeons sit very close to a town (d01 Leafhollow, d05 Sunwell, d06 Reedbank); rift creatures can chase a player to the town edge.
@@ -29,12 +30,12 @@ two playtest rounds are listed in `docs/TEST_REPORT.md`, not here.
 
 ## Tuned after the playtest rounds, not yet judged by a person
 The numbers, with before and after, are in `docs/DECISIONS.md` section 13.
-- Late-game damage: ordinary enemies in dungeons 5 to 8 now cost half a heart. Tier 2 armoured enemies, the overworld, caves and the Veil were not touched.
+- Late-game damage: ordinary enemies in dungeons 5 to 8 now cost half a heart. Tier 2 armoured enemies, the overworld, caves and the Veil were not touched. A scripted touch player lost 0 to 3 half-hearts per room in three rooms of the Forgotten Mines and the Buried Citadel (on the easy side of fair), and 5 to 6 half-hearts of 12 to the Severed Titan. It knows the rules of the fights; a first-time player will do worse.
 - Boss length: a limit per opening gives 5 to 7 openings for a guardian and 3 to 4 for a miniboss or cave boss. Hollow Bloom (5 to 6) and The Unseen (5) keep their own limits and now meet it. A 3-heart bot beats the Bloom with at least 2.5 hearts left; no person has tried.
 - Fishing: about 50 to 58 crowns a minute without bait. With Fine Bait the net is about 48 to 58 a minute after paying for it (bait is 4 crowns everywhere, the wait gain is smaller). Bait now pays in better fish, not in crowns; whether that feels worth buying is not judged.
-- Vaelkor: leaving resets him, the copies react, he no longer telegraphs from off screen. A cage now costs one heart at most; telegraph times were reviewed and kept.
+- Vaelkor: leaving resets him and he comes into view before he attacks (both seen in a browser). The copies' reaction and the whole four-phase fight have not been played properly. A cage costs one heart at most; telegraph times were reviewed and kept.
 - Abyssal Maw: the safe spots in phase 1 now get ink lobbed at them. Whether the lob is fair has not been played.
-- New in the third round and unplayed: boss bodies, Back on choices, the engine's door messages, the one-block Counterweight Room, the stuck-block reset, wider villagers.
+- New in the third round and not played by a person: boss bodies, the engine's door messages, the one-block Counterweight Room, the stuck-block reset.
 - Sage Halvenne's line about the Aetherians now waits for two finished tiers. Olm in Stonehaven says much the same at three; the order of these reveals has not been read through as a whole.
 
 ## Writing
@@ -45,17 +46,20 @@ The numbers, with before and after, are in `docs/DECISIONS.md` section 13.
 - "X gave you ..." is used for gifts that follow a villager's line in the quest scripts. Chests and story rewards still say "You found ...", as they should.
 
 ## Screen and art
-- The 14 new item icons (13 quest items and Fine Bait) are covered by tests for existence and distinctness; the drawings have not been looked at in a browser.
+- Red Tonic and Golden Tonic share one red heart icon, which also looks like a life heart.
+- The closing gateway is drawn over a hero who stands right next to it.
 - The ice shot is close to one frame of the Frost bolt at 8 x 8.
-- Veilkeeper and Betweenwalker outlines out of phase are now drawn at full strength with a pale edge; not looked at in a browser. (The Warded Cell has a sign explaining the wardens; the clang itself still has no message.)
-- "The gateway closes" now draws a violet oval shutting where the guardian stood, because boss rooms have no gateway object. Covered by a headless test; not looked at in a browser.
+- Veilkeeper and Betweenwalker outlines out of phase are now drawn at full strength with a pale edge; nobody has reported on them from a browser. (The Warded Cell has a sign explaining the wardens; the clang itself still has no message.)
 - In a desktop window too small for 2x on a 1x display the game still shows at 1x (a 2x display now gets 1.5x). The portrait phone view stays at the largest whole-pixel scale (7/3x at 390 wide). Touch rows, the X and the name keys are now about 44 CSS px; title rows stay 33 px when a save makes six rows.
 - Seen once, not reproduced: the hero missing for 4 frames after a hit; a grey rock drawn over the hero's hat near overworld (101,104).
 
 ## Controls, menus and editor
 - Back now leaves a choice that has a declining option, and every shop choice. Story choices without one (the ending) must be answered. There is no on-screen Back hint for keyboard players.
 - The Map tab offers PIN while indoors; it is the world map and pins do work from there, but it can read oddly.
-- Editor: pinch zoom snaps between zoom steps. On phones narrower than 430 px the Pick button is hidden (long-press picks).
+- Editor: pinch zoom snaps between zoom steps. On phones narrower than 430 px the Pick button is hidden (long-press picks). Play here on deep water hides the hero behind the dog until he moves.
+- On touch, WHEEL stays lit while the game is paused but does nothing.
+- Debug menu only: "Go to boss: Vaelkor" lands past the throne scene's trigger; if the scene has not been seen, stepping back plays it in the middle of the fight.
+- The "GUARD" message was read on six bosses; Abyssal Maw could not be checked.
 - Two signposts changed wording with the new direction rule ("North-west: Ancient Crossroads" at Fisherman's Crossing; "South: Ancient Crossroads" at post_gate_20). Only the first was reported by a player; the second was not walked.
 
 ## Cut or simplified against the design

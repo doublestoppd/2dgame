@@ -198,7 +198,7 @@ shows the same icon and cooldown.
 - **Fish `quest`** (`fish.json`): the quest id that wants this fish; see `src/game/fishing.ts` for the bad-luck cap. The fishing screen in `ui.ts` only shows what `biteDelay()` and `landFish()` decide.
 - **Script `give`** takes an optional fourth entry, the giver's name: `["give", "crowns:25", "flag", "Elder Maren"]` announces "Elder Maren gave you 25 crowns." (`Game.grant(spec, flag, giver)`). The towns generator adds it for every gift that follows a villager's line.
 - **Script `choice`** takes an optional fourth entry, the name shown on the name plate: `["choice", "What will it be?", [["Buy", "buy"], ["Talk", "talk"]], "Marta"]`.
-- **`Game.dropSpot(x, y)`** moves an enemy's drop to the nearest floor when it would land in water, a pit or lava.
+- **`Game.dropSpot(x, y)`** moves an enemy's drop to the nearest floor of the same room (up to `DROP_REACH` tiles away) when it would land in water, a pit or lava.
 - **`Game.noSpells()`** shows "You have no spells yet." when the wheel or Cast is pressed before the first spell.
 - **Town banner**: `src/platform/place.ts` decides which place name the HUD shows (settlement names within 9 tiles of a town marker; no repeat of the name last announced). `g.banner` still receives the area name on every map entry.
 - **Settings** are also stored outside the save under `eoa.settings.v1`.
@@ -215,3 +215,4 @@ shows the same icon and cooldown.
 - **Item icons**: `itemIcon()` / `ITEM_ART` in `uikit.ts` map an item id to `icon:item_<id>` (art in `src/platform/art/objects.ts`); unknown ids keep the parcel.
 - **Touch sizes**: `TOUCH_ROW` (19 game px) for list rows on touch; `nameKeys()` is the one table for the name keyboard's layout and navigation; `placeMapNames()` places world-map names without overlap.
 - **`rimmed(frame, key, rim)`** in `sprites.ts` gives an outline frame a pale edge (Veilkeeper and Betweenwalker out of phase, now drawn at full alpha).
+- **Name plate on a choice**: `dialogLayout(named, ...)` lifts the options by `NAME_PLATE_RISE` when the choice has a speaker; drawing and tapping must pass the same `named`.

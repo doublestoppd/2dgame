@@ -131,6 +131,8 @@ export class UI {
   screen: ScreenId = 'title';
   private arg = '';
   private index = 0;
+  /** Shop row the last tap chose (-1: none): only a second tap on that row buys. */
+  private armed = -1;
   private items: Item[] = [];
   private title = '';
   private scroll = 0;
@@ -204,6 +206,7 @@ export class UI {
     this.screen = screen;
     this.arg = arg;
     this.index = 0;
+    this.armed = -1;
     this.scroll = 0;
     this.message = '';
     this.messageT = 0;
@@ -229,7 +232,7 @@ export class UI {
     if (screen === 'credits') this.creditT = 0;
     if (screen === 'wheel') this.index = Math.max(0, SPELL_ORDER.indexOf((g.save.spell ?? 'flame') as 'flame'));
     // The controls help opens on the page for the device in use.
-    if (screen === 'help') this.page = this.touch ? Math.max(0, HELP_PAGES.findIndex((p) => p.title === 'TOUCH')) : 0;
+    if (screen === 'help') this.page = this.helpPages()[0]!;
     this.build(g);
     // Back in a parent menu (pause, title, the debug root): the cursor returns to the row it was left on.
     const kept = screen === 'pause' || screen === 'title' || (screen === 'debug' && arg === '') ? this.memo.get(`${screen}:${arg}`) : undefined;
@@ -395,6 +398,7 @@ export class UI {
       }
       case 'settings':
         this.title = 'SETTINGS';
+        const volInfo = this.touch ? 'Tap - or + to change the volume.' : 'Press left or right to change the volume.';
         // Interact steps a volume up by 2 (wrapping to 0); left / right fine-tune by 1.
         const vol = (key: 'music' | 'sfx', by: number): void => {
           const v = s.settings[key];
@@ -402,8 +406,8 @@ export class UI {
           if (key === 'sfx') g.sfx.push('item');
           this.changed(g);
         };
-        items.push({ label: 'MUSIC VOLUME', right: `- ${s.settings.music} +`, icon: 'music', kind: 'slider', value: s.settings.music, info: 'Press left or right to change the volume, or tap - and +.', act: () => vol('music', 0), side: (by) => vol('music', by) });
-        items.push({ label: 'SOUND VOLUME', right: `- ${s.settings.sfx} +`, icon: 'sound', kind: 'slider', value: s.settings.sfx, info: 'Press left or right to change the volume, or tap - and +.', act: () => vol('sfx', 0), side: (by) => vol('sfx', by) });
+        items.push({ label: 'MUSIC VOLUME', right: `- ${s.settings.music} +`, icon: 'music', kind: 'slider', value: s.settings.music, info: volInfo, act: () => vol('music', 0), side: (by) => vol('music', by) });
+        items.push({ label: 'SOUND VOLUME', right: `- ${s.settings.sfx} +`, icon: 'sound', kind: 'slider', value: s.settings.sfx, info: volInfo, act: () => vol('sfx', 0), side: (by) => vol('sfx', by) });
         const flash = (): void => {
           s.settings.reduceFlash = !s.settings.reduceFlash;
           this.changed(g);
@@ -555,8 +559,7 @@ export class UI {
       case 'help': {
         const turn = input.menuX() + (input.wasPressed('interact') ? 1 : 0);
         if (turn !== 0) {
-          this.page = (this.page + turn + HELP_PAGES.length) % HELP_PAGES.length;
-          g.sfx.push('tick');
+          this.turnHelp(g, turn);
         } else if (back) this.enter(g, this.arg === 'title' ? 'title' : 'pause', '');
         return;
       }
@@ -569,6 +572,7 @@ export class UI {
     }
     const step = input.menuY();
     if (step !== 0 && this.items.length > 0) {
+      this.armed = -1;
       this.index = (this.index + step + this.items.length) % this.items.length;
       g.sfx.push('tick');
       this.messageT = 0;
@@ -899,7 +903,7 @@ export class UI {
       if (!d) return;
       if (d.options) {
         // Each choice is a row of its own; a tap anywhere else does nothing (no accidental answers).
-        const L = dialogLayout(false, (d.pages[0] ?? []).length, d.options.length);
+        const L = dialogLayout(d.speaker !== '', (d.pages[0] ?? []).length, d.options.length);
         const i = L.options.findIndex((r) => x >= r.x && y >= r.y && x < r.x + r.w && y < r.y + r.h);
         if (i >= 0) g.script.choose(g, i);
       } else g.script.next(g);
@@ -918,9 +922,11 @@ export class UI {
           this.cursor = h.i;
           g.sfx.push('tick');
         }
-      } else if (this.screen === 'shop' && this.index !== h.i && this.items[h.i]?.kind === 'price') {
+      } else if (this.screen === 'shop' && this.armed !== h.i && this.items[h.i]?.kind === 'price') {
         // Wares: the first tap chooses the row and shows what it is; a second tap on it buys.
+        // The row that is lit when the shop opens has not been chosen by anyone yet, so it counts as new too.
         this.index = h.i;
+        this.armed = h.i;
         this.messageT = 0;
         g.sfx.push('tick');
       } else {
@@ -1164,6 +1170,7 @@ export class UI {
         const to = Math.max(0, Math.min(n - 1, this.index + dir * Math.max(1, this.pageRows - 1)));
         g.sfx.push(to === this.index ? 'deny' : 'tick');
         this.index = to;
+        this.armed = -1;
       };
       for (const [by, dir] of [[top, -1], [bottom - 14, 1]] as const) {
         const can = dir < 0 ? this.scroll > 0 : this.scroll + L.rows < n;
@@ -1374,7 +1381,22 @@ export class UI {
   }
 
   // --------------------------------------------------------- controls
+  /** Pages the controls help offers: under a thumb only the touch one (a key or pad press puts the deck away, and all are back). */
+  private helpPages(): number[] {
+    const all = HELP_PAGES.map((_p, i) => i);
+    return this.touch ? all.filter((i) => HELP_PAGES[i]!.title === 'TOUCH') : all;
+  }
+
+  private turnHelp(g: Game, by: number): void {
+    const pages = this.helpPages();
+    if (pages.length < 2) return;
+    this.page = pages[(pages.indexOf(this.page) + by + pages.length) % pages.length]!;
+    g.sfx.push('tick');
+  }
+
   private drawHelp(g: Game, d: Draw): void {
+    const pages = this.helpPages();
+    if (!pages.includes(this.page)) this.page = pages[0]!;
     const fromTitle = this.arg === 'title';
     if (fromTitle) this.drawBackdrop(d, 0.8);
     else d.rect(0, 0, VIEW_W, VIEW_H, T.ink, 0.62);
@@ -1382,9 +1404,10 @@ export class UI {
     if (fromTitle) this.drawHeader(g, d, 'pad', 'Controls', -1);
     else this.drawTabs(g, d, 'help');
     // One segment per device; each can be tapped.
-    const sw = (PW - 10) / HELP_PAGES.length;
-    HELP_PAGES.forEach((p, i) => {
-      const x = PX + 5 + i * sw;
+    const sw = (PW - 10) / pages.length;
+    pages.forEach((i, slot) => {
+      const p = HELP_PAGES[i]!;
+      const x = PX + 5 + slot * sw;
       const on = i === this.page;
       plate(d, x + 0.5, LIST_TOP + 1, sw - 1, 12, on ? T.sel : T.plate);
       if (on) d.rect(x + 2, LIST_TOP + 12, sw - 4, 1, T.teal);
@@ -1403,7 +1426,7 @@ export class UI {
     d.rect(PX + 4, ny - 1.5, PW - 8, 0.5, T.line);
     wrapUiText(nice(pg.note), FOOT_W).slice(0, 2).forEach((l, i) => d.text(l, PX + 6, ny + 1 + i * UI_LINE, T.blue));
     // A tap anywhere else turns the page.
-    this.hot.push({ x: 0, y: 0, w: VIEW_W, h: VIEW_H, i: 0, act: () => { this.page = (this.page + 1) % HELP_PAGES.length; g.sfx.push('tick'); } });
+    this.hot.push({ x: 0, y: 0, w: VIEW_W, h: VIEW_H, i: 0, act: () => this.turnHelp(g, 1) });
   }
 
   // ------------------------------------------------------------ wheel

@@ -126,6 +126,8 @@ const DLG_X = T.margin + 1;
 const DLG_W = VIEW_W - DLG_X * 2;
 const DLG_PAD = 6;
 const PORTRAIT = 22;
+/** How far the name plate stands above the dialogue box. */
+export const NAME_PLATE_RISE = 8;
 
 /** Room for one line of dialogue text, in game pixels. A named speaker gets a portrait slot. */
 export function dialogTextWidth(named: boolean): number {
@@ -156,7 +158,8 @@ export function dialogLayout(named: boolean, lines: number, options: number, car
   if (options > 0) {
     const w = 112;
     const oh = options * T.row + 4;
-    optionsBox = { x: VIEW_W - T.margin - 1 - w, y: y - 1 - oh, w, h: oh };
+    // A name plate straddles the top edge of the box: the choices then sit above it.
+    optionsBox = { x: VIEW_W - T.margin - 1 - w, y: y - 1 - (named ? NAME_PLATE_RISE : 0) - oh, w, h: oh };
     for (let i = 0; i < options; i++) rows.push({ x: optionsBox.x + 2, y: optionsBox.y + 2 + i * T.row, w: w - 4, h: T.row });
   }
   return { box, portrait, textX, textY: y + (card ? 26 : 5.5), options: rows, optionsBox };

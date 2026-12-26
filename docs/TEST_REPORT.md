@@ -7,10 +7,10 @@ headless Chromium through Playwright. **No human has played the game by hand
 and no real phone, physical gamepad, Safari or Firefox was available**, so
 feel, difficulty and real-device behaviour are not verified.
 
-Automated suite at the time of writing: **51 test files, 721 tests, all
+Automated suite at the time of writing: **56 test files, 786 tests, all
 passing** (`npm test`, about 95 seconds). Type check and production build:
-passing. `npm run build:maps`: 59 maps, 0 errors, 0 warnings. Browser smoke
-run after the last round of fixes (see the last section): no page errors.
+passing. `npm run build:maps`: 59 maps, 0 errors, 0 warnings. Browser
+checks after the third round of fixes (see the last section): no page errors.
 
 | Criterion | Result | Method and limits |
 |---|---|---|
@@ -158,3 +158,44 @@ lob, poison water, drops, gifts and the shop name plate, the skip prompt,
 import confirm and settings hand-off, every editor change, landscape and
 rotation on the phone. These rest on headless tests, or on reading the
 code where the change is CSS.
+
+## Third fix round, watched in a browser
+
+The fixes of the third round were watched in headless Chromium on the
+built game: once with real key presses, once with emulated touch at
+390 x 844 and 844 x 390. State was read, and positions and flags were set
+up, through the debug hook. No page or console errors in the keyboard
+runs. **No person played and no real phone was used.**
+
+Seen working, keyboard:
+- Town banners in all 8 towns; the town name, not "Aldermere", on leaving a house; the closing gateway (three guardians); the two-press skip prompt in a real new game.
+- "Marta gave you the Angler's Ring!" on its card; 13 quest items and Fine Bait each with their own picture; Back on shop choices and on the ending's second question.
+- D06 mill gate and D04 Echo Gallery, each on one screen with its switch; five hint signs.
+- The throne scene from its real trigger; Vaelkor back at full health after leaving; 33 of his wind-ups with the hero in far corners, 32 with him in view (the other is drawn around the hero).
+- GUARD readable on six bosses; all 23 bosses walked into without the hero getting stuck; hero and villager draw order.
+
+Seen working, emulated touch: 44 px rows and name keys, dimmed icons,
+touch wording, the spell wheel, rotation in both directions (it pauses and
+drops the stick), editor pinch, Play here and toasts.
+
+Combat by a scripted touch player that reacts 220 to 400 ms late and knows
+the rules: three ordinary rooms took 2.5 to 5.8 s and cost 0 to 3
+half-hearts (12 runs); the Severed Titan was beaten 4 times out of 4 in 23
+to 25 s for 5 or 6 of 12 half-hearts, in 6 openings. The same script with
+the wrong tactic died to the Veilkeeper in 24 s. Verdict: rooms fair and on
+the easy side, the Titan fair; a first-time player will be slower and take
+more hits.
+
+Faults found by those runs, fixed afterwards (`tests/fix_browser_round3.test.ts`):
+
+| Fixed | How it was checked |
+|---|---|
+| The shop name plate was never drawn on a choice | Test on what is drawn for every shop script; seen in the browser with a set-up choice |
+| An enemy killed far out on the water left its crowns in deep water | Tests at 4, 6 and 8 tiles; in the built game the two reported spots now resolve to dry floor (no new kill was played) |
+| The first ware was bought by one tap | Test; seen in the browser: 200, 200, then 165 crowns |
+| Touch players were told to "press left or right" and shown Keyboard and Gamepad help | Test; both screens seen in the browser in portrait |
+
+Not watched: GUARD on Abyssal Maw, drops over pits and lava, fishing
+prompts on touch, the out-of-phase outlines, the engine's door messages,
+the stuck-block reset and the Counterweight Room, other late bosses and
+Vaelkor played properly from start to end, Safari, Firefox, real devices.

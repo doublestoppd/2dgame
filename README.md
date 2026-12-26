@@ -78,7 +78,8 @@ in the game under CONTROLS (title screen and pause menu).
 Good to know:
 
 - **Menus:** up/down moves, Interact picks, left/right changes a value (volumes). Dodge,
-  Pause or Wand shot goes back. On a touch screen you can also tap a menu row directly.
+  Pause or Wand shot goes back. On a touch screen you can also tap a menu row directly;
+  in a shop the first tap chooses a ware and a second tap on it buys.
 - **Spell wheel:** push a direction to point at a spell and press Interact (or Cast) to
   choose it. Pressing the wheel button again while it is open steps to the next spell you know.
 - **Map:** move the cursor with the direction keys; Interact drops or removes a pin (up to 24).

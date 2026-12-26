@@ -8,7 +8,7 @@ import { ITEMS, RINGS, SPELLS } from '../game/data';
 import type { Game } from '../game/game';
 import { maxHp } from '../game/save';
 import type { Actor, Draw } from '../game/types';
-import { centerText, dialogLayout, fitText, icon, itemIcon, panel, plate, THEME as T, well } from '../game/uikit';
+import { centerText, dialogLayout, fitText, icon, itemIcon, NAME_PLATE_RISE, panel, plate, THEME as T, well } from '../game/uikit';
 import { drawSprite } from './art';
 import { newPlace, placeBanner } from './place';
 import { drawText, drawTextOutlined, drawUiText, measureText, textWidth, UI_LINE } from './pixelFont';
@@ -433,10 +433,10 @@ export function drawDialog(g: Game, d: Draw): void {
     d.sprite(c.icon, 0, cx - 16, box.y - 19 + bob, { scale: 2 });
     centerText(d, fitText(c.title, box.w - 16, { bold: true }), cx, box.y + 18, T.gold, { bold: true });
   }
-  if (named && !opts) {
+  if (named) {
     const w = measureText(dl.speaker, { bold: true }) + 10;
     const nx = box.x + 5;
-    plate(d, nx, box.y - 8, w, 11, T.ink);
+    plate(d, nx, box.y - NAME_PLATE_RISE, w, 11, T.ink);
     plate(d, nx + 0.5, box.y - 7.5, w - 1, 10, T.trim);
     d.rect(nx + 1.5, box.y - 7, w - 3, 0.5, '#f0d58a');
     d.text(dl.speaker, nx + 5, box.y - 4.5, T.ink, { bold: true });

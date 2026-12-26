@@ -58,6 +58,8 @@ export const BOSS_BODY = { inset: 5, speed: 120 };
 
 /** Notice shown when the spell wheel is asked for before any spell is known. */
 export const NO_SPELLS = 'You have no spells yet.';
+/** How many tiles away a drop may be moved to dry floor (a wand bolt flies about 5.5, further with the Farsight Ring). */
+export const DROP_REACH = 10;
 const overlap = (ax: number, ay: number, aw: number, ah: number, bx: number, by: number, bw: number, bh: number): boolean =>
   ax < bx + bw && ax + aw > bx && ay < by + bh && ay + ah > by;
 
@@ -297,18 +299,21 @@ export class Game {
 
   /**
    * Where a drop from something that died at (x, y) should lie: on the spot,
-   * or on the nearest plain floor when the spot is water, a pit or lava.
+   * or on the nearest plain floor of the same room when the spot is water, a
+   * pit or lava. The search reaches further than any shot the hero can fire.
    */
   dropSpot(x: number, y: number): { x: number; y: number } {
     const tx = Math.floor((x + 4) / TILE);
     const ty = Math.floor((y + 4) / TILE);
+    const room = this.roomAt(x + 4, y + 4);
+    const here = (cx: number, cy: number): boolean => room === null || this.roomAt((cx + 0.5) * TILE, (cy + 0.5) * TILE) === room;
     const ok = (cx: number, cy: number): boolean => inBounds(this.map, cx, cy) && [TERRAIN.floor, TERRAIN.shallow, TERRAIN.ice].some((k) => k === this.terrain(cx, cy));
     if (ok(tx, ty)) return { x, y };
     let best: { x: number; y: number } | null = null;
     let bestD = Infinity;
-    for (let dy = -3; dy <= 3; dy++) {
-      for (let dx = -3; dx <= 3; dx++) {
-        if (!ok(tx + dx, ty + dy)) continue;
+    for (let dy = -DROP_REACH; dy <= DROP_REACH; dy++) {
+      for (let dx = -DROP_REACH; dx <= DROP_REACH; dx++) {
+        if (!ok(tx + dx, ty + dy) || !here(tx + dx, ty + dy)) continue;
         const px = (tx + dx) * TILE + TILE / 2 - 4;
         const py = (ty + dy) * TILE + TILE / 2 - 4;
         const d = Math.hypot(px - x, py - y);
