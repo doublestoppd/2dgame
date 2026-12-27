@@ -12,7 +12,7 @@ import { drawText, textWidth, wrapText } from '../platform/pixelFont';
 import { renderGame } from '../platform/render';
 import { rot } from '../platform/rot';
 import { setDeckShowsSpell } from '../platform/hud';
-import { downloadSave, hasOlderSave, pickSaveFile, readSave, readSettings, savedElsewhere, takeSave, writeSave, writeSettings } from '../platform/saves';
+import { beginSave, downloadSave, hasOlderSave, pickSaveFile, readSave, readSettings, savedElsewhere, takeSave, writeSave, writeSettings } from '../platform/saves';
 import { TouchInput } from '../platform/touch';
 import './bosses/index';
 import { Game } from './game';
@@ -184,6 +184,10 @@ async function boot(): Promise<void> {
         if (!isPlaytest && !g.p.dead) writeSave(g.snapshot());
         g.saveDirty = false;
       },
+      // (Without this the former game would still be there until the first scene is over, and Continue would bring it back.)
+      beginSave: () => {
+        if (!isPlaytest) beginSave(g.snapshot());
+      },
       ...(isPlaytest ? { restartPlaytest: () => location.reload() } : {}),
       saveSettings: (s) => {
         if (!isPlaytest) writeSettings(s);
@@ -215,6 +219,8 @@ async function boot(): Promise<void> {
 
 let last = performance.now();
 let acc = 0;
+/** Milliseconds a frame leaves over, on average. */
+let spare = 1.4;
 function frame(now: number): void {
   // Clamp long gaps (tab switch) so the simulation never jumps.
   const passed = Math.min(0.1, (now - last) / 1000);
@@ -222,6 +228,9 @@ function frame(now: number): void {
   last = now;
   const g = game;
   if (g) {
+    const begun = performance.now();
+    // (What he is about to see is still being painted: the game stands still for that moment.)
+    if (rot.holds(g)) acc = 0;
     while (acc >= SIM_DT) {
       const samples = sources.map((s) => s.poll());
       // Keys or a pad in use: the key hint has done its job, and an idle touch deck steps aside.
@@ -260,6 +269,10 @@ function frame(now: number): void {
     }
     fresh.step();
     renderGame(ctx, g, now / 1000);
+    // What is left of this frame may go into painting ahead in the next one: a little more than half of it at most.
+    const used = performance.now() - begun - rot.cost.work;
+    spare += (Math.min(16.7, Math.max(4, passed * 1000)) * 0.55 - used - spare) * 0.1;
+    rot.spare = Math.max(1.4, Math.min(7, spare));
   } else {
     ctx.fillStyle = '#14121a';
     ctx.fillRect(0, 0, VIEW_W, VIEW_H);

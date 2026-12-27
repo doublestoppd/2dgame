@@ -60,10 +60,12 @@ export const DIE = { out: 2.1, room: 1.9 };
 const RISE = 0.35;
 const keyOf = (m: GameMap, x: number, y: number): string => `${m.id}:${x},${y}`;
 /** Milliseconds a frame may spend on work ahead: calm, while the screen in view is still missing, and behind a black picture. */
-const SLICE = { ahead: 1.4, now: 4, dark: 11 };
+const SLICE = { ahead: 1.4, now: 4, dark: 11, held: 26 };
+/** Longest that the game waits for a picture, in milliseconds: behind black, and before the picture slides on. After that it goes on, and the growth fades in when it comes. */
+const PATIENCE = { black: 2500, slide: 1200 };
 /** What stands for a while after the last flake: the new growth has a moment to itself. */
 const REST = 1.6;
-const KEEP = 14;
+const KEEP = 20;
 
 /** Pictures of screens that were put away: they are used again, because making one is dear. */
 const spare: Layer[] = [];
@@ -112,6 +114,37 @@ class Rot {
   readonly cost = { draw: 0, work: 0, paint: 0, net: 0, mostWork: 0 };
   private busy = 0;
 
+  /** Milliseconds this frame has to spare for work ahead (the page measures it). */
+  spare = SLICE.ahead;
+  private heldFrom = 0;
+  private held = false;
+  /** It is waited for, and the clean land would show: the picture is black till then. */
+  blind = false;
+
+  /** The screens he sees now, and those he will see when the picture has stopped sliding. */
+  private *near(g: Game): Generator<readonly [number, number]> {
+    yield* this.inView(g);
+    if (g.slide) yield* this.inView(g, g.camTarget());
+  }
+  /** Something of it is missing that he would see. */
+  private missing(g: Game): boolean {
+    if (!this.on || g.mode !== 'play' || !g.map || this.map !== g.map || this.save !== g.save || !infected(g.map) || (this.open | this.owed) === 0 || g.cinema.covers(g)) return false;
+    // (On the way out the old place is still in view, and it is going.)
+    if (g.fade?.out) return false;
+    if (!this.nets.has(g.map)) return g.map.kind === 'overworld' || ((this.open >> Number(String(g.map.properties.dungeon).slice(2))) & 1) === 1;
+    for (const [x, y] of this.near(g)) if (this.wants(g, g.map, x, y)) return true;
+    return false;
+  }
+  /** The page asks before it lets the game go on: it was always there, so nobody may see it come. */
+  holds(g: Game): boolean {
+    const miss = this.missing(g), now = performance.now();
+    if (!miss) this.heldFrom = 0;
+    else if (this.heldFrom === 0) this.heldFrom = now;
+    this.held = miss && now - this.heldFrom < (g.slide ? PATIENCE.slide : PATIENCE.black);
+    this.blind = this.held && !g.slide && (!this.nets.has(g.map) || this.wants(g, g.map, Math.floor((g.p.x + 5) / SW) * SW, Math.floor((g.p.y + 4) / SH) * SH));
+    return this.held;
+  }
+
   /** Once per drawn frame, before the world is painted. */
   tend(g: Game): void {
     if (!this.on) return;
@@ -133,15 +166,15 @@ class Rot {
     // A dying picture waits while a painted scene covers it.
     if (g.map && g.cinema.covers(g)) for (const p of this.panels.values()) if (p.dead) p.from += Math.max(0, g.time - this.last);
     this.last = g.time;
-    if (!infected(g.map)) { this.next(g); if (this.job) this.work(g, t0 + SLICE.ahead); else this.ahead(g, t0 + SLICE.ahead); return; }
+    if (!infected(g.map)) { this.next(g); if (this.job) this.work(g, t0 + this.spare); else this.ahead(g, t0 + this.spare); return; }
     // A gateway just shut while the game was loaded or the talks were skipped: nothing is owed twice.
     const net = this.nets.get(g.map), black = g.fade !== null && (g.fade.out ? g.fade.t : 1 - g.fade.t) > 0.8;
-    if (!net) { this.grow(g, g.map, t0 + (black ? SLICE.dark : SLICE.now)); this.spent(t0); return; }
+    if (!net) { this.grow(g, g.map, t0 + (this.held ? SLICE.held : black ? SLICE.dark : SLICE.now)); this.spent(t0); return; }
     let need = false;
-    for (const [x, y] of this.inView(g)) if (this.wants(g, g.map, x, y)) { need = true; this.start(g, net, g.map, x, y, true); break; }
+    for (const [x, y] of this.near(g)) if (this.wants(g, g.map, x, y)) { need = true; this.start(g, net, g.map, x, y, true); break; }
     if (!this.job) this.next(g);
-    this.work(g, t0 + (g.fade !== null && (black || need) ? SLICE.dark : need ? SLICE.now : SLICE.ahead));
-    if (!this.job && !need) this.ahead(g, t0 + SLICE.ahead);
+    this.work(g, t0 + (this.held ? SLICE.held : g.fade !== null && (black || need) ? SLICE.dark : need ? Math.max(SLICE.now, this.spare) : this.spare));
+    if (!this.job && !need) this.ahead(g, t0 + this.spare);
     this.spent(t0);
     // How deep in it he is, for the colour of the air: it comes and goes slowly.
     const p = this.panels.get(keyOf(g.map, Math.floor(g.p.x / SW) * SW, Math.floor(g.p.y / SH) * SH)), want = p && p.dead === 0 ? Math.max(0, p.sheet.mean - 0.34) * (g.boss && !g.boss.dead ? 0.5 : 1.5) : 0; // (a fight needs its warnings clear)
@@ -155,6 +188,11 @@ class Rot {
     const u = g.p.x + 5 - cx, v = g.p.y + 4 - cy, way = g.p.facing;
     const round = ([[0, -1, v, 'up'], [0, 1, SH - v, 'down'], [1, 0, SW - u, 'right'], [-1, 0, u, 'left']] as const).map(([a, b, far, dir]) => ({ a, b, far: far - (dir === way ? 60 : 0) })).sort((p, q) => p.far - q.far);
     if (net) for (const { a, b } of round) {
+      const x = cx + a * SW, y = cy + b * SH;
+      if (x >= 0 && y >= 0 && x < g.map.width * 16 && y < g.map.height * 16 && this.wants(g, g.map, x, y)) return this.start(g, net, g.map, x, y, false);
+    }
+    // (In a large room the picture may go two ways at once.)
+    if (net && g.map.kind !== 'overworld') for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]] as const) {
       const x = cx + a * SW, y = cy + b * SH;
       if (x >= 0 && y >= 0 && x < g.map.width * 16 && y < g.map.height * 16 && this.wants(g, g.map, x, y)) return this.start(g, net, g.map, x, y, false);
     }
@@ -240,7 +278,7 @@ class Rot {
     const t = performance.now();
     do {
       const r = j.work.next();
-      if (r.done) { this.job = null; r.value.born = g.time; r.value.used = this.turn; const old = this.panels.get(j.key); if (old) this.away(old); this.panels.set(j.key, r.value); this.trim(); break; }
+      if (r.done) { this.job = null; r.value.born = this.held || ![...this.inView(g)].some(([x, y]) => keyOf(g.map, x, y) === j.key) ? -99 : g.time; r.value.used = this.turn; const old = this.panels.get(j.key); if (old) this.away(old); this.panels.set(j.key, r.value); this.trim(); break; }
     } while (performance.now() < until);
     this.busy += performance.now() - t;
     this.cost.paint = Math.max(this.cost.paint, this.busy);
@@ -262,13 +300,12 @@ class Rot {
     return { map, born: 0, x, y, mask, used: 0, sheet, nests, floor, high, crown, lit, was: [], step: -1, haze, dead: 0, from: 0, run: [0, 0], long: 1, shown: [-1, -1, -1], buds: [] };
   }
 
-  private *inView(g: Game): Generator<readonly [number, number]> {
-    const cx = g.cam.x, cy = g.cam.y;
+  private *inView(g: Game, { x: cx, y: cy } = g.cam): Generator<readonly [number, number]> {
     for (let y = Math.max(0, Math.floor(cy / SH)) * SH; y < Math.min(cy + VIEW_H, g.map.height * 16); y += SH) for (let x = Math.max(0, Math.floor(cx / SW)) * SW; x < Math.min(cx + VIEW_W, g.map.width * 16); x += SW) yield [x, y];
   }
   private *shown(ctx: CanvasRenderingContext2D, g: Game, cx: number, cy: number): Generator<readonly [Panel, number, number]> {
     if (!this.on || this.map !== g.map || !infected(g.map)) return;
-    for (const [x, y] of this.inView(g)) { const p = this.panels.get(keyOf(g.map, x, y)); if (p && (p.sheet.arms > 0 || p.sheet.worst > 0)) { if (p.used < this.turn - 1 && g.time - p.born > RISE) p.born = -99; p.used = this.turn; ctx.globalAlpha = Math.min(1, Math.max(0, (g.time - p.born) / RISE)); yield [p, Math.round(x - cx), Math.round(y - cy)]; ctx.globalAlpha = 1; } }
+    for (const [x, y] of this.inView(g)) { const p = this.panels.get(keyOf(g.map, x, y)); if (p && (p.sheet.arms > 0 || p.sheet.worst > 0)) { p.used = this.turn; ctx.globalAlpha = Math.min(1, Math.max(0, (g.time - p.born) / RISE)); yield [p, Math.round(x - cx), Math.round(y - cy)]; ctx.globalAlpha = 1; } }
   }
 
   // ---------------------------------------------------------------- the dying

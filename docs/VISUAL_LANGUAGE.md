@@ -10,7 +10,7 @@ on EVERYTHING it works on, everywhere in the game. Things no spell works on neve
 | Spell | Colour | What a thing it works on looks like at rest | What it does when hit |
 |---|---|---|---|
 | Flame | orange | Dry, brittle, burnable: straw-coloured dead thorns with charred tips and a drifting ember. Unlit torch: black soot bowl with a thread of smoke | catches at one side, fire crawls across, ash stays |
-| Frost | ice blue-white | Wet, fast or hot: racing water with white foam streaks, small ice floes caught at its edge; hissing steam; spinning wet machinery | goes white and still, frost creeps over it, cracks show before it thaws |
+| Frost | ice blue-white | Wet, fast or hot: racing water with white foam streaks, small ice floes caught at its edge; hissing steam; iron blades spinning in the floor (no water on them); a pump with water pouring off it | goes white and still, frost creeps over it, cracks show before it thaws |
 | Telekinesis | violet | Heavy dark iron-bound block hovering a hair above its own shadow, bobbing slowly, pebbles circling it | is lifted, trails pebbles, thumps down |
 | Gale | pale green | Loose and airy: fog that swirls, vanes that creak a little back and forth, ribbons, a slack sail on the raft | is blown the way the hero faces, streaks of wind |
 | Lightning | yellow | Copper coil with a spark that twitches and dies; a dead wire runs along the floor from it to what it powers | sparks run ALONG the wire to the door/bridge, which then moves; the wire dims as time runs out |
@@ -21,6 +21,7 @@ on EVERYTHING it works on, everywhere in the game. Things no spell works on neve
 - A thing with a timer shows it: it blinks, cracks, dims or slows for the last 2 seconds.
 - The wrong spell gets its own small honest answer (steam puff, clank and spark, a wobble), so trying is never silent.
 - A cause and its effect are in one view and joined by something visible (wire, channel, groove, matching emblem). If they cannot be, the camera glances there.
+- Lines, wires and chains on the floor are one pixel wide and quiet: found by whoever looks for them, never the first thing in a room. Nothing is drawn over pits, water or lava; the line stops at the edge and goes on beyond (`hair` in src/platform/art/spellart.ts).
 - Doors show their lock: keyhole; crystal in the frame the same shape as the switch; barred while enemies live; a torch relief for torch doors, lit bit by bit.
 - Armored enemies wear the matching weakness: bark that is dry and straw-colored, a wet shell, a copper coat.
 - What a coat of the last places looks like, and what gets through it besides the spell:

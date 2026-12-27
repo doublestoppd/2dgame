@@ -17,7 +17,7 @@ import { growlBeat, poseBeat } from '../game/script';
 import { defineSprite } from '../game/sprites';
 import type { Actor, Draw } from '../game/types';
 import { THEME as T } from '../game/uikit';
-import { covered, lineLit, lineWarns, type Wire, wireLive } from '../game/wires';
+import { covered, lineLit, lineWarns, type Wire, type WireCell, wireLive } from '../game/wires';
 import { GLOW_TIME } from '../game/cues';
 import { drawSprite, spriteSize } from './art';
 import { drawMarks } from './foemarks';
@@ -636,6 +636,7 @@ export function renderGame(out: CanvasRenderingContext2D, g: Game, wallTime: num
   }
   effects.frame(g);
   rot.tend(g);
+  rot.holds(g);
   const shake = g.feel.offset(g);
   const cx = g.cam.x + shake.x;
   const cy = g.cam.y + shake.y;
@@ -668,8 +669,8 @@ export function renderGame(out: CanvasRenderingContext2D, g: Game, wallTime: num
   drawSkipPrompt(g, ui);
   // (When he has fallen, the words wait until that has been seen.)
   if (!effects.on || !heroFalls(g)) drawScreens(out, g, wallTime);
-  if (g.fade) {
-    const t = g.fade.out ? g.fade.t : 1 - g.fade.t;
+  if (g.fade || rot.blind) {
+    const t = rot.blind || !g.fade ? 1 : g.fade.out ? g.fade.t : 1 - g.fade.t;
     out.fillStyle = `rgba(0,0,0,${Math.min(1, Math.ceil(t * 8) / 8)})`;
     out.fillRect(0, 0, out.canvas.width, out.canvas.height);
   }
@@ -751,19 +752,19 @@ function drawWires(g: Game, d: Draw): void {
   const seen = (x: number, y: number): boolean => x * TILE >= g.cam.x - TILE && x * TILE <= g.cam.x + VIEW_W && y * TILE >= g.cam.y - TILE && y * TILE <= g.cam.y + VIEW_H;
   // What blocks have worn into the floor.
   for (const s of g.scuffs) if (seen(s.x, s.y)) d.sprite(`scuff:${s.dx !== 0 ? 'h' : 'v'}`, s.whole ? 0 : s.dx + s.dy > 0 ? 1 : 2, s.x * TILE, s.y * TILE);
-  // Over a pit, lava or water everything runs on a rail.
-  for (const w of [...g.lines, ...g.wires]) for (const c of w.cells) if (c.over && !covered(g, c) && seen(c.x, c.y)) d.sprite(`rail:${c.mask}`, 0, c.x * TILE, c.y * TILE);
+  // Over a pit, lava or water there is nothing to cut a line into: it stops at the edge and goes on beyond.
+  const shown = (c: WireCell): boolean => !c.over && !covered(g, c) && seen(c.x, c.y);
   // The lines of plates, crystals, torches and wheels: a groove, or full of light.
   // (The dark ones first: where two plates share a groove, one light is enough to fill it.)
   const dim = Math.floor(g.time * 7) % 2 === 0;
   // (Too little weight on a plate: its light stutters a little way out, and dies.)
   const spark = (w: Wire, n: number): boolean => w.at === -1 && w.coil.type === 'plate' && g.time - Number(w.coil.d.lightAt ?? -9) < LIGHT.spark && n <= LIGHT.cells && Math.floor(g.time * 14) % 2 === 0;
-  for (const lit of [false, true]) for (const w of g.lines) for (const c of w.cells) if ((lineLit(g, w, c) || spark(w, c.n)) === lit && !covered(g, c) && seen(c.x, c.y)) d.sprite(`${w.coil.type === 'plate' ? 'line' : `line_${w.coil.type}`}:${c.mask}`, lit && !(dim && lineWarns(w)) ? 1 + ((Math.floor(g.time * 8) + 64 - (c.n % 4)) % 4) : 0, c.x * TILE, c.y * TILE);
+  for (const lit of [false, true]) for (const w of g.lines) for (const c of w.cells) if ((lineLit(g, w, c) || spark(w, c.n)) === lit && shown(c)) d.sprite(`${w.coil.type === 'plate' ? 'line' : `line_${w.coil.type}`}:${c.mask}`, lit && !(dim && lineWarns(w)) ? 1 + ((Math.floor(g.time * 8) + 64 - (c.n % 4)) % 4) : 0, c.x * TILE, c.y * TILE);
   for (const [kind, w] of [...g.chains.map((c) => ['chain', c] as const), ...g.wires.map((c) => ['wire', c] as const)]) {
     const on = w.at !== -1;
     const left = on ? flagLeft(g, w.flag) : 0;
     for (const c of w.cells) {
-      if (c.x * TILE < g.cam.x - TILE || c.x * TILE > g.cam.x + VIEW_W || c.y * TILE < g.cam.y - TILE || c.y * TILE > g.cam.y + VIEW_H || (kind === 'wire' && covered(g, c))) continue;
+      if (c.x * TILE < g.cam.x - TILE || c.x * TILE > g.cam.x + VIEW_W || c.y * TILE < g.cam.y - TILE || c.y * TILE > g.cam.y + VIEW_H || (kind === 'wire' && (c.over || covered(g, c)))) continue;
       const live = wireLive(g, w, c);
       const id = `${kind}:${c.mask}`;
       d.sprite(id, live ? spellFrame(id, g.time, left < WARN ? 'warn' : 'on') : spellFrame(id, g.time), c.x * TILE, c.y * TILE);
@@ -781,7 +782,7 @@ function sailOf(raft: Actor): Actor {
   s.d = raft.d;
   return s;
 }
-/** The wheel of a saw stands up out of its stream: among the standing things, wherever it is just now. */
+/** The blade of a saw stands up out of its track: among the standing things, wherever it is just now. */
 function wheelOf(m: Actor): Actor {
   let s = sails.get(m);
   if (!s) sails.set(m, (s = { ...m, type: 'wheel', w: TILE }));
@@ -794,10 +795,10 @@ function drawWheel(g: Game, s: Actor, d: Draw): void {
   const still = s.frozen > 0;
   d.rect(s.x + 2, s.y + 11, 12, 2, '#1f1a24', 0.35);
   d.sprite('saw', still ? spellFrame('saw', g.time, s.frozen < WARN ? 'warn' : 'on') : spellFrame('saw', g.time), s.x, y);
-  // Foam where its teeth go through the water.
+  // Sparks where its teeth graze the slot.
   if (still) return;
   const n = Math.floor(g.time * 12);
-  for (let i = 0; i < 6; i++) d.rect(s.x + 2 + i * 2, s.y + 9 + ((i + n) % 2), 1, 2, (i + n) % 3 ? '#ffffff' : '#a9dcef');
+  for (let i = 0; i < 3; i++) if ((i + n) % 3) d.rect(s.x + 3 + ((i * 5 + n * 3) % 10), s.y + 10 - ((i + n) % 2), 1, 1, i ? '#ffd27a' : '#ffffff');
 }
 function drawSail(g: Game, s: Actor, d: Draw): void {
   const vx = Number(s.d.vx ?? 0);

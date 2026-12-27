@@ -117,6 +117,13 @@ function frosted(p: Pix, cracks: boolean): void {
   if (cracks) for (const [x0, y0, x1, y1] of [[1, 4, 7, 8], [7, 8, 5, 14], [7, 8, 14, 5], [11, 6, 12, 13]] as const) p.line(x0, y0, x1, y1, '#2f5f86');
 }
 
+/** The ways out of a cell of a wire or line: its bit, and which way. */
+const ARMS = [[1, 0, -1], [2, 1, 0], [4, 0, 1], [8, -1, 0]] as const;
+/** One pixel wide along the ways of `mask`; `off` lies beside it, below or to the right (1), above or to the left (-1). */
+export function hair(p: Pix, mask: number, c: string, off = 0): void {
+  for (const [b, dx, dy] of ARMS) if (mask & b) for (let i = 0; i < (dx + dy > 0 ? 9 : 8); i++) p.px(dx ? (dx > 0 ? 7 + i : i) : 7 + off, dy ? (dy > 0 ? 7 + i : i) : 7 + off, c);
+}
+
 export function registerSpellArt(reg: Record<string, SpriteDef>): void {
   const def = (id: string, frames: number, paint: Paint, outline = true, post?: Paint, w = 16, h = 16): void => {
     reg[id] = { w, h, frames, paint: (p, f) => { paint(p, f); if (outline) rim(p); post?.(p, f); } };
@@ -251,8 +258,7 @@ export function registerSpellArt(reg: Record<string, SpriteDef>): void {
     p.rect(7, 14, 2, 9, '#ffffff'); p.rect(6, 19, 1, 4, '#d3eef5'); p.rect(9, 19, 1, 4, '#d3eef5');
     drop(p, [2, 1, 3, 2][k]!, [16, 13, 19, 10][k]!); drop(p, [12, 13, 11, 13][k]!, [12, 18, 15, 9][k]!);
   }, false, undefined, 16, 32);
-  // The machines are driven by water: each stands in the same racing stream that `current` is
-  // made of, so what stills the stream stills them. `k` runs 0..3, four pixels a step.
+  // A pump stands in the racing stream that `current` is made of. `k` runs 0..3, four pixels a step.
   const race = (p: Pix, y0: number, k: number): void => {
     p.rect(0, y0, 16, 16 - y0, '#3a769f'); p.rect(0, y0, 16, 1, '#235578'); p.rect(0, 15, 16, 1, '#5c9cc0');
     for (const [i, y] of [y0 + 1, y0 + 3, y0 + 5].entries()) {
@@ -262,45 +268,49 @@ export function registerSpellArt(reg: Record<string, SpriteDef>): void {
       for (let j = 0; j < 3; j++) if (y + 1 < 15) p.px((x0 + j + 5) % 16, y + 1, '#cfeaf2');
     }
   };
-  /** Where the stream shows from under a machine its corners are worn round, so one alone is a pool and a row is a channel. */
-  const worn = (p: Pix): void => { for (const x of [0, 15]) for (const y of [9, 15]) p.px(x, y, null); };
   const run = (f: number): number => [0, 0, 1, 0, 0, 2, 3][f]!;
+  /** A toothed iron disc, turned by `k` sixteenths of a half turn (four make one tooth, so it runs round without a jump). */
+  const disc = (p: Pix, cy: number, k: number): void => {
+    const pts: number[] = [], at = (a: number, r: number): void => { pts.push(8 + Math.cos(a) * r, cy + Math.sin(a) * r); };
+    // Each tooth leans into the turn: a long back, a steep front.
+    for (let i = 0; i < 8; i++) { const a = (k * Math.PI) / 16 + (i * Math.PI) / 4; at(a, 5.2); at(a + 0.6, 7.7); at(a + 0.72, 5.4); }
+    p.poly(pts, IRONL); p.ell(8, cy, 5.3, 5.3, IRON); p.ell(8, cy, 4.3, 4.3, '#8a8894');
+    for (let i = 0; i < 8; i++) { const a = ((k + 1) * Math.PI) / 16 + (i * Math.PI) / 4; p.px(Math.floor(8 + Math.cos(a) * 3.6), Math.floor(cy + Math.sin(a) * 3.6), IROND); }
+    // The light lies still on it while it turns.
+    p.line(5, cy - 3, 7, cy - 4, '#e8e8f0'); p.px(4, cy - 2, '#e8e8f0');
+    p.ell(8, cy, 1.9, 1.9, IROND); p.px(7, cy - 1, COPL); p.px(8, cy, COP);
+  };
+  // A blade that turns on the spot, over an iron plate let into the floor with a dark hollow for its teeth.
   def('mech:blade', 7, (p, f) => {
-    const k = run(f), a0 = (k * Math.PI) / 16, pts: number[] = [];
-    // the saw stands upright, its foot in the stream that turns it
-    const saw = new Pix(16, 16);
-    for (let i = 0; i < 16; i++) { const a = a0 + (i * Math.PI) / 8, r = i % 2 ? 4.6 : 6.6; pts.push(8 + Math.cos(a) * r, 7 + Math.sin(a) * r); }
-    saw.poly(pts, IRONL); saw.ell(8, 7, 4.6, 4.6, IRON); saw.ell(8, 7, 3.4, 3.4, '#8a8894'); saw.ell(8, 7, 1.7, 1.7, IROND); saw.px(7, 6, COPL);
-    rim(saw);
-    race(p, 9, k);
-    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const c = saw.get(x, y); if (c && y < 11) p.px(x, y, c); }
-    // foam where the teeth bite the water
-    if (f !== 3 && f !== 4) for (let x = 2; x < 14; x++) if ((x + k) % 3) p.px(x, 10 + ((x + k) % 2), (x + k) % 4 ? '#ffffff' : '#a9dcef');
-    worn(p);
+    p.rect(1, 1, 14, 14, IROND); p.rect(1, 1, 14, 1, IRON); p.rect(1, 1, 1, 14, IRON); p.rect(1, 14, 14, 1, '#1d1a24');
+    for (const [x, y] of [[2, 2], [13, 2], [2, 13], [13, 13]] as const) p.px(x, y, IRONL);
+    p.ell(8, 8, 6.4, 6.4, '#17121d');
+    const saw = new Pix(16, 16); disc(saw, 7, run(f)); rim(saw);
+    for (let i = 0; i < 256; i++) if (saw.d[i]) p.d[i] = saw.d[i]!;
     if (f === 3 || f === 4) frosted(p, f === 4);
   }, false, (p, f) => {
     if (f === 3 || f === 4 || f === 0) return;
+    // (A spark off its teeth now and then.)
     const k = run(f);
-    drop(p, [1, 0, 1, 2][k]!, [6, 3, 0, 2][k]!); drop(p, [13, 14, 13, 12][k]!, [1, 4, 7, 0][k]!);
+    if (k < 2) { p.px([14, 15][k]!, [3, 1][k]!, k ? '#ffd27a' : '#ffffff'); p.px([1, 0][k]!, [12, 14][k]!, '#ffb347'); }
   });
-  // A saw that runs up and down its stream (kind "saw"): the stream for itself, tile by tile, and the wheel that rolls in it.
-  def('mech:saw', 7, (p, f) => { race(p, 9, run(f)); worn(p); if (f === 3 || f === 4) frosted(p, f === 4); }, false);
-  def('saw', 7, (p, f) => {
-    const ice = f === 3 || f === 4, a0 = (run(f) * Math.PI) / 16, pts: number[] = [];
-    for (let i = 0; i < 16; i++) { const a = a0 + (i * Math.PI) / 8, r = i % 2 ? 5.4 : 7.6; pts.push(8 + Math.cos(a) * r, 8 + Math.sin(a) * r); }
-    p.poly(pts, IRONL); p.ell(8, 8, 5.4, 5.4, IRON); p.ell(8, 8, 4, 4, '#8a8894'); p.ell(8, 8, 1.8, 1.8, IROND); p.px(7, 7, COPL);
-    rim(p);
-    if (ice) frosted(p, f === 4);
+  // A blade that runs up and down (kind "saw"): its iron track with the slot for itself, tile by tile, and the blade.
+  def('mech:saw', 7, (p, f) => {
+    p.rect(0, 9, 16, 6, IROND); p.rect(0, 9, 16, 1, IRON); p.rect(0, 14, 16, 1, '#1d1a24'); p.rect(0, 11, 16, 2, '#17121d'); p.rect(0, 13, 16, 1, IRON);
+    // (The chain that pulls it runs in the slot.)
+    for (let x = 0; x < 16; x++) if ((x + 4 - run(f)) % 4 < 2) p.px(x, 11, (x + 4 - run(f)) % 4 ? IRON : IRONL);
+    if (f === 3 || f === 4) frosted(p, f === 4);
   }, false);
+  def('saw', 7, (p, f) => { disc(p, 8, run(f)); rim(p); if (f === 3 || f === 4) frosted(p, f === 4); }, false);
   for (const press of [false, true]) def(press ? 'mech:crusher:press' : 'mech:crusher', 7, (p, f) => {
     const k = run(f), ice = f === 3 || f === 4, dy = ice ? 1 : [0, 1, 4, 3][k]!;
     if (press) {
       // Where he has to pass under it, it is a press and nothing else: an iron slab with teeth between two posts, over a
-      // floor beaten hollow and smeared dark. Its shadow swells as it comes down. (A thin stream at each post drives it.)
+      // floor beaten hollow and smeared dark. Its shadow swells as it comes down. (A chain at each post drives it.)
       const y = ice ? 1 : [0, 1, 7, 4][k]!;
       p.rect(0, 0, 16, 16, '#3a2c2e'); p.rect(2, 12, 12, 3, '#241a20'); for (const [x, w] of [[3, 3], [8, 2], [11, 2]] as const) p.rect(x, 15, w, 1, '#5a2430');
       const s = [3, 3, 6, 5][k]!; p.ell(8, 13, ice ? 4 : s, ice ? 1.4 : [1, 1.2, 2.2, 1.8][k]!, '#0e0a12');
-      for (const x of [0, 14]) { p.rect(x, 0, 2, 16, IROND); p.rect(x, 0, 1, 16, IRON); p.rect(x, (k * 4) % 16, 1, 4, '#a9dcef'); p.rect(x, (k * 4 + 8) % 16, 1, 3, '#ffffff'); }
+      for (const x of [0, 14]) { p.rect(x, 0, 2, 16, IROND); p.rect(x, 0, 1, 16, IRON); for (let y = k; y < 16; y += 4) p.rect(x, y, 1, 2, IRONL); }
       p.rect(6, 0, 4, y + 1, IRONL); p.rect(8, 0, 2, y + 1, IRON);
       p.rect(2, y, 12, 6, K); p.rect(2, y, 12, 5, IRON); p.rect(2, y, 12, 1, IRONL); p.rect(2, y + 4, 12, 1, IROND); p.px(4, y + 2, '#e8e8f0'); p.px(11, y + 2, '#e8e8f0');
       for (let x = 2; x < 14; x += 3) { p.rect(x, y + 5, 3, 1, IRONL); p.rect(x + 1, y + 6, 1, 1, '#ffffff'); p.px(x, y + 6, K); p.px(x + 2, y + 6, K); }
@@ -438,32 +448,24 @@ export function registerSpellArt(reg: Record<string, SpriteDef>): void {
     if (f === 4) zig(p, [[5, 3], [4, 1], [3, 2]], false);
   });
   // Floor wire. `wire:<mask>`: 1 up, 2 right, 4 down, 8 left (add them up). 0 dead, 1-4 the pulse runs, 5 fading.
+  // (Thin: it is to be found by whoever looks for it, not to be seen before the room is.)
   for (let mask = 1; mask < 16; mask++) def(`wire:${mask}`, 6, (p, f) => {
-    const arms = [[1, 0, -1], [2, 1, 0], [4, 0, 1], [8, -1, 0]] as const, on = f > 0, dim = f === 5;
-    const paint = (r: number, c: string): void => { p.rect(8 - r, 8 - r, r * 2, r * 2, c); for (const [b, dx, dy] of arms) if (mask & b) { if (dx) p.rect(dx > 0 ? 8 : 0, 8 - r, 8, r * 2, c); else p.rect(8 - r, dy > 0 ? 8 : 0, r * 2, 8, c); } };
-    paint(2, 'rgba(26,18,26,0.85)'); paint(1, dim ? '#a8842f' : on ? '#f6d72f' : '#6b4532');
-    for (const [b, dx, dy] of arms) if (mask & b) for (let i = 0; i < 8; i++) {
+    const on = f > 0, dim = f === 5;
+    if (!on) hair(p, mask, 'rgba(255,240,220,0.1)', 1);
+    hair(p, mask, on ? (dim ? '#a8842f' : '#f6d72f') : 'rgba(88,50,36,0.62)');
+    // Left and up arms run in, right and down arms run out: neighbours line up into one moving pulse.
+    for (const [b, dx, dy] of ARMS) if (mask & b) for (let i = 0; i < 8; i++) {
       const x = dx ? (dx > 0 ? 8 + i : 7 - i) : 7, y = dy ? (dy > 0 ? 8 + i : 7 - i) : 7;
-      if (!on) { if (i % 4 === 2) { p.px(x, y, COP); p.px(x + (dy ? 1 : 0), y + (dx ? 1 : 0), COPL); } continue; }
-      // left and up arms run in, right and down arms run out: neighbours line up into one moving pulse
-      const at = ((dx < 0 || dy < 0 ? 7 - i : 8 + i) - (f - 1) * 4 + 64) % 16;
-      if (!dim && at < 5) { p.px(x, y, '#ffffff'); p.px(x + (dy ? 1 : 0), y + (dx ? 1 : 0), '#ffffff'); if (at === 4 || at === 2) { p.px(x + (dy ? 2 : 0), y + (dx ? 2 : 0), '#fffbd0'); p.px(x - (dy ? 1 : 0), y - (dx ? 1 : 0), '#fffbd0'); } }
+      if (!on) { if (i % 4 === 2) p.px(x, y, COP); continue; }
+      if (!dim && ((dx < 0 || dy < 0 ? 7 - i : 8 + i) - (f - 1) * 4 + 64) % 16 < 4) p.px(x, y, '#ffffff');
     }
-    if (mask === 1 || mask === 2 || mask === 4 || mask === 8) { p.ell(8, 8, 3.4, 3.4, IROND); p.ell(8, 8, 2.4, 2.4, on ? (dim ? '#a8842f' : '#f6d72f') : COP); p.px(7, 7, on ? '#ffffff' : COPL); }
+    if (mask === 1 || mask === 2 || mask === 4 || mask === 8) { p.rect(6, 6, 3, 3, IROND); p.px(7, 7, on ? (dim ? '#a8842f' : '#f6d72f') : COPL); }
   }, false);
   // The line of a plate (`line`), a crystal, a torch or a wind wheel: a groove cut in the floor. 0 empty, 1-4 full of light, a
   // brighter bead running along it. The light has the colour of the thing it comes from, which is also on the door.
-  for (const [id, core, edge, halo] of [['line', GLOW, GLOWD, 'rgba(255,236,196,0.3)'], ['line_switch', '#ff8a7a', '#c4303a', 'rgba(255,90,90,0.28)'], ['line_torch', '#ffd27a', '#e4762e', 'rgba(241,134,58,0.3)'], ['line_turbine', '#d9ffe4', '#5fbf86', 'rgba(169,230,188,0.3)']] as const) for (let mask = 1; mask < 16; mask++) def(`${id}:${mask}`, 5, (p, f) => {
-    const arms = [[1, 0, -1], [2, 1, 0], [4, 0, 1], [8, -1, 0]] as const;
-    const cut = (r: number, c: string, o = 0): void => { p.rect(8 - r, 8 - r + o, r * 2, r * 2, c); for (const [b, dx, dy] of arms) if (mask & b) { if (dx) p.rect(dx > 0 ? 8 : 0, 8 - r + o, 8, r * 2, c); else p.rect(8 - r, dy > 0 ? 8 : 0, r * 2, 8, c); } };
-    if (f === 0) { cut(2, 'rgba(255,250,235,0.28)', 1); cut(2, 'rgba(24,18,30,0.55)'); cut(1, 'rgba(24,18,30,0.6)'); return; }
-    cut(3, halo); cut(2, edge); cut(1, f === 1 ? '#ffffff' : core);
-  }, false);
-  // Where a line or a wire has to cross a pit, lava or water: a narrow iron rail on two feet, too thin to walk on.
-  for (let mask = 1; mask < 16; mask++) def(`rail:${mask}`, 1, (p) => {
-    const lay = (o: number, r: number, c: string): void => { p.rect(8 - r, 8 - r + o, r * 2, r * 2, c); for (const [b, dx, dy] of [[1, 0, -1], [2, 1, 0], [4, 0, 1], [8, -1, 0]] as const) if (mask & b) { if (dx) p.rect(dx > 0 ? 8 : 0, 8 - r + o, 8, r * 2, c); else p.rect(8 - r, dy > 0 ? 8 + o : 0, r * 2, 8 - (dy > 0 ? o : 0), c); } };
-    lay(3, 2, 'rgba(12,8,16,0.55)'); lay(1, 4, IROND); lay(0, 4, IRON); lay(0, 3, '#47454f');
-    for (const [b, x, y, w, h] of [[8, 1, 4, 2, 8], [2, 13, 4, 2, 8], [1, 4, 1, 8, 2], [4, 4, 13, 8, 2]] as const) if (mask & b) p.rect(x, y, w, h, IRONL);
+  for (const [id, core, edge, halo] of [['line', '#ffffff', '#efc887', 'rgba(255,226,170,0.2)'], ['line_switch', '#ff8a7a', '#c4303a', 'rgba(255,90,90,0.16)'], ['line_torch', '#ffd27a', '#e4762e', 'rgba(241,134,58,0.18)'], ['line_turbine', '#d9ffe4', '#5fbf86', 'rgba(169,230,188,0.18)']] as const) for (let mask = 1; mask < 16; mask++) def(`${id}:${mask}`, 5, (p, f) => {
+    if (f === 0) { hair(p, mask, 'rgba(255,250,235,0.13)', 1); hair(p, mask, 'rgba(24,18,30,0.34)'); return; }
+    hair(p, mask, halo, -1); hair(p, mask, halo, 1); hair(p, mask, f === 1 ? core : edge);
   }, false);
   // Where a stone has been pushed again and again: two worn tracks. 0 goes on, 1 and 2 thin out to the right or down, to the left or up.
   for (const way of ['h', 'v'] as const) def(`scuff:${way}`, 3, (p, f) => {
@@ -479,24 +481,18 @@ export function registerSpellArt(reg: Record<string, SpriteDef>): void {
   // A drive chain on the floor, from a saw or a press to the door it keeps shut. `chain:<mask>` as for the wire.
   // 0-3 it runs (one strand out, one strand back), 4 stopped under frost, 5 the frost cracks.
   // It keeps to the left of its cells, so that a wire can run into the same door beside it.
+  // (One strand of small links, thin like every other line.)
   for (let mask = 1; mask < 16; mask++) def(`chain:${mask}`, 6, (p, f) => {
-    const ice = f >= 4, k = ice ? 0 : f;
-    const h = (mask & 8 ? 0 : 1), w = mask & 2 ? 16 : 7;
-    const lay = (x0: number, y0: number, wide: number, high: number, along: boolean): void => {
-      p.rect(x0, y0, wide, high, ice ? '#5f8fae' : '#211e28');
-      for (let i = 0; i < (along ? wide : high); i++) for (const [o, dir] of [[1, 1], [4, -1]] as const) {
-        const at = (((along ? x0 : y0) + i - dir * k) % 4 + 4) % 4;
-        if (at === 3) continue; // the gap between two links
-        const c = ice ? (at === 0 ? '#ffffff' : '#d3eef5') : at === 1 ? IRONL : IRON;
-        if (along) { p.px(x0 + i, y0 + o, c); p.px(x0 + i, y0 + o - 1 + (dir < 0 ? 2 : 0), ice ? '#a9dcef' : IROND); } else { p.px(x0 + o, y0 + i, c); p.px(x0 + o - 1 + (dir < 0 ? 2 : 0), y0 + i, ice ? '#a9dcef' : IROND); }
-      }
-    };
-    if (mask & 1) lay(1, 0, 6, 8, false);
-    if (mask & 4) lay(1, 8, 6, 8, false);
-    if (mask & 10) lay(h, 5, w - h, 6, true);
-    // round a corner it goes over a toothed wheel
-    if ((mask & 5) && (mask & 10)) { p.ell(4, 8, 4, 4, ice ? '#ffffff' : '#211e28'); p.ell(4, 8, 3, 3, ice ? '#d3eef5' : IRON); for (let i = 0; i < 4; i++) { const a = (i * Math.PI) / 2 + (k * Math.PI) / 8; p.px(4 + Math.cos(a) * 2.4, 8 + Math.sin(a) * 2.4, ice ? '#ffffff' : IRONL); } p.px(3, 7, IROND); }
-    if (f === 5) { p.line(1, 6, 6, 10, '#2f5f86'); if (mask & 2) p.line(10, 5, 13, 10, '#2f5f86'); }
+    const ice = f >= 4, k = ice ? 0 : f, x0 = 4, y0 = 8;
+    const link = (at: number): string | null => { const n = ((at - k) % 4 + 4) % 4; return n === 3 ? null : ice ? (n === 0 ? '#ffffff' : '#a9dcef') : n === 1 ? IRONL : IRON; };
+    const dot = (x: number, y: number, at: number, along: boolean): void => { p.px(x + (along ? 0 : 1), y + (along ? 1 : 0), ice ? 'rgba(95,143,174,0.6)' : 'rgba(24,18,30,0.5)'); const c = link(at); if (c) p.px(x, y, c); };
+    if (mask & 1) for (let y = 0; y < y0; y++) dot(x0, y, y, false);
+    if (mask & 4) for (let y = y0; y < 16; y++) dot(x0, y, y, false);
+    if (mask & 8) for (let x = 0; x < x0; x++) dot(x, y0, x, true);
+    if (mask & 2) for (let x = x0; x < 16; x++) dot(x, y0, x, true);
+    // round a corner it goes over a small toothed wheel
+    if ((mask & 5) && (mask & 10)) { p.ell(x0 + 0.5, y0 + 0.5, 2, 2, ice ? '#d3eef5' : IROND); p.px(x0 + (k & 1), y0 + (k >> 1), ice ? '#ffffff' : IRONL); }
+    if (f === 5) { p.px(x0 - 1, y0 - 1, '#2f5f86'); p.px(x0 + 1, y0 + 1, '#2f5f86'); if (mask & 2) p.px(12, y0 + 1, '#2f5f86'); }
   }, false);
   def('generator', 4, (p, f) => {
     const live = f >= 2;

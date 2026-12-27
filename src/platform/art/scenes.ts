@@ -28,7 +28,7 @@ export const SCENES: Record<string, Scene> = {
   torch: { theme: 'd01', rows: ['#######', '#######', '#.....#', '#.....#', '#.....#', '#.....#'], answer: 'flame', what: 'two cold braziers and a door with a dark flame in it', put: [['door:cond:torch', 3, 1, W0], ['torch', 2, 2, [0, 3, 4]], ['torch', 4, 2, [4, 5, 0]], hero(3, 4)] },
   current: { theme: 'd02', rows: ['#.....#', '#.....#', '~~~~~~~', '~~~~~~~', '#.....#', '#.....#'], answer: 'frost', what: 'racing water across the way', put: [hero(3, 4)] },
   steam: { theme: 'd04', rows: HALL, answer: 'frost', what: 'a hissing steam vent in a passage', put: [['mech:jet', 3, 1, [1, 2, 1]], hero(3, 4)] },
-  blade: { theme: 'd05', rows: HALL, answer: 'frost', what: 'a wet spinning saw across a passage', put: [['mech:blade', 3, 2, [1, 2, 1]], ['mech:blade', 3, 1, [2, 1, 2]], hero(3, 4)] },
+  blade: { theme: 'd05', rows: HALL, answer: 'frost', what: 'iron blades spinning across a passage', put: [['mech:blade', 3, 2, [1, 2, 1]], ['mech:blade', 3, 1, [2, 1, 2]], hero(3, 4)] },
   crusher: { theme: 'd02', rows: HALL, answer: 'frost', what: 'a press with water pouring down it', put: [['mech:crusher', 3, 2, [1, 2, 1]], hero(3, 4)] },
   heavy: { theme: 'd03', rows: HALL, answer: 'telekinesis (the pale stone at the left is an ordinary block, pushed by hand)', what: 'a hovering iron-bound block in a doorway, an ordinary block beside it', put: [['block_heavy', 3, 2, [0, 1, 3]], ['block', 1, 4, W0], hero(3, 4)] },
   rubble: { theme: 'd03', rows: ['ccgggcc', 'ccgggcc', 'cccgccc', 'ggggggg', 'ggggggg', 'ggggggg'], answer: 'telekinesis', what: 'a hovering boulder in a mountain pass', put: [['obstacle:rubble', 3, 2, [0, 1, 3]], hero(3, 4)] },

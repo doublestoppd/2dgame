@@ -12,7 +12,7 @@
 
 import { ENEMIES } from '../../game/data';
 import { groundShadow, paintEnemy, rim } from './creatures';
-import { K, Pix, type SpriteDef, darken, lighten, mix } from './draw';
+import { Pix, type SpriteDef, darken, lighten, mix } from './draw';
 
 /** Night blue, candle ivory, white. */
 export const ECHO_INK = ['#27407e', '#ffe9b0', '#ffffff'] as const;
@@ -195,15 +195,14 @@ export function registerEchoArt(reg: Record<string, SpriteDef>): void {
   def('stoneguard', 8, guard);
   // `line_bell:<mask>`: 1 up, 2 right, 4 down, 8 left. 0 dry paint, 1-4 light runs along it.
   for (let mask = 1; mask < 16; mask++) def(`line_bell:${mask}`, 5, (p, f) => {
+    // (One pixel, dotted: found by whoever looks for it.)
     for (const [b, dx, dy] of [[1, 0, -1], [2, 1, 0], [4, 0, 1], [8, -1, 0]] as const) if (mask & b) for (let i = 0; i < 8; i++) {
-      const x = dx ? (dx > 0 ? 8 + i : 7 - i) : 7, y = dy ? (dy > 0 ? 8 + i : 7 - i) : 7, ox = dy ? 1 : 0, oy = dx ? 1 : 0;
-      p.px(x - ox, y - oy, 'rgba(26,18,26,0.6)'); p.px(x + 2 * ox, y + 2 * oy, 'rgba(26,18,26,0.6)');
-      const n = dx < 0 || dy < 0 ? 7 - i : 8 + i, near = ((n - (f - 1) * 4 + 64) % 16) < 5;
-      const c = f === 0 ? (n % 4 === 3 ? SD : '#a9b4d8') : near ? WHITE : IVORY;
-      p.px(x, y, c); p.px(x + ox, y + oy, f === 0 ? BLUE : near ? WHITE : IVORYD);
+      const x = dx ? (dx > 0 ? 8 + i : 7 - i) : 7, y = dy ? (dy > 0 ? 8 + i : 7 - i) : 7;
+      const n = dx < 0 || dy < 0 ? 7 - i : 8 + i, near = ((n - (f - 1) * 4 + 64) % 16) < 4;
+      if (f > 0) p.px(x, y, near ? WHITE : IVORYD);
+      else if (n % 4 < 2) p.px(x, y, BLUE);
     }
-    p.rect(7, 7, 2, 2, f === 0 ? '#a9b4d8' : IVORY);
-    if (mask === 1 || mask === 2 || mask === 4 || mask === 8) { p.ell(8, 8, 3, 3, K); p.ell(8, 8, 2, 2, f === 0 ? BLUE : IVORY); p.px(7, 7, f === 0 ? IVORY : WHITE); }
+    if (mask === 1 || mask === 2 || mask === 4 || mask === 8) p.rect(6, 6, 3, 3, f === 0 ? BLUE : IVORY);
   }, false);
   // The light at the feet of an echo.
   def('echo:pool', 1, (p) => { for (let y = 0; y < 6; y++) for (let x = 0; x < 16; x++) { const k = Math.hypot((x + 0.5 - 8) / 8, (y + 0.5 - 3) / 3); if (k < 0.72 || (k < 1 && (x + y) % 2 === 0)) p.px(x, y, k < 0.5 ? 'rgba(255,233,176,0.6)' : 'rgba(255,233,176,0.34)'); } }, false, undefined, 16, 6);
