@@ -76,7 +76,7 @@ export function watch(kinds: readonly string[], plan: Plan, floor: Floor, second
     let mx = 0;
     let my = 0;
     const held: ('melee' | 'dodge')[] = [];
-    const goal = all.filter((a) => a.d.hid !== true).sort((p, q) => Math.hypot(p.x - g.p.x, p.y - g.p.y) - Math.hypot(q.x - g.p.x, q.y - g.p.y))[0];
+    const goal = all.filter((a) => a.d.hid !== true).sort((p, q) => Math.hypot(p.x - g.p.x, p.y - g.p.y) - Math.hypot(q.x - g.p.x, q.y - g.p.y))[0] ?? (plan === 'fight' ? all[0] : undefined); // (Nobody to be seen: he goes to have a look.)
     const dx = goal ? goal.x + goal.w / 2 - (g.p.x + 5) : 0;
     const dy = goal ? goal.y + goal.h / 2 - (g.p.y + 4) : 0;
     const d = Math.hypot(dx, dy);

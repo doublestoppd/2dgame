@@ -30,6 +30,8 @@ function indexOf(def: EnemyDef): Map<string, number> {
 /** The frame of a picture by name, with the view of its facing (front_wind, back_wind ...) where the painter made one. */
 export function frameOf(def: EnemyDef, pose: string, facing: Actor['facing'], form = ''): number {
   const m = indexOf(def);
+  // ("=bald2": this very picture, whatever form it has and wherever it looks.)
+  if (pose[0] === '=') return m.get(pose.slice(1)) ?? 0;
   const f = form ? (m.get(`${form}_${pose}`) ?? m.get(form)) : undefined;
   if (f !== undefined) return f;
   if (def.view === '3' && (facing === 'down' || facing === 'up')) {
@@ -56,7 +58,7 @@ function dress(a: Actor, g: Game, def: EnemyDef, moved: boolean): void {
     if (a.d.mask === true || a.d.hid === true) pose = 'hidden';
     else if (a.d.asleep === true) pose = 'sleep';
     else if (a.flash > 0 && a.state !== 'windup' && !(a.state === 'special' && a.d.spPose)) pose = 'hurt';
-    else if (a.stun > 0 && a.state !== 'windup') pose = 'stunned';
+    else if (a.stun > 0) pose = 'stunned';
     else if (a.state === 'windup' && m) pose = beat(m.pose, 6 + 8 * Math.min(1, a.t / Math.max(0.1, D(a, 'tell'))));
     else if (a.state === 'strike' && m) pose = beat(m.act ?? 'attack', 10);
     else if (a.state === 'rest') pose = String(a.d.after || m?.after || 'rest');
@@ -65,7 +67,7 @@ function dress(a: Actor, g: Game, def: EnemyDef, moved: boolean): void {
     else if (a.d.saw !== true && def.life?.play) pose = def.life.play[Math.floor((g.time + a.homeX * 0.07) / (def.life.beat ?? 0.7)) % def.life.play.length]!;
     else pose = 'rest';
   }
-  a.d.pose = pose;
+  a.d.pose = pose[0] === '=' ? pose.slice(1) : pose;
   // Two pictures a step; `walk2` where there is one.
   const step = Math.floor(D(a, 'gone') / 7) % 2 === 1;
   const has = (p: string): boolean => indexOf(def).has(p);
@@ -452,6 +454,9 @@ export function foeInit(a: Actor, g: Game): void {
   codeOf(a).init?.(a, g);
   dress(a, g, def, false);
 }
+
+/** Stunned it does nothing, but it looks the part. */
+export const dressDazed = (a: Actor, g: Game): void => dress(a, g, a.def!, false);
 
 export function foeUpdate(a: Actor, g: Game, dt: number): void {
   const def = a.def!;
