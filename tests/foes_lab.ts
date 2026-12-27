@@ -161,7 +161,7 @@ export function watch(kinds: readonly string[], plan: Plan, floor: Floor, second
           // (Not when he has just been put back: the picture was elsewhere.)
           const id = `${name}.${String(a.d.mv)}`;
           out.moves[id] = (out.moves[id] ?? 0) + 1;
-          if (!back && g.time - fell > 0.3 && (a.x < g.cam.x || a.y < g.cam.y || a.x + a.w > g.cam.x + VIEW_W || a.y + a.h > g.cam.y + VIEW_H)) fault(`${name} begins ${String(a.d.mv)} outside the picture`);
+          if (codeOf(a).afar !== true && !back && g.time - fell > 0.3 && (a.x < g.cam.x || a.y < g.cam.y || a.x + a.w > g.cam.x + VIEW_W || a.y + a.h > g.cam.y + VIEW_H)) fault(`${name} begins ${String(a.d.mv)} outside the picture`);
           e.free = g.time;
         }
         // (Over in the frame in which it began: against a wall, with him between.)

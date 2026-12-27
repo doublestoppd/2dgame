@@ -12,7 +12,7 @@ import { back, flee, foeSeen, heLooks, overEdge, special, specialStep } from './
 import { rides, seekSeat } from './bonds';
 import { codeOf, type Piece } from './cast';
 import { notices } from './life';
-import { D, friends, go, mover, partOf, runner, say, stepOf, target } from './parts';
+import { D, friends, go, mover, partOf, penOf, runner, say, stepOf, target } from './parts';
 import { clearLine, landing, reach, type Shape } from './shapes';
 import { heroX, heroY, inPicture, LATE, LEAST_TELL, living, mayStart, midX, midY, tellTime, TIERS, worldOf, type FoeWorld } from './turns';
 import { thingShape } from './things';
@@ -539,6 +539,12 @@ function keepIn(a: Actor, g: Game): void {
   if (g.screens || g.rooms.length === 0) return;
   const r = g.room;
   if (!r || r.id !== a.room) return;
+  const p = penOf(a, g);
+  if (p) {
+    a.x = Math.max(p.x0, Math.min(p.x1 - a.w, a.x));
+    a.y = Math.max(p.y0, Math.min(p.y1 - a.h, a.y));
+    return;
+  }
   a.x = Math.max(r.x + TILE, Math.min(r.x + r.w - TILE - a.w, a.x));
   a.y = Math.max(r.y + TILE, Math.min(r.y + r.h - TILE - a.h, a.y));
 }

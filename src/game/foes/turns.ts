@@ -2,6 +2,7 @@
 // Everything is decided by the clock of the game and the order of the actors,
 // so the same play gives the same fight.
 
+import { codeOf } from './cast';
 import { PLAYER, TILE, VIEW_H, VIEW_W } from '../../core/config';
 import { TERRAIN } from '../../core/mapFormat';
 import type { Game } from '../game';
@@ -117,7 +118,7 @@ export const inPicture = (a: Actor, g: Game, rim = 0): boolean => a.x >= g.cam.x
 export function mayStart(a: Actor, g: Game, w: FoeWorld): boolean {
   if (g.time - w.last < APART || g.p.dead || g.p.hidden || g.p.fallT > 0 || g.script.active) return false;
   // (In a large room the picture still moves in this frame.)
-  if (!inPicture(a, g, g.screens ? 0 : 3)) return false;
+  if (codeOf(a).afar !== true && !inPicture(a, g, g.screens ? 0 : 3)) return false;
   if (a.ent !== null) {
     if (g.time - w.enter < GRACE) return false;
     if (!w.moved && Math.hypot(midX(a) - w.ex, midY(a) - w.ey) < DOOR) return false;

@@ -483,8 +483,18 @@ function wire(a: Actor, g: Game, m: MoveDef): Shape[] {
 export function outside(a: Actor, g: Game, dx: number, dy: number): boolean {
   const r = g.room;
   if (!r) return false;
+  const p = penOf(a, g);
+  if (p) return (dx < -0.1 && a.x <= p.x0) || (dy < -0.1 && a.y <= p.y0) || (dx > 0.1 && a.x + a.w >= p.x1) || (dy > 0.1 && a.y + a.h >= p.y1);
   const e = g.screens ? 2 : TILE;
   return (dx < -0.1 && a.x <= r.x + e) || (dy < -0.1 && a.y <= r.y + e) || (dx > 0.1 && a.x + a.w >= r.x + r.w - e) || (dy > 0.1 && a.y + a.h >= r.y + r.h - e);
+}
+/** A part of its room that it never leaves (`pen` in the map: "x0,y0,x1,y1", cells of the room counted from its corner, both ends included). */
+export function penOf(a: Actor, g: Game): { x0: number; y0: number; x1: number; y1: number } | null {
+  if (typeof a.props.pen !== 'string') return null;
+  const r = g.rooms.find((o) => o.id === a.room);
+  if (!r) return null;
+  const [x0, y0, x1, y1] = a.props.pen.split(',').map(Number) as [number, number, number, number];
+  return { x0: r.x + x0 * TILE, y0: r.y + y0 * TILE, x1: r.x + (x1 + 1) * TILE, y1: r.y + (y1 + 1) * TILE };
 }
 /** Living creatures near it; of the kinds in its `bond` when it names any. */
 export function friends(a: Actor, g: Game, r: number): Actor[] {

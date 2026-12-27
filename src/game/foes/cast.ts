@@ -34,6 +34,8 @@ export interface FoeCode {
   /** Is it open by itself right now, whatever coat or shield it has? Does a blow count double? (Asked at the blow, also in ice.) */
   open?(a: Actor, g: Game): boolean;
   soft?(a: Actor, g: Game): boolean;
+  /** It calls from outside the picture as well: only for what goes slowly, is seen coming and belongs to a riddle. */
+  afar?: boolean;
   /** At no health left. True: it gets up again (or falls into pieces). Not asked when the blow was 10 more than it had. */
   dies?(a: Actor, g: Game): boolean | void;
   /** Another picture than the state would give. */
