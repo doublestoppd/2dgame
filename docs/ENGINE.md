@@ -70,8 +70,21 @@ plates, strikes with him and draws creatures. **Kept ways**: a `cond` door or pa
 `kept.<map>.<entity id>` when he walks through it while the echo stands, or as soon as it opens with
 `stays: true`, and is open from then on. Not while a block on a plate holds it open: that is the stone's
 doing. An echo left on a raft is carried along; if Gale sends the raft off with nobody but the echo aboard,
-it comes back when the echo goes. SPELL pressed in a roll or while a blow throws the hero is remembered for
+it comes back when the echo goes. It has **health**: half of what he has at the cast, rounded up to a
+half-heart (`echoHealth`). Whatever hurts him hurts it by the same amount, then nothing for a second; his
+rings do nothing for it, his own blows and spells do nothing to it, and nothing moves it. Poison takes a
+half-heart a second. At nothing it breaks (`breakEcho`; event `echo_gone` with kind `broken`) and the next
+cast waits 2 s (`ECHO_HURT`). Two things break it at once: the stare of the Veilkeeper and the walls of
+Vaelkor that were meant for it. How worn it looks: `echoWear`, 0 to 3; there is no bar and no number. SPELL pressed in a roll or while a blow throws the hero is remembered for
 0.35 s (`SPELL_WAIT` in `player.ts`).
+
+**Whatever hurts** (`src/game/harm.ts`): creatures, guardians and machines never call `g.hurt`. They call
+`g.harm(half-hearts, from, shape)`, which asks for the hero and his echo alike: `inBox(x, y, w, h)`,
+`inCircle(x, y, r)`, or a function `(b) => boolean` over the body `b` (`x, y, w, h`, its middle `cx, cy`, and
+`b.echo`). Guardians have `touch(g, x, y, w, h, dmg)` for a box. Both answer true when they met the hero.
+Shots (`g.shoot`) are seen to by the engine and stop at whichever they meet. `mark(a, g)` and `aim(a, g)` say
+whom a creature goes for; they never decide who is hurt. `tests/echo_harm.test.ts` reads the sources and
+fails when anybody else calls `g.hurt`.
 
 ### Conditions
 

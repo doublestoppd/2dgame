@@ -31,7 +31,7 @@ describe('spells', () => {
       expect(OWN_KILLS.has(id), `killed by ${id}`).toBe(true);
     }
     // (Echo hurts nobody by itself: it stands, strikes with the wand beside him, and goes.)
-    for (const type of ['echo_cast', 'echo_strike', 'echo_gone', 'bell', 'way_kept'] as const) expect(listens(type), type).toBe(true);
+    for (const type of ['echo_cast', 'echo_strike', 'echo_gone', 'echo_hurt', 'bell', 'way_kept'] as const) expect(listens(type), type).toBe(true);
   });
   it.each([...SPELL_ORDER])('%s shows something when cast, and it ends', (id) => {
     const { fx, g } = make();

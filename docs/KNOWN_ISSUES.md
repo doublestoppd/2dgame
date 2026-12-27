@@ -28,7 +28,8 @@ two playtest rounds are listed in `docs/TEST_REPORT.md`, not here.
 - Vaelkor was played with 7 or 10 hearts only. A player who skipped the heart fragments comes with 3, which nobody has tried since he attacks more often.
 - A block pushed into a bad spot is reset by leaving the floor and coming back. (A raft returns to its mooring when its room is entered again.) A light block that cannot be pushed any way also returns when its room is entered again.
 - Echo, the new Fractured Temple and its two guardians were played by scripted players and looked at in pictures; no person has played them. Least sure: whether everybody finds out that the statue has to be drawn north in The Last Choir, and whether the third stage of the Veilkeeper is understood without the hint.
-- With an echo beside them, some minibosses and cave bosses lose up to half their health to it while the hero stands off (Gloomwing 10 of 18, Faceless Keeper 12 of 24). None can be beaten that way with one echo.
+- With an echo beside them, some minibosses and cave bosses lose about half their health to it while the hero stands off (Rootmaw 8 of 14, Faceless Keeper 12 of 24, both with the echo of a hero with ten hearts). None can be beaten that way with one echo.
+- In the Ferry of the Fractured Temple an echo gets through the running blades if the hero had more than two hearts, and breaks in them otherwise. That Frost stops them is said only in the hint, not in the room. No person has tried it.
 - SPELL pressed while the picture slides from room to room is lost, like every other button.
 - Ordinary enemies and minibosses are not solid: the hero can walk through them (and take contact damage), and a miniboss's health bar can sit under its sprite.
 - Dungeon creatures stay after a region is restored; only the overworld's rift creatures and the sickness of the gateway (out of doors and in the dungeon) leave.
