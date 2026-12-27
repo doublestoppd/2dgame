@@ -6,6 +6,7 @@ import { PLAYER, TILE, UI_SCALE, VIEW_H, VIEW_W } from '../core/config';
 import type { Facing } from '../core/movement';
 import { BOSSES } from '../game/bossapi';
 import { PLUNGE } from '../game/shield';
+import { ECHO_HURT, echoWear } from '../game/echo';
 import { spinning } from '../game/spin';
 import { BEHAVIORS, sawAt, WITHER } from '../game/behaviors';
 import { FACE, type Game } from '../game/game';
@@ -301,6 +302,7 @@ function drawPlayer(g: Game, d: WorldDraw): void {
   }
   const pose = posed(g, 'player', 'hero', p.facing);
   if (pose) return d.sprite(pose.id, pose.frame, x, y);
+  const eyes = p.castT > 0 || p.attackT > 0 || p.push ? p.facing : glance(g);
   const frame = DIR[p.facing] * 2 + (p.moving ? Math.floor(p.anim / PLAYER.animFrameTime) % 2 : 0);
   if (p.swim) {
     // Head and shoulders above the water: the pose carries its own ripples and paddling arms.
@@ -317,13 +319,22 @@ function drawPlayer(g: Game, d: WorldDraw): void {
     // (Seen from the front the stone begins a little lower than his feet: he bends down to it.)
     d.sprite('hero:push', DIR[p.facing] * 2 + (Math.floor(p.push.t * 7) % 2), x, y + (p.facing === 'down' ? 3 : 0), effects.hero(g));
   } else if (p.castT > 0 || p.attackT > 0 || spinning(p)) d.sprite('hero:cast', DIR[p.facing] * 2 + (Math.floor(g.time * 14) % 2), x, y);
-  else d.sprite('hum:hero', frame, x, y, effects.hero(g));
-  if (!p.swim && p.dodgeT <= 0) drawWandLight(d, g.relics, p.facing, p.castT > 0 || p.attackT > 0, frame % 2, x, y, g.time, wandFresh(g));
+  else d.sprite('hum:hero', eyes !== p.facing ? DIR[eyes] * 2 : frame, x, y, effects.hero(g));
+  if (!p.swim && p.dodgeT <= 0) drawWandLight(d, g.relics, eyes, p.castT > 0 || p.attackT > 0, frame % 2, x, y, g.time, wandFresh(g));
   if (!p.swim && p.dodgeT <= 0 && waterAt(g, x + 8, y + 13) === 1) d.wade(x + 1, y + 16, 14, 3, p.moving);
   if (p.attackT > 0 && !effects.on) {
     const f = FACE[p.facing];
     d.sprite(`slash:${p.facing}`, p.attackT > 0.09 ? 0 : 1, x + f.x * 12, y + 2 + f.y * 12);
   }
+}
+
+/** Where his eyes go: round to the place where his echo has just broken. (Only while he stands about, and only in the picture: a step or a blow goes where he faced.) */
+function glance(g: Game): Facing {
+  const b = g.echoBroke;
+  const p = g.p;
+  if (b === null || g.time - b.at < 0.08 || g.time - b.at > 0.7 || p.moving) return p.facing;
+  const [dx, dy] = [b.x - p.x - 5, b.y - p.y - 4];
+  return Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 'left' : 'right') : dy < 0 ? 'up' : 'down';
 }
 
 /** Seconds in which the echo steps out of him and back to its place, and how far (pixels). */
@@ -338,12 +349,20 @@ function drawEcho(g: Game, d: WorldDraw): void {
   // It steps out of him to the side, in full view, and back to where he left it: somebody else stands there now.
   const k = e.t / PEEL.time;
   const side = k < 1 ? Math.round(Math.sin(Math.min(1, k * 1.15) * Math.PI) * PEEL.far) * (e.facing === 'left' ? -1 : 1) : 0;
-  d.sprite('echo:pool', 0, x + side, y + 11);
+  const wear = echoWear(e);
+  const as = (id: string): string => (wear > 0 ? `${id}:${wear}` : id);
+  // Struck it shivers the way the blow went, and flickers until something can hurt it again. The less it has left, the fainter the light at its feet.
+  const since = e.inv > 0 ? ECHO_HURT.pause - e.inv : 9;
+  const jolt = since < 0.24 ? Math.round(Math.cos(since * 52) * (since < 0.12 ? 3 : 1.6)) : 0;
+  const [jx, jy] = [Math.round(e.hitX * jolt), Math.round(e.hitY * jolt)];
+  const faint = since < 9 && since > 0.1 && Math.floor(since * 15) % 2 === 1;
+  const look = { flash: since < 0.07, alpha: faint ? (g.save.settings.reduceFlash ? 0.7 : 0.35) : 1 };
+  d.sprite('echo:pool', 0, x + side, y + 11, { alpha: 1 - wear * 0.25 });
   // While he still stands in it the light goes all round him.
   const over = Math.abs(g.p.x - e.x) < 7 && Math.abs(g.p.y - e.y) < 9;
   if (over && k > 0.8 && (g.save.settings.reduceFlash || Math.floor(e.t * 5) % 3 !== 2)) d.sprite('echo:halo', DIR[g.p.facing] * 2, x - 2, y - 2);
   if (e.swing > 0) {
-    d.sprite('echo:cast', dir + (Math.floor(g.time * 14) % 2), x - 1, y - 1);
+    d.sprite(as('echo:cast'), dir + (Math.floor(g.time * 14) % 2), x - 1 + jx, y - 1 + jy, look);
     if (!effects.on) {
       const f = FACE[e.facing];
       d.sprite(`slash:${e.facing}`, e.swing > 0.09 ? 0 : 1, x + f.x * 12, y + 2 + f.y * 12);
@@ -351,7 +370,9 @@ function drawEcho(g: Game, d: WorldDraw): void {
     return;
   }
   const breath = !g.save.settings.reduceFlash && e.t % 1 > 0.5 ? 1 : 0;
-  d.sprite('echo:hero', dir + breath, x - 1 + side, y - 1);
+  // (The next blow is its last: every other moment it gives a shiver.)
+  const shiver = wear === 3 && !g.save.settings.reduceFlash && e.t % 0.9 < 0.1 ? (e.t % 0.9 < 0.05 ? 1 : -1) : 0;
+  d.sprite(as('echo:hero'), dir + breath, x - 1 + side + jx + shiver, y - 1 + jy, look);
 }
 
 function drawDog(g: Game, d: WorldDraw): void {

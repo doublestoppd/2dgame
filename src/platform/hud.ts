@@ -111,7 +111,7 @@ const hud = {
   hp: -1, lostFrom: 0, hurtAt: -9,
   crowns: -1, crownAt: -9, keys: '',
   boss: null as Actor | null, bossHp: 0, bossDim: 0,
-  cd: 0, readyAt: -9,
+  cd: 0, cdTotal: 1, readyAt: -9,
 };
 
 /**
@@ -188,14 +188,18 @@ export function drawHud(g: Game, d: Draw): void {
   s.spell = shownSpell(g, s.spell, !deckShowsSpell);
   if (s.spell && g.flags.has('has_wand') && slot) {
     const cd = g.p.cd[s.spell] ?? 0;
-    const total = SPELLS[s.spell]?.cooldown ?? 1;
+    // (A broken echo keeps him waiting longer than a cast.)
+    if (cd > hud.cd) hud.cdTotal = Math.max(cd, SPELLS[s.spell]?.cooldown ?? 1);
+    const total = hud.cdTotal;
+    const broke = s.spell === 'echo' && g.echoBroke !== null ? g.time - g.echoBroke.at : 9;
+    const jolt = broke < 0.3 && !calm ? Math.round(Math.sin(broke * 60) * 1.6) : 0;
     if (hud.cd > 0 && cd <= 0) hud.readyAt = now;
     hud.cd = cd;
     const ready = now - hud.readyAt < 0.3;
-    plate(d, EDGE, sy, 18, 18, ready ? T.teal : T.ink);
+    plate(d, EDGE, sy, 18, 18, broke < 0.3 ? T.text : ready ? T.teal : T.ink);
     plate(d, EDGE + 0.5, sy + 0.5, 17, 17, T.panel);
     d.rect(EDGE + 2, sy + 1, 14, 0.5, ready ? T.teal : T.trimDim);
-    drawSlot(d, g, s.spell, EDGE + 1, sy + 1, now, cd > 0 ? -1 : now - hud.readyAt);
+    drawSlot(d, g, s.spell, EDGE + 1 + jolt, sy + 1, now, cd > 0 ? -1 : now - hud.readyAt);
     if (cd > 0) {
       const frac = Math.min(1, cd / total);
       for (let py = 0; py < 16; py++) {

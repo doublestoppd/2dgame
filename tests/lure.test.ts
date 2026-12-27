@@ -53,8 +53,8 @@ describe('creatures', () => {
     // (He has got away to the side.)
     s.place(17, 17);
     let near = Infinity;
-    for (let i = 0; i < 420; i++) { s.g.save.hp = 6; s.step(1); near = Math.min(near, Math.hypot(a.x + a.w / 2 - s.g.echo!.x - 5, a.y + a.h / 2 - s.g.echo!.y - 4)); }
-    // (Some stop short of it and do their worst from there.)
+    // (Some stop short of it and do their worst from there. It is made to last: what they do to it is asked in echo_harm.)
+    for (let i = 0; i < 420; i++) { s.g.save.hp = 6; s.g.echo!.hp = 9; s.step(1); near = Math.min(near, Math.hypot(a.x + a.w / 2 - s.g.echo!.x - 5, a.y + a.h / 2 - s.g.echo!.y - 4)); }
     expect(near).toBeLessThan(30);
   });
   it.each(['shoot', 'turret'])('%s: aims at the echo', (ai) => {
@@ -122,7 +122,7 @@ describe('creatures', () => {
     const s = start(m, 10, 10);
     s.place(3, 3);
     const a = act(s, id);
-    s.g.echo = { x: a.x + 14, y: a.y, facing: 'down', room: null, t: 0, raft: null, raftFrom: null, swing: 0 };
+    s.g.echo = { x: a.x + 14, y: a.y, facing: 'down', room: null, t: 0, raft: null, raftFrom: null, swing: 0, hp: 9, maxHp: 9, inv: 0, poison: 0, hitX: 0, hitY: 0 };
     const from = [a.x, a.y];
     s.step(20);
     expect(Math.hypot(a.x - from[0]!, a.y - from[1]!)).toBeLessThan(14);

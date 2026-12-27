@@ -170,6 +170,59 @@ describe('the map outside: what waits for Echo', () => {
   });
 });
 
+describe('the same places for a hero on his last half heart, with their creatures alive', () => {
+  // (Nothing hurts him here, but his echo has the one half heart and nobody shields it.)
+  const weak = (id: string, x: number, y: number): { s: Sim; go(x: number, y: number): boolean; cast(): void; ring(d: Dir): void; g: Sim['g'] } => {
+    const c = cell(id);
+    const s = sim(maps, 'overworld', 'start');
+    const g = s.g;
+    g.save.progress.spells = [...SPELLS, 'echo'];
+    g.save.spell = 'echo';
+    for (const f of ['tips', 'veil_intro', 'veil_seen']) g.setFlag(f);
+    s.place(c.x + x, c.y + y);
+    s.step(1);
+    while (g.slide) s.step(1);
+    s.skipText();
+    s.place(c.x + x, c.y + y);
+    const step = s.step.bind(s);
+    s.step = (n = 1, move, held) => { for (let i = 0; i < n; i++) { g.p.inv = 9; g.save.hp = 1; step(1, move, held); } };
+    return {
+      s, g,
+      go: (tx, ty) => walkTo(s, [c.x + tx, c.y + ty]),
+      cast() { for (let i = 0; i < 200 && (g.p.cd.echo ?? 0) > 0; i++) s.step(1); s.press('spell'); expect(g.echo?.hp, 'one half heart').toBe(1); },
+      ring(d) { face(s, d); s.step(2); s.press('melee'); s.step(20); },
+    };
+  };
+  const has = (g: Sim['g'], id: string): boolean => g.flags.has(`kept.overworld.${id}`);
+  it('N3, P2 and P5: one echo each time, and the way is his', () => {
+    let p = weak('N3', 1, 4);
+    p.go(2, 5); p.cast();
+    expect(p.go(4, 4)).toBe(true);
+    expect(has(p.g, 'gate_echo_n3')).toBe(true);
+    p = weak('P2', 1, 5);
+    p.go(1, 2); p.cast(); p.s.step(60);
+    expect(p.go(8, 2)).toBe(true);
+    expect(has(p.g, 'gate_echo_p2')).toBe(true);
+    p = weak('P5', 1, 4);
+    p.go(2, 7); p.cast();
+    expect(p.go(4, 5)).toBe(true);
+    expect(has(p.g, 'gate_echo_p5')).toBe(true);
+    p.go(3, 3); p.cast();
+    expect(p.go(6, 4)).toBe(true);
+    expect(has(p.g, 'gate_echo_p5b')).toBe(true);
+  });
+  it('O8 and G7: the cart and the two bells', () => {
+    let p = weak('O8', 5, 3);
+    const c = cell('O8');
+    p.go(2, 5); p.cast(); p.go(7, 6); p.s.step(40);
+    expect(p.g.terrain(c.x + 7, c.y + 7)).toBe(0);
+    p = weak('G7', 4, 7);
+    p.go(6, 6); face(p.s, 'right'); p.s.step(2); p.cast();
+    p.go(4, 6); p.ring('left');
+    expect(p.g.flags.has('gone.g7')).toBe(true);
+  });
+});
+
 describe('indoors', () => {
   it('cave_12: from the closet he strikes the crystal in the hall', () => {
     const p = open('cave_12', 11, 1, 3, 2);

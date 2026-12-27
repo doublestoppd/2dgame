@@ -25,7 +25,7 @@ export type FxName =
   // hero and beasts on the move
   | 'step' | 'dodge' | 'dodgeend' | 'fall' | 'land' | 'swim' | 'dry' | 'push'
   // wand, spells and shots
-  | 'cast' | 'fizzle' | 'shoot' | 'shotend' | 'blink' | 'echo_cast' | 'echo_strike' | 'echo_gone' | 'echo_pair' | 'guard_look' | 'reveal' | 'revealend' | 'freeze' | 'thaw' | 'ice' | 'melt' | 'burn' | 'burnout' | 'stun'
+  | 'cast' | 'fizzle' | 'shoot' | 'shotend' | 'blink' | 'echo_cast' | 'echo_strike' | 'echo_hurt' | 'echo_gone' | 'echo_pair' | 'guard_look' | 'reveal' | 'revealend' | 'freeze' | 'thaw' | 'ice' | 'melt' | 'burn' | 'burnout' | 'stun'
   // creatures and guardians
   | 'act' | 'slam' | 'wake' | 'phase' | 'cue' | 'bossdown'
   // puzzle pieces

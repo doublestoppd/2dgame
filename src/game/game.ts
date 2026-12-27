@@ -34,6 +34,7 @@ import { usedControl, watchControls } from './tips';
 import type { Actor, Fx, Hit, Room, ScriptStep, Shot } from './types';
 import { UI } from './ui';
 import { buildLines, buildWires, watchWires, type Wire } from './wires';
+import { harm, shotMeets, type Body, type Meets } from './harm';
 import { angerAt, dropEcho, isKept, keepWay, updateEcho, type Echo } from './echo';
 import { moveGuards } from './stoneguard';
 
@@ -109,6 +110,8 @@ export class Game {
 
   /** The echo he has left standing, if any (src/game/echo.ts). */
   echo: Echo | null = null;
+  /** Where and when the last echo broke, for him to look round at. */
+  echoBroke: { x: number; y: number; at: number } | null = null;
   /** What his own strike met, and what his echo's strike met as well: such a pair counts once. */
   private struck = new Set<Actor>();
   shared: Actor | null = null;
@@ -460,6 +463,7 @@ export class Game {
     this.shots = [];
     this.fx = [];
     this.echo = null;
+    this.echoBroke = null;
     this.revealT = 0;
     this.boss = null;
     this.flagVer++;
@@ -1038,7 +1042,12 @@ export class Game {
     this.run(takeSteps(this, d, SCRIPTS[`relic_${d}`]));
   }
 
-  /** Damage the player (half-hearts), with knockback away from a point. */
+  /** Something hurts whoever stands in it: the hero and his echo (see harm.ts). True when it met the hero. */
+  harm(dmg: number, from: { x: number; y: number } | ((b: Body) => { x: number; y: number }), meets: Meets): boolean {
+    return harm(this, dmg, from, meets);
+  }
+
+  /** Damage the hero himself (half-hearts), with knockback away from a point. What hurts by where one stands calls `harm`. */
   hurt(dmg: number, fromX: number, fromY: number): void {
     const p = this.p;
     grazed(this, fromX, fromY);
@@ -1408,7 +1417,6 @@ export class Game {
   }
 
   private updateShots(dt: number): void {
-    const p = this.p;
     for (const s of this.shots) {
       s.x += s.vx * dt;
       s.y += s.vy * dt;
@@ -1432,8 +1440,7 @@ export class Game {
           }
         }
       } else {
-        if (overlap(s.x - s.r, s.y - s.r, s.r * 2, s.r * 2, p.x, p.y, PLAYER.hitboxW, PLAYER.hitboxH)) {
-          this.hurt(s.dmg, s.x - s.vx, s.y - s.vy);
+        if (shotMeets(this, s)) {
           s.dead = true;
           continue;
         }

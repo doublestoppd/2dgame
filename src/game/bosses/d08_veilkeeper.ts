@@ -7,8 +7,8 @@
 //   stage 1  it drifts up to the one it looks at and closes a ring of light
 //            there. Struck in the back it reels: the opening. Then it knows
 //            him and looks at him for a while, and the echo stands at its back.
-//   stage 2  its look becomes a stare: a thin line, then a light that puts the
-//            echo out and burns him. He must be behind it before the light.
+//   stage 2  its look becomes a stare: a thin line, then a light that breaks the
+//            echo at once and burns him. He must be behind it before the light.
 //   stage 3  two eyes, one on him and one on the echo. It hangs between the
 //            two; only his blow and the echo's in the same strike reach it.
 //
@@ -18,9 +18,10 @@
 
 import { TERRAIN } from '../../core/mapFormat';
 import { go, inView, registerBoss, ringShots } from '../bossapi';
-import { aimHero, angerAt, dropEcho, echoAt, mark } from '../echo';
+import { aimHero, angerAt, breakEcho, echoAt, mark } from '../echo';
 import { struck } from '../fx/events';
 import type { Game } from '../game';
+import { inCircle } from '../harm';
 import { defineSprite } from '../sprites';
 import type { Actor, Draw, Hit } from '../types';
 
@@ -240,9 +241,8 @@ function markRings(a: Actor, p: Spot, q: Spot | null): void {
 const rings = (a: Actor): Spot[] => [{ x: num(a, 'cx'), y: num(a, 'cy') }, ...(a.d.two === true ? [{ x: num(a, 'ex'), y: num(a, 'ey') }] : [])];
 
 function closeRings(a: Actor, g: Game): void {
-  const h = heroAt(a, g);
   for (const r of rings(a)) {
-    if (Math.hypot(h.x - r.x, h.y - r.y) < KEEPER.ringR + 3) g.hurt(KEEPER.ringDmg, r.x, r.y);
+    g.harm(KEEPER.ringDmg, r, inCircle(r.x, r.y, KEEPER.ringR + 3));
     for (let i = 0; i < 8; i++) g.pop(r.x, r.y, 'spark', '#e8dcf8');
   }
   g.sfx.push('slam');
@@ -434,8 +434,9 @@ registerBoss(ID, {
         break;
       case 'light': {
         const e = echoHere(a, g);
-        if (e && inLight(a, e, 12)) dropEcho(g, 'stare');
-        if (inLight(a, heroAt(a, g), 7)) g.hurt(1, c.x, c.y);
+        // (The one thing that puts out an echo at once, however much health it has: it is made for that.)
+        if (e && inLight(a, e, 12)) breakEcho(g);
+        g.harm(1, c, (b) => inLight(a, { x: b.cx, y: b.cy }, 7));
         if (t >= KEEPER.light) {
           a.d.n = num(a, 'n') + 1;
           go(a, 'rest');

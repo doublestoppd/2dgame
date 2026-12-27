@@ -9,10 +9,10 @@
 //                     3 = four plates, fastest, adds a marked crystal rain.
 // Every attack has a wind-up of at least 0.6 s and can be walked out of.
 
-import { PLAYER } from '../../core/config';
 import { aim, go, inView, registerBoss, ringShots, touch } from '../bossapi';
-import { aimHero, mark } from '../echo';
+import { mark } from '../echo';
 import type { Game } from '../game';
+import { inCircle } from '../harm';
 import { defineSprite } from '../sprites';
 import type { Actor } from '../types';
 
@@ -162,7 +162,7 @@ registerBoss('d03_crystal_colossus', {
           g.shake = Math.max(g.shake, 0.35);
           g.sfx.push('slam');
           for (let i = 0; i < 14; i++) g.pop(c.x, c.y + 6, 'puff', '#c9bca1');
-          if (aimHero(a, g).dist < SLAM_R) g.hurt(2, c.x, c.y);
+          g.harm(2, c, inCircle(c.x, c.y, SLAM_R));
           go(a, 'rest');
         }
         break;
@@ -181,13 +181,11 @@ registerBoss('d03_crystal_colossus', {
         body();
         a.d.tele = true;
         if (a.t > 0.9) {
-          const px = g.p.x + PLAYER.hitboxW / 2;
-          const py = g.p.y + PLAYER.hitboxH / 2;
           for (let i = 0; i < RAIN_N; i++) {
             const x = Number(a.d[`rx${i}`]);
             const y = Number(a.d[`ry${i}`]);
             for (let n = 0; n < 5; n++) g.pop(x, y, 'spark', '#e9d5ff');
-            if (Math.hypot(px - x, py - y) < RAIN_R) g.hurt(1, x, y);
+            g.harm(1, { x, y }, inCircle(x, y, RAIN_R));
           }
           g.sfx.push('burst');
           go(a, 'rest');

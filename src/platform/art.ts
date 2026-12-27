@@ -37,7 +37,7 @@ import './art/props';
 import './art/lake';
 import './art/peaks';
 import './art/northern';
-import { echoed, haloed } from './art/echoart';
+import { drained, echoed, haloed } from './art/echoart';
 import { TILE_PAINTERS } from './art/tiles';
 import { dungeonFrames } from './art/tiles_dungeon';
 import { BUILDING_FRAMES } from './art/tiles_buildings';
@@ -89,15 +89,19 @@ function resolve(id: string): SpriteDef | null {
     return { w: 16, h: 16, frames: 8, paint: (p, f) => paintHeroPose(p, look, pose, f) };
   }
   // echo:hero, echo:cast: his echo. (Every second frame of echo:hero is a breath, not a step.)
-  if (id === 'echo:hero' || id === 'echo:cast' || id === 'echo:halo') {
+  // (`:1` to `:3`: worn, see drained.)
+  if (id === 'echo:halo' || /^echo:(hero|cast)(:[123])?$/.test(id)) {
+    const wear = Number(id.split(':')[2] ?? 0);
+    const cast = id.startsWith('echo:cast');
     const look = LOOKS.hero ?? HERO_LOOK;
     if (id === 'echo:halo') return { w: 20, h: 20, frames: 8, paint: (out, f) => { const p = new Pix(16, 16); paintHumanoid(p, look, f & ~1); haloed(p, out); } };
     return { w: 18, h: 18, frames: 8, paint: (out, f) => {
       const p = new Pix(16, 16);
-      if (id === 'echo:cast') paintHeroPose(p, look, 'cast', f);
+      if (cast) paintHeroPose(p, look, 'cast', f);
       else paintHumanoid(p, look, f & ~1);
-      if (id === 'echo:hero' && f & 1) for (let y = 0; y < 9; y++) for (let x = 0; x < 16; x++) p.px(x, y, p.get(x, y + 1));
+      if (!cast && f & 1) for (let y = 0; y < 9; y++) for (let x = 0; x < 16; x++) p.px(x, y, p.get(x, y + 1));
       echoed(p, out);
+      if (wear > 0) drained(out, wear);
     } };
   }
   if (id.startsWith('en:')) {

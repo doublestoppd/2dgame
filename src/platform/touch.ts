@@ -717,6 +717,7 @@ export class TouchInput implements InputSource {
     e.classList.toggle('charged', glow >= 1);
   }
 
+  private echoLost = false;
   /** Once per rendered frame: keep the deck in step with the game. */
   sync(g: Game): void {
     if (!this.visible || this.faded) return;
@@ -765,6 +766,13 @@ export class TouchInput implements InputSource {
       this.setCooldown('dodge', g.p.dodgeCd);
       this.setCooldown('ranged', g.p.cd.ranged ?? 0);
       this.setSpin(g.p.cd.spin ?? 0, spinCharge(g.p));
+    }
+    // His echo has broken out there: the SPELL button gives a start.
+    const lost = view.spell === 'echo' && g.echoBroke !== null && g.time - g.echoBroke.at < 0.35;
+    if (lost !== this.echoLost) {
+      this.echoLost = lost;
+      this.buttons.get('spell')?.el.classList.toggle('jolted', lost);
+      if (lost) this.buzz(18);
     }
     // A guardian falling is the biggest moment in the game: make the phone say so.
     const bossUp = g.boss !== null && !g.boss.dead;

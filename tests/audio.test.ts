@@ -57,7 +57,7 @@ function emittedSfxIds(): string[] {
 const EXTRA_IDS = [
   'portal', 'thunder', 'magic', 'bark', 'splash', 'step', 'quest', 'fanfare', 'rumble', 'wind', 'heal', 'error',
   'select', 'move', 'cast_flame', 'cast_frost', 'cast_telekinesis', 'cast_gale', 'cast_lightning',
-  'cast_revelation', 'cast_blink', 'cast_echo', 'echo_strike', 'echo_gone', 'echo_streak',
+  'cast_revelation', 'cast_blink', 'cast_echo', 'echo_strike', 'echo_gone', 'echo_hurt', 'echo_broken', 'echo_lost', 'echo_streak',
   'bell_a', 'bell_b', 'bell_chord', 'bell_hood', 'bell_tick', 'guard_slide', 'guard_turn', 'way_kept', 'shield_clang',
 ];
 
