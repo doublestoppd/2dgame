@@ -47,4 +47,32 @@ export const VOICES: Record<string, SfxLayer[]> = {
   foe_twig_strider_tell: [o('p12', 170, 260, 0.34, 0.1, 0, { vib: [15, 70] }), o('triangle', 700, 760, 0.03, 0.14, 0.36)],
   foe_twig_strider_hit: [o('triangle', 760, 520, 0.05, 0.24), n('highpass', 2200, 1400, 0.04, 0.16)],
   foe_twig_strider_die: [0, 0.07, 0.13, 0.22, 0.3].map((t, i) => o('triangle', 820 - i * 90, 500 - i * 50, 0.05, 0.22, t)),
+
+  // Bubbles from below.
+  foe_snapper_tell: [0, 0.12, 0.22].map((t, i) => o('sine', 300 + i * 60, 500 + i * 80, 0.07, 0.2, t)),
+  foe_snapper_hit: [o('sine', 280, 160, 0.1, 0.24), n('lowpass', 1600, 500, 0.1, 0.24)],
+  foe_snapper_die: [n('lowpass', 1800, 300, 0.4, 0.26), ...[0.1, 0.24, 0.34].map((t, i) => o('sine', 420 - i * 80, 520 - i * 80, 0.06, 0.16, t))],
+  // A thread pulled taut.
+  foe_net_skimmer_tell: [o('triangle', 660, 680, 0.08, 0.2, 0, { vib: [30, 10] }), o('triangle', 880, 910, 0.1, 0.22, 0.14, { vib: [30, 10] })],
+  foe_net_skimmer_hit: [o('triangle', 820, 520, 0.08, 0.22)],
+  foe_net_skimmer_die: [o('triangle', 880, 220, 0.3, 0.2), n('lowpass', 1200, 300, 0.24, 0.2, 0.1)],
+  // Stone on stone, and three knocks going up.
+  foe_stone_golem_tell: [n('lowpass', 220, 420, 0.3, 0.34), ...[0.1, 0.26, 0.4].map((t, i) => o('triangle', 150 + i * 60, 130 + i * 60, 0.07, 0.34, t))],
+  foe_stone_golem_hit: [o('triangle', 240, 150, 0.07, 0.34), n('bandpass', 900, 600, 0.05, 0.24)],
+  foe_stone_golem_die: [...[0, 0.13, 0.22, 0.34, 0.5].map((t, i) => o('triangle', 230 - i * 26, 110, 0.08, 0.34, t)), n('lowpass', 700, 160, 0.6, 0.3)],
+  // A cry that rises, then the fall.
+  foe_stone_dropper_tell: [o('p25', 620, 960, 0.2, 0.1, 0, { vib: [18, 30] }), o('p25', 960, 900, 0.14, 0.09, 0.2)],
+  foe_stone_dropper_hit: [o('p25', 900, 560, 0.12, 0.11, 0, { vib: [24, 60] })],
+  foe_stone_dropper_die: [o('p25', 900, 300, 0.44, 0.11, 0, { vib: [16, 60] }), n('highpass', 2000, 900, 0.3, 0.12, 0.1)],
+  // Snow under a paw, twice.
+  foe_frost_wisp_tell: [n('bandpass', 2200, 3200, 0.05, 0.24, 0, { q: 4 }), n('bandpass', 2600, 3800, 0.06, 0.26, 0.15, { q: 4 })],
+  foe_frost_wisp_hit: [o('p25', 1300, 900, 0.07, 0.09), n('highpass', 2600, 1800, 0.06, 0.14)],
+  foe_frost_wisp_die: [o('p25', 1300, 700, 0.14, 0.09), n('highpass', 2400, 900, 0.34, 0.18, 0.05)],
+  foe_post_owl_tell: [n('bandpass', 2400, 3800, 0.28, 0.24, 0, { q: 2 })],
+  foe_post_owl_call: [o('sine', 330, 335, 0.16, 0.24, 0, { vib: [7, 6] }), o('sine', 300, 296, 0.26, 0.24, 0.24, { vib: [7, 6] })],
+  foe_post_owl_hit: [o('sine', 480, 320, 0.1, 0.24), n('highpass', 2200, 1400, 0.06, 0.12)],
+  foe_post_owl_die: [o('sine', 440, 220, 0.34, 0.24, 0, { vib: [9, 20] }), n('highpass', 2200, 900, 0.3, 0.12, 0.1)],
+  foe_floe_tusker_tell: [o('p12', 84, 112, 0.4, 0.22, 0, { vib: [11, 60] }), n('lowpass', 300, 700, 0.34, 0.2)],
+  foe_floe_tusker_hit: [o('p12', 120, 80, 0.14, 0.2)],
+  foe_floe_tusker_die: [o('p12', 100, 46, 0.6, 0.22, 0, { vib: [9, 80] }), n('lowpass', 700, 160, 0.5, 0.24, 0.2)],
 };

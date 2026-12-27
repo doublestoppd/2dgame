@@ -75,7 +75,7 @@ export function watch(kinds: readonly string[], plan: Plan, floor: Floor, second
     // ------------------------------------------------------------ the hero
     let mx = 0;
     let my = 0;
-    const held: ('melee' | 'dodge')[] = [];
+    const held: ('melee' | 'dodge' | 'ranged')[] = [];
     const goal = all.filter((a) => a.d.hid !== true).sort((p, q) => Math.hypot(p.x - g.p.x, p.y - g.p.y) - Math.hypot(q.x - g.p.x, q.y - g.p.y))[0] ?? (plan === 'fight' ? all[0] : undefined); // (Nobody to be seen: he goes to have a look.)
     const dx = goal ? goal.x + goal.w / 2 - (g.p.x + 5) : 0;
     const dy = goal ? goal.y + goal.h / 2 - (g.p.y + 4) : 0;
@@ -96,6 +96,14 @@ export function watch(kinds: readonly string[], plan: Plan, floor: Floor, second
         my = Number(danger.d.ax) * side;
         held.push('dodge');
         dodge = 34;
+      } else if (floor === 'water' && goal.d.hid !== true && (d > 19 || goal.x > 5 * TILE)) {
+        // Nobody can strike while he swims: from the shore, along its row, with the wand.
+        my = Math.abs(dy) > 5 ? Math.sign(dy) : 0;
+        mx = g.p.x > 4 * TILE ? -1 : my !== 0 ? 0 : g.p.x < 3 * TILE ? 1 : g.p.facing !== 'right' ? 0.2 : 0;
+        if (my === 0 && g.p.facing === 'right' && swing <= 0) {
+          held.push('ranged');
+          swing = 20;
+        }
       } else {
         // Into his row or column, then a blow that way.
         const row = Math.abs(dx) >= Math.abs(dy);
@@ -156,7 +164,8 @@ export function watch(kinds: readonly string[], plan: Plan, floor: Floor, second
           if (!back && g.time - fell > 0.3 && (a.x < g.cam.x || a.y < g.cam.y || a.x + a.w > g.cam.x + VIEW_W || a.y + a.h > g.cam.y + VIEW_H)) fault(`${name} begins ${String(a.d.mv)} outside the picture`);
           e.free = g.time;
         }
-        if (a.state === 'strike') {
+        // (Over in the frame in which it began: against a wall, with him between.)
+        if (a.state === 'strike' || (a.state === 'rest' && e.state === 'windup')) {
           const long = g.time - e.since;
           if (e.state !== 'windup') fault(`${name} strikes out of ${e.state}, without a warning`);
           else if (long < Math.max(LEAST_TELL, TIERS[def.tier ?? 0]!.tell) - 0.035) fault(`${name}.${String(a.d.mv)} warns for only ${long.toFixed(2)} s`);

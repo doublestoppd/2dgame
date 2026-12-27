@@ -25,11 +25,33 @@
       {"id": "ring", "part": "arc", "when": {"near": 82, "friend": 96}, "tell": 0.8, "pose": "wind,wind2", "act": "swoop,swoop2", "open": 1.2, "dmg": 1, "after": "rest", "low": true, "far": 76, "w": 14, "air": 0.8}
     ]
   },
-  "snapper": {"name": "Lake Snapper", "body": "fish", "colors": ["#75b8cd", "#284b73", "#f1f7f7"], "hp": 3, "dmg": 1, "speed": 30, "ai": "chase", "swims": true, "sight": 60, "crowns": 3},
+  "snapper": {
+    "name": "Reed Pike", "body": "fish", "colors": ["#75b8cd", "#284b73", "#f1f7f7"], "hp": 3, "dmg": 1, "speed": 30, "ai": "shooter", "swims": true, "sight": 90, "crowns": 3, "tier": 1, "mat": "hide", "size": [16, 10], "view": "S", "voice": ["tell", "hit", "die"], "life": {"start": "under", "wake": 54}, "place": {"like": "line", "dist": 40},
+    "poses": ["rest", "walk", "hidden", "hidden2", "wind", "wind2", "attack", "leap", "beached", "beached2", "hurt"],
+    "moves": [
+      {"id": "leap", "part": "arc", "when": {"near": 44}, "tell": 0.9, "pose": "hidden,hidden2", "act": "leap", "open": 1.4, "dmg": 1, "after": "rest", "far": 60, "w": 14, "over": true, "again": 3},
+      {"id": "rush", "part": "dash", "when": {"line": 14, "near": 70}, "tell": 0.9, "pose": "wind,wind2", "act": "attack", "open": 1.6, "dmg": 1, "after": "rest", "far": 62, "speed": 110, "w": 14}
+    ]
+  },
   "sand_skitter": {"name": "Sand Skitter", "body": "spider", "colors": ["#dbad68", "#80533e", "#fff2c9"], "hp": 4, "dmg": 2, "speed": 30, "ai": "lunge", "sight": 70, "crowns": 4},
-  "frost_wisp": {"name": "Frost Wisp", "body": "wisp", "colors": ["#a6c8db", "#394f70", "#ffffff"], "hp": 4, "dmg": 2, "speed": 22, "ai": "shoot", "flying": true, "freezable": false, "weak": ["flame"], "shot": {"speed": 60, "dmg": 2, "kind": "ice"}, "crowns": 5},
+  "frost_wisp": {
+    "name": "Drift Hare", "body": "wisp", "colors": ["#a6c8db", "#394f70", "#ffffff"], "hp": 4, "dmg": 2, "speed": 22, "ai": "ambush", "weak": ["flame"], "crowns": 5, "tier": 2, "mat": "fur", "size": [12, 10], "view": "S", "voice": ["tell", "hit", "die"], "light": true, "life": {"play": ["rest", "rest", "duck", "rest"]}, "place": {"like": "far", "dist": 66}, "leave": {"thing": "hare_run", "life": 1.2}, "bond": ["frost_wisp"],
+    "poses": ["rest", "walk", "hidden", "hidden2", "wall_rest", "wall_wind", "wall_wind2", "wall_kick", "wind", "wind2", "kick", "push", "push2", "dig", "duck", "wet", "hurt"],
+    "moves": [
+      {"id": "ball", "part": "lob", "when": {"near": 112, "far": 22}, "tell": 0.6, "pose": "wind,wind2", "act": "kick", "open": 0.8, "dmg": 1, "after": "rest", "thing": "snowball", "way": "spot", "r": 11, "air": 0.6, "high": 22},
+      {"id": "big", "part": "lob", "when": {"near": 120, "line": 16}, "tell": 0.8, "pose": "push,push2", "act": "kick", "open": 1.4, "dmg": 1, "after": "rest", "thing": "big_snow", "way": "roll", "far": 130, "speed": 95, "w": 16}
+    ]
+  },
   "ember_crawler": {"name": "Ember Crawler", "body": "crawler", "colors": ["#c4693e", "#302c35", "#f1a64e"], "hp": 6, "dmg": 2, "speed": 28, "ai": "lunge", "weak": ["frost"], "immune": ["flame"], "crowns": 6},
-  "stone_golem": {"name": "Highland Golem", "body": "golem", "colors": ["#99958b", "#41434a", "#c9bca1"], "hp": 10, "dmg": 2, "speed": 14, "ai": "heavy", "kbResist": true, "size": [14, 14], "crowns": 8},
+  "stone_golem": {
+    "name": "Wayside Cairn", "body": "golem", "colors": ["#99958b", "#41434a", "#c9bca1"], "hp": 10, "dmg": 2, "speed": 14, "ai": "heavy", "kbResist": true, "size": [16, 14], "crowns": 8, "tier": 2, "mat": "stone", "view": "F", "voice": ["tell", "hit", "die"], "life": {"start": "mask", "wake": 30}, "place": {"like": "near", "dist": 24}, "leave": {"thing": "cairn_bird", "life": 1.6},
+    "poses": ["rest", "walk", "hidden", "snore", "wind", "wind2", "slam", "slam2", "lift", "lift2", "two", "two_walk", "two_wind", "heap", "heap2", "roll0", "roll1", "roll2", "hurt"],
+    "moves": [
+      {"id": "down", "part": "area", "when": {"near": 36}, "tell": 0.8, "pose": "wind,wind2", "act": "slam,slam2", "open": 1.3, "dmg": 2, "after": "rest", "shape": "disc", "r": 26, "time": 0.24},
+      {"id": "tumble", "part": "dash", "when": {"hp": 0.5, "near": 80}, "tell": 0.8, "pose": "two", "act": "roll0", "open": 1.6, "dmg": 1, "after": "heap", "far": 60, "speed": 100, "w": 16},
+      {"id": "stone", "part": "lob", "when": {"far": 44, "near": 130}, "tell": 0.9, "pose": "lift,lift2", "act": "two", "open": 1.0, "dmg": 1, "after": "rest", "thing": "cairn_top", "way": "spot", "r": 13, "air": 0.8, "high": 40}
+    ]
+  },
   "rift_mite": {"name": "Rift Mite", "body": "mite", "colors": ["#74538e", "#443052", "#65b7bc"], "hp": 2, "dmg": 1, "speed": 40, "ai": "erratic", "crowns": 2},
   "veil_shade": {"name": "Veil Shade", "body": "shade", "colors": ["#443052", "#1f1a24", "#65b7bc"], "hp": 6, "dmg": 2, "speed": 26, "ai": "chase", "sight": 90, "crowns": 6},
   "ledge_ram": {
@@ -93,6 +115,38 @@
     "moves": [
       {"id": "step", "part": "area", "when": {"near": 36}, "tell": 0.8, "pose": "wind,wind2", "act": "attack", "open": 1.2, "dmg": 1, "after": "rest", "shape": "spot", "r": 13},
       {"id": "look", "part": "area", "when": {"far": 22, "near": 52, "line": 18}, "tell": 0.8, "pose": "lean,lean2", "act": "peck", "open": 1.2, "dmg": 1, "after": "kneel", "shape": "lane", "r": 34, "w": 14}
+    ]
+  },
+  "net_skimmer": {
+    "name": "Net Skimmer", "body": "spider", "colors": ["#5a7a92", "#2b3f58", "#e8e2c8"], "hp": 3, "dmg": 1, "speed": 34, "ai": "shooter", "sight": 100, "crowns": 3, "tier": 1, "mat": "shell", "size": [12, 8], "view": "F", "swims": true, "light": true, "voice": ["tell", "hit", "die"], "bond": ["snapper"], "life": {"play": ["rest", "rest", "hop", "rest"]}, "place": {"like": "near", "dist": 52}, "answer": [{"do": "over", "to": "shot", "again": 1.6, "pose": "hop"}], "on": {"gale": {"do": "none"}},
+    "poses": ["rest", "walk", "wind", "wind2", "throw", "empty", "empty2", "hop", "tip", "hurt"],
+    "moves": [
+      {"id": "cast", "part": "lob", "when": {"near": 92, "far": 30}, "tell": 0.75, "pose": "wind,wind2", "act": "throw", "open": 1.2, "dmg": 0, "after": "empty", "thing": "cast_net", "way": "spot", "r": 17, "air": 0.6, "over": true},
+      {"id": "dart", "part": "dash", "when": {"near": 52}, "tell": 0.65, "pose": "empty2", "act": "hop", "open": 1.1, "dmg": 1, "after": "rest", "far": 46, "speed": 120, "w": 12, "push": 8}
+    ]
+  },
+  "stone_dropper": {
+    "name": "Stone Dropper", "body": "bat", "colors": ["#5a4a4e", "#2e2630", "#efe8dc"], "hp": 4, "dmg": 1, "speed": 40, "ai": "flyer", "sight": 110, "crowns": 4, "flying": true, "tier": 2, "mat": "fur", "size": [14, 10], "view": "F", "voice": ["tell", "hit", "die"], "life": {"play": ["rest", "walk"]}, "place": {"like": "near", "dist": 40}, "leave": {"thing": "plume", "life": 1.6},
+    "poses": ["rest", "walk", "carry", "carry2", "wind", "wind2", "drop", "stoop", "stoop2", "stuck", "pick", "hurt"],
+    "moves": [
+      {"id": "drop", "part": "lob", "when": {"near": 104}, "tell": 0.9, "pose": "wind,wind2", "act": "drop", "open": 0.8, "dmg": 1, "after": "rest", "thing": "crag", "way": "spot", "r": 14, "air": 0.35, "high": 14, "over": true},
+      {"id": "stoop", "part": "dash", "when": {"near": 96}, "tell": 0.6, "pose": "stoop,stoop2", "act": "stoop,stoop2", "open": 1.2, "dmg": 1, "after": "stuck", "far": 84, "speed": 170, "w": 14, "stick": 1.2}
+    ]
+  },
+  "post_owl": {
+    "name": "Post Owl", "body": "bat", "colors": ["#e8e4dc", "#6a5a52", "#f0a040"], "hp": 4, "dmg": 1, "speed": 40, "ai": "flyer", "sight": 100, "crowns": 4, "flying": true, "tier": 2, "mat": "fur", "size": [12, 12], "view": "F", "voice": ["tell", "hit", "die", "call"], "bond": ["post_owl"], "life": {"start": "mask", "wake": 34}, "place": {"like": "near", "dist": 56}, "leave": {"thing": "snow_cap", "life": 2},
+    "poses": ["rest", "walk", "hidden", "turned", "wind", "wind2", "attack", "attack2", "dazzled", "hurt"],
+    "moves": [
+      {"id": "swoop", "part": "dash", "when": {"near": 92}, "tell": 0.6, "pose": "wind,wind2", "act": "attack,attack2", "open": 1.0, "dmg": 1, "after": "rest", "far": 82, "speed": 140, "w": 14},
+      {"id": "stare", "part": "friend", "when": {"looks": true, "friend": 170}, "tell": 0.5, "pose": "turned", "act": "turned", "open": 0.8, "dmg": 0, "after": "hidden", "again": 4}
+    ]
+  },
+  "floe_tusker": {
+    "name": "Floe Tusker", "body": "golem", "colors": ["#6a7f98", "#33435a", "#f0e8d0"], "hp": 8, "dmg": 1, "speed": 16, "ai": "charger", "sight": 110, "crowns": 4, "kbResist": true, "tier": 2, "mat": "hide", "size": [18, 12], "view": "3", "voice": ["tell", "hit", "die"], "bond": ["frost_wisp"], "life": {"start": "asleep", "wake": 46}, "place": {"like": "line", "dist": 50},
+    "poses": ["rest", "walk", "sleep", "sleep2", "wind", "wind2", "attack", "stuck", "roll", "roll2", "hurt", "front", "front_walk", "front_wind", "front_attack", "front_stuck", "back", "back_walk"],
+    "moves": [
+      {"id": "slide", "part": "dash", "when": {"line": 16, "near": 110}, "tell": 0.65, "pose": "wind,wind2", "act": "attack", "open": 1.0, "dmg": 2, "after": "rest", "far": 200, "speed": 150, "w": 18, "stick": 1.6, "crash": 2},
+      {"id": "roll", "part": "area", "when": {"near": 30}, "tell": 0.7, "pose": "roll", "act": "roll2", "open": 1.1, "dmg": 1, "after": "rest", "shape": "wedge", "arc": 180, "r": 27, "push": 14, "time": 0.3}
     ]
   }
 }
