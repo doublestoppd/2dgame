@@ -88,7 +88,7 @@ function lamplighter(p: Pix, q: string): void | (() => void) {
   };
 }
 
-// ----------------------------------------------------- Riftbound Sentinel
+// ----------------------------------------------------- Shield Sentinel
 const STEEL = tone('#8c98b8');
 const GREY = tone('#6a5a86');
 const LIGHT = '#b48ae0';

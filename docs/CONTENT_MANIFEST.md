@@ -126,9 +126,9 @@ Fish tables: common (4 kinds), lake (4 kinds), marsh (4 kinds), north (4 kinds),
 | D05 Buried Citadel | 3 | 2 | 22 | 14-24 | 32 | yes (compact) | 5 | 5 | 13 | 19 | 6 | 4 |
 | D06 Hollow Crypt | 3 | 2 | 20 | 14-24 | 32 | yes (compact) | 5 | 5 | 12 | 20 | 5 | 4 |
 | D07 Shattered Fortress | 4 | 3 | 25 | 16-30 | 40 | yes (compact) | 6 | 6 | 13 | 26 | 6 | 4 |
-| D08 Fractured Temple | 4 | 3 | 27 | 16-30 | 40 | yes (compact) | 6 | 6 | 11 | 21 | 6 | 4 |
+| D08 Fractured Temple | 4 | 3 | 27 | 16-30 | 40 | yes (compact) | 6 | 6 | 11 | 22 | 6 | 4 |
 
-Totals: 17 floors, 160 rooms, 36 small keys, 36 key doors, 86 chests, 153 enemies placed.
+Totals: 17 floors, 160 rooms, 36 small keys, 36 key doors, 86 chests, 154 enemies placed.
 
 ### D01 - Overgrown Sanctuary (tier 1)
 
@@ -192,7 +192,7 @@ Totals: 17 floors, 160 rooms, 36 small keys, 36 key doors, 86 chests, 153 enemie
 - Spell: Echo - dropped by the miniboss (d08_choirmaster).
 - Miniboss: `d08_choirmaster`. Boss: `d08_veilkeeper`.
 - Small keys 6 / key doors 6; gateway (boss) doors 1; gateway key yes; map yes; compass yes; relic pedestals 1; rest points 1.
-- Chests 11, signs and inscriptions 4, enemies placed 21 of 6 kinds: Column Snake, Lost Doorway, Torn Snag, Shield Sentinel, Lamplighter, Bell Child.
+- Chests 11, signs and inscriptions 4, enemies placed 22 of 6 kinds: Column Snake, Lost Doorway, Torn Snag, Shield Sentinel, Lamplighter, Bell Child.
 
 ## Spells
 
@@ -331,7 +331,7 @@ No main dungeon boss gives a heart or a fragment (checked above: fragments from 
 - Characters placed on maps: 83 (83 different names). 37 stand outdoors on the overworld, 41 indoors, 5 in the Shattered Veil. Cutscenes add more at run time.
 - Scripts (dialogue and cutscenes): 209 in 27 files under `src/content/scripts/`.
 - Character looks: 63. Carryable items: 27. Ending and credit texts: 3.
-- Enemy kinds defined: 81 (in 12 files under `src/content/enemies/`); 75 of them are placed on maps; 417 enemies placed in all.
+- Enemy kinds defined: 81 (in 12 files under `src/content/enemies/`); 75 of them are placed on maps; 418 enemies placed in all.
 
 Defined but not placed on any map (bosses may still summon them): breach_drifter, breach_mite, breach_ram, d06_false_copy, ledge_ram, spore_puff.
 

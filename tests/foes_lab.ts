@@ -221,6 +221,37 @@ export function readRow(kind: string): string[] {
 }
 
 export interface Bout { won: number | null; moves: string[]; begun: number; left: number }
+/** Walks up to `a` (behind a shield: round it) and strikes, nothing else. Returns the frame for one step; call it every frame. */
+export function striker(s: Sim): (a: Actor) => { x: number; y: number; held: ('melee' | 'spell')[] } {
+  const g = s.g;
+  let swing = 0;
+  return (a) => {
+    const look = FACE[a.facing];
+    const ax = a.x + a.w / 2;
+    const ay = a.y + a.h / 2;
+    const [px, py] = [g.p.x + 5, g.p.y + 4];
+    const shield = a.def!.faceShield === true;
+    const front = (px - ax) * look.x + (py - ay) * look.y > -4;
+    // (Past its shoulder first, then in behind it.)
+    const side = (px - ax) * -look.y + (py - ay) * look.x > 0 ? 1 : -1;
+    const [tx, ty] = !shield || !front ? [ax, ay] : [ax - look.y * side * 24 - look.x * 14, ay + look.x * side * 24 - look.y * 14];
+    const dx = tx - px;
+    const dy = ty - py;
+    const d = Math.hypot(dx, dy) || 1;
+    const row = Math.abs(dx) >= Math.abs(dy);
+    const held: ('melee' | 'spell')[] = [];
+    let [x, y] = [dx / d, dy / d];
+    if (!(shield && front) && d < 21 && Math.abs(row ? dy : dx) < 8) {
+      [x, y] = row ? [Math.sign(dx), 0] : [0, Math.sign(dy)];
+      if (swing <= 0) {
+        held.push('melee');
+        swing = 22;
+      }
+    }
+    swing--;
+    return { x, y, held };
+  };
+}
 /**
  * One creature against a hero with the sword he has by then (`relics`), who does nothing but walk up to it and strike;
  * no spell, no help. Behind a shield he goes round it. He never dies: what counts is what it gets to do.
@@ -230,8 +261,7 @@ export function bout(kind: string, relics: number, seed = 0, seconds = 60, floor
   const g = s.g;
   Object.defineProperty(g, 'relics', { value: relics });
   const a = foesOf(s)[0]!;
-  const shield = a.def!.faceShield === true;
-  let swing = 0;
+  const go = striker(s);
   let was = '';
   let first = -1;
   const moves: string[] = [];
@@ -240,31 +270,9 @@ export function bout(kind: string, relics: number, seed = 0, seconds = 60, floor
     if (g.room?.id !== 'one') s.place(3, 5);
     g.save.hp = 6;
     if (a.def!.ghost) g.revealT = 5;
-    const look = FACE[a.facing];
-    const ax = a.x + a.w / 2;
-    const ay = a.y + a.h / 2;
-    const [px, py] = [g.p.x + 5, g.p.y + 4];
-    const front = (px - ax) * look.x + (py - ay) * look.y > -4;
-    // (Past its shoulder first, then in behind it.)
-    const side = (px - ax) * -look.y + (py - ay) * look.x > 0 ? 1 : -1;
-    const [tx, ty] = !shield || !front ? [ax, ay] : [ax - look.y * side * 24 - look.x * 14, ay + look.x * side * 24 - look.y * 14];
-    const dx = tx - px;
-    const dy = ty - py;
-    const d = Math.hypot(dx, dy) || 1;
-    const row = Math.abs(dx) >= Math.abs(dy);
-    const held: ('melee' | 'dodge')[] = [];
-    let mx = dx / d;
-    let my = dy / d;
-    if (!(shield && front) && d < 21 && Math.abs(row ? dy : dx) < 8) {
-      [mx, my] = row ? [Math.sign(dx), 0] : [0, Math.sign(dy)];
-      if (swing <= 0) {
-        held.push('melee');
-        swing = 22;
-        if (first < 0) first = f;
-      }
-    }
-    swing--;
-    s.step(1, { x: mx, y: my }, held);
+    const { x, y, held } = go(a);
+    if (first < 0 && held.length > 0) first = f;
+    s.step(1, { x, y }, held);
     if (a.state === 'windup' && was !== 'windup') moves.push(String(a.d.mv));
     was = a.state;
   }

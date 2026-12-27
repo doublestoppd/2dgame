@@ -48,11 +48,11 @@
     "r2_2": ["The heart fragment is out of reach, but it's small.", "Stand in line with the heart fragment and cast Telekinesis. It flies over to you."],
     "r1_2": ["The big door needs a big key.", "The gateway key is in the Assay Vault, in the far west. The west door here opens from the other side."],
     "r2_3": ["Follow the line on the floor from the edge of the pit.", "Stand north of the plate, face the heavy block across the pit and cast Telekinesis. It lands on the plate and a bridge appears."],
-    "r1_3": ["Their plates look like the heavy blocks.", "Cast Telekinesis at the armoured ones to pull off their plates, then strike them. The door opens when all are beaten."],
+    "r1_3": ["Their plates look like the heavy blocks.", "Cast Telekinesis at the armored ones to pull off their plates, then strike them. The door opens when all are beaten."],
     "r0_3": ["One block, two plates, two bridges.", "Pull the block west with Telekinesis for the bridge to the key. Then pull it east for the bridge to the north door."],
     "r0_2": ["The lines on the floor join two torches, a plate and the edge of the pit.", "Light both torches and burn the roots with Flame. Then stand east of the plate and pull the heavy block onto it with Telekinesis."],
-    "r0_1": ["Their plates look like the heavy blocks.", "Cast Telekinesis at the armoured ones, then strike them. The big chest has the gateway key."],
-    "r1_0": ["Its armour is made of loose pieces.", "Each Telekinesis tears off one plate. When the last one is gone it kneels. Strike it then."]
+    "r0_1": ["Their plates look like the heavy blocks.", "Cast Telekinesis at the armored ones, then strike them. The big chest has the gateway key."],
+    "r1_0": ["Its armor is made of loose pieces.", "Each Telekinesis tears off one plate. When the last one is gone it kneels. Strike it then."]
   },
   "d04_f1": {
     "r1_1": ["Nothing in this room opens the east door.", "A turbine in the Squall Engine room, one floor up, opens it."],
@@ -134,7 +134,7 @@
     "r0_1": ["There's a mark on the floor on each side of the pit.", "Stand on the mark, face the other one and cast Blink."],
     "r0_0": ["Look for the marks at the edge of each gap.", "Stand on a mark, face the mark across the gap and cast Blink. Do it once going north and once going west."],
     "r1_0": ["The barrier shows you on the other side of it. After that, watch the copper coil.", "Walk up to the barrier and cast Blink. Cast Lightning at the coil and a platform appears. Blink onto it, then Blink again to the far side."],
-    "r2_1": ["There's more in this room than you can see.", "Strike the crystal to open the south door. Cast Revelation to see a hidden chest on the east side. Cast Blink at the guards to break their armour."],
+    "r2_1": ["There's more in this room than you can see.", "Strike the crystal to open the south door. Cast Revelation to see a hidden chest on the east side. Cast Blink at the guards to break their armor."],
     "r3_0": ["The steam stops for a moment between puffs.", "Wait for the steam to stop, or freeze it with Frost, and go up the stairs."]
   },
   "d07_f3": {
@@ -144,7 +144,7 @@
     "r1_2": ["The big door needs a big key.", "The gateway key is in the Warden's Vault, to the north-west. Strike the crystal to open the south door for good."],
     "r0_2": ["The place where you'd land is where the blade is.", "Cast Frost at the blade across the lava. While it's still, cast Blink from the mark. The chest has the small key for the north door."],
     "r0_1": ["The crusher is wet, and it runs right across the room.", "Cast Frost at the crusher and walk past, or Blink over it. The big chest has the gateway key."],
-    "r1_0": ["There's no armour on its back.", "Cast Blink straight through it to land behind it, then strike its back."]
+    "r1_0": ["There's no armor on its back.", "Cast Blink straight through it to land behind it, then strike its back."]
   },
   "d08_f1": {
     "r1_1": ["The north door is only open while somebody stands on the plate.", "You'll need the spell from the Choir Hall. Then stand on the plate, cast Echo and walk through the door."],
@@ -156,7 +156,7 @@
   },
   "d08_f2": {
     "r0_1": ["Watch the statue while you walk north.", "Cast Echo in the south of the room and walk up alone. The statue stays with your echo and the gate stays open."],
-    "r1_2": ["The one with the shield always turns it to whoever it's after.", "Cast Echo and strike it from behind. Lightning breaks the big one's armour. The small key is in the room north of the stairs."],
+    "r1_2": ["The one with the shield always turns it to whoever it's after.", "Cast Echo and strike it from behind. The big one is a column: cast Lightning at it to break it apart. The small key is in the room north of the stairs."],
     "r1_1": ["One bell isn't enough.", "Stand at one bell, face it and cast Echo. Go to the other bell and strike."],
     "r3_1": ["The blades don't hurt your echo.", "Stand on the raft, face east and cast Echo. Step off, blow the raft across with Gale and strike the bell on this side."],
     "r2_0": ["Their shields always point at whoever they're after.", "Cast Echo and strike them from behind. The west door needs the small key from the room south of here."],
@@ -179,7 +179,7 @@
     "r1_3": ["There are two things to do here before the door opens.", "Stand right next to the heavy block, on its west side, and cast Telekinesis to push it onto the plate. Clear the fog with Gale and cast it again at the turbine."],
     "r0_3": ["There's one copper coil here, and something else you can't quite see.", "Cast Lightning at the coil across the pit. Cast Revelation and strike the hidden crystal in the north-west."],
     "r0_2": ["There's a bell on each side of the pit.", "Stand at the near bell, face it and cast Echo. Blink across and strike the far one."],
-    "r1_2": ["One guard can't be seen. One keeps its shield up.", "Cast Revelation to see the ghost. Cast Echo and strike the knight from behind."],
+    "r1_2": ["One guard can't be seen. One is an hourglass with a shield.", "Cast Revelation to see the ghost. Strike the hourglass while it turns over, or cast Echo and strike it from behind."],
     "r1_0": ["What protects him changes as he gets weaker.", "Thorns or fire: Flame or Frost. Rubble: Telekinesis or Gale. Copies of him: Revelation or Lightning. Two hands: strike both at once with Echo, or Blink to him. Then strike."]
   },
   "cave_01": {

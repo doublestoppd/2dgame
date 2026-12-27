@@ -147,13 +147,13 @@ function f1(): GameMap {
         rows: [
           '....,...',
           '.#..,.#.',
-          '...m,...',
-          '....,...',
+          '.m..,.m.',
+          '..e.,...',
           '....,...',
           '.#..P.#.',
           '........',
         ],
-        legend: { P: plate('t.f1_hub', 'f1_hub'), m: enemy('d08_hum_mite') },
+        legend: { P: plate('t.f1_hub', 'f1_hub'), m: enemy('d08_hum_mite'), e: enemy('d08_veil_acolyte') },
       },
       {
         // Push the block two cells down onto the plate: the bridge holds
@@ -463,18 +463,24 @@ function f3(): GameMap {
       },
       {
         // A fight with real holes: a sentinel that charges does not look where
-        // it is running. North: door 5.
+        // it is running. Two at a time: the next one comes when one has fallen.
+        // North: door 5.
         at: [1, 2], name: 'Nave', doors: { n: 'key' },
         rows: [
           '........',
           '.oo..oo.',
           '..S.....',
           '....e...',
-          '.....S..',
+          '.....T..',
           '.oo..oo.',
           'w.......',
         ],
-        legend: { S: enemy('d08_shield_sentinel'), e: enemy('d08_veil_acolyte'), w: enemy('d08_wisp') },
+        legend: {
+          S: enemy('d08_shield_sentinel', { flag: 't.f3_nave_s', id: 'f3_nave_s' }),
+          e: enemy('d08_veil_acolyte', { flag: 't.f3_nave_e', id: 'f3_nave_e' }),
+          T: enemy('d08_shield_sentinel', { cond: 't.f3_nave_s', id: 'f3_nave_t' }),
+          w: enemy('d08_wisp', { cond: 't.f3_nave_e', id: 'f3_nave_w' }),
+        },
       },
       {
         // Echo + Lightning. The statue is always level with him, so it always
@@ -517,12 +523,12 @@ function f3(): GameMap {
           '........',
           '.#....#.',
           '..m.....',
-          '...g..S.',
+          '...g....',
           '.....m..',
           '.#....#.',
           '........',
         ],
-        legend: { g: enemy('d08_fracture_golem'), m: enemy('d08_hum_mite'), S: enemy('d08_shield_sentinel') },
+        legend: { g: enemy('d08_fracture_golem'), m: enemy('d08_hum_mite') },
       },
       {
         // The finale. The north bell is under a hood unless the plate is down

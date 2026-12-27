@@ -22,7 +22,16 @@ on EVERYTHING it works on, everywhere in the game. Things no spell works on neve
 - The wrong spell gets its own small honest answer (steam puff, clank and spark, a wobble), so trying is never silent.
 - A cause and its effect are in one view and joined by something visible (wire, channel, groove, matching emblem). If they cannot be, the camera glances there.
 - Doors show their lock: keyhole; crystal in the frame the same shape as the switch; barred while enemies live; a torch relief for torch doors, lit bit by bit.
-- Armoured enemies wear the matching weakness: bark that is dry and straw-coloured, a wet shell, a copper coat.
+- Armored enemies wear the matching weakness: bark that is dry and straw-colored, a wet shell, a copper coat.
+- What a coat of the last places looks like, and what gets through it besides the spell:
+
+| Creature | Its coat | The spell | Without it |
+| --- | --- | --- | --- |
+| Wall Guard | a piece of castle wall, a hand thick; behind it a man in his shirt | Blink | while the wall lies flat on the floor |
+| Column Snake | drums of stone, held together by light | Lightning breaks it apart | when it has thrown both its drums |
+| Ruin Tortoise | a shell with a ruin on it | Lightning | - |
+| Shield Sentinel | a shield it turns to whoever it goes for, slowly | Echo draws it round | from behind, right after its stride |
+| Hourglass Walker | glass and brass on the side it looks | Echo | from behind, or while it turns over |
 
 ## Learning a spell without a sentence
 The hero lifts the spell from its pedestal; the wand flares and casts it once BY ITSELF at an example standing in front of it, slowly, while the player watches.

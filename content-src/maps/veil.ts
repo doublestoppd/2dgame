@@ -102,7 +102,7 @@ function veil(): GameMap {
   tree(33, 17);
   const foes: [string, number, number][] = [
     ['veil_mote', 31, 22], ['veil_mote', 34, 19], ['veil_stalker', 33, 25], ['veil_shade', 30, 18], ['veil_wisp', 35, 17],
-    ['veil_shardling', 32, 14], ['veil_stalker', 34, 11], ['veil_husk', 31, 12], ['veil_mote', 36, 14], ['veil_wisp', 30, 10],
+    ['veil_shardling', 32, 14], ['veil_stalker', 34, 11], ['veil_husk', 31, 12], ['veil_mote', 33, 21], ['veil_wisp', 30, 10],
   ];
   for (const [kind, x, y] of foes) b.ent('enemy', x, y, { kind, cond: PEACE });
   b.ent('enemy', 23, 19, { kind: 'veil_mote', cond: PEACE });

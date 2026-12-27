@@ -55,7 +55,7 @@ export const SCENES: Record<string, Scene> = {
   coat_gale: { theme: 'd04', rows: HALL, answer: 'gale', what: 'a knight wrapped in loose cloth', put: [['en:d04_storm_husk', 3, 3, [0, 1, 0]], hero(2, 4.9)] },
   coat_lightning: { theme: 'd05', rows: HALL, answer: 'lightning', what: 'a beetle wound in copper', put: [['en:d05_shellback', 3, 3, [0, 1, 0]], hero(2, 4.9)] },
   coat_reveal: { theme: 'd06', rows: HALL, answer: 'revelation', what: 'a creature half of which is only an outline', put: [['en:d06_mist_veil', 3, 3, [0, 1, 0]], hero(2, 4.9)] },
-  coat_blink: { theme: 'd07', rows: HALL, answer: 'blink (get behind it)', what: 'a knight with a tall shield, a mark on it and its twin behind him', put: [['en:d07_bastion_guard', 3, 3, [0, 1, 0]], hero(1.1, 4.2, HR)] },
+  coat_blink: { theme: 'd07', rows: HALL, answer: 'blink (get behind it)', what: 'a small man behind a piece of castle wall, with nothing on his back', put: [['en:d07_bastion_guard', 3, 3, [0, 1, 0]], hero(1.1, 4.2, HR)] },
   // not a question: what the right spell does, in three beats
   after_flame: { theme: 'd01', rows: HALL, answer: '-', what: 'thorns burning', put: [['obstacle:roots', 3, 2, [4, 5, 7]], hero(3, 4)] },
   after_coil: { theme: 'd05', rows: ['#######', '#######', '#.....#', '#.....#', '#.....#', '#.....#'], answer: '-', what: 'the wire carries it to the door', put: [['wire:9', 5, 2, [0, 1, 3]], ['wire:10', 4, 2, [0, 2, 4]], ['wire:10', 3, 2, [1, 3, 1]], ['wire:6', 2, 2, [2, 4, 2]], ['door:cond:conduit', 5, 1, [0, 2, 1]], ['wire:5', 2, 3, [1, 3, 1]], ['conduit', 2, 4, [1, 2, 1]], hero(4, 4, HD)] },

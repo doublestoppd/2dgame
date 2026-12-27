@@ -31,7 +31,7 @@ const kill = (foe: string, more: Partial<Scene> = {}): Scene => ({
 });
 const KILLS: Record<string, string> = {
   slime: 'meadow_slime', jelly: 'd02_jelly', shell: 'field_beetle', bat: 'dusk_bat', plant: 'd01_vine_stalker', husk: 'd01_husk', armour: 'd04_storm_husk', golem: 'stone_golem', shard: 'd03_shardling',
-  shade: 'gloom_shade', wisp: 'd08_wisp', mite: 'rift_mite', imp: 'cinder_imp', magma: 'd07_magma_golem', fish: 'snapper', bone: 'd06_bone_warden', spider: 'sand_skitter', eye: 'd04_echo_eye', mote: 'frost_wisp',
+  shade: 'gloom_shade', wisp: 'd05_spark_wisp', mite: 'rift_mite', imp: 'cinder_imp', magma: 'd07_slag_crawler', fish: 'snapper', bone: 'd06_bone_warden', spider: 'sand_skitter', eye: 'd04_echo_eye', mote: 'frost_wisp',
 };
 export const COMBAT: Record<string, Scene> = {};
 for (const [id, foe] of Object.entries(KILLS)) COMBAT[`kill_${id}`] = kill(foe, foe === 'snapper' ? { ground: 'grass' } : {});
