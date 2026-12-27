@@ -264,7 +264,8 @@ describe('how the land is seen to heal', () => {
     const m = dungeons.find((o) => o.properties.dungeon === `d0${d}` && o.entities.some((e) => e.type === 'relic'))!;
     s.g.enterMap(m.id, m.entities.find((e) => e.type === 'spawn')!.id); draw(s.g);
     s.g.setFlag(`restored.d0${d}`); draw(s.g);
-    s.g.enterMap('overworld', `from_d0${d}`); draw(s.g);
+    // (He comes out of the dark, as in play: nothing dies before the picture is there.)
+    s.g.enterMap('overworld', `from_d0${d}`); s.g.fade = { t: 0, out: false, then: null }; draw(s.g);
   };
 
   it('is never seen to come: the game waits until a screen is painted, and it stands there whole', () => paper(() => {
