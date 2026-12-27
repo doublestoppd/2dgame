@@ -7,6 +7,8 @@ import { calm, footing, standAgain } from '../src/game/resume';
 import { Game } from '../src/game/game';
 import { SIM_DT } from '../src/core/config';
 import { InputTracker } from '../src/core/input';
+import { DUNGEONS } from '../src/game/data';
+import { completeDungeon } from '../src/game/debug';
 import { newSave } from '../src/game/save';
 import { shippedMaps } from './helpers';
 
@@ -189,6 +191,38 @@ describe('two tabs of the same game', () => {
     two.writeSave({ ...s, crowns: 777 });
     expect([one.savedElsewhere(), two.savedElsewhere(), one.readSave()!.crowns]).toEqual([true, false, 777]);
     expect(one.savedElsewhere()).toBe(true); // (reading it for the title screen's list does not count)
+    vi.unstubAllGlobals();
+  });
+});
+
+describe('a new game', () => {
+  it('takes the place of the former one at once, and nothing of that one can come back', async () => {
+    const mem = new Map<string, string>();
+    vi.stubGlobal('localStorage', { getItem: (k: string) => mem.get(k) ?? null, setItem: (k: string, v: string) => void mem.set(k, v), removeItem: (k: string) => void mem.delete(k) });
+    vi.resetModules(); const saves = await import('../src/platform/saves');
+    const old = new Game(shippedMaps(), { startMap: 'overworld', startSpawn: 'start' });
+    for (const d of DUNGEONS) completeDungeon(old, d.id);
+    old.cheats.invincible = true; old.setFlag('t.done');
+    saves.writeSave(old.snapshot()); saves.writeSave(old.snapshot());
+    // The very same page goes on into a new game, as from the title screen.
+    old.ui.host = { beginSave: () => void saves.beginSave(old.snapshot()) } as never;
+    old.ui.open('name');
+    const input = new InputTracker();
+    const wait = (): void => { for (let i = 0; i < 3; i++) { input.update({ move: { x: 0, y: 0 }, held: new Set() }); old.update(SIM_DT, input); } };
+    wait();
+    for (const k of [...'NOVA', 'OK', ...'REX', 'OK']) old.ui.typeChar(old, k);
+    wait();
+    expect(old.save.hero).toBe('NOVA');
+    expect([old.cheats.invincible, old.flag('t.done'), old.flags.has('restored.d01')]).toEqual([false, false, false]);
+    // In the middle of the first scene the page goes away: what is there to continue is the new game, from its beginning.
+    expect(old.script.active).toBe(true);
+    const kept = saves.readSave()!;
+    expect([kept.hero, kept.progress, kept.items]).toEqual(['NOVA', { dungeons: {}, spells: [] }, {}]);
+    const again = new Game(shippedMaps(), { startMap: 'overworld', startSpawn: 'start' });
+    expect(again.loadGame(kept)).toBe(true);
+    expect([again.map.id, again.script.active, again.flags.has('op.on')]).toEqual([old.map.id, true, true]);
+    // Even with the newest save damaged the former game does not come back.
+    mem.set('eoa.save.v1', '{'); expect(saves.readSave()).toBeNull();
     vi.unstubAllGlobals();
   });
 });

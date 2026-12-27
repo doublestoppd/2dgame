@@ -568,6 +568,7 @@ export function renderGame(out: CanvasRenderingContext2D, g: Game, wallTime: num
   }
   effects.frame(g);
   rot.tend(g);
+  rot.holds(g);
   const shake = g.feel.offset(g);
   const cx = g.cam.x + shake.x;
   const cy = g.cam.y + shake.y;
@@ -600,8 +601,8 @@ export function renderGame(out: CanvasRenderingContext2D, g: Game, wallTime: num
   drawSkipPrompt(g, ui);
   // (When he has fallen, the words wait until that has been seen.)
   if (!effects.on || !heroFalls(g)) drawScreens(out, g, wallTime);
-  if (g.fade) {
-    const t = g.fade.out ? g.fade.t : 1 - g.fade.t;
+  if (g.fade || rot.blind) {
+    const t = rot.blind || !g.fade ? 1 : g.fade.out ? g.fade.t : 1 - g.fade.t;
     out.fillStyle = `rgba(0,0,0,${Math.min(1, Math.ceil(t * 8) / 8)})`;
     out.fillRect(0, 0, out.canvas.width, out.canvas.height);
   }
@@ -713,7 +714,7 @@ function sailOf(raft: Actor): Actor {
   s.d = raft.d;
   return s;
 }
-/** The wheel of a saw stands up out of its stream: among the standing things, wherever it is just now. */
+/** The blade of a saw stands up out of its track: among the standing things, wherever it is just now. */
 function wheelOf(m: Actor): Actor {
   let s = sails.get(m);
   if (!s) sails.set(m, (s = { ...m, type: 'wheel', w: TILE }));
@@ -726,10 +727,10 @@ function drawWheel(g: Game, s: Actor, d: Draw): void {
   const still = s.frozen > 0;
   d.rect(s.x + 2, s.y + 11, 12, 2, '#1f1a24', 0.35);
   d.sprite('saw', still ? spellFrame('saw', g.time, s.frozen < WARN ? 'warn' : 'on') : spellFrame('saw', g.time), s.x, y);
-  // Foam where its teeth go through the water.
+  // Sparks where its teeth graze the slot.
   if (still) return;
   const n = Math.floor(g.time * 12);
-  for (let i = 0; i < 6; i++) d.rect(s.x + 2 + i * 2, s.y + 9 + ((i + n) % 2), 1, 2, (i + n) % 3 ? '#ffffff' : '#a9dcef');
+  for (let i = 0; i < 3; i++) if ((i + n) % 3) d.rect(s.x + 3 + ((i * 5 + n * 3) % 10), s.y + 10 - ((i + n) % 2), 1, 1, i ? '#ffd27a' : '#ffffff');
 }
 function drawSail(g: Game, s: Actor, d: Draw): void {
   const vx = Number(s.d.vx ?? 0);

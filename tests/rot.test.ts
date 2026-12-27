@@ -135,6 +135,10 @@ describe('where the sickness grows', () => {
     // Nor does it touch the shore of the first morning and the last evening.
     const fish = world.entities.find((e) => e.id === 'intro_fish')!, shore = sheetOf(world, Math.floor(fish.x / 10) * SW, Math.floor(fish.y / 9) * SH);
     expect(count(shore.floor) + count(shore.high) + count(shore.crown)).toBe(0);
+    // Nor the bridge between the two, the first thing he sees out of doors.
+    expect(towns[Math.floor(fish.y / 9) * cols + Math.floor(fish.x / 10) - 2]).toBe(first);
+    const way = sheetOf(world, (Math.floor(fish.x / 10) - 1) * SW, Math.floor(fish.y / 9) * SH);
+    expect(count(way.floor) + count(way.high) + count(way.crown)).toBe(0);
     for (const [x, y] of screens(world)) {
       const t = towns[(y / SH) * cols + x / SW]!;
       if (t === '.') continue;
@@ -264,8 +268,25 @@ describe('how the land is seen to heal', () => {
     const m = dungeons.find((o) => o.properties.dungeon === `d0${d}` && o.entities.some((e) => e.type === 'relic'))!;
     s.g.enterMap(m.id, m.entities.find((e) => e.type === 'spawn')!.id); draw(s.g);
     s.g.setFlag(`restored.d0${d}`); draw(s.g);
-    s.g.enterMap('overworld', `from_d0${d}`); draw(s.g);
+    // (He comes out of the dark, as in play: nothing dies before the picture is there.)
+    s.g.enterMap('overworld', `from_d0${d}`); s.g.fade = { t: 0, out: false, then: null }; draw(s.g);
   };
+
+  it('is never seen to come: the game waits until a screen is painted, and it stands there whole', () => paper(() => {
+    const s = sim(maps, 'overworld', 'from_d01');
+    draw(s.g);
+    inner.clear();
+    for (const [sx, sy] of [[4, 3], [5, 3], [5, 2]] as const) {
+      stand(s, sx, sy);
+      // (Sliding from the screen next door: what he will see is asked for before it comes into view.)
+      if (sx === 5) { const to = s.g.camTarget(); s.g.slide = { fx: to.x - (sy === 3 ? SW : 0), fy: to.y + (sy === 2 ? SH : 0), t: 0 }; s.g.cam.x = s.g.slide.fx; s.g.cam.y = s.g.slide.fy; }
+      const key = `overworld:${sx * SW},${sy * SH}`, was = inner.panels.has(key);
+      expect(rot.holds(s.g), key).toBe(!was);
+      for (let i = 0; i < 4000 && rot.holds(s.g); i++) draw(s.g);
+      expect(rot.holds(s.g) || rot.blind).toBe(false);
+      expect((inner.panels.get(key) as unknown as { born: number }).born, key).toBe(-99);
+    }
+  }), 60000);
 
   it('from each gateway in its turn, also where two of them share a screen', () => paper(() => {
     const s = sim(maps, 'overworld', 'from_d01');
