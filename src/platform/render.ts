@@ -602,6 +602,7 @@ export function renderGame(out: CanvasRenderingContext2D, g: Game, wallTime: num
   }
   effects.frame(g);
   rot.tend(g);
+  rot.holds(g);
   const shake = g.feel.offset(g);
   const cx = g.cam.x + shake.x;
   const cy = g.cam.y + shake.y;
@@ -634,8 +635,8 @@ export function renderGame(out: CanvasRenderingContext2D, g: Game, wallTime: num
   drawSkipPrompt(g, ui);
   // (When he has fallen, the words wait until that has been seen.)
   if (!effects.on || !heroFalls(g)) drawScreens(out, g, wallTime);
-  if (g.fade) {
-    const t = g.fade.out ? g.fade.t : 1 - g.fade.t;
+  if (g.fade || rot.blind) {
+    const t = rot.blind || !g.fade ? 1 : g.fade.out ? g.fade.t : 1 - g.fade.t;
     out.fillStyle = `rgba(0,0,0,${Math.min(1, Math.ceil(t * 8) / 8)})`;
     out.fillRect(0, 0, out.canvas.width, out.canvas.height);
   }

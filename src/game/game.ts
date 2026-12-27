@@ -1577,7 +1577,7 @@ export class Game {
     }
   }
 
-  private camTarget(): { x: number; y: number } {
+  camTarget(): { x: number; y: number } {
     const px = Math.round(this.p.x) + PLAYER.hitboxW / 2;
     const py = Math.round(this.p.y) + PLAYER.hitboxH / 2 - 4;
     const r = this.room;
