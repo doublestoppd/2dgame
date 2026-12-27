@@ -104,6 +104,6 @@ describe('enemy shots', () => {
       walk(JSON.parse(readFileSync(`src/content/enemies/${f}`, 'utf8')));
     }
     expect(kinds.has('ice')).toBe(true);
-    for (const k of kinds) expect(art.includes(`shot('shot:${k}'`) || art.includes(`defineSprite('shot:${k}'`), `no sprite for shot kind "${k}"`).toBe(true);
+    for (const k of kinds) expect(art.includes(`shot('shot:${k}'`) || art.includes(`def('shot:${k}', 2,`) || art.includes(`defineSprite('shot:${k}'`), `no sprite for shot kind "${k}"`).toBe(true);
   });
 });
