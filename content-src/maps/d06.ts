@@ -131,7 +131,7 @@ function floor1(): GameMap {
           '.#.,,.#.',
           '...,,...',
           ',,,,,,,,',
-          '...,,...',
+          '...,,m..',
           '.#.,,.#.',
           '...,,...',
         ],
@@ -304,6 +304,8 @@ function floor2(): GameMap {
         legend: {
           ...COMMON,
           K: ['chest', { item: 'key', id: 'k4' }],
+          // (She keeps to the landing and leaves the hidden walkway alone.)
+          e: ['enemy', { kind: 'd06_crypt_eye', pen: '1,1,3,7' }],
         },
       },
       {
@@ -369,6 +371,9 @@ function floor2(): GameMap {
         ],
         legend: {
           ...COMMON,
+          // Each keeps to its half.
+          g: ['enemy', { kind: 'd06_wraith', pen: '4,1,8,4' }],
+          v: ['enemy', { kind: 'd06_mist_veil', pen: '1,1,2,7' }],
           f: ['obstacle', { kind: 'fog', weak: 'gale', respawn: true, id: 'reliq_fog' }],
           X: ['switch', { flag: 'd06.reliq_gate', once: true, id: 'reliq_switch' }],
           Z: ['chest', { item: 'bosskey', big: true, cond: 't.torch_r2_1', id: 'bosskey_chest' }],

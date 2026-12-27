@@ -583,8 +583,9 @@ describe('Hollow Crypt (d06) static solver', () => {
     for (const k of used) {
       const def = kinds.find(([id]) => id === k)?.[1];
       expect(def, k).toBeDefined();
-      expect(def!.hp, k).toBeGreaterThanOrEqual(4);
-      expect(def!.hp, k).toBeLessThanOrEqual(9);
+      // (Four to nine blows of a Strike, which is 4.5 by now for whoever has all five relics.)
+      expect(Math.ceil(def!.hp / 4.5), k).toBeGreaterThanOrEqual(4);
+      expect(Math.ceil(def!.hp / 4.5), k).toBeLessThanOrEqual(9);
       expect(def!.dmg, k).toBe(1); // half a heart by touch since the late-game damage pass
     }
     expect(used.size).toBeGreaterThanOrEqual(4);

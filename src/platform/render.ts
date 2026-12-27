@@ -236,7 +236,7 @@ function drawActor(g: Game, a: Actor, d: WorldDraw, behind?: string | null): voi
   if (a.type === 'boat') return d.sprite(a.sprite, frame, a.x - 1, a.y - 1 + Math.round(Math.sin(g.time * 2)), { flip: a.facing === 'left' });
   if (a.type === 'enemy') {
     flip = mirrored(a);
-    if (a.def?.ghost && g.revealT <= 0) alpha = 0.14 + 0.4 * Math.max(0, Math.sin(g.time * 2.6 + a.homeX)) ** 8; // (Next to nothing, and now and then it shows through for an instant.)
+    if (a.def?.ghost && g.revealT <= 0 && a.d.seen !== true) alpha = 0.14 + 0.4 * Math.max(0, Math.sin(g.time * 2.6 + a.homeX)) ** 8; // (Next to nothing, and now and then it shows through for an instant.)
   }
   // (It has run over an edge: it drops out of sight like the hero.)
   const down = a.d.plunge === undefined ? 0 : Math.min(1, (g.time - Number(a.d.plunge)) / PLUNGE);

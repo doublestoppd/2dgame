@@ -1,0 +1,306 @@
+// Hollow Crypt: what lies here gets up, and what hangs here comes down.
+import type { Game } from '../../game';
+import type { Actor, MoveDef } from '../../types';
+import { special } from '../answers';
+import type { FoeCode, Piece } from '../cast';
+import { D, friends, strikeIn, thump } from '../parts';
+import { disc, lane } from '../shapes';
+import { walkTo } from '../table';
+import { lay, type ThingDef } from '../things';
+import { heroX, heroY, midX, midY, shoveHero } from '../turns';
+
+const free = (a: Actor): boolean => a.state === 'idle' || a.state === 'notice';
+/** How far under the ceiling she hangs. */
+const HIGH = 36;
+const setHang = (a: Actor, on: boolean): void => { a.d.hang = a.d.air = on; a.d.z = on ? HIGH : 0; };
+/** Blind or without a head: straight on, and off again from whatever is in the way. */
+function stray(a: Actor, g: Game, dt: number, speed: number): void {
+  if (a.t < 0.02 || a.d.dirx === undefined) {
+    const t = g.rand() * Math.PI * 2;
+    a.d.dirx = Math.cos(t);
+    a.d.diry = Math.sin(t);
+  }
+  const r = g.move(a, D(a, 'dirx') * speed * dt, D(a, 'diry') * speed * dt, a.def!.flying ? 'fly' : 'ground', a);
+  if (r.hitX) a.d.dirx = -D(a, 'dirx');
+  if (r.hitY) a.d.diry = -D(a, 'diry');
+  if (r.hitX || r.hitY) g.sfx.push('tink');
+}
+/** Where the two empty ones are: a third of the round before the real one, and a third behind it. */
+function images(a: Actor): { x: number; y: number }[] {
+  return [1, 2].map((i) => ({ x: D(a, 'cx') + Math.cos(D(a, 'round') + (i * Math.PI * 2) / 3) * D(a, 'wide'), y: D(a, 'cy') + Math.sin(D(a, 'round') + (i * Math.PI * 2) / 3) * D(a, 'wide') }));
+}
+function vanish(a: Actor, g: Game): void {
+  if (a.d.many !== true) return;
+  for (const p of images(a)) for (let i = 0; i < 4; i++) g.pop(p.x, p.y - 4 - i * 3, '~puff', '#d0d4dc');
+  a.d.many = false;
+  a.d.manyT = 0;
+}
+
+export const CAST: Record<string, FoeCode> = {
+  d06_crypt_eye: {
+    init(a) {
+      // (Whoever is called in stands on the floor.)
+      setHang(a, a.ent !== null);
+      a.d.was = a.hp;
+    },
+    always(a, g) {
+      if (a.d.hang === true) {
+        a.d.air = true;
+        a.d.z = HIGH + Math.sin(g.time * 2.4 + a.homeX) * 1.5;
+      }
+      if (a.hp < D(a, 'was')) a.d.hits = D(a, 'hits') + 1;
+      a.d.was = a.hp;
+      // Two blows, and she goes back up her thread. (Not every time.)
+      if (D(a, 'hits') < 2 || (!free(a) && a.state !== 'rest') || a.hp <= 0 || a.ent === null || g.time < D(a, 'no_up')) return;
+      a.d.hits = 0;
+      a.d.no_up = g.time + 7;
+      special(a, 'climb', 0.4, 'drop');
+      g.sfx.push('dodge');
+    },
+    states: {
+      climb(a, g) {
+        a.d.air = true;
+        a.d.z = HIGH * Math.min(1, a.t / 0.4);
+        if (a.t < 0.4) return false;
+        setHang(a, true);
+        a.d.hangT = g.time;
+        a.d.downAt = g.time + 1.6;
+        return true;
+      },
+      // He stays away: then she comes down for nothing.
+      sink(a) {
+        a.d.air = true;
+        a.d.z = HIGH * Math.max(0, 1 - a.t / 0.7);
+        if (a.t < 0.7) return false;
+        setHang(a, false);
+        return true;
+      },
+      blind(a, g, dt) {
+        stray(a, g, dt, 34);
+        return a.t >= D(a, 'spT');
+      },
+    },
+    when: { down: (a, g) => g.time > D(a, 'downAt') },
+    idle(a, g, dt) {
+      if (a.d.hang !== true) return false;
+      a.d.hangT = D(a, 'hangT') || g.time;
+      if (g.time - D(a, 'hangT') > 5 && D(a, 'cool') < 0) {
+        a.d.hang = false;
+        special(a, 'sink', 0.7, 'drop');
+        a.d.air = true;
+        a.d.z = HIGH;
+        return true;
+      }
+      walkTo(a, g, dt, heroX(g), heroY(g), 40);
+      if (Math.floor(g.time * 5) !== Math.floor((g.time - dt) * 5)) g.pop(midX(a), midY(a) - 2, '~spark', '#ffe08a');
+      return true;
+    },
+    tell: { down(a) { a.d.air = true; a.d.z = HIGH; } },
+    moves: {
+      down(a, g, m) {
+        const air = m.air ?? 0.26;
+        const k = Math.min(1, a.t / air);
+        if (a.d.st === 0) {
+          a.d.st = 1;
+          a.d.x0 = midX(a);
+          a.d.y0 = midY(a);
+        }
+        a.x = D(a, 'x0') + (D(a, 'tx') - D(a, 'x0')) * k - a.w / 2;
+        a.y = D(a, 'y0') + (D(a, 'ty') - D(a, 'y0')) * k - a.h / 2;
+        a.d.hang = false;
+        a.d.air = k < 1;
+        a.d.z = HIGH * (1 - k * k);
+        if (k < 1) return false;
+        a.d.hangT = 0;
+        lands(a, g, m);
+        return true;
+      },
+    },
+    spells: {
+      gale(a, g) {
+        for (let i = 0; i < 3; i++) g.pop(midX(a) - 5 + i * 5, a.y - 12, '~smoke', '#6b5f66');
+        special(a, 'blind', 4, 'dark');
+        return true;
+      },
+      flame(a) { Object.assign(a.d, { haste: 0.5, hasteT: 6 }); return false; },
+      frost(a, g) { a.d.soft = g.time + 4; return false; },
+    },
+    pose: (a) => (a.d.hang === true ? 'hidden' : undefined),
+  },
+
+  d06_grave_mite: {
+    // It strikes along a row only: beside him it is a danger, above or below him it is not.
+    idle(a, g, dt) {
+      if (D(a, 'cool') < -3) return false;
+      const s = midX(a) < heroX(g) ? -1 : 1;
+      if (Math.abs(midY(a) - heroY(g)) < 5 && Math.abs(midX(a) - heroX(g)) < 46) return false;
+      walkTo(a, g, dt, heroX(g) + s * 38, heroY(g), 40);
+      return true;
+    },
+    pose: (a) => (a.stun > 0.8 && a.frozen <= 0 ? 'hurt' : undefined),
+  },
+
+  d06_bone_warden: {
+    open: (a) => a.d.naked === true || (a.d.mv === 'skull' && (a.state === 'strike' || a.state === 'rest')) || (a.state === 'special' && (a.d.sp === 'heap' || a.d.sp === 'headless')),
+    states: {
+      heap(a, g) {
+        a.d.spPose = a.t < 2 ? 'heap' : a.t % 0.3 < 0.15 ? 'heap2' : 'heap';
+        if (a.t > 2 && a.t % 0.3 < 0.017) g.sfx.push('tink');
+        if (a.t < 3) return false;
+        a.hp = Math.ceil(a.maxHp * 0.3);
+        g.sfx.push('emerge');
+        return true;
+      },
+      headless(a, g, dt) {
+        stray(a, g, dt, 30);
+        return a.t >= D(a, 'spT');
+      },
+    },
+    /** Once it gets up again: unless he strikes what lies there, or somebody waits for the door. */
+    dies(a, g) {
+      if (a.d.again === true || a.ent === null || a.frozen > 0) return false;
+      if (g.actors.some((o) => o.type === 'door' && o.room === a.room && o.props.lock === 'shutter')) return false;
+      a.d.again = true;
+      a.hp = 1;
+      a.inv = 0.45;
+      a.kx = a.ky = 0;
+      a.stun = 0;
+      special(a, 'heap', 3, 'heap');
+      g.sfx.push('clang');
+      for (let i = 0; i < 5; i++) g.pop(midX(a), midY(a), '~puff', '#e0d8c0');
+      return true;
+    },
+    spells: {
+      telekinesis(a) { special(a, 'headless', 2.6, 'headless'); return true; },
+      // The lid was dry wood.
+      flame(a, g) {
+        if (a.d.naked !== true) {
+          a.d.naked = true;
+          a.d.form = 'bare';
+          for (let i = 0; i < 7; i++) g.pop(a.x + g.rand() * a.w, a.y - g.rand() * 14, '~flame', i % 2 ? '#ffd68a' : '#f1783a');
+        }
+        return false;
+      },
+      // One sees the thread that would lift it, and it tears.
+      revelation(a, g) {
+        a.d.again = true;
+        for (let i = 0; i < 8; i++) g.pop(midX(a), a.y + a.h - i * 4, '~spark', '#b5e48c');
+        return false;
+      },
+    },
+    pose: (a) => (a.state === 'special' && a.d.sp === 'heap' ? `=${String(a.d.spPose)}` : undefined),
+  },
+
+  d06_wraith: {
+    // It shows itself only while it reaches for him. Its steps show always.
+    always(a, g) {
+      a.d.seen = a.state === 'windup' || a.state === 'strike';
+      const n = Math.floor(D(a, 'gone') / 11);
+      if (n !== D(a, 'print')) {
+        a.d.print = n;
+        g.pop(midX(a) + (n % 2 ? 2 : -3), a.y + a.h, '~puff', '#c8c0d8');
+      }
+    },
+    when: { swap: (a, g) => partner(a, g) !== undefined },
+    tell: {
+      swap(a, g) {
+        if (a.t > 0.02) return;
+        const o = partner(a, g);
+        if (!o) return;
+        a.d.mate = o.id;
+        special(o, 'bowing', 1.1, 'bow');
+      },
+    },
+    shapes: {
+      swap(a, g) {
+        const o = g.actor(String(a.d.mate ?? ''));
+        if (!o || o.dead) return [];
+        const d = Math.hypot(midX(o) - midX(a), midY(o) - midY(a)) || 1;
+        return [lane(midX(a), midY(a), (midX(o) - midX(a)) / d, (midY(o) - midY(a)) / d, d, 3)];
+      },
+    },
+    moves: {
+      swap(a, g, m) {
+        const o = g.actor(String(a.d.mate ?? ''));
+        if (a.d.st === 0) {
+          a.d.st = 1;
+          if (o && !o.dead && o.frozen <= 0) {
+            [a.x, a.y, o.x, o.y] = [o.x, o.y, a.x, a.y];
+            for (const b of [a, o]) for (let i = 0; i < 4; i++) g.pop(midX(b), midY(b) - i * 4, '~spark', '#e8f0ff');
+            g.sfx.push('ping');
+          }
+        }
+        return a.t >= (m.time ?? 0.2);
+      },
+    },
+    spells: { revelation(a) { a.stun = Math.max(a.stun, 0.7); return false; } },
+    pose: (a) => (a.state === 'idle' && a.flash <= 0 && a.stun <= 0 && a.t % 0.8 < 0.4 ? 'drift' : undefined),
+  },
+
+  d06_mist_veil: {
+    always(a, g, dt) {
+      const bare = D(a, 'bare') > g.time;
+      if (bare) vanish(a, g);
+      // Only the real one hangs over a shadow.
+      a.d.z = bare ? 0 : 5 + Math.sin(g.time * 3 + a.homeX) * 1.5;
+      if (a.d.many !== true) return;
+      if (g.time > D(a, 'manyT')) return vanish(a, g);
+      const k = Math.min(1, dt * 1.6);
+      a.d.cx = D(a, 'cx') + (heroX(g) - D(a, 'cx')) * k;
+      a.d.cy = D(a, 'cy') + (heroY(g) - D(a, 'cy')) * k;
+      a.d.wide = Math.min(44, D(a, 'wide') + 70 * dt);
+      if (a.state === 'idle') a.d.round = D(a, 'round') + dt * 0.95 * (D(a, 'way') || 1);
+      if (Math.floor(g.time * 4) !== Math.floor((g.time - dt) * 4)) g.pop(midX(a), a.y + a.h, '~puff', '#b8b4c8');
+    },
+    moves: {
+      three(a, g) {
+        if (a.d.st === 0) {
+          a.d.st = 1;
+          const t = g.rand() * Math.PI * 2;
+          Object.assign(a.d, { many: true, manyT: g.time + 9, cx: midX(a) - Math.cos(t), cy: midY(a) - Math.sin(t), round: t, wide: 1, way: g.rand() < 0.5 ? -1 : 1 });
+          g.sfx.push('wind');
+        }
+        return a.t >= 0.3;
+      },
+    },
+    idle(a, g, dt) {
+      if (a.d.many !== true) return false;
+      walkTo(a, g, dt, D(a, 'cx') + Math.cos(D(a, 'round')) * D(a, 'wide'), D(a, 'cy') + Math.sin(D(a, 'round')) * D(a, 'wide'), 62);
+      return true;
+    },
+    // Struck, by hand or by its own orb: the other two were nothing.
+    answer(a, g) { vanish(a, g); return false; },
+    spells: { gale(a, g) { vanish(a, g); return false; } },
+    pose(a, g) {
+      if (D(a, 'bare') > g.time) return a.flash > 0 ? 'hurt' : g.time % 0.5 < 0.25 ? '=rest' : '=walk';
+      return a.state === 'idle' && a.d.many === true && a.flash <= 0 ? (g.time % 0.6 < 0.3 ? 'walk' : 'rest') : undefined;
+    },
+    pieces(a, g): Piece[] {
+      if (a.d.many !== true) return [];
+      return images(a).map((p, i) => ({ q: a.state === 'windup' && a.d.mv === 'orb' ? 'open' : (g.time + i * 0.2) % 0.6 < 0.3 ? 'walk' : 'rest', x: p.x, y: p.y + a.h / 2 - 5 }));
+    },
+  },
+};
+const partner = (a: Actor, g: Game): Actor | undefined => friends(a, g, 130).find((o) => free(o) && o.stun <= 0 && Math.hypot(midX(o) - midX(a), midY(o) - midY(a)) > 30);
+/** All her legs at once, and the wax that comes with them. */
+function lands(a: Actor, g: Game, m: MoveDef): void {
+  thump(a, g, midX(a), a.y + a.h, 1.5);
+  strikeIn(a, g, m, [disc(midX(a), midY(a), m.r ?? 16)]);
+  if (m.thing) lay(g, m.thing, midX(a), a.y + a.h - 2);
+  // (There is no room for two on that spot.)
+  const x = heroX(g) - midX(a);
+  const y = heroY(g) - midY(a);
+  const d = Math.hypot(x, y);
+  if (d < 16) shoveHero(g, d > 1 ? x / d : 0, d > 1 ? y / d : 1, 18 - d);
+}
+
+export const THINGS: Record<string, ThingDef> = {
+  candle_end: { w: 10, h: 8, life: 2.4, fps: 6 },
+  wax_spot: { w: 16, h: 10, life: 2.2, flat: true, lie: { r: 9, slow: 0.5 } },
+  stork_heap: { w: 18, h: 10, life: 2.4 },
+  clod: { w: 8, h: 8, life: 1, dmg: 1, fps: 10, sfx: 'stuck' },
+  warden_skull: { w: 10, h: 10, life: 1.2, dmg: 1, fps: 8, sfx: 'stuck' },
+  coffin_lid: { w: 26, h: 10, life: 2.4, flat: true },
+  hand_mirror: { w: 12, h: 8, life: 2.2, fps: 3 },
+  folded_linen: { w: 18, h: 9, life: 2.2 },
+};

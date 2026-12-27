@@ -55,4 +55,25 @@ export const VOICES: Record<string, SfxLayer[]> = {
   foe_d05_citadel_golem_tell: times([0, 0.11, 0.22, 0.33, 0.44], (t, i) => o('square', 170 + i * 34, 180 + i * 34, 0.04, 0.16, t)).concat([n('lowpass', 240, 600, 0.5, 0.2)]),
   foe_d05_citadel_golem_hit: knock(200, 0.28),
   foe_d05_citadel_golem_die: [n('lowpass', 900, 160, 0.5, 0.3), o('triangle', 120, 50, 0.24, 0.34, 0.16), o('triangle', 700, 660, 0.06, 0.14, 0.6)],
+
+  // Many small taps, then a hiss.
+  foe_d06_crypt_eye_tell: times([0, 0.05, 0.11, 0.16, 0.23, 0.28, 0.35], (t, i) => o('square', 900 + (i % 3) * 160, 860 + (i % 3) * 160, 0.02, 0.09, t)).concat([n('highpass', 2600, 5200, 0.3, 0.08, 0.2)]),
+  foe_d06_crypt_eye_hit: [o('triangle', 520, 420, 0.08, 0.2), n('lowpass', 1300, 700, 0.06, 0.14)],
+  foe_d06_crypt_eye_die: [n('highpass', 5200, 1800, 0.4, 0.14), o('sine', 620, 180, 0.4, 0.14)],
+  // The beak clatters.
+  foe_d06_grave_mite_tell: times([0, 0.055, 0.11, 0.165, 0.22, 0.275, 0.33, 0.385], (t) => n('bandpass', 1500, 1200, 0.025, 0.3, t)),
+  foe_d06_grave_mite_hit: [o('triangle', 980, 900, 0.05, 0.2), n('bandpass', 1500, 1000, 0.05, 0.2)],
+  foe_d06_grave_mite_die: times([0, 0.08, 0.15, 0.21, 0.26, 0.4], (t, i) => o('triangle', 1100 - i * 110, 1040 - i * 110, 0.05, 0.18, t)),
+  // Dry knocks on wood.
+  foe_d06_bone_warden_tell: times([0, 0.16, 0.32], (t, i) => o('triangle', 220 + i * 26, 170 + i * 26, 0.08, 0.3, t)).concat(times([0, 0.16, 0.32], (t) => n('lowpass', 900, 400, 0.04, 0.22, t))),
+  foe_d06_bone_warden_hit: [o('triangle', 760, 690, 0.06, 0.2), n('lowpass', 1200, 500, 0.05, 0.18)],
+  foe_d06_bone_warden_die: times([0, 0.07, 0.15], (t, i) => o('triangle', 820 - i * 120, 760 - i * 120, 0.06, 0.18, t)).concat([o('triangle', 150, 70, 0.22, 0.34, 0.3), n('lowpass', 700, 200, 0.2, 0.26, 0.3)]),
+  // A wet finger round the rim of a glass.
+  foe_d06_wraith_tell: [o('sine', 860, 900, 0.62, 0.16, 0, { vib: [5, 9] }), o('sine', 1320, 1350, 0.62, 0.06)],
+  foe_d06_wraith_hit: [o('sine', 1320, 1180, 0.16, 0.16), o('triangle', 2640, 2400, 0.05, 0.06)],
+  foe_d06_wraith_die: [o('sine', 880, 430, 0.6, 0.18), o('sine', 1320, 640, 0.5, 0.07), o('triangle', 2200, 2180, 0.1, 0.08, 0.5)],
+  // Cloth, and a long breath.
+  foe_d06_mist_veil_tell: [n('bandpass', 500, 1500, 0.5, 0.24), o('sine', 300, 380, 0.5, 0.06)],
+  foe_d06_mist_veil_hit: [n('lowpass', 1500, 500, 0.12, 0.26), o('sine', 700, 620, 0.1, 0.1)],
+  foe_d06_mist_veil_die: [n('bandpass', 1400, 300, 0.5, 0.2), o('sine', 520, 1240, 0.5, 0.14, 0.1)],
 };

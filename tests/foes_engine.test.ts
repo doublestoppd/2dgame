@@ -37,8 +37,10 @@ const things = (s: Sim, name: string): Actor[] => s.g.actors.filter((t) => t.typ
 /** Relics he has when he first meets the creatures of a place. */
 const RELICS: Record<string, number> = { d01: 0, d02: 1, d03: 2, d04: 3, d05: 4, d06: 5, d07: 6, d08: 7, veil: 7 };
 
+const COATS = ['d01_husk', 'd02_shellback', 'd03_plateback', 'd04_storm_husk', 'd05_shellback', 'd05_relay_turret', 'd06_mist_veil', 'd06_wraith'];
+
 describe('A fight with one of them', () => {
-  for (const kind of movers().filter((k) => (RELICS[k.split('_')[0]!] ?? 0) >= 6)) {
+  for (const kind of movers().filter((k) => (RELICS[k.split('_')[0]!] ?? -1) >= 0)) {
     it(`${kind}: whoever only strikes sees what it can do, and does it in, if it wears no coat`, () => {
       const relics = RELICS[kind.split('_')[0]!]!;
       const def = ENEMIES[kind]!;
@@ -46,12 +48,16 @@ describe('A fight with one of them', () => {
       const seen = new Set(all.flatMap((b) => b.moves));
       const blows = Math.ceil(def.hp / (2 + relics * 0.5));
       // (The crane answers the first blow by being a sheet of paper: that is what it does.)
-      if (kind !== 'veil_mote') for (const b of all) expect(b.begun).toBeGreaterThan(0);
+      // (One or two blows and the small ones of the first temple are gone: they come in groups. The tick's answer to the first is a burning keg.)
+      const small = blows <= 2;
+      if (kind !== 'veil_mote' && kind !== 'd03_tunnel_mite' && !small) for (const b of all) expect(b.begun).toBeGreaterThan(0);
+      // (With a coat, or not to be seen: strikes alone do nothing. foes_d01_d03 and foes_d04_d06 have them, with the spell.)
+      if (COATS.includes(kind)) return;
       if (blows >= 5) expect([...seen].length).toBeGreaterThanOrEqual(def.moves!.length > 1 && kind !== 'd07_slag_crawler' ? 2 : 1);
       if (def.armor === 'lightning' && kind === 'veil_husk') return;
       for (const b of all) expect(b.won).not.toBeNull();
       const mean = all.reduce((n, b) => n + b.won!, 0) / all.length;
-      expect(mean).toBeGreaterThan(blows >= 6 ? 3 : blows >= 5 ? 2.2 : 1.4);
+      if (!small) expect(mean).toBeGreaterThan(blows >= 6 ? 3 : blows >= 5 ? 2.2 : 1.4);
       expect(mean).toBeLessThan(45);
     });
   }

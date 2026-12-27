@@ -1,9 +1,50 @@
 {
-  "_comment": "Hollow Crypt (D06, tier 3). Wraiths are ghosts (Revelation), mist veils are armoured until revealed. The false image is spawned only by the boss.",
-  "d06_grave_mite": { "name": "Grave Mite", "body": "mite", "colors": ["#8d8a7a", "#3a3630", "#d9d2b0"], "hp": 4, "dmg": 1, "speed": 34, "ai": "erratic", "crowns": 3 },
-  "d06_bone_warden": { "name": "Bone Warden", "body": "knight", "colors": ["#d8d2bc", "#4a4658", "#8fd0c2"], "hp": 8, "dmg": 1, "speed": 22, "ai": "lunge", "sight": 72, "crowns": 7 },
-  "d06_crypt_eye": { "name": "Crypt Eye", "body": "eye", "colors": ["#b9b3d6", "#3b3350", "#f2e7a0"], "hp": 5, "dmg": 1, "speed": 0, "ai": "turret", "sight": 110, "tk": false, "shot": { "speed": 62, "dmg": 1, "kind": "orb", "reflect": true }, "crowns": 6 },
-  "d06_wraith": { "name": "Wraith", "body": "shade", "colors": ["#a9e2d4", "#31485a", "#f3fff9"], "hp": 6, "dmg": 1, "speed": 24, "ai": "lunge", "sight": 80, "ghost": true, "flying": true, "freezable": false, "crowns": 8 },
-  "d06_mist_veil": { "name": "Mist Veil", "body": "wisp", "colors": ["#c9d6dc", "#56667a", "#ffffff"], "hp": 7, "dmg": 1, "speed": 20, "ai": "shoot", "sight": 90, "flying": true, "armor": "revelation", "weak": ["flame"], "shot": { "speed": 58, "dmg": 1, "kind": "orb", "reflect": true }, "crowns": 8 },
-  "d06_false_copy": { "name": "False Image", "body": "shade", "colors": ["#7d6aa8", "#2a2140", "#d9c8ff"], "hp": 1, "dmg": 1, "speed": 20, "ai": "chase", "sight": 400, "flying": true, "freezable": false, "crowns": 1 }
+  "_comment": "Hollow Crypt (D06, tier 3): what lies here gets up. Mirror Mourners are ghosts (Revelation), Shrouds let every blow through until Revelation has shown what is under the linen. The False Image is made by the boss only and acts by its old rules.",
+  "d06_crypt_eye": {
+    "name": "Candle Widow", "body": "eye", "colors": ["#f0e6cc", "#4a4260", "#f1a64e"], "hp": 21, "dmg": 1, "speed": 28, "ai": "chase", "sight": 110, "shot": { "speed": 62, "dmg": 1, "kind": "lamp", "reflect": true }, "crowns": 6, "tier": 3, "mat": "wax", "size": [14, 10], "view": "F", "voice": ["tell", "hit", "die"], "leave": { "thing": "candle_end", "life": 2.4 }, "life": { "play": ["hidden"] }, "place": { "like": "near", "dist": 58 },
+    "poses": ["rest", "walk", "wind", "attack", "dark", "hidden", "drop", "hurt"],
+    "moves": [
+      { "id": "down", "part": "arc", "when": { "near": 124, "is": "hang" }, "tell": 0.65, "pose": "hidden", "act": "drop", "open": 1.2, "dmg": 1, "r": 17, "air": 0.26, "thing": "wax_spot", "over": true, "after": "hurt" },
+      { "id": "legs", "part": "area", "when": { "near": 24, "not": "hang" }, "tell": 0.5, "pose": "wind", "act": "attack", "open": 0.9, "dmg": 1, "shape": "wedge", "arc": 130, "r": 25, "push": 14, "after": "rest" },
+      { "id": "wax", "part": "shoot", "when": { "near": 104, "far": 34, "not": "hang" }, "tell": 0.5, "pose": "wind", "act": "attack", "open": 1.1, "dmg": 1, "after": "rest" }
+    ]
+  },
+  "d06_grave_mite": {
+    "name": "Grave Stork", "body": "mite", "colors": ["#e0d8c0", "#5a5468", "#b04a50"], "hp": 17, "dmg": 1, "speed": 38, "ai": "erratic", "crowns": 3, "tier": 3, "mat": "bone", "size": [10, 10], "view": "S", "light": true, "voice": ["tell", "hit", "die"], "leave": { "thing": "stork_heap", "life": 2.4 }, "life": { "start": "asleep", "wake": 44 }, "place": { "like": "line", "dist": 36 }, "answer": [{ "do": "hop", "to": "blow", "again": 5 }], "on": { "telekinesis": { "do": "stun", "time": 3 } },
+    "poses": ["rest", "walk", "sleep", "wind", "stab", "stuck", "fling", "hurt"],
+    "moves": [
+      { "id": "stab", "part": "area", "when": { "line": 14, "near": 48 }, "tell": 0.5, "pose": "wind", "act": "stab", "open": 1.0, "dmg": 1, "shape": "lane", "r": 44, "w": 12, "time": 0.14, "after": "stuck" },
+      { "id": "fling", "part": "lob", "when": { "near": 100, "far": 40 }, "tell": 0.55, "pose": "fling", "act": "wind", "open": 1.0, "dmg": 1, "thing": "clod", "way": "spot", "r": 14, "air": 0.65, "high": 24, "again": 2, "after": "rest" }
+    ]
+  },
+  "d06_bone_warden": {
+    "name": "Bone Warden", "body": "knight", "colors": ["#e0d8c0", "#5a4238", "#b5e48c"], "hp": 24, "dmg": 1, "speed": 24, "ai": "lunge", "sight": 80, "faceShield": true, "crowns": 7, "tier": 3, "mat": "bone", "size": [14, 14], "view": "3", "voice": ["tell", "hit", "die"], "leave": { "thing": "coffin_lid", "life": 2.4 }, "life": { "play": ["rest", "rest", "rest", "headless", "headless", "rest"], "beat": 0.7, "walk": false }, "place": { "like": "line", "dist": 38 },
+    "poses": ["rest", "walk", "lid", "run", "up", "down", "headless", "heap", "heap2", "hurt", "front", "front_walk", "front_wind", "front_attack", "back", "back_walk", "back_wind", "back_attack", "bare", "bare2", "bare_wind", "bare_attack", "bare_hurt"],
+    "moves": [
+      { "id": "over", "part": "area", "when": { "line": 24, "near": 30 }, "tell": 0.55, "pose": "up", "act": "down", "open": 1.1, "dmg": 1, "shape": "wedge", "arc": 80, "r": 30, "after": "down" },
+      { "id": "lid", "part": "dash", "when": { "line": 20, "near": 76, "far": 26, "not": "naked" }, "tell": 0.55, "pose": "lid", "act": "run", "open": 1.0, "dmg": 1, "far": 46, "speed": 105, "w": 18, "push": 20, "after": "rest" },
+      { "id": "skull", "part": "lob", "when": { "near": 116, "far": 52 }, "tell": 0.6, "pose": "headless", "act": "headless", "open": 1.4, "dmg": 1, "thing": "warden_skull", "way": "spot", "r": 13, "air": 0.7, "high": 28, "after": "headless", "again": 2 }
+    ]
+  },
+  "d06_wraith": {
+    "name": "Mirror Mourner", "body": "shade", "colors": ["#6a6a90", "#34344e", "#e8f0ff"], "hp": 22, "dmg": 1, "speed": 26, "ai": "lunge", "sight": 84, "ghost": true, "flying": true, "freezable": false, "crowns": 8, "tier": 3, "mat": "ghost", "size": [12, 14], "view": "F", "voice": ["tell", "hit", "die"], "leave": { "thing": "hand_mirror", "life": 2.2 }, "life": { "play": ["rest", "rest", "bow", "rest"], "beat": 0.9 }, "bond": ["d06_wraith"], "place": { "like": "near", "dist": 34 },
+    "poses": ["rest", "drift", "wind", "reach", "bow", "hurt"],
+    "moves": [
+      { "id": "hand", "part": "dash", "when": { "near": 46 }, "tell": 0.65, "pose": "wind", "act": "reach", "open": 1.1, "dmg": 1, "far": 42, "speed": 120, "w": 16, "after": "rest" },
+      { "id": "swap", "part": "hold", "when": { "friend": 130, "near": 110 }, "tell": 0.55, "pose": "bow", "act": "bow", "open": 1.0, "dmg": 0, "time": 0.2, "again": 6, "after": "bow" }
+    ]
+  },
+  "d06_mist_veil": {
+    "name": "Shroud", "body": "wisp", "colors": ["#d0d4dc", "#7c8498", "#8ad8f0"], "hp": 22, "dmg": 1, "speed": 24, "ai": "shoot", "sight": 100, "flying": true, "armor": "revelation", "weak": ["flame"], "shot": { "speed": 58, "dmg": 1, "kind": "orb", "reflect": true }, "crowns": 8, "tier": 3, "mat": "cloth", "size": [12, 14], "view": "F", "voice": ["tell", "hit", "die"], "leave": { "thing": "folded_linen", "life": 2.2 }, "life": { "play": ["rest", "open", "gather", "rest", "rest"], "beat": 0.8 }, "place": { "like": "near", "dist": 46 },
+    "poses": ["rest", "walk", "open", "cast", "gather", "hurt"],
+    "moves": [
+      { "id": "wrap", "part": "area", "when": { "near": 28 }, "tell": 0.65, "pose": "gather", "act": "rest", "open": 1.2, "dmg": 1, "shape": "disc", "r": 25, "hold": 0.6, "after": "rest" },
+      { "id": "orb", "part": "shoot", "when": { "near": 112, "far": 24, "is": "many" }, "tell": 0.5, "pose": "cast", "act": "cast", "open": 1.0, "dmg": 1, "after": "walk" },
+      { "id": "three", "part": "hold", "when": { "near": 104, "not": "many" }, "tell": 0.6, "pose": "open", "act": "open", "open": 0.8, "dmg": 0, "time": 0.3, "after": "rest" }
+    ]
+  },
+  "d06_false_copy": {
+    "name": "False Image", "body": "shade", "colors": ["#7d6aa8", "#2a2140", "#d9c8ff"], "hp": 1, "dmg": 1, "speed": 20, "ai": "chase", "sight": 400, "flying": true, "freezable": false, "crowns": 1, "view": "F",
+    "poses": ["rest", "walk", "wind", "attack", "hurt"]
+  }
 }
