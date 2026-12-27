@@ -1,9 +1,55 @@
 {
-  "_comment": "Buried Citadel (d05). Machines of the old power works and rift creatures drawn to its current.",
-  "d05_sand_mite": { "name": "Static Mite", "body": "mite", "colors": ["#d9b45f", "#7a5a2e", "#fff59d"], "hp": 4, "dmg": 1, "speed": 38, "ai": "erratic", "weak": ["lightning"], "crowns": 3 },
-  "d05_dune_skitter": { "name": "Dune Skitter", "body": "spider", "colors": ["#c98f4e", "#6b4226", "#ffe9b0"], "hp": 5, "dmg": 1, "speed": 30, "ai": "lunge", "sight": 72, "crowns": 5 },
-  "d05_spark_wisp": { "name": "Spark Wisp", "body": "wisp", "colors": ["#fff59d", "#b98a2e", "#ffffff"], "hp": 4, "dmg": 1, "speed": 22, "ai": "shoot", "flying": true, "immune": ["lightning"], "weak": ["frost"], "shot": { "speed": 62, "dmg": 1, "kind": "bolt" }, "crowns": 5 },
-  "d05_shellback": { "name": "Copper Shellback", "body": "beetle", "colors": ["#c77a45", "#5c3524", "#ffd9a0"], "hp": 6, "dmg": 1, "speed": 24, "ai": "charger", "sight": 76, "armor": "lightning", "crowns": 7 },
-  "d05_relay_turret": { "name": "Coil Warden", "body": "turret", "colors": ["#9a8f78", "#4a4338", "#65d6e0"], "hp": 6, "dmg": 1, "speed": 0, "ai": "turret", "sight": 88, "armor": "lightning", "tk": false, "kbResist": true, "shot": { "speed": 66, "dmg": 1, "kind": "orb" }, "crowns": 7 },
-  "d05_citadel_golem": { "name": "Sandstone Golem", "body": "golem", "colors": ["#cfae78", "#6e553a", "#f3e2b8"], "hp": 9, "dmg": 1, "slam": 2, "speed": 14, "ai": "heavy", "kbResist": true, "weak": ["lightning"], "size": [14, 14], "crowns": 9 }
+  "_comment": "Buried Citadel (D05, tier 3): machines of the old power works that nobody has switched off. Copper and coil (Coil Beetle, Coil Warden) take every blow until Lightning has run through them.",
+  "d05_sand_mite": {
+    "name": "Relay Twin", "body": "mite", "colors": ["#d8b878", "#7a5a2e", "#c8743a"], "hp": 15, "dmg": 1, "speed": 36, "ai": "erratic", "weak": ["lightning"], "crowns": 3, "tier": 3, "mat": "metal", "size": [10, 10], "view": "F", "voice": ["tell", "hit", "die"], "leave": {"thing": "insulators", "life": 1.8}, "life": {"play": ["rest", "look", "rest", "rest", "attack"], "beat": 0.6}, "bond": ["d05_sand_mite"], "place": {"like": "near", "dist": 18},
+    "poses": ["rest", "walk", "look", "wind", "attack", "attack2", "stamp", "stomp", "search", "grounded", "hurt"],
+    "moves": [
+      {"id": "stamp", "part": "area", "when": {"near": 26}, "tell": 0.55, "pose": "stamp", "act": "stomp", "open": 1.0, "dmg": 1, "shape": "disc", "r": 23, "after": "grounded"},
+      {"id": "link", "part": "link", "when": {"friend": 96, "near": 80}, "tell": 0.7, "pose": "wind", "act": "attack,attack2", "open": 1.2, "dmg": 1, "far": 104, "w": 8, "time": 1.4, "again": 1.5, "after": "grounded"}
+    ]
+  },
+  "d05_dune_skitter": {
+    "name": "Winder Jackal", "body": "spider", "colors": ["#c08a3e", "#4a4450", "#6fe0d8"], "hp": 20, "dmg": 1, "speed": 38, "ai": "lunge", "sight": 80, "crowns": 5, "tier": 3, "mat": "metal", "size": [14, 12], "view": "3", "voice": ["tell", "hit", "die"], "leave": {"thing": "jackal_key", "life": 2.2}, "life": {"play": ["sit", "sit", "sit", "sit", "scratch", "sit", "scratch"], "beat": 0.35, "walk": false}, "place": {"like": "line", "dist": 46}, "answer": [{"do": "hop", "to": "blow", "again": 5}], "on": {"telekinesis": {"do": "stun", "time": 3}},
+    "poses": ["rest", "walk", "sit", "scratch", "wind", "wind2", "rush", "rush2", "bite", "snap", "down", "hurt", "front", "front_walk", "front_wind", "front_attack", "back", "back_walk", "back_wind", "back_attack"],
+    "moves": [
+      {"id": "wound", "part": "dash", "when": {"line": 18, "near": 92, "far": 26}, "tell": 0.5, "pose": "wind,wind2", "act": "rush,rush2", "open": 2.0, "dmg": 1, "far": 66, "speed": 170, "w": 14, "after": "down"},
+      {"id": "wound2", "part": "dash", "when": {"is": "wound"}, "tell": 0.45, "pose": "wind,wind2", "act": "rush,rush2", "open": 2.0, "dmg": 1, "far": 48, "speed": 170, "w": 14, "after": "down"},
+      {"id": "wound3", "part": "dash", "when": {"is": "wound"}, "tell": 0.45, "pose": "wind2,wind", "act": "rush,rush2", "open": 2.0, "dmg": 1, "far": 30, "speed": 150, "w": 14, "after": "down"},
+      {"id": "bite", "part": "area", "when": {"near": 25}, "tell": 0.45, "pose": "bite", "act": "snap", "open": 0.8, "dmg": 1, "shape": "wedge", "arc": 90, "r": 24, "after": "rest"}
+    ]
+  },
+  "d05_spark_wisp": {
+    "name": "Loose Spark", "body": "wisp", "colors": ["#ffe066", "#e09a2a", "#ffffff"], "hp": 15, "dmg": 1, "speed": 34, "ai": "shoot", "immune": ["lightning"], "weak": ["frost"], "shot": {"speed": 62, "dmg": 1, "kind": "bolt"}, "crowns": 5, "tier": 3, "mat": "spark", "size": [10, 12], "view": "F", "voice": ["tell", "hit", "die"], "life": {"play": ["rest", "zig1", "zig2", "zig1", "rest", "cast"], "beat": 0.22}, "place": {"like": "near", "dist": 52},
+    "poses": ["rest", "zig1", "zig2", "wind", "cast", "gone", "full", "stick", "bald", "bald2", "hurt"],
+    "moves": [
+      {"id": "zigzag", "part": "line", "when": {"near": 92, "far": 22, "not": "naked"}, "tell": 0.55, "pose": "wind", "act": "cast", "open": 1.1, "dmg": 1, "n": 3, "step": 30, "r": 5, "time": 0.16, "after": "zig1"},
+      {"id": "jump", "part": "step", "when": {"near": 34, "not": "naked"}, "tell": 0.5, "pose": "gone", "act": "cast", "open": 0.8, "dmg": 1, "at": "him", "r": 15, "time": 0.5, "again": 2, "after": "rest"}
+    ]
+  },
+  "d05_shellback": {
+    "name": "Coil Beetle", "body": "beetle", "colors": ["#c4703a", "#34304a", "#7ad0f0"], "hp": 23, "dmg": 1, "speed": 26, "ai": "charger", "sight": 90, "armor": "lightning", "crowns": 7, "tier": 3, "mat": "metal", "size": [16, 12], "view": "3", "voice": ["tell", "hit", "die"], "leave": {"thing": "coil_wire", "life": 2.2}, "life": {"play": ["rest", "nails", "nails", "rest", "nails"], "beat": 0.6}, "bond": ["d05_citadel_golem"], "place": {"like": "line", "dist": 44},
+    "poses": ["rest", "walk", "nails", "hum", "hum2", "hum3", "wind", "snap", "run", "run2", "stunned", "hurt", "front", "front_walk", "front_wind", "front_attack", "back", "back_walk", "back_wind", "back_attack"],
+    "moves": [
+      {"id": "run", "part": "dash", "when": {"line": 18, "near": 130, "far": 40}, "tell": 0.55, "pose": "run,run2", "act": "run,run2", "open": 1.1, "dmg": 1, "far": 150, "speed": 140, "w": 16, "back": 5, "stick": 1.3, "push": 14, "after": "rest"},
+      {"id": "snap", "part": "area", "when": {"line": 20, "near": 30}, "tell": 0.5, "pose": "wind", "act": "snap", "open": 1.0, "dmg": 1, "shape": "lane", "r": 30, "w": 16, "after": "rest"},
+      {"id": "magnet", "part": "force", "when": {"line": 40, "near": 96, "far": 36, "not": "sprung"}, "tell": 0.6, "pose": "hum,hum2,hum3", "act": "hum3,hum2,hum", "open": 0.9, "dmg": 0, "shape": "wedge", "arc": 56, "r": 98, "push": -38, "time": 0.8, "again": 4, "after": "rest"}
+    ]
+  },
+  "d05_relay_turret": {
+    "name": "Coil Warden", "body": "turret", "colors": ["#b8783c", "#8a90a0", "#8ff0ff"], "hp": 23, "dmg": 1, "speed": 0, "ai": "turret", "sight": 120, "armor": "lightning", "tk": false, "kbResist": true, "shot": {"speed": 66, "dmg": 1, "kind": "orb"}, "crowns": 7, "tier": 3, "mat": "metal", "size": [14, 14], "view": "F", "voice": ["tell", "hit", "die"], "leave": {"thing": "warden_face", "life": 2}, "life": {"play": ["rest", "rest", "rest", "mid", "rest", "up", "mid"], "beat": 0.6, "walk": false}, "place": {"like": "still"},
+    "poses": ["rest", "mid", "up", "lit", "ring", "cast", "hurt"],
+    "moves": [
+      {"id": "ring", "part": "ring", "when": {"near": 88, "not": "dark"}, "tell": 0.6, "pose": "mid,lit", "act": "ring", "open": 1.4, "dmg": 1, "r": 12, "far": 88, "speed": 52, "gap": 90, "over": true, "after": "mid"},
+      {"id": "orb", "part": "shoot", "when": {"near": 98, "far": 60, "not": "dark"}, "tell": 0.5, "pose": "up", "act": "cast", "open": 1.2, "dmg": 1, "after": "mid"}
+    ]
+  },
+  "d05_citadel_golem": {
+    "name": "Press Golem", "body": "golem", "colors": ["#c9a86a", "#8a4a34", "#6fe0d8"], "hp": 28, "dmg": 1, "slam": 2, "speed": 16, "ai": "heavy", "kbResist": true, "weak": ["lightning"], "size": [18, 14], "crowns": 9, "tier": 3, "mat": "stone", "view": "F", "voice": ["tell", "hit", "die"], "leave": {"thing": "last_brick", "life": 2.6}, "life": {"play": ["rest", "up", "press", "brick", "brick", "rest"], "beat": 0.6}, "bond": ["d05_shellback"], "place": {"like": "near", "dist": 24},
+    "poses": ["rest", "walk", "brick", "up", "up2", "press", "push", "kick", "apart", "clap", "shield", "hurt"],
+    "moves": [
+      {"id": "press", "part": "area", "when": {"near": 32}, "tell": 0.75, "pose": "up,up2", "act": "press", "open": 1.3, "dmg": 2, "shape": "disc", "r": 28, "time": 0.14, "after": "press"},
+      {"id": "clap", "part": "area", "when": {"near": 36}, "tell": 0.6, "pose": "apart", "act": "clap", "open": 1.0, "dmg": 1, "shape": "wedge", "arc": 120, "r": 34, "after": "rest"},
+      {"id": "brick", "part": "lob", "when": {"near": 130, "far": 40}, "tell": 0.6, "pose": "push", "act": "kick", "open": 1.1, "dmg": 1, "thing": "brick", "way": "roll", "far": 120, "speed": 120, "w": 14, "again": 1.5, "after": "rest"}
+    ]
+  }
 }

@@ -451,4 +451,23 @@ export const THINGS: ThingPainter[] = [
     },
   },
   { id: 'brick', w: 14, h: 11, frames: 1, paint(p) { p.rect(1, 2, 12, 8, BLOCK.b); p.rect(1, 2, 12, 2, BLOCK.l); p.rect(10, 4, 3, 6, BLOCK.d); p.rect(1, 9, 12, 1, BLOCK.dd); p.rect(4, 5, 4, 2, TURQ); } },
+  {
+    // The insulators pop off, one after the other.
+    id: 'insulators', w: 20, h: 12, frames: 2,
+    paint(p, f) { for (const [x, y] of f ? [[4, 6], [10, 8], [16, 5]] as const : [[4, 8], [10, 5], [16, 8]] as const) { p.ell(x, y, 2.6, 2.2, COPPER.b); p.px(x - 1, y - 1, WHITE); p.rect(x - 2, y + 2, 4, 1, SAND.d); } },
+  },
+  { id: 'jackal_key', w: 14, h: 14, frames: 2, paint: (p, f) => key(p, 6, 4, f) },
+  {
+    // All seven windings, let out over the floor.
+    id: 'coil_wire', w: 30, h: 12, frames: 1,
+    paint(p) {
+      for (let i = 0; i < 5; i++) { const x = 5 + i * 5; for (let k = 0; k < 24; k++) { const t = (k / 24) * Math.PI * 2; p.px(x + Math.cos(t) * 3.4, 6 + Math.sin(t) * 2.8, k > 12 ? WIRE.l : WIRE.d); } }
+      p.line(27, 7, 29, 10, WIRE.b);
+    },
+  },
+  {
+    id: 'warden_face', w: 26, h: 12, frames: 1,
+    paint(p) { p.ell(13, 6, 10, 4.6, COIL.d); p.ell(12.6, 5.4, 9.4, 4, COIL.b); p.rect(6, 2, 8, 1, COIL.ll); return () => { p.rect(7, 5, 4, 1, K); p.rect(15, 5, 4, 1, K); p.rect(11, 8, 4, 1, K); }; },
+  },
+  { id: 'last_brick', w: 14, h: 11, frames: 1, paint(p) { p.rect(1, 2, 12, 8, BLOCK.b); p.rect(1, 2, 12, 2, BLOCK.ll); p.rect(10, 4, 3, 6, BLOCK.d); p.rect(1, 9, 12, 1, BLOCK.dd); return () => { p.px(5, 5, K); p.px(8, 5, K); p.rect(5, 7, 4, 1, K); }; } },
 ];

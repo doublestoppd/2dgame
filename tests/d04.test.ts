@@ -129,6 +129,8 @@ function beatSentinel(w: Sim): void {
   let last = '';
   for (let i = 0; i < 60 * 90 && !boss.dead; i++) {
     g.save.hp = 6;
+    // (It may have rammed him out through the doorway: he walks back in.)
+    if (g.room?.id !== boss.room) stand(w, T(F2.sentinel, 4, 5), 'up');
     if (boss.state === 'dazed' && last !== 'dazed') dazes++;
     last = boss.state;
     if (boss.state === 'dazed' && boss.inv <= 0) g.hitActor(boss, MELEE);
@@ -215,12 +217,12 @@ describe('d04 Whispering Tower', () => {
     expect(bosses.find((b) => b.props.boss === 'd04_tempest_wyrm')?.props.dungeon).toBe('d04');
     expect(floor('d04_f1').entities.some((e) => e.type === 'spawn' && e.id === 'entrance')).toBe(true);
     expect(floor('d04_f1').entities.some((e) => e.type === 'transition' && e.props.targetMap === 'overworld' && e.props.targetSpawn === 'from_d04')).toBe(true);
-    // Every enemy kind exists and is in the tier 2 range; signs fit the font.
+    // Every enemy kind exists and is in the tier 2 range (three to seven blows of a Strike of 3.5); signs fit the font.
     for (const e of all.filter((o) => o.type === 'enemy')) {
       const def = ENEMIES[String(e.props.kind)];
       expect(def, String(e.props.kind)).toBeDefined();
-      expect(def!.hp).toBeGreaterThanOrEqual(3);
-      expect(def!.hp).toBeLessThanOrEqual(7);
+      expect(Math.ceil(def!.hp / 3.5)).toBeGreaterThanOrEqual(3);
+      expect(Math.ceil(def!.hp / 3.5)).toBeLessThanOrEqual(7);
       expect(def!.dmg).toBeLessThanOrEqual(2);
     }
     const texts = [...all.filter((e) => e.type === 'sign').map((e) => String(e.props.text)), ...['boss_down_d04', 'relic_d04'].flatMap((id) => (SCRIPTS[id] ?? []).filter((s) => s[0] === 'say').map((s) => String(s[2])))];

@@ -211,7 +211,7 @@ function floor2(): GameMap {
           '........',
           '........',
           '..#..#..',
-          '.m....m.',
+          '.m.m..m.',
           '.b..C.b.',
         ],
         legend: {
@@ -243,7 +243,8 @@ function floor2(): GameMap {
           K: ['chest', { id: 'd04_key2', item: 'key' }],
           s: ['switch', { id: 'd04_bellows_switch', flag: 't.bellows' }],
           // (Not before he has seen what the crystal does.)
-          b: ['enemy', { kind: 'd04_squall_bat', cond: 't.bellows' }],
+          // They fly up and down over this bank only, never over the bridge.
+          b: ['enemy', { kind: 'd04_squall_bat', cond: 't.bellows', pen: '5,1,8,7' }],
         },
       },
       {
@@ -294,7 +295,7 @@ function floor2(): GameMap {
           ',.oo,f,,',
           ',.oo.fff',
           ',#oob...',
-          'W#oo...b',
+          'W#oo...h',
         ],
         legend: {
           ...FOES,
@@ -303,7 +304,8 @@ function floor2(): GameMap {
           t: ['turbine', { id: 'd04_engine_fan', flag: 't.engine_fan', timer: 4 }],
           W: ['turbine', { id: 'd04_windlock_fan', flag: 'd04.windlock', timer: 0 }],
           // The first bridge that does not wait is crossed in peace. The great wheel brings them.
-          b: ['enemy', { kind: 'd04_squall_bat', cond: 'd04.windlock' }],
+          b: ['enemy', { kind: 'd04_squall_bat', cond: 'd04.windlock', pen: '5,1,8,7' }],
+          h: ['enemy', { kind: 'd04_hailer', cond: 'd04.windlock', pen: '5,1,8,7' }],
         },
       },
       {
@@ -372,12 +374,12 @@ function floor3(): GameMap {
         name: 'High Landing',
         doors: { e: 'open', w: 'open' },
         rows: [
-          '........',
+          '......m.',
           '.D....S.',
           '........',
           '........',
           '..#..#..',
-          '.k....h.',
+          '.k....m.',
           '........',
         ],
         legend: {

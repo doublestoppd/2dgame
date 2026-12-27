@@ -268,7 +268,8 @@ export const FOES: FoePainter[] = [
       const full = q.startsWith('full');
       const hail = q.startsWith('hail');
       const c = full || hail ? FULL : q === 'thin' ? THIN : q === 'snow' ? tone('#9fb2cc') : THUNDER;
-      const y = q === 'drift' ? 10 : q === 'drink' ? 24 : 9;
+      // (Low enough for the wand; full of weather it climbs, so that there is room for it below.)
+      const y = q === 'drift' ? 21 : q === 'drink' ? 24 : full || hail || q === 'snow' ? 9 : 20;
       const big = full ? (q === 'full2' ? 1.24 : 1.14) : q === 'breath' ? 1.2 : q === 'thin' ? 0.7 : q === 'hurt' ? 0.9 : 1;
       const flat = q === 'hurt' ? 0.7 : 1;
       if (q === 'thin') {
@@ -418,4 +419,31 @@ export const FOES: FoePainter[] = [
     },
   },
 ];
-export const THINGS: ThingPainter[] = [];
+export const THINGS: ThingPainter[] = [
+  {
+    // The arrow turns once more, and points down.
+    id: 'vane_arrow', w: 26, h: 14, frames: 2,
+    paint(p, f) {
+      if (f) { p.rect(4, 7, 18, 2, IRON.b); p.poly([1, 8, 6, 4, 6, 12], IRON.l); p.poly([20, 5, 25, 4, 23, 8, 25, 12, 20, 11], IRON.d); }
+      else { p.rect(12, 2, 2, 8, IRON.b); p.poly([13, 13, 9, 8, 17, 8], IRON.l); p.poly([10, 1, 16, 1, 13, 4], IRON.d); }
+    },
+  },
+  {
+    id: 'small_rainbow', w: 26, h: 14, frames: 1, rim: false,
+    paint(p) {
+      [['#e8867a', 12], ['#f2d98a', 10], ['#8fc8e8', 8]].forEach(([c, r]) => { for (let i = 0; i <= 60; i++) { const t = (i / 60) * Math.PI; const x = 13 - Math.cos(t) * (r as number); const y = 13 - Math.sin(t) * (r as number); p.px(x, y, c as string); p.px(x, y + 1, c as string); } });
+    },
+  },
+  {
+    // The sail lies over nothing any more.
+    id: 'fallen_sail', w: 30, h: 13, frames: 1,
+    paint(p) {
+      p.poly([1, 9, 6, 4, 13, 6, 18, 2, 25, 5, 29, 9, 24, 12, 15, 10, 7, 12], SAIL.b);
+      p.poly([18, 2, 25, 5, 29, 9, 24, 12, 19, 10], SAIL.d);
+      p.line(6, 5, 9, 10, SAIL.d);
+      p.line(13, 6, 14, 9, SAIL.d);
+      p.rect(9, 6, 4, 3, SEAM);
+      p.line(1, 9, 4, 6, SAIL.ll);
+    },
+  },
+];

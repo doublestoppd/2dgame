@@ -844,12 +844,12 @@ describe('d04 rooms, read one by one', () => {
     const boss = ent(2, 'd04_boss');
     const relic = ent(2, 'd04_relic');
     expect(Math.hypot(boss.x - relic.x, boss.y - relic.y)).toBeGreaterThanOrEqual(6);
-    // Tier 2 creatures: hp 3-7, damage 1-2, and some of them answer to Gale.
+    // Tier 2 creatures: three to seven blows of a Strike of 3.5, damage 1-2, and some of them answer to Gale.
     const defs = Object.entries(enemies as Record<string, unknown>).filter(([id]) => !id.startsWith('_')).map(([, d]) => d as { hp: number; dmg: number; weak?: string[]; armor?: string });
     expect(defs.length).toBeGreaterThanOrEqual(4);
     for (const d of defs) {
-      expect(d.hp).toBeGreaterThanOrEqual(3);
-      expect(d.hp).toBeLessThanOrEqual(7);
+      expect(Math.ceil(d.hp / 3.5)).toBeGreaterThanOrEqual(3);
+      expect(Math.ceil(d.hp / 3.5)).toBeLessThanOrEqual(7);
       expect(d.dmg).toBeGreaterThanOrEqual(1);
       expect(d.dmg).toBeLessThanOrEqual(2);
     }

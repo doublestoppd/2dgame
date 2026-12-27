@@ -1,9 +1,53 @@
 {
-  "_comment": "Creatures of the Whispering Tower (D04, tier 2). Gale: squall bats and hailers are weak to it, storm husks are armoured until a gust strips them, echo eyes only matter for their shots (thrown back with Gale).",
-  "d04_gust_mite": { "name": "Gust Mite", "body": "mite", "colors": ["#8fb8c4", "#3d5a6b", "#e0eef0"], "hp": 3, "dmg": 1, "speed": 42, "ai": "erratic", "crowns": 2 },
-  "d04_rime_crawler": { "name": "Rime Crawler", "body": "crawler", "colors": ["#a6c8db", "#394f70", "#ffffff"], "hp": 5, "dmg": 1, "speed": 26, "ai": "lunge", "sight": 72, "weak": ["flame"], "crowns": 3 },
-  "d04_squall_bat": { "name": "Squall Bat", "body": "bat", "colors": ["#6d7fa8", "#2c3350", "#cfe8f0"], "hp": 3, "dmg": 1, "speed": 46, "ai": "erratic", "flying": true, "weak": ["gale"], "crowns": 3 },
-  "d04_hailer": { "name": "Hailer", "body": "wisp", "colors": ["#cfe8f0", "#5a8fa8", "#ffffff"], "hp": 4, "dmg": 1, "speed": 20, "ai": "shoot", "flying": true, "sight": 96, "weak": ["gale"], "shot": { "speed": 66, "dmg": 1, "kind": "ice" }, "crowns": 4 },
-  "d04_storm_husk": { "name": "Storm Husk", "body": "knight", "colors": ["#5a6f86", "#27303f", "#a8dadc"], "hp": 6, "dmg": 2, "speed": 24, "ai": "lunge", "sight": 80, "armor": "gale", "crowns": 6 },
-  "d04_echo_eye": { "name": "Storm Eye", "body": "turret", "colors": ["#7a8fa0", "#2f3a48", "#ffe066"], "hp": 7, "dmg": 1, "speed": 0, "ai": "turret", "sight": 240, "kbResist": true, "shot": { "speed": 85, "dmg": 1, "kind": "orb", "reflect": false }, "crowns": 4 }
+  "_comment": "Whispering Tower (D04, tier 2): what the wind has torn loose and what has learned to live in it. A gust unwinds the Storm Husk for five seconds and takes kites and swifts with it. The Echo Horn is a piece of the puzzle in the Crystal Gallery: only its shots matter (thrown back with Gale).",
+  "d04_gust_mite": {
+    "name": "Loose Kite", "body": "mite", "colors": ["#c8574a", "#7a2c34", "#f0d8a8"], "hp": 12, "dmg": 1, "speed": 36, "ai": "erratic", "flying": true, "weak": ["gale"], "crowns": 2, "tier": 2, "mat": "cloth", "size": [12, 10], "view": "F", "light": true, "voice": ["tell", "hit", "die"], "life": {"play": ["rest", "fly0", "rest", "fly1", "tie", "tie"], "beat": 0.4}, "place": {"like": "near", "dist": 48}, "on": {"telekinesis": {"do": "stun", "time": 2.5}},
+    "poses": ["rest", "fly0", "fly1", "tie", "wind", "loop", "low", "sweep", "caught", "hurt"],
+    "moves": [
+      {"id": "loop", "part": "dash", "when": {"near": 88, "far": 30}, "tell": 0.6, "pose": "wind", "act": "loop", "open": 1.0, "dmg": 1, "far": 88, "speed": 150, "after": "low"},
+      {"id": "string", "part": "area", "when": {"near": 34}, "tell": 0.6, "pose": "low", "act": "sweep", "open": 1.1, "dmg": 1, "shape": "wedge", "arc": 180, "r": 32, "after": "low"},
+      {"id": "along", "part": "dash", "when": {"near": 170}, "tell": 0.6, "pose": "wind", "act": "fly0,fly1", "open": 0.8, "dmg": 1, "far": 130, "speed": 150, "w": 16, "after": "low"}
+    ]
+  },
+  "d04_rime_crawler": {
+    "name": "Weathercock", "body": "crawler", "colors": ["#b87a48", "#4a5568", "#6fae98"], "hp": 17, "dmg": 1, "speed": 24, "ai": "lunge", "sight": 84, "crowns": 3, "tier": 2, "mat": "metal", "size": [12, 12], "view": "3", "voice": ["tell", "hit", "die", "call"], "leave": {"thing": "vane_arrow", "life": 2.2}, "life": {"play": ["rest", "rest", "spin", "front", "front", "rest", "crow"], "beat": 0.5, "walk": false}, "bond": ["d04_gust_mite", "d04_squall_bat"], "place": {"like": "line", "dist": 58},
+    "poses": ["rest", "spin", "wind", "attack", "stuck", "crow", "hurt", "front", "front_wind", "front_attack", "front_stuck", "back", "back_wind", "back_attack", "back_stuck"],
+    "moves": [
+      {"id": "point", "part": "dash", "when": {"line": 16, "near": 150, "far": 24}, "tell": 0.6, "pose": "wind", "act": "attack", "open": 0.8, "dmg": 1, "far": 230, "speed": 190, "w": 14, "stick": 1.4, "after": "stuck"},
+      {"id": "crow", "part": "friend", "when": {"friend": 130, "far": 40}, "tell": 0.7, "pose": "crow", "act": "crow", "open": 0.8, "dmg": 0, "r": 140, "haste": 1.3, "time": 3, "again": 5, "after": "rest"},
+      {"id": "whirl", "part": "area", "when": {"near": 27}, "tell": 0.55, "pose": "spin,front", "act": "spin,rest", "open": 1.0, "dmg": 1, "shape": "disc", "r": 25, "time": 0.4, "push": 12, "after": "stuck"}
+    ]
+  },
+  "d04_squall_bat": {
+    "name": "Tower Swift", "body": "bat", "colors": ["#3a4460", "#1c2236", "#f0f0e8"], "hp": 11, "dmg": 1, "speed": 58, "ai": "erratic", "flying": true, "weak": ["gale"], "crowns": 3, "tier": 2, "mat": "fur", "size": [12, 8], "view": "S", "light": true, "voice": ["tell", "hit", "die"], "life": {"start": "asleep", "wake": 70}, "bond": ["d04_squall_bat", "d04_rime_crawler"], "place": {"like": "line", "dist": 66},
+    "poses": ["rest", "beat", "wind", "dash", "turned", "fall", "cling", "hurt"],
+    "moves": [
+      {"id": "pass", "part": "dash", "when": {"line": 14, "near": 150, "far": 26}, "tell": 0.6, "pose": "wind", "act": "dash", "open": 0.9, "dmg": 1, "far": 240, "speed": 190, "w": 12, "back": 6, "after": "beat"},
+      {"id": "cut", "part": "arc", "when": {"near": 78, "far": 14}, "tell": 0.5, "pose": "turned", "act": "turned", "open": 1.0, "dmg": 1, "low": true, "far": 76, "w": 14, "air": 0.55, "after": "beat"}
+    ]
+  },
+  "d04_hailer": {
+    "name": "Grumble Cloud", "body": "wisp", "colors": ["#4f5a7a", "#2a3048", "#bfe8ff"], "hp": 14, "dmg": 1, "speed": 24, "ai": "shoot", "flying": true, "sight": 100, "weak": ["gale"], "shot": {"speed": 66, "dmg": 1, "kind": "ice"}, "crowns": 4, "tier": 2, "mat": "mist", "size": [16, 12], "view": "F", "voice": ["tell", "hit", "die"], "leave": {"thing": "small_rainbow", "life": 2}, "life": {"play": ["drink", "drink", "rest", "drift", "rest", "drift"], "beat": 0.6}, "bond": ["d04_storm_husk"], "place": {"like": "near", "dist": 12}, "on": {"gale": {"do": "stun", "time": 2.5}},
+    "poses": ["rest", "drift", "drink", "full", "full2", "hail0", "hail1", "thin", "breath", "spit", "snow", "hurt"],
+    "moves": [
+      {"id": "hail", "part": "area", "when": {"near": 30}, "tell": 0.7, "pose": "full,full2", "act": "hail0,hail1", "open": 1.2, "dmg": 1, "shape": "disc", "r": 22, "time": 1.3, "speed": 24, "after": "drift"},
+      {"id": "stone", "part": "shoot", "when": {"near": 116, "far": 44}, "tell": 0.5, "pose": "breath", "act": "spit", "open": 0.9, "dmg": 1, "after": "rest"}
+    ]
+  },
+  "d04_storm_husk": {
+    "name": "Storm Husk", "body": "knight", "colors": ["#d9e2cf", "#53627a", "#74bf92"], "hp": 22, "dmg": 2, "speed": 26, "ai": "lunge", "sight": 84, "armor": "gale", "crowns": 6, "tier": 2, "mat": "cloth", "size": [14, 14], "view": "F", "voice": ["tell", "hit", "die"], "leave": {"thing": "fallen_sail", "life": 2.4}, "life": {"play": ["rest", "rest", "twirl", "twirl2", "twirl", "rest"], "beat": 0.35}, "bond": ["d04_gust_mite", "d04_hailer"], "place": {"like": "near", "dist": 38},
+    "poses": ["rest", "walk", "wind", "attack", "throw", "pull", "twirl", "twirl2", "stamp", "hurt"],
+    "moves": [
+      {"id": "whip", "part": "area", "when": {"near": 40, "not": "shirt"}, "tell": 0.6, "pose": "wind", "act": "attack", "open": 1.1, "dmg": 1, "shape": "wedge", "arc": 270, "r": 38, "after": "rest"},
+      {"id": "rope", "part": "area", "when": {"near": 66, "far": 30, "not": "shirt"}, "tell": 0.6, "pose": "throw", "act": "pull", "open": 1.2, "dmg": 1, "shape": "lane", "r": 64, "w": 12, "push": -26, "time": 0.2, "again": 2, "after": "pull"},
+      {"id": "twirl", "part": "dash", "when": {"near": 110, "hp": 0.6, "not": "shirt"}, "tell": 0.7, "pose": "twirl,twirl2", "act": "twirl,twirl2", "open": 1.4, "dmg": 1, "far": 200, "speed": 130, "w": 18, "bounce": 2, "push": 14, "again": 3, "after": "hurt"}
+    ]
+  },
+  "d04_echo_eye": {
+    "name": "Echo Horn", "body": "turret", "colors": ["#8a8fa0", "#4a4e60", "#c9964a"], "hp": 20, "dmg": 1, "speed": 0, "ai": "turret", "sight": 240, "kbResist": true, "shot": {"speed": 85, "dmg": 1, "kind": "orb", "reflect": false}, "crowns": 4, "tier": 2, "mat": "stone", "size": [14, 14], "view": "F", "voice": ["tell", "hit", "die"], "life": {"play": ["rest", "listen", "rest", "rest"], "beat": 0.9, "walk": false}, "bond": ["d04_echo_eye"], "place": {"like": "still"}, "answer": [{"do": "shut", "to": "hurt", "time": 0.8, "again": 3}],
+    "poses": ["rest", "listen", "swell", "call", "shut", "ice", "hurt"],
+    "moves": [
+      {"id": "call", "part": "shoot", "when": {}, "tell": 0.5, "pose": "swell", "act": "call", "open": 1.6, "dmg": 1, "speed": 85, "time": 2.2, "steady": true, "over": true, "after": "rest"}
+    ]
+  }
 }
