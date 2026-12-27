@@ -34,6 +34,8 @@ export interface Host {
   openEditor(): void;
   /** Write the save right now (used before leaving to the title screen). */
   saveNow?(): void;
+  /** A new game has begun: it takes the place of the stored one at once, and nothing of that one is kept. */
+  beginSave?(): void;
   /** Store the settings on their own (they must hold even before a game is saved). */
   saveSettings?(s: Settings): void;
   /** Editor playtest only: start the playtest again (replaces Save and quit in the pause menu). */
@@ -770,6 +772,7 @@ export class UI {
         this.screen = 'none';
         g.newGame(this.names[0]!, this.names[1]!);
         g.save.settings = settings;
+        this.host?.beginSave?.();
       }
     }
   }

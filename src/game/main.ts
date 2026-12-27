@@ -12,7 +12,7 @@ import { drawText, textWidth, wrapText } from '../platform/pixelFont';
 import { renderGame } from '../platform/render';
 import { rot } from '../platform/rot';
 import { setDeckShowsSpell } from '../platform/hud';
-import { downloadSave, hasOlderSave, pickSaveFile, readSave, readSettings, savedElsewhere, takeSave, writeSave, writeSettings } from '../platform/saves';
+import { beginSave, downloadSave, hasOlderSave, pickSaveFile, readSave, readSettings, savedElsewhere, takeSave, writeSave, writeSettings } from '../platform/saves';
 import { TouchInput } from '../platform/touch';
 import './bosses/index';
 import { Game } from './game';
@@ -183,6 +183,10 @@ async function boot(): Promise<void> {
       saveNow: () => {
         if (!isPlaytest && !g.p.dead) writeSave(g.snapshot());
         g.saveDirty = false;
+      },
+      // (Without this the former game would still be there until the first scene is over, and Continue would bring it back.)
+      beginSave: () => {
+        if (!isPlaytest) beginSave(g.snapshot());
       },
       ...(isPlaytest ? { restartPlaytest: () => location.reload() } : {}),
       saveSettings: (s) => {
