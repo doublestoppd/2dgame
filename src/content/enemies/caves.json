@@ -1,14 +1,75 @@
 {
   "_comment": "Creatures of the twelve optional caves, roughly in order of how deep into the journey they appear.",
-  "moss_slime": { "name": "Moss Slime", "body": "blob", "colors": ["#5f9a4a", "#2f5a2a", "#c8e890"], "hp": 2, "dmg": 1, "speed": 16, "ai": "wander", "crowns": 2 },
-  "tunnel_beetle": { "name": "Tunnel Beetle", "body": "beetle", "colors": ["#6a5a7a", "#33293f", "#d9c9a1"], "hp": 3, "dmg": 1, "speed": 26, "ai": "charger", "sight": 72, "crowns": 3 },
-  "roost_bat": { "name": "Roost Bat", "body": "bat", "colors": ["#4a4458", "#221d2c", "#f0b0c0"], "hp": 2, "dmg": 1, "speed": 42, "ai": "erratic", "flying": true, "crowns": 2 },
-  "spore_puff": { "name": "Spore Puff", "body": "plant", "colors": ["#b08a5a", "#5a4030", "#f0e0a0"], "hp": 3, "dmg": 1, "speed": 12, "ai": "burst", "sight": 60, "shot": { "speed": 55, "dmg": 1, "kind": "spore" }, "weak": ["flame"], "crowns": 3 },
-  "rock_crab": { "name": "Rock Crab", "body": "crawler", "colors": ["#8a8478", "#45413a", "#d8cdb0"], "hp": 5, "dmg": 1, "speed": 24, "ai": "lunge", "sight": 64, "crowns": 4 },
-  "rime_bat": { "name": "Rime Bat", "body": "bat", "colors": ["#9fc4d8", "#3f5a78", "#ffffff"], "hp": 3, "dmg": 2, "speed": 44, "ai": "erratic", "flying": true, "weak": ["flame"], "crowns": 4 },
-  "ice_mite": { "name": "Ice Mite", "body": "mite", "colors": ["#bfe0ea", "#52789a", "#ffffff"], "hp": 3, "dmg": 1, "speed": 40, "ai": "erratic", "weak": ["flame"], "crowns": 3 },
-  "glass_shard": { "name": "Singing Shard", "body": "crystal", "colors": ["#9fe0d8", "#3a7a8a", "#ffffff"], "hp": 5, "dmg": 2, "speed": 0, "ai": "turret", "sight": 96, "shot": { "speed": 70, "dmg": 2, "kind": "orb", "reflect": true }, "kbResist": true, "weak": ["lightning"], "crowns": 6 },
-  "sand_lurker": { "name": "Sand Lurker", "body": "spider", "colors": ["#c9a05a", "#6a4a30", "#fff0c0"], "hp": 6, "dmg": 2, "speed": 30, "ai": "ambush", "sight": 70, "crowns": 6 },
-  "gloom_shade": { "name": "Gloom Shade", "body": "shade", "colors": ["#3a3550", "#17141f", "#b5e48c"], "hp": 7, "dmg": 2, "speed": 26, "ai": "chase", "sight": 90, "crowns": 7 },
-  "cinder_imp": { "name": "Cinder Imp", "body": "wisp", "colors": ["#e4572e", "#5a1f1a", "#ffd08a"], "hp": 5, "dmg": 2, "speed": 24, "ai": "shoot", "flying": true, "weak": ["frost"], "immune": ["flame"], "shot": { "speed": 65, "dmg": 2, "kind": "fire" }, "crowns": 7 }
+  "moss_slime": {
+    "name": "Mushroom Slime", "body": "blob", "colors": ["#5f9a4a", "#2f5a2a", "#c8e890"], "hp": 3, "dmg": 1, "speed": 16, "ai": "wander", "crowns": 2, "tier": 0, "mat": "slime", "size": [12, 12], "view": "F", "weak": ["flame"], "light": true, "voice": ["tell", "hit", "die"], "life": {"play": ["rest", "rest", "walk"]}, "place": {"like": "near", "dist": 18},
+    "poses": ["rest", "walk", "flat", "hop", "cap", "cap2", "puff", "bald", "hurt"],
+    "moves": [
+      {"id": "hop", "part": "arc", "when": {"near": 44}, "tell": 0.8, "pose": "flat", "act": "hop", "open": 1.2, "dmg": 1, "after": "rest", "far": 20, "r": 11, "air": 0.4, "high": 10, "mark": false},
+      {"id": "puff", "part": "area", "when": {"near": 28}, "tell": 0.9, "pose": "cap,cap2", "act": "puff", "open": 1.3, "dmg": 1, "after": "rest", "shape": "disc", "r": 21, "time": 0.4}
+    ]
+  },
+  "tunnel_beetle": {
+    "name": "Grub Train", "body": "beetle", "colors": ["#6a5a7a", "#33293f", "#d9c9a1"], "hp": 5, "dmg": 1, "speed": 30, "ai": "charger", "sight": 72, "crowns": 3, "tier": 1, "mat": "hide", "size": [16, 10], "view": "S", "voice": ["tell", "hit", "die"], "life": {"play": ["rest", "walk"]}, "place": {"like": "line", "dist": 44}, "leave": {"thing": "grub_bits", "life": 2},
+    "poses": ["rest", "walk", "wind", "wind2", "down", "attack", "split", "split2", "rump", "rump2", "hurt"],
+    "moves": [
+      {"id": "fall", "part": "area", "when": {"line": 16, "near": 46}, "tell": 0.7, "pose": "wind,wind2", "act": "down", "open": 1.3, "dmg": 1, "after": "down", "shape": "lane", "r": 40, "w": 14},
+      {"id": "aboard", "part": "dash", "when": {"line": 14, "near": 100, "far": 34}, "tell": 0.7, "pose": "attack", "act": "attack", "open": 1.0, "dmg": 1, "after": "rest", "far": 74, "speed": 115, "w": 13}
+    ]
+  },
+  "roost_bat": {
+    "name": "Whistler Bat", "body": "bat", "colors": ["#4a4458", "#221d2c", "#f0b0c0"], "hp": 2, "dmg": 1, "speed": 42, "ai": "erratic", "flying": true, "crowns": 2, "tier": 1, "mat": "fur", "size": [14, 10], "view": "F", "light": true, "voice": ["tell", "hit", "die", "call"], "sight": 90, "life": {"start": "asleep", "wake": 44}, "place": {"like": "near", "dist": 50}, "bond": ["roost_bat"],
+    "poses": ["rest", "walk", "sleep", "sleep2", "wind", "wind2", "swoop", "whistle", "whistle2", "fallen", "hurt"],
+    "moves": [
+      {"id": "swoop", "part": "arc", "when": {"near": 84}, "tell": 0.7, "pose": "wind,wind2", "act": "swoop", "open": 1.0, "dmg": 1, "after": "rest", "low": true, "far": 72, "w": 14, "air": 0.75},
+      {"id": "whistle", "part": "ring", "when": {"near": 80}, "tell": 0.8, "pose": "whistle,whistle2", "act": "whistle2", "open": 1.2, "dmg": 1, "after": "rest", "r": 10, "far": 72, "speed": 45, "gap": 100, "again": 4}
+    ]
+  },
+  "rock_crab": {
+    "name": "Rock Crab", "body": "crawler", "colors": ["#8a8478", "#45413a", "#d8cdb0"], "hp": 5, "dmg": 1, "speed": 24, "ai": "lunge", "sight": 64, "crowns": 4, "tier": 2, "mat": "stone", "size": [16, 12], "view": "S", "voice": ["tell", "hit", "die"], "life": {"play": ["rest", "hidden", "hidden", "rest"]}, "place": {"like": "line", "dist": 32}, "leave": {"thing": "half_rocks", "life": 2}, "answer": [{"do": "shut", "to": "blow", "time": 0.8, "again": 3, "not": "naked"}],
+    "poses": ["rest", "walk", "hidden", "shut", "wind", "wind2", "attack", "lift", "lift2", "bare", "bare2", "bare_hurt", "hurt"],
+    "moves": [
+      {"id": "snip", "part": "dash", "when": {"line": 16, "near": 52}, "tell": 0.6, "pose": "wind,wind2", "act": "attack", "open": 1.0, "dmg": 1, "after": "rest", "far": 38, "speed": 105, "w": 13},
+      {"id": "house", "part": "lob", "when": {"hp": 0.6, "near": 100}, "tell": 0.8, "pose": "lift,lift2", "act": "bare", "open": 1.2, "dmg": 2, "after": "rest", "thing": "house", "way": "spot", "r": 17, "air": 0.6, "high": 26}
+    ]
+  },
+  "rime_bat": {
+    "name": "Icicle Bat", "body": "bat", "colors": ["#9fc4d8", "#3f5a78", "#ffffff"], "hp": 3, "dmg": 1, "speed": 44, "ai": "erratic", "flying": true, "weak": ["flame"], "crowns": 4, "tier": 2, "mat": "ice", "size": [10, 12], "view": "F", "light": true, "voice": ["tell", "hit", "die"], "life": {"start": "mask", "wake": 22}, "place": {"like": "near", "dist": 36}, "leave": {"thing": "wet_bat", "life": 1.6},
+    "poses": ["rest", "walk", "hidden", "creak", "creak2", "fall", "stuck", "wind", "wind2", "wet", "wet2", "hurt"],
+    "moves": [
+      {"id": "fall", "part": "arc", "when": {"near": 60}, "tell": 0.65, "pose": "creak,creak2", "act": "fall", "open": 1.0, "dmg": 1, "after": "stuck", "r": 12, "again": 2.5},
+      {"id": "shake", "part": "fan", "when": {"near": 76}, "tell": 0.6, "pose": "wind,wind2", "act": "rest", "open": 0.9, "dmg": 1, "after": "rest", "n": 3, "arc": 44, "kind": "ice", "speed": 66}
+    ]
+  },
+  "glass_shard": {
+    "name": "Singing Geode", "body": "crystal", "colors": ["#9fe0d8", "#3a7a8a", "#ffffff"], "hp": 5, "dmg": 1, "speed": 0, "ai": "turret", "sight": 96, "shot": {"speed": 66, "dmg": 1, "kind": "orb", "reflect": true}, "kbResist": true, "weak": ["lightning"], "crowns": 6, "tier": 3, "mat": "crystal", "size": [14, 12], "view": "F", "voice": ["tell", "hit", "die", "call"], "bond": ["glass_shard"], "life": {"play": ["rest"]}, "place": {"like": "still"}, "leave": {"thing": "crystal_bits", "life": 2},
+    "poses": ["rest", "lit", "lit2", "lit3", "sing", "sing2", "crack", "crack2", "hurt"],
+    "moves": [
+      {"id": "chord", "part": "link", "when": {"friend": 130, "near": 120}, "tell": 0.8, "pose": "sing,sing2", "act": "sing,sing2", "open": 1.4, "dmg": 1, "after": "rest", "far": 130, "w": 6, "time": 1, "again": 6},
+      {"id": "note", "part": "shoot", "when": {"near": 112}, "tell": 0.5, "pose": "lit2", "act": "sing", "open": 1.0, "dmg": 1, "after": "rest", "kind": "orb"}
+    ]
+  },
+  "sand_lurker": {
+    "name": "Funnel Jaw", "body": "spider", "colors": ["#c9a05a", "#6a4a30", "#fff0c0"], "hp": 6, "dmg": 2, "speed": 30, "ai": "ambush", "sight": 70, "crowns": 6, "tier": 3, "mat": "shell", "size": [16, 12], "view": "F", "voice": ["tell", "hit", "die"], "life": {"start": "under", "wake": 36}, "place": {"like": "still"}, "leave": {"thing": "jaw_shell", "life": 2},
+    "poses": ["rest", "pit2", "pit3", "hidden", "open", "open2", "shut", "stuck", "ridge", "ridge2", "foot", "foot2", "foot_wind", "hurt"],
+    "moves": [
+      {"id": "jaws", "part": "area", "when": {"near": 20}, "tell": 0.6, "pose": "open,open2", "act": "shut", "open": 1.6, "dmg": 2, "after": "stuck", "shape": "disc", "r": 17, "time": 0.12},
+      {"id": "funnel", "part": "force", "when": {"near": 50}, "tell": 0.6, "pose": "pit2", "act": "rest", "open": 0.7, "dmg": 0, "after": "rest", "shape": "disc", "r": 46, "push": -30, "time": 1.5},
+      {"id": "nip", "part": "dash", "when": {"near": 26}, "tell": 0.5, "pose": "foot_wind", "act": "foot", "open": 0.9, "dmg": 1, "after": "foot", "far": 20, "speed": 90, "w": 12}
+    ]
+  },
+  "gloom_shade": {
+    "name": "Gloom Twin", "body": "shade", "colors": ["#3a3550", "#17141f", "#b5e48c"], "hp": 6, "dmg": 1, "speed": 64, "ai": "chase", "sight": 200, "crowns": 7, "tier": 3, "mat": "ghost", "size": [10, 10], "view": "3", "voice": ["tell", "hit", "die"], "place": {"like": "mirror"}, "leave": {"thing": "flat_shade", "life": 2},
+    "poses": ["rest", "walk", "wind", "attack", "front", "front_walk", "front_wind", "front_attack", "back", "back_walk", "back_wind", "back_attack", "hidden", "puddle", "puddle2", "hurt"],
+    "moves": [
+      {"id": "copy", "part": "area", "when": {"near": 36}, "tell": 0.45, "pose": "wind", "act": "attack", "open": 0.9, "dmg": 1, "after": "rest", "shape": "wedge", "arc": 110, "r": 25, "push": 10}
+    ]
+  },
+  "cinder_imp": {
+    "name": "Coal Juggler", "body": "wisp", "colors": ["#e4572e", "#5a1f1a", "#ffd08a"], "hp": 5, "dmg": 1, "speed": 24, "ai": "shoot", "weak": ["frost"], "immune": ["flame"], "crowns": 7, "tier": 4, "mat": "ember", "size": [12, 12], "view": "F", "voice": ["tell", "hit", "die"], "life": {"play": ["juggle", "rest", "juggle", "rest", "oneleg"], "beat": 0.3}, "place": {"like": "far", "dist": 62}, "leave": {"thing": "mittens", "life": 2},
+    "poses": ["rest", "walk", "juggle", "wind", "throw", "throw2", "empty", "empty2", "grab", "pick", "oneleg", "sulk", "hurt", "coal", "coal2"],
+    "moves": [
+      {"id": "throws", "part": "lob", "when": {"near": 112}, "tell": 0.5, "pose": "wind", "act": "throw", "open": 1.3, "dmg": 1, "after": "empty", "thing": "glow_coal", "r": 11},
+      {"id": "hands", "part": "dash", "when": {"near": 36, "is": "empty"}, "tell": 0.5, "pose": "empty,empty2", "act": "grab", "open": 0.8, "dmg": 1, "after": "rest", "far": 34, "speed": 120, "w": 13}
+    ]
+  }
 }

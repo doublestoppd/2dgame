@@ -88,6 +88,8 @@ describe('every creature with moves', () => {
       it('shows each of its moves', () => {
         for (const m of def.moves!) {
           const { s, a } = face(kind, 34, def.swims ? 'water' : 'open');
+          // (A chord needs two.)
+          if (m.part === 'link') Object.assign(s.g.spawn('enemy', a.x + 48, a.y, { kind }).d, { saw: true, met: true });
           begin(a, s.g, m.id);
           expect(a.state).toBe('windup');
           s.step(3);

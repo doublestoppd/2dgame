@@ -41,6 +41,7 @@ function climb(a: Actor, g: Game, dt: number): boolean {
 // ----------------------------------------------------------------- rollers
 /** A beetle with a ball in front of it. `ball`: the thing it kicks; `ride`: it knows how to climb on top. */
 export function roller(ball: string, dust: string): FoeCode {
+  const have = (a: Actor): void => { Object.assign(a.d, { ball: true, alone: false, form: '', out: '' }); };
   const lose = (a: Actor): void => { Object.assign(a.d, { ball: false, alone: true, form: 'alone', lackT: 0 }); };
   const flip = (a: Actor, seconds: number): void => { special(a, 'flip', seconds, '=flip'); };
   /** The ball comes back over it. */
@@ -53,10 +54,21 @@ export function roller(ball: string, dust: string): FoeCode {
     puffs(a, g, dust, 4);
   };
   return {
-    init(a) { Object.assign(a.d, { ball: true, alone: false, form: '' }); },
+    init: have,
+    always(a, g) {
+      // One that comes home by itself is taken up again.
+      if (!a.d.out) return;
+      const t = g.actor(String(a.d.out));
+      if (!t || t.remove || t.d.mine === true || t.state === 'lie') { a.d.out = ''; return; }
+      if (t.d.home !== true || Math.hypot(midX(t) - midX(a), midY(t) - midY(a)) > 18) return;
+      t.remove = true;
+      have(a);
+      g.sfx.push('stuck');
+    },
     when: { kick: (a) => a.d.ball === true, ride: (a) => a.d.ball === true, nudge: (a) => a.d.ball !== true, snap: (a) => a.d.ball !== true },
     idle(a, g, dt) {
       if (a.d.ball === true) return false;
+      if (a.d.out) return false;
       const t = lying(g, ball, a, 130);
       a.d.lackT = D(a, 'lackT') + dt;
       if (t) {
@@ -66,14 +78,31 @@ export function roller(ball: string, dust: string): FoeCode {
       } else if (D(a, 'lackT') < 3) return false;
       // Its own again, or a new one, quickly gathered.
       else puffs(a, g, dust, 5);
-      Object.assign(a.d, { ball: true, alone: false, form: '' });
+      have(a);
       g.sfx.push('stuck');
       return true;
     },
     moves: {
       kick(a, g, m, dt) {
-        if (a.d.st === 0) lose(a);
-        return PARTS.lob!.run(a, g, m, dt);
+        const first = a.d.st === 0;
+        if (first) lose(a);
+        const over = PARTS.lob!.run(a, g, m, dt);
+        if (first && m.way === 'back') a.d.out = g.actors.find((t) => t.type === 'foething' && t.props.thing === ball && t.d.by === a.id && t.state === 'roll')?.id ?? '';
+        return over;
+      },
+      // On top of it, arms going: after him for a second, then only straight on.
+      ride(a, g, m, dt) {
+        if (a.t < 1 && a.d.st !== 0) {
+          const to = target(a, g);
+          const k = 2.4 * dt;
+          const [x, y] = [D(a, 'ax') + to.ux * k, D(a, 'ay') + to.uy * k];
+          const d = Math.hypot(x, y) || 1;
+          Object.assign(a.d, { ax: x / d, ay: y / d });
+        }
+        if (a.t % 0.16 < 0.017) g.pop(midX(a), a.y + a.h, '~puff', dust);
+        if (!PARTS.dash!.run(a, g, m, dt)) return false;
+        if (a.d.after === 'stunned') { over(a, g); a.d.st = 0; }
+        return true;
       },
     },
     answer(a, g, hit) {
@@ -108,7 +137,7 @@ export function roller(ball: string, dust: string): FoeCode {
         return false;
       },
     },
-    pose: (a) => (a.state === 'special' && a.d.sp === 'flip' ? (a.t % 0.4 < 0.2 ? '=flip' : '=flip2') : a.state === 'rest' && a.d.after === 'flip' ? (a.t % 0.4 < 0.2 ? '=flip' : '=flip2') : undefined),
+    pose: (a) => (a.state === 'strike' && a.d.mv === 'ride' ? (a.t % 0.24 < 0.12 ? '=ride' : '=ride2') : a.state === 'special' && a.d.sp === 'flip' ? (a.t % 0.4 < 0.2 ? '=flip' : '=flip2') : a.state === 'rest' && a.d.after === 'flip' ? (a.t % 0.4 < 0.2 ? '=flip' : '=flip2') : undefined),
     pieces(a) {
       if (a.d.ball !== true || (a.state === 'strike' && a.d.mv === 'ride')) return [];
       const f = FACE[a.facing];
