@@ -116,11 +116,11 @@ export const CAST: Record<string, FoeCode> = {
       if (a.d.mv === 'nip' && a.state === 'strike') return '=bare_bite';
       return undefined;
     },
-    // One blow, and it leaves the keg behind, burning or not.
+    // One blow, and it leaves the keg behind, and that one burns: away from it, or at them with it.
     answer(a, g, hit) {
       if (hit.spell || a.d.naked === true || a.frozen > 0) return false;
       const burning = a.state === 'windup' && a.d.mv === 'lit';
-      drop(a, g, burning ? Math.max(0.8, left(a)) : 0);
+      drop(a, g, burning ? Math.max(0.8, left(a)) : 1.6);
       flee(a, 1.5);
       a.d.no_flee = g.time + 4;
       return false;

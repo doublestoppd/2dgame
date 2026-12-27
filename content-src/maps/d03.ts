@@ -140,7 +140,7 @@ function floor1(): GameMap {
           'T......l',
         ],
         legend: {
-          // They hang there asleep until the last flame is lit; the way in and the lamps are his alone.
+          // They sleep under the floor until the last flame is lit; the way in and the lamps are his alone.
           b: ['enemy', { kind: 'd03_gloom_bat', cond: 't.torch_r1_1' }],
           M: ['chest', { id: 'map_chest', item: 'map' }],
           // The fourth corner still burns, and lights the sockets of the other three.

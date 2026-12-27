@@ -45,6 +45,10 @@ function flower(a: Actor, g: Game): Neck {
 }
 
 export const CAST: Record<string, FoeCode> = {
+  // The Snag of the wood outside, a little weaker. Its second line shows where it will come out.
+  d01_rift_mite: {
+    pieces: (a) => (a.state === 'windup' && a.d.mv === 'through' ? [{ q: a.t % 0.2 < 0.1 ? 'shut' : 'zip', x: D(a, 'tx'), y: D(a, 'ty') + 7, over: true }] : []),
+  },
   d01_mossling: {
     always(a, g) {
       if (a.state === 'special' && a.d.sp === 'dead') a.d.lies = true;

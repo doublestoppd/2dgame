@@ -41,8 +41,8 @@
     "life": { "start": "mask", "wake": 44, "walk": false },
     "place": { "like": "line", "dist": 60 },
     "moves": [
-      { "id": "run", "part": "dash", "when": { "line": 18, "near": 130, "far": 20 }, "tell": 0.65, "pose": "wind", "back": 6, "act": "run,run2", "after": "rest", "far": 200, "speed": 140, "w": 18, "stick": 1.4, "teeter": 1.2, "crash": 4, "open": 0.9, "dmg": 2 },
-      { "id": "tip", "part": "lob", "when": { "near": 100, "far": 34, "not": "light" }, "tell": 0.7, "pose": "tip", "act": "tip", "after": "rest", "thing": "ore", "n": 3, "step": 26, "r": 11, "air": 0.7, "high": 22, "open": 1.2, "dmg": 1, "again": 3 }
+      { "id": "run", "part": "dash", "when": { "line": 18, "near": 130, "far": 20 }, "tell": 0.65, "pose": "wind", "back": 6, "act": "run,run2", "after": "rest", "far": 200, "speed": 140, "w": 18, "stick": 1.4, "teeter": 1.2, "crash": 2.2, "open": 0.9, "dmg": 2 },
+      { "id": "tip", "part": "lob", "when": { "near": 100, "far": 18, "not": "light" }, "tell": 0.7, "pose": "tip", "act": "tip", "after": "rest", "thing": "ore", "n": 3, "step": 26, "r": 11, "air": 0.7, "high": 22, "open": 1.2, "dmg": 1, "again": 3 }
     ]
   },
   "d03_plateback": {
