@@ -135,6 +135,10 @@ describe('where the sickness grows', () => {
     // Nor does it touch the shore of the first morning and the last evening.
     const fish = world.entities.find((e) => e.id === 'intro_fish')!, shore = sheetOf(world, Math.floor(fish.x / 10) * SW, Math.floor(fish.y / 9) * SH);
     expect(count(shore.floor) + count(shore.high) + count(shore.crown)).toBe(0);
+    // Nor the bridge between the two, the first thing he sees out of doors.
+    expect(towns[Math.floor(fish.y / 9) * cols + Math.floor(fish.x / 10) - 2]).toBe(first);
+    const way = sheetOf(world, (Math.floor(fish.x / 10) - 1) * SW, Math.floor(fish.y / 9) * SH);
+    expect(count(way.floor) + count(way.high) + count(way.crown)).toBe(0);
     for (const [x, y] of screens(world)) {
       const t = towns[(y / SH) * cols + x / SW]!;
       if (t === '.') continue;

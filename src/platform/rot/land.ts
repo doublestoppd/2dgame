@@ -28,7 +28,7 @@ export interface Land {
   isle: Uint8Array;
   /** Something stands here that hides what runs under it (a trunk does not). */
   hid: Uint8Array;
-  /** The first village and the first shore, all of it: round them the land sickens slowly, step by step. */
+  /** The first village, the first shore and the way between them, all of it: round them the land sickens slowly, step by step. */
   home: Uint8Array;
 }
 
@@ -123,11 +123,14 @@ export function* surveying(map: GameMap, busy: Iterable<{ x: number; y: number }
     const towns = String(map.properties.townScreens ?? ''), start = map.entities.find((e) => e.id === 'start');
     const screen = (x: number, y: number): number => Math.floor(y / 9) * Math.floor(w / 10) + Math.floor(x / 10);
     const first = start ? (towns[screen(start.x, start.y)] ?? '') : '', fish = map.entities.find((e) => e.id === 'intro_fish'), shore = fish ? screen(fish.x, fish.y) : -1;
+    // The screens on the way from that village to that shore, his very first steps out of doors: side by side with both.
+    const cols = Math.floor(w / 10), own = (k: number): boolean => k >= 0 && (k === shore || (first !== '' && first !== '.' && towns[k] === first));
+    const way = (k: number): boolean => k % cols > 0 && k % cols < cols - 1 && own(k - 1) && own(k + 1) && (k - 1 === shore || k + 1 === shore);
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
       const t = towns[screen(x, y)] ?? '.', i = x % 10, j = y % 9;
       // the first village: nothing. Other villages: a finger over the edge at most.
       // (and nothing on the shore where it all begins, and ends)
-      if (screen(x, y) === shore || (t !== '.' && t === first)) home[y * w + x] = 1;
+      if (own(screen(x, y)) || way(screen(x, y))) home[y * w + x] = 1;
       if (home[y * w + x] || (t !== '.' && Math.min(i, 9 - i, j, 8 - j) > 0)) clean[y * w + x] = 1;
     }
     for (const e of map.entities) {
