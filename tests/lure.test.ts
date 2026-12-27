@@ -65,7 +65,8 @@ describe('creatures', () => {
       const n = s.g.shots.length;
       s.step(1);
       if (s.g.shots.length <= n) continue;
-      const b = s.g.shots[s.g.shots.length - 1]!;
+      // (The middle of them, when it looses several at once.)
+      const b = s.g.shots.slice(n).reduce((sum, o) => ({ vx: sum.vx + o.vx, vy: sum.vy + o.vy }), { vx: 0, vy: 0 });
       const e = s.g.echo!;
       const want = Math.atan2(e.y + 4 - a.y - a.h / 2, e.x + 5 - a.x - a.w / 2);
       expect(Math.cos(Math.atan2(b.vy, b.vx) - want)).toBeGreaterThan(0.97);

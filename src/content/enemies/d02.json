@@ -1,8 +1,19 @@
 {
-  "_comment": "Creatures of the Sunken Palace (D02, tier 1). Shellbacks need Frost; jellies are weak to it.",
-  "d02_puddle": { "name": "Brine Slime", "body": "blob", "colors": ["#5fb6c4", "#2b6f86", "#d5f4f0"], "hp": 2, "dmg": 1, "speed": 14, "ai": "wander", "crowns": 1 },
+  "_comment": "Creatures of the Sunken Palace (d02, tier 1). Only Frost takes the curtain of water off the Fountain Bearer; the jelly is weak to it.",
+  "d02_puddle": {
+    "name": "Brine Slime", "body": "blob", "colors": ["#4a90a8", "#235068", "#8cd0d8"], "hp": 7, "dmg": 1, "speed": 18, "ai": "wander", "sight": 80, "crowns": 1,
+    "tier": 1, "mat": "slime", "size": [12, 10], "view": "S", "voice": ["tell", "hit", "die"], "leave": { "thing": "wet_patch", "life": 2.4 },
+    "poses": ["rest", "blink", "walk", "aside", "rings", "rings2", "up", "clap", "slump", "ice", "hurt"],
+    "life": { "play": ["rest", "rest", "rest", "rest", "rest", "rest", "rest", "blink", "rest", "rest", "rest", "rest", "aside", "aside"], "beat": 0.3, "walk": false },
+    "place": { "like": "near", "dist": 20 },
+    "moves": [
+      { "id": "rise", "part": "area", "when": { "near": 26 }, "tell": 0.75, "pose": "rings,rings2", "act": "clap", "after": "slump", "shape": "disc", "r": 19, "open": 1.3, "dmg": 1 },
+      { "id": "flow", "part": "step", "when": { "far": 46, "near": 110 }, "tell": 0.6, "pose": "aside", "act": "up", "after": "slump", "at": "behind", "time": 0.6, "r": 16, "open": 1.0, "dmg": 1, "again": 3 }
+    ],
+    "on": { "lightning": { "do": "stun", "time": 2 } }
+  },
   "d02_tidecrawler": {
-    "name": "Vase Octopus", "body": "crawler", "colors": ["#e07a5a", "#34466e", "#ffd8c0"], "hp": 3, "dmg": 1, "speed": 24, "ai": "chase", "sight": 70, "crowns": 2,
+    "name": "Vase Octopus", "body": "crawler", "colors": ["#e07a5a", "#34466e", "#ffd8c0"], "hp": 5, "dmg": 1, "speed": 24, "ai": "chase", "sight": 70, "crowns": 2,
     "tier": 1, "mat": "hide", "size": [12, 12], "view": "F", "voice": ["tell", "hit", "die"], "leave": { "thing": "jar", "life": 4 },
     "poses": ["rest", "walk", "wind", "attack", "hidden", "peek", "drum", "roll", "roll2", "dizzy", "hurt", "bare", "bare2", "bare_wind", "bare_attack", "bare_hurt"],
     "life": { "play": ["hidden", "peek", "rest", "drum", "rest", "drum", "rest"], "beat": 0.35 },
@@ -13,8 +24,49 @@
       { "id": "roll", "part": "dash", "when": { "near": 90, "far": 26, "not": "naked" }, "tell": 0.7, "pose": "roll,roll2", "act": "roll,roll2", "after": "dizzy", "far": 120, "speed": 130, "w": 14, "stick": 1.5, "open": 1.5, "dmg": 1, "again": 5 }
     ]
   },
-  "d02_snapjaw": { "name": "Snapjaw", "body": "fish", "colors": ["#3f8fa8", "#1d3f5e", "#f2f7e8"], "hp": 3, "dmg": 1, "speed": 28, "ai": "chase", "swims": true, "sight": 52, "crowns": 2 },
-  "d02_spitter": { "name": "Reef Spitter", "body": "plant", "colors": ["#4fae9b", "#1f5f63", "#f0b6c8"], "hp": 3, "dmg": 1, "speed": 0, "ai": "turret", "sight": 80, "shot": { "speed": 55, "dmg": 1, "kind": "orb" }, "crowns": 3 },
-  "d02_shellback": { "name": "Shellback", "body": "beetle", "colors": ["#5f7f6c", "#2c4540", "#e8c88a"], "hp": 4, "dmg": 1, "speed": 20, "ai": "chase", "sight": 64, "armor": "frost", "crowns": 4 },
-  "d02_jelly": { "name": "Drift Jelly", "body": "floater", "colors": ["#b9a6e8", "#5a4a9a", "#f3ecff"], "hp": 4, "dmg": 1, "speed": 16, "ai": "wander", "flying": true, "weak": ["frost"], "crowns": 3 }
+  "d02_snapjaw": {
+    "name": "Spout Carp", "body": "fish", "colors": ["#8ba092", "#3c4a46", "#e8fbff"], "hp": 7, "dmg": 1, "speed": 28, "ai": "chase", "sight": 84, "swims": true, "crowns": 2,
+    "tier": 1, "mat": "stone", "size": [14, 10], "view": "S", "voice": ["tell", "hit", "die"], "leave": { "thing": "fish_stone", "life": 1.6 },
+    "poses": ["rest", "walk", "fin", "play", "fill", "fill2", "spout", "gulp", "stone", "ice", "hurt", "jet", "jet2"],
+    "life": { "play": ["stone", "stone", "stone", "rest", "play", "play", "rest"], "beat": 0.7 },
+    "place": { "like": "line", "dist": 20 },
+    "moves": [
+      { "id": "gulp", "part": "dash", "when": { "swims": true, "near": 30 }, "tell": 0.9, "pose": "fin", "act": "gulp", "after": "rest", "far": 30, "speed": 120, "w": 14, "open": 1.4, "dmg": 1 },
+      { "id": "jet", "part": "force", "when": { "line": 14, "near": 62 }, "tell": 0.9, "pose": "fill,fill2", "act": "spout", "after": "rest", "shape": "lane", "r": 46, "w": 12, "push": 30, "time": 0.8, "open": 1.4, "dmg": 1 }
+    ],
+    "on": { "lightning": { "do": "none" } }
+  },
+  "d02_spitter": {
+    "name": "Harpoon Urchin", "body": "plant", "colors": ["#6a4a90", "#241a34", "#f0e8f0"], "hp": 7, "dmg": 1, "speed": 0, "ai": "turret", "sight": 80, "shot": { "speed": 55, "dmg": 1, "kind": "spine" }, "kbResist": true, "crowns": 3,
+    "tier": 1, "mat": "shell", "size": [14, 12], "view": "F", "voice": ["tell", "hit", "die"], "leave": { "thing": "needles", "life": 1.6 },
+    "poses": ["rest", "wave", "wave2", "wind", "wind_r", "wind_u", "wind_d", "bald", "bald2", "bristle", "spikes", "rolled", "hurt"],
+    "life": { "play": ["wave", "rest", "wave2", "rest"], "beat": 0.45, "walk": false },
+    "place": { "like": "still" },
+    "moves": [
+      { "id": "spines", "part": "fan", "when": { "near": 80, "far": 20 }, "tell": 0.7, "pose": "wind", "act": "bald2", "after": "bald", "n": 3, "arc": 50, "r": 80, "speed": 55, "open": 1.8, "dmg": 1, "over": true },
+      { "id": "bristle", "part": "area", "when": { "near": 26 }, "tell": 0.6, "pose": "bristle", "act": "spikes", "after": "rest", "shape": "disc", "r": 20, "time": 0.3, "open": 1.2, "dmg": 1, "again": 2.5 }
+    ]
+  },
+  "d02_shellback": {
+    "name": "Fountain Bearer", "body": "beetle", "colors": ["#4f7fa0", "#4a5a70", "#e3ffff"], "hp": 10, "dmg": 1, "speed": 18, "ai": "chase", "sight": 64, "armor": "frost", "crowns": 4,
+    "tier": 1, "mat": "stone", "size": [16, 12], "view": "S", "voice": ["tell", "hit", "die"], "leave": { "thing": "basin", "life": 2.4 },
+    "poses": ["rest", "walk", "tilt", "spill", "wind", "attack", "hurt", "wave", "wave2"],
+    "life": { "play": ["rest"] },
+    "place": { "like": "line", "dist": 32 },
+    "moves": [
+      { "id": "spill", "part": "area", "when": { "line": 16, "near": 48, "far": 18 }, "tell": 0.7, "pose": "tilt", "act": "spill", "after": "rest", "shape": "lane", "r": 46, "w": 18, "push": 24, "time": 0.35, "open": 1.2, "dmg": 1 },
+      { "id": "stamp", "part": "area", "when": { "near": 26 }, "tell": 0.7, "pose": "wind", "act": "attack", "after": "rest", "shape": "disc", "r": 24, "open": 1.3, "dmg": 1 }
+    ]
+  },
+  "d02_jelly": {
+    "name": "Chandelier Jelly", "body": "floater", "colors": ["#a99be0", "#5a4a9a", "#fff0a8"], "hp": 10, "dmg": 1, "speed": 16, "ai": "wander", "sight": 84, "flying": true, "weak": ["frost"], "crowns": 3,
+    "tier": 1, "mat": "jelly", "size": [12, 12], "view": "F", "light": true, "voice": ["tell", "hit", "die"], "leave": { "thing": "candles", "life": 2.4 },
+    "poses": ["rest", "walk", "wind", "attack", "dark", "fall", "hurt"],
+    "life": { "play": ["rest", "rest", "walk", "walk"], "beat": 0.5 },
+    "place": { "like": "near", "dist": 22 },
+    "moves": [
+      { "id": "threads", "part": "area", "when": { "near": 30 }, "tell": 0.7, "pose": "wind", "act": "attack", "after": "rest", "shape": "disc", "r": 26, "time": 0.6, "open": 1.2, "dmg": 1 },
+      { "id": "blinks", "part": "area", "when": { "near": 46 }, "tell": 1.0, "pose": "dark,rest", "act": "attack", "after": "dark", "shape": "disc", "r": 40, "time": 0.8, "open": 1.6, "dmg": 1, "over": true, "again": 3 }
+    ]
+  }
 }

@@ -91,6 +91,8 @@ export function roll(g: Game, name: string, x: number, y: number, vx: number, vy
 /** Where a flying thing will come down, for the mark on the floor. */
 export function thingShape(t: Actor): Shape | null {
   const def = thingOf(String(t.props.thing));
+  // (It lies there and burns: `fuse` seconds are left of `burns`.)
+  if (t.state === 'lie' && Number(t.d.fuse) > 0) return disc(midX(t), midY(t), Number(def?.r ?? 8));
   return t.state === 'fly' && def ? disc(Number(t.d.x1), Number(t.d.y1), Number(t.d.r ?? def.r ?? def.lie?.r ?? 8)) : null;
 }
 

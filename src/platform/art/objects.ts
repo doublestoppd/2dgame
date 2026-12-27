@@ -756,6 +756,10 @@ def('shot:seed', 2, (p, f) => { // (brown, with a sprout that waves)
   p.ell(5, 6.4, 2.8, 2.2, '#9a6a3c'); p.rect(3, 5, 2, 1, '#dcb07a'); p.rect(5, 2, 1, 3, '#7fc46a'); p.rect(f ? 6 : 3, f ? 1 : 2, 2, 1, '#c8e88a');
   p.outline('#3a2418');
 }, 10, 10, false);
+def('shot:spine', 2, (p, f) => { // (a barbed needle; it turns as it flies)
+  if (f) { p.line(2, 8, 7, 3, '#b694cc'); p.line(6, 2, 8, 2, '#ffffff'); p.line(8, 2, 8, 4, '#ffffff'); p.px(7, 3, '#ffffff'); } else { p.line(1, 5, 8, 5, '#b694cc'); p.line(6, 3, 8, 5, '#ffffff'); p.line(6, 7, 8, 5, '#ffffff'); }
+  p.outline('#2a1c40');
+}, 10, 10, false);
 def('shot:spark', 2, (p, f) => { // (gold, from the tip of the pole)
   if (f) { p.line(2, 2, 7, 7, GOLD); p.line(7, 2, 2, 7, GOLD); } else { p.rect(4, 1, 2, 8, GOLD); p.rect(1, 4, 8, 2, GOLD); }
   p.rect(3, 3, 4, 4, '#fff6c0'); p.outline('#7a3a18'); p.rect(4, 4, 2, 2, '#ffffff');

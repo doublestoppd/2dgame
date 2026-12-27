@@ -85,7 +85,7 @@ export default () => {
           '........',
           '.~~..~~.',
           '.~~..~~.',
-          'e.......',
+          'c.......',
         ],
         legend: {
           ...COMMON,
@@ -101,7 +101,7 @@ export default () => {
           '.=....#.',
           '.=......',
           '.=.#....',
-          '.=.c....',
+          '.=..c...',
           '.=k...e.',
         ],
         legend: {
@@ -118,8 +118,8 @@ export default () => {
           '...=..m.',
           '...=....',
           '...=,,,X',
-          '...=.c..',
-          '...=....',
+          '...=..c.',
+          '...=...e',
           '...=....',
         ],
         legend: {
@@ -204,7 +204,7 @@ export default () => {
       },
       {
         at: [3, 0],
-        // The Reef Spitter sits in the north-west corner behind a wall stub: its
+        // The Harpoon Urchin sits in the north-west corner behind a wall stub: its
         // shots cannot reach the west door or the landing below the stub.
         name: 'Rapids',
         doors: { e: 'open' },

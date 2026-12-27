@@ -176,7 +176,7 @@ export default function d01(): GameMap {
           '..#..#..',
           '.1......',
           '........',
-          '.2.3....',
+          '.2.3m...',
           '..#..#..',
           '.......Q',
         ],
@@ -185,6 +185,8 @@ export default function d01(): GameMap {
           1: ['enemy', { kind: 'd01_thorncrawler', flag: 'd01.thorn1', id: 'thorn1' }],
           2: ['enemy', { kind: 'd01_thorncrawler', flag: 'd01.thorn2', id: 'thorn2' }],
           3: ['enemy', { kind: 'd01_thorncrawler', flag: 'd01.thorn3', id: 'thorn3' }],
+          // It rides on the third one, and nothing waits for it.
+          m: ['enemy', { kind: 'd01_mossling' }],
           Q: ['chest', { item: 'key', cond: 'd01.thorn1,d01.thorn2,d01.thorn3', id: 'chest_key_b' }],
           S: ['sign', { text: "The boy's seed has come up. It's over the west wall already, and it turns its flowers to look at me when I walk past." }],
         },
@@ -300,8 +302,8 @@ export default function d01(): GameMap {
         name: 'Root Maze',
         doors: { w: 'open', e: 'cond:d01.maze_gate' },
         rows: [
-          '#...rs..',
-          '#.s.r.X,',
+          '#...rs.m',
+          '#.m.r.X,',
           '....r..,',
           '..#rr#.,',
           'rr#..#rr',
@@ -309,7 +311,9 @@ export default function d01(): GameMap {
           '..r..r..',
         ],
         legend: {
+          // The drum and the two who run to its beat.
           s: ['enemy', { kind: 'd01_sporeling' }],
+          m: ['enemy', { kind: 'd01_mossling' }],
           X: ['switch', { flag: 'd01.maze_gate', once: true, id: 'maze_switch' }],
           c: ['chest', { item: 'crowns:30', id: 'chest_crowns' }],
         },

@@ -566,7 +566,7 @@ export interface Mark { shape: Shape; /** 0 to 1: how much of the warning is ove
 export function marksOf(a: Actor, g: Game): Mark[] {
   if (a.type === 'foething') {
     const s = thingShape(a);
-    return s && a.d.mine !== true ? [{ shape: s, mild: Number(a.d.dmg ?? 1) === 0, k: Math.min(1, a.t / D(a, 'air')) }] : [];
+    return s && a.d.mine !== true ? [{ shape: s, mild: Number(a.d.dmg ?? 1) === 0, k: a.state === 'lie' ? 1 - Math.min(1, D(a, 'fuse') / (D(a, 'burns') || 1)) : Math.min(1, a.t / D(a, 'air')) }] : [];
   }
   if (!a.def?.moves || a.dead || a.off) return [];
   const m = moveOf(a);
