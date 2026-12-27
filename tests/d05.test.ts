@@ -8,7 +8,7 @@ import { TERRAIN, type GameMap } from '../src/core/mapFormat';
 import { acquireSpell, hasSpell, isDungeonComplete, isRelicAvailable } from '../src/core/progression';
 import type { Actor, Hit } from '../src/game/types';
 import d05Scripts from '../src/content/scripts/d05.json';
-import { shippedMaps, sim, type Sim } from './helpers';
+import { shippedMaps, sim, takeTablet, type Sim } from './helpers';
 
 const maps = shippedMaps();
 const FLOORS = ['d05_f1', 'd05_f2'] as const;
@@ -88,8 +88,10 @@ describe('d05 Buried Citadel', () => {
     expect(doors).toBe(5);
     expect(smallKeys).toBe(doors);
     const items = ents.filter((e) => e.type === 'chest').map((e) => String(e.props.item));
-    for (const need of ['map', 'compass', 'bosskey', 'spell:lightning', 'fragment', 'ring:vigor']) expect(items.filter((i) => i === need).length, need).toBe(1);
+    for (const need of ['map', 'compass', 'bosskey', 'fragment', 'ring:vigor']) expect(items.filter((i) => i === need).length, need).toBe(1);
     expect(ents.filter((e) => e.type === 'door' && e.props.lock === 'boss').length).toBe(1);
+    expect(ents.filter((e) => e.type === 'tablet').map((e) => e.props.spell)).toEqual(['lightning']);
+    expect(items.some((i) => i.startsWith('spell:'))).toBe(false);
     expect(ents.filter((e) => e.type === 'rest').length).toBe(1);
     expect(ents.filter((e) => e.type === 'relic' && e.props.dungeon === 'd05').length).toBe(1);
     expect(ents.filter((e) => e.type === 'sign').length).toBeGreaterThanOrEqual(3);
@@ -269,9 +271,11 @@ describe('d05 Buried Citadel', () => {
     s.step(10);
     expect(actor(s, 'r1_0_door_e').solid).toBe(false);
     expect(hasSpell(g.save.progress, 'lightning')).toBe(false);
+    takeTablet(s, 'lightning');
+    expect(actor(s, 'r1_0_door_e').solid).toBe(false);
 
-    // --- Silent Coil: the spell, then the first relay.
-    use(s, cell(2, 0, 1, 2), 'up');
+    // --- Silent Coil: the first relay.
+    stand(s, cell(2, 0, 1, 2), 'up');
     expect(hasSpell(g.save.progress, 'lightning')).toBe(true);
     expect(actor(s, 'r2_0_door_e').solid).toBe(true);
     cast(s, 'lightning', cell(2, 0, 4, 1), 'right');
@@ -543,7 +547,7 @@ describe('d05 Buried Citadel', () => {
     s.step(5);
     expect(g.actor('arc_sentinel')).toBeUndefined();
     expect(g.actor('barrier_battery')).toBeUndefined();
-    expect(actor(s, 'chest_spell').frame).toBe(1);
+    expect(actor(s, 'tablet').state).toBe('spent');
     expect(actor(s, 'r2_2_door_n').solid).toBe(false);
     expect(actor(s, 'r1_1_door_n').solid).toBe(false);
     expect(actor(s, 'r2_0_door_s').solid).toBe(false);

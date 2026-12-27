@@ -60,9 +60,10 @@ function d01(r: Run): void {
   r.s.press('ranged');
   r.step(40);
   expect(r.g.flag('d01.lantern_bridge')).toBe(true);
-  // Warden's Court: the miniboss falls to the plain wand and drops Flame.
+  // Warden's Court: the miniboss falls to the plain wand, and its tablet gives Flame.
   expect(r.has('flame')).toBe(false);
   r.fight('warden', { open: (b) => b.state !== 'sleep' });
+  r.tablet('flame');
   expect(r.has('flame')).toBe(true);
   r.at('miniboss');
   // Kindling Cell: burn a root, light the lamp (door), burn the shortcut.
@@ -152,6 +153,7 @@ function d02(r: Run): void {
   expect(r.keys()).toBe(0);
   expect(r.has('frost')).toBe(false);
   r.fight('sentinel', { home: C(2, 1, 4, 5), open: (b) => b.state === 'recover' || b.state === 'cast' });
+  r.tablet('frost');
   expect(r.has('frost')).toBe(true);
   r.at('miniboss');
   // Frozen Font: the current blocks; Frost bridges it; walk across for real.
@@ -250,6 +252,7 @@ function d03(r: Run): void {
   // Burrowing Horror: untouchable underground, hurt while it is up.
   expect(r.has('telekinesis')).toBe(false);
   r.fight('burrower', { home: C(0, 0, 14, 5), wake: 20, open: (b) => b.d.under !== true && b.state !== 'sleep' });
+  r.tablet('telekinesis');
   expect(r.has('telekinesis')).toBe(true);
   r.at('miniboss');
   // Hoist Room: shove the plug, pull the far block onto the plate; the stairs down.
@@ -351,7 +354,7 @@ function d04(r: Run): void {
   r.fight('d04_miniboss', { home: T(F2.sentinel, 4, 5), wake: 60, open: (b) => b.state === 'dazed' });
   expect(r.actor('r1_1_door_e').solid).toBe(false);
   expect(r.has('gale')).toBe(false);
-  r.chest('d04_spell');
+  r.tablet('gale');
   expect(r.has('gale')).toBe(true);
   r.at('miniboss');
   // Vault: one gust clears the fog and turns the fan. Squall Engine: timed bridge, then the wind lock.
@@ -484,7 +487,7 @@ function d05(r: Run): void {
   // Arc Sentinel: armoured until it vents.
   r.fight('arc_sentinel', { home: C(1, 0, 4, 5), wake: 100, frames: 60 * 300, open: (b) => b.state === 'vent' });
   expect(r.has('lightning')).toBe(false);
-  r.chest('chest_spell');
+  r.tablet('lightning');
   expect(r.has('lightning')).toBe(true);
   r.at('miniboss');
   // Silent Coil: the first relay. Lift Shaft: the dead lift refuses, its relay wakes it.
@@ -609,11 +612,11 @@ function d06(r: Run): void {
   expect(r.keys()).toBe(0);
   // Faceless Keeper: cannot be hurt while faded out.
   r.fight('keeper', { home: C(2, 0, 1, 3), wake: 60, open: (b) => b.d.gone !== true && b.state !== 'sleep' });
-  // Seeing Shrine: the spell, then the first hidden walkway (walked for real).
   expect(r.has('revelation')).toBe(false);
-  r.chest('spell_chest');
+  r.tablet('revelation');
   expect(r.has('revelation')).toBe(true);
   r.at('miniboss');
+  // Seeing Shrine: the first hidden walkway (walked for real).
   const plank = C(3, 0, 4, 4);
   r.go(C(3, 0, 4, 3), 'down', 5);
   expect(r.g.terrain(plank[0], plank[1])).toBe(TERRAIN.pit);
@@ -720,7 +723,7 @@ function d07(r: Run): void {
   // Rift Knight: armoured except while it recovers from its slash.
   r.fight('rift_knight', { home: C(1, 1, 4, 6), wake: 60, frames: 60 * 300, open: (b) => b.state === 'recover' });
   expect(r.has('blink')).toBe(false);
-  r.chest('f2_blink');
+  r.tablet('blink');
   expect(r.has('blink')).toBe(true);
   r.at('miniboss');
   // Thin Place: the teaching gap. Broken Bridge: two gaps; key 4.
@@ -830,6 +833,7 @@ function d08(r: Run): void {
   // Choirmaster: only to be hurt when its three blows are spent.
   expect(r.has('echo')).toBe(false);
   r.fight('miniboss', { home: C(2, 0, 8, 6), wake: 30, frames: 60 * 300, open: (b) => b.state === 'spent' });
+  r.tablet('echo');
   expect(r.has('echo')).toBe(true);
   r.at('miniboss');
   // Back to the Hall of Answers: the echo holds the plate, he walks through, and the door stays open for good.

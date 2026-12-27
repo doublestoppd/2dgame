@@ -383,3 +383,42 @@ export function readScene(s: Sim, pick: (prompt: string, options: string[]) => n
   }
   return said;
 }
+
+// --------------------------------------------------------------- the tablets
+/** The tile in front of the tablet of this map, where the hero stands to touch it. */
+export function tabletSpot(g: Game): [number, number] {
+  const e = g.map.entities.find((o) => o.type === 'tablet');
+  if (!e) throw new Error(`no tablet on ${g.map.id}`);
+  return [e.x + 1, e.y + e.h];
+}
+
+/**
+ * The miniboss has just fallen: the spell must still be in the stone, which fills with light by itself. Then he steps
+ * before it, touches it, and has the spell. Ends with every text read. Throws if any of that is not so.
+ */
+export function takeTablet(s: Sim, spell: string): void {
+  const { g } = s;
+  const need = (ok: boolean, what: string): void => {
+    if (!ok) throw new Error(`tablet of ${spell}: ${what} (state ${String(g.actor('tablet')?.state)}, room ${String(g.room?.id)})`);
+  };
+  const a = g.actor('tablet');
+  need(a?.type === 'tablet' && a.props.spell === spell, 'is not on this map');
+  need(!g.save.progress.spells.includes(spell), 'the spell was given without it');
+  for (let i = 0; i < 60 * 12 && (a!.state !== 'charged' || g.script.active); i++) s.step(1);
+  need(a!.state === 'charged', 'does not fill with light');
+  need(!g.save.progress.spells.includes(spell), 'the light alone gave the spell');
+  const [x, y] = tabletSpot(g);
+  s.place(x, y);
+  s.step(20);
+  g.p.facing = 'up';
+  s.press('interact');
+  need(g.script.active, 'cannot be touched');
+  for (let i = 0; i < 60 * 12 && a!.state !== 'spent'; i++) s.step(1);
+  need(a!.state === 'spent' && g.save.progress.spells.includes(spell), 'gave nothing');
+  s.skipText(4000);
+  s.step(5);
+  need(g.save.spell === spell, 'the spell is not in hand');
+}
+
+/** For the solvers: the cells in front of a tablet. Whoever gets to one of them once the miniboss is down can take the spell. */
+export const tabletFoot = (e: { x: number; y: number; w: number; h: number }): [number, number][] => Array.from({ length: e.w }, (_, i) => [e.x + i, e.y + e.h]);

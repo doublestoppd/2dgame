@@ -1635,7 +1635,8 @@ export class Game {
       if (a.off || a.remove || (a.dead && a.type !== 'boss') || !BEHAVIORS[a.type]?.interact) continue;
       // An open door is only a doorway: whatever stands behind it gets the press (and the touch deck's label).
       if ((a.type === 'door' || a.type === 'doorback') && !a.solid) continue;
-      if (!overlap(cx - reach, cy - reach, reach * 2, reach * 2, a.x, a.y, a.w, a.h)) continue;
+      // (The lowest step of a tablet ends short of its cells: whoever stands in the cell before it still reaches it.)
+      if (!overlap(cx - reach, cy - reach, reach * 2, reach * 2, a.x, a.y, a.w, a.h + (a.type === 'tablet' ? 6 : 0))) continue;
       // From the hero's centre to the nearest point of the actor, split along and across his facing.
       // Something off to one side counts three times as far as something straight ahead.
       const nx = Math.max(a.x, Math.min(hx, a.x + a.w)) - hx;

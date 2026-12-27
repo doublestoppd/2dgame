@@ -11,7 +11,7 @@ import '../src/game/bosses/d02_abyssal_maw';
 import { TENTACLE, tentacles } from '../src/game/bosses/d02_abyssal_maw';
 import '../src/game/bosses/d02_sentinel';
 import type { Actor, Hit } from '../src/game/types';
-import { shippedMaps, sim, type Sim } from './helpers';
+import { shippedMaps, sim, takeTablet, type Sim } from './helpers';
 
 const MAP = 'd02_f1';
 const maps = shippedMaps();
@@ -214,6 +214,8 @@ describe('d02 Sunken Palace', () => {
     expect(sentinel.dead).toBe(true);
     w.skipText();
     expect(g.flags.has('d02.sentinel')).toBe(true);
+    expect(hasSpell(g.save.progress, 'frost')).toBe(false);
+    takeTablet(w, 'frost');
     expect(hasSpell(g.save.progress, 'frost')).toBe(true);
     expect(g.save.spell).toBe('frost');
     w.step(5);

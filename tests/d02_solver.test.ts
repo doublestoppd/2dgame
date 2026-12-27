@@ -33,7 +33,7 @@ import type { GameMap, MapEntity } from '../src/core/mapFormat';
 import { TERRAIN } from '../src/core/mapFormat';
 import { evalCond } from '../src/game/cond';
 import enemies from '../src/content/enemies/d02.json';
-import { shippedMaps } from './helpers';
+import { shippedMaps, tabletFoot } from './helpers';
 
 const maps = shippedMaps();
 const MAP = 'd02_f1';
@@ -48,7 +48,7 @@ const BOSS_NEEDS: Record<string, { spell?: string }> = {
   d02_sentinel: {},
   d02_abyssal_maw: { spell: SPELL },
 };
-const SOLID_TYPES = new Set(['chest', 'sign', 'rest', 'torch', 'switch', 'npc', 'waystone', 'block', 'obstacle']);
+const SOLID_TYPES = new Set(['tablet', 'chest', 'sign', 'rest', 'torch', 'switch', 'npc', 'waystone', 'block', 'obstacle']);
 const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]] as const;
 const BOLT = 5;
 
@@ -117,8 +117,8 @@ class Solver {
 
   private spellsNow(st: State): Set<string> {
     const s = new Set(this.owned);
-    // The Sentinel hands Frost over the moment it falls (`drop` on the boss).
-    if (this.canLearn && st.facts.has(MINI_FLAG)) s.add(SPELL);
+    // (The Sentinel hands over nothing: its fall wakes the tablet, and the tablet gives Frost to whoever touches it.)
+    if (this.canLearn && st.facts.has(`spell:${SPELL}`)) s.add(SPELL);
     return s;
   }
 
@@ -388,6 +388,7 @@ class Solver {
       if (e.type === 'door' && (e.props.lock ?? 'key') === 'key' && near(e)) out.keyDoors.add(e.id);
       if (e.type === 'transition' && on && String(e.props.targetMap) !== MAP) out.exit = true;
       if (e.type === 'relic' && e.props.dungeon === DUNGEON && on && st.facts.has(BOSS_FLAG)) out.relic = true;
+      if (e.type === 'tablet' && st.facts.has(String(e.props.flag)) && !st.facts.has(`spell:${String(e.props.spell)}`) && tabletFoot(e).some(([x, y]) => out.cells.has(ci(x, y)))) out.gains.add(`spell:${String(e.props.spell)}`);
       if (e.type === 'boss' && !st.facts.has(String(e.props.flag))) {
         const need = BOSS_NEEDS[String(e.props.boss)];
         expect(need, `unknown boss ${String(e.props.boss)}`).toBeDefined();
@@ -525,7 +526,10 @@ describe('d02 static solver', () => {
     expect(TFLAGS).toEqual(['t.d02_gate_w', 't.d02_pump', 't.d02_sluice', 't.d02_valve']);
     for (const e of ents) if (e.type === 'enemy') expect(Object.keys(enemies), `enemy kind ${String(e.props.kind)}`).toContain(String(e.props.kind));
     for (const e of ents) if (e.type === 'boss') expect(Object.keys(BOSS_NEEDS)).toContain(String(e.props.boss));
-    expect(mini.props.drop).toBe(`spell:${SPELL}`);
+    expect(mini.props.drop).toBeUndefined();
+    const tablet = ents.filter((e) => e.type === 'tablet');
+    expect(tablet.map((e) => [e.props.spell, e.props.flag, e.props.boss])).toEqual([[SPELL, MINI_FLAG, mini.id]]);
+    expect(roomOf(tablet[0]!.x, tablet[0]!.y)).toBe(roomOf(mini.x, mini.y));
     expect(mini.props.flag).toBe(MINI_FLAG);
     expect(boss.props.flag).toBe(BOSS_FLAG);
     const items = ents.filter((e) => e.type === 'chest' || e.type === 'pickup').map((e) => String(e.props.item)).sort();

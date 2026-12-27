@@ -9,7 +9,7 @@ import '../src/game/bosses/d07_rift_knight';
 import '../src/game/bosses/d07_severed_titan';
 import { DUNGEONS, ENEMIES } from '../src/game/data';
 import type { Actor, Hit } from '../src/game/types';
-import { shippedMaps, sim, type Sim } from './helpers';
+import { shippedMaps, sim, takeTablet, type Sim } from './helpers';
 
 const FLOORS = ['d07_f1', 'd07_f2', 'd07_f3'];
 const maps = shippedMaps();
@@ -86,7 +86,7 @@ describe('D07 Shattered Fortress', () => {
         if (e.type === 'chest') {
           items.push(String(e.props.item));
           // Key items are never gated by Revelation.
-          if (['key', 'bosskey', 'map', 'compass', 'spell:blink'].includes(String(e.props.item))) expect(e.props.hidden === true).toBe(false);
+          if (['key', 'bosskey', 'map', 'compass'].includes(String(e.props.item))) expect(e.props.hidden === true).toBe(false);
         }
         if (e.type === 'enemy') expect(ENEMIES[String(e.props.kind)], String(e.props.kind)).toBeDefined();
         // Nothing here may depend on the sibling spell.
@@ -97,8 +97,10 @@ describe('D07 Shattered Fortress', () => {
     expect(keyItems).toBe(keyDoors);
     expect(rooms).toBeGreaterThanOrEqual(18);
     expect(rooms).toBeLessThanOrEqual(26);
-    for (const need of ['bosskey', 'map', 'compass', 'spell:blink', 'fragment', 'ring:nimble']) expect(items.filter((i) => i === need).length, need).toBe(1);
+    for (const need of ['bosskey', 'map', 'compass', 'fragment', 'ring:nimble']) expect(items.filter((i) => i === need).length, need).toBe(1);
     const all = FLOORS.flatMap((id) => (maps.get(id) as GameMap).entities);
+    expect(all.filter((e) => e.type === 'tablet').map((e) => e.props.spell)).toEqual(['blink']);
+    expect(items.some((i) => i.startsWith('spell:'))).toBe(false);
     expect(all.filter((e) => e.type === 'boss' && e.props.dungeon === 'd07' && e.props.flag === 'd07.boss').length).toBe(1);
     expect(all.filter((e) => e.type === 'boss' && !e.props.dungeon).length).toBe(1);
     expect(all.filter((e) => e.type === 'relic' && e.props.dungeon === 'd07').length).toBe(1);
@@ -243,9 +245,9 @@ describe('D07 Shattered Fortress', () => {
     w.step(5);
     expect(actor(w, 'r1_1_door_w').solid).toBe(false);
 
-    // ---- Thin Place: the spell, then the teaching gap
+    // ---- The tablet, then the Thin Place: the teaching gap
     expect(g.save.progress.spells).not.toContain('blink');
-    use(w, at(0, 1, 3, 5), 'up');
+    takeTablet(w, 'blink');
     expect(g.save.progress.spells).toContain('blink');
     cast(w, 'blink', at(0, 1, 4, 3), 'up');
     expect(tileOf(w)).toEqual(at(0, 1, 4, 0));
@@ -488,8 +490,7 @@ describe('D07 Shattered Fortress', () => {
     w.step(5);
     expect(g.actor('rift_knight')).toBeUndefined();
     expect(g.actor('f2_barrier')).toBeUndefined();
-    expect(actor(w, 'f2_blink').frame).toBe(1);
-    use(w, at(0, 1, 3, 5), 'up');
+    expect(actor(w, 'tablet').state).toBe('spent');
     use(w, at(0, 2, 2, 1), 'up');
     use(w, at(1, 0, 17, 3), 'down');
     expect(actor(w, 'r1_2_door_n').solid).toBe(false);

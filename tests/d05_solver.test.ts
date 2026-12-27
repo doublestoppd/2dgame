@@ -23,7 +23,7 @@ import type { GameMap, MapEntity } from '../src/core/mapFormat';
 import { TERRAIN } from '../src/core/mapFormat';
 import { evalCond } from '../src/game/cond';
 import enemies from '../src/content/enemies/d05.json';
-import { shippedMaps } from './helpers';
+import { shippedMaps, tabletFoot } from './helpers';
 
 const maps = shippedMaps();
 const FLOORS = ['d05_f1', 'd05_f2'] as const;
@@ -37,7 +37,7 @@ const BOSS_NEEDS: Record<string, { spell?: string; flags?: string[] }> = {
   d05_arc_sentinel: {},
   d05_living_engine: { spell: SPELL, flags: ['t.d05_core1', 't.d05_core2', 't.d05_core3', 't.d05_core4'] },
 };
-const SOLID_TYPES = new Set(['chest', 'sign', 'conduit', 'turbine', 'rest', 'torch', 'switch', 'npc', 'waystone']);
+const SOLID_TYPES = new Set(['tablet', 'chest', 'sign', 'conduit', 'turbine', 'rest', 'torch', 'switch', 'npc', 'waystone']);
 const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]] as const;
 
 interface State {
@@ -80,7 +80,8 @@ for (const id of FLOORS) {
 }
 const NONE: MapEntity[] = [];
 const at = (m: string, x: number, y: number): MapEntity[] => INDEX.get(ck(m, x, y)) ?? NONE;
-const chestsAll = FLOORS.flatMap((id) => floorMap(id).entities.filter((e) => e.type === 'chest' || e.type === 'pickup').map((e) => ek(id, e)));
+/** (The tablet counts as one of them.) */
+const chestsAll = FLOORS.flatMap((id) => floorMap(id).entities.filter((e) => e.type === 'chest' || e.type === 'pickup' || e.type === 'tablet').map((e) => ek(id, e)));
 
 class Solver {
   constructor(readonly owned: readonly string[], readonly canLearn: boolean) {}
@@ -287,6 +288,7 @@ class Solver {
             if (got && item === `spell:${SPELL}` && this.canLearn && !st.facts.has(item)) gains.add(item);
             if (got && item === 'bosskey' && !st.facts.has('bosskey')) gains.add('bosskey');
           }
+          if (e.type === 'tablet' && this.canLearn && st.facts.has(String(e.props.flag)) && !st.facts.has(`spell:${String(e.props.spell)}`) && tabletFoot(e).some(([x, y]) => cells.has(ck(m, x, y)))) gains.add(`spell:${String(e.props.spell)}`);
           if (e.type === 'boss') {
             const need = BOSS_NEEDS[String(e.props.boss)];
             expect(need, `unknown boss ${String(e.props.boss)}`).toBeDefined();
@@ -308,6 +310,7 @@ class Solver {
           out.chests.add(ek(m, e));
           if (e.props.item === 'key') out.keyChests.add(ek(m, e));
         }
+        if (e.type === 'tablet' && this.present(m, e, st, temp) && st.facts.has(String(e.props.flag)) && tabletFoot(e).some(([x, y]) => cells.has(ck(m, x, y)))) out.chests.add(ek(m, e));
         if (e.type === 'door' && (e.props.lock ?? 'key') === 'key' && near) out.keyDoors.add(ek(m, e));
         if (e.type === 'transition' && on && !(FLOORS as readonly string[]).includes(String(e.props.targetMap))) out.exit = true;
         if (e.type === 'relic' && e.props.dungeon === DUNGEON && on && st.facts.has(`${DUNGEON}.boss`)) out.relic = true;
@@ -414,11 +417,11 @@ describe('d05 static solver', () => {
     expect(none.maxFacts.has('d05.boss')).toBe(false);
   });
 
-  it('(a) the miniboss and the spell chest are reachable without Lightning, Revelation or later spells', () => {
+  it('(a) the miniboss and the tablet are reachable without Lightning, Revelation or later spells', () => {
     const sv = new Solver(EARLIER, false);
     const ex = explore(sv, false);
     expect(ex.maxFacts.has('d05.mini'), 'miniboss can be fought and beaten').toBe(true);
-    expect(ex.everChests.has('d05_f1/chest_spell'), 'spell chest').toBe(true);
+    expect(ex.everChests.has('d05_f1/tablet'), 'tablet').toBe(true);
     // ... and without the spell nothing past it opens: no lift, no floor 2, no boss.
     expect(ex.maxFacts.has('d05.lift')).toBe(false);
     expect(ex.maxFacts.has('d05.boss')).toBe(false);
@@ -485,8 +488,8 @@ describe('d05 static solver', () => {
     const b = explore(new Solver(EARLIER, true), true, true);
     span.props.cond = spanCond;
     expect(b.traps.length, 'one-way trap detected').toBeGreaterThan(0);
-    // 3. A hidden spell chest would need the sibling spell.
-    const chest = floorMap('d05_f1').entities.find((e) => e.id === 'chest_spell')!;
+    // 3. A hidden tablet would need the sibling spell.
+    const chest = floorMap('d05_f1').entities.find((e) => e.id === 'tablet')!;
     chest.props.hidden = true;
     const c = explore(new Solver(EARLIER, true), false, true);
     delete chest.props.hidden;

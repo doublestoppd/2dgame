@@ -12,7 +12,7 @@
 // door 2. Gale is won right behind door 2. Key 4 lies beyond door 3 and
 // door 4 is on the floor above, so the chain never branches.
 //
-// SPELL USE: Gale everywhere after the Vault; Flame (beacon torches) and
+// SPELL USE: Gale everywhere after the Sentinel's Round; Flame (beacon torches) and
 // Frost (the rime blades) from tier 1. Telekinesis is never needed.
 //
 // PERMANENT STATE (d04.*): sentinel (miniboss), vault_fan (Vault exit),

@@ -10,7 +10,7 @@ import '../src/game/bosses/d01_hollow_bloom';
 import '../src/game/bosses/d01_warden';
 import { ENEMIES, SCRIPTS } from '../src/game/data';
 import type { Actor, Hit } from '../src/game/types';
-import { shippedMaps, sim, type Sim } from './helpers';
+import { shippedMaps, sim, takeTablet, type Sim } from './helpers';
 
 const MAP = 'd01_f1';
 const maps = shippedMaps();
@@ -151,7 +151,7 @@ describe('d01 Overgrown Sanctuary', () => {
     expect(flagOn('d01.lantern_bridge')).toBe(true);
     expect(g.terrain(bridge.x, bridge.y)).toBe(TERRAIN.floor);
 
-    // --- Warden's Court: miniboss falls to the plain wand and drops Flame.
+    // --- Warden's Court: miniboss falls to the plain wand, and its tablet gives Flame.
     expect(hasSpell(g.save.progress, 'flame')).toBe(false);
     const warden = actor(w, 'warden');
     w.place(31, 22);
@@ -167,6 +167,8 @@ describe('d01 Overgrown Sanctuary', () => {
     expect(warden.dead).toBe(true);
     w.skipText();
     expect(flagOn('d01.warden')).toBe(true);
+    expect(hasSpell(g.save.progress, 'flame')).toBe(false);
+    takeTablet(w, 'flame');
     expect(hasSpell(g.save.progress, 'flame')).toBe(true);
     expect(g.save.spell).toBe('flame');
     w.step(5);

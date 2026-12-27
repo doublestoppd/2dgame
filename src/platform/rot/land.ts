@@ -112,6 +112,8 @@ export function* surveying(map: GameMap, busy: Iterable<{ x: number; y: number }
   for (const e of map.entities) {
     if (e.type === 'door' || e.type === 'transition') mark(pass, e);
     if (!QUIET.has(e.type)) mark(dear, e);
+    // (A tablet: all of its slab, a cell on each side, and the floor where he stands before it.)
+    if (e.type === 'tablet') mark(dear, { x: e.x - 1, y: e.y - 1, w: e.w + 2, h: e.h + 3 });
   }
   for (const c of busy) if (c.x >= 0 && c.y >= 0 && c.x < w && c.y < h) dear[c.y * w + c.x] = 1;
   yield;

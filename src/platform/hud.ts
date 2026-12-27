@@ -285,9 +285,9 @@ function bannerY(g: Game, x: number, w: number): number {
   const boss = g.boss && !g.boss.dead && !g.boss.off ? g.boss : null;
   const onBoss = (y: number): boolean => boss !== null && hits(y, boss.x - g.cam.x - 8, boss.y - g.cam.y - 16, boss.w + 16, boss.h + 24);
   const onHero = (y: number): boolean => hits(y, g.p.x - g.cam.x - 4, g.p.y - g.cam.y - 12, 18, 22);
-  // (Nor over the stone in its seal: it is what he has come for.)
-  const stone = g.actors.find((a) => a.type === 'relic' && a.d.gone !== true && a.room === g.room?.id);
-  const onStone = (y: number): boolean => stone !== undefined && hits(y, stone.x - g.cam.x - 14, stone.y - g.cam.y - 22, 44, 44);
+  // (Nor over the stone in its seal, or the tablet that fills with light: they are what he has come for.)
+  const stone = g.actors.find((a) => ((a.type === 'relic' && a.d.gone !== true) || (a.type === 'tablet' && a.state !== 'spent')) && a.room === g.room?.id);
+  const onStone = (y: number): boolean => stone !== undefined && hits(y, stone.x - g.cam.x - (stone.w > 16 ? 0 : 14), stone.y - g.cam.y - 22, stone.w > 16 ? stone.w : 44, 44);
   if (banner.text === shown.text && !onBoss(banner.y) && !onHero(banner.y) && !onStone(banner.y)) return banner.y;
   const rowsToTry = [top, VIEW_H - 40, top + 16, 56, 76];
   const y = rowsToTry.find((r) => !onBoss(r) && !onHero(r) && !onStone(r)) ?? rowsToTry.find((r) => !onBoss(r) && !onHero(r)) ?? rowsToTry.find((r) => !onBoss(r)) ?? top;

@@ -20,7 +20,7 @@
 //   Key C: Spore Garden chest           (needs no key door: Hall -> Cellar -> Garden)
 //   Key B: Thorn Gallery chest          (behind door 1, appears when its 3 thorncrawlers fall)
 //   Door 1: Great Hall west  -> Thorn Gallery (key B, compass, Drowned Roots)
-//   Door 2: Great Hall north -> Lantern Walk  (miniboss, Flame, boss door)
+//   Door 2: Great Hall north -> Lantern Walk  (miniboss, tablet: Flame, boss door)
 //   Door 3: Thorn Gallery north -> Root Maze  (boss key wing, needs Flame inside)
 //   Before door 1 is open only doors 1 and 2 can be reached and two keys (A, C)
 //   are free, so both can always be opened. Door 3 lies behind door 1, in the
@@ -39,7 +39,7 @@
 //
 // CRITICAL PATH: Root Gate -> Fallen Stone (block) -> Rain Court (block, plate) -> Vestibule (switch) -> Great Hall (key A) ->
 //   door 2 -> Lantern Walk (wand shot at the far crystal: bridge) -> Warden's
-//   Court (miniboss, drops Flame) -> Kindling Cell (safe lesson: roots + lamp)
+//   Court (miniboss; its tablet gives Flame) -> Kindling Cell (safe lesson: roots + lamp)
 //   -> roots shortcut down to the Spore Garden (key C) -> door 1 -> Thorn
 //   Gallery (key B) -> door 3 -> Root Maze (burn a way, optional switch opens
 //   a shortcut to the Lantern Walk) -> Twin Braziers (roots + block + plate +

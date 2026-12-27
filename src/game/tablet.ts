@@ -62,14 +62,14 @@ export const tabletHere = (g: Game): Actor | undefined => g.actors.find((a) => a
  * Where a dungeon stands with its spell, from the save alone: 'asleep' (the miniboss stands), 'waiting' (it is down, and
  * the spell is still in the stone) or 'spent'. With the map and the room of the stone, for hints and goals. Null: no tablet.
  */
-export function tabletOf(g: Game, d: string): { state: 'asleep' | 'waiting' | 'spent'; spell: string; map: string; room: string } | null {
+export function tabletOf(g: Game, d: string): { state: 'asleep' | 'waiting' | 'spent'; spell: string; map: string; room: string; name: string } | null {
   for (const m of g.maps.values()) {
     if (m.properties.dungeon !== d) continue;
     const e = m.entities.find((o) => o.type === 'tablet');
     if (!e) continue;
     const spell = String(e.props.spell ?? '');
     const r = m.entities.find((o) => o.type === 'room' && e.x >= o.x && e.x < o.x + o.w && e.y >= o.y && e.y < o.y + o.h);
-    return { state: hasSpell(g.save.progress, spell) ? 'spent' : g.flags.has(String(e.props.flag ?? '')) ? 'waiting' : 'asleep', spell, map: m.id, room: r?.id ?? '' };
+    return { state: hasSpell(g.save.progress, spell) ? 'spent' : g.flags.has(String(e.props.flag ?? '')) ? 'waiting' : 'asleep', spell, map: m.id, room: r?.id ?? '', name: String(r?.props.name ?? '') };
   }
   return null;
 }

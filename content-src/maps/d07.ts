@@ -12,7 +12,7 @@
 //                 (heart fragment). North (key door) = Broken Stair up to 2F.
 //   2F Ramparts : Landing (hub). Counterweight Vault (Telekinesis, key 3),
 //                 Drill Yard (fight). Key door -> Knight's Hall (miniboss Rift
-//                 Knight) -> Thin Place (BLINK chest + safe 1-tile gap) ->
+//                 Knight; its tablet gives BLINK) -> Thin Place (safe 1-tile gap) ->
 //                 Broken Bridge (2-tile gaps, key 4) -> Magma Span (barrier,
 //                 lava gaps, Lightning-powered vanishing platform, key 5) ->
 //                 key door -> Upper Landing (stairs to 3F). Second key door ->
@@ -285,7 +285,7 @@ function floor2(): GameMap {
         legend: lg({ K: ['boss', { boss: 'd07_rift_knight', flag: 'd07.knight', id: 'rift_knight' }] }),
       },
       {
-        // Safe teaching room: the spell, then one 1-tile gap, nothing hostile.
+        // Safe room to try the spell: one 1-tile gap, nothing hostile.
         at: [0, 1], name: 'Thin Place', doors: { n: 'open' },
         rows: [
           '........',

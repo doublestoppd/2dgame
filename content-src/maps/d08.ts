@@ -223,7 +223,7 @@ function f1(): GameMap {
         px: { y: bridge('t.f1_storm') },
       },
       {
-        // The Choirmaster. It carries the spell and shows what it is.
+        // The Choirmaster. It shows what the spell of the tablet is.
         at: [2, 0], span: [2, 1], name: 'Choir Hall',
         rows: [
           '..................',

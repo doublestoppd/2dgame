@@ -12,9 +12,9 @@
 // KEY GRAPH (3 keys, 3 doors; safe in every door order):
 //   key A  Barnacle Hall: reached from the entrance through no locked door.
 //   key B  Pump Room: behind door A (Cistern east), OR through the Vault's permanent shortcut.
-//   key C  Rapids: behind door B (Cistern north) and the miniboss; needs Frost, which is won there.
+//   key C  Rapids: behind door B (Cistern north) and the miniboss; needs Frost, which its tablet gives.
 //   door A Great Cistern east  -> Sluice Works, Flooded Gallery, Pump Room (map, compass, key B).
-//   door B Great Cistern north -> Drowned Court (miniboss, Frost) -> Font, Rapids, Vault.
+//   door B Great Cistern north -> Drowned Court (miniboss, tablet: Frost) -> Font, Rapids, Vault.
 //   door C Blade Gallery west  -> Still Pool (rest) -> boss door (gateway key from the Vault).
 //   Orders: A,B,C in sequence (the intended route). Or key A on door B first: Frost and key C
 //   follow with no further lock; key C then opens door A (key B inside opens door C), or opens
@@ -168,7 +168,7 @@ export default () => {
           k: ['chest', { item: 'key', id: 'chest_key_b' }],
         },
       },
-      // ------------------------------------------------------------ miniboss + Frost
+      // ------------------------------------------------------------ miniboss + the tablet of Frost
       {
         at: [2, 1],
         name: 'Drowned Court',

@@ -16,7 +16,7 @@
 //     -> D1 Sorting Floor north -> Lamp Gallery (dark; light 3 torches with
 //        Flame to open the way east)
 //   K2 Ore Chute (behind the torch door; a shutter fight)
-//     -> D2 Lamp Gallery north -> The Burrow: miniboss, drops Telekinesis
+//     -> D2 Lamp Gallery north -> The Burrow: miniboss; its tablet gives Telekinesis
 //        -> Hoist Room (safe teaching room, stairs down to floor 2)
 //   K3 Span Works (floor 2; pull a heavy block across a pit onto a plate)
 //     -> D3 Span Works west -> Crystal Drift (fight) -> Twin Bridges

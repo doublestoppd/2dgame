@@ -728,7 +728,7 @@ export class TouchInput implements InputSource {
         const a = g.facingActor();
         if (a) {
           facing = a.twin?.type ?? a.type;
-          if ((a.type === 'chest' && a.frame === 1) || (a.type === 'door' && !a.solid) || (a.type === 'relic' && a.d.shown !== true)) facing = '';
+          if ((a.type === 'chest' && a.frame === 1) || (a.type === 'door' && !a.solid) || (a.type === 'relic' && a.d.shown !== true) || (a.type === 'tablet' && a.state !== 'charged')) facing = '';
           else if (a.type === 'waystone' && !g.flags.has(`ws.${a.id}`)) facing = 'wake';
         }
         if (facing === '' && g.dog && Math.hypot(g.dog.x - g.p.x, g.dog.y - g.p.y) <= 22) facing = 'dog';
