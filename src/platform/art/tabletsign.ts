@@ -18,17 +18,17 @@ export const SIGN = { w: 27, h: 24, x: 11, y: 6 };
 const round = (cx: number, cy: number, rx: number, ry: number, from = 0, to = Math.PI * 2, n = 28): Line =>
   Array.from({ length: n + 1 }, (_, i) => { const a = from + ((to - from) * i) / n; return [cx + Math.cos(a) * rx, cy + Math.sin(a) * ry] as const; });
 const close = (l: Line): Line => [...l, l[0]!];
-const lozenge = (x: number, y: number, r: number): Line => close([[x, y - r], [x + r, y], [x, y + r], [x - r, y]]);
-/** Somebody standing: a round head, a coat, one arm up with the wand (`side` -1 left, 1 right). */
-const figure = (x: number, side: number): Line[] => [round(x, 6, 2.6, 2.6, 0, Math.PI * 2, 14), [[x, 10], [x - 3.5, 22], [x + 3.5, 22], [x, 10]], [[x, 13], [x + side * 5, 9], [x + side * 5, 2]]];
+/** Somebody standing, his arm up with the wand (`side` 1: on the right of him, -1 as in a glass): the hat with its broad brim, the face, the coat, two legs. */
+const FIGURE = [[4, 0, 3], [1, 3, 9], [3, 5, 5], [3, 6, 5], [4, 9, 3], [3, 10, 5], [2, 12, 7], [2, 14, 7], [2, 16, 7], [3, 18, 1], [7, 18, 1], [3, 20, 1], [7, 20, 1], [2, 22, 2], [7, 22, 2], [9, 10, 1], [10, 8, 1], [11, 6, 1], [11, 4, 1], [11, 2, 1], [11, 0, 1]] as const;
+const figure = (side: number): [number, number, number][] => FIGURE.map(([x, y, n]) => (side > 0 ? [x, y, n] : [25 - x - n + 1, y, n]));
 
 const CUTS: Record<SpellId, Cut> = {
   // A tall tongue with a smaller one inside it.
   flame: { lines: [[[13, 23], [8, 22], [4.5, 18], [4, 13.5], [6, 9.5], [8.6, 12], [9.5, 7], [13, 0.5], [14.5, 5], [18, 9], [19.4, 7.5], [21.6, 12], [21.6, 17], [18.5, 21.5], [13, 23]], [[13, 19.5], [10.4, 17.4], [11, 14.4], [13.2, 11], [15.4, 14.4], [15.8, 17.4], [13, 19.5]]] },
   // A flake with six arms and barbs on every one.
   frost: { lines: [[[13, 23], [13, 0]], [[3, 6], [23, 17]], [[3, 17], [23, 6]], [[9.5, 2], [13, 5], [16.5, 2]], [[9.5, 21], [13, 18], [16.5, 21]], [[3, 10.5], [7, 8.5], [6.4, 4]], [[23, 10.5], [19, 8.5], [19.6, 4]], [[3, 12.5], [7, 14.5], [6.4, 19]], [[23, 12.5], [19, 14.5], [19.6, 19]]] },
-  // A block that hangs over the floor, and what holds it there.
-  telekinesis: { lines: [close([[7, 1.5], [19, 1.5], [19, 12], [7, 12]]), [[13, 1.5], [13, 6.5]], [[2, 22.5], [24, 22.5]], [[7, 19.5], [7, 16]], [[13, 19.5], [13, 15.5]], [[19, 19.5], [19, 16]], [[2, 19], [2, 9]], [[24, 19], [24, 9]]] },
+  // A block of stone that has left its place: it hangs, a little askew, high over the hole it lay in.
+  telekinesis: { lines: [close([[6, 4], [14.5, 0.5], [20.5, 3.5], [19.5, 11], [11.5, 14], [5, 11]]), [[6, 4], [12, 7], [20.5, 3.5]], [[12, 7], [11.5, 14]], [[0.5, 18], [6, 18], [6, 22.4], [19, 22.4], [19, 18], [24.5, 18]]] },
   // Two gusts that curl over at the end.
   gale: { lines: [[[1, 11], [17, 11], ...round(18, 6.5, 5, 4.6, Math.PI / 2, -Math.PI * 0.95, 16), [15.5, 7.4]], [[4, 15], [18, 15], ...round(18.6, 18.8, 4.2, 3.8, -Math.PI / 2, Math.PI * 0.85, 14)], [[1, 19], [11, 19]], [[3, 6.6], [9, 6.6]]] },
   // One stroke, thick in the middle.
@@ -36,9 +36,10 @@ const CUTS: Record<SpellId, Cut> = {
   // An open eye, and what it sees goes out from it.
   revelation: { lines: [close([[1, 12], [6, 7.6], [13, 5.8], [20, 7.6], [25, 12], [20, 16.4], [13, 18.2], [6, 16.4]]), round(13, 12, 3.7, 3.7, 0, Math.PI * 2, 18), [[13, 0], [13, 2.8]], [[5, 1.6], [7, 4.2]], [[21, 1.6], [19, 4.2]], [[13, 23], [13, 21.2]], [[5, 22.4], [7, 19.8]], [[21, 22.4], [19, 19.8]]] },
   // Here, and there.
-  blink: { lines: [lozenge(7, 16.5, 6), lozenge(19, 6.5, 6), [[13, 13], [13.2, 12.8]], [[7, 16.5], [7.2, 16.5]], [[19, 4.8], [19, 8]], [[17.4, 6.5], [20.6, 6.5]], [[17, 18.6], [21, 14.6]], [[5, 8.4], [9, 4.4]]] },
+  // (Where he was there are only dots; where he is, the whole of him; and between the two one dot, and no way.)
+  blink: { lines: [], fill: [...[[6, 11], [9, 14], [12, 17], [9, 20], [6, 23], [3, 20], [0, 17], [3, 14], [12, 11]].map(([x, y]) => [x!, y! - 1, 1] as const), ...Array.from({ length: 12 }, (_, i) => { const w = 6 - Math.abs(i - 5.5) - 0.5; return [19 - w, i, w * 2 + 1] as const; })] },
   // Two who stand face to face and are the same.
-  echo: { lines: [...figure(7, 1), ...figure(20, -1)] },
+  echo: { lines: [], fill: [...figure(1), ...figure(-1)] },
 };
 
 export interface Sign {

@@ -13,7 +13,7 @@ import { bossSpots, completeDungeon, giveAllSpells, gotoBoss } from '../src/game
 import { DUNGEONS } from '../src/game/data';
 import { Game } from '../src/game/game';
 import { goalSpot, mainGoal } from '../src/game/goals';
-import { filled, footAt, signAt, tabletOf, wayAt } from '../src/game/tablet';
+import { filled, footAt, inPicture, signAt, tabletOf, wayAt } from '../src/game/tablet';
 import { GIFTS, type GiftId } from '../src/game/tabletgift';
 import type { Actor } from '../src/game/types';
 import { hintFor } from '../src/game/ui';
@@ -49,8 +49,8 @@ function fell(w: Sim, g: Game, boss: Actor): void {
   g.kill(boss);
   for (let i = 0; i < 600 && !(boss.dead && g.flags.has(String(boss.props.flag))); i++) w.step(1);
   expect(g.flags.has(String(boss.props.flag))).toBe(true);
-  // (The Faceless Keeper leaves crowns behind, and says so.)
-  if (g.script.active) w.skipText();
+  // (The Faceless Keeper leaves crowns behind; they fly to the purse, without a card.)
+  expect(g.script.dialog).toBeNull();
 }
 const until = (w: Sim, ok: () => boolean, what: string, max = 60 * 14): void => {
   for (let i = 0; i < max && !ok(); i++) w.step(1);
@@ -215,6 +215,68 @@ describe.each(CASES)('%s: from the fight to the spell', (_, s) => {
     // Every shutter of the room is up again, and he can walk to the stone.
     for (const d of g.actors.filter((o) => o.type === 'door' && o.props.lock === 'shutter' && o.room === a.room)) expect(d.solid, d.id).toBe(false);
     expect(findPath(g, tabletSpot(g))).not.toBeNull();
+  });
+
+  it('he is never held for more than two seconds while it charges, wherever he stands; where he sees it, not at all', () => {
+    const [bx, by] = [boss.x + boss.w / 2, boss.y + boss.h / 2], r = s.room;
+    const cells: [number, number][] = [];
+    for (let y = r.y + 1; y < r.y + r.h - 1; y += 3) for (let x = r.x + 1; x < r.x + r.w - 1; x += 4) if (g.terrain(x, y) === TERRAIN.floor && !g.blocked(x * TILE + 3, y * TILE + 7, PLAYER.hitboxW, PLAYER.hitboxH, 'dodge') && Math.hypot(x * TILE - bx, y * TILE - by) > 20) cells.push([x, y]);
+    expect(cells.length).toBeGreaterThan(3);
+    for (const [x, y] of cells) {
+      const o = enter(s);
+      o.w.place(x, y);
+      o.w.step(3);
+      g = o.g;
+      g.kill(o.boss);
+      let held = 0, out = 0;
+      for (let i = 0; i < 60 * 12 && o.a.state !== 'charged'; i++) {
+        o.w.step(1);
+        if (g.script.active) held++;
+        if (!inPicture(o.a, g)) out++;
+      }
+      expect(o.a.state, `${x},${y}`).toBe('charged');
+      expect(held, `${x},${y}`).toBeLessThanOrEqual(out === 0 ? 0 : 120);
+      expect(g.script.active).toBe(false);
+      expect(g.script.camTarget).toBeNull();
+    }
+  });
+
+  it('whoever strikes the last blow from a doorway and walks on is not held in the next room', () => {
+    const m = MAPS.get(s.map)!, r = s.room;
+    let out = 0;
+    for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) {
+      if ((x > r.x && y > r.y && x < r.x + r.w - 1 && y < r.y + r.h - 1) || m.collision[y * m.width + x] === TERRAIN.solid) continue;
+      const [dx, dy] = x === r.x ? [-1, 0] : x === r.x + r.w - 1 ? [1, 0] : y === r.y ? [0, -1] : [0, 1];
+      const o = enter(s), q = o.g;
+      // (Its door stands open: he has come in by it.)
+      for (const e of m.entities) if (e.type === 'door' && Math.abs(e.x - x) + Math.abs(e.y - y) < 2 && e.props.lock !== 'boss') q.setFlag(`open.${s.map}.${e.id}`);
+      o.w.place(x - dx!, y - dy!);
+      o.w.step(2);
+      q.kill(o.boss);
+      let gone = false;
+      for (let i = 0; i < 60 * 9 && o.a.state !== 'charged'; i++) {
+        o.w.step(1, { x: gone ? 0 : dx!, y: gone ? 0 : dy! });
+        if (q.room?.id === r.id) continue;
+        gone = true;
+        expect(q.script.active, `${x},${y}`).toBe(false);
+      }
+      if (!gone) continue;
+      out++;
+      expect(o.a.state, `${x},${y}`).toBe('charged');
+      expect(spells(q)).not.toContain(s.spell);
+    }
+    expect(out).toBeGreaterThan(0);
+  });
+
+  it('after the gift the old goal is not told again as if it were new', () => {
+    fell(w, g, boss);
+    until(w, () => a.state === 'charged' && !g.script.active, 'charged');
+    w.step(60);
+    takeTablet(w, s.spell);
+    let said = '';
+    for (let i = 0; i < 180; i++) { w.step(1); said += g.goals.note; }
+    expect(said).toBe('');
+    expect(mainGoal(g).id).toBe(s.d);
   });
 
   it('the gift: 3 to 5 seconds, nothing can hurt him, the spell at its end; then the stone is spent for good', () => {
@@ -413,7 +475,7 @@ describe('the gifts', () => {
     }
   });
 
-  it('every spell has its two files, and those that are done a scene of their own', () => {
+  it('every spell has its two files, and all of them a scene of their own', () => {
     const file = (f: string): string => readFileSync(resolve(import.meta.dirname, '../src', f), 'utf8');
     const index = file('platform/fx/tablet/index.ts');
     for (const { spell } of ALL) {
@@ -423,7 +485,6 @@ describe('the gifts', () => {
       // The words of `s.at(...)`, and nothing before the touch or after the end.
       for (const [n, at] of Object.entries(GIFTS[spell].marks ?? {})) expect(at >= 0 && at <= GIFTS[spell].end, `${spell} ${n}`).toBe(true);
     }
-    for (const own of ['flame', 'lightning', 'revelation']) expect(file(`platform/fx/tablet/${own}.ts`), own).not.toContain('PLAIN');
   });
 
   it('Flame lights the lamps of the Warden\'s Court for good', () => {

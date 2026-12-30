@@ -11,12 +11,13 @@
 import { PLAYER } from '../../../core/config';
 import { drawSprite } from '../../art';
 import { Pix } from '../../art/draw';
-import { ECHO_INK, echoed } from '../../art/echoart';
+import { ECHO_INK } from '../../art/echoart';
 import type { Point } from '../core';
 import { inkOf, RAMPS } from '../palette';
 import type { Spray } from '../particles';
+import { litFigure } from './echolight';
 import { cinematic, type Stage } from './stage';
-import { alive, foldIn, given, spent } from './tools';
+import { alive, foldIn, given, glow, spent } from './tools';
 
 const [BLUE, IVORY] = ECHO_INK;
 const LIGHT = '#ffe9b0';
@@ -41,12 +42,12 @@ function figure(sprite: string, frame: number, flip: boolean, white = false): HT
   drawSprite(o, sprite, frame, 0, 0, { flip });
   const d = o.getImageData(0, 0, 16, 16).data, src = new Pix(16, 16), out = new Pix(18, 18);
   for (let i = 0; i < 256; i++) if (d[i * 4 + 3]! > 200) src.px(i % 16, i >> 4, `#${[0, 1, 2].map((k) => d[i * 4 + k]!.toString(16).padStart(2, '0')).join('')}`);
-  echoed(src, out);
+  litFigure(src, out, white);
   o.clearRect(0, 0, 18, 18);
   for (let y = 0; y < 18; y++) for (let x = 0; x < 18; x++) {
     const k = out.get(x, y);
     if (!k) continue;
-    o.fillStyle = white ? (k === BLUE ? '#e8b85a' : k === '#ffffff' || k === IVORY ? '#ffffff' : '#fff3d0') : k;
+    o.fillStyle = k;
     o.fillRect(x, y, 1, 1);
   }
   figures.set(key, c);
@@ -117,8 +118,8 @@ cinematic('echo', {
     if (s.t < s.at('out') && s.every(10)) fx.spray(MOTE, 1, s.sign.x + 7, s.sign.y + fx.rr(-6, 8));
     // ---- out of the stone, down over the steps
     if (s.hit('out')) {
-      fx.light(s.sign.x + 6, s.sign.y, 34, 26, LIGHT, 34, { hold: 0.4 });
-      fx.light(foot.x, foot.y + 4, 40, 40, LIGHT, 400, { at: () => (alive(s) && s.t < s.at('into') ? { x: otherAt(s).x, y: otherAt(s).y - 5 } : null), hold: 1 });
+      glow(s, fx, s.sign.x + 6, s.sign.y, 34, 26, LIGHT, 34, { hold: 0.4 });
+      glow(s, fx, foot.x, foot.y + 4, 40, 40, LIGHT, 400, { at: () => (alive(s) && s.t < s.at('into') ? { x: otherAt(s).x, y: otherAt(s).y - 5 } : null), hold: 1 });
     }
     if (s.during('out', 'stands') && s.every(3)) fx.spray(FALL, 1, foot.x + fx.rr(-5, 5), foot.y - 4);
     if (s.hit('stands')) {
@@ -132,7 +133,7 @@ cinematic('echo', {
       const wand = { x: hero.x + 7, y: hero.y - 14 };
       if (s.hit(name)) {
         fx.ring(wand.x, wand.y, 2, name === 'call' ? 20 : 26, 22, RAMPS.echo, { thick: 2, flat: 1, layer: 'over' });
-        fx.light(wand.x, wand.y, 32, 16, LIGHT, 40);
+        glow(s, fx, wand.x, wand.y, 32, 16, LIGHT, 40);
         fx.spray(MOTE, 3, wand.x, wand.y);
       }
       // (The other one's answer, and that of the row, each as faint as he is.)
@@ -147,11 +148,11 @@ cinematic('echo', {
     // ---- the stones along the walls take it up
     for (const o of stones) if (s.hit('again', Math.round(12 + o.far * 0.3))) {
       fx.play('chime', o.x, o.y - 4, { every: 5, layer: 'over' });
-      fx.light(o.x, o.y - 2, 24, 8, LIGHT, 34);
+      glow(s, fx, o.x, o.y - 2, 24, 8, LIGHT, 34);
       fx.spray(MOTE, 2, o.x, o.y - 6);
     }
     if (s.hit('spread')) {
-      for (const side of [-1, 1]) fx.light(hero.x, hero.y - 10, 40, 40, '#c8cdf0', s.at('fold') - s.at('spread') + 16, { at: () => (!alive(s) ? null : { x: hero.x + side * APART * 1.8 * (smooth((s.t - s.at('spread')) / 24) - smooth((s.t - s.at('fold')) / 20)), y: hero.y - 10 }), hold: 1 });
+      for (const side of [-1, 1]) glow(s, fx, hero.x, hero.y - 10, 40, 40, '#c8cdf0', s.at('fold') - s.at('spread') + 16, { at: () => (!alive(s) ? null : { x: hero.x + side * APART * 1.8 * (smooth((s.t - s.at('spread')) / 24) - smooth((s.t - s.at('fold')) / 20)), y: hero.y - 10 }), hold: 1 });
     }
     // ---- into one another, into him, into the wand
     if (s.during('fold', 'into')) foldIn(s, fx, 24);

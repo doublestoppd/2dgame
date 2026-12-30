@@ -17,7 +17,7 @@ import type { Spray } from '../particles';
 import { defineFx } from '../sprites';
 import { fire, paintFire } from '../effects/flame';
 import { cinematic, type Stage, type Thing } from './stage';
-import { foldIn, given } from './tools';
+import { foldIn, given, glow } from './tools';
 
 // --------------------------------------------------------------- pictures
 /** A fire that stays: four pictures that go round, its foot on the lowest row. Three sizes, and what is left before it is gone. */
@@ -47,11 +47,27 @@ defineFx('gift:behind', SIGN.w, SIGN.h, 8, (p, f) => {
     p.px(x, y, c ?? inkOf(RAMPS.flame[hash(x, y + f * 3, 2) < 0.5 ? 4 : 5]!));
   }
 });
-/** The head of the running fire, leaning back from where it goes (to the right; the left one is turned over). */
-defineFx('gift:head', 17, 13, 3, (p, f) => {
-  for (let i = 0; i < 5; i++) {
-    const x = 13 - i * 3, h = 11 - i * 1.7 + ((f + i) % 3), w = 2.8 - i * 0.3;
-    for (let y = 0; y < h; y++) { const u = y / h, m = x - u * u * 5; for (let k = -w * (1 - u); k <= w * (1 - u); k++) p.px(m + k, 12 - y, inkOf(RAMPS.flame[u < 0.25 && i < 2 ? 0 : u < 0.5 ? 1 : u < 0.75 ? 2 : 3]!)); }
+/** The head of the running fire: a low flame with three tongues that lean back from where it goes (to the right; the left one is turned over). */
+defineFx('gift:head', 19, 14, 3, (p, f) => {
+  for (const [x, h, w, n] of [[4, 6, 2.6, 2], [8.5, 9, 3.4, 1], [13.5, 12, 4.4, 0]] as const) {
+    const tall = h + ((f + n) % 3) - 1;
+    for (let y = 0; y < tall; y++) {
+      const u = y / tall, mid = x - u * u * tall * 0.62, half = (w - 0.3) * (u < 0.24 ? 0.55 + u * 1.9 : Math.pow(1 - (u - 0.24) / 0.76, 0.8));
+      for (let k = Math.ceil(mid - half - 0.5); k <= mid + half - 0.5; k++) {
+        const heat = (1 - Math.abs(k + 0.5 - mid) / (half + 0.01)) * 2.4 + (1 - u) * 1.5 - n * 0.35;
+        p.px(k, 13 - y, inkOf(RAMPS.flame[heat > 2.9 ? 0 : heat > 2 ? 1 : heat > 1.1 ? 2 : heat > 0.4 ? 3 : 4]!));
+      }
+    }
+  }
+});
+/** The front of what pours out of the stone: a tongue that points where it runs. */
+defineFx('gift:tip', 9, 13, 3, (p, f) => {
+  for (let y = 0; y < 13; y++) {
+    const u = y / 12, half = 3.6 * (u < 0.55 ? 0.35 + u * 1.18 : Math.pow(1 - (u - 0.55) / 0.46, 0.7)), mid = 4.5 + Math.sin(f * 2.1 + y * 0.6) * (1 - u) * 1.4;
+    for (let k = Math.ceil(mid - half - 0.5); k <= mid + half - 0.5; k++) {
+      const heat = (1 - Math.abs(k + 0.5 - mid) / (half + 0.01)) * 2.2 + u * 1.6;
+      p.px(k, y, inkOf(RAMPS.flame[heat > 3 ? 0 : heat > 2.1 ? 1 : heat > 1.2 ? 2 : 3]!));
+    }
   }
 });
 
@@ -63,7 +79,7 @@ const SMOKE: Spray = { ramp: RAMPS.soot, shape: 'puff', speed: [1, 6], up: [12, 
 
 // ------------------------------------------------------------- the ring
 /** How many fires stand in it, and its two half widths. */
-const MANY = 18, WIDE = 31, DEEP = 20;
+const MANY = 16, WIDE = 26, DEEP = 18;
 const smooth = (k: number): number => k * k * (3 - 2 * k);
 /** The spot of a fire: 0 behind him, under the stone; half way round, in front of his feet. */
 function onRing(s: Stage, k: number, r = 1): Point {
@@ -140,21 +156,21 @@ cinematic('flame', {
       const k = s.part('', 'out');
       fx.haze(sign.x - 18, sign.y - 24, 36, 40, 1);
       if (s.every(6)) fx.spray({ ...EMBER, jitter: 9 }, k > 0.5 ? 2 : 1, sign.x, sign.y + 4);
-      if (s.every(12)) fx.light(sign.x, sign.y + 6, 30 + Math.floor(k * 4) * 8, 30 + Math.floor(k * 4) * 8, '#ff8a3a', 14);
+      if (s.every(12)) glow(s, fx, sign.x, sign.y + 6, 30 + Math.floor(k * 4) * 8, 30 + Math.floor(k * 4) * 8, '#ff8a3a', 14);
       if (!s.calm && k > 0.6 && s.every(9)) fx.spray(SPIT, 1, sign.x + fx.rr(-9, 9), sign.y + 8, 0, 1);
     }
     // ---- burst
     if (s.hit('out')) {
       fx.flash('#ffb060', 0.3, 8);
       fx.jolt(0, 1, 1.4);
-      fx.light(sign.x, sign.y + 10, 100, 64, '#ff9a4a', s.at('ring') - s.at('out') + 30, { hold: 0.5 });
+      glow(s, fx, sign.x, sign.y + 10, 100, 64, '#ff9a4a', s.at('ring') - s.at('out') + 30, { hold: 0.5 });
       fx.ring(sign.x, sign.y, 8, 46, 18, RAMPS.flame, { thick: 4, flat: 0.95, layer: 'over' });
       fx.spray(SPIT, 14, sign.x, sign.y + 8, 0, 1);
       fx.spray({ ...EMBER, jitter: 12 }, 12, sign.x, sign.y);
     }
     if (s.during('out', 'ring')) {
       const k = s.part('out', 'ring') * 1.25;
-      for (const side of [-1, 0, 1]) if (k <= 1) { const p = pour(s, k, side); fx.spray({ ...DROP, size: [5, 2] }, 1, p.x, p.y); }
+      for (const side of [-1, 0, 1]) if (k <= 1) { const p = pour(s, k, side); fx.spray({ ...DROP, size: [3, 1] }, 1, p.x, p.y - 3); }
       if (s.every(5)) fire(fx, s.foot.x + fx.rr(-13, 13), s.foot.y + 1, 0, { every: 3 });
     }
     // ---- round him
@@ -166,7 +182,7 @@ cinematic('flame', {
         if (s.every(4)) fx.spray(SPIT, 1, p.x, p.y);
       }
     }
-    if (s.hit('ring')) fx.light(hero.x, hero.y, 56, 72, '#ff9a4a', s.at('fold') - s.at('ring') + 8, { hold: 1 });
+    if (s.hit('ring')) glow(s, fx, hero.x, hero.y, 56, 72, '#ff9a4a', s.at('fold') - s.at('ring') + 8, { hold: 1 });
     if (s.hit('closed')) {
       const p = onRing(s, 0.5);
       fx.ring(hero.x, hero.y, WIDE - 6, WIDE + 34, 22, RAMPS.flame, { thick: 4, flat: DEEP / WIDE, layer: 'floor' });
@@ -189,10 +205,10 @@ cinematic('flame', {
       fx.spray(SPIT, 6, o.x, o.y - 4);
       fx.spray(EMBER, 4, o.x, o.y - 6);
       fx.ring(o.x, o.y - 4, 3, 18, 14, RAMPS.flame, { thick: 2, flat: 1, layer: 'over' });
-      fx.light(o.x, o.y - 4, 44, 32, '#ffab5a', o.actor ? 40 : s.at('end') - s.t + 40, { hold: 0.7 });
+      glow(s, fx, o.x, o.y - 4, 44, 32, '#ffab5a', o.actor ? 40 : s.at('end') - s.t + 10, { hold: 0.7 });
     });
     // ---- into the wand
-    if (s.hit('fold')) fx.light(hero.x, hero.y - 8, 64, 30, '#ffab5a', s.at('into') - s.at('fold'), { hold: 0.3 });
+    if (s.hit('fold')) glow(s, fx, hero.x, hero.y - 8, 64, 30, '#ffab5a', s.at('into') - s.at('fold'), { hold: 0.3 });
     if (s.during('fold', 'into')) {
       foldIn(s, fx);
       if (s.every(2)) { const b = burning(s, Math.floor(fx.rr(0, MANY))); if (b) fx.spray({ ...DROP, up: [30, 60] }, 1, b.p.x, b.p.y - b.z); }
@@ -209,6 +225,9 @@ cinematic('flame', {
     if (s.part('fold', 'into') > 0.5) drawRing(ctx, s, cx, cy, false);
   },
   over(ctx, s, cx, cy) {
+    // (What runs over the floor has a point.)
+    const run = s.part('out', 'ring') * 1.25;
+    if (s.during('out', 'ring') && run <= 1) for (const side of [-1, 0, 1]) { const p = pour(s, run, side); s.fx.cell(ctx, 'gift:tip', ((s.t >> 1) + side + 3) % 3, p.x, p.y - 2, 0, 0, cx, cy); }
     if (s.part('fold', 'into') <= 0.5) drawRing(ctx, s, cx, cy, false);
     drawRing(ctx, s, cx, cy, true);
     // The brackets on the walls burn as long as he does. (A brazier burns on by itself.)

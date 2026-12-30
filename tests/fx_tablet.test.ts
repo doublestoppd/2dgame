@@ -14,10 +14,21 @@ import '../src/platform/fx/tablet';
 import { hasCinematic } from '../src/platform/fx/tablet/stage';
 import { shippedMaps, sim, tabletSpot, type Sim } from './helpers';
 
+/** What stands in for a canvas here: it takes everything, and whoever reads it back finds a round figure in the middle. */
+function sheet(): unknown {
+  const c = { width: 0, height: 0, getContext: () => ctx };
+  const ctx: unknown = new Proxy({ canvas: c } as Record<string, unknown>, {
+    get: (o, k: string) => (k in o ? o[k] : k === 'getImageData' || k === 'createImageData'
+      ? (_x: number, _y: number, w: number, h: number) => ({ width: w, height: h, data: Uint8ClampedArray.from({ length: w * h * 4 }, (_, i) => (Math.hypot(((i >> 2) % w) - w / 2, Math.floor((i >> 2) / w) - h / 2) < w * 0.4 ? 200 : 0)) })
+      : () => undefined),
+    set: (o, k: string, v) => { o[k] = v; return true; },
+  });
+  return c;
+}
+(globalThis as Record<string, unknown>).document ??= { createElement: sheet };
+
 const MAPS = shippedMaps();
-/** Those that keep these rules so far. (Echo needs a canvas, and the guardian of Revelation does not fall at once: those want more than this file has.) */
-const HELD: readonly GiftId[] = ['frost', 'telekinesis', 'gale'];
-const ALL = [...MAPS.values()].flatMap((m) => m.entities.filter((e) => e.type === 'tablet').map((e) => [String(e.props.spell) as GiftId, m.id, String(m.properties.dungeon)] as const)).filter(([spell]) => HELD.includes(spell));
+const ALL = [...MAPS.values()].flatMap((m) => m.entities.filter((e) => e.type === 'tablet').map((e) => [String(e.props.spell) as GiftId, m.id, String(m.properties.dungeon)] as const));
 
 /** In front of the stone that waits, one frame after the touch has been answered. */
 function begin(spell: GiftId, calm = false): { w: Sim; g: Game; a: Actor; fx: Fx; step(n?: number): void } {

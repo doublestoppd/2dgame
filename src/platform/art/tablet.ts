@@ -31,7 +31,8 @@ const slab = (x: number, y: number): boolean => { const in_ = Math.round(((36 - 
 /** The smooth field in the middle, a step deeper than the frame. */
 const field = (x: number, y: number): boolean => x >= 9 && x <= 38 && y >= 5 && y <= 31 && slab(x + 4, y - 3) && slab(x - 4, y);
 
-const CRACKS: readonly (readonly number[])[] = [[38, 9, 33, 13, 34, 17, 28, 20, 29, 25, 25, 29, 26, 35], [28, 20, 21, 18, 18, 21, 12, 20, 8, 23], [29, 25, 35, 28, 40, 27]];
+/** (Round the sign more than through it: it is still to be read.) */
+const CRACKS: readonly (readonly number[])[] = [[38, 8, 36, 13, 38, 18, 36, 24, 38, 28, 33, 32, 31, 35], [36, 24, 31, 27, 28, 26], [5, 17, 9, 20, 8, 25, 11, 30, 15, 32, 16, 35]];
 
 function paintStone(p: Pix, id: SpellId, f: number): void {
   const base = f === 0 ? mix(STONE[id], '#26242e', 0.42) : f === 2 ? mix(mix(STONE[id], '#8a8890', 0.4), '#26242e', 0.2) : STONE[id];
@@ -158,8 +159,8 @@ function paintLight(p: Pix, id: SpellId, f: number): void {
   const [d, m, l] = SPELL_INK[id], { cells } = signOfSpell(id);
   const col = (x: number): readonly [string, string, string] => (id === 'echo' && x > 13 ? ['#2f4a9a', '#6f8fe8', '#dbe6ff'] : [d, m, l]);
   if (f === REST) {
-    // What stays: a breath of its colour at the bottom of the cut.
-    for (const { x, y } of cells) if ((x + y) % 2 === 0) p.px(SIGN.x + x, SIGN.y + y, col(x)[0] + '88');
+    // What stays, for good: its colour at the bottom of the cut, dull, with a paler grain here and there. It shines no more.
+    for (const { x, y } of cells) { const [cd, cm] = col(x); p.px(SIGN.x + x, SIGN.y + y, mix(mix(cd, cm, hash(x, y, 7) < 0.14 ? 0.75 : 0.35), '#2a2834', 0.3)); }
     return;
   }
   const full = f > FILL, up = f / FILL, b = full ? [0, 1, 2, 1][f - FILL - 1]! : 0;

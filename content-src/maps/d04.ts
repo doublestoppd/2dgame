@@ -349,7 +349,7 @@ function floor2(): GameMap {
   // (about 5.5 tiles) falls short. (One row less and it does not.)
   patch(b, F2.echo, 2, 9, 1, 5, 'd04.echo_bridge', 'bridge_v', 'd04_echo_bridge');
   signPosts(b);
-  tablet(b, { spell: 'gale', boss: 'd04_miniboss', flag: 'd04.sentinel', room: F2.sentinel, at: [4, 1] });
+  tablet(b, { spell: 'gale', boss: 'd04_miniboss', flag: 'd04.sentinel', room: F2.sentinel, at: [6, 1] });
   return dressDungeon(b.done(), 'd04');
 }
 

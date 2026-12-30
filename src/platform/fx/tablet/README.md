@@ -11,9 +11,7 @@ Every dungeon has one large old tablet in the room of its miniboss. When the min
 | `stage.ts` | The frame: `Stage` (time, places, things of the room) and `cinematic(id, {...})` |
 | `stone.ts` | What all stones do: the light on its way, waking, waiting, a cold knock, cracking |
 | `tools.ts` | What all gifts share: `foldIn` (threads into the wand) and `given` (it is in) |
-| `flame.ts` | The gift of Flame: the measure for the others |
-| `<spell>.ts` | One for each of the others |
-| `plain.ts` | What plays for a spell that has no picture of its own yet |
+| `<spell>.ts` | The gift of each. (`echolight.ts`: the figures of light of Echo) |
 
 ## Making one
 
@@ -23,16 +21,16 @@ A spell has two files, `src/game/gifts/<spell>.ts` and `src/platform/fx/tablet/<
 2. **Times**: in `src/game/gifts/<spell>.ts`. `out < show < fold < into < end`, all in seconds; `end` between 3 and 5. Moments of your own go into `marks`.
 3. **Sounds**: write them into `voices` of the same file (ids begin with `gift_<spell>`) and put `[second, id]` into `sounds`. They are played by the script, not by the picture, so they are silent when the scene is skipped.
 4. **The room**: what really changes and stays (a lamp that burns from now on) goes into `room: [[second, (g, tablet) => ...]]` of the same file. It is done also when the scene is skipped, and must be saved by a flag. Anything only seen belongs in the cinematic.
-5. **The picture**: in `src/platform/fx/tablet/<spell>.ts` put `cinematic('<spell>', { ... })` in the place of `cinematic('<spell>', PLAIN)`. (Pictures of its own are defined as `gift:<spell>...`.)
+5. **The picture**: in `src/platform/fx/tablet/<spell>.ts` goes `cinematic('<spell>', { ... })`. (Pictures of its own are defined as `gift:<spell>...`.)
    - `begin(s, fx)`: once; choose the things that take part (`s.lamps`, `s.all(/moss|fern/)`, nearest first).
    - `step(s, fx)`: every frame. `s.hit('out')` is true in exactly one frame, `s.hit('out', 12)` twelve frames later; `s.during('show', 'fold')`; `s.part('fold', 'into')` runs from 0 to 1; `s.every(4)`.
    - `floor`, `mid`, `over`: pictures of its own, drawn from `s.t` alone. `over` is above the dusk: for what shines.
    - Call `foldIn(s, fx)` from `fold` to `into`, and `given(s, fx)` at `into`: every spell ends the same way.
-   - Whatever you paint over the sign ends with `spent(s)`; a light that follows something (`at`) returns null once `alive(s)` is false, or it stays in the room when the scene is cut off.
+   - Whatever you paint over the sign ends with `spent(s)`; for every light use `glow(s, fx, ...)`, never `fx.light`: it ends with the scene, also when that is skipped or cut off.
    - The light of the room: `dusk` for the whole scene; from `step`, `setHush(tint, sign, cut)` (../ambience.ts) changes it: `sign` is how much of the stone's own light is left, `cut` changes it at once (lightning.ts). `given(s, fx, { flash: false, light })` for a scene that is dark or colorless at `into` (revelation.ts).
-   - A light that lasts for a while gets an `at` that returns null once `s.tablet.state` is no longer 'gift', or it stays behind when the scene is cut off.
    - Places: `s.sign`, `s.foot`, `s.hero` (his feet), `s.tip` (the wand he holds up), `s.cut(cell)` (a cell of the sign on the map).
    - Ready-made in `fx` (../core.ts): `heroMove(life, how)` lifts, turns, stretches or whitens the hero; `fx.gone = fx.now + 2`, set anew in every frame, leaves him out (for a stand-in of your own); `ghost(...)` afterimages; `hide(actor, frames)` and `pose(actor, life, how)` for things of the room (tiles cannot be hidden: draw over them, or a copy beside them); `warp`, `split`, `haze` bend the picture. The other files of ../spells and ../combat show how each spell looks when it is cast: use the same shapes.
+   - The pose `hold` (the wand up, he looks at us) lasts from `fold` until the words of the card are read. After `end` there is no second climax: the picture of the spell goes out of the tip of the wand into its card (`tabletgive`, stone.ts). `s.tip` can be moved by a scene that moves him.
 6. **Look at it** frame by frame in its own room, at 1x and 4x, with "Reduce flashing" on and off, and on a phone.
 
 ## Rules

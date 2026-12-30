@@ -29,6 +29,8 @@ interface Clod {
   x: number; y: number; rx: number; ry: number; deep: number;
   /** How high it goes; the frame it tears loose; where it hangs in the crown (radians). */
   high: number; from: number; slot: number;
+  /** Frames after the spell is in the wand until it is let go: from the outside in, he last of all. */
+  drop: number;
   /** What stands on it. */
   on: Thing | null;
   /** Its picture and the hole it leaves; the line the crack takes. */
@@ -108,8 +110,8 @@ function place(s: Stage, c: Clod): { x: number; y: number; z: number } {
     y = c.y * back + crown.y * h + drift.y * k;
   }
   // Nothing holds it. (He comes last: for a moment he still stands in the air.)
-  const fall = s.t - s.at('into') - (own ? 7 : Math.floor(hash(c.x, c.y, 8) * 4));
-  if (fall > 0) z = Math.max(0, z - 0.26 * fall * fall);
+  const fall = s.t - s.at('into') - c.drop;
+  if (fall > 0) z = Math.max(0, z - 0.46 * fall * fall);
   return { x, y, z };
 }
 
@@ -126,7 +128,7 @@ function drawClod(ctx: CanvasRenderingContext2D, s: Stage, c: Clod, cx: number, 
   const p = place(s, c);
   if (p.z <= 0 && s.t > s.at('into')) return;
   const x = Math.round(p.x - cx), y = Math.round(p.y - cy), z = Math.round(p.z), held = s.t < s.at('into');
-  // Its shadow, and the three short lines that carry it: the same as in the sign.
+  // Its shadow, and the three short lines that carry it.
   if (z > 2) {
     ctx.fillStyle = 'rgba(16,8,26,0.5)';
     const w = Math.round(c.rx * (0.9 - z * 0.008));
@@ -206,7 +208,7 @@ cinematic('telekinesis', {
     bare = null;
     const add = (x: number, y: number, rx: number, ry: number, deep: number, on: Thing | null): void => {
       if (clods.length > 7 || !free(x, y, rx, ry, on) || clods.some((o) => Math.abs(o.x - x) < o.rx + rx && Math.abs(o.y - y) < o.ry + ry)) return;
-      clods.push({ x, y, rx, ry, deep, on, high: 0, from: 0, slot: 0, pic: null, hole: null, crack: [] });
+      clods.push({ x, y, rx, ry, deep, on, high: 0, from: 0, slot: 0, drop: 0, pic: null, hole: null, crack: [] });
     };
     add(hero.x, hero.y - 1, 16, 9, 11, null);
     for (const o of s.things) if (!o.actor && /stalag|rubble|pot|crystal|rock|boulder/.test(o.name) && Math.hypot(o.x - hero.x, o.y - hero.y) < 76) for (const rx of [12, 9]) add(o.x, o.y + 4, rx, 7, 9, o);
@@ -216,6 +218,7 @@ cinematic('telekinesis', {
       // (He goes up in the middle of it, when the first ones hang already.)
       c.from = s.at('show') + (i === 0 ? 14 : (i - 1) * 5);
       c.high = i === 0 ? 16 : 19 + hash(i, 1, 9) * 13;
+      c.drop = 1 + (i === 0 ? far.length : far.length - 1 - i) * 3;
     });
     // The crown: each takes the nearest place, so that none has to cross another.
     const ring = clods.slice(1);
@@ -259,7 +262,8 @@ cinematic('telekinesis', {
     }
     if (s.during('fold', 'into')) foldIn(s, fx, 40);
     if (s.hit('into')) {
-      given(s, fx);
+      // (No flash: the eye has to see them fall.)
+      given(s, fx, { flash: false });
       fx.heroMove(3, () => ({ y: -z }));
       for (const o of stones) fx.spray({ ramp: stuff(floorAt(s.g, hero.x, hero.y + 2)), shape: 'chip', speed: [4, 30], z: [18, 23], grav: 420, life: [30, 60], size: [o.big ? 3 : 2, 2], bounce: 0.4 }, 1, hero.x + fx.rr(-24, 24), hero.y + fx.rr(-12, 12));
     }
@@ -297,7 +301,7 @@ cinematic('telekinesis', {
     const h = s.t >= into ? 0 : Math.round(1.6 + Math.min(1, s.t / 40) * 1.4 + Math.sin(s.t * 0.09) * 1.2), x0 = Math.round(s.corner.x + SIGN.x - cx), y0 = Math.round(s.corner.y + SIGN.y - cy);
     if (s.t < into) for (const pass of [0, 1]) {
       ctx.fillStyle = pass ? (s.t > s.at('fold') ? V[1] : V[0]) : '#2a1c3c';
-      for (const c of s.signs.cells) if (c.y <= 13 && c.x > 5 && c.x < 21) ctx.fillRect(x0 + c.x, y0 + c.y - pass * h, 1, 1);
+      for (const c of s.signs.cells) if (c.y <= 16) ctx.fillRect(x0 + c.x, y0 + c.y - pass * h, 1, 1);
     }
     // The hand that reaches out of the stone for his wand.
     const tip = s.t < s.at('fold') ? { x: hero.x + 6, y: hero.y - 15 - lift(s) } : s.tip;

@@ -16,7 +16,7 @@ import { inkOf, RAMPS } from '../palette';
 import type { Spray } from '../particles';
 import { dye } from '../spells/tools';
 import { cinematic, type Stage } from './stage';
-import { foldIn, given } from './tools';
+import { foldIn, given, glow } from './tools';
 
 const [WHITE, PALE, GOLD, AMBER, BROWN] = RAMPS.lightning.map(inkOf) as [string, string, string, string, string];
 const LIGHT = '#fff0a0';
@@ -162,6 +162,7 @@ cinematic('lightning', {
     // ---- dread: the room goes dark by itself; the stone draws the light in
     if (s.t < s.at('out')) {
       const k = s.part('', 'out');
+      if (s.hit('', 1)) glow(s, fx, sign.x, sign.y + 4, 44, 12, '#ffd25a', s.at('out') - 1);
       setHush(NIGHT, k < 0.5 ? 1 : k < 0.8 ? 0.6 : 0.3);
       if (s.every(5)) fx.spray(STAND, 1, hero.x + fx.rr(-46, 40), hero.y + fx.rr(-24, 28));
       if (k > 0.35 && s.every(4)) fx.heroMove(4, (t) => ({ h: !s.calm && t < 2 ? 1 : 0 }));
@@ -175,11 +176,11 @@ cinematic('lightning', {
       const to = posts[i]!, size = i === 0 ? 14 : 9;
       fx.play('impact:bolt', to.p.x, to.p.y, { every: 2, layer: 'over' });
       fx.spray(SPARK, size, to.p.x, to.p.y);
-      fx.light(to.p.x, to.p.y + 6, 40, 40, LIGHT, 22);
-      fx.light(to.p.x, to.p.y + 6, 24, 24, '#ffd25a', s.at('hush') - s.at(name), { at: () => (s.tablet.state === 'gift' ? { x: to.p.x, y: to.p.y + 6 } : null) });
+      glow(s, fx, to.p.x, to.p.y + 6, 40, 40, LIGHT, 22);
+      glow(s, fx, to.p.x, to.p.y + 6, 24, 24, '#ffd25a', s.at('hush') - s.at(name), { at: () => (s.tablet.state === 'gift' ? { x: to.p.x, y: to.p.y + 6 } : null) });
       if (to.tall) fx.decal('scorch', to.foot.x + 2, to.foot.y + 3, 420);
       if (i === 0) {
-        fx.light(sign.x, sign.y + 8, 56, 56, LIGHT, 14);
+        glow(s, fx, sign.x, sign.y + 8, 56, 56, LIGHT, 14);
         fx.jolt(0, 1, 2);
         fx.spray(SPARK, 8, sign.x, sign.y + 6, -1, 1);
       } else fx.jolt(i === 1 ? 1 : -1, 0, 1);
@@ -193,7 +194,7 @@ cinematic('lightning', {
       fx.play('impact:bolt', tip.x, tip.y, { every: 3, layer: 'over' });
       fx.spray(SPARK, 22, tip.x, tip.y);
       fx.ring(hero.x, hero.y, 6, 74, 22, RAMPS.lightning, { thick: 5, flat: 0.6, layer: 'floor' });
-      fx.light(hero.x, hero.y - 8, 56, 56, LIGHT, s.at('into') - s.at('fold') + 12);
+      glow(s, fx, hero.x, hero.y - 8, 56, 56, LIGHT, s.at('into') - s.at('fold') + 12);
       fx.heroMove(12, (t) => ({ y: t < 3 ? 1 : t < 8 ? -1 : 0, w: t < 3 ? 1 : 0, h: t < 3 ? -1 : 0 }));
       fx.decal('fork', hero.x - 9, hero.y + 2, 420, { turn: 2 });
       fx.decal('fork', hero.x + 10, hero.y + 2, 420);

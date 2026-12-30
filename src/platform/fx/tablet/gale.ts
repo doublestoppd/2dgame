@@ -132,7 +132,7 @@ function drawn(s: Stage, p: Point, z: number): Point {
 function drawFunnel(ctx: CanvasRenderingContext2D, s: Stage, cx: number, cy: number, front: boolean): void {
   const up = clamp((s.t - s.at('whirl')) / 34), f = s.part('fold', 'into');
   if (up <= 0 || f >= 1) return;
-  const turn = spin(s);
+  const turn = spin(s), body = s.hero.y - 4 + him(s).y;
   // Two bands of air that wind up it, thick in front of him and thin behind, torn here and there; the tears run round.
   for (let i = 0; i < STRANDS; i++) {
     let last: Point | null = null;
@@ -144,9 +144,11 @@ function drawFunnel(ctx: CanvasRenderingContext2D, s: Stage, cx: number, cy: num
       if (n >= 0 !== front || tear < -0.55) { last = null; continue; }
       const p = drawn(s, { x: s.hero.x + Math.cos(at) * r, y: s.hero.y + n * r * 0.34 - z }, z);
       if (last) {
-        const near = front ? n : 0;
+        // (Where the bands cross him they are one thin thread: that he is lifted and turns is what this is about.)
+        const over = front && Math.abs(p.x - s.hero.x) < 9 && p.y > body - 11 && p.y < body + 9, near = front && !over ? n : 0;
+        if (over && (z > 34 || i > 0)) { last = p; continue; }
         if (near > 0.35) { ctx.fillStyle = D; bar(ctx, last.x - cx, last.y - cy + 1, p.x - cx, p.y - cy + 1, 2); }
-        ctx.fillStyle = front ? (near > 0.55 && tear > 0.3 ? W : near > 0.25 ? L : M) : D;
+        ctx.fillStyle = over ? M : front ? (near > 0.55 && tear > 0.3 ? W : near > 0.25 ? L : M) : D;
         bar(ctx, last.x - cx, last.y - cy, p.x - cx, p.y - cy, near > 0.35 && tear > 0 ? 2 : 1);
       }
       last = p;

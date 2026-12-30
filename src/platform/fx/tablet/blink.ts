@@ -15,7 +15,7 @@ import type { Point } from '../core';
 import { inkOf, RAMPS } from '../palette';
 import type { Spray } from '../particles';
 import { cinematic, type Stage } from './stage';
-import { alive, foldIn, given, spent } from './tools';
+import { alive, foldIn, given, glow, spent } from './tools';
 
 const [W, L, M, D, DD] = RAMPS.blink.map(inkOf) as [string, string, string, string, string];
 const LIGHT = '#8ff0ff';
@@ -92,7 +92,7 @@ function skip(s: Stage, a: Point, b: Point, delay: number, over: number, up = 3)
 const TICKS = [1, 10, 19, 26], CALM = [1, 19];
 const ticks = (s: Stage): number[] => (s.calm ? CALM : TICKS);
 const holds = (s: Stage): number => ticks(s).filter((t) => s.t >= t).length % 2;
-const MID = [{ x: 7.5, y: 17 }, { x: 19.5, y: 7 }] as const;
+const MID = [{ x: 7, y: 17 }, { x: 20, y: 6.5 }] as const;
 
 /** The great lozenge on the floor: a dark line under a bright one. It closes in four jumps, never gliding; at the last he stands before it. */
 function great(ctx: CanvasRenderingContext2D, s: Stage, cx: number, cy: number): void {
@@ -112,7 +112,7 @@ cinematic('blink', {
   dusk: '#5a5c80',
   begin(s, fx) {
     // The light goes where he goes, and is not on the way.
-    fx.light(s.hero.x, s.hero.y - 4, 48, 48, LIGHT, 400, { at: () => (s.t > 2 && (!alive(s) || s.t >= s.at('into')) ? null : s.t < s.at('out') ? s.cut(MID[holds(s) as 0 | 1]) : { x: here(s).x, y: here(s).y - 4 }), hold: 1 });
+    glow(s, fx, s.hero.x, s.hero.y - 4, 48, 48, LIGHT, 400, { at: () => (s.t > 2 && (!alive(s) || s.t >= s.at('into')) ? null : s.t < s.at('out') ? s.cut(MID[holds(s) as 0 | 1]) : { x: here(s).x, y: here(s).y - 4 }), hold: 1 });
   },
   step(s, fx) {
     const { hero } = s;
@@ -136,7 +136,7 @@ cinematic('blink', {
     if (s.hit('out', 17)) {
       const p = spot(s, 0);
       fx.play('lozmark', p.x, p.y, { every: 4, layer: 'floor' });
-      fx.light(p.x, p.y, 30, 12, LIGHT, 26);
+      glow(s, fx, p.x, p.y, 30, 12, LIGHT, 26);
       fx.spray(HANG, 4, p.x, p.y);
     }
     // ---- the leaps
@@ -155,7 +155,7 @@ cinematic('blink', {
       if (n !== HOME) continue;
       fx.split(3, 10);
       fx.warp(hero.x, hero.y - 6, 6, 44, 18, 2);
-      fx.light(hero.x, hero.y - 2, 64, 40, '#c4fbff', s.at('into') - s.t, { hold: 0.35 });
+      glow(s, fx, hero.x, hero.y - 2, 64, 40, '#c4fbff', s.at('into') - s.t, { hold: 0.35 });
       fx.heroMove(12, (t) => ({ y: t < 4 ? -1 : 0 }));
     }
     // ---- one great lozenge, and he in the middle
@@ -197,12 +197,14 @@ cinematic('blink', {
     if (!spent(s)) {
       const h = s.t < 1 ? -1 : s.t < s.at('out') ? holds(s) : 2;
       for (const c of s.signs.cells) {
-        // (The two short dashes belong to neither, and to both.)
-        const of = c.x + (c.y - 12) * -0.9 > 13 ? 1 : 0;
+        // (The dot between the two belongs to neither.)
+        const of = c.y < 12 ? (c.x > 13 ? 1 : c.x > 9 && c.y < 13 ? 2 : 0) : 0;
         if (h < 0) break;
         ctx.fillStyle = h === 2 ? DD : of === h ? ((c.x + c.y) % 2 === 0 ? W : L) : DD;
         ctx.fillRect(Math.round(x0 + c.x), Math.round(y0 + c.y), 1, 1);
       }
+      // (Where there are only dots it is whole for as long as the light is there.)
+      if (h === 0) for (let i = -5; i <= 5; i++) { ctx.fillStyle = i % 2 ? L : W; ctx.fillRect(Math.round(x0 + 7 - (5 - Math.abs(i))), Math.round(y0 + 16.5 + i), 11 - Math.abs(i) * 2, 1); }
     }
     // Those he was. (Not the first: there he comes home to.)
     for (let n = 0; n < HOME; n++) {

@@ -20,7 +20,7 @@ import { RAMPS, ramp } from '../palette';
 import type { Spray } from '../particles';
 import { BAYER, defineFx, fxImage } from '../sprites';
 import { cinematic, type Stage } from './stage';
-import { foldIn, given } from './tools';
+import { foldIn, given, glow } from './tools';
 
 const W = '#ffffff', L = '#ffd4e8', M = '#ff9cc8', D = '#b04a80', E = '#42183a';
 const INK: Record<string, string> = { W, L, M, D, E, G: '#fff2b8' };
@@ -36,40 +36,43 @@ let dark: CanvasRenderingContext2D | null = null;
 
 // ------------------------------------------------------------- pictures
 const rows = (p: Pix, r: readonly string[], x = 0, y = 0): void => { for (let j = 0; j < r.length; j++) for (let i = 0; i < r[j]!.length; i++) { const c = INK[r[j]![i]!]; if (c) p.px(x + i, y + j, c); } };
-/** Below its belt a figure of light thins out. */
-const thin = (p: Pix, from: number): void => { for (let y = from; y < p.h; y++) for (let x = 0; x < p.w; x++) if (hash(x, y >> 1, 3) < (y - from) * 0.13) p.px(x, y, null); };
-
-/** A mason of long ago: a round cap with a band, a long beard, a belt. From the front. */
-const HEM = ['..DDDLLLMMMDDD..', '....DLLMLMMD....', '....DLLMLMMD....', '...DLLLMLLMMD...', '...DLLMLLLMMD...', '...DLLMLLMMMD...', '...DLLMLLMMMD...'];
-const FRONT = [
-  '................', '.....DDDDDD.....', '....DLLLLMMD....', '...DLLLLLMMMD...', '...DGGGGGGGGD...', '...DLEEEEEEMD...', '...DLEWEEWEMD...', '...DLEEEEEEMD...', '...DLWWEEWWMD...', '....DWWWWWWD....',
-  '...DMWWWWWWMD...', '..DLLMWWWWMMMD..', '..DLMLWWWWLMMD..', '.DLLDLMWWMLDMMD.', '.DLMDLLWWLMDMMD.', '.DLMDGGGGGGDMMD.', '.DWLDLLLMMMDMWD.', ...HEM,
+/**
+ * Those who made the stone, at their daily work: bare heads and short hair, light faces, a neck, a short tunic with a belt,
+ * bare forearms, two legs. (They have to be craftsmen at first sight and a hand's breadth high: no hood, no robe, no mask.)
+ */
+const HEAD = [
+  '....DDDDDD....', '...DDDDDDDD...', '...DLLLLLLD...', '..LLLELLELLL..', '...LLLLLLLL...', '...LLLMMLLL...', '....LLLLLL....', '......LL......',
 ];
+const LEGS = ['....GGGGGG....', '....MMMMMM....', '....MMMMMM....', '....DD..DD....', '....DD..DD....', '....DD..DD....', '...DDD..DDD...'];
+const FRONT = [...HEAD, '...MMMLLMMM...', '..MMMMMMMMMM..', '.MMMMMMMMMMMM.', '.LL.MMMMMM.LL.', '.LL.MMMMMM.LL.', '.LL.MMMMMM.LL.', ...LEGS];
 /** One hand lifted. */
 const WAVE = [
-  '................', '.....DDDDDD.....', '....DLLLLMMD....', '...DLLLLLMMMD...', '...DGGGGGGGGD.W.', '...DLEEEEEEMDWWW', '...DLEWEEWEMDWWD', '...DLEEEEEEMDLD.', '...DLWWEEWWMDLD.', '....DWWWWWWDLLD.',
-  '...DMWWWWWWMLLD.', '..DLLMWWWWMLLD..', '..DLMLWWWWLDD...', '.DLLDLMWWMLD....', '.DLMDLLWWLMD....', '.DLMDGGGGGGD....', '.DWLDLLLMMMD....', '..DDDLLLMMMD....', ...HEM.slice(1),
+  '....DDDDDD..LL', '...DDDDDDDD.LL', '...DLLLLLLD.LL', '..LLLELLELLLLL', '...LLLLLLLL.LL', '...LLLMMLLL.LL', '....LLLLLL..LL', '......LL....MM',
+  '...MMMLLMMMMMM', '..MMMMMMMMMMM.', '.MMMMMMMMMM...', '.LL.MMMMMM....', '.LL.MMMMMM....', '.LL.MMMMMM....', ...LEGS,
+];
+/** From behind, her hair in a knot. */
+const BACK = [
+  '.....DDDD.....', '....DDDDDD....', '...DDDDDDDD...', '..LDDDDDDDDL..', '...DDDDDDDD...', '....DDDDDD....', '.....LLLL.....', '......LL......',
+  '...MMMMMMMM...', '..MMMMMMMMMM..', '.MMMMMMMMMMMM.', '.LL.MMMMMM.LL.', '.LL.MMMMMM.LL.', '.LL.MMMMMM.LL.', ...LEGS,
 ];
 /** At work, from the side: the chisel held to the stone, the hammer up; and down. */
-const LEGS = ['........DGGGGGGGD...', '........DLLLLMMMD...', '........DLLLLMMMD...', '.......DLLLLLMMMD...', '.......DLLLLLMMMMD..', '......DLLLLLLMMMMD..', '......DLLLLLLMMMMD..'];
+const STEP = ['.........GGGGGG.....', '.........MMMMMM.....', '.........MMMMMMM....', '.........DD..DD.....', '.........DD..DD.....', '........DDD...DD....', '.......DDDD..DDDD...'];
 const UP = [
-  '.MMMM...............', '.WWWW....DDDDDD.....', '.MMMM...DLLLLMMD....', '...GG..DLLLLLMMMD...', '....GG.DGGGGGGGGD...', '.....GGWEEEELMMMD...', '......WWDEWELLMMD...', '......WWDEEEELMMD...', '.......DWWEEELMMD...', '........DWWWWLMMD...',
-  '.......DWWWWLLMMMD..', 'GG....DLWWWLLLLMMD..', '..GGWWLLLLLLLMLMMD..', '....WWLLLLLLMMLMMD..', '......DDDDLLLLLMMD..', ...LEGS,
+  '..........DDDDD.....', 'MMMMM....DDDDDDD....', 'WWWWW....LLLLDDD....', 'MMMMM...LLELLLDD....', '...GG....LLLLLLD....', '....GG...LLLLLL.....', '.....GLL..LLLL......', '......LLL..LL.......',
+  '.......LMMMMMMM.....', '.........MMMMMMM....', 'GG.......MMMMMMM....', '.GGGLLLLLLMMMMM.....', '...GLLLLLMMMMMM.....', '.........MMMMMM.....', ...STEP,
 ];
 const DOWN = [
-  '....................', '.........DDDDDD.....', '........DLLLLMMD....', '.......DLLLLLMMMD...', '.......DGGGGGGGGD...', '.......WEEEELMMMD...', '........DEWELLMMD...', '..MMMM..DEEEELMMD...', '..WWWW.DWWEEELMMD...', '..MMMMGGDWWWWLMMD...',
-  '......WWWWWWLLMMMD..', 'GG....WWWWWLLLLMMD..', '..GGWWLLLLLLLMLMMD..', '....WWLLLLLLMMLMMD..', '......DDDDLLLLLMMD..', ...LEGS,
+  '..........DDDDD.....', '.........DDDDDDD....', '.........LLLLDDD....', '........LLELLLDD....', '.........LLLLLLD....', '.........LLLLLL.....', '.MMMMM....LLLL......', '.WWWWW.....LL.......',
+  '.MMMMMGLLMMMMMM.....', '......GLLLMMMMMM....', 'GG.......MMMMMMM....', '.GGGLLLLLLMMMMM.....', '...GLLLLLMMMMMM.....', '.........MMMMMM.....', ...STEP,
 ];
-const maker = (p: Pix, f: number): void => { rows(p, [UP, DOWN, FRONT, WAVE][f]!, f > 1 ? 2 : 0, f > 1 ? 0 : 2); thin(p, 18); };
+const maker = (p: Pix, f: number): void => rows(p, [UP, DOWN, FRONT, WAVE][f]!, f > 1 ? 3 : 0, 2);
 defineFx('gift:maker', 20, 24, 4, maker);
 defineFx('gift:maker_r', 20, 24, 4, (p, f) => { maker(p, f); p.mirror(); });
-/** One who carries the light for them. 0: he looks up at the work, 1: at whoever has come. */
+/** One who carries the light for them. 0: she looks up at the work, 1: at whoever has come. */
 defineFx('gift:bearer', 22, 26, 2, (p, f) => {
-  rows(p, FRONT, 0, 2);
-  // (Turned away: nothing but the cap and his back.)
-  if (f === 0) { p.rect(5, 7, 4, 9, L); p.rect(9, 7, 2, 9, M); p.rect(5, 11, 6, 1, D); }
-  p.rect(15, 13, 3, 1, L); p.rect(18, 2, 1, 24, D); p.rect(17, 2, 3, 1, L); p.rect(16, 3, 5, 6, '#fff2b8'); p.rect(17, 4, 3, 4, W); p.rect(16, 9, 5, 1, M); p.px(18, 1, L);
-  thin(p, 19);
+  rows(p, f === 0 ? BACK : FRONT, 0, 4);
+  if (f === 1) { p.rect(5, 2, 4, 2, D); p.rect(3, 6, 1, 4, D); p.rect(10, 6, 1, 4, D); }
+  p.rect(13, 14, 5, 2, L); p.rect(18, 2, 1, 24, D); p.rect(17, 2, 3, 1, L); p.rect(16, 3, 5, 6, '#fff2b8'); p.rect(17, 4, 3, 4, W); p.rect(16, 9, 5, 1, M); p.px(18, 1, L);
 });
 /** The way up to the crown of the stone. */
 defineFx('gift:ladder', 9, 40, 1, (p) => { for (let y = 0; y < 40; y++) { p.px(1, y, M); p.px(7, y, M); if (y % 5 === 2) p.rect(2, y, 5, 1, L); } });
@@ -252,7 +255,7 @@ cinematic('revelation', {
     if (inside(s)) greyAt = fx.now;
     if (s.hit('out')) {
       fx.ring(sign.x, sign.y, 8, 60, 22, PINK, { thick: 3, flat: 0.92, layer: 'over' });
-      fx.light(sign.x, sign.y + 8, 72, 72, LIGHT, s.at('show') - s.at('out'));
+      glow(s, fx, sign.x, sign.y + 8, 72, 72, LIGHT, s.at('show') - s.at('out'));
     }
     if (s.hit('show')) setHush(AIR, 0.5, true);
     // ---- and everything answers
@@ -264,7 +267,9 @@ cinematic('revelation', {
       for (const o of [...sleepers, ...figures]) if (s.was < o.at && s.t >= o.at) {
         fx.play('glint', o.p.x + 5, o.p.y - 9, { every: 2, layer: 'over' });
         fx.spray(RISE, 3, o.p.x, o.p.y);
-        fx.light(o.p.x, o.p.y, 26, 26, LIGHT, 20);
+        glow(s, fx, o.p.x, o.p.y, 26, 26, LIGHT, 20);
+        // (And her lantern gives light, as it did.)
+        if (figures.some((q) => q === o && q.kind === 'light')) glow(s, fx, o.p.x + 7, o.p.y - 6, 24, 24, '#fff2b8', s.at('fold') + 12 - s.t, { hold: 1 });
       }
       for (const o of figures) if (strikes(s, o.kind) && s.t > o.at + 8) {
         const x = o.p.x + (o.kind === 'high' ? 9 : -9);
@@ -274,7 +279,7 @@ cinematic('revelation', {
       if (s.every(9) && letters.length > 0) { const o = letters[Math.floor(fx.rr(0, letters.length))]!; if (s.t > o.at) fx.play('gleam', o.p.x, o.p.y, { every: 3, layer: 'over' }); }
     }
     // ---- it all goes into the wand
-    if (s.hit('fold')) fx.light(tip.x, tip.y, 44, 44, LIGHT, s.at('into') - s.at('fold'), held(s, tip.x, tip.y));
+    if (s.hit('fold')) glow(s, fx, tip.x, tip.y, 44, 44, LIGHT, s.at('into') - s.at('fold'), held(s, tip.x, tip.y));
     if (s.during('fold', 'into')) foldIn(s, fx, 40);
     // The lids are shut: here the old colours come back.
     if (s.hit('shut')) setHush(null, 1, true);

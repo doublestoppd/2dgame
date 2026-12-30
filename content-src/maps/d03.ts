@@ -174,7 +174,7 @@ function floor1(): GameMap {
         doors: { s0: 'cond:d03.burrower' },
         rows: [
           '..................',
-          '..#............#..',
+          '..#...............',
           '..................',
           '........X.........',
           '..................',
@@ -246,8 +246,9 @@ function floor1(): GameMap {
   doorText(b, 'r1_1_door_e', "It won't open.");
   doorText(b, 'r0_0_door_s0', "It won't open.");
   signPosts(b);
-  // (Beside the way in, straight ahead of whoever comes up it: the room is two pictures wide.)
-  tablet(b, { spell: 'telekinesis', boss: 'burrower', flag: 'd03.burrower', room: [0, 0], at: [6, 1] });
+  // (In the place of the fourth stalagmite: straight ahead of the way in, the eastern door. The room is two pictures wide;
+  // whoever comes back by the western one is told that it waits.)
+  tablet(b, { spell: 'telekinesis', boss: 'burrower', flag: 'd03.burrower', room: [0, 0], at: [14, 1] });
   return dressDungeon(b.done(), 'd03');
 }
 
