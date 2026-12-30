@@ -47,6 +47,20 @@ export function drawTile(ctx: CanvasRenderingContext2D, id: string, frame: numbe
   }
 }
 
+/** What the next picture that is laid down does by itself: how many pictures it has, and which clock turns them (`fast`: three steps a second, else two). plates.ts reads it, and sets it back to a still one. */
+export const pace = { n: 1, fast: false };
+/** Lay down the picture whose turn it is: with more than two of them the loop runs a little faster. */
+function turning(ctx: CanvasRenderingContext2D, image: CanvasImageSource, n: number, frame: number, frame4: number, dx: number, dy: number, size: number): void {
+  pace.n = n;
+  pace.fast = n > 2;
+  blit(ctx, image, (n > 2 ? frame4 : frame) % n, dx, dy, size);
+}
+function clocked(ctx: CanvasRenderingContext2D, image: CanvasImageSource, n: number, fast: boolean, at: number, dx: number, dy: number, size: number): void {
+  pace.n = n;
+  pace.fast = fast;
+  blit(ctx, image, at % n, dx, dy, size);
+}
+
 // Reused for every cell so the variant lookup allocates nothing per frame.
 const cellAt = { map: null as unknown as GameMap, layer: 'ground' as LayerName, x: 0, y: 0 };
 
@@ -94,7 +108,7 @@ export function drawLayer(ctx: CanvasRenderingContext2D, map: GameMap, layer: La
         // shores, brinks and changes of soil run through the cell as one shape
         const piece = fine ? groundPiece(map, tx, ty) : null;
         if (piece) {
-          blit(ctx, piece.image, (piece.frames > 2 ? frame4 : frame) % piece.frames, dx, dy, size);
+          turning(ctx, piece.image, piece.frames, frame, frame4, dx, dy, size);
           continue;
         }
       } else if (layer === 'objects' && inMass(map, tx, ty)) {
@@ -116,12 +130,12 @@ export function drawLayer(ctx: CanvasRenderingContext2D, map: GameMap, layer: La
       }
       if (layer === 'objects' && isHeap(id)) {
         const heap = heapPiece(map, tx, ty);
-        if (heap) { blit(ctx, heap.image, frame % heap.frames, dx, dy, size); continue; }
+        if (heap) { clocked(ctx, heap.image, heap.frames, false, frame, dx, dy, size); continue; }
       }
       if (layer !== 'ground' && isWild(map)) {
         // falls are painted from brink to foot; white water is part of the stream it lies on
         const fall = isFallTile(id) ? fallPiece(map, tx, ty, layer === 'foreground') : null;
-        if (fall) blit(ctx, fall.image, frame4 % fall.frames, dx, dy, size);
+        if (fall) clocked(ctx, fall.image, fall.frames, true, frame4, dx, dy, size);
         if (fall || id === 'foam') continue;
       }
       // neighbour-aware sets (dungeon walls and floors, buildings) pick their own sprite
@@ -134,11 +148,12 @@ export function drawLayer(ctx: CanvasRenderingContext2D, map: GameMap, layer: La
       if (into) {
         const sunk = sunkAt(map, tx, ty, sprite, look >= 0 ? look : sprite === id ? variantAt(info, tx, ty) | (info.top && ty > 0 && (idAt(fore, tx, ty - 1) ?? info.top) === info.top ? JOINED : 0) : 0, into);
         if (sunk) {
-          blit(ctx, sunk.image, (sunk.frames > 2 ? frame4 : frame) % sunk.frames, dx, dy, size);
+          turning(ctx, sunk.image, sunk.frames, frame, frame4, dx, dy, size);
           continue;
         }
       }
       if (sprite !== id) {
+        pace.n = tileImage(sprite)?.frames ?? 1;
         drawTile(ctx, sprite, frame, dx, dy, size);
         // the top of a dungeon's wall is dark in a room and lies in the daylight out here
         const day = layer === 'objects' && map.kind === 'overworld' ? DAYLIGHT[id] : undefined;
@@ -154,10 +169,10 @@ export function drawLayer(ctx: CanvasRenderingContext2D, map: GameMap, layer: La
         }
         if (overRock && id === 'vine_wall') v |= OVER_ROCK;
         const img = v ? variantImage(id, v) : null;
-        if (img) blit(ctx, img.image, (img.frames > 2 ? frame4 : frame) % img.frames, dx, dy, size);
+        if (img) turning(ctx, img.image, img.frames, frame, frame4, dx, dy, size);
         else {
           const t = tileImage(id);
-          if (t) blit(ctx, t.image, (t.frames > 2 ? frame4 : frame) % t.frames, dx, dy, size);
+          if (t) turning(ctx, t.image, t.frames, frame, frame4, dx, dy, size);
           else drawTile(ctx, id, frame, dx, dy, size);
         }
       }
@@ -190,7 +205,7 @@ export function drawLayer(ctx: CanvasRenderingContext2D, map: GameMap, layer: La
     if (id === null || !LOW.test(id) || (id === 'ribbon' && isTree(idAt(objects, tx, ty)))) continue;
     const sprite = buildingVariantAt(id, map, 'foreground', tx, ty);
     const img = (sprite === id ? variantImage(id, variantAt(tileInfo(id), tx, ty)) : null) ?? tileImage(sprite);
-    if (img) blit(ctx, img.image, frame % img.frames, sx(tx), sy(ty), size);
+    if (img) clocked(ctx, img.image, img.frames, false, frame, sx(tx), sy(ty), size);
   }
   if (layer === 'foreground') for (let ty = y0; ty <= Math.min(mh - 1, y1 + 1); ty++) for (let tx = x0; tx <= x1; tx++) {
     // heads that reach into the cell above
@@ -221,11 +236,13 @@ function drawTrees(ctx: CanvasRenderingContext2D, map: GameMap, layer: LayerName
         ctx.drawImage(t.image, 0, 0, TREE_W, cut, dx, Y + (t.dy - 16) * k, TREE_W * k, cut * k);
         continue;
       }
+      if (t.wet) pace.n = 2;
       if (t.wet) ctx.drawImage(t.wet, (frame % 2) * TREE_W, 0, TREE_W, 16, dx, Y, TREE_W * k, 16 * k);
       else ctx.drawImage(t.image, 0, cut, TREE_W, TREE_H - cut, dx, Y, TREE_W * k, (TREE_H - cut) * k);
       // a ribbon tied round this trunk
       const tied = map.layers.foreground[ty * map.width + tx], id = tied ? map.palette[tied - 1] : '';
       const band = id === 'ribbon' ? variantImage(id, variantAt(tileInfo(id), tx, ty)) : null;
+      if (band) pace.n = band.frames;
       if (band) ctx.drawImage(band.image, (frame % band.frames) * TILE, 0, TILE, TILE, X + t.dx * k, Y, TILE * k, TILE * k);
     }
   }

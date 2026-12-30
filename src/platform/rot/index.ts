@@ -145,11 +145,15 @@ class Rot {
     return this.held;
   }
 
-  /** Once per drawn frame, before the world is painted. */
-  tend(g: Game): void {
+  /** Once per drawn frame, before the world is painted. `took`: milliseconds of the time to spare that are gone already. */
+  tend(g: Game, took = 0): void {
+    const t0 = performance.now() - took;
+    this.step(g, t0);
+    this.spent(t0);
+  }
+  private step(g: Game, t0: number): void {
     if (!this.on) return;
     this.cost.draw = 0;
-    const t0 = performance.now();
     // (Another save in the same page is another land: nothing of the old one counts.)
     if (this.game !== g || this.save !== g.save) { this.game = g; this.save = g.save; this.wipe(g); this.map = null; this.gloom = 0; }
     const now = openGates(g.flags), gone = this.open & ~now;
@@ -169,13 +173,12 @@ class Rot {
     if (!infected(g.map)) { this.next(g); if (this.job) this.work(g, t0 + this.spare); else this.ahead(g, t0 + this.spare); return; }
     // A gateway just shut while the game was loaded or the talks were skipped: nothing is owed twice.
     const net = this.nets.get(g.map), black = g.fade !== null && (g.fade.out ? g.fade.t : 1 - g.fade.t) > 0.8;
-    if (!net) { this.grow(g, g.map, t0 + (this.held ? SLICE.held : black ? SLICE.dark : SLICE.now)); this.spent(t0); return; }
+    if (!net) { this.grow(g, g.map, t0 + (this.held ? SLICE.held : black ? SLICE.dark : SLICE.now)); return; }
     let need = false;
     for (const [x, y] of this.near(g)) if (this.wants(g, g.map, x, y)) { need = true; this.start(g, net, g.map, x, y, true); break; }
     if (!this.job) this.next(g);
     this.work(g, t0 + (this.held ? SLICE.held : g.fade !== null && (black || need) ? SLICE.dark : need ? Math.max(SLICE.now, this.spare) : this.spare));
     if (!this.job && !need) this.ahead(g, t0 + this.spare);
-    this.spent(t0);
     // How deep in it he is, for the colour of the air: it comes and goes slowly.
     const p = this.panels.get(keyOf(g.map, Math.floor(g.p.x / SW) * SW, Math.floor(g.p.y / SH) * SH)), want = p && p.dead === 0 ? Math.max(0, p.sheet.mean - 0.34) * (g.boss && !g.boss.dead ? 0.5 : 1.5) : 0; // (a fight needs its warnings clear)
     this.gloom += Math.max(-0.012, Math.min(0.012, want - this.gloom));

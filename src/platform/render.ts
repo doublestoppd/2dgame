@@ -39,9 +39,11 @@ import { keepBehind, showBehind } from './peek';
 import { newGate, stepGate } from './place';
 import { drawText, drawTextOutlined, textWidth } from './pixelFont';
 import { critterLift, stoneOf } from '../game/critters';
-import { getTileId, TERRAIN, type GameMap, type LayerName, type MapEntity } from '../core/mapFormat';
+import { getTileId, TERRAIN, type GameMap, type MapEntity } from '../core/mapFormat';
 import { drawMillSails, drawMillShades } from './mills';
-import { drawLayer, drawTile } from './renderer';
+import { preparePlates } from './ahead';
+import { drawPlates, groundAgain, turnPlates } from './plates';
+import { drawTile } from './renderer';
 import { drawStirring, type Drive } from './stirring';
 import { windAt } from './fx/world/wind';
 import { rot } from './rot';
@@ -56,7 +58,7 @@ interface WorldDraw extends Draw {
   wade(x: number, y: number, w: number, depth: number, moving: boolean): void;
 }
 
-function makeDraw(ctx: CanvasRenderingContext2D, ox: number, oy: number, time: number): WorldDraw {
+function makeDraw(ctx: CanvasRenderingContext2D, map: GameMap, ox: number, oy: number, time: number): WorldDraw {
   return {
     time,
     tint: (id, frame, x, y, color, alpha, flip) => drawSprite(ctx, id, frame, Math.round(x - ox), Math.round(y - oy), { tint: color, alpha, flip }),
@@ -69,13 +71,12 @@ function makeDraw(ctx: CanvasRenderingContext2D, ox: number, oy: number, time: n
     },
     text: (text, x, y, color) => drawText(ctx, text, Math.round(x - ox), Math.round(y - oy), color),
     wade: (x, y, w, depth, moving) => {
-      const c = layerCaches.get('ground');
       const sx = Math.round(x - ox), sy = Math.round(y - oy) - depth;
-      if (!c) return;
-      // the same water that lies in the ground buffer, put back over the feet
-      const bx = sx - Math.round(c.tx * TILE - ox), by = sy - Math.round(c.ty * TILE - oy);
-      if (bx < 0 || by < 0 || bx + w > BUF_W || by + depth > BUF_H) return;
-      ctx.drawImage(c.canvas, bx, by, w, depth, sx, sy, w, depth);
+      // (Not where it reaches out of the picture.)
+      const bx = sx - Math.round(Math.floor(ox / TILE) * TILE - ox), by = sy - Math.round(Math.floor(oy / TILE) * TILE - oy);
+      if (bx < 0 || by < 0 || bx + w > VIEW_W + TILE || by + depth > VIEW_H + TILE) return;
+      // the same water that lies in the ground, put back over the feet
+      groundAgain(ctx, map, ox, oy, sx, sy, w, depth);
       rot.over(ctx, ox, oy, sx, sy, w, depth);
       const beat = Math.floor(time * (moving ? 7 : 2.5)) % 2;
       const line = (dx: number, dy: number, n: number, color: string): void => { ctx.fillStyle = color; ctx.fillRect(sx + dx, sy + dy, n, 1); };
@@ -478,101 +479,6 @@ let worldCanvas: HTMLCanvasElement | null = null;
 /** What the world buffer currently shows: a frame in which nothing moved is not painted again. */
 let worldKey = '';
 
-// Tile layers change only when the camera crosses a tile edge or an animated
-// tile ticks (a few times a second), so each is kept in a buffer one tile
-// larger than the view and blitted with the sub-tile offset: three blits a
-// frame instead of ~400. Crossing a tile edge scrolls the buffer and paints
-// only the new row or column; a layer with nothing animated in view ignores
-// the animation clock.
-interface LayerCache {
-  canvas: HTMLCanvasElement;
-  ctx: CanvasRenderingContext2D;
-  /** What drawLayer paints through: counts animated tiles and shifts strips into place. */
-  pen: CanvasRenderingContext2D;
-  map: GameMap | null;
-  tx: number;
-  ty: number;
-  f2: number;
-  f4: number;
-  /** Bit 1: a two-frame tile is in the buffer; bit 2: a four-frame one. */
-  anim: number;
-  ox: number;
-  oy: number;
-}
-const layerCaches = new Map<LayerName, LayerCache>();
-const BUF_W = VIEW_W + TILE;
-const BUF_H = VIEW_H + TILE;
-
-function makeLayerCache(): LayerCache {
-  const canvas = document.createElement('canvas');
-  canvas.width = BUF_W;
-  canvas.height = BUF_H;
-  const ctx = canvas.getContext('2d')!;
-  ctx.imageSmoothingEnabled = false;
-  const c: LayerCache = { canvas, ctx, pen: ctx, map: null, tx: 0, ty: 0, f2: -1, f4: -1, anim: 0, ox: 0, oy: 0 };
-  // drawLayer only blits tiles (and fills a square for a missing one).
-  const pen = {
-    set fillStyle(v: string) { ctx.fillStyle = v; },
-    fillRect: (x: number, y: number, w: number, h: number): void => ctx.fillRect(x + c.ox, y + c.oy, w, h),
-    drawImage: (img: HTMLCanvasElement, sx: number, sy: number, sw: number, sh: number, dx: number, dy: number, dw: number, dh: number): void => {
-      if (img.width > sw) c.anim |= img.width > sw * 2 ? 2 : 1;
-      ctx.drawImage(img, sx, sy, sw, sh, dx + c.ox, dy + c.oy, dw, dh);
-    },
-  };
-  c.pen = pen as unknown as CanvasRenderingContext2D;
-  return c;
-}
-
-/** Paint the cells of one part of the buffer (in buffer pixels, tile aligned). */
-function paintCells(c: LayerCache, map: GameMap, layer: LayerName, x: number, y: number, w: number, h: number, time: number): void {
-  c.ctx.save();
-  c.ctx.beginPath();
-  c.ctx.rect(x, y, w, h);
-  c.ctx.clip();
-  c.ctx.clearRect(x, y, w, h);
-  c.ox = x;
-  c.oy = y;
-  // One pixel short, so the range ends on the last cell inside the part.
-  drawLayer(c.pen, map, layer, { originX: c.tx * TILE + x, originY: c.ty * TILE + y, scale: 1, width: w - 1, height: h - 1 }, time, true);
-  c.ctx.restore();
-}
-
-export function drawLayerCached(ctx: CanvasRenderingContext2D, map: GameMap, layer: LayerName, cx: number, cy: number, time: number): void {
-  let c = layerCaches.get(layer);
-  if (!c) layerCaches.set(layer, (c = makeLayerCache()));
-  const tx = Math.floor(cx / TILE);
-  const ty = Math.floor(cy / TILE);
-  const f2 = Math.floor(time * 2);
-  const f4 = Math.floor(time * 3);
-  const dx = tx - c.tx;
-  const dy = ty - c.ty;
-  const ticked = ((c.anim & 1) !== 0 && f2 !== c.f2) || ((c.anim & 2) !== 0 && f4 !== c.f4);
-  if (c.map !== map || ticked || Math.abs(dx) > 1 || Math.abs(dy) > 1) {
-    c.map = map;
-    c.tx = tx;
-    c.ty = ty;
-    c.anim = 0;
-    paintCells(c, map, layer, 0, 0, BUF_W, BUF_H, time);
-    c.f2 = f2;
-    c.f4 = f4;
-  } else if (dx !== 0 || dy !== 0) {
-    // One tile over: slide what is there and paint the strip that came into view.
-    c.ctx.globalCompositeOperation = 'copy';
-    c.ctx.drawImage(c.canvas, -dx * TILE, -dy * TILE);
-    c.ctx.globalCompositeOperation = 'source-over';
-    c.tx = tx;
-    c.ty = ty;
-    if (dx !== 0) paintCells(c, map, layer, dx > 0 ? BUF_W - TILE : 0, 0, TILE, BUF_H, time);
-    if (dy !== 0) paintCells(c, map, layer, 0, dy > 0 ? BUF_H - TILE : 0, BUF_W, TILE, time);
-  }
-  if (c.anim === 0) {
-    // Nothing animated: the clock is free to run on.
-    c.f2 = f2;
-    c.f4 = f4;
-  }
-  ctx.drawImage(c.canvas, Math.round(tx * TILE - cx), Math.round(ty * TILE - cy));
-}
-
 /** The breach on a world map (its place never changes, so it is looked up once). */
 let breachMap: GameMap | null = null;
 let breachEnt: MapEntity | null = null;
@@ -622,7 +528,7 @@ export function renderGame(out: CanvasRenderingContext2D, g: Game, wallTime: num
     worldCanvas.height = VIEW_H;
   }
   effects.frame(g);
-  rot.tend(g);
+  rot.tend(g, preparePlates(g, rot.spare));
   rot.holds(g);
   const shake = g.feel.offset(g);
   const cx = g.cam.x + shake.x;
@@ -818,9 +724,10 @@ export function paintWorld(worldCanvas: HTMLCanvasElement, g: Game, cx: number, 
   ctx.imageSmoothingEnabled = false;
   ctx.fillStyle = '#000';
   ctx.fillRect(0, 0, VIEW_W, VIEW_H);
-  const d = makeDraw(ctx, cx, cy, g.time);
   const map = g.map;
-  drawLayerCached(ctx, map, 'ground', cx, cy, g.time);
+  const d = makeDraw(ctx, map, cx, cy, g.time);
+  turnPlates();
+  drawPlates(ctx, map, 'ground', cx, cy, g.time);
   rot.ground(ctx, g, cx, cy);
   surveyPatches(g, cx, cy);
   // Temporary ice and conditional terrain sit on top of the ground.
@@ -886,7 +793,7 @@ export function paintWorld(worldCanvas: HTMLCanvasElement, g: Game, cx: number, 
   }
   drawKept(g, d);
   drawWires(g, d);
-  drawLayerCached(ctx, map, 'objects', cx, cy, g.time);
+  drawPlates(ctx, map, 'objects', cx, cy, g.time);
   rot.walls(ctx, g, cx, cy);
   drawMillShades(ctx, map, cx, cy, VIEW_W, VIEW_H, g.time);
   for (const [a, k] of falling) {
@@ -941,7 +848,7 @@ export function paintWorld(worldCanvas: HTMLCanvasElement, g: Game, cx: number, 
   effects.mid(ctx, g, cx, cy);
   if (!effects.on) for (const s of g.shots) d.sprite(`shot:${s.kind}`, Math.floor(g.time * 10) % 2, s.x - spriteSize(`shot:${s.kind}`).w / 2, s.y - spriteSize(`shot:${s.kind}`).h / 2);
   keepBehind(worldCanvas, g, mainList, cx, cy);
-  drawLayerCached(ctx, map, 'foreground', cx, cy, g.time);
+  drawPlates(ctx, map, 'foreground', cx, cy, g.time);
   drawMillSails(ctx, map, cx, cy, VIEW_W, VIEW_H, g.time);
   drawStirring(ctx, map, true, cx, cy, VIEW_W, VIEW_H, g.time, drive);
   rot.crowns(ctx, g, cx, cy);
