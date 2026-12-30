@@ -5,6 +5,7 @@
 // as translucent pixels so that they never thicken a silhouette.
 
 import { groundShadow, rim } from './creatures';
+import { registerCarried } from './carried';
 import { registerCritters } from './critters';
 import { registerDog } from './dog';
 import { registerDogFace } from './dogface';
@@ -867,6 +868,7 @@ registerPoses(OBJECTS);
 registerDog(OBJECTS);
 registerDogFace(OBJECTS);
 registerCritters(OBJECTS);
+registerCarried(OBJECTS); // what the people of the story carry
 registerSpellArt(OBJECTS); // everything a spell works on
 registerEchoArt(OBJECTS); // ... and what Echo works on
 

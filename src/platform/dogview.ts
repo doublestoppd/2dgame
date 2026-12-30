@@ -22,7 +22,7 @@ const HALF = { pose: 0.1, turn: 0.07, go: 0.05 } as const;
 
 /** How he holds himself: these poses differ by a jump. */
 type Hold = 'up' | 'sit' | 'lie' | 'nose' | 'free';
-const HOLD: Record<string, Hold> = { sit: 'sit', paw: 'sit', paws: 'sit', away: 'sit', lie: 'lie', still: 'lie', low: 'lie', sniff: 'nose', dig: 'nose', tumble: 'lie', swim: 'free', leap: 'free', growl: 'free', run: 'free' };
+const HOLD: Record<string, Hold> = { sit: 'sit', paw: 'sit', paws: 'sit', away: 'sit', lie: 'lie', still: 'lie', low: 'lie', nap: 'lie', wait: 'lie', chin: 'sit', sniff: 'nose', dig: 'nose', fold: 'nose', tumble: 'lie', swim: 'free', leap: 'free', growl: 'free', run: 'free' };
 const holdOf = (pic: string): Hold => HOLD[pic] ?? 'up';
 /** The picture between two poses, or ''. */
 export function between(from: string, to: string): string {
@@ -34,13 +34,17 @@ export function between(from: string, to: string): string {
 interface Shown { pic: string; facing: Facing; half: string; via: Facing | null; until: number; time: number; x: number; back: number }
 const shown = new WeakMap<DogState, Shown>();
 
+/** What he has in his mouth he does not lose when he walks. */
+const CARRIES: Record<string, string> = { rope: 'ropetrot', ball: 'balltrot' };
+
 /** The pose he is in, its beat, and whether his legs carry him. */
 function pose(g: Game, d: DogState): { pic: string; beat: number } {
-  const held = d.moving ? undefined : g.script.poses.get('dog');
+  const asked = g.script.poses.get('dog'), held = d.moving ? undefined : asked;
   // (A name nobody has drawn shows the plain figure rather than nothing.)
   if (held) return OBJECTS[`dog:${held.name}`] ? { pic: held.name, beat: poseBeat(held, g.time) } : { pic: 'stand', beat: 0 };
   if (g.terrainAtPx(d.x + 6, d.y + 4) === TERRAIN.deep) return { pic: 'swim', beat: Math.floor(g.time * (d.moving ? 5 : 2)) % 2 };
-  const p = dogPicture(d);
+  const p = dogPicture(d), carries = CARRIES[asked?.name ?? ''];
+  if (carries && d.moving) return { pic: carries, beat: Math.floor(d.stride / DOG_STEP.trot) % 8 };
   // By the ground he has covered, so his feet never slide.
   if (p === 'run' || p === 'trot') return { pic: p, beat: Math.floor(d.stride / DOG_STEP[p]) % 8 };
   const a = d.act;
@@ -60,7 +64,7 @@ function pose(g: Game, d: DogState): { pic: string; beat: number } {
   return { pic: p === 'wag' ? 'stand' : p, beat: now ? Math.floor(d.idle * 6) % 2 : 0 };
 }
 
-const PER: Record<string, number> = { trot: 8, run: 8, leap: 1, sitting: 1, lying: 1, bow: 1 };
+const PER: Record<string, number> = { trot: 8, run: 8, ropetrot: 8, balltrot: 8, leap: 1, sitting: 1, lying: 1, bow: 1 };
 
 /** The most he is drawn back from his place, and how fast that comes and goes (pixels, pixels a second). */
 export const DOG_ROOM = { most: 5, rate: 24 } as const;

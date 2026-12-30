@@ -201,6 +201,8 @@ export interface SpellAnswer {
 }
 
 export interface LookDef {
+  /** What he always has in his hands (a name from HOLDS in platform/art/carried.ts). */
+  holds?: string;
   species?: 'human' | 'sylvan' | 'cairn' | 'veil' | 'wizard' | 'vaelkor';
   skin?: string;
   hair?: string;

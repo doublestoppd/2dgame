@@ -2,6 +2,7 @@
 // off-screen buffer and enlarged by UI_SCALE onto the canvas (square pixels);
 // HUD, dialogue, banners and menus are then drawn over it on the finer grid.
 
+import { LIVE } from './art/mainthings';
 import { PLAYER, TILE, UI_SCALE, VIEW_H, VIEW_W } from '../core/config';
 import type { Facing } from '../core/movement';
 import { isEvening } from '../game/beats';
@@ -187,7 +188,7 @@ function drawActor(g: Game, a: Actor, d: WorldDraw, behind?: string | null): voi
   if (a.sprite === 'tile') return d.tile(String(a.props.tile), a.x, a.y);
   if (a.sprite.startsWith('orb:')) return drawOrb(d, a.x + a.w / 2, a.y + a.h / 2, a.sprite.slice(4), g.time);
   const pose = a.type === 'npc' ? posed(g, a.id, a.sprite, a.facing) : null;
-  if (pose) return d.sprite(pose.id, pose.frame, a.x + a.w / 2 - 8, a.y + a.h - 16);
+  if (pose) { const n = spriteSize(pose.id); return d.sprite(pose.id, pose.frame, a.x + a.w / 2 - n.w / 2, a.y + a.h - n.h); }
   if (a.type === 'obstacle' || a.type === 'spent') return drawBarrier(g, a, d);
   if (a.type === 'bound') {
     d.sprite(a.sprite, 0, a.x, a.y);
@@ -237,6 +238,8 @@ function drawActor(g: Game, a: Actor, d: WorldDraw, behind?: string | null): voi
   let flip = false;
   let alpha = 1;
   if (a.type === 'npc') frame = DIR[a.facing] * 2 + (a.d.step ? Math.floor(g.time * 6) % 2 : 0);
+  // A thing on the stage: its corner is the corner of its cell, as with tiles, and what moves by itself moves.
+  if (a.type === 'prop' && LIVE[a.sprite]) return d.sprite(a.sprite, Math.floor(g.time * LIVE[a.sprite]!) % spriteSize(a.sprite).frames, a.x, a.y);
   if (a.type === 'boat') return d.sprite(a.sprite, frame, a.x - 1, a.y - 1 + Math.round(Math.sin(g.time * 2)), { flip: a.facing === 'left' });
   if (a.type === 'enemy') {
     flip = mirrored(a);
@@ -254,6 +257,12 @@ function drawActor(g: Game, a: Actor, d: WorldDraw, behind?: string | null): voi
   let sy = a.type === 'enemy' || a.type === 'npc' ? a.y + a.h - big : a.y;
   if (down > 0) sy += Math.round(down * 9);
   let sw = big;
+  if (a.type === 'npc') {
+    // (With something in his hands his picture is wider; his feet are where they always are.)
+    const size = spriteSize(sprite);
+    sx = a.x + a.w / 2 - size.w / 2;
+    sy = a.y + a.h - size.h;
+  }
   if (a.type === 'boss') {
     // A boss without its own draw(): its sprite centred on the hitbox.
     const size = spriteSize(a.sprite);
@@ -286,7 +295,7 @@ function drawActor(g: Game, a: Actor, d: WorldDraw, behind?: string | null): voi
   for (const p of more) if (p.over) piece(p);
   if ((a.type === 'npc' || a.type === 'enemy') && alpha === 1 && !a.def?.flying) {
     const wet = waterAt(g, a.x + a.w / 2, a.y + a.h - 2);
-    if (Number(a.d.z ?? 0) <= 0 && (a.def?.swims ? wet : wet === 1)) d.wade(sx + 1, sy + (own?.h ?? big), sw - 2, a.def?.swims ? 7 : 3, a.type === 'enemy' || a.d.step === true);
+    if (Number(a.d.z ?? 0) <= 0 && (a.def?.swims ? wet : wet === 1)) d.wade(a.type === 'npc' ? a.x + a.w / 2 - 7 : sx + 1, a.type === 'npc' ? a.y + a.h : sy + (own?.h ?? big), sw - 2, a.def?.swims ? 7 : 3, a.type === 'enemy' || a.d.step === true);
   }
   const foe = a.type === 'enemy' || a.type === 'boss';
   // (A boss's own parts, such as the Maw's tentacles, are glazed like any foe.)

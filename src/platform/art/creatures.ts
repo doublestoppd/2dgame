@@ -16,6 +16,8 @@ export interface Look {
   hatColor?: string;
   /** The wizard without his wand in hand (poses draw it where it is needed). */
   emptyHanded?: boolean;
+  /** What he always has in his hands: a name from HOLDS in art/carried.ts. */
+  holds?: string;
 }
 
 export const HERO_LOOK: Look = { species: 'human', skin: '#f0c8a0', hair: '#6b4a2f', coat: '#2f6f8f', legs: '#3b3350', hat: 'straw', hatColor: '#e0c070' };

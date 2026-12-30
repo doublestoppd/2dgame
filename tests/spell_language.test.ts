@@ -47,7 +47,7 @@ const differs = (a: Pix, b: Pix): number => { const x = grey(a), y = grey(b); re
 /** Floor lines come as one sprite per shape: a straight piece stands for them all. */
 const keyOf = (id: string): string => (id === 'wire' || id === 'chain' || id === 'line' ? `${id}:10` : id);
 
-const POSES = ['hum:vaelkor:kneel', 'hum:vaelkor:look', 'hum:vaelkor:strike', 'hum:oswin:raise', 'hum:oswin:run', 'hum:oswin:fallen', 'hum:oswin:reach', 'hero:kneel', 'hero:back', 'hero:raise', 'hero:lift', 'dog:sniff', 'dog:growl', 'dog:still', 'dog:tumble', 'dog:paws', 'dog:paw', 'dog:away', 'dog:bark'];
+const POSES = ['hum:vaelkor:kneel', 'hum:vaelkor:look', 'hum:vaelkor:strike', 'hum:oswin:raise', 'hum:oswin:run', 'hum:oswin:fallen', 'hum:oswin:reach', 'hero:kneel', 'hero:back', 'hero:raise', 'hero:lift', 'dog:sniff', 'dog:growl', 'dog:still', 'dog:tumble', 'dog:paws', 'dog:paw', 'dog:away', 'dog:bark', 'dog:tremble', 'dog:chin', 'dog:fold', 'dog:rope', 'dog:tug', 'dog:nap', 'dog:wait', 'dog:ball'];
 
 describe('acting poses', () => {
   it('are of one size with eight frames, all painted', () => {

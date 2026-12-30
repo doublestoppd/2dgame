@@ -9,7 +9,7 @@ type Mood = (typeof DOG_MOODS)[number];
 /** The two blues of Oswin looking out of him. */
 export const OSWIN_EYES = { deep: '#4f86d6', light: '#8ab4ff' } as const;
 /** What his face says while he holds a pose. */
-const FEELS: Record<string, Mood> = { growl: 'growl', bark: 'glad', wag: 'glad', paw: 'glad', away: 'sad', low: 'sad', still: 'shut' };
+const FEELS: Record<string, Mood> = { growl: 'growl', bark: 'glad', wag: 'glad', paw: 'glad', away: 'sad', low: 'sad', still: 'shut', nap: 'shut', tremble: 'sad', chin: 'sad', wait: 'sad', ball: 'glad' };
 /** The frame of `dog:face` for who speaks out of him ('both': since the two are one), and how he holds himself. */
 export const dogFace = (oswin: boolean, pose = '', both = false): number => DOG_MOODS.indexOf(oswin ? 'oswin' : both ? 'both' : FEELS[pose] ?? 'calm');
 

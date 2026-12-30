@@ -255,6 +255,24 @@ export const NORTH: readonly (readonly [id: string, w: number, h: number, lie: '
 for (const [id, w, h, lie, frames] of NORTH) add('north', lie === 'below' ? 'ground' : 'objects', lie === 'solid' ? S : lie === 'below' ? TERRAIN.pit : F, cut(id, w, h), frames);
 // upper halves of the tall trees (the renderer adds them by itself where a map has none)
 add('foreground', 'foreground', F, 'swamp_canopy palm_canopy dead_canopy');
+// The things of the main story (art in src/platform/art/mainthings.ts): <id> when it is one tile, else cut into <id>_<column><row>.
+// 'solid' stands on its cells; 'flat' lies on the ground; 'over' hangs before a wall or in the air (foreground); 'tall' has its lowest
+// row on the objects layer, solid, and the rest above it on the foreground. Every one is also a whole picture, `prop:<id>`.
+export type Stands = 'solid' | 'flat' | 'over' | 'tall';
+export const MAIN_THINGS: readonly (readonly [id: string, w: number, h: number, stands: Stands, frames?: number])[] = [
+  ['bucket', 1, 1, 'solid'], ['bucket_water', 1, 1, 'solid'], ['bucket_fish', 1, 1, 'solid', 2], ['bread_basket', 1, 1, 'solid'], ['jo_lantern', 1, 1, 'solid', 2], ['ore_crate', 1, 1, 'solid'], ['ladder', 1, 2, 'tall'],
+  ['blue_ball', 1, 1, 'flat'], ['oswin_hat', 1, 1, 'flat'], ['wet_prints_v', 1, 1, 'flat'], ['wet_prints_h', 1, 1, 'flat'], ['bucket_rings', 1, 1, 'flat'],
+  ['post_bell', 1, 2, 'tall'], ['gate_bell', 1, 1, 'over'], ['pull_h', 1, 1, 'over'], ['pull_v', 1, 1, 'over'], ['pull_se', 1, 1, 'over'], ['pull_sw', 1, 1, 'over'], ['pull_end', 1, 1, 'over'],
+  ['tag_board', 2, 2, 'over'], ['tag_board_full', 2, 2, 'over'], ['tally_beam', 3, 1, 'over'], ['lunch_pails', 6, 1, 'solid'],
+  ['lab_chair', 2, 2, 'tall'], ['bowl_spoon', 1, 1, 'flat'], ['tin_bowl', 1, 1, 'flat'], ['bowls_tea', 1, 1, 'flat', 2],
+  ['folding_chair', 1, 1, 'solid'], ['blanket_flat', 2, 1, 'flat'], ['blanket_half', 1, 1, 'flat'], ['blanket_folded', 1, 1, 'flat'], ['candle_camp', 1, 2, 'solid'],
+  ['sunshade', 3, 3, 'tall'], ['rubbing_string', 2, 1, 'over'], ['watch_stool', 1, 1, 'solid'], ['cowbell_post', 1, 2, 'tall'], ['mooring_post', 1, 1, 'solid'], ['mooring_tied', 1, 1, 'solid'],
+  ['chalk_map', 3, 3, 'flat'], ['veil_wash', 4, 2, 'tall', 2], ['veil_wash_still', 4, 2, 'tall'], ['spear_stack', 1, 2, 'tall'], ['gray_cake', 1, 1, 'flat'], ['coat_hooks', 1, 1, 'over'],
+];
+for (const [id, w, h, stands, frames] of MAIN_THINGS) for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+  const above = stands === 'over' || (stands === 'tall' && y < h - 1);
+  add('story', above ? 'foreground' : 'objects', above || stands === 'flat' ? F : S, w * h === 1 ? id : `${id}_${x}${y}`, frames);
+}
 
 export const TILES: readonly TileDef[] = defs;
 export const TILE_BY_ID: ReadonlyMap<string, TileDef> = new Map(TILES.map((t) => [t.id, t]));
