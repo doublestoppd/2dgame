@@ -64,7 +64,7 @@ greet('leafhollow', 'town_lh_shop_burrlin', [
   [null, 'Thirty-one of those. Thirty if you take one.'],
 ]);
 ring('leafhollow', 'town_lh_shop_burrlin', 'bought.lh_shop.2', [
-  say('Burrlin', "There's a ring in the case for walking. A peddler left it. He said it makes you faster, and then he left so fast I believed him."),
+  say('Burrlin', "There's a ring in the case that's good for walking. A peddler traded it to me for two cheeses. He said it makes you faster, and I think it does."),
 ], 'quest:q_lh_burrow=done');
 
 npc('leafhollow', 'lh_house1', 'fernie', {

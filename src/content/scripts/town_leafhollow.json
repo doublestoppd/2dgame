@@ -113,7 +113,7 @@
     ["end"],
     ["label","under8"],
     ["set","met.lh_shop_burrlin.ring"],
-    ["say","Burrlin","There's a ring in the case for walking. A peddler left it. He said it makes you faster, and then he left so fast I believed him."],
+    ["say","Burrlin","There's a ring in the case that's good for walking. A peddler traded it to me for two cheeses. He said it makes you faster, and I think it does."],
     ["end"]
   ],
   "town_lh_house1_fernie": [

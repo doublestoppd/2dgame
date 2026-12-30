@@ -1,7 +1,7 @@
 // The main story in every order it can be played in: which scene plays where, each of them once, none of them missing,
 // and what happens to somebody who does things early, late, twice or not at all. (The plan of it: docs/STORY.md.)
 //
-// Two lists in unwritten.ts say what is not there yet. It is laid down here in the meantime, exactly where it will be,
+// Two lists in unwritten.ts (both empty now) say what is not there yet. It would be laid down here, exactly where it will be,
 // so that nothing in this file waits for it; and what is on the list must really still be missing.
 
 import { describe, expect, it } from 'vitest';
