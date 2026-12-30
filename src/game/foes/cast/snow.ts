@@ -169,7 +169,18 @@ export const CAST: Record<string, FoeCode> = {
         return false;
       },
     },
-    always(a, g) { if (D(a, 'soft') > 0 && D(a, 'soft') < g.time) Object.assign(a.d, { soft: 0, swift: 1 }); },
+    always(a, g) {
+      // Out of its sleep it says so, and every hare in the picture is flat on the ground.
+      if (a.d.asleep === true) a.d.napped = true;
+      else if (a.d.napped === true && a.state === 'idle' && a.d.met === true) {
+        a.d.napped = false;
+        special(a, 'bellow', 0.7, 'wind2');
+        g.sfx.push('foe_floe_tusker_call');
+        g.shake = Math.max(g.shake, 0.12);
+        for (const o of friends(a, g, 170)) if (free(o)) { special(o, 'duck', 1.1, D(o, 'wall') > 0 ? 'hidden' : 'duck'); }
+      }
+      if (D(a, 'soft') > 0 && D(a, 'soft') < g.time) Object.assign(a.d, { soft: 0, swift: 1 });
+    },
     tell: { roll(a) { a.d.after = ''; } },
     pose(a, g) {
       if (a.d.asleep === true) return (g.time * 0.45 + a.homeX * 0.07) % 1 < 0.5 ? 'sleep' : 'sleep2';
@@ -194,5 +205,6 @@ export const THINGS: Record<string, ThingDef> = {
   // It grows as it goes.
   big_snow: { w: 14, h: 13, life: 0.5, struck: 'kick', back: 3, bursts: true, own: true, push: 18, update: (t) => { t.frame = Math.min(5, Math.floor(t.t * 5)); if (t.state === 'lie') t.remove = true; }, hit: cold },
   hare_run: { w: 12, h: 8, life: 1.2, fps: 9, goes: 'run' },
+  tusk_slid: { w: 20, h: 9, life: 2.4, goes: 'slide', update: (t) => { t.frame = t.t < 0.7 ? 0 : 1; } },
   snow_cap: { w: 9, h: 5, life: 2 },
 };

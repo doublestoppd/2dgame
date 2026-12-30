@@ -178,6 +178,7 @@ export const CAST: Record<string, FoeCode> = {
 export const THINGS: Record<string, ThingDef> = {
   cairn_top: { w: 11, h: 9, life: 7, struck: 'kick', back: 3, own: true, sfx: 'slam' },
   cairn_bird: { w: 7, h: 6, life: 1.4, fps: 8, goes: 'sail' },
+  wool: { w: 18, h: 6, life: 2.2 },
   crag: { w: 13, h: 10, life: 3, struck: 'kick', back: 3, own: true, sfx: 'slam' },
   plume: { w: 8, h: 4, life: 1.6, fps: 4, goes: 'sail' },
 };

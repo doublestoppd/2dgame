@@ -201,6 +201,7 @@ function enough(a: Actor, g: Game, kx: number, ky: number): boolean {
 export function foeFell(a: Actor, g: Game): void {
   const w = worldOf(g);
   w.fell++;
+  daunt(a, g, w.fell);
   say(a, g, 'die');
   const left = a.def!.leave;
   // (Not out of the ice, not over the rim, and nothing it had already lost.)
@@ -209,6 +210,16 @@ export function foeFell(a: Actor, g: Game): void {
     const d = Math.hypot(midX(a) - heroX(g), midY(a) - heroY(g)) || 1;
     Object.assign(t.d, { dx: (midX(a) - heroX(g)) / d, dy: (midY(a) - heroY(g)) / d });
   }
+}
+/** The last small one of three or more stops short for a moment. Then it runs, or it pulls itself together. */
+function daunt(a: Actor, g: Game, fell: number): void {
+  if (fell < 2 || a.ent === null) return;
+  const left = g.actors.filter((o) => o !== a && o.type === 'enemy' && !o.dead && !o.off && !o.remove && o.room === a.room && (g.rooms.length > 0 || Math.hypot(midX(o) - midX(a), midY(o) - midY(a)) < 160));
+  const o = left[0];
+  if (left.length !== 1 || !o?.def?.moves || !o.def.light || o.def.armor || o.def.speed <= 0 || o.ent === null || o.d.met !== true || !free(o) || o.d.hid === true || o.d.on || o.d.daunted === true) return;
+  o.d.daunted = true;
+  special(o, 'daunt', 1.5, 'rest');
+  g.pop(midX(o) + 4, o.y - 6, '~spark', '#bfe0ea');
 }
 /** Looked at from near: plays dead, shuts. Called while it is free. */
 export function foeSeen(a: Actor, g: Game, dist: number): boolean {
@@ -300,5 +311,13 @@ export function specialStep(a: Actor, g: Game, dt: number, walk: (vx: number, vy
     g.sfx.push('enemy_shot');
   }
   if (over) a.d.z = 0;
+  if (over && name === 'daunt') {
+    if (a.def?.timid === true || Math.round(a.homeX + a.homeY) % 3 === 0) {
+      flee(a, 3);
+      return false;
+    }
+    // Quicker from now on, and longer open for it.
+    Object.assign(a.d, { brave: true, haste: 1.35, hasteT: 99 });
+  }
   return over;
 }

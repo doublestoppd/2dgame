@@ -1194,7 +1194,7 @@ BEHAVIORS.enemy = {
     if (!def || shielded(a, g, g.blow)) return;
     if (def.moves ? foeSpell(a, g, spell) : a.d.hid) return;
     if (spell === 'frost' && def.freezable !== false) {
-      a.frozen = 3;
+      a.frozen = Math.max(a.frozen, 3); // (Some freeze harder, see foes/spells.ts.)
       g.sfx.push('freeze');
     } else if (spell === 'flame') {
       a.frozen = 0;

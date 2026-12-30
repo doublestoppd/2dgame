@@ -215,6 +215,8 @@ export const FOES: FoePainter[] = [
 ];
 export const THINGS: ThingPainter[] = [
   { id: 'sand_ball', w: 18, h: 18, frames: 3, paint: (p, f) => ballOf(p, 9, 9, DUNE, f) },
+  { id: 'dune_off', w: 20, h: 18, frames: 4, paint: (p, f) => { if (f < 3) return ballOf(p, 10, 10, DUNE, f); p.poly([1, 17, 6, 13, 10, 12, 15, 14, 19, 17], SAND.b); p.poly([10, 17, 13, 13, 19, 17], SAND.d); p.rect(6, 13, 4, 1, SAND.l); p.ball(4, 15, 2, 1.6, DUNE.ball.b, DUNE.ball.d, DUNE.ball.l); } },
+  { id: 'dune_shell', w: 32, h: 26, frames: 1, paint: (p) => roller(p, 'flip', DUNE) },
   { id: 'shards', w: 18, h: 8, frames: 1, paint: (p) => { p.poly([1, 6, 5, 1, 7, 6], CLAY.b); p.poly([8, 7, 11, 2, 14, 6], CLAY.d); p.poly([13, 7, 16, 3, 17, 7], CLAY.l); p.rect(3, 5, 3, 1, BAND); p.rect(10, 5, 2, 1, BAND); } },
   { id: 'glass_bead', w: 7, h: 7, frames: 1, paint: (p) => { p.ell(3.5, 3.5, 2.8, 2.8, GLASS.b); p.rect(4, 4, 2, 2, DEEP); return () => { p.px(2, 2, '#ffffff'); p.px(3, 2, '#ffffff'); }; } },
   { id: 'jaw_shell', w: 14, h: 8, frames: 1, paint: (p) => { p.ball(7, 5, 5.4, 3, JAW.b, JAW.d, JAW.l); p.line(3, 4, 1, 1, JAW.b); p.line(10, 4, 13, 1, JAW.b); } },

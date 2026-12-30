@@ -1,6 +1,6 @@
 // Creatures of the Great Lake and the rivers.
 import { K, type Pix } from '../draw';
-import { daze, GOLD, thin, tone, WHITE, type FoePainter, type ThingPainter } from './kit';
+import { daze, GOLD, overturned, thin, tone, WHITE, type FoePainter, type ThingPainter } from './kit';
 
 const FOAM = '#b8e0dc';
 // --------------------------------------------------------------- reed pike
@@ -8,6 +8,12 @@ const PIKE = tone('#5f8a5e');
 const BELLY = '#e6dca8';
 const FIN = '#c8743e';
 function pike(p: Pix, q: string): () => void {
+  if (q === 'minnow') {
+    // What it is after: a finger of silver, tail up.
+    p.poly([13, 16, 16, 14, 20, 16, 16, 18], '#d8e6ea');
+    p.poly([19, 16, 22, 13, 22, 19], '#8fb2c0');
+    return () => { p.px(14, 15, K); p.px(12, 19, WHITE); p.px(21, 19, FOAM); };
+  }
   if (q === 'hidden' || q === 'hidden2') {
     const o = q === 'hidden2' ? 1 : 0;
     p.poly([17, 14, 22, 6 + o, 24, 14], PIKE.d);
@@ -91,9 +97,15 @@ function net(p: Pix, x: number, y: number, r: number): void {
 }
 
 export const FOES: FoePainter[] = [
-  { id: 'snapper', w: 34, h: 20, shadow: 0, poses: ['rest', 'walk', 'hidden', 'hidden2', 'wind', 'wind2', 'attack', 'leap', 'beached', 'beached2', 'hurt'], paint: pike },
+  { id: 'snapper', w: 34, h: 20, shadow: 0, poses: ['rest', 'walk', 'hidden', 'hidden2', 'wind', 'wind2', 'attack', 'leap', 'beached', 'beached2', 'hurt', 'minnow'], paint: pike },
   { id: 'net_skimmer', w: 34, h: 22, shadow: 0, poses: ['rest', 'walk', 'wind', 'wind2', 'throw', 'empty', 'empty2', 'hop', 'tip', 'hurt'], paint: skimmer },
 ];
 export const THINGS: ThingPainter[] = [
+  { id: 'pike_belly', w: 34, h: 20, frames: 4, paint: (p, f) => {
+    const q = overturned(p, 3 + f * 2, 16);
+    pike(q, 'rest');
+    return () => { p.rect(8, 11 + f * 2, 3, 1, f > 2 ? BELLY : K); p.rect(4 + f, 17, 26 - f * 2, 1, WHITE); p.rect(1 + f * 2, 18, 9, 1, FOAM); p.rect(22, 18, 9 - f * 2, 1, FOAM); };
+  } },
+  { id: 'net_sinks', w: 36, h: 24, frames: 4, rim: false, paint: (p, f) => { net(p, 18, 12 + f, 9 - f * 2); p.map((_x, y, c) => (c && (y + f) % 4 < f ? null : undefined)); for (const [x, y] of [[8, 9], [27, 14]] as const) { p.rect(x + f, y, 2, 2, CORK); p.px(x + f, y, '#f0c080'); } } },
   { id: 'cast_net', w: 36, h: 24, frames: 1, rim: false, paint: (p) => net(p, 18, 12, 11) },
 ];

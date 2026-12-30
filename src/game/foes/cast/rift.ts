@@ -1,14 +1,25 @@
 // What leaks out of the rift: tears that step through each other, and a stag that is two.
+import type { Game } from '../../game';
 import type { Actor } from '../../types';
 import { special } from '../answers';
 import type { FoeCode } from '../cast';
 import { aimX, aimY, D, friends, strikeIn } from '../parts';
 import { landing, lane, reach, type Shape } from '../shapes';
-import { midX, midY } from '../turns';
+import { heroX, heroY, midX, midY } from '../turns';
+import { leave, type ThingDef } from '../things';
 import { free, puffs } from './south';
 
 const VIOLET = '#c77dff';
 const seam = (a: Actor, m: { w?: number }): Shape => lane(midX(a), midY(a), D(a, 'ax') < 0 ? -1 : 1, 0, Math.max(12, D(a, 'span')), m.w ?? 16);
+
+/** One again for a while, and nothing hurts it more than being struck then. */
+function calm(a: Actor, g: Game): void {
+  if (a.state === 'special' && a.d.sp === 'calm') return;
+  special(a, 'calm', 2.5, 'whole');
+  Object.assign(a.d, { apart: 0, span: 0 });
+  g.sfx.push('stuck');
+  for (let i = 0; i < 6; i++) g.pop(midX(a), midY(a) - 10 + i * 3, '~spark', i % 2 ? '#1fb0a0' : '#d0389a');
+}
 
 export const CAST: Record<string, FoeCode> = {
   rift_mite: {
@@ -44,7 +55,20 @@ export const CAST: Record<string, FoeCode> = {
       });
       return false;
     },
-    pose: (a) => (a.state === 'special' && a.d.sp === 'fold' ? (a.d.st === 1 ? 'zip' : 'shut') : undefined),
+    // Who else goes where there is nothing in between, pulls every seam tight.
+    spells: {
+      blink(a, g) {
+        for (const o of [a, ...friends(a, g, 44)]) if (free(o) || o === a) {
+          Object.assign(o.d, { drawn: true, hid: false, under: false, tele: false });
+          o.state = 'idle';
+          o.stun = Math.max(o.stun, 3);
+          puffs(o, g, VIOLET, 3);
+        }
+        return true;
+      },
+    },
+    always(a) { a.d.drawn = false; },
+    pose: (a) => (a.d.drawn === true && a.stun > 0 ? (a.stun % 0.5 < 0.1 ? 'zip' : 'shut') : a.state === 'special' && a.d.sp === 'fold' ? (a.d.st === 1 ? 'zip' : 'shut') : undefined),
   },
 
   veil_shade: {
@@ -55,6 +79,11 @@ export const CAST: Record<string, FoeCode> = {
         const want = Math.min(92, Math.abs(aimX(a, g) - midX(a)) + 26);
         if (a.d.lock !== true && D(a, 'tell') - a.t > 0.3) a.d.span = Math.max(16, Math.min(want, reach(a, g, s, 0, want, 'fly')));
         a.d.apart = D(a, 'span') * Math.min(1, a.t / 0.28);
+        // He has stepped out of nowhere right between its halves: they meet in him, and it is whole.
+        const leapt = Math.hypot(heroX(g) - D(a, 'hx0'), heroY(g) - D(a, 'hy0')) > 14 && D(a, 'hx0') > 0;
+        const along = (heroX(g) - midX(a)) * s;
+        Object.assign(a.d, { hx0: heroX(g), hy0: heroY(g) });
+        if (leapt && along > -6 && along < D(a, 'span') + 6 && Math.abs(heroY(g) - midY(a)) < 14) calm(a, g);
       },
       // It turns its back on him, and that is no good sign.
       kick(a) { a.d.side = D(a, 'ax') < 0 ? 1 : -1; },
@@ -81,12 +110,12 @@ export const CAST: Record<string, FoeCode> = {
       // Into the seam, while it is closed: for a while it is one again, and glad of it.
       if (hit.spell || a.state !== 'rest' || a.d.mv !== 'snap' || g.time < D(a, 'calmAt')) return false;
       a.d.calmAt = g.time + 8;
-      special(a, 'calm', 2.5, 'whole');
+      calm(a, g);
       return false;
     },
     states: { calm: (a) => a.t >= 2.5 },
     soft: (a) => a.state === 'special' && a.d.sp === 'calm',
-    spells: { lightning(a, g) { g.damage(a, 2); return false; } },
+    spells: { lightning(a, g) { g.damage(a, 2); return false; }, blink(a, g) { calm(a, g); return true; } },
     pose(a, g) {
       if (a.state !== 'windup' && a.state !== 'strike') a.d.apart = 0;
       if (a.d.mv === 'snap' && D(a, 'apart') > 14 && (a.state === 'windup' || a.state === 'strike')) return a.state === 'strike' ? '=hind_walk' : '=hind';
@@ -100,6 +129,11 @@ export const CAST: Record<string, FoeCode> = {
       const s = D(a, 'ax') < 0 ? -1 : 1;
       return [{ q: a.state === 'strike' || (a.t > 0.28 && a.t % 0.3 < 0.15) ? 'fore_low' : a.t < 0.28 ? 'fore_walk' : 'fore', x: midX(a) + s * D(a, 'apart'), y: a.y + a.h }];
     },
-    dies(a, g) { for (let i = 0; i < 10; i++) g.pop(midX(a) + (i % 2 ? 8 : -8), a.y + a.h - i * 3, '~spark', i % 2 ? '#1fb0a0' : '#d0389a'); },
+    dies(a, g) { leave(g, 'stag_bow', midX(a), a.y + a.h - 4); for (let i = 0; i < 10; i++) g.pop(midX(a) + (i % 2 ? 8 : -8), a.y + a.h - i * 3, '~spark', i % 2 ? '#1fb0a0' : '#d0389a'); },
   },
+};
+
+export const THINGS: Record<string, ThingDef> = {
+  snag_point: { w: 6, h: 8, life: 1, update: (t) => { t.frame = Math.min(3, Math.floor(t.t * 8)); t.d.z = 3; if (t.t > 0.75) t.remove = true; } },
+  stag_bow: { w: 18, h: 6, life: 1.9, update: (t) => { t.frame = t.t < 0.5 ? 0 : t.t < 1.25 ? 1 : t.t < 1.55 ? 2 : 3; } },
 };

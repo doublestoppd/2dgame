@@ -7,7 +7,7 @@ import { D, PARTS, target } from '../parts';
 import { reach } from '../shapes';
 import { leave, type ThingDef } from '../things';
 import { midX, midY } from '../turns';
-import { free, puffs, roller } from './south';
+import { free, OFF, puffs, roller } from './south';
 
 const CLAY = '#c8743e';
 function shatter(a: Actor, g: Game): void {
@@ -30,7 +30,7 @@ const SPOTS: readonly (readonly [number, number])[] = [[-11, -4], [10, -6], [-7,
 const beads = (a: Actor): number => Math.max(1, Math.min(5, a.hp + 1));
 
 export const CAST: Record<string, FoeCode> = {
-  sand_skitter: roller('sand_ball', '#e0c48a'),
+  sand_skitter: roller('sand_ball', '#e0c48a', 'dune_off'),
 
   jar_cobra: {
     init(a) { Object.assign(a.d, { naked: false, form: '', knocks: 0 }); },
@@ -190,6 +190,8 @@ function dig(a: Actor, g: Game, ux?: number, uy?: number): void {
 
 export const THINGS: Record<string, ThingDef> = {
   sand_ball: { w: 14, h: 12, life: 9, struck: 'kick', back: 2, own: true, fps: 9, update: (t) => { if (t.state === 'lie') t.frame = 0; }, meets: (t, _g, foe) => { if (t.d.by === foe.id) special(foe, 'flip', 2, '=flip'); } },
+  dune_off: OFF,
+  dune_shell: { w: 16, h: 10, life: 2 },
   shards: { w: 16, h: 6, life: 3 },
   glass_bead: { w: 5, h: 5, life: 1.2, goes: 'roll' },
   jaw_shell: { w: 12, h: 6, life: 2 },

@@ -445,6 +445,8 @@ const meals = (what: string): ThingPainter => ({ id: `meal_${what || 'daisy'}`, 
 export const THINGS: ThingPainter[] = [
   ...MEALS.map(meals),
   { id: 'hay_ball', w: 15, h: 15, frames: 3, paint: (p, f) => ballOf(p, 7.5, 8, HAY, f) },
+  // Its last ball rolls on and falls apart.
+  { id: 'hay_off', w: 17, h: 15, frames: 4, paint: (p, f) => { if (f < 3) return ballOf(p, 8.5, 8, HAY, f); p.poly([1, 14, 4, 11, 8, 10, 13, 11, 16, 14], HAY.ball.b); p.poly([9, 14, 12, 11, 16, 14], HAY.ball.d); for (const [x, y] of [[2, 9], [7, 7], [12, 8], [5, 12]] as const) p.line(x, y, x + 3, y - 1, HAY.ball.l); } },
   { id: 'bucket', w: 14, h: 13, frames: 2, paint: (p, f) => { if (f === 0) bucket(p, 1, 1); else { p.poly([1, 4, 11, 2, 11, 11, 1, 10], TIN.b); p.poly([1, 7, 11, 8, 11, 11, 1, 10], TIN.d); p.rect(1, 4, 2, 6, TIN.ll); p.ell(11, 6.6, 2, 4.4, TIN.dd); p.rect(4, 4, 1, 7, TIN.d); } } },
   { id: 'crab_dig', w: 10, h: 7, frames: 4, paint: (p, f) => { p.ell(5, 5.4, 4, 1.4, '#d9c08a'); if (f < 3) { p.rect(3, 2 + f, 4, 4 - f, CRAB.b); p.rect(3, 5, 4, 1, CRAB.d); } return () => { if (f < 2) { p.px(3, 1 + f, WHITE); p.px(6, 1 + f, WHITE); } }; } },
   { id: 'seed_stalk', w: 9, h: 9, frames: 1, paint: (p) => { p.poly([4, 5, 0, 7, 1, 9, 4, 8], '#6fa04a'); p.poly([5, 5, 9, 6, 8, 9, 5, 9], '#4f7a3a'); p.rect(4, 2, 1, 5, '#6fa04a'); p.rect(3, 1, 3, 2, '#a87a4a'); } },

@@ -34,14 +34,14 @@
   },
   "snapper": {
     "name": "Reed Pike", "body": "fish", "colors": ["#75b8cd", "#284b73", "#f1f7f7"], "hp": 3, "dmg": 1, "speed": 30, "ai": "shoot", "swims": true, "sight": 90, "crowns": 3, "tier": 1, "mat": "hide", "size": [16, 10], "view": "S", "voice": ["tell", "hit", "die"], "life": {"start": "under", "wake": 54}, "place": {"like": "line", "dist": 40},
-    "poses": ["rest", "walk", "hidden", "hidden2", "wind", "wind2", "attack", "leap", "beached", "beached2", "hurt"],
+    "poses": ["rest", "walk", "hidden", "hidden2", "wind", "wind2", "attack", "leap", "beached", "beached2", "hurt", "minnow"],
     "moves": [
       {"id": "leap", "part": "arc", "when": {"near": 44}, "tell": 0.9, "pose": "hidden,hidden2", "act": "leap", "open": 1.4, "dmg": 1, "after": "rest", "far": 60, "w": 14, "over": true, "again": 3},
       {"id": "rush", "part": "dash", "when": {"line": 14, "near": 70}, "tell": 0.9, "pose": "wind,wind2", "act": "attack", "open": 1.6, "dmg": 1, "after": "rest", "far": 62, "speed": 110, "w": 14}
     ]
   },
   "sand_skitter": {
-    "name": "Dune Roller", "body": "spider", "colors": ["#dbad68", "#80533e", "#fff2c9"], "hp": 4, "dmg": 1, "speed": 34, "ai": "lunge", "sight": 100, "crowns": 4, "tier": 3, "mat": "shell", "size": [14, 12], "view": "3", "voice": ["tell", "hit", "die"], "life": {"play": ["rest"]}, "place": {"like": "line", "dist": 54},
+    "name": "Dune Roller", "body": "spider", "colors": ["#dbad68", "#80533e", "#fff2c9"], "hp": 4, "dmg": 1, "speed": 34, "ai": "lunge", "sight": 100, "crowns": 4, "tier": 3, "mat": "shell", "size": [14, 12], "view": "3", "leave": { "thing": "dune_shell", "life": 2 }, "voice": ["tell", "hit", "die"], "life": {"play": ["rest"]}, "place": {"like": "line", "dist": 54},
     "poses": ["rest", "walk", "wind", "wind2", "attack", "alone", "alone2", "alone_wind", "alone_attack", "flip", "flip2", "hurt", "front", "front_walk", "front_wind", "front_attack", "back", "back_walk", "back_wind", "back_attack", "ball0", "ball1", "ball2", "ride", "ride2"],
     "moves": [
       {"id": "kick", "part": "lob", "when": {"line": 14, "near": 104}, "tell": 0.5, "pose": "wind2,wind", "act": "attack", "open": 0.8, "dmg": 1, "after": "rest", "thing": "sand_ball", "way": "back", "far": 112, "speed": 104, "w": 13},
@@ -75,7 +75,7 @@
     ]
   },
   "rift_mite": {
-    "name": "Snag", "body": "mite", "colors": ["#74538e", "#443052", "#65b7bc"], "hp": 2, "dmg": 1, "speed": 40, "ai": "erratic", "crowns": 2, "tier": 0, "mat": "rift", "size": [10, 10], "view": "F", "light": true, "voice": ["tell", "hit", "die"], "bond": ["rift_mite"], "life": {"play": ["shut", "zip", "rest", "rest", "zip"], "beat": 0.5}, "place": {"like": "near", "dist": 26},
+    "name": "Snag", "body": "mite", "colors": ["#74538e", "#443052", "#65b7bc"], "hp": 2, "dmg": 1, "speed": 40, "ai": "erratic", "crowns": 2, "tier": 0, "mat": "rift", "size": [10, 10], "view": "F", "light": true, "leave": { "thing": "snag_point", "life": 1 }, "voice": ["tell", "hit", "die"], "bond": ["rift_mite"], "life": {"play": ["shut", "zip", "rest", "rest", "zip"], "beat": 0.5}, "place": {"like": "near", "dist": 26},
     "poses": ["rest", "walk", "wind", "attack", "shut", "zip", "hurt"],
     "moves": [
       {"id": "through", "part": "step", "when": {"far": 24, "near": 90}, "tell": 0.7, "pose": "zip", "act": "zip", "open": 1.0, "dmg": 1, "after": "rest", "r": 13, "time": 0.5, "over": true},
@@ -91,7 +91,7 @@
     ]
   },
   "ledge_ram": {
-    "name": "Ledge Ram", "body": "golem", "colors": ["#d8d0be", "#5a5260", "#ffe08a"], "hp": 5, "dmg": 1, "speed": 24, "ai": "charger", "sight": 96, "crowns": 4, "tier": 2, "mat": "fur", "size": [16, 12], "view": "3", "voice": ["tell", "hit", "die"], "life": {"play": ["rest", "graze", "graze", "rest"], "beat": 0.9}, "place": {"like": "line", "dist": 58}, "answer": [{"do": "over", "to": "shot", "again": 2.5}],
+    "name": "Ledge Ram", "body": "golem", "colors": ["#d8d0be", "#5a5260", "#ffe08a"], "hp": 5, "dmg": 1, "speed": 24, "ai": "charger", "sight": 96, "crowns": 4, "tier": 2, "mat": "fur", "size": [16, 12], "view": "3", "leave": { "thing": "wool", "life": 2.2 }, "voice": ["tell", "hit", "die"], "life": {"play": ["rest", "graze", "graze", "rest"], "beat": 0.9}, "place": {"like": "line", "dist": 58}, "answer": [{"do": "over", "to": "shot", "again": 2.5}],
     "poses": ["rest", "walk", "graze", "wind", "wind2", "attack", "attack2", "hook", "hook2", "stunned", "teeter", "teeter2", "hurt", "front", "front_walk", "front_wind", "front_attack", "front_attack2", "front_stunned", "back", "back_walk", "back_wind", "back_attack", "back_attack2", "back_stunned"],
     "moves": [
       {"id": "hook", "part": "area", "when": {"near": 24}, "tell": 0.55, "pose": "hook", "act": "hook2", "shape": "wedge", "arc": 110, "r": 22, "push": 24, "open": 0.9, "dmg": 1},
@@ -131,7 +131,7 @@
   },
   "bramble_hog": {
     "name": "Bramble Hog", "body": "beetle", "colors": ["#6a4a38", "#38262a", "#e79a92"], "hp": 4, "dmg": 1, "speed": 20, "ai": "charger", "sight": 80, "crowns": 2, "tier": 0, "mat": "plant", "size": [14, 12], "view": "S", "light": true, "voice": ["tell", "hit", "die"], "life": {"play": ["rest", "sniff", "rest", "sniff"], "beat": 0.5}, "place": {"like": "line", "dist": 40}, "leave": {"thing": "thorns", "life": 2}, "answer": [{"do": "shut", "to": "blow", "front": true, "time": 0.8, "again": 3, "pose": "curl0", "not": "naked"}],
-    "poses": ["rest", "walk", "sniff", "curl0", "curl1", "curl2", "curl3", "dizzy", "bristle", "bristle2", "bare", "bare2", "hurt"],
+    "poses": ["rest", "walk", "sniff", "curl0", "curl1", "curl2", "curl3", "dizzy", "bristle", "bristle2", "bare", "bare2", "hurt", "hoglet", "hoglet2"],
     "moves": [
       {"id": "bristle", "part": "area", "when": {"is": "mad", "near": 40}, "tell": 0.7, "pose": "bristle,bristle2", "act": "bristle2", "open": 1.0, "dmg": 1, "after": "rest", "shape": "disc", "r": 19, "time": 0.25},
       {"id": "ball", "part": "dash", "when": {"line": 14, "near": 74}, "tell": 0.75, "pose": "curl0,curl1,curl2,curl3", "act": "curl0,curl1,curl2,curl3", "open": 1.3, "dmg": 1, "after": "dizzy", "far": 78, "speed": 110, "w": 14, "bounce": 2}
@@ -154,7 +154,7 @@
     ]
   },
   "net_skimmer": {
-    "name": "Net Skimmer", "body": "spider", "colors": ["#5a7a92", "#2b3f58", "#e8e2c8"], "hp": 3, "dmg": 1, "speed": 34, "ai": "shoot", "sight": 100, "crowns": 3, "tier": 1, "mat": "shell", "size": [12, 8], "view": "F", "swims": true, "light": true, "voice": ["tell", "hit", "die"], "bond": ["snapper"], "life": {"play": ["rest", "rest", "hop", "rest"]}, "place": {"like": "near", "dist": 52}, "answer": [{"do": "over", "to": "shot", "again": 1.6, "pose": "hop"}], "on": {"gale": {"do": "none"}},
+    "name": "Net Skimmer", "body": "spider", "colors": ["#5a7a92", "#2b3f58", "#e8e2c8"], "hp": 3, "dmg": 1, "speed": 34, "ai": "shoot", "sight": 100, "crowns": 3, "tier": 1, "mat": "shell", "size": [12, 8], "view": "F", "swims": true, "light": true, "leave": { "thing": "net_sinks", "life": 1.6 }, "voice": ["tell", "hit", "die"], "bond": ["snapper"], "life": {"play": ["rest", "rest", "hop", "rest"]}, "place": {"like": "near", "dist": 52}, "answer": [{"do": "over", "to": "shot", "again": 1.6, "pose": "hop"}], "on": {"gale": {"do": "none"}},
     "poses": ["rest", "walk", "wind", "wind2", "throw", "empty", "empty2", "hop", "tip", "hurt"],
     "moves": [
       {"id": "cast", "part": "lob", "when": {"near": 92, "far": 30}, "tell": 0.75, "pose": "wind,wind2", "act": "throw", "open": 1.2, "dmg": 0, "after": "empty", "thing": "cast_net", "way": "spot", "r": 17, "air": 0.6, "over": true},
@@ -178,7 +178,7 @@
     ]
   },
   "floe_tusker": {
-    "name": "Floe Tusker", "body": "golem", "colors": ["#6a7f98", "#33435a", "#f0e8d0"], "hp": 8, "dmg": 1, "speed": 16, "ai": "charger", "sight": 110, "crowns": 4, "kbResist": true, "tier": 2, "mat": "hide", "size": [18, 12], "view": "3", "voice": ["tell", "hit", "die"], "bond": ["frost_wisp"], "life": {"start": "asleep", "wake": 46}, "place": {"like": "line", "dist": 50},
+    "name": "Floe Tusker", "body": "golem", "colors": ["#6a7f98", "#33435a", "#f0e8d0"], "hp": 8, "dmg": 1, "speed": 16, "ai": "charger", "sight": 110, "crowns": 4, "kbResist": true, "tier": 2, "mat": "hide", "size": [18, 12], "view": "3", "leave": { "thing": "tusk_slid", "life": 2.4 }, "voice": ["tell", "hit", "die", "call"], "bond": ["frost_wisp"], "life": {"start": "asleep", "wake": 46}, "place": {"like": "line", "dist": 50},
     "poses": ["rest", "walk", "sleep", "sleep2", "wind", "wind2", "attack", "stuck", "roll", "roll2", "hurt", "front", "front_walk", "front_wind", "front_attack", "front_stuck", "back", "back_walk"],
     "moves": [
       {"id": "slide", "part": "dash", "when": {"line": 16, "near": 110}, "tell": 0.65, "pose": "wind,wind2", "act": "attack", "open": 1.0, "dmg": 2, "after": "rest", "far": 200, "speed": 150, "w": 18, "stick": 1.6, "crash": 2},

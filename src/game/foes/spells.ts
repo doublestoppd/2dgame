@@ -44,7 +44,7 @@ export function foeSpell(a: Actor, g: Game, spell: string): boolean {
       a.stun = Math.max(a.stun, 0.5);
     }
   }
-  if (spell === 'frost' && a.frozen > 0 && a.def!.swims && g.terrainAtPx(midX(a), midY(a)) === TERRAIN.deep) a.frozen = Math.max(a.frozen, 6);
+  if (spell === 'frost' && a.def!.swims && g.terrainAtPx(midX(a), midY(a)) === TERRAIN.deep) a.frozen = Math.max(a.frozen, 6);
   return false;
 }
 /** Carried off along (ux, uy) until something stops it, or over the edge. */

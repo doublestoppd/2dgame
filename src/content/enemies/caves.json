@@ -17,7 +17,7 @@
     ]
   },
   "roost_bat": {
-    "name": "Whistler Bat", "body": "bat", "colors": ["#4a4458", "#221d2c", "#f0b0c0"], "hp": 2, "dmg": 1, "speed": 42, "ai": "erratic", "flying": true, "crowns": 2, "tier": 1, "mat": "fur", "size": [14, 10], "view": "F", "light": true, "voice": ["tell", "hit", "die", "call"], "sight": 90, "life": {"start": "asleep", "wake": 44}, "place": {"like": "near", "dist": 50}, "bond": ["roost_bat"],
+    "name": "Whistler Bat", "body": "bat", "colors": ["#4a4458", "#221d2c", "#f0b0c0"], "hp": 2, "dmg": 1, "speed": 42, "ai": "erratic", "flying": true, "crowns": 2, "tier": 1, "mat": "fur", "size": [14, 10], "view": "F", "light": true, "leave": { "thing": "bat_ears", "life": 2 }, "voice": ["tell", "hit", "die", "call"], "sight": 90, "life": {"start": "asleep", "wake": 44}, "place": {"like": "near", "dist": 50}, "bond": ["roost_bat"],
     "poses": ["rest", "walk", "sleep", "sleep2", "wind", "wind2", "swoop", "whistle", "whistle2", "fallen", "hurt"],
     "moves": [
       {"id": "swoop", "part": "arc", "when": {"near": 84}, "tell": 0.7, "pose": "wind,wind2", "act": "swoop", "open": 1.0, "dmg": 1, "after": "rest", "low": true, "far": 72, "w": 14, "air": 0.75},

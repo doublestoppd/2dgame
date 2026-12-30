@@ -35,8 +35,8 @@ export interface ThingDef {
   sfx?: string;
   /** Pictures a second; without it the frame runs once through its life. */
   fps?: number;
-  /** How a leftover goes: rocks where it is, rolls off, runs off, sails away. */
-  goes?: 'rock' | 'roll' | 'run' | 'sail';
+  /** How a leftover goes: rocks where it is, rolls off, slides away from him and lies still, runs off, sails away. */
+  goes?: 'rock' | 'roll' | 'slide' | 'run' | 'sail';
   update?(t: Actor, g: Game, dt: number): void;
   /** A kicked one has run into this creature (after its harm). */
   meets?(t: Actor, g: Game, foe: Actor): void;
@@ -197,6 +197,7 @@ export const FOETHING: Behavior = {
         if (def.lie.dmg && t.t > 0.1) g.harm(def.lie.dmg, { x: midX(t), y: midY(t) }, (b) => (b.echo || g.p.dodgeT <= 0) && within(g, s)(b));
       }
       if (def.goes === 'roll') g.move(t, Math.sign(Number(t.d.dx ?? 1)) * 22 * dt * Math.max(0, 1 - t.t), 0, 'fly', t);
+      else if (def.goes === 'slide') g.move(t, Number(t.d.dx ?? 1) * 70 * dt * Math.max(0, 1 - t.t * 1.4), Number(t.d.dy ?? 0) * 70 * dt * Math.max(0, 1 - t.t * 1.4), 'fly', t);
       else if (def.goes === 'run') g.move(t, Number(t.d.dx ?? 1) * 60 * dt, Number(t.d.dy ?? 0) * 60 * dt, 'fly', t);
       else if (def.goes === 'sail') t.d.z = t.t * 14;
     }

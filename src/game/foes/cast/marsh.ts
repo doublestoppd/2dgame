@@ -8,7 +8,7 @@ import { reach } from '../shapes';
 import { walkTo } from '../table';
 import type { ThingDef } from '../things';
 import { midX, midY } from '../turns';
-import { free } from './south';
+import { free, puffs } from './south';
 
 const MUD = '#8a7f62';
 /** Lamp in, and under the mud to somewhere else. */
@@ -24,10 +24,23 @@ function sink(a: Actor, g: Game): void {
   g.sfx.push('stuck');
 }
 
+/** A cloud of gnats, or a moth, at its lamp. */
+const eaten = (a: Actor, g: Game, r: number): Actor | undefined => friends(a, g, r).find((o) => (o.props.kind === 'gnat_cloud' || o.props.kind === 'dusk_bat') && free(o) && o.d.asleep !== true && o.stun <= 0 && o.frozen <= 0);
+
 export const CAST: Record<string, FoeCode> = {
   bog_slime: {
     init(a) { Object.assign(a.d, { dark: false, form: '', got2: 0 }); },
-    always(a, g) { if (a.d.dark === true && g.time > D(a, 'darkT')) Object.assign(a.d, { dark: false, form: '' }); },
+    always(a, g) {
+      if (a.d.dark === true && g.time > D(a, 'darkT')) Object.assign(a.d, { dark: false, form: '' });
+      // Whoever comes to the lamp for its light alone.
+      if (a.d.dark === true || g.time < D(a, 'feastAt') || !(a.d.hid === true || free(a))) return;
+      const guest = eaten(a, g, 24);
+      if (!guest) return;
+      a.d.feastAt = g.time + 9;
+      special(a, 'feast', 2.4);
+      a.d.hid = a.d.under = false;
+      g.sfx.push('foe_bog_slime_tell');
+    },
     when: { snap: (a) => a.d.dark !== true },
     idle(a, g, dt) {
       // Blind it goes wherever it goes.
@@ -39,6 +52,23 @@ export const CAST: Record<string, FoeCode> = {
       return true;
     },
     states: {
+      // The mouth shuts on them, and is busy for two seconds: nobody has more time than he now.
+      feast(a, g) {
+        if (a.t >= 0.5 && a.d.st === 0) {
+          a.d.st = 1;
+          const guest = eaten(a, g, 34);
+          g.sfx.push('foe_bog_slime_hit');
+          puffs(a, g, MUD);
+          if (guest?.props.kind === 'gnat_cloud') { guest.hp = Math.max(1, guest.hp - 1); guest.flash = 0.12; } else if (guest) {
+            // (A moth is mostly dust: out with it.)
+            guest.stun = 1.4;
+            guest.kx = D(a, 'side') * 120;
+          }
+        }
+        if (a.t < D(a, 'spT')) return false;
+        if (a.d.met !== true && a.d.saw !== true) Object.assign(a.d, { hid: true, under: true, show: true });
+        return true;
+      },
       sink(a, g, dt) {
         a.d.under = a.t < 1.3;
         if (a.t > 0.2 && a.t < 1.3 && (a.t - 0.2) * 44 < D(a, 'sinkFar')) {
@@ -65,11 +95,12 @@ export const CAST: Record<string, FoeCode> = {
     pose(a, g) {
       if (a.stun > 0 && a.d.jam === true) return '=stuck';
       a.d.jam = false;
+      if (a.state === 'special' && a.d.sp === 'feast') return a.t < 0.5 ? (a.t % 0.2 < 0.1 ? '=bulge' : '=bulge2') : a.t < 0.75 ? '=snap' : a.t % 0.5 < 0.25 ? '=rest' : '=walk';
       if (a.state === 'special' && a.d.sp === 'sink') return a.t < 1.3 ? '=ripple' : '=hidden';
       if (a.d.hid === true) return (g.time + a.homeX * 0.1) % 1 < 0.5 ? 'hidden' : 'hidden2';
       return undefined;
     },
-    soft: (a) => a.d.jam === true && a.stun > 0,
+    soft: (a) => (a.d.jam === true && a.stun > 0) || (a.state === 'special' && a.d.sp === 'feast' && a.t > 0.5),
   },
 
   stilt_croaker: {
@@ -90,7 +121,11 @@ export const CAST: Record<string, FoeCode> = {
     always(a, g) { if (a.d.mask === true) CAST.stilt_croaker!.life!(a, g, 0); },
     // The head comes down with it: that is the moment.
     soft: (a) => a.state === 'rest' && a.d.mv === 'leap',
-    spells: { gale(a) { a.stun = Math.max(a.stun, 2.5); a.d.tipped = true; return true; } },
+    spells: {
+      gale(a) { a.stun = Math.max(a.stun, 2.5); a.d.tipped = true; return true; },
+      // (Four legs in the mud thaw slowly.)
+      frost(a) { a.frozen = 4; return false; },
+    },
     pose(a) {
       if (a.stun > 0 && a.d.tipped === true) return 'tipped';
       a.d.tipped = false;

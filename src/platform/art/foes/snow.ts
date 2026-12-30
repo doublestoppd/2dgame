@@ -228,6 +228,8 @@ export const FOES: FoePainter[] = [
   { id: 'floe_tusker', w: 34, h: 23, shadow: 13, poses: ['rest', 'walk', 'sleep', 'sleep2', 'wind', 'wind2', 'attack', 'stuck', 'roll', 'roll2', 'hurt', 'front', 'front_walk', 'front_wind', 'front_attack', 'front_stuck', 'back', 'back_walk'], paint: tusker },
 ];
 export const THINGS: ThingPainter[] = [
+  // On its side, eyes shut; it slides, and lies still.
+  { id: 'tusk_slid', w: 34, h: 23, frames: 2, paint: (p, f) => { const post = tusker(p, 'roll'); return () => { post(); if (f === 0) { p.rect(30, 21, 4, 1, '#ffffff'); p.rect(26, 22, 5, 1, '#ffffff'); p.px(33, 19, '#ffffff'); } }; } },
   { id: 'snowball', w: 9, h: 9, frames: 1, paint: (p) => ball(p, 4.5, 4.5, 3) },
   { id: 'big_snow', w: 20, h: 20, frames: 6, paint: (p, f) => { const r = 4.6 + Math.floor(f / 2) * 1.8; ball(p, 10, 19 - r, r); const a = f * 1.9; p.rect(10 + Math.cos(a) * r * 0.5, 19 - r + Math.sin(a) * r * 0.5, 2, 1, DEEP); } },
   { id: 'hare_run', w: 16, h: 9, frames: 2, paint: (p, f) => { p.poly([1, 8, 3, 5, 8, 4, 13, 6, 15, 8], SNOW.b); p.rect(4 + f, 1, 2, 4, HARE.b); p.rect(8 + f, 2, 2, 3, BLUE); p.rect(4 + f, 1, 2, 1, K); p.rect(8 + f, 2, 2, 1, K); } },

@@ -73,6 +73,7 @@ export const VOICES: Record<string, SfxLayer[]> = {
   foe_post_owl_hit: [o('sine', 480, 320, 0.1, 0.24), n('highpass', 2200, 1400, 0.06, 0.12)],
   foe_post_owl_die: [o('sine', 440, 220, 0.34, 0.24, 0, { vib: [9, 20] }), n('highpass', 2200, 900, 0.3, 0.12, 0.1)],
   foe_floe_tusker_tell: [o('p12', 84, 112, 0.4, 0.22, 0, { vib: [11, 60] }), n('lowpass', 300, 700, 0.34, 0.2)],
+  foe_floe_tusker_call: [o('p12', 90, 70, 0.4, 0.26, 0, { vib: [13, 90] }), n('lowpass', 420, 240, 0.4, 0.26)],
   foe_floe_tusker_hit: [o('p12', 120, 80, 0.14, 0.2)],
   foe_floe_tusker_die: [o('p12', 100, 46, 0.6, 0.22, 0, { vib: [9, 80] }), n('lowpass', 700, 160, 0.5, 0.24, 0.2)],
 

@@ -73,6 +73,20 @@ export function daze(p: Pix, x: number, y: number): void {
   p.px(x, y + 2, K);
   p.px(x + 2, y + 2, K);
 }
+/** The same picture, looking the other way. */
+export function mirror(p: Pix): Pix {
+  const q = Object.create(p) as Pix;
+  q.px = (x, y, c) => p.px(p.w - 1 - Math.floor(x), y, c);
+  q.get = (x, y) => p.get(p.w - 1 - x, y);
+  return q;
+}
+/** Head over heels, for what floats belly up; sunk `down` pixels, and nothing below `line`. */
+export function overturned(p: Pix, down: number, line: number): Pix {
+  const q = Object.create(p) as Pix;
+  q.px = (x, y, c) => { const v = p.h - 1 - Math.floor(y) + down; if (v <= line) p.px(x, v, c); };
+  q.get = (x, y) => p.get(x, p.h - 1 - y + down);
+  return q;
+}
 /** The same picture with its origin moved, for a body that needs more room above it. (`poly` still begins at 0.) */
 export function moved(p: Pix, dx: number, dy: number): Pix {
   const q = Object.create(p) as Pix;

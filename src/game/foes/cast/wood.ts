@@ -5,10 +5,10 @@ import type { Actor } from '../../types';
 import { flee, heLooks, special } from '../answers';
 import type { FoeCode, Piece } from '../cast';
 import { D, friends, PARTS, target } from '../parts';
-
-import { begin } from '../table';
-import type { ThingDef } from '../things';
-import { inPicture, midX, midY } from '../turns';
+import { TERRAIN } from '../../../core/mapFormat';
+import { begin, frameOf } from '../table';
+import { leave, type ThingDef } from '../things';
+import { heroX, inPicture, midX, midY } from '../turns';
 import { free } from './south';
 
 /** How far the tongue is out: a.t since it shot forward, then the way home. */
@@ -80,7 +80,44 @@ export const CAST: Record<string, FoeCode> = {
   },
 
   bramble_hog: {
-    always(a, g) { a.d.mad = a.d.naked !== true && D(a, 'madT') > g.time; },
+    init(a) { Object.assign(a.d, { x1: midX(a), y1: a.y + a.h, x2: midX(a), y2: a.y + a.h, go1: 0, go2: 0 }); },
+    always(a, g, dt) {
+      a.d.mad = a.d.naked !== true && D(a, 'madT') > g.time;
+      if (a.stun <= 0) a.d.tossed = false;
+      // Her two walk behind her; when she curls up they wait, and then they run.
+      if (a.d.mv === 'ball' && (a.state === 'windup' || a.state === 'strike')) return;
+      for (const i of [1, 2]) {
+        const near = a.state === 'special' && a.d.sp === 'shut' ? 0 : 8 + i * 7;
+        const s = D(a, 'side') < 0 ? 1 : -1;
+        let tx = midX(a) + s * near;
+        if (g.terrainAtPx(tx, midY(a)) !== TERRAIN.floor) tx = midX(a);
+        const [dx, dy] = [tx - D(a, `x${i}`), a.y + a.h - (i === 1 ? 0 : 1) - D(a, `y${i}`)];
+        const d = Math.hypot(dx, dy);
+        const n = Math.min(d, (d > 26 ? 90 : 34) * dt);
+        a.d[`go${i}`] = d > 2 ? D(a, `go${i}`) + n : 0;
+        if (d < 1.5) continue;
+        a.d[`x${i}`] = D(a, `x${i}`) + (dx / d) * n;
+        a.d[`y${i}`] = D(a, `y${i}`) + (dy / d) * n;
+      }
+    },
+    pieces(a) {
+      const out: Piece[] = [];
+      for (const i of [2, 1]) {
+        const x = D(a, `x${i}`);
+        const y = D(a, `y${i}`);
+        // (Under her belly nobody sees them.)
+        if (Math.hypot(x - midX(a), y - a.y - a.h) < 8) continue;
+        out.push({ q: Math.floor(D(a, `go${i}`) / 3) % 2 ? 'hoglet2' : 'hoglet', x, y, flip: x < midX(a), over: false });
+      }
+      return out;
+    },
+    dies(a, g) {
+      if (a.hp <= -99) return;
+      for (const i of [1, 2]) {
+        const right = D(a, `x${i}`) > heroX(g);
+        Object.assign(leave(g, 'hoglet', D(a, `x${i}`), D(a, `y${i}`) - 3, 1.3).d, { dx: right ? 1 : -1, dy: i === 1 ? 0.35 : -0.35, turned: right });
+      }
+    },
     when: { ball: (a) => a.d.naked !== true },
     idle(a) {
       if (a.d.naked !== true) return false;
@@ -103,12 +140,26 @@ export const CAST: Record<string, FoeCode> = {
         flee(a, 3);
         return false;
       },
+      // A ball of thorns, ready to be thrown.
+      telekinesis(a) {
+        if (a.d.naked === true) return false;
+        a.d.tossed = true;
+        a.frame = frameOf(a.def!, 'curl1', a.facing);
+        return false;
+      },
     },
-    pose: (a) => (a.state === 'special' && a.d.sp === 'shut' ? 'curl0' : a.state === 'rest' && a.d.after === 'stunned' ? 'dizzy' : undefined),
+    pose: (a) => (a.d.tossed === true && a.stun > 0 ? `curl${Math.floor(a.stun * 14) % 4}` : a.state === 'special' && a.d.sp === 'shut' ? 'curl0' : a.state === 'rest' && a.d.after === 'stunned' ? 'dizzy' : undefined),
   },
 
   stump_toad: {
-    always(a, g) { a.d.mute = D(a, 'muteT') > g.time; },
+    always(a, g) {
+      a.d.mute = D(a, 'muteT') > g.time;
+      // Out of the ice, but its tongue is still stuck to the ground.
+      if (a.d.glued !== true) return;
+      Object.assign(a.d, { glued: false, tied: true });
+      special(a, 'knot', 1.6, 'knot');
+    },
+    soft: (a) => a.d.glued === true || (a.state === 'special' && a.d.sp === 'knot'),
     pieces(a) {
       const n = tongue(a);
       if (n < 5) return [];
@@ -137,6 +188,7 @@ export const CAST: Record<string, FoeCode> = {
         g.sfx.push('burst');
         return false;
       },
+      frost(a) { a.d.glued = tongue(a) > 10; return false; },
     },
     pose: (a, g) => (a.d.mask === true ? ((g.time * 0.5 + a.homeX * 0.07) % 3 < 0.4 ? 'hidden2' : 'hidden') : undefined),
   },
@@ -179,6 +231,7 @@ function mate(a: Actor, g: Game): Actor | undefined {
 export const THINGS: Record<string, ThingDef> = {
   bark_flake: { w: 14, h: 5, life: 1.6, fps: 4, goes: 'sail' },
   thorns: { w: 12, h: 4, life: 2 },
+  hoglet: { w: 8, h: 6, life: 1.3, goes: 'run', update: (t) => { t.frame = (t.d.turned === true ? 2 : 0) + (Math.floor(t.t * 11) % 2); } },
   stump: { w: 14, h: 9, life: 2 },
   twigs: { w: 20, h: 5, life: 2 },
 };

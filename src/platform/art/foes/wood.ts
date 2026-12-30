@@ -1,6 +1,6 @@
 // Creatures of the Elderwood: each of them looks like a piece of the wood until it moves.
 import { hash, K, type Pix } from '../draw';
-import { daze, GOLD, thin, tone, WHITE, type FoePainter, type ThingPainter } from './kit';
+import { daze, GOLD, mirror, thin, tone, WHITE, type FoePainter, type ThingPainter } from './kit';
 
 // --------------------------------------------------------------- bark moth
 const BARK = tone('#7a6652');
@@ -61,6 +61,14 @@ function bristles(p: Pix, cx: number, cy: number, rx: number, ry: number, from: 
   }
 }
 function hog(p: Pix, q: string): () => void {
+  if (q === 'hoglet' || q === 'hoglet2') {
+    const o = q === 'hoglet2' ? 1 : 0;
+    p.ball(13, 11, 3.6, 3, THORN.b, THORN.dd, THORN.l);
+    bristles(p, 13, 11, 3.6, 3, Math.PI * 1.1, Math.PI * 2, 1, 0.6);
+    p.rect(8, 12, 3, 2, NOSE.b);
+    p.px(11 + o, 14, NOSE.d); p.px(15 - o, 14, NOSE.d);
+    return () => { p.px(7, 12, '#4a2a34'); p.px(10, 11, K); p.px(14, 9, '#7a9a4a'); };
+  }
   if (q.startsWith('curl') || q === 'dizzy') {
     const n = Number(q[4] ?? 0);
     const a = (n * Math.PI) / 2;
@@ -229,12 +237,13 @@ function strider(p: Pix, q: string): () => void {
 
 export const FOES: FoePainter[] = [
   { id: 'dusk_bat', w: 28, h: 20, shadow: 0, poses: ['rest', 'walk', 'sleep', 'sleep2', 'wind', 'wind2', 'swoop', 'swoop2', 'dizzy', 'hurt'], paint: moth },
-  { id: 'bramble_hog', w: 24, h: 16, shadow: 8, poses: ['rest', 'walk', 'sniff', 'curl0', 'curl1', 'curl2', 'curl3', 'dizzy', 'bristle', 'bristle2', 'bare', 'bare2', 'hurt'], paint: hog },
+  { id: 'bramble_hog', w: 24, h: 16, shadow: 8, noShadow: ['hoglet', 'hoglet2'], poses: ['rest', 'walk', 'sniff', 'curl0', 'curl1', 'curl2', 'curl3', 'dizzy', 'bristle', 'bristle2', 'bare', 'bare2', 'hurt', 'hoglet', 'hoglet2'], paint: hog },
   { id: 'stump_toad', w: 26, h: 20, shadow: 9, noShadow: ['lick_h', 'lick_v', 'lick_tip'], poses: ['rest', 'walk', 'hidden', 'hidden2', 'wind', 'wind2', 'attack', 'crouch', 'leap', 'knot', 'back', 'hurt', 'lick_h', 'lick_v', 'lick_tip'], paint: toad },
   { id: 'twig_strider', w: 28, h: 30, shadow: 9, poses: ['rest', 'walk', 'hidden', 'hidden2', 'wind', 'wind2', 'attack', 'lean', 'lean2', 'peck', 'kneel', 'tipped', 'hurt'], paint: strider },
 ];
 export const THINGS: ThingPainter[] = [
   { id: 'bark_flake', w: 16, h: 9, frames: 2, paint: (p, f) => { p.poly(f ? [1, 3, 5, 1, 7, 6, 3, 7] : [0, 4, 4, 1, 7, 5, 3, 8], BARK.b); p.poly(f ? [9, 6, 13, 3, 15, 6, 11, 8] : [9, 4, 13, 1, 15, 5, 11, 8], BARK.d); } },
+  { id: 'hoglet', w: 24, h: 16, frames: 4, paint: (p, f) => { const q = f < 2 ? p : mirror(p); return hog(q, f % 2 ? 'hoglet2' : 'hoglet'); } },
   { id: 'thorns', w: 14, h: 6, frames: 1, paint: (p) => { for (const [x, y, d] of [[2, 4, 1], [5, 2, -1], [8, 4, 1], [11, 3, -1]] as const) p.line(x, y, x + 2, y - d, THORN.b); p.rect(6, 4, 2, 1, '#7a9a4a'); } },
   { id: 'stump', w: 18, h: 13, frames: 1, paint: (p) => { p.rect(3, 3, 12, 8, WOOD.b); p.rect(3, 3, 3, 8, WOOD.l); p.rect(12, 3, 3, 8, WOOD.d); p.ell(9, 3, 6.2, 2.2, CUT.b); p.ell(9, 3, 3.8, 1.2, CUT.d); p.px(8, 7, WOOD.dd); p.px(8, 8, WOOD.dd); } },
   { id: 'twigs', w: 22, h: 8, frames: 1, paint: (p) => { for (let i = 0; i < 8; i++) { const x = 2 + i * 2.4; const n = hash(i, 1, 4) * 4 - 2; p.line(Math.round(x), 6 - (i % 3), Math.round(x + 4), Math.round(4 + n), i % 2 ? TWIG.b : TWIG.d); } p.ell(17, 4, 2, 1.4, LEAF.b); } },

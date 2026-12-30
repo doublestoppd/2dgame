@@ -97,7 +97,19 @@ export const CAST: Record<string, FoeCode> = {
       g.sfx.push('stuck');
       return false;
     },
-    spells: { gale(a) { a.stun = Math.max(a.stun, 1.8); a.d.z = 0; return true; } },
+    spells: {
+      gale(a) { a.stun = Math.max(a.stun, 1.8); a.d.z = 0; return true; },
+      // Ear to ear, through the whole bunch.
+      lightning(a, g) {
+        for (const o of friends(a, g, 90)) if (o.inv <= 0 && o.stun <= 0) {
+          for (let i = 1; i < 6; i++) g.pop(midX(a) + ((midX(o) - midX(a)) * i) / 6, midY(a) + ((midY(o) - midY(a)) * i) / 6, '~spark', '#fff1a8');
+          Object.assign(o.d, { asleep: false, saw: true });
+          o.stun = 1.4;
+          g.damage(o, 1);
+        }
+        return false;
+      },
+    },
     pose(a, g) {
       if (a.d.asleep === true) return (g.time * 0.8 + a.homeX * 0.1) % 3 < 0.4 ? 'sleep2' : 'sleep';
       if (a.stun > 0) return 'fallen';
@@ -122,6 +134,8 @@ export const CAST: Record<string, FoeCode> = {
         fetched(leave(g, 'house', heroX(g) + f.x * 16, heroY(g) + f.y * 16));
         return true;
       },
+      // (Such a house freezes fast to the ground.)
+      frost(a) { a.frozen = 4; return false; },
     },
     pose: (a) => (a.d.naked === true && (a.state === 'windup' || a.state === 'strike' || a.flash > 0) ? '=bare_hurt' : undefined),
   },
@@ -162,8 +176,32 @@ export const CAST: Record<string, FoeCode> = {
     },
     spells: {
       flame(a, g) { Object.assign(a.d, { wet: true, form: 'wet', wetT: g.time + 6 }); puffs(a, g, '#bfe0ea'); return false; },
+      // Still hanging: it swings, and comes down beside him before it wants to.
+      gale(a, g) {
+        if (a.d.risen === true || a.state !== 'idle' || D(a, 'z') < 13) return false;
+        const f = FACE[g.p.facing];
+        special(a, 'shaken', 0.26, 'fall');
+        Object.assign(a.d, { risen: true, met: true, saw: true, hx: f.x, hy: f.y, z: 14 });
+        return true;
+      },
     },
+    states: {
+      shaken(a, g, dt) {
+        g.move(a, D(a, 'hx') * 60 * dt, D(a, 'hy') * 60 * dt, 'fly', a);
+        const k = Math.min(1, a.t / D(a, 'spT'));
+        a.d.z = 14 * (1 - k * k);
+        if (k < 1) return false;
+        Object.assign(a.d, { z: 0, planted: true });
+        a.stun = Math.max(a.stun, 1.8);
+        g.sfx.push('stuck');
+        for (let i = 0; i < 6; i++) g.pop(midX(a), midY(a), '~spark', '#ffffff');
+        return true;
+      },
+    },
+    soft: (a) => a.d.planted === true && a.stun > 0,
     pose(a, g) {
+      if (a.d.planted === true && a.stun > 0) return 'stuck';
+      a.d.planted = false;
       if (a.d.mask === true) return 'hidden';
       if (a.stun > 0 || a.flash > 0) return undefined;
       return free(a) ? (Math.floor(g.time * 7 + a.homeX) % 2 ? 'walk' : 'rest') : undefined;
@@ -213,7 +251,23 @@ export const CAST: Record<string, FoeCode> = {
       // (He has struck near it: its arm goes up.)
       if (p.attackT > 0 && D(a, 'arm') <= 0 && free(a) && a.d.met === true && target(a, g).dist < 34) begin(a, g, 'copy');
       a.d.arm = p.attackT;
+      // He is gone and somewhere else at once: that it can do as well. It cannot.
+      const [dx, dy] = [p.x - D(a, 'px0'), p.y - D(a, 'py0')];
+      const far = Math.hypot(dx, dy);
+      if (D(a, 'px0') > 0 && far > 14 && far < 90 && a.d.met === true && g.roomT > 0.3 && a.state !== 'special') {
+        const to = landing(a, g, midX(a) + dx, midY(a) + dy, 'ground');
+        puffs(a, g, '#3a3550');
+        a.x = to.x - a.w / 2;
+        a.y = to.y - a.h / 2;
+        a.state = 'idle';
+        a.d.tele = false;
+        a.stun = Math.max(a.stun, 2);
+        a.d.walled = true;
+        g.sfx.push('slam');
+      } else a.d.walled = false;
+      Object.assign(a.d, { px0: p.x, py0: p.y });
     },
+    soft: (a) => a.d.walled === true && a.stun > 0,
     idle(a, g, dt) {
       if (bored(a, g)) {
         const to = target(a, g);
@@ -265,6 +319,7 @@ export const CAST: Record<string, FoeCode> = {
 };
 
 export const THINGS: Record<string, ThingDef> = {
+  bat_ears: { w: 14, h: 5, life: 2 },
   toadcap: { w: 9, h: 7, life: 1.6, fps: 8, goes: 'run' },
   grub_bits: { w: 20, h: 6, life: 2 },
   house: { w: 18, h: 11, life: 3, struck: 'kick', back: 3, own: true, bursts: true, sfx: 'crumble' },

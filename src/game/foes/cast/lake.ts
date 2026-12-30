@@ -1,4 +1,5 @@
 // The Great Lake: the pike under the planks, and the spider that fishes for him.
+import { TILE } from '../../../core/config';
 import { TERRAIN } from '../../../core/mapFormat';
 import { mark } from '../../echo';
 import type { Game } from '../../game';
@@ -8,7 +9,7 @@ import type { FoeCode } from '../cast';
 import { aimX, aimY, D, friends, blow, PARTS, target, thump } from '../parts';
 import { disc, lane, landing, meets, touch } from '../shapes';
 import { turn } from '../table';
-import type { ThingDef } from '../things';
+import { leave, type ThingDef } from '../things';
 import { midX, midY } from '../turns';
 import { free } from './south';
 
@@ -28,8 +29,55 @@ function beyond(a: Actor, g: Game, x: number, y: number): { x: number; y: number
   return { ...landing(a, g, x, y, 'ground'), dry: true };
 }
 
+/** The water carries it: whoever swims within 60 pixels has his share, he as well. */
+function shock(a: Actor, g: Game): void {
+  for (let i = 0; i < 14; i++) {
+    const t = i * 2.4;
+    const [x, y] = [midX(a) + Math.cos(t) * (14 + i * 3.2), midY(a) + Math.sin(t) * (10 + i * 2.4)];
+    if (wet(g, x, y)) g.pop(x, y, '~spark', '#fff1a8');
+  }
+  for (const o of [...g.actors]) if (o !== a && o.type === 'enemy' && !o.dead && !o.off && o.def?.swims && o.d.under !== true && o.inv <= 0 && Math.hypot(midX(o) - midX(a), midY(o) - midY(a)) < 60) {
+    o.stun = Math.max(o.stun, 1);
+    g.damage(o, 1);
+  }
+  if (g.p.swim) g.harm(1, { x: midX(a), y: midY(a) }, (b) => !b.echo && Math.hypot(b.cx - midX(a), b.cy - midY(a)) < 60);
+}
+/** A floe with a fish in it: it carries him as long as the fish is in it. */
+function floe(a: Actor, g: Game): void {
+  const [x0, x1] = [Math.floor((a.x + 2) / TILE), Math.floor((a.x + a.w - 2) / TILE)];
+  a.frozen = 6;
+  const [y0, y1] = [Math.floor((a.y + 2) / TILE), Math.floor((a.y + a.h - 2) / TILE)];
+  for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) g.freeze(x, y, 6);
+}
+/** So long after the throw the net lies on him, and the pike bends its bow. */
+const NET = 0.65;
+
 export const CAST: Record<string, FoeCode> = {
   snapper: {
+    dies(a, g) { if (wet(g, midX(a), midY(a))) leave(g, 'pike_belly', midX(a), a.y + a.h - 4, 2); },
+    always(a, g, dt) {
+      // Only a fin: slow rings, and then a small fish that is in a hurry.
+      a.d.prey = 0;
+      if (a.d.hid !== true || a.d.saw === true || a.state !== 'idle') return;
+      const T = g.time + ((a.homeX * 7 + a.homeY * 3) % 64) / 8;
+      const k = T % 7;
+      const s = Math.floor(T / 7) % 2 ? 1 : -1;
+      const far = k < 4.4 ? 0 : k < 5.6 ? (k - 4.4) * 38 : Math.max(0, 46 - (k - 5.6) * 34);
+      const x = a.homeX + a.w / 2 + Math.cos(T * 0.9) * 12 + s * far;
+      const y = a.homeY + a.h / 2 + Math.sin(T * 0.9) * 7;
+      const d = Math.hypot(x - midX(a), y - midY(a));
+      if (d < 1) return;
+      const n = Math.min(d, 42 * dt);
+      const r = g.move(a, ((x - midX(a)) / d) * n, ((y - midY(a)) / d) * n, 'swim', a);
+      if (k > 4.4 && k < 5.7 && !r.hitX) { turn(a, s, 0); a.d.prey = k - 4.4; }
+    },
+    pieces(a, g) {
+      const t = D(a, 'prey');
+      if (t <= 0) return [];
+      const x = midX(a) + D(a, 'side') * 20;
+      return wet(g, x, midY(a)) ? [{ q: 'minnow', x, y: a.y + a.h - Math.abs(Math.sin(t * 7.5)) * 9, over: true }] : [];
+    },
+    spells: { lightning(a, g) { shock(a, g); return false; }, frost(a, g) { floe(a, g); return false; } },
     when: { leap: (a, g) => (mark(a, g).echo || (!g.p.swim && g.p.dodgeT <= 0)) && !wet(g, aimX(a, g), aimY(a, g)) && wet(g, midX(a), midY(a)) },
     tell: {
       leap(a, g) {
@@ -110,14 +158,14 @@ export const CAST: Record<string, FoeCode> = {
     always(a, g) {
       if (a.d.netless === true && g.time > D(a, 'netAt')) Object.assign(a.d, { netless: false, form: '' });
     },
-    when: { cast: (a) => a.d.netless !== true },
+    when: { cast: (a, g) => a.d.netless !== true && !friends(a, g, 110).some((o) => o.state === 'windup' || o.state === 'strike') },
     moves: {
       cast(a, g, m, dt) {
         const over = PARTS.lob!.run(a, g, m, dt);
         if (D(a, 'netAt') < g.time) {
           Object.assign(a.d, { netless: true, form: 'empty', netAt: g.time + 3.6 });
           // Whoever hunts here knows what a net in the water means.
-          for (const o of friends(a, g, 110)) if (o.props.kind === 'snapper') { o.d.saw = true; o.d.cool = 0; }
+          for (const o of friends(a, g, 110)) if (o.props.kind === 'snapper') { o.d.saw = true; o.d.cool = Math.max(D(o, 'cool'), NET); }
         }
         return over;
       },
@@ -129,7 +177,8 @@ export const CAST: Record<string, FoeCode> = {
         Object.assign(a.d, { hx: f === 'left' ? -1 : f === 'right' ? 1 : 0, hy: f === 'up' ? -1 : f === 'down' ? 1 : 0 });
         return true;
       },
-      frost(a) { a.d.soft = 0; return false; },
+      lightning(a, g) { shock(a, g); return false; },
+      frost(a, g) { floe(a, g); return false; },
     },
     states: {
       slide(a, g, dt) {
@@ -143,5 +192,7 @@ export const CAST: Record<string, FoeCode> = {
 };
 
 export const THINGS: Record<string, ThingDef> = {
+  pike_belly: { w: 16, h: 6, life: 2, update: (t) => { t.frame = Math.max(0, Math.min(3, Math.floor((t.t - 1) * 4))); } },
+  net_sinks: { w: 20, h: 14, life: 1.6, flat: true, update: (t) => { t.frame = Math.min(3, Math.floor(t.t * 2.6)); } },
   cast_net: { w: 34, h: 22, life: 2.6, flat: true, lie: { r: 17, slow: 0.5 }, sfx: 'splash' },
 };

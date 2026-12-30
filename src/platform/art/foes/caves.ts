@@ -255,6 +255,7 @@ const small = (t: Tone, p: Pix): void => { p.poly([1, 6, 4, 1, 7, 6], t.b); p.po
 export const THINGS: ThingPainter[] = [
   { id: 'toadcap', w: 14, h: 13, frames: 2, paint: (p, f) => { toadstool(p, 7, 9, 5.4, 5, 1); return () => { p.px(5, 10, K); p.px(8, 10, K); p.px(5 - f, 12, GILL); p.px(8 + f, 12, GILL); p.px(5, 11, GILL); p.px(8, 11, GILL); }; } },
   { id: 'grub_bits', w: 22, h: 8, frames: 1, paint: (p) => { for (const [x, r] of [[4, 3], [11, 2.6], [18, 2.2]] as const) p.ball(x, 5, r, r, GRUB.b, GRUB.d, GRUB.l); } },
+  { id: 'bat_ears', w: 24, h: 11, frames: 1, paint: (p) => { p.ball(12, 7, 4, 2.6, FUR.b, FUR.d, FUR.l); for (const s of [-1, 1]) { p.poly([12 + s, 4, 12 + s * 6, 2, 12 + s * 11, 7, 12 + s * 8, 10, 12 + s * 3, 8], s < 0 ? FUR.b : FUR.d); p.poly([12 + s * 4, 5, 12 + s * 7, 4, 12 + s * 9, 7, 12 + s * 6, 8], EAR); } } },
   { id: 'house', w: 22, h: 14, frames: 1, paint: (p) => rock(p, 1, 0) },
   { id: 'half_rocks', w: 18, h: 8, frames: 1, paint: (p) => small(ROCK, p) },
   { id: 'wet_bat', w: 12, h: 8, frames: 2, paint: (p, f) => { p.ell(6, 5, 2.4, 2, NIGHT.b); for (const s of [-1, 1]) p.line(6 + s * 2, 4, 6 + s * 5, f ? 1 : 6, NIGHT.d); } },

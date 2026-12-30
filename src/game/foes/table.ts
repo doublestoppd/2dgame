@@ -479,7 +479,7 @@ export function foeUpdate(a: Actor, g: Game, dt: number): void {
     if (stepOf(a, m)(a, g, m, dt) && a.state === 'strike' && !a.dead) endMove(a, g, m);
   } else if (a.state === 'rest') {
     const m = moveOf(a);
-    const open = D(a, 'open') || Math.max(m?.open ?? 0.6, 0);
+    const open = (D(a, 'open') || Math.max(m?.open ?? 0.6, 0)) * (a.d.brave === true ? 1.3 : 1);
     if (a.t >= open) {
       a.d.teeter = false;
       a.d.cool = (TIERS[def.tier ?? 0]!.cool * (0.7 + g.rand() * 0.6)) / (D(a, 'hasteT') > 0 ? D(a, 'haste') : 1);

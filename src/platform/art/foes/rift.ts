@@ -1,6 +1,6 @@
 // What comes through where the rift leaks: tears with teeth, a stag in two halves, and the three of the first fight.
-import { K, type Pix } from '../draw';
-import { daze, moved, thin, tone, WHITE, type FoePainter } from './kit';
+import { hash, K, type Pix } from '../draw';
+import { daze, moved, thin, tone, WHITE, type FoePainter, type ThingPainter } from './kit';
 
 const EDGE = '#c77dff';
 const PALE = '#e0c2ff';
@@ -177,4 +177,18 @@ export const FOES: FoePainter[] = [
   { id: 'breach_mite', w: 16, h: 14, shadow: 5, poses: ['rest', 'walk', 'attack', 'hurt'], paint: breachMite },
   { id: 'breach_drifter', w: 16, h: 20, shadow: 0, poses: ['rest', 'walk', 'wind', 'attack', 'hurt'], paint: drifter },
   { id: 'breach_ram', w: 26, h: 18, shadow: 9, poses: ['rest', 'walk', 'wind', 'attack', 'stunned', 'front', 'front_wind', 'back', 'hurt'], paint: ram },
+];
+export const THINGS: ThingPainter[] = [
+  // The tear closes to a line, the line to a point.
+  { id: 'snag_point', w: 11, h: 14, frames: 4, rim: false, paint: (p, f) => {
+    const n = [6, 5, 3, 1][f]!;
+    p.poly([5, 7 - n, 7 - (f ? 1 : 0), 7, 5, 7 + n, 4, 7], f > 1 ? PALE : EDGE);
+    p.rect(5, 7 - n, 1, n * 2, f > 1 ? '#ffffff' : PALE);
+    if (f === 3) { p.rect(3, 7, 5, 1, PALE); p.rect(5, 5, 1, 5, PALE); p.px(5, 7, '#ffffff'); }
+  } },
+  // One again, and it bows.
+  { id: 'stag_bow', w: 38, h: 32, frames: 4, paint: (p, f) => {
+    const post = stag(p, f === 0 ? 'whole' : 'whole2');
+    return () => { post(); if (f > 1) p.map((x, y, c) => (c && hash(x, y, 9) < (f - 1) * 0.36 ? null : undefined)); };
+  } },
 ];

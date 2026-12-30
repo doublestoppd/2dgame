@@ -7,7 +7,7 @@ import type { FoeCode } from '../cast';
 import { D, friends, PARTS, say, strikeIn, target } from '../parts';
 import { disc, landing, lane, touching, type Shape } from '../shapes';
 import { swept } from '../spells';
-import { walkTo } from '../table';
+import { turn, walkTo } from '../table';
 import { fetched, leave, roll, type ThingDef } from '../things';
 import { heroX, heroY, midX, midY } from '../turns';
 
@@ -39,8 +39,15 @@ function climb(a: Actor, g: Game, dt: number): boolean {
 }
 
 // ----------------------------------------------------------------- rollers
-/** A beetle with a ball in front of it. `ball`: the thing it kicks; `ride`: it knows how to climb on top. */
-export function roller(ball: string, dust: string): FoeCode {
+/** Two of a kind that have not seen him, `a` and the one it plays with: their middle and which side of it is its own. */
+export function pair(a: Actor, g: Game, r: number): { o: Actor; s: number; cx: number; cy: number } | null {
+  if (a.ent === null) return null;
+  const o = friends(a, g, r).find((b) => b.props.kind === a.props.kind && b.state === 'idle' && b.d.saw !== true && b.ent !== null && b.frozen <= 0 && b.stun <= 0);
+  if (!o) return null;
+  return { o, s: a.homeX < o.homeX || (a.homeX === o.homeX && a.id < o.id) ? -1 : 1, cx: (a.homeX + o.homeX) / 2 + a.w / 2, cy: (a.homeY + o.homeY) / 2 + a.h / 2 };
+}
+/** A beetle with a ball in front of it. `ball`: the thing it kicks, `off`: its last one, that rolls away without it. `shares`: two of them want the same. */
+export function roller(ball: string, dust: string, off: string, shares = false): FoeCode {
   const have = (a: Actor): void => { Object.assign(a.d, { ball: true, alone: false, form: '', out: '' }); };
   const lose = (a: Actor): void => { Object.assign(a.d, { ball: false, alone: true, form: 'alone', lackT: 0 }); };
   const flip = (a: Actor, seconds: number): void => { special(a, 'flip', seconds, '=flip'); };
@@ -66,6 +73,30 @@ export function roller(ball: string, dust: string): FoeCode {
       g.sfx.push('stuck');
     },
     when: { kick: (a) => a.d.ball === true, ride: (a) => a.d.ball === true, nudge: (a) => a.d.ball !== true, snap: (a) => a.d.ball !== true },
+    life(a, g, dt) {
+      // Two, and one ball: that of the other is always the better one.
+      const two = shares ? pair(a, g, 100) : null;
+      a.d.tug = false;
+      if (!two) return false;
+      const x = two.cx + two.s * 12 + Math.sin(g.time * 1.7) * 5;
+      const near = Math.hypot(x - midX(a), two.cy - midY(a)) < 12 && Math.hypot(midX(two.o) - midX(a), midY(two.o) - midY(a)) < 40;
+      walkTo(a, g, dt, x, two.cy, near ? 14 : 20);
+      if (!near) return true;
+      turn(a, -two.s, 0);
+      a.d.tug = true;
+      if (two.s > 0 && a.d.ball === true) {
+        lose(a);
+        Object.assign(leave(g, ball, a.x + a.w / 2 + 18, a.y + a.h - 3, 60).d, { by: a.id });
+        g.sfx.push('stuck');
+      }
+      if (g.time % 1.1 < 0.017) puffs(a, g, dust, 1);
+      return true;
+    },
+    dies(a, g) {
+      if (a.d.ball !== true || a.frozen > 0 || a.hp <= -99) return;
+      const f = FACE[a.facing];
+      Object.assign(roll(g, off, midX(a) + f.x * 13, midY(a) + f.y * 11, f.x * 55, f.y * 55, 50).d, { dmg: 0 });
+    },
     idle(a, g, dt) {
       if (a.d.ball === true) return false;
       if (a.d.out) return false;
@@ -137,7 +168,7 @@ export function roller(ball: string, dust: string): FoeCode {
         return false;
       },
     },
-    pose: (a) => (a.state === 'strike' && a.d.mv === 'ride' ? (a.t % 0.24 < 0.12 ? '=ride' : '=ride2') : a.state === 'special' && a.d.sp === 'flip' ? (a.t % 0.4 < 0.2 ? '=flip' : '=flip2') : a.state === 'rest' && a.d.after === 'flip' ? (a.t % 0.4 < 0.2 ? '=flip' : '=flip2') : undefined),
+    pose: (a) => (a.d.tug === true && a.state === 'idle' && a.d.saw !== true && a.flash <= 0 ? (Math.floor(a.t * 6) % 2 ? 'wind' : 'wind2') : a.state === 'strike' && a.d.mv === 'ride' ? (a.t % 0.24 < 0.12 ? '=ride' : '=ride2') : a.state === 'special' && a.d.sp === 'flip' ? (a.t % 0.4 < 0.2 ? '=flip' : '=flip2') : a.state === 'rest' && a.d.after === 'flip' ? (a.t % 0.4 < 0.2 ? '=flip' : '=flip2') : undefined),
     pieces(a) {
       if (a.d.ball !== true || (a.state === 'strike' && a.d.mv === 'ride')) return [];
       const f = FACE[a.facing];
@@ -250,9 +281,28 @@ export const CAST: Record<string, FoeCode> = {
     dies(a, g) { leave(g, `meal_${String(a.d.form) || 'daisy'}`, midX(a), a.y + a.h - 3, 2); },
   },
 
-  field_beetle: roller('hay_ball', '#e0bc5a'),
+  field_beetle: roller('hay_ball', '#e0bc5a', 'hay_off', true),
 
   bucket_crab: {
+    // Two of them, and nobody there: claw against claw, sideways, and nobody ever wins.
+    life(a, g, dt) {
+      const two = pair(a, g, 100);
+      a.d.duel = '';
+      if (!two) return false;
+      const k = (g.time * 0.7) % 1;
+      const mine = (Math.floor(g.time * 0.7) % 2 === 0) === two.s < 0;
+      const x = two.cx + two.s * (k > 0.45 && k < 0.65 && mine ? 7 : 12);
+      walkTo(a, g, dt, x, two.cy, k > 0.45 && k < 0.65 ? 60 : 22);
+      if (Math.hypot(midX(two.o) - midX(a), midY(two.o) - midY(a)) > 30) return true;
+      turn(a, -two.s, 0);
+      a.d.duel = mine ? (k < 0.45 ? 'wind' : k < 0.7 ? 'attack' : 'wind2') : k > 0.4 && k < 0.7 ? 'shut' : 'wind2';
+      if (mine && k > 0.55 && a.d.clang !== Math.floor(g.time * 0.7)) {
+        a.d.clang = Math.floor(g.time * 0.7);
+        g.sfx.push('tink');
+        g.pop(two.cx, two.cy - 5, '~spark', '#fff8e0');
+      }
+      return true;
+    },
     idle(a, g, dt) {
       if (a.d.naked !== true) return false;
       const t = lying(g, 'bucket', a, 150);
@@ -282,7 +332,7 @@ export const CAST: Record<string, FoeCode> = {
         return true;
       },
     },
-    pose: (a) => (a.d.naked === true && (a.state === 'windup' || a.state === 'strike' || a.flash > 0) ? '=bare_hurt' : undefined),
+    pose: (a) => (a.d.naked === true && (a.state === 'windup' || a.state === 'strike' || a.flash > 0) ? '=bare_hurt' : a.d.duel && a.d.saw !== true && a.state === 'idle' && a.flash <= 0 ? String(a.d.duel) : undefined),
     dies(a, g) { leave(g, 'crab_dig', midX(a) + 7, a.y + a.h - 2, 0.8); },
   },
 
@@ -348,6 +398,15 @@ export const CAST: Record<string, FoeCode> = {
   },
 
   sheaf_crow: {
+    always(a, g) {
+      // Wherever it runs through, a head of seeds goes up behind it.
+      if (a.state !== 'strike' && !(a.state === 'special' && a.d.sp === 'flee')) return;
+      for (const o of g.actors) if (o.type === 'enemy' && o.props.kind === 'clockhead' && !o.dead && !o.off && o.d.bald !== true && Math.hypot(midX(o) - midX(a), midY(o) - midY(a)) < 24) {
+        bald(o, g);
+        o.d.saw = true;
+        g.sfx.push('wind');
+      }
+    },
     when: {
       snatch: (a, g) => D(a, 'coin') <= 0 && g.save.crowns >= TAKE && a.ent !== null,
       shoo: (a, g) => D(a, 'coin') <= 0 && (g.save.crowns < TAKE || a.ent === null),
@@ -415,12 +474,15 @@ function bald(a: Actor, g: Game): void {
   puffs(a, g, '#ffffff', 5);
 }
 
+/** Nobody's any more: it rolls on for a moment and falls apart. */
+export const OFF: ThingDef = { w: 11, h: 10, life: 0.9, update: (t) => { t.frame = t.state === 'roll' ? Math.floor(t.t * 8) % 3 : 3; } };
 export const THINGS: Record<string, ThingDef> = {
   meal_daisy: { w: 5, h: 5, life: 2 },
   meal_coin: { w: 5, h: 5, life: 2 },
   meal_snail: { w: 5, h: 5, life: 2 },
   // Kicked back, it does to its owner what a blow on it does.
   hay_ball: { w: 11, h: 10, life: 9, struck: 'kick', back: 2, own: true, fps: 9, update: (t) => { if (t.state === 'lie') t.frame = 0; }, meets: (t, _g, foe) => { if (t.d.by === foe.id) special(foe, 'flip', 2, '=flip'); } },
+  hay_off: OFF,
   bucket: { w: 11, h: 9, life: 12, struck: 'kick', back: 2, sfx: 'clang', update: (t) => { t.frame = t.state === 'roll' ? 1 : 0; } },
   crab_dig: { w: 8, h: 4, life: 0.8, update: (t) => { t.frame = Math.min(3, Math.floor(t.t * 5)); } },
   seed_stalk: { w: 7, h: 6, life: 2 },

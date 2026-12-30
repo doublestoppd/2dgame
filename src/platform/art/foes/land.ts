@@ -210,6 +210,7 @@ export const FOES: FoePainter[] = [
 export const THINGS: ThingPainter[] = [
   { id: 'cairn_top', w: 11, h: 9, frames: 1, paint: (p) => { stone(p, 5.5, 4.8, 4, 2.8, ROCK, false); p.px(7, 1, MOSS); } },
   { id: 'cairn_bird', w: 9, h: 7, frames: 2, paint: (p, f) => { bird(p, 2, 3, false); p.poly(f ? [3, 3, 1, 0, 6, 3] : [3, 4, 2, 6, 6, 4], '#a85a34'); } },
+  { id: 'wool', w: 24, h: 11, frames: 1, paint: (p) => { p.ball(6, 7, 4.6, 3, FLEECE.b, FLEECE.d, WHITE); p.ball(11, 8, 4, 2.4, FLEECE.b, FLEECE.d, WHITE); p.px(5, 5, FLEECE.d); p.px(8, 7, FLEECE.d); horn(p, 18, 6, 1); } },
   { id: 'crag', w: 11, h: 10, frames: 1, paint: (p) => crag(p, 5.5, 5) },
   { id: 'plume', w: 14, h: 7, frames: 2, paint: (p, f) => { p.poly(f ? [1, 5, 4, 1, 7, 2, 4, 5] : [0, 3, 4, 1, 7, 3, 3, 5], PLUME.b); p.poly(f ? [8, 6, 12, 3, 13, 4, 10, 6] : [8, 4, 11, 2, 13, 5, 10, 6], PLUME.l); } },
 ];
