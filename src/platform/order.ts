@@ -12,7 +12,7 @@ export type Standing = Actor | 'hero' | 'dog' | 'echo';
 export const DOG_FEET = 8;
 
 /** What lies flat on the floor (the wall a guard has let fall) lies under everybody who stands about there. */
-const foot = (a: Actor): number => a.y + a.h - (a.d.lies === true ? 40 : 0);
+const foot = (a: Actor): number => a.y + a.h - (a.d?.lies === true ? 40 : 0);
 
 /**
  * Sort `main` (the actors of the main layer that are on screen) in place by
