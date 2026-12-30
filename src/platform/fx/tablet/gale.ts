@@ -20,7 +20,7 @@ import { RAMPS } from '../palette';
 import type { Spray } from '../particles';
 import { defineFx } from '../sprites';
 import { cinematic, type Stage } from './stage';
-import { foldIn, given } from './tools';
+import { foldIn, given, glow } from './tools';
 
 const W = '#ffffff', L = '#d2f5dc', M = '#8fd8a8', D = '#4f9a72';
 
@@ -188,7 +188,7 @@ function drawLeaves(ctx: CanvasRenderingContext2D, s: Stage, cx: number, cy: num
 
 // ------------------------------------------------------------------ he himself
 const LAND = 7;
-/** Off his feet: how high, how far pushed back, which way he looks (a frame of 'gift:bare'), and has he his hat? */
+/** Off his feet: how high, how far pushed back, which way he looks (a frame of 'gift:bare'), and has he his hat? (Skipped or cut off he has it at once.) */
 function him(s: Stage): { x: number; y: number; frame: number; hat: boolean } {
   const hit = s.at('out') + 7, whirl = s.at('whirl'), fold = s.at('fold'), into = s.at('into');
   const back = s.t < hit ? 0 : 7 * (1 - Math.pow(1 - clamp((s.t - hit) / 14), 3)) * (1 - smooth(clamp((s.t - whirl) / 24)));
@@ -198,7 +198,7 @@ function him(s: Stage): { x: number; y: number; frame: number; hat: boolean } {
   const late = s.at('out') + 24, w = wayOf(s, headOf(s, 5), 1), dx = w.x - s.hero.x, dy = w.y - s.hero.y;
   const look = s.t < late ? 1 : Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 2 : 3) : dy < 0 ? 1 : 0;
   const frame = s.t >= fold ? 8 : s.t < whirl + 6 ? look * 2 + (s.t >= hit && s.t < late ? (s.t >> 2) & 1 : 0) : [1, 3, 0, 2][round & 3]! * 2;
-  return { x: s.t >= hit && s.t < whirl && !s.calm ? (s.t >> 2) & 1 : 0, y: back - up * (1 - down), frame, hat: s.t < hit + 3 || s.t >= s.at('end') - LAND };
+  return { x: s.t >= hit && s.t < whirl && !s.calm ? (s.t >> 2) & 1 : 0, y: back - up * (1 - down), frame, hat: s.t < hit + 3 || s.t >= s.at('end') - LAND || s.tablet.state !== 'gift' };
 }
 /** His hat: off his head, into the round, high up; and at the end from side to side down to where it belongs. */
 function hatAt(s: Stage): Point & { turn: number } {
@@ -237,14 +237,14 @@ cinematic('gale', {
     const h = him(s);
     if (s.t < s.at('out') && s.every(3)) fx.spray({ ...WISP, speed: [60, 120], size: [6, 2], jitter: 9 }, 1, sign.x - 6, sign.y + 2, 1, 0.1);
     if (s.hit('out')) {
-      fx.light(sign.x, sign.y + 14, 60, 88, '#c8f5d8', s.at('whirl') - s.at('out'), { hold: 0.6 });
+      glow(s, fx, sign.x, sign.y + 14, 60, 88, '#c8f5d8', s.at('whirl') - s.at('out'), { hold: 0.6 });
       fx.spray(WISP, 14, foot.x, foot.y - 14, 0, 1);
       fx.ring(sign.x, sign.y, 6, 34, 14, RAMPS.gale, { thick: 3, flat: 0.95, layer: 'over' });
       for (let i = 0; i < 3; i++) { let y = sign.y + 6 - i * 16; const end = hero.y + 34; fx.play('bow', sign.x, y, { every: 4, turn: 1, layer: 'over', delay: i * 5, at: () => { y += 6; return y > end ? null : { x: sign.x, y }; } }); }
     }
     if (s.hit('out', 7)) {
       fx.spray(DUST, 8, hero.x, hero.y, 0, 1);
-      fx.light(hero.x, hero.y - 8, 36, 36, '#eef8f2', s.at('end') - s.t + 10, { hold: 1 });
+      glow(s, fx, hero.x, hero.y - 8, 36, 36, '#eef8f2', s.at('end') - s.t + 10, { hold: 1 });
     }
     if (s.t > hit && s.t < hit + 14 && s.every(3)) fx.spray({ ...DUST, speed: [10, 30] }, 2, hero.x, hero.y + h.y, 0, -1);
     // Along the walls it takes the dust with it.
@@ -254,8 +254,8 @@ cinematic('gale', {
       fx.spray(WISP, 1, p.x, p.y, q.x - p.x, q.y - p.y);
     }
     if (s.hit('whirl', 8)) {
-      fx.light(hero.x, hero.y - 12, 72, 72, '#b0f0c8', s.at('into') - s.t, { hold: 1 });
-      fx.light(hero.x, hero.y - 16, 28, 28, '#f4fff8', s.at('into') - s.t, { hold: 1 });
+      glow(s, fx, hero.x, hero.y - 12, 72, 72, '#b0f0c8', s.at('into') - s.t, { hold: 1 });
+      glow(s, fx, hero.x, hero.y - 16, 28, 28, '#f4fff8', s.at('into') - s.t, { hold: 1 });
     }
     if (s.t > s.at('whirl') + 12 && s.t < s.at('fold') + 10 && s.every(4)) { const a = fx.rr(0, 6.28); fx.spray({ ...DUST, speed: [30, 60], spread: 0.1 }, 1, hero.x + Math.cos(a) * 14, hero.y + 2 + Math.sin(a) * 6, -Math.sin(a), Math.cos(a)); }
     // He stands in for himself from the moment his hat is off.

@@ -18,7 +18,7 @@ import { inkOf, ramp, RAMPS, stuff } from '../palette';
 import type { Spray } from '../particles';
 import { floorAt } from '../../../game/fx/materials';
 import { cinematic, type Stage, type Thing } from './stage';
-import { foldIn, given } from './tools';
+import { foldIn, given, glow } from './tools';
 
 const V = RAMPS.telekinesis.map((i) => inkOf(i)) as [string, string, string, string, string];
 const GLOW = '#b58af0';
@@ -237,15 +237,15 @@ cinematic('telekinesis', {
     const { hero, sign } = s, z = lift(s);
     s.tip.y = hero.y - 20 - z;
     if (s.t >= clods[0]!.from && s.t < s.at('into')) fx.heroMove(3, () => ({ y: -z }));
-    if (s.hit('', 2)) fx.light(sign.x, sign.y + 6, 40, 56, GLOW, s.at('show'), { hold: 0.8 });
+    if (s.hit('', 2)) glow(s, fx, sign.x, sign.y + 6, 40, 56, GLOW, s.at('show'), { hold: 0.8 });
     if (s.hit('out')) {
       fx.jolt(0, -1, 1);
-      fx.light(hero.x, hero.y, 40, 72, GLOW, s.at('show') - s.at('out') + 20, { hold: 0.9 });
+      glow(s, fx, hero.x, hero.y, 40, 72, GLOW, s.at('show') - s.at('out') + 20, { hold: 0.9 });
     }
     if (s.hit('show', 8)) {
-      fx.light(hero.x - 20, hero.y, 88, 88, GLOW, s.at('into') - s.at('show') - 8, { hold: 1 });
-      fx.light(hero.x, hero.y - 14, 36, 36, '#f2e8ff', s.at('into') - s.at('show') + 26, { hold: 1 });
-      fx.light(hero.x + 34, hero.y + 6, 56, 56, GLOW, s.at('into') - s.at('show') - 8, { hold: 1 });
+      glow(s, fx, hero.x - 20, hero.y, 88, 88, GLOW, s.at('into') - s.at('show') - 8, { hold: 1 });
+      glow(s, fx, hero.x, hero.y - 14, 36, 36, '#f2e8ff', s.at('into') - s.at('show') + 26, { hold: 1 });
+      glow(s, fx, hero.x + 34, hero.y + 6, 56, 56, GLOW, s.at('into') - s.at('show') - 8, { hold: 1 });
     }
     for (const c of clods) {
       if (s.was < c.from && s.t >= c.from) { fx.spray(PUFF, 4, c.x, c.y + c.ry - 2); fx.spray(RISE, 3, c.x, c.y); }

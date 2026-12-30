@@ -18,7 +18,7 @@ import type { Spray } from '../particles';
 import { defineFx } from '../sprites';
 import { crystal } from '../spells/frost';
 import { cinematic, type Stage } from './stage';
-import { foldIn, given } from './tools';
+import { foldIn, given, glow } from './tools';
 
 const W = '#ffffff', L = '#d8f6ff', M = '#9bd2ec', D = '#5f9fd0', E = '#16305c';
 /** The same ice while everything stands still: it sinks into the blue, so that only what moves is bright. */
@@ -195,19 +195,19 @@ cinematic('frost', {
   },
   step(s, fx: Fx) {
     const { sign, hero, foot } = s;
-    if (s.hit('', 2)) fx.light(sign.x, sign.y + 8, 40, 72, COLD, s.at('out') + 10, { hold: 0.6 });
+    if (s.hit('', 2)) glow(s, fx, sign.x, sign.y + 8, 40, 72, COLD, s.at('out') + 10, { hold: 0.6 });
     if (s.hit('out')) {
-      fx.light(foot.x, foot.y + 6, 60, 120, COLD, s.at('still') - s.at('out') + 6, { hold: 0.7 });
-      fx.light(hero.x, hero.y - 6, 32, 32, '#d8e8f8', s.at('fold') - s.at('out'), { hold: 1 });
+      glow(s, fx, foot.x, foot.y + 6, 60, 120, COLD, s.at('still') - s.at('out') + 6, { hold: 0.7 });
+      glow(s, fx, hero.x, hero.y - 6, 32, 32, '#d8e8f8', s.at('fold') - s.at('out'), { hold: 1 });
       fx.spray(SHARD, 8, foot.x, foot.y, 0, 1);
       fx.jolt(0, 1, 1);
     }
     for (const o of spires) if (s.was < o.from && s.t >= o.from) fx.spray(SHARD, 3, o.x, o.y - 6);
-    if (s.hit('lift')) fx.light(sign.x, sign.y, 56, 56, COLD, s.at('fold') - s.at('lift'), { hold: 1, at: () => (s.t < s.at('fold') ? flakeAt(s) : null) });
+    if (s.hit('lift')) glow(s, fx, sign.x, sign.y, 56, 56, COLD, s.at('fold') - s.at('lift'), { hold: 1, at: () => (s.t < s.at('fold') ? flakeAt(s) : null) });
     if (s.hit('fold')) {
       fx.flash(COLD, 0.28, 8);
       fx.play('impact:frost', s.tip.x, s.tip.y, { every: 3, layer: 'over' });
-      fx.light(hero.x, hero.y - 6, 72, 130, '#dff4ff', 40, { hold: 0.4 });
+      glow(s, fx, hero.x, hero.y - 6, 72, 130, '#dff4ff', 40, { hold: 0.4 });
       fx.warp(hero.x, hero.y - 6, 8, 100, 24, 2);
     }
     // It breaks from him outwards.

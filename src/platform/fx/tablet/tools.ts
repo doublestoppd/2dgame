@@ -2,7 +2,7 @@
 // so that the end is known for what it is; only the colour and the voice are its own.
 
 import { SIGN_LIGHT } from '../ambience';
-import type { Fx } from '../core';
+import type { Fx, Point } from '../core';
 import type { Stage } from './stage';
 
 /** Call it in every frame from `fold` to `into`: threads that wind into the tip of the wand, quicker and quicker. */
@@ -41,3 +41,9 @@ export function given(s: Stage, fx: Fx, o: { flash?: boolean; light?: string } =
 export const spent = (s: Stage): boolean => s.tablet.state === 'spent' || Number(s.tablet.d.empty ?? -1) >= Number(s.tablet.d.gift);
 /** Is the scene still played? For a light that follows something to its end (`at`): cut off, `s.t` stands still, and the light has to go too. */
 export const alive = (s: Stage): boolean => Math.abs(Math.round((s.g.time - Number(s.tablet.d.gift)) * 60) - s.t) < 3 && (s.tablet.state === 'gift' || s.t >= s.at('into'));
+
+/** A light of the scene: like `fx.light`, but it goes with the scene when that is cut off. */
+export function glow(s: Stage, fx: Fx, x: number, y: number, r0: number, r1: number, colour: string, life: number, o: { at?: () => Point | null; hold?: number } = {}): void {
+  const still = { x, y };
+  fx.light(x, y, r0, r1, colour, life, { hold: o.hold ?? 0, at: () => (s.t > 2 && !alive(s) ? null : o.at ? o.at() : still) });
+}
