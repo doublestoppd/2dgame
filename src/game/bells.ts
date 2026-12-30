@@ -49,7 +49,8 @@ export const BELL: Behavior = {
     if (said < all) {
       if (g.time < Number(a.d.answerAt) + said * STROKE.gap) return;
       a.d.said = said + 1;
-      g.sfx.push(str(a, 'answer'));
+      const far = str(a, 'answer');
+      g.sfx.push(far);
       return;
     }
     if (g.time < Number(a.d.answerAt) + (all - 1) * STROKE.gap + STROKE.last) return;

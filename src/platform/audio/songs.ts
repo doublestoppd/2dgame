@@ -962,9 +962,9 @@ export const SFX: Record<string, SfxLayer[]> = {
   bell_b: bellTone(659.3, 0.16, 1.1),
   bell_chord: [...bellTone(523.3, 0.13, 1.6), ...bellTone(659.3, 0.13, 1.6), ...bellTone(784, 0.1, 1.6), ...bellTone(1046.5, 0.07, 1.4, 0.06)],
   // The bell on the other side: low, a long way off, its strike worn away by the distance (it is never shown).
-  bell_far: [o('sine', 174.6, 174.4, 3.4, 0.15, 0, { a: 0.03 }), o('sine', 349.2, 348.6, 2.4, 0.055, 0, { a: 0.02 }), o('sine', 415.3, 414.6, 1.7, 0.04, 0.01, { a: 0.02 }), o('sine', 87.3, 87.3, 2.8, 0.1, 0, { a: 0.05 }), o('sine', 174.6, 174.4, 2.6, 0.045, 0.34, { a: 0.08 })],
+  bell_far: [o('sine', 174.6, 174.4, 1.6, 0.17, 0, { a: 0.03 }), o('sine', 349.2, 348.6, 1.4, 0.06, 0, { a: 0.02 }), o('sine', 415.3, 414.6, 1.1, 0.045, 0.01, { a: 0.02 }), o('sine', 87.3, 87.3, 1.6, 0.11, 0, { a: 0.05 }), o('sine', 174.6, 174.4, 1.24, 0.06, 0.34, { a: 0.08 })],
   // The old green one in the wall by a stone.
-  bell_gate: [...bellTone(329.6, 0.17, 2.2), o('sine', 392, 391, 1.3, 0.05), n('highpass', 3200, 3200, 0.02, 0.14)],
+  bell_gate: [...bellTone(329.6, 0.17, 1.6), o('sine', 392, 391, 1.3, 0.05), n('highpass', 3200, 3200, 0.02, 0.14)],
   // Somebody behind a lot of rock: three, and a breath between them.
   knock: [0, 0.34, 0.68].flatMap((at) => [n('lowpass', 420, 150, 0.08, 0.5, at), o('sine', 96, 70, 0.12, 0.2, at)]),
   // A brass tag goes back on its hook.

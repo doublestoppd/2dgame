@@ -967,6 +967,7 @@
   ],
   "news_d05": [
     ["say","{hero}","The ground's stopped shaking."],
+    ["if","dungeon:d06","both"],
     ["say","Oswin","So it has. The next one is in the Hollow Crypt. I went there once, years ago, to read."],
     ["say","{hero}","About what?"],
     ["pose","dog","paws",0],
@@ -977,7 +978,12 @@
     ["pose","dog","away",0],
     ["wait",1],
     ["pose","dog"],
-    ["say","Oswin","It's in the marsh, by Reedbank. We'd better get on."]
+    ["say","Oswin","It's in the marsh, by Reedbank. We'd better get on."],
+    ["end"],
+    ["label","both"],
+    ["say","Oswin","So it has. There's a gateway by Emberstead, too, in the Shattered Fortress. It's {way}."],
+    ["say","{hero}","By the volcano?"],
+    ["say","Oswin","Under it, mostly."]
   ],
   "after_d05": [
     ["move","dog","@player:0:4",0,9999],
@@ -988,6 +994,7 @@
     ["run","news_d05"]
   ],
   "news_d06": [
+    ["if","dungeon:d05","both"],
     ["say","Oswin","Was it very dusty down there?"],
     ["say","{hero}","You've been in there?"],
     ["say","Oswin","Years ago, to read. I learned how to do this."],
@@ -1000,7 +1007,13 @@
     ["pose","dog"],
     ["say","Oswin","There's a gateway in the desert too, in the Buried Citadel. We'd better get on."],
     ["say","{hero}","Oswin."],
-    ["say","Oswin","It's by Sunwell. Quite a long walk."]
+    ["say","Oswin","It's by Sunwell. Quite a long walk."],
+    ["end"],
+    ["label","both"],
+    ["say","{hero}","The ground's stopped shaking."],
+    ["say","Oswin","So it has. There's a gateway by Emberstead, too, in the Shattered Fortress. It's {way}."],
+    ["say","{hero}","By the volcano?"],
+    ["say","Oswin","Under it, mostly."]
   ],
   "after_d06": [
     ["move","dog","@player:0:4",0,9999],
