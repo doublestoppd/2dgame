@@ -11,6 +11,7 @@ import { foeSprite } from '../src/platform/art/foes';
 import { OBJECTS } from '../src/platform/art/objects';
 import '../src/platform/art/overworld';
 import '../src/platform/art/plains';
+import '../src/platform/art/mainthings';
 import { echoed, paintShield } from '../src/platform/art/echoart';
 import { HERO_LOOK, paintHeroPose, paintHumanoid } from '../src/platform/art/creatures';
 import { SPELL_ANIM, spellFrame, spellHitFrame } from '../src/platform/art/spellanim';

@@ -15,7 +15,7 @@ export interface Owed { map: string; part: string; e: { id: string; type: string
 const DOORS: Readonly<Record<string, readonly [x: number, y: number, tier: number]>> = { d05: [154, 47, 3], d06: [36, 84, 3], d07: [154, 84, 4], d08: [154, 32, 4] };
 const doorstep = (d: string, script: string, cond: string): Owed => {
   const [x, y, tier] = DOORS[d]!;
-  return { map: 'overworld', part: 'part 2', e: { id: `${script}_${d}`, type: 'trigger', x: x - 1, y: y + 1, w: 3, h: 2, props: { script, once: `seen.${script}`, armed: true, cond: `tier:${tier},is:wand,!dungeon:${d},${cond}` } } };
+  return { map: 'overworld', part: 'part 5', e: { id: `${script}_${d}`, type: 'trigger', x: x - 1, y: y + 1, w: 3, h: 2, props: { script, once: `seen.${script}`, armed: true, cond: `tier:${tier},is:wand,!dungeon:${d},${cond}` } } };
 };
 const lastBell = { look: 'wall', answer: 'bell_far', after: 3, strokes: 3, answerIf: 'boss:d07', heard: 'bell.last', when: 'relics>=7' };
 export const UNPLACED: readonly Owed[] = [
@@ -24,10 +24,10 @@ export const UNPLACED: readonly Owed[] = [
   { map: 'd06_f2', part: 'part 3', e: { id: 'lab_desk', type: 'critter', x: 4, y: 2, w: 1, h: 1, props: { kind: 'spot', script: 'lab_notebook' } } },
   { map: 'd07_f3', part: 'part 3', e: { id: 'gate_bell', type: 'bell', x: 10, y: 8, w: 1, h: 1, props: { ...lastBell } } },
   { map: 'd08_f3', part: 'part 3', e: { id: 'gate_bell', type: 'bell', x: 39, y: 17, w: 1, h: 1, props: { ...lastBell, answerIf: 'boss:d08' } } },
-  { map: 'overworld', part: 'part 2', e: { id: 'ball_bank', type: 'trigger', x: 80, y: 81, w: 10, h: 9, props: { script: 'ball', once: 'seen.ball', cond: 'relics>=8' } } },
+  { map: 'overworld', part: 'part 5', e: { id: 'ball_bank', type: 'trigger', x: 80, y: 81, w: 10, h: 9, props: { script: 'ball', once: 'seen.ball', cond: 'relics>=8' } } },
   // (Whoever comes to the shore another way finds it there, after the evening.)
-  { map: 'overworld', part: 'part 2', e: { id: 'ball_shore', type: 'trigger', x: 90, y: 81, w: 10, h: 9, props: { script: 'ball', once: 'seen.ball', cond: 'relics>=8,seen.evening' } } },
-  { map: 'overworld', part: 'part 2', e: { id: 'evening_shore', type: 'trigger', x: 90, y: 81, w: 10, h: 9, props: { script: 'evening', once: 'seen.evening', cond: 'relics>=8' } } },
+  { map: 'overworld', part: 'part 5', e: { id: 'ball_shore', type: 'trigger', x: 90, y: 81, w: 10, h: 9, props: { script: 'ball', once: 'seen.ball', cond: 'relics>=8,seen.evening' } } },
+  { map: 'overworld', part: 'part 5', e: { id: 'evening_shore', type: 'trigger', x: 90, y: 81, w: 10, h: 9, props: { script: 'evening', once: 'seen.evening', cond: 'relics>=8' } } },
 ];
 
 /** Where the dog turns his head away today. When the scenes of the main story are written there are five left (tests/flags.test.ts), and this list is empty. */
