@@ -8,7 +8,7 @@
   ],
   "lake": [
     { "name": "Lake Bream", "weight": 40, "crowns": 1 },
-    { "name": "Blue Roach", "weight": 34, "crowns": 2 },
+    { "name": "Blue Shiner", "weight": 34, "crowns": 2 },
     { "name": "Whiskered Catfish", "weight": 18, "crowns": 5 },
     { "name": "Mirror Carp", "weight": 8, "crowns": 22, "quest": "q_sw_catch" }
   ],

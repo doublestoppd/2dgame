@@ -184,7 +184,8 @@ describe('D08 Fractured Temple', () => {
     expect(rooms).toBeLessThanOrEqual(27);
     for (const need of ['bosskey', 'map', 'compass', 'fragment', 'ring:protection']) expect(items.filter((i) => i === need).length, need).toBe(1);
     const all = FLOORS.flatMap((id) => maps.get(id)!.entities);
-    expect(all.filter((e) => e.type === 'sign').length).toBeGreaterThanOrEqual(4);
+    // What is told here is told by things that stand about. (Which, and how: tests/things.test.ts.)
+    expect(all.filter((e) => e.type === 'sign').map((e) => e.id).sort()).toEqual(['thing_d08_bench', 'thing_d08_book', 'thing_d08_mural2']);
     expect(all.filter((e) => e.type === 'rest').length).toBe(1);
     expect(all.filter((e) => e.type === 'boss' && e.props.dungeon === 'd08' && e.props.flag === 'd08.boss').length).toBe(1);
     expect(all.filter((e) => e.type === 'tablet' && e.props.spell === 'echo').length).toBe(1);
@@ -194,8 +195,10 @@ describe('D08 Fractured Temple', () => {
     expect(all.filter((e) => e.type === 'lesson' && e.props.spell === 'echo').length).toBe(1);
     // A set of bells is two of them, never more, and both hang in one room.
     const sets = new Map<string, string[]>();
-    for (const id of FLOORS) for (const e of maps.get(id)!.entities.filter((x) => x.type === 'bell')) sets.set(String(e.props.set), [...(sets.get(String(e.props.set)) ?? []), `${id}:${Math.floor(e.x / 10)},${Math.floor(e.y / 9)}`]);
+    for (const id of FLOORS) for (const e of maps.get(id)!.entities.filter((x) => x.type === 'bell' && x.id !== 'gate_bell')) sets.set(String(e.props.set), [...(sets.get(String(e.props.set)) ?? []), `${id}:${Math.floor(e.x / 10)},${Math.floor(e.y / 9)}`]);
     expect(sets.size).toBe(5);
+    // (And the one of the gateway, which hangs alone: the other world is what answers it.)
+    expect(all.filter((e) => e.type === 'bell' && e.props.set === undefined).map((e) => [e.id, e.props.answer, e.props.heard])).toEqual([['gate_bell', 'bell_far', 'bell.last']]);
     for (const [set, where] of sets) { expect(where.length, set).toBe(2); expect(where[0], set).toBe(where[1]); }
     const f1 = maps.get('d08_f1')!;
     expect(f1.entities.some((e) => e.type === 'spawn' && e.id === 'entrance')).toBe(true);

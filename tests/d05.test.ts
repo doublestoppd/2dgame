@@ -94,7 +94,8 @@ describe('d05 Buried Citadel', () => {
     expect(items.some((i) => i.startsWith('spell:'))).toBe(false);
     expect(ents.filter((e) => e.type === 'rest').length).toBe(1);
     expect(ents.filter((e) => e.type === 'relic' && e.props.dungeon === 'd05').length).toBe(1);
-    expect(ents.filter((e) => e.type === 'sign').length).toBeGreaterThanOrEqual(3);
+    // What is told here is told by things that stand about. (Which, and how: tests/things.test.ts.)
+    expect(ents.filter((e) => e.type === 'sign').map((e) => e.id).sort()).toEqual(['thing_d05_bags', 'thing_d05_switch']);
     // Nothing needs the sibling spell or a later one.
     for (const e of ents) {
       expect(e.props.hidden === true, e.id).toBe(false);
@@ -283,7 +284,7 @@ describe('d05 Buried Citadel', () => {
     expect(g.flag('t.d05_teach')).toBe(true);
     expect(actor(s, 'r2_0_door_e').solid).toBe(false);
 
-    // --- Lift Shaft: dead lift, relay, barrier, fragment, ride down.
+    // --- Platform Shaft: dead platform, relay, barrier, fragment, ride down.
     expect(actor(s, 'r2_0_door_s').solid).toBe(true);
     stand(s, cell(3, 0, 5, 3), 'right');
     s.step(30, { x: 1, y: 0 });
@@ -306,7 +307,7 @@ describe('d05 Buried Citadel', () => {
     expect(g.map.id).toBe('d05_f2');
     expect(g.save.spawn).toBe('f2_lift');
 
-    // --- Lift Landing: copper shells need Lightning first.
+    // --- Platform Landing: copper shells need Lightning first.
     const shell = g.actors.find((a) => a.type === 'enemy' && a.props.kind === 'd05_shellback' && a.room === g.room?.id);
     expect(shell).toBeDefined();
     g.hitActor(shell!, melee);

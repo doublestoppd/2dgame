@@ -96,9 +96,9 @@ Fish tables: common (4 kinds), lake (4 kinds), marsh (4 kinds), north (4 kinds),
 | Cave | Map | Rooms | Chests | Enemies | Optional boss | Notable reward |
 | --- | --- | ---: | ---: | ---: | --- | --- |
 | Mossy Hollow | `cave_01` | 1 | 3 | 3 | - | Heartseed, heart fragment |
-| Rootmaw Burrow | `cave_02` | 2 | 0 | 2 | opt_rootmaw | heart fragment |
+| Rootmaw Burrow | `cave_02` | 2 | 0 | 2 | opt_rootmaw | Winter Jar, heart fragment |
 | Dripping Grotto | `cave_03` | 2 | 2 | 2 | - | Glowworm Jar |
-| Gloomwing Roost | `cave_04` | 2 | 0 | 3 | opt_gloomwing | Lodestar Ring |
+| Gloomwing Roost | `cave_04` | 2 | 0 | 3 | opt_gloomwing | Lodestone Ring |
 | Windy Pit | `cave_05` | 2 | 2 | 3 | - | Starmetal Ore, Feather Ring |
 | Cragback Den | `cave_06` | 2 | 1 | 2 | opt_cragback | Cragback Ring |
 | Frostcap Grotto | `cave_07` | 2 | 3 | 3 | - | Frostcap |
@@ -112,21 +112,21 @@ Fish tables: common (4 kinds), lake (4 kinds), marsh (4 kinds), north (4 kinds),
 
 | Map | Size (tiles) | Rooms | Enemies | Characters | Boss |
 | --- | --- | ---: | ---: | ---: | --- |
-| The Shattered Veil (`veil`) | 40 x 36 | - | 11 | 5 | - |
+| The Shattered Veil (`veil`) | 40 x 36 | - | 11 | 7 | - |
 | Vaelkor's Citadel (`veil_citadel`) | 30 x 45 | 6 | 4 | 0 | vaelkor |
 
 ## Dungeons
 
 | Dungeon | Tier | Floors | Rooms | Compact range | Draft rooms | Rooms met? | Small keys | Key doors | Chests | Enemies | Enemy kinds | Signs |
 | --- | ---: | ---: | ---: | --- | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| D01 Overgrown Sanctuary | 1 | 1 | 17 | 10-16 | 20 | yes (compact) | 3 | 3 | 9 | 18 | 6 | 3 |
-| D02 Sunken Palace | 1 | 1 | 14 | 10-16 | 20 | yes (compact) | 3 | 3 | 8 | 18 | 6 | 4 |
-| D03 Forgotten Mines | 2 | 2 | 17 | 12-20 | 26 | yes (compact) | 4 | 4 | 8 | 18 | 6 | 4 |
-| D04 Whispering Tower | 2 | 3 | 18 | 12-20 | 26 | yes (compact) | 4 | 4 | 11 | 19 | 6 | 4 |
-| D05 Buried Citadel | 3 | 2 | 22 | 14-24 | 32 | yes (compact) | 5 | 5 | 12 | 21 | 6 | 4 |
-| D06 Hollow Crypt | 3 | 2 | 20 | 14-24 | 32 | yes (compact) | 5 | 5 | 11 | 21 | 5 | 4 |
-| D07 Shattered Fortress | 4 | 3 | 25 | 16-30 | 40 | yes (compact) | 6 | 6 | 12 | 26 | 6 | 4 |
-| D08 Fractured Temple | 4 | 3 | 27 | 16-30 | 40 | yes (compact) | 6 | 6 | 11 | 22 | 6 | 4 |
+| D01 Overgrown Sanctuary | 1 | 1 | 17 | 10-16 | 20 | yes (compact) | 3 | 3 | 9 | 18 | 6 | 2 |
+| D02 Sunken Palace | 1 | 1 | 14 | 10-16 | 20 | yes (compact) | 3 | 3 | 8 | 18 | 6 | 2 |
+| D03 Forgotten Mines | 2 | 2 | 17 | 12-20 | 26 | yes (compact) | 4 | 4 | 8 | 18 | 6 | 2 |
+| D04 Whispering Tower | 2 | 3 | 18 | 12-20 | 26 | yes (compact) | 4 | 4 | 11 | 19 | 6 | 3 |
+| D05 Buried Citadel | 3 | 2 | 22 | 14-24 | 32 | yes (compact) | 5 | 5 | 12 | 21 | 6 | 2 |
+| D06 Hollow Crypt | 3 | 2 | 20 | 14-24 | 32 | yes (compact) | 5 | 5 | 11 | 21 | 5 | 9 |
+| D07 Shattered Fortress | 4 | 3 | 25 | 16-30 | 40 | yes (compact) | 6 | 6 | 12 | 26 | 6 | 2 |
+| D08 Fractured Temple | 4 | 3 | 27 | 16-30 | 40 | yes (compact) | 6 | 6 | 11 | 22 | 6 | 3 |
 
 Totals: 17 floors, 160 rooms, 36 small keys, 36 key doors, 82 chests, 163 enemies placed.
 
@@ -136,7 +136,7 @@ Totals: 17 floors, 160 rooms, 36 small keys, 36 key doors, 82 chests, 163 enemie
 - Spell: Flame - ancient tablet in the room of the miniboss (charged by `d01.warden`).
 - Miniboss: `d01_warden`. Boss: `d01_hollow_bloom`.
 - Small keys 3 / key doors 3; gateway (boss) doors 1; gateway key yes; map yes; compass yes; relic pedestals 1; rest points 1.
-- Chests 9, signs and inscriptions 3, enemies placed 18 of 6 kinds: Husk Sentinel, Mossling, Snag, Pod Drummer, Thorncrawler, Snapvine.
+- Chests 9, signs and inscriptions 2, enemies placed 18 of 6 kinds: Husk Sentinel, Mossling, Snag, Pod Drummer, Thorncrawler, Snapvine.
 
 ### D02 - Sunken Palace (tier 1)
 
@@ -144,7 +144,7 @@ Totals: 17 floors, 160 rooms, 36 small keys, 36 key doors, 82 chests, 163 enemie
 - Spell: Frost - ancient tablet in the room of the miniboss (charged by `d02.sentinel`).
 - Miniboss: `d02_sentinel`. Boss: `d02_abyssal_maw`.
 - Small keys 3 / key doors 3; gateway (boss) doors 1; gateway key yes; map yes; compass yes; relic pedestals 1; rest points 1.
-- Chests 8, signs and inscriptions 4, enemies placed 18 of 6 kinds: Chandelier Jelly, Brine Slime, Fountain Bearer, Spout Carp, Harpoon Urchin, Vase Octopus.
+- Chests 8, signs and inscriptions 2, enemies placed 18 of 6 kinds: Chandelier Jelly, Brine Slime, Fountain Bearer, Spout Carp, Harpoon Urchin, Vase Octopus.
 
 ### D03 - Forgotten Mines (tier 2)
 
@@ -152,7 +152,7 @@ Totals: 17 floors, 160 rooms, 36 small keys, 36 key doors, 82 chests, 163 enemie
 - Spell: Telekinesis - ancient tablet in the room of the miniboss (charged by `d03.burrower`).
 - Miniboss: `d03_burrower`. Boss: `d03_crystal_colossus`.
 - Small keys 4 / key doors 4; gateway (boss) doors 1; gateway key yes; map yes; compass yes; relic pedestals 1; rest points 1.
-- Chests 8, signs and inscriptions 4, enemies placed 18 of 6 kinds: Mine Lantern, Lamp Mole, Cart Lurker, Ironback, Spike Dancer, Powder Tick.
+- Chests 8, signs and inscriptions 2, enemies placed 18 of 6 kinds: Mine Lantern, Lamp Mole, Cart Lurker, Ironback, Spike Dancer, Powder Tick.
 
 ### D04 - Whispering Tower (tier 2)
 
@@ -160,7 +160,7 @@ Totals: 17 floors, 160 rooms, 36 small keys, 36 key doors, 82 chests, 163 enemie
 - Spell: Gale - ancient tablet in the room of the miniboss (charged by `d04.sentinel`).
 - Miniboss: `d04_storm_sentinel`. Boss: `d04_tempest_wyrm`.
 - Small keys 4 / key doors 4; gateway (boss) doors 1; gateway key yes; map yes; compass yes; relic pedestals 1; rest points 1.
-- Chests 11, signs and inscriptions 4, enemies placed 19 of 6 kinds: Echo Horn, Loose Kite, Grumble Cloud, Weathercock, Tower Swift, Storm Husk.
+- Chests 11, signs and inscriptions 3, enemies placed 19 of 6 kinds: Echo Horn, Loose Kite, Grumble Cloud, Weathercock, Tower Swift, Storm Husk.
 
 ### D05 - Buried Citadel (tier 3)
 
@@ -168,7 +168,7 @@ Totals: 17 floors, 160 rooms, 36 small keys, 36 key doors, 82 chests, 163 enemie
 - Spell: Lightning - ancient tablet in the room of the miniboss (charged by `d05.mini`).
 - Miniboss: `d05_arc_sentinel`. Boss: `d05_living_engine`.
 - Small keys 5 / key doors 5; gateway (boss) doors 1; gateway key yes; map yes; compass yes; relic pedestals 1; rest points 1.
-- Chests 12, signs and inscriptions 4, enemies placed 21 of 6 kinds: Press Golem, Winder Jackal, Coil Warden, Relay Twin, Coil Beetle, Loose Spark.
+- Chests 12, signs and inscriptions 2, enemies placed 21 of 6 kinds: Press Golem, Winder Jackal, Coil Warden, Relay Twin, Coil Beetle, Loose Spark.
 
 ### D06 - Hollow Crypt (tier 3)
 
@@ -176,7 +176,7 @@ Totals: 17 floors, 160 rooms, 36 small keys, 36 key doors, 82 chests, 163 enemie
 - Spell: Revelation - ancient tablet in the room of the miniboss (charged by `d06.keeper`).
 - Miniboss: `d06_faceless_keeper`. Boss: `d06_the_unseen`.
 - Small keys 5 / key doors 5; gateway (boss) doors 1; gateway key yes; map yes; compass yes; relic pedestals 1; rest points 1.
-- Chests 11, signs and inscriptions 4, enemies placed 21 of 5 kinds: Bone Warden, Candle Widow, Grave Stork, Shroud, Mirror Mourner.
+- Chests 11, signs and inscriptions 9, enemies placed 21 of 5 kinds: Bone Warden, Candle Widow, Grave Stork, Shroud, Mirror Mourner.
 
 ### D07 - Shattered Fortress (tier 4)
 
@@ -184,7 +184,7 @@ Totals: 17 floors, 160 rooms, 36 small keys, 36 key doors, 82 chests, 163 enemie
 - Spell: Blink - ancient tablet in the room of the miniboss (charged by `d07.knight`).
 - Miniboss: `d07_rift_knight`. Boss: `d07_severed_titan`.
 - Small keys 6 / key doors 6; gateway (boss) doors 1; gateway key yes; map yes; compass yes; relic pedestals 1; rest points 1.
-- Chests 12, signs and inscriptions 4, enemies placed 26 of 6 kinds: Wall Guard, Flying Tongs, Mortar Toad, Marching Banner, Drain Gargoyle, Slag Pike.
+- Chests 12, signs and inscriptions 2, enemies placed 26 of 6 kinds: Wall Guard, Flying Tongs, Mortar Toad, Marching Banner, Drain Gargoyle, Slag Pike.
 
 ### D08 - Fractured Temple (tier 4)
 
@@ -192,7 +192,7 @@ Totals: 17 floors, 160 rooms, 36 small keys, 36 key doors, 82 chests, 163 enemie
 - Spell: Echo - ancient tablet in the room of the miniboss (charged by `d08.miniboss`).
 - Miniboss: `d08_choirmaster`. Boss: `d08_veilkeeper`.
 - Small keys 6 / key doors 6; gateway (boss) doors 1; gateway key yes; map yes; compass yes; relic pedestals 1; rest points 1.
-- Chests 11, signs and inscriptions 4, enemies placed 22 of 6 kinds: Column Snake, Lost Doorway, Torn Snag, Shield Sentinel, Lamplighter, Bell Child.
+- Chests 11, signs and inscriptions 3, enemies placed 22 of 6 kinds: Column Snake, Lost Doorway, Torn Snag, Shield Sentinel, Lamplighter, Bell Child.
 
 ## Spells
 
@@ -263,15 +263,15 @@ No main dungeon boss gives a heart or a fragment (checked above: fragments from 
 | Ring of Tides | `tides` | You swim much faster. | Sunken Palace (d02_f1) - chest |
 | Ring of Stability | `stability` | Hits don't knock you back. | Forgotten Mines (d03_f1) - chest |
 | Ring of Haste | `haste` | You walk faster. | Whispering Tower - Storm Crown (d04_f3) - chest |
-| Ring of Vigor | `vigor` | You stay safe for longer after you're hit. | Citadel Deep Works (d05_f2) - chest |
+| Ring of Vigor | `vigor` | You stay safe much longer after you're hit. | Citadel Deep Works (d05_f2) - chest |
 | Ring of Shadows | `shadows` | Enemies must be much closer to see you. | Hollow Crypt - Deep Halls (d06_f2) - chest |
 | Nimble Ring | `nimble` | You can dodge again sooner. | Shattered Fortress - Ramparts (d07_f2) - hidden chest (needs Revelation) |
-| Ring of Protection | `protection` | Strong hits hurt you less. | Fractured Temple - Inner Fracture (d08_f3) - chest |
+| Ring of Protection | `protection` | Hits that take a whole heart or more hurt half a heart less. | Fractured Temple - Inner Fracture (d08_f3) - chest |
 | Angler's Ring | `angler` | Bites last longer and rare fish bite more often. | quest "Five Fish for Marta" - quest reward from Marta |
 | Netmender's Ring | `netmender` | You get more crowns for each fish. | quest "The Mirror Carp" - quest reward from Old Garrow |
 | Ring of Fortune | `fortune` | Enemies drop twice as many crowns. | Zafira's Market Stall (su_market) - shop, 400 crowns, sold once |
-| Lodestar Ring | `magnet` | Hearts and crowns fly to you from far away. | Gloomwing Roost (cave_04) - dropped by opt_gloomwing |
-| Lodestone Band | `lodestone` | Hearts and crowns fly to you from a little farther away. | Quill's Lakeside Trade (sw_shop) - shop, 120 crowns, sold once |
+| Lodestone Ring | `magnet` | Hearts and crowns fly to you from far away. | Gloomwing Roost (cave_04) - dropped by opt_gloomwing |
+| Magnet Band | `lodestone` | Hearts and crowns fly to you from a little farther away. | Quill's Lakeside Trade (sw_shop) - shop, 120 crowns, sold once |
 | Ring of Recovery | `recovery` | Your hearts slowly refill. | quest "A Stove for Hilde" - quest reward from Dorrum |
 | Hearthstone Ring | `hearth` | Your hearts refill very slowly. | Yorick's Winter Stores (fw_shop) - shop, 180 crowns, sold once |
 | Cragback Ring | `might` | Your Strike does more damage. | Cragback Den (cave_06) - dropped by opt_cragback |
@@ -317,9 +317,9 @@ No main dungeon boss gives a heart or a fragment (checked above: fragments from 
 | --- | --- | --- |
 | Hobb's General Store | `wb_store` | Red Tonic 30c, Fine Bait 4c, heart fragment 90c (once) |
 | Marta's Tackle | `wb_tackle` | Fine Bait 4c, Red Tonic 30c |
-| Corwin's Boatyard | `wb_boatshop` | Fine Bait 4c, Red Tonic 30c, Brook Ring 60c (once) |
+| Corwin's Boatyard | `wb_boatshop` | Fine Bait 4c, Brook Ring 60c (once) |
 | Burrlin's Root Cellar | `lh_shop` | Red Tonic 30c, Fine Bait 4c, Strider's Band 80c (once) |
-| Quill's Lakeside Trade | `sw_shop` | Red Tonic 32c, Fine Bait 4c, Lodestone Band 120c (once), heart fragment 150c (once) |
+| Quill's Lakeside Trade | `sw_shop` | Red Tonic 32c, Fine Bait 4c, Magnet Band 120c (once), heart fragment 150c (once) |
 | Kessa's Stoneworks | `sh_shop` | Red Tonic 35c, Fine Bait 4c, Farsight Ring 200c (once) |
 | Yorick's Winter Stores | `fw_shop` | Red Tonic 35c, Fine Bait 4c, Golden Tonic 75c, Hearthstone Ring 180c (once) |
 | Zafira's Market Stall | `su_market` | Red Tonic 40c, Golden Tonic 80c, Fine Bait 4c, Ring of Fortune 400c (once), heart fragment 280c (once) |
@@ -328,9 +328,9 @@ No main dungeon boss gives a heart or a fragment (checked above: fragments from 
 
 ## Characters, scripts and enemies
 
-- Characters placed on maps: 83 (83 different names). 37 stand outdoors on the overworld, 41 indoors, 5 in the Shattered Veil. Cutscenes add more at run time.
-- Scripts (dialogue and cutscenes): 218 in 27 files under `src/content/scripts/`.
-- Character looks: 70. Carryable items: 27. Ending and credit texts: 1.
+- Characters placed on maps: 86 (83 different names). 37 stand outdoors on the overworld, 41 indoors, 7 in the Shattered Veil. Cutscenes add more at run time.
+- Scripts (dialogue and cutscenes): 223 in 28 files under `src/content/scripts/`.
+- Character looks: 70. Carryable items: 33. Ending and credit texts: 1.
 - Enemy kinds defined: 95 (in 12 files under `src/content/enemies/`); 91 of them are placed on maps; 442 enemies placed in all.
 
 Defined but not placed on any map (bosses may still summon them): breach_drifter, breach_mite, breach_ram, d06_false_copy.

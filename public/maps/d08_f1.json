@@ -47,7 +47,7 @@
       2,2,2,2,2,2,2,2,2,2,2,0,0,0,0,0,0,0,0,2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,
       2,2,2,2,2,2,2,2,2,2,2,0,0,13,0,0,13,0,0,2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,
       2,2,2,2,2,2,2,2,2,2,2,0,0,0,0,0,0,8,0,2,2,0,0,13,19,0,0,0,0,0,12,0,0,0,0,0,13,0,0,2,
-      2,2,2,2,2,2,2,2,2,2,2,21,0,12,0,0,0,0,0,2,2,11,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,21,2,
+      2,2,2,2,2,2,2,2,2,2,2,21,0,12,0,0,0,12,11,2,2,11,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,
       2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,0,2,2,2,2,2,2,2,2,2,0,2,2,2,2,2,2,2,2,2,2,2,2,2,2,
       2,2,9,2,14,2,2,9,2,2,2,10,2,9,2,0,2,9,2,2,2,2,2,9,2,0,2,9,2,2,2,2,9,2,20,2,2,9,2,2,
       2,0,0,0,0,0,0,0,0,2,2,0,0,0,0,0,0,0,0,2,2,0,0,0,0,0,0,0,16,2,2,21,0,0,0,0,0,0,0,2,
@@ -153,6 +153,7 @@
     {"id":"r3_1_enemy_9","type":"enemy","x":37,"y":16,"w":1,"h":1,"props":{"kind":"d08_gloom_eye"}},
     {"id":"r2_0","type":"room","x":20,"y":0,"w":20,"h":9,"props":{"dark":false,"name":"Choir Hall"}},
     {"id":"miniboss","type":"boss","x":29,"y":4,"w":1,"h":1,"props":{"boss":"d08_choirmaster","flag":"d08.miniboss"}},
+    {"id":"keep_24","type":"keepsake","x":38,"y":7,"w":1,"h":1,"props":{"cond":"d08.miniboss","kind":"song_sheet"}},
     {"id":"r1_0","type":"room","x":10,"y":0,"w":10,"h":9,"props":{"dark":false,"name":"Rising Stair"}},
     {"id":"to_f1_up","type":"transition","x":14,"y":3,"w":1,"h":1,"props":{"targetMap":"d08_f2","targetSpawn":"f2_down"}},
     {"id":"f1_up","type":"spawn","x":14,"y":4,"w":1,"h":1,"props":{"facing":"down"}},
@@ -161,12 +162,11 @@
     {"id":"r1_1_door_e","type":"door","x":19,"y":13,"w":1,"h":1,"props":{"lock":"key"}},
     {"id":"r1_1_door_n","type":"door","x":15,"y":9,"w":1,"h":1,"props":{"cond":"t.f1_hub","lock":"cond"}},
     {"id":"r2_1_door_n","type":"door","x":25,"y":9,"w":1,"h":1,"props":{"lock":"key"}},
-    {"id":"lore_1","type":"sign","x":12,"y":21,"w":1,"h":1,"props":{"text":"A song book. Two choirs used to sing from it, one on each side of the gateway. Every line is written down twice."}},
+    {"id":"thing_d08_book","type":"sign","x":12,"y":21,"w":1,"h":1,"props":{"bare":true,"text":"Every line's in there twice."}},
     {"id":"r0_1_patch_1","type":"patch","x":4,"y":13,"w":1,"h":1,"props":{"cond":"t.f1_plate","terrain":0,"tile":"bridge"}},
     {"id":"r3_1_patch_2","type":"patch","x":35,"y":13,"w":1,"h":1,"props":{"cond":"t.f1_storm","terrain":0,"tile":"bridge"}},
     {"id":"r3_1_patch_3","type":"patch","x":36,"y":13,"w":1,"h":1,"props":{"cond":"t.f1_storm","terrain":0,"tile":"bridge"}},
     {"id":"f1_lesson","type":"lesson","x":28,"y":4,"w":1,"h":1,"props":{"facing":"right","spell":"echo"}},
-    {"id":"lore_2","type":"sign","x":17,"y":6,"w":1,"h":1,"props":{"text":"The last page of a song book. The other side stopped answering in spring. I think it was the engines. We still wait after every line."}},
     {"id":"tablet","type":"tablet","x":26,"y":1,"w":3,"h":2,"props":{"boss":"miniboss","flag":"d08.miniboss","spell":"echo"}}
   ]
 }

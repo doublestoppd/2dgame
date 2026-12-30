@@ -70,21 +70,29 @@ describe('no hint signs', () => {
     for (const r of relays) expect(r.props.timer).toBe(3.5);
   });
 
-  it('the signs that are left fit one box and do not stand in a doorway line or on another thing', () => {
+  it('the things with words fit one box and do not stand in the line of a door or on another thing', () => {
     let seen = 0;
     for (const m of maps.values()) {
       if (!/^d0\d_f\d$/.test(m.id)) continue;
       for (const s of m.entities.filter((e) => e.type === 'sign')) {
         seen++;
         const text = String(s.props.text);
-        expect(text.length, `${m.id} ${s.id}`).toBeLessThanOrEqual(141);
+        expect(text.length, `${m.id} ${s.id}`).toBeLessThanOrEqual(94);
         expect(text, `${m.id} ${s.id}`).not.toMatch(/[;\u2013\u2014]| - |\.\.\./);
         const r = roomAt(m, s.x, s.y);
-        expect(s.x === r.x + 5 || s.y === r.y + 4, `${m.id} ${s.id} in a door line`).toBe(false);
-        expect(m.entities.filter((e) => e !== s && e.type !== 'room' && e.x === s.x && e.y === s.y)).toEqual([]);
+        // The whole of it, and every way there is into the room, four steps deep.
+        const cells = Array.from({ length: s.w * s.h }, (_, i) => [s.x + (i % s.w), s.y + Math.floor(i / s.w)] as const);
+        const way = (x: number, y: number): boolean => m.collision[y * m.width + x] === 0 || m.entities.some((e) => e.type === 'door' && e.x === x && e.y === y);
+        for (const [x, y] of cells) {
+          if (y === r.y) continue; // (in the wall)
+          const cx = x - ((x - r.x) % 10) + 5, cy = y - ((y - r.y) % 9) + 4;
+          expect(x === cx && ((way(cx, r.y) && y - r.y <= 4) || (way(cx, r.y + r.h - 1) && r.y + r.h - 1 - y <= 4)), `${m.id} ${s.id} in the line of a door`).toBe(false);
+          expect(y === cy && ((way(r.x, cy) && x - r.x <= 4) || (way(r.x + r.w - 1, cy) && r.x + r.w - 1 - x <= 4)), `${m.id} ${s.id} in the line of a door`).toBe(false);
+        }
+        expect(m.entities.filter((e) => e !== s && e.type !== 'room' && cells.some(([x, y]) => e.x === x && e.y === y))).toEqual([]);
       }
     }
-    expect(seen).toBeGreaterThanOrEqual(24);
+    expect(seen).toBe(25);
   });
 });
 

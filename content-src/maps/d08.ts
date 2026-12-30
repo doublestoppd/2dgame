@@ -44,6 +44,7 @@ import type { MapBuilder, Props } from '../lib/builder';
 import { buildFloor, CELL_H, CELL_W, type FloorSpec, type Legend, type RoomSpec } from '../lib/dungeon';
 import { bossEnd } from '../lib/bossend';
 import { tablet } from '../lib/tablet';
+import { putThing, thing } from '../lib/things';
 import { dressDungeon } from '../lib/decor';
 
 /** A cell with something of its own under a thing, or a ground that changes while a condition holds. */
@@ -98,16 +99,20 @@ function floor(spec: Omit<FloorSpec, 'rooms' | 'dungeon' | 'theme' | 'music'> & 
   for (const job of jobs) job(b);
   // The stone hangs at the east wall of the Hall of Voices, straight across from the boss door.
   if (spec.id === 'd08_f3') bossEnd(b, { dungeon: 'd08', room: [3, 1], stone: [8, 13], wall: 'e', ring: [4, 14] });
+  // The bell of the gateway hangs in the wall on the same side as the stone, and the other world hears it.
+  if (spec.id === 'd08_f3') b.ent('bell', 39, 17, { look: 'wall', answer: 'bell_far', after: 3, strokes: 3, answerIf: 'boss:d08', heard: 'bell.last', when: 'relics>=7' }, 'gate_bell');
+  // One picture along two walls: two choirs under a light with eight points (Chapel), and somebody with a wand and a small
+  // cap on the way to a light with eight holes in it (Nave).
+  if (spec.id === 'd08_f2') putThing(b, 1 * CELL_W + 1, 2 * CELL_H, thing('thing_d08_mural', 'choirmural'));
+  if (spec.id === 'd08_f3') putThing(b, 1 * CELL_W + 6, 2 * CELL_H, thing('thing_d08_mural2', 'walkermural', 'Somebody scraped the face off.'));
   if (spec.id === 'd08_f1') tablet(b, { spell: 'echo', boss: 'miniboss', flag: 'd08.miniboss', room: [2, 0], at: [6, 1] });
   return dressDungeon(b.done(), 'd08');
 }
 
 const enemy = (kind: string, extra: Props = {}): [string, Props] => ['enemy', { kind, ...extra }];
 const chest = (item: string, id: string, extra: Props = {}): [string, Props] => ['chest', { item, id, ...extra }];
-/** The song books of the two choirs lie open on their stands. Whoever sang here last wrote in them. */
-const book = (text: string, id: string): Cell => ({ base: '.', tile: 'choir_book', ent: [['sign', { text, id }]] });
-/** A stone bench with something scratched into its seat. */
-const bench = (text: string, id: string): Cell => ({ base: '.', tile: 'choir_bench', ent: [['sign', { text, id }]] });
+/** The song books of the two choirs lie open on their stands. One look into the first of them is enough. */
+const BOOK: Cell = { base: '.', tile: 'choir_book' };
 /** A door inside a room: open while its condition holds. */
 const gate = (cond: string, id: string): Cell => ({ base: '.', ent: [['door', { lock: 'cond', cond, id }]] });
 const plate = (flag: string, id: string, extra: Props = {}): [string, Props] => ['plate', { flag, id, ...extra }];
@@ -138,7 +143,7 @@ function f1(): GameMap {
           '#......#',
           '...,,...',
         ],
-        px: { s: book("A song book. Two choirs used to sing from it, one on each side of the gateway. Every line is written down twice.", 'lore_1') },
+        legend: { s: ['thing', thing('thing_d08_book', 'choir_book', "Every line's in there twice.")] },
       },
       {
         // The wish. The plate lies on his way in: the north door flies open in
@@ -223,7 +228,8 @@ function f1(): GameMap {
         px: { y: bridge('t.f1_storm') },
       },
       {
-        // The Choirmaster. It shows what the spell of the tablet is.
+        // The Choirmaster. It shows what the spell of the tablet is. (The song sheet lies there once it is down: no words in
+        // the middle of a fight.)
         at: [2, 0], span: [2, 1], name: 'Choir Hall',
         rows: [
           '..................',
@@ -232,9 +238,9 @@ function f1(): GameMap {
           '........X.........',
           '..................',
           '..#............#..',
-          '..................',
+          '.................f',
         ],
-        legend: { X: ['boss', { boss: 'd08_choirmaster', flag: 'd08.miniboss', id: 'miniboss' }] },
+        legend: { X: ['boss', { boss: 'd08_choirmaster', flag: 'd08.miniboss', id: 'miniboss' }], f: ['keepsake', { id: 'keep_24', kind: 'song_sheet', cond: 'd08.miniboss' }] },
         wide: [['lesson', 7, 3, 1, 1, { spell: 'echo', facing: 'right', id: 'f1_lesson' }]],
       },
       {
@@ -251,7 +257,7 @@ function f1(): GameMap {
         legend: {
           U: ['link', { id: 'f1_up', map: 'd08_f2', spawn: 'f2_down', tile: 'stairs', out: 's' }],
         },
-        px: { s: book("The last page of a song book. The other side stopped answering in spring. I think it was the engines. We still wait after every line.", 'lore_2') },
+        px: { s: BOOK },
       },
     ],
   });
@@ -368,7 +374,7 @@ function f2(): GameMap {
         at: [1, 0], name: 'Echo Stair',
         rows: [
           '........',
-          '.#....s.',
+          '.#....#.',
           '........',
           '..U.....',
           '........',
@@ -378,7 +384,6 @@ function f2(): GameMap {
         legend: {
           U: ['link', { id: 'f2_up', map: 'd08_f3', spawn: 'f3_down', tile: 'stairs', out: 'e' }],
         },
-        px: { s: book("One light, the Nexus, holds the other side together, and it's going out. A wand with all eight Aetherstones could mend it.", 'lore_4') },
       },
       {
         // Optional (Echo + Gale + Frost): the echo stands on the raft, the wind
@@ -580,8 +585,8 @@ function f3(): GameMap {
       {
         at: [2, 2], name: 'Last Vigil', doors: { e: 'boss' },
         rows: [
-          '........',
-          '.s....R.',
+          '.G......',
+          '......R.',
           '........',
           '...,,...',
           '........',
@@ -590,8 +595,9 @@ function f3(): GameMap {
         ],
         legend: {
           R: ['rest', { id: 'f3_rest' }],
+          // A packed bag on the bench, a coat, a mallet and a chisel: the tablets were cut here.
+          G: ['thing', thing('thing_d08_bench', 'chiselbench', "There's stone dust on everything, even the bag.")],
         },
-        px: { s: bench("The council wouldn't let me take the wand. The gateways are closed now. I sat here all night, and nobody sang.", 'lore_5') },
       },
       {
         // Boss arena, a dead end.

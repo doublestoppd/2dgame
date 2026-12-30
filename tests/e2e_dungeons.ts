@@ -129,6 +129,13 @@ function d01(r: Run): void {
 
 // ---------------------------------------------------------------- d02
 function d02(r: Run): void {
+  // Tide Gate: a bar across the only way in, and a bell with a rope on it.
+  expect(r.actor('r2_3_door_n').solid).toBe(true);
+  r.go([22, 31], 'up', 5);
+  r.s.press('interact');
+  r.step(60);
+  expect(r.g.flag('d02.bell')).toBe(true);
+  expect(r.actor('r2_3_door_n').solid).toBe(false);
   // Barnacle Hall: the shutter holds while foes live; key A.
   r.go(C(1, 2, 6, 3), 'left', 40);
   r.clear();
@@ -493,13 +500,13 @@ function d05(r: Run): void {
   r.tablet('lightning');
   expect(r.has('lightning')).toBe(true);
   r.at('miniboss');
-  // Silent Coil: the first relay. Lift Shaft: the dead lift refuses, its relay wakes it.
+  // Silent Coil: the first relay. Platform Shaft: the dead platform refuses, its relay wakes it.
   r.castAt('lightning', C(2, 0, 4, 1), 'right');
   expect(r.g.flag('t.d05_teach')).toBe(true);
   if (!r.g.flag('d05.lift')) {
     r.go(C(3, 0, 4, 3), 'right', 5);
     for (let i = 0; i < 60 && !r.g.script.active; i++) r.step(1, { x: 1, y: 0 });
-    expect(r.read().join(' ')).toMatch(/lift doesn't move/);
+    expect(r.read().join(' ')).toMatch(/platform doesn't move/);
     expect(r.g.map.id).toBe('d05_f1');
   }
   r.castAt('lightning', C(3, 0, 5, 1), 'right');
@@ -706,7 +713,7 @@ function d07(r: Run): void {
   r.chest('f1_key_barracks');
   expect(r.keys()).toBe(1);
   r.at('key');
-  // Armoury: push the block left, then down twice onto the plate; key 2.
+  // Armory: push the block left, then down twice onto the plate; key 2.
   push('r0_0_block_1', C(0, 0, 3, 3), 'left', C(0, 0, 1, 3));
   push('r0_0_block_1', C(0, 0, 1, 2), 'down', C(0, 0, 1, 4));
   push('r0_0_block_1', C(0, 0, 1, 2), 'down', C(0, 0, 1, 5));

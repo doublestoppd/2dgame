@@ -59,7 +59,7 @@ const LATER = ['lightning', 'revelation', 'blink', 'echo'];
 /** What it takes to beat each boss, beyond standing in its room. */
 const BOSS_NEEDS: Record<string, string | null> = { d03_burrower: null, d03_crystal_colossus: SPELL };
 const SOLID_TYPES = new Set(['tablet', 'chest', 'sign', 'torch', 'switch', 'rest', 'npc', 'waystone', 'conduit', 'turbine']);
-const KNOWN_TYPES = new Set([...SOLID_TYPES, 'room', 'spawn', 'transition', 'pickup', 'relic', 'wayring', 'door', 'plate', 'block', 'obstacle', 'patch', 'enemy', 'boss']);
+const KNOWN_TYPES = new Set([...SOLID_TYPES, 'room', 'spawn', 'transition', 'pickup', 'relic', 'wayring', 'door', 'plate', 'block', 'obstacle', 'patch', 'enemy', 'boss', 'trigger', 'keepsake', 'critter']);
 const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]] as const;
 const W = 30;
 
@@ -149,7 +149,8 @@ interface Grid {
   /** Entities that are in the world and matter to the search. */
   ents: MapEntity[];
 }
-const INERT = new Set(['spawn', 'sign', 'enemy', 'rest', 'npc', 'waystone', 'patch', 'block']);
+// (People, words, scenes and keepsakes open nothing. Where a person stands is checked in tests/things.test.ts.)
+const INERT = new Set(['spawn', 'sign', 'enemy', 'rest', 'npc', 'waystone', 'patch', 'block', 'trigger', 'keepsake', 'critter']);
 
 class Solver {
   private grids = new WeakMap<DState, Map<string, Grid>>();
@@ -185,6 +186,9 @@ class Solver {
   }
 
   present(f: Floor, e: MapEntity, st: DState, active: Set<string>): boolean {
+    // (A person who will leave one day is in the way for good here: the worst case.)
+    if (e.type === 'npc') return true;
+    if (['trigger', 'keepsake', 'critter'].includes(e.type)) return false;
     if (e.type !== 'door' && e.type !== 'patch' && e.type !== 'transition' && !this.cond(e.props.cond, st, active)) return false;
     if (e.type === 'obstacle' && st.facts.has(`gone:${uid(f, e)}`)) return false;
     if (e.type === 'boss' && st.facts.has(String(e.props.flag))) return false;

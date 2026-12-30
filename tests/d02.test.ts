@@ -105,7 +105,8 @@ describe('d02 Sunken Palace', () => {
     for (const need of ['map', 'compass', 'bosskey', 'fragment', 'ring:tides']) expect(items).toContain(need);
     expect(m.entities.filter((e) => e.type === 'door' && e.props.lock === 'boss').length).toBe(1);
     expect(m.entities.filter((e) => e.type === 'rest').length).toBe(1);
-    expect(m.entities.filter((e) => e.type === 'sign').length).toBeGreaterThanOrEqual(3);
+    // What is told here is told by things that stand about. (Which, and how: tests/things.test.ts.)
+    expect(m.entities.filter((e) => e.type === 'sign').map((e) => e.id).sort()).toEqual(['thing_d02_lamp', 'thing_d02_table']);
     expect(m.entities.some((e) => e.type === 'relic' && e.props.dungeon === 'd02')).toBe(true);
     // Nothing here may lean on Flame (the sibling spell).
     expect(JSON.stringify(m.entities)).not.toContain('flame');
@@ -114,6 +115,14 @@ describe('d02 Sunken Palace', () => {
   it('critical path: keys, water works, Frost, boss, relic', () => {
     const w = sim(maps, MAP, 'entrance');
     const g = w.g;
+
+    // --- Tide Gate: a bar lies across the only way in. The bell lifts it, and somebody answers.
+    expect(actor(w, 'r2_3_door_n').solid).toBe(true);
+    use(w, [22, 31], 'up');
+    w.step(3);
+    expect(g.flag('d02.bell')).toBe(true);
+    w.step(60);
+    expect(actor(w, 'r2_3_door_n').solid).toBe(false);
 
     // --- Barnacle Hall: the shutter holds while foes live; key A.
     stand(w, at(1, 2, 6, 3), 'left');

@@ -9,6 +9,9 @@
 //          Shrine (ring)    (key A)              |                       (map)          (key B)
 //  row3                                       Tide Gate (entrance)
 //
+// THE WAY IN: a bar lies across the north door of the Tide Gate until he rings the bell beside it (flag d02.bell, kept for
+// good). It is answered from the other world.
+//
 // KEY GRAPH (3 keys, 3 doors; safe in every door order):
 //   key A  Barnacle Hall: reached from the entrance through no locked door.
 //   key B  Pump Room: behind door A (Cistern east), OR through the Vault's permanent shortcut.
@@ -34,6 +37,7 @@
 import { buildFloor, CELL_H, CELL_W, type Legend } from '../lib/dungeon';
 import { bossEnd } from '../lib/bossend';
 import { tablet } from '../lib/tablet';
+import { putThing, thing } from '../lib/things';
 import { dressDungeon } from '../lib/decor';
 
 const enemy = (kind: string): [string, { kind: string }] => ['enemy', { kind }];
@@ -60,19 +64,19 @@ export default () => {
         at: [2, 3],
         name: 'Tide Gate',
         entry: { side: 's', map: 'overworld', spawn: 'from_d02' },
-        doors: { n: 'open' },
+        doors: { n: 'cond:d02.bell' },
         rows: [
           '~~_.._~~',
           '~__..__~',
-          '_s....e_',
+          '_b....._',
           '........',
           '_......_',
           '~__..__~',
           '~~_.._~~',
         ],
         legend: {
-          ...COMMON,
-          s: ['sign', { text: "Visitors from the other world: please ring the bell and wait for the boat. Mind the step. It's always wet.", id: 'lore_gate' }],
+          // Its rope is worn thin. The chain runs from it along the wall to the bar on the way north, and somebody far off answers.
+          b: ['bell', { id: 'palace_bell', look: 'post', flag: 'd02.bell', answer: 'bell_far', after: 4 }],
         },
       },
       {
@@ -80,7 +84,7 @@ export default () => {
         name: 'Great Cistern',
         doors: { e: 'key', n: 'key' },
         rows: [
-          '.......e',
+          'e......e',
           '.~~..~~.',
           '.~~..~~.',
           '........',
@@ -103,11 +107,12 @@ export default () => {
           '.=......',
           '.=.#....',
           '.=..c...',
-          '.=k...e.',
+          '.=k...ef',
         ],
         legend: {
           ...COMMON,
           k: ['chest', { item: 'key', id: 'chest_key_a' }],
+          f: ['keepsake', { id: 'keep_21', kind: 'candle' }],
         },
       },
       {
@@ -139,14 +144,13 @@ export default () => {
           'g=..~~~~~#~~~...~~',
           '==..~~~~~~~~~~~~~~',
           '~~~~~~C..~~~~~~~~~',
-          '~~~~~~,.s~~~~~~~~~',
+          '~~~~~~,..~~~~~~~~~',
           '~~~...~~~#~~...~~~',
           '~~~...~~~#~~...~~~',
         ],
         legend: {
           g: ['pickup', { item: 'fragment', id: 'frag_gallery' }],
           C: ['chest', { item: 'compass', id: 'chest_compass' }],
-          s: ['sign', { text: "Twenty-six for dinner tonight, half of them ours and half of them theirs. They'd never tasted fish! They want to know how we catch it.", id: 'lore_gallery' }],
         },
       },
       {
@@ -159,13 +163,14 @@ export default () => {
           '....c..Y',
           '~~~~~~~~',
           '........',
-          '......k.',
+          '......kf',
         ],
         legend: {
           ...COMMON,
           X: ['switch', { flag: 't.d02_pump', id: 'sw_pump_n' }],
           Y: ['switch', { flag: 't.d02_pump', id: 'sw_pump_s' }],
           k: ['chest', { item: 'key', id: 'chest_key_b' }],
+          f: ['keepsake', { id: 'keep_26', kind: 'bath_boat' }],
         },
       },
       // ------------------------------------------------------------ miniboss + the tablet of Frost
@@ -189,7 +194,7 @@ export default () => {
         name: 'Frozen Font',
         doors: { e: 'open' },
         rows: [
-          'l....=.#',
+          '.....=.#',
           '.....=.#',
           '.~~..=.#',
           '.~~..=.b',
@@ -200,7 +205,6 @@ export default () => {
         legend: {
           // One saw in the way out, and nothing else: what stops water stops this too. (The Blade Gallery adds the pump.)
           b: ['mechanism', { kind: 'blade', damage: 1, id: 'font_blade' }],
-          l: ['sign', { text: "They closed the gateway this morning. By noon the lake was coming in under the doors. We're leaving tonight.", id: 'lore_font' }],
         },
       },
       {
@@ -270,7 +274,7 @@ export default () => {
         rows: [
           '~~~~~~..',
           '~~,,~~..',
-          '~~,R~~.s',
+          '~~,R~~..',
           '~~~~~~..',
           '~~~~~~..',
           '~~~~~~..',
@@ -278,7 +282,6 @@ export default () => {
         ],
         legend: {
           R: ['chest', { item: 'ring:tides', id: 'chest_ring' }],
-          s: ['sign', { text: "My friend Sael was still on the other side when they closed the gateway. I still ring the bell every evening, in case she hears it.", id: 'lore_shrine' }],
         },
       },
       // ------------------------------------------------------------ rest + boss
@@ -290,12 +293,14 @@ export default () => {
           '~~.....~',
           '~......~',
           '...R....',
-          '........',
+          '..T.....',
           '........',
           '~......~',
           '~~....~~',
         ],
         legend: {
+          // Every second chair is tall and narrow. (The backs of the chairs hang over the row he walks on; the table is the row below.)
+          T: ['thing', thing('thing_d02_table', 'feasttable', "Every other plate's made of wood.")],
           R: ['rest', { id: 'rest' }],
         },
       },
@@ -345,10 +350,15 @@ export default () => {
   // Friendlier texts on the special doors.
   for (const e of b.map.entities) {
     if (e.id === 'r4_0_door_s') e.props.text = "It won't open from this side.";
+    if (e.id === 'r2_3_door_n') Object.assign(e.props, { look: 'bar', text: "There's a big bar across it." });
   }
 
-  // Inscriptions need something to be seen: a sign entity alone draws nothing.
-  for (const e of b.map.entities) if (e.type === 'sign' && e.props.bare !== true) b.set('objects', e.x, e.y, 'sign_post');
+  // Tide Gate: the chain from the bell on its post, up over a wheel and along the wall, to the box beside the bar.
+  for (const [tile, x, y] of [['pull_v', 22, 28], ['pull_se', 22, 27], ['pull_h', 23, 27], ['pull_end', 24, 27]] as const) b.ent('mark', x, y, { tile, over: true }, `bell_${tile}`);
+  // Still Pool: packed trunks by the big door, under the line where the water stood.
+  putThing(b, ...at(0, 1, 2, -1), thing('thing_d02_trunks', 'trunks'));
+  // Tidecaller's Shrine: the lamp the two friends traded for a cap.
+  putThing(b, ...at(0, 2, 6, -1), thing('thing_d02_lamp', 'lampcap', 'Somebody put a hat on the lamp.'));
 
   // The Abyssal Maw waits under the middle of its pool.
   b.ent('boss', ...at(0, 0, 8, 3), { boss: 'd02_abyssal_maw', dungeon: 'd02', flag: 'd02.boss' }, 'maw');
