@@ -787,6 +787,19 @@ export class Run {
     this.s.place(e.x, e.y);
     this.step(5);
     this.read();
+    if (n === 7) {
+      // Before the last one they have to be told. He stands there, and nothing happens; then the bell is rung.
+      expect(g.relics).toBe(n);
+      expect(g.flag('seen.last_bell')).toBe(true);
+      for (let i = 0; i < 2 && g.relics === n; i++) {
+        this.s.place(e.x + (e.props.wall === 'e' ? -2 : e.props.wall === 'w' ? 2 : 0), e.y + (e.props.wall === 'n' ? 2 : 0));
+        this.step(10);
+        this.s.place(e.x, e.y);
+        this.step(5);
+        this.read();
+      }
+      expect(g.flag('bell.last')).toBe(true);
+    }
     this.step(3);
     expect(isDungeonComplete(g.save.progress, d)).toBe(true);
     expect(g.flag(`restored.${d}`)).toBe(true);

@@ -149,3 +149,80 @@ describe('bells', () => {
     expect([near(5, 8), near(12, 8), near(9, 4)]).toEqual([true, true, true]);
   });
 });
+
+describe('a bell by itself', () => {
+  const one = (props: Record<string, string | number | boolean>): { s: Sim; id: string } => {
+    const m = openMap();
+    const id = put(m, 'bell', 5, 8, props);
+    const s = start(m, 5, 9);
+    s.g.p.facing = 'up';
+    return { s, id };
+  };
+  const count = (s: Sim, frames: number, what: string): number => {
+    let n = 0;
+    for (let i = 0; i < frames; i++) { s.g.sfx.length = 0; s.step(1); n += s.g.sfx.filter((x) => x === what).length; }
+    return n;
+  };
+  it('opens at one ring, and a hand on it does as well as the wand', () => {
+    for (const how of ['melee', 'interact'] as const) {
+      const { s, id } = one({ look: 'post', flag: 'open' });
+      expect(act(s, id).sprite).toBe('d02_bell');
+      if (how === 'melee') strike(s);
+      else s.press('interact');
+      expect(s.g.flag('open'), how).toBe(true);
+      expect(bellState(act(s, id), s.g)).toBe('ring');
+    }
+    // (An only bell with the name of a set is by itself as well.)
+    const { s } = one({ set: 'rung' });
+    strike(s);
+    expect(s.g.flag('rung')).toBe(true);
+  });
+  it('two of a set are still not to be rung by hand', () => {
+    const { s } = two();
+    s.press('interact');
+    s.step(5);
+    expect(s.g.flag('rung')).toBe(false);
+  });
+  it('is answered after a while, as often as it says, and only then is it heard', () => {
+    const { s } = one({ look: 'wall', answer: 'bell_far', after: 3, strokes: 3, heard: 'told' });
+    s.press('interact');
+    expect(count(s, 170, 'bell_far')).toBe(0);
+    s.step(1);
+    expect(s.g.flag('told')).toBe(false);
+    // (Rung again meanwhile: the answer stays the one answer.)
+    s.press('interact');
+    expect(count(s, 260, 'bell_far')).toBe(3);
+    expect(s.g.flag('told')).toBe(true);
+    // Later it rings and is answered again; nothing more comes of it.
+    s.press('interact');
+    expect(count(s, 420, 'bell_far')).toBe(3);
+  });
+  it('is only a bell before its time: it rings, and nobody answers', () => {
+    const { s } = one({ look: 'wall', flag: 'open', answer: 'bell_far', after: 1, strokes: 3, answerIf: 'someone', heard: 'told', when: 'time' });
+    s.press('interact');
+    expect(count(s, 420, 'bell_far')).toBe(0);
+    expect([s.g.flag('open'), s.g.flag('told')]).toEqual([false, false]);
+    s.g.setFlag('someone');
+    s.press('interact');
+    expect(count(s, 420, 'bell_far')).toBe(3);
+    expect([s.g.flag('open'), s.g.flag('told')]).toEqual([false, false]);
+    s.g.setFlag('time');
+    s.press('interact');
+    s.step(420);
+    expect([s.g.flag('open'), s.g.flag('told')]).toEqual([true, true]);
+  });
+  it('rings in a scene, is answered while they talk, and swings by itself without a sound', () => {
+    const { s, id } = one({ look: 'wall', answer: 'bell_far', after: 1, strokes: 1, heard: 'told' });
+    s.g.run([['bell', id, 'swing'], ['wait', 0.5]]);
+    s.g.sfx.length = 0;
+    s.step(2);
+    expect(bellState(act(s, id), s.g)).toBe('ring');
+    expect(s.g.sfx.filter((x) => x.startsWith('bell'))).toEqual([]);
+    s.step(120);
+    s.g.run([['bell', id, 'ring'], ['say', 'Finn', 'Listen.']]);
+    expect(count(s, 90, 'bell_far')).toBe(1);
+    expect(s.g.script.active, 'he is still talking').toBe(true);
+    s.step(60);
+    expect(s.g.flag('told')).toBe(true);
+  });
+});

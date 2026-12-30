@@ -5,8 +5,10 @@ import { expect } from 'vitest';
 import { isDungeonComplete, isFinaleUnlocked, isTierUnlocked } from '../src/core/progression';
 import { VAELKOR, VAELKOR_PAIRS, vaelkorOpen, vaelkorPhase } from '../src/game/bosses/vaelkor';
 import { DUNGEONS } from '../src/game/data';
+import { mainGoal } from '../src/game/goals';
 import { DUNGEON } from './e2e_dungeons';
 import { Run } from './e2e_run';
+import { UNWRITTEN } from './unwritten';
 
 export interface Plan {
   order: readonly string[];
@@ -64,21 +66,25 @@ export function playToFinale(plan: Plan, r = new Run()): Run {
     const g = r.g;
     const pairDone = n % 2 === 1;
     const scene = `seen.story_tier_${tier}`;
-    if (pairDone) {
-      // The milestone scene plays as the hero steps outside, and says where to go next.
-      expect(said.length, `story_tier_${tier} plays`).toBeGreaterThan(3);
-      const text = said.join(' ');
-      // One goal at a time: the first gateway of the next pair; the other is given when that one is closed.
-      if (tier < 4) expect(text).toContain(DUNGEONS.find((d) => d.tier === tier + 1)!.name.toLowerCase());
-      else expect(text).toContain('breach');
-      expect(g.flag(scene)).toBe(true);
-    } else {
-      // Half a pair: the dog comes running, says what changed and names the gateway that is left.
-      expect(said.length, `after_${id} plays`).toBeGreaterThan(3);
-      expect(said.join(' ')).toContain(DUNGEONS.find((d) => d.tier === tier && d.id !== id)!.name.toLowerCase());
-      expect(g.flag(`seen.after_${id}`)).toBe(true);
-      expect(g.flag(scene)).toBe(false);
+    // A scene plays as he steps outside. By the number of stones: the second, the fourth, the seventh and the eighth have one of their own.
+    const plays = n === 1 ? 'story_tier_1' : n === 3 && id !== 'd04' ? 'story_tier_2' : n === 6 ? 'story_seven' : n === 7 ? 'story_tier_4' : `after_${id}`;
+    expect(said.length, `${plays} plays`).toBeGreaterThan(plays in UNWRITTEN ? 0 : 3);
+    expect(g.flag(`seen.${plays}`)).toBe(true);
+    let text = said.join(' ');
+    if (n === 3 && id === 'd04') {
+      // At the tower two things are to be told: the second comes when he turns to the dog, or on the next quiet screen.
+      expect(g.flag('pending.story_tier_2')).toBe(true);
+      text = r.talkToDog().join(' ');
+      expect(g.flag('pending.story_tier_2')).toBe(false);
+      expect(text.length).toBeGreaterThan(200);
     }
+    // One goal at a time: the gateway of this pair that is left, or the first one of the next pair, or the hole at the lake.
+    const next = pairDone ? DUNGEONS.find((d) => d.tier === tier + 1) : DUNGEONS.find((d) => d.tier === tier && d.id !== id);
+    if (n === 7) expect(text).toContain('breach');
+    else if (n !== 6) expect(text).toContain(next!.name.toLowerCase());
+    expect(mainGoal(g).id).toBe(n === 0 ? 'beacon' : n === 6 ? 'talk' : n === 7 ? 'back' : next!.id);
+    expect(g.flag(`seen.after_${id}`)).toBe(true);
+    expect(g.flag(scene)).toBe(pairDone);
     for (let t = tier + 1; t <= 4; t++) expect(g.flag(`seen.story_tier_${t}`)).toBe(false);
     expect(g.relics).toBe(n + 1);
     expect(isDungeonComplete(g.save.progress, id)).toBe(true);
