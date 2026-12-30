@@ -7,7 +7,7 @@ import type { FoeCode } from '../cast';
 import { fresh } from '../../harm';
 import { aimX, aimY, D, friends, go, PARTS, strikeIn, target } from '../parts';
 import { disc, lane, meets, within, type Shape } from '../shapes';
-import { begin, walkTo } from '../table';
+import { begin, turn, walkTo } from '../table';
 import { leave, lob, type ThingDef } from '../things';
 import { heroX, heroY, midX, midY } from '../turns';
 
@@ -48,6 +48,18 @@ function drop(a: Actor, g: Game, fuse: number): Actor {
   return t;
 }
 const left = (a: Actor): number => D(a, 'tell') - a.t;
+/** Nobody waits beside a wick that is nearly down: all who can run away from it (big ones are too slow, and a stunned one stays). */
+function shun(g: Game, x: number, y: number, by: Actor | null): void {
+  for (const o of g.actors) {
+    if (o === by || o.type !== 'enemy' || !o.def?.moves || o.def.speed <= 0 || o.dead || o.off || o.remove || !free(o) || o.stun > 0 || o.frozen > 0 || o.d.hid === true || o.d.mask === true) continue;
+    if (Math.hypot(midX(o) - x, midY(o) - y) > BANG + o.w / 2 + 8) continue;
+    special(o, 'shun', 0.4);
+    Object.assign(o.d, { fx: x, fy: y });
+    g.pop(midX(o), o.y - 6, '~spark', '#fff0c0');
+  }
+}
+/** So long before the end they see it: who stands at the edge gets away, who stands right beside it does not. */
+const LATE_WICK = 0.6;
 
 // -------------------------------------------------------------- the lantern
 const REACH = 92;
@@ -84,6 +96,7 @@ export const CAST: Record<string, FoeCode> = {
         // It runs at him, and shakes on the spot for the last half second.
         if (n > 0.55) walkTo(a, g, dt, aimX(a, g), aimY(a, g), 46);
         if (a.t % 0.16 < 0.0167) g.pop(midX(a) - D(a, 'side') * 8, a.y - 8, 'spark', '#ffcf5a');
+        if (n < LATE_WICK) shun(g, midX(a), midY(a), a);
         const beat = n > 1 ? 0.3 : n > 0.5 ? 0.16 : 0.08;
         if (Math.floor(a.t / beat) !== Math.floor((a.t - dt) / beat)) g.sfx.push('tick');
         // Nearly down, and he is out of reach: off with it.
@@ -365,6 +378,21 @@ export const CAST: Record<string, FoeCode> = {
     pose: (a) => (a.stun > 0 ? 'blink' : undefined),
   },
 };
+// (Every one of the mine knows what a burning wick is.)
+for (const code of Object.values(CAST)) code.states = {
+  ...code.states,
+  shun(a, g, dt) {
+    const d = Math.hypot(midX(a) - D(a, 'fx'), midY(a) - D(a, 'fy')) || 1;
+    const [ux, uy] = [(midX(a) - D(a, 'fx')) / d, (midY(a) - D(a, 'fy')) / d];
+    const s = a.def!.speed * 1.2 * dt;
+    const r = g.move(a, ux * s, uy * s, a.def!.flying ? 'fly' : 'ground', a);
+    // (Against a wall it slips along it.)
+    if (r.hitX || r.hitY) g.move(a, -uy * (D(a, 'side') || 1) * s, ux * (D(a, 'side') || 1) * s, a.def!.flying ? 'fly' : 'ground', a);
+    turn(a, ux, uy);
+    a.d.gone = D(a, 'gone') + s;
+    return a.t >= D(a, 'spT');
+  },
+};
 
 export const THINGS: Record<string, ThingDef> = {
   keg: {
@@ -382,6 +410,7 @@ export const THINGS: Record<string, ThingDef> = {
       const n = Number(t.d.fuse ?? 0);
       if (n > 0) {
         t.d.fuse = n - dt;
+        if (n < LATE_WICK) shun(g, midX(t), midY(t), null);
         if (n - dt <= 0) {
           t.remove = true;
           bang(g, midX(t), midY(t), null);

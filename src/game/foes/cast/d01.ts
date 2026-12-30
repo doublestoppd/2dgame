@@ -173,6 +173,17 @@ export const CAST: Record<string, FoeCode> = {
       if (ax !== 0) return [{ q: 'lie', x: x + ax * 17, y: foot + 2, flip: ax > 0, over: true }];
       return [ay > 0 ? { q: 'front_lie', x, y: foot + 25, flip: false, over: true } : { q: 'back_lie', x, y: foot - 5, flip: false }];
     },
+    spells: {
+      // The water in its crack turns to ice: a chip snaps off, and that is all.
+      frost(a, g) {
+        if (D(a, 'bare') > g.time) return false;
+        const t = leave(g, 'husk_chip', midX(a) + D(a, 'side') * 13, a.y + a.h - 1);
+        t.d.dx = D(a, 'side');
+        for (let i = 0; i < 5; i++) g.pop(midX(a) + D(a, 'side') * (4 + i), a.y - 2 + i * 2, '~spark', i % 2 ? '#d2a95c' : '#e3ffff');
+        g.sfx.push('foe_d01_husk_hit');
+        return false;
+      },
+    },
     // (It falls as a whole, not as the two feet that stood there.)
     dies(a) {
       a.d.mv = '';
@@ -198,5 +209,6 @@ export const THINGS: Record<string, ThingDef> = {
   vine_links: { w: 22, h: 6, life: 2.2 },
   worm_thorns: { w: 20, h: 4, life: 2 },
   pod_cap: { w: 10, h: 6, life: 1.6, goes: 'roll', fps: 10 },
+  husk_chip: { w: 8, h: 6, life: 2, goes: 'roll' },
   husk_logs: { w: 26, h: 10, life: 3 },
 };

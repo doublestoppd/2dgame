@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { TERRAIN } from '../src/core/mapFormat';
 import { acquireSpell } from '../src/core/progression';
 import { begin, marksOf } from '../src/game/foes/table';
+import { leave } from '../src/game/foes/things';
 import type { Actor } from '../src/game/types';
 import { arena, enter as pen, foesOf, striker } from './foes_lab';
 import { shippedMaps, sim, type Sim } from './helpers';
@@ -178,13 +179,39 @@ describe('How they answer', () => {
     s.g.p.y = a.y;
     const hp = s.g.save.hp;
     until(s, () => a.t > 1.6);
-    b.x = a.x + 14;
+    b.x = a.x + 6; // (Farther off it would get away in time.)
     b.y = a.y;
     const was = b.hp;
     s.g.p.inv = 0;
     expect(until(s, () => a.dead)).toBe(true);
     expect(was - b.hp).toBe(8);
     expect(hp - s.g.save.hp).toBe(1);
+  });
+  it('all of the mine run from a wick that is nearly down, and one that lies stunned does not', () => {
+    for (const kind of ['d03_shardling', 'd03_gloom_bat', 'd03_ore_beetle', 'd03_plateback', 'd03_drift_eye', 'd03_tunnel_mite']) for (const stunned of [false, true]) {
+      const { s, a } = face(kind, 70);
+      const keg = leave(s.g, 'keg', a.x + a.w / 2 + 14, a.y + a.h / 2);
+      keg.d.fuse = keg.d.burns = 0.9;
+      const dist = (): number => Math.hypot(keg.x + keg.w / 2 - a.x - a.w / 2, keg.y + keg.h / 2 - a.y - a.h / 2);
+      const was = dist();
+      if (stunned) a.stun = 2;
+      s.step(50);
+      if (stunned) expect(dist(), kind).toBeCloseTo(was, 1);
+      else expect(dist(), kind).toBeGreaterThan(was + 9);
+      // (The wick went down: whoever is still in reach is hurt, whoever got away is not.)
+      const hp = a.hp;
+      s.step(8);
+      expect(keg.remove).toBe(true);
+      if (stunned) expect(a.hp, kind).toBeLessThan(hp);
+    }
+  });
+  it('Frost snaps a chip off the Husk Sentinel and does it no harm', () => {
+    const { s, a } = face('d01_husk', 30);
+    const hp = a.hp;
+    cast(s, a, 'frost');
+    expect([a.hp, things(s, 'husk_chip').length]).toEqual([hp, 1]);
+    s.step(150);
+    expect(things(s, 'husk_chip')).toHaveLength(0);
   });
   it('Flame blinds the Lamp Mole, Frost keeps it above ground', () => {
     const { s, a } = face('d03_gloom_bat', 50);

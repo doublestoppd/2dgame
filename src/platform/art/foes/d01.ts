@@ -413,6 +413,8 @@ export const THINGS: ThingPainter[] = [
   { id: 'worm_thorns', w: 24, h: 6, frames: 1, paint(p) { for (let i = 0; i < 6; i++) thorn(p, 2 + i * 4, 4, 0.4, -0.9, 2.4); } },
   // The leaf hat of a drummer rolls off.
   { id: 'pod_cap', w: 16, h: 10, frames: 4, paint(p, f) { const u = f % 2 ? 1 : 0; p.poly([8, 6 + u, 2, 5, 0, 1 + u, 6, 2], POD.l); p.poly([8, 6 + u, 14, 5, 15, 1 + u, 9, 1], POD.d); p.ball(8, 7, 3, 2, POD.b, POD.d, POD.l); } },
+  // One chip of bark, white with frost along its break.
+  { id: 'husk_chip', w: 12, h: 9, frames: 1, paint(p) { p.poly([2, 6, 4, 2, 9, 3, 10, 7], BARK.b); p.line(4, 2, 8, 3, BARK.ll); p.line(3, 6, 9, 7, BARK.d); p.px(4, 3, WHITE); p.px(5, 4, '#bfe9ee'); p.px(7, 5, WHITE); } },
   // Logs, one with a green shoot.
   { id: 'husk_logs', w: 30, h: 14, frames: 1, paint(p) { for (const [x, y, n] of [[2, 8, 14], [14, 5, 13], [9, 10, 16]] as const) { p.rect(x, y, n, 4, BARK.b); p.rect(x, y, n, 1, BARK.ll); p.rect(x, y + 3, n, 1, BARK.d); p.ell(x + n - 0.5, y + 2, 1.6, 2, BARK.dd); } p.line(20, 5, 20, 2, SPROUT.d); p.poly([20, 2, 17, 0, 17, 2], SPROUT.l); p.px(22, 1, SPROUT.b); p.px(21, 2, SPROUT.b); } },
 ];
