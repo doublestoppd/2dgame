@@ -23,6 +23,8 @@ const OPS = new Set([
   'scene', 'shot', 'place', 'pose', 'say', 'choice', 'label', 'goto', 'if', 'end', 'set', 'clear', 'give', 'take', 'quest', 'heal', 'save', 'wait', 'fade', 'tp', 'spawn', 'remove', 'face', 'move',
   'hide', 'show', 'cam', 'fx', 'sfx', 'music', 'shop', 'run', 'decide', 'credits', 'pose', 'pan',
   'go', 'arrive', 'prop', 'fly', 'caption', 'breach', 'scene', 'checkpoint', 'opening', 'calm', 'bell', 'letter',
+  // (Words of the cinema that a script may use, too: src/game/cinema/README.md.)
+  'puff', 'emote', 'light', 'camera', 'close', 'wide', 'bars', 'shake', 'air', 'bed',
 ]);
 const MINE: Record<string, ScriptStep[]> = {};
 for (const [id, steps] of Object.entries({ ...storyScripts, ...veilScripts })) if (!id.startsWith('_')) MINE[id] = steps as ScriptStep[];

@@ -31,4 +31,4 @@ export const UNPLACED: readonly Owed[] = [
 ];
 
 /** Where the dog turns his head away today. When the scenes of the main story are written there are five left (tests/flags.test.ts), and this list is empty. */
-export const AWAY_LEFT: readonly string[] = ['first_door', 'news_d05', 'news_d06', 'nudge_1', 'opening_5', 'opening_7', 'story_tier_4'];
+export const AWAY_LEFT: readonly string[] = ['first_door', 'news_d05', 'news_d06', 'nudge_1', 'opening_7', 'story_tier_4'];
