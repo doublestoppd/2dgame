@@ -5,7 +5,7 @@
 /** Scenes that are only a line or two so far. Each begins with the step ["label","stub"], which goes when it is written. */
 export const UNWRITTEN: Readonly<Record<string, string>> = {
   
-  ball: 'part 2', evening: 'part 2', ending_last: 'part 2', veil_landing: 'part 2', veil_throne_2: 'part 2',
+  ending_last: 'part 2', veil_landing: 'part 2', veil_throne_2: 'part 2',
   brakka_board: 'part 4', slate_rest: 'part 4', slate_tag: 'part 4', brannoch_wand: 'part 4', halvenne_letter: 'part 4', halvenne_camp: 'part 4',
 };
 
