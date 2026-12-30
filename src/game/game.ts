@@ -1432,7 +1432,9 @@ export class Game {
       }
       if (s.team === 'player') {
         const hit: Hit = { dmg: s.dmg, kx: s.vx * 0.5, ky: s.vy * 0.5, spell: s.spell, kind: s.spell ? 'spell' : 'ranged' };
-        for (const a of this.actors) {
+        // (Foes first: one that floats over a thorn or a stone is not hidden by it.)
+        for (const foes of [true, false]) for (const a of this.actors) {
+          if (s.dead || (a.team === 'enemy') !== foes) continue;
           if (a.off || a.dead || a.remove || !overlap(s.x - s.r, s.y - s.r, s.r * 2, s.r * 2, a.x, a.y, a.w, a.h)) continue;
           if (untouched(a, this) || slips(a, this, s)) continue;
           if (this.hitActor(a, hit) || a.solid) {

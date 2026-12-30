@@ -410,7 +410,7 @@ describe('the old man on the bridge', () => {
         }
         return false;
       });
-      expect(log.said[0], where).toContain('Excuse me.');
+      expect(log.said[0], where).toContain('Excuse me! Do you live around here?');
       expect(spots, where).toEqual([]);
       expect(openingStage(g), where).toBe('lake');
       // He goes up the road, and there are sheep in it.
@@ -498,20 +498,26 @@ describe('the old man on the bridge', () => {
       robin.y = (o.y + 5) * TILE + 4;
       s.step(1);
     }
-    expect(watchScene(s).said[0]).toContain('Excuse me.');
+    expect(watchScene(s).said[0]).toContain('Excuse me! Do you live around here?');
     expect(openingStage(g)).toBe('lake');
   });
 
   it('is by the sheep when he is followed, and has something to say', () => {
-    const s = outside('lake');
+    const s = outside('road');
     const g = s.g;
     const o = screenOrigin('H9');
-    // Right behind him.
+    // He is on his way while the hero still calls the dog back: every frame from the bridge on is looked at.
     const seen = new Set<string>();
-    walkTo(s, [o.x + 8, o.y + 6], { tick: () => {
+    const raw = s.step;
+    s.step = (...how) => {
+      raw(...how);
       const m = g.actor('old_man')!;
-      if (!m.off && m.room !== null) seen.add(g.roomAt(m.x + 8, m.y + 6)!.id);
-    } });
+      if (g.morning.leaving && !m.off && m.room !== null) seen.add(g.roomAt(m.x + 8, m.y + 6)!.id);
+    };
+    playOpening(s, 'lake');
+    if (g.script.active) watchScene(s);
+    // Right behind him.
+    walkTo(s, [o.x + 8, o.y + 6]);
     expect([...seen]).toEqual(expect.arrayContaining(['H10', 'H9']));
     s.step(60 * 4);
     walkTo(s, [o.x + 8, o.y + 5]);
@@ -522,7 +528,7 @@ describe('the old man on the bridge', () => {
       said.push(watchScene(s).said.join(' '));
     }
     expect(new Set(said).size).toBe(3);
-    expect(said[2]).toMatch(/fish to catch/);
+    expect(said[2]).toMatch(/You go on ahead/);
     finish(s, 'after following Oswin');
   });
 
@@ -541,7 +547,7 @@ describe('the old man on the bridge', () => {
     const b = screenOrigin('I10');
     s.place(b.x, b.y + 5);
     for (let i = 0; i < 600 && !g.script.active; i++) s.step(1, { x: 1, y: 0 });
-    expect(watchScene(s).said[0]).toContain('Excuse me.');
+    expect(watchScene(s).said[0]).toContain('Excuse me! Do you live around here?');
     expect(openingStage(g)).toBe('lake');
     finish(s, 'over the bridge');
   });
@@ -554,7 +560,7 @@ describe('the old man on the bridge', () => {
     walkTo(s, [g.transitions[0]!.x, g.transitions[0]!.y]);
     for (let i = 0; i < 60 * 12 && !g.script.active; i++) s.step(1);
     expect(g.map.id).toBe('overworld');
-    expect(watchScene(s).said[0]).toContain('Excuse me.');
+    expect(watchScene(s).said[0]).toContain('Excuse me! Do you live around here?');
   });
 });
 
