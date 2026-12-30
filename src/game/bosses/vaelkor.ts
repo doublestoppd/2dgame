@@ -683,6 +683,8 @@ registerBoss('vaelkor', {
         removePylons(g);
         a.hp = 0;
         g.kill(a);
+        // (The zone in this hall starts the same scene for whoever comes back later. In this very frame it would start it a second time.)
+        g.temp.add('t.trig.throne_finale');
         if (SCRIPTS.veil_finale) g.run('veil_finale');
         return true;
       }

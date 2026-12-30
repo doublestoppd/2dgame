@@ -48,7 +48,7 @@ describe('Vaelkor, the choice and the endings', () => {
   });
   for (const [name, place, steps, holds, flags] of [
     ['the fall and the light', HALL, [['scene', 'veil_fall'], ['scene', 'veil_mend']], null, ['veil.stabilised']],
-    ['Release', LAKE, [['scene', 'ending_release']], 'd6_release', ['dog_plain']],
+    ['Release', LAKE, [['scene', 'ending_release']], 'two_bowls', ['dog_plain']],
     ['Union', LAKE, [['scene', 'ending_union']], 'd7_union', []],
   ] as [string, typeof HALL, ScriptStep[], string | null, string[]][]) it(`${name}: ends alike watched, skipped or unseen`, () => {
     const want = run(place, steps, true);

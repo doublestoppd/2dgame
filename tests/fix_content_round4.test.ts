@@ -143,7 +143,7 @@ describe('the order of the reveals', () => {
     s.press('interact');
     expect(s.g.flag('pending.story_tier_2')).toBe(false);
     expect(s.g.flag('seen.story_tier_2')).toBe(true);
-    expect(readScene(s).join(' ')).toMatch(/took too much, and the other world broke/);
+    expect(readScene(s).join(' ')).toMatch(/they stole them.*everything they were growing over there died/);
     s.g.save.quests.q_fw_apprentice = 'done';
     s.g.enterMap('su_sage', 'door');
     s.step(5);
@@ -165,33 +165,16 @@ describe('what the dog makes of it', () => {
     for (const f of flags) s.g.setFlag(f);
     return s;
   };
-  const merge = /two souls in one body become one/;
-
-  it('the hero tells Oswin once about the writing in the Hollow Crypt, then the hint follows', () => {
-    const s = at(4, ['d06.lore_merge']);
-    const first = talk(s, 'dog_talk');
-    expect(first).toMatch(merge);
-    expect(first).toMatch(/Oswin: i was afraid of that/);
-    const next = talk(s, 'dog_talk');
-    expect(next).toMatch(/buried citadel/);
-    expect(next).not.toMatch(merge);
-  });
-
-  it('not before it has been read, and not after the third story scene has dealt with it', () => {
-    expect(talk(at(4, []), 'dog_talk')).not.toMatch(merge);
-    expect(talk(at(6, ['d06.lore_merge', 'seen.story_tier_3']), 'dog_talk')).not.toMatch(merge);
-  });
-
-  it('after the Release ending he does not know the name Oswin; he is told once', () => {
+  it('after the Release ending he is a dog and says nothing; after the other one he talks', () => {
     const s = at(8, ['veil.vaelkor', 'veil.stabilised', 'ending.release', 'ending_seen', 'dog_plain']);
     const said = [0, 1, 2, 3, 4].map(() => talk(s, 'dog_talk'));
-    expect(said[0]).toMatch(/barks happily/);
-    expect(said[1]).toMatch(/you say oswin's name/);
-    expect(said[2]).toMatch(/drops a stick/);
-    expect(said[3]).toMatch(/barks happily/);
-    expect(said[4]).toMatch(/drops a stick/);
+    // He barks, he brings the ball, he lies down; then it begins again.
+    expect(said).toEqual(['Dog: woof!', '', '', 'Dog: woof!', '']);
     const union = at(8, ['veil.vaelkor', 'veil.stabilised', 'ending.union', 'ending_seen']);
-    for (let i = 0; i < 4; i++) expect(talk(union, 'dog_talk')).not.toMatch(/you say oswin's name/);
+    const talks = [0, 1, 2, 3].map(() => talk(union, 'dog_talk'));
+    for (const t of talks) expect(t).toMatch(/^Dog: .{20}/);
+    expect(talks.join(' ')).not.toMatch(/oswin/i);
+    expect(new Set(talks).size).toBe(3);
   });
 });
 
@@ -269,7 +252,7 @@ describe('the first gateway door', () => {
       expect(s.g.script.active).toBe(false);
       s.step(40, { x: 0, y: -1 });
       expect(s.g.flag('seen.first_door'), id).toBe(true);
-      expect(readScene(s).join(' ')).toMatch(/i can't go in there.*holding the gateway open.*i was going to/);
+      expect(readScene(s).join(' ')).toMatch(/i'd better stay up here.*that light pulls at me.*it'd kill him, too/);
       expect(s.g.script.active).toBe(false);
       s.step(90, { x: 0, y: -1 });
       expect(s.g.map.id).toBe(`${id}_f1`);

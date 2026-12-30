@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { LIFE } from '../content-src/world/life';
 import { TILE } from '../src/core/config';
 import { TERRAIN } from '../src/core/mapFormat';
-import { acquireSpell, defeatBoss } from '../src/core/progression';
+import { acquireSpell, collectRelic, defeatBoss } from '../src/core/progression';
 import { screenOrigin } from '../src/core/world';
 import { SCRIPTS } from '../src/game/data';
 import { completeDungeon } from '../src/game/debug';
@@ -88,7 +88,7 @@ describe('which way', () => {
     const s = sim(MAPS, 'overworld', 'start');
     const first = talk(s, 'dog_talk');
     expect(first).toContain('Overgrown Sanctuary');
-    expect(talk(s, 'dog_talk')).toContain('two legs for seventy years');
+    expect(talk(s, 'dog_talk')).toContain('There are four of them!');
     expect(talk(s, 'dog_talk')).toBe(first);
     expect(talk(s, 'dog_talk')).toContain('still asleep');
     // The game is continued: the way again, whatever they were talking about.
@@ -156,14 +156,16 @@ describe('early, and in the wrong order', () => {
     const g = s.g;
     g.save.progress = acquireSpell(g.save.progress, 'flame');
     g.enterMap('overworld', 'from_d01');
-    expect(read(s)).toContain("It'll keep. It's a stone.");
+    expect(read(s)).toContain("What did you say to it?");
     g.enterMap('d01_f1', 'entrance');
     g.enterMap('overworld', 'from_d01');
     expect(read(s)).toBe('');
-    // And the news afterwards does not tell him about the fire a second time.
-    expect(talk(s, 'news_d01')).not.toContain('does fire now');
+    // And in the talks afterwards the fire is not news a second time: only who has not shown it to him hears it there.
+    const all = (o: Sim): string => { o.g.save.progress = collectRelic(defeatBoss(o.g.save.progress, 'd01'), 'd01'); o.g.flagVer++; return Array.from({ length: 12 }, () => talk(o, 'dog_talk')).join(' '); };
+    expect(all(s)).not.toContain('It never made fire for me');
     const other = sim(MAPS, 'overworld', 'start');
-    expect(talk(other, 'news_d01')).toContain('does fire now');
+    other.g.save.progress = acquireSpell(other.g.save.progress, 'flame');
+    expect(all(other)).toContain('It never made fire for me');
   });
 
   it('nobody sends him to a gateway that is not next', () => {

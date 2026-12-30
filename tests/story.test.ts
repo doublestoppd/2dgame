@@ -126,7 +126,8 @@ describe('the companion', () => {
       const s = sim(stubOverworld(), 'overworld', 'start');
       allRelics(s.g, count);
       const lines = new Set<string>();
-      for (let i = 0; i < 3; i++) {
+      const n = [4, 3, 3, 3, 3][count / 2]!; // (what hangs on a flag, a letter or the order of the gateways comes on top)
+      for (let i = 0; i < n; i++) {
         // The goal comes first; a remark stands by itself (four short boxes at most) with the next talk.
         const goal = talk(s);
         expect(goal.length, `relics ${count}`).toBe(1);
@@ -137,23 +138,23 @@ describe('the companion', () => {
         expect(said.length, `relics ${count}`).toBeLessThanOrEqual(4);
         lines.add(said[0]!);
       }
-      // Once the three remarks are used up he only repeats the goal.
+      // Once the remarks are used up he only repeats the goal.
       for (let i = 0; i < 3; i++) expect(talk(s)).toEqual([hints[count]]);
-      // Three different remarks per stage.
-      expect(lines.size, `relics ${count}`).toBe(3);
+      // Every remark of a stage is another one.
+      expect(lines.size, `relics ${count}`).toBe(n);
       for (const l of lines) {
         expect(first.has(l)).toBe(false);
         first.add(l);
       }
     }
-    expect(first.size).toBe(15);
+    expect(first.size).toBe(16);
     // One goal at a time: the second gateway of a pair is not mentioned yet.
     expect(hints[0]).toMatch(/overgrown sanctuary/);
     expect(hints[0]).not.toMatch(/sunken palace/);
     expect(hints[2]).toMatch(/forgotten mines/);
     expect(hints[4]).toMatch(/buried citadel/);
     expect(hints[6]).toMatch(/shattered fortress/);
-    expect(hints[8]).toMatch(/breach/);
+    expect(hints[8]).toMatch(/hole by the lake/);
   });
 
   it('points only at the gateway that is still open', () => {
@@ -166,7 +167,7 @@ describe('the companion', () => {
     }
   });
 
-  it('after the first gateway of a pair he says once what changed, and names the one that is left', () => {
+  it('after the first gateway of a pair he names the one that is left, and the scene outside leaves nobody behind', () => {
     for (const [done, next] of [['d01', 'd02'], ['d03', 'd04'], ['d04', 'd03'], ['d05', 'd06'], ['d06', 'd05'], ['d07', 'd08'], ['d08', 'd07']] as const) {
       const s = sim(stubOverworld(), 'overworld', 'start');
       const tier = DUNGEONS.find((d) => d.id === done)!.tier;
@@ -175,20 +176,23 @@ describe('the companion', () => {
       s.g.save.progress = pr;
       s.g.flagVer++;
       const place = DUNGEONS.find((d) => d.id === next)!.name.toLowerCase();
-      const news = talk(s);
-      expect(news.length, done).toBeGreaterThan(3);
-      expect(news.join(' '), done).toContain(place);
-      expect(s.g.flag(`seen.after_${done}`)).toBe(true);
+      const goal = talk(s);
+      expect(goal.length, done).toBe(1);
+      expect(goal[0], done).toContain(place);
       expect(talk(s).length, done).toBeLessThanOrEqual(4); // a remark
       const later = talk(s);
       expect(later.length, done).toBeLessThanOrEqual(4);
       expect(later[later.length - 1], done).toContain(place);
-      // The staged version (the dog comes running) says the same and leaves nobody behind.
+      // What changed is seen and said outside, once: the scene leaves nobody behind, and says where to go where there is somebody to ask.
       // (Out of the last two he always comes with the seventh stone or the eighth, and they have scenes of their own.)
       if (tier === 4) expect(SCRIPTS[`after_${done}`]).toBeUndefined();
       s.g.run(tier === 4 ? 'story_seven' : `after_${done}`);
       if (tier === 4) expect(play(s).length, 'story_seven').toBeGreaterThan(0);
-      else expect(play(s)).toEqual(news);
+      else {
+        const said = play(s).join(' ');
+        const way: Record<string, RegExp> = { d01: /stillwater/, d03: /frostwick/, d04: /sunwell/, d05: /crypt/, d06: /./ };
+        expect(said, done).toMatch(way[done]!);
+      }
       expect(s.g.actors.filter((a) => a.d.scripted)).toEqual([]);
     }
   });
@@ -200,9 +204,20 @@ describe('the companion', () => {
       const said = play(s).join(' ');
       expect(s.g.script.active).toBe(false);
       if (!(id in UNWRITTEN)) expect(said.length, id).toBeGreaterThan(300);
-      // Where to go next (after the seventh the goal says it: only one is left). One goal, not two; and the people of the memory are gone again.
-      if (n !== 3) expect(said).toMatch([/forgotten mines/, /buried citadel/, /./, /breach.*fishing spot/][n - 1]!);
+      // No list of places in a scene like this; the people of the memory are gone again.
       expect(said).not.toMatch(/whispering tower|hollow crypt|fractured temple/);
+      // Where to go next the dog says when he is asked. One goal, not two.
+      allRelics(s.g, [2, 4, 7, 8][n - 1]!);
+      if (n === 3) {
+        // (After the seventh the bell comes first, if nobody has heard it yet.)
+        expect(s.g.flag('pending.seven_bell')).toBe(true);
+        expect(talk(s).length).toBeGreaterThan(1);
+        expect(s.g.flag('pending.seven_bell')).toBe(false);
+      }
+      const goal = talk(s);
+      expect(goal.length, id).toBe(1);
+      expect(goal[0], id).toMatch([/forgotten mines/, /buried citadel/, /fractured temple/, /hole by the lake/][n - 1]!);
+      expect(goal[0], id).not.toMatch(/whispering tower|hollow crypt|shattered fortress/);
       expect(s.g.actors.filter((a) => a.id.startsWith('mem_'))).toEqual([]);
     }
   });
@@ -391,6 +406,12 @@ describe('Vaelkor', () => {
     play(s);
     const boss = g.actors.find((a) => a.type === 'boss')!;
     expect(boss.maxHp).toBe(VAELKOR.hp);
+    // He waits for the hero to come up to him, and then they talk again.
+    s.step(120);
+    expect(boss.state).toBe('sleep');
+    for (let i = 0; i < 200 && !g.script.active; i++) s.step(1, { x: 0, y: -1 });
+    expect(g.script.active).toBe(true);
+    play(s);
     for (let i = 0; i < 200 && boss.state === 'sleep'; i++) {
       g.p.inv = 30;
       s.step(1);
@@ -558,7 +579,7 @@ describe('Vaelkor', () => {
 
     // Finale, Release.
     const said = play(f.s, (prompt) => (prompt.includes('what will you do') ? 0 : 0)).join(' ');
-    expect(said).toMatch(/the ground holds/);
+    expect(said).toMatch(/vaelkor: it has stopped/i);
     expect(g.flag('veil.stabilised')).toBe(true);
     expect(g.flag('ending.release')).toBe(true);
     expect(g.flag('ending.union')).toBe(false);
@@ -577,8 +598,8 @@ describe('Vaelkor', () => {
     expect(again.map.id).toBe('overworld');
     expect(again.dog).not.toBeNull();
     again.run('dog_talk');
-    expect(again.script.dialog?.speaker).toBe('');
-    expect((again.script.dialog?.pages ?? []).flat().join(' ').toLowerCase()).toMatch(/barks happily/);
+    expect(again.script.dialog?.speaker).toBe('Dog');
+    expect((again.script.dialog?.pages ?? []).flat().join(' ').toLowerCase()).toBe('woof!');
   });
 
   it('opens when the hero Blinks out of his closing walls, and when a pylon is overloaded', () => {
@@ -817,7 +838,7 @@ describe('Vaelkor', () => {
       return 0;
     }).join(' ');
     expect(asked).toBe(2);
-    expect(said).toMatch(/the ground holds/);
+    expect(said).toMatch(/vaelkor: it has stopped/i);
     expect(g.flag('ending.union')).toBe(true);
     expect(g.flag('ending.release')).toBe(false);
     expect(g.flag('dog_plain')).toBe(false);
@@ -883,15 +904,16 @@ describe('Vaelkor', () => {
 
   it('shows Vaelkor on his throne for every line before the fight, then gives the camera back', () => {
     const s = walkIn();
-    const seen = framed(s, () => s.g.actors.find((a) => a.type === 'boss'), /^$/);
-    expect(seen.length).toBe(9);
+    // (While he speaks somebody stands in for the boss, who comes back at the end.)
+    const seen = framed(s, () => s.g.actor('lord') ?? s.g.actors.find((a) => a.type === 'boss'), /^$/);
+    expect(seen.length).toBe(12);
     expect(seen.every(Boolean), seen.join(',')).toBe(true);
     expect(s.g.script.active).toBe(false);
     expect(s.g.script.camTarget).toBeNull();
     expect(s.g.p.hold).toBe(false);
     expect(s.g.flag('veil.throne_seen')).toBe(true);
     // The hero has walked up into the same frame, and can move again.
-    expect(Math.abs(s.g.p.y - 7.5 * TILE)).toBeLessThan(TILE);
+    expect(Math.abs(s.g.p.y - 11.5 * TILE)).toBeLessThan(TILE);
     const x = s.g.p.x;
     s.g.p.inv = 30;
     s.step(10, { x: -1, y: 0 });
@@ -903,31 +925,33 @@ describe('Vaelkor', () => {
     const f = enterThrone();
     for (let phase = 1; phase <= 4; phase++) {
       checkPhase(f, phase);
+      if (phase === 4) f.g.cinema.live = true; // as on the screen: where people stand while a line is said
       finishPhase(f);
     }
     expect(f.boss.dead).toBe(true);
-    f.g.cinema.live = true; // as on the screen: where people stand while a line is said
-    const yieldAt = (g: Game) => () => g.actor('vaelkor_yield');
+    const yieldAt = (g: Game) => () => g.actor('vaelkor') ?? g.actor('vaelkor_yield');
     // (The first line is said over a picture of him.)
-    const inRoom = (s: Sim): void => { for (let i = 0; i < 2400 && !/get up/.test(shown(s.g)); i++) s.g.script.dialog ? s.press('interact') : s.step(1); };
+    const inRoom = (s: Sim): void => { for (let i = 0; i < 2400 && !/not going to kill you/.test(shown(s.g)); i++) s.g.script.dialog ? s.press('interact') : s.step(1); };
+    // (The scene starts once, though he fell inside the zone that starts it for whoever comes back later.)
     inRoom(f.s);
-    let seen = framed(f.s, yieldAt(f.g), /want you to see this/);
-    expect(seen.length).toBe(2);
+    let seen = framed(f.s, yieldAt(f.g), /off the bridge/);
+    expect(seen.length).toBe(1);
     expect(seen.every(Boolean), seen.join(',')).toBe(true);
     // Then all three stand at the light in the Veil, and he stays in view to the end of the scene.
-    seen = framed(f.s, yieldAt(f.g), /i made you a promise/);
+    seen = framed(f.s, yieldAt(f.g), /i told you i'd try/);
     expect(seen.length).toBeGreaterThan(10);
     expect(seen.every(Boolean), seen.join(',')).toBe(true);
 
     // Resumed after a reload: he kneels by the throne, far from where the hero walks in.
     const s = walkIn(['veil.vaelkor']);
     inRoom(s);
-    seen = framed(s, yieldAt(s.g), /the ground holds/);
+    seen = framed(s, yieldAt(s.g), /it has stopped/);
     expect(seen.length).toBeGreaterThan(2);
     expect(seen.every(Boolean), seen.join(',')).toBe(true);
     // The camera is let go before the journey home and the choice.
-    const said = play(s, (prompt) => (prompt.includes('what will you do') ? 1 : 0)).join(' ');
-    expect(said).toMatch(/i made you a promise/);
+    const said = play(s, (prompt) => (prompt.includes('what will you do') ? 1 : 0), 20000).join(' ');
+    expect(said).toMatch(/i told you i'd try/);
+    expect(s.g.script.active).toBe(false);
     expect(s.g.map.id).toBe('overworld');
     expect(s.g.script.camTarget).toBeNull();
   });
@@ -991,12 +1015,12 @@ describe('staging and directions', () => {
       const said = talk(s); // the goal comes first
       return said[said.length - 1]!;
     };
-    expect(hint([])).toMatch(/breach/);
+    expect(hint([])).toMatch(/hole by the lake/);
     const inside = [hint(['veil.arrived']), hint(['veil.arrived', 'veil.gate_seen']), hint(['veil.arrived', 'veil.gate_seen', 'veil.throne_seen'])];
-    for (const h of inside) expect(h).not.toMatch(/breach|fishing spot/);
-    expect(inside[0]).toMatch(/citadel is in the north/);
-    expect(inside[1]).toMatch(/top of the citadel/);
-    expect(inside[2]).toMatch(/throne room/);
+    for (const h of inside) expect(h).not.toMatch(/breach|fishing spot|our spot|lake/);
+    expect(inside[0]).toMatch(/in the citadel, north/);
+    expect(inside[1]).toMatch(/all the way at the top/);
+    expect(inside[2]).toMatch(/right above us/);
     // Where, never how: no hint names a spell.
     const spells = new RegExp(SPELL_ORDER.join('|'));
     for (const h of [hint([]), ...inside]) expect(h).not.toMatch(spells);

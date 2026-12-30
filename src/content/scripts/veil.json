@@ -587,6 +587,7 @@
     ["pose","nim","bucket"],
     ["shot"],
     ["wait",2.4],
+    ["cam"],
     ["credits"],
     ["label","done"]
   ],
