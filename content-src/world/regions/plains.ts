@@ -109,7 +109,7 @@ export default defineRegion({
       stamps: [spread('flower_red', [2, 2]), fill('highland', 5, 0, 5, 2), fill('snow', 6, 0, 2), spread('pebbles', [8, 0], [7, 2])],
       put: [['chest_16', 2, 4]],
       // The loose one: old straw with weeds in it.
-      add: [loose('sheaf', 'sheaf', 2, 3, 1, 1, "This one's only leaning there."), ['patch', 'straw', 2, 3, { cond: '!gone.overworld.g5_sheaf', terrain: 0, tile: 'hay_bale' }]],
+      add: [loose('sheaf', 'sheaf', 2, 3, 1, 1, "This one's loose."), ['patch', 'straw', 2, 3, { cond: '!gone.overworld.g5_sheaf', terrain: 0, tile: 'hay_bale' }]],
       foes: [['sheaf_crow', 6, 4], ['clockhead', 3, 6]],
     },
 
