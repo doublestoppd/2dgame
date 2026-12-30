@@ -23,7 +23,8 @@ import { cinematic, type Stage } from './stage';
 import { foldIn, given, glow } from './tools';
 
 const W = '#ffffff', L = '#ffd4e8', M = '#ff9cc8', D = '#b04a80', E = '#42183a';
-const INK: Record<string, string> = { W, L, M, D, E, G: '#fff2b8' };
+/** (T: a tunic, B: trousers and boots. Skin, cloth and legs have to be three tones, or they look like dolls.) */
+const INK: Record<string, string> = { W, L, M, D, E, G: '#fff2b8', T: '#9a5cc0', B: '#5c3a80' };
 const PINK = ramp('#ffe3f0', '#ffb8d8', '#e88fba', '#c2648f');
 const LIGHT = '#ffd0e6';
 /**
@@ -37,33 +38,33 @@ let dark: CanvasRenderingContext2D | null = null;
 // ------------------------------------------------------------- pictures
 const rows = (p: Pix, r: readonly string[], x = 0, y = 0): void => { for (let j = 0; j < r.length; j++) for (let i = 0; i < r[j]!.length; i++) { const c = INK[r[j]![i]!]; if (c) p.px(x + i, y + j, c); } };
 /**
- * Those who made the stone, at their daily work: bare heads and short hair, light faces, a neck, a short tunic with a belt,
+ * Those who made the stone, at their daily work: bare heads and short hair, light faces, a neck, a short dark tunic with a belt,
  * bare forearms, two legs. (They have to be craftsmen at first sight and a hand's breadth high: no hood, no robe, no mask.)
  */
 const HEAD = [
   '....DDDDDD....', '...DDDDDDDD...', '...DLLLLLLD...', '..LLLELLELLL..', '...LLLLLLLL...', '...LLLMMLLL...', '....LLLLLL....', '......LL......',
 ];
-const LEGS = ['....GGGGGG....', '....MMMMMM....', '....MMMMMM....', '....DD..DD....', '....DD..DD....', '....DD..DD....', '...DDD..DDD...'];
-const FRONT = [...HEAD, '...MMMLLMMM...', '..MMMMMMMMMM..', '.MMMMMMMMMMMM.', '.LL.MMMMMM.LL.', '.LL.MMMMMM.LL.', '.LL.MMMMMM.LL.', ...LEGS];
+const LEGS = ['....GGGGGG....', '....TTTTTT....', '....TTTTTT....', '....BB..BB....', '....BB..BB....', '....BB..BB....', '...BBB..BBB...'];
+const FRONT = [...HEAD, '...TTTLLTTT...', '..TTTTTTTTTT..', '.TTTTTTTTTTTT.', '.LL.TTTTTT.LL.', '.LL.TTTTTT.LL.', '.LL.TTTTTT.LL.', ...LEGS];
 /** One hand lifted. */
 const WAVE = [
-  '....DDDDDD..LL', '...DDDDDDDD.LL', '...DLLLLLLD.LL', '..LLLELLELLLLL', '...LLLLLLLL.LL', '...LLLMMLLL.LL', '....LLLLLL..LL', '......LL....MM',
-  '...MMMLLMMMMMM', '..MMMMMMMMMMM.', '.MMMMMMMMMM...', '.LL.MMMMMM....', '.LL.MMMMMM....', '.LL.MMMMMM....', ...LEGS,
+  '....DDDDDD..LL', '...DDDDDDDD.LL', '...DLLLLLLD.LL', '..LLLELLELLLLL', '...LLLLLLLL.LL', '...LLLMMLLL.LL', '....LLLLLL..LL', '......LL....TT',
+  '...TTTLLTTTTTT', '..TTTTTTTTTTT.', '.TTTTTTTTTT...', '.LL.TTTTTT....', '.LL.TTTTTT....', '.LL.TTTTTT....', ...LEGS,
 ];
 /** From behind, her hair in a knot. */
 const BACK = [
   '.....DDDD.....', '....DDDDDD....', '...DDDDDDDD...', '..LDDDDDDDDL..', '...DDDDDDDD...', '....DDDDDD....', '.....LLLL.....', '......LL......',
-  '...MMMMMMMM...', '..MMMMMMMMMM..', '.MMMMMMMMMMMM.', '.LL.MMMMMM.LL.', '.LL.MMMMMM.LL.', '.LL.MMMMMM.LL.', ...LEGS,
+  '...TTTTTTTT...', '..TTTTTTTTTT..', '.TTTTTTTTTTTT.', '.LL.TTTTTT.LL.', '.LL.TTTTTT.LL.', '.LL.TTTTTT.LL.', ...LEGS,
 ];
 /** At work, from the side: the chisel held to the stone, the hammer up; and down. */
-const STEP = ['.........GGGGGG.....', '.........MMMMMM.....', '.........MMMMMMM....', '.........DD..DD.....', '.........DD..DD.....', '........DDD...DD....', '.......DDDD..DDDD...'];
+const STEP = ['.........GGGGGG.....', '.........TTTTTT.....', '.........TTTTTTT....', '.........BB..BB.....', '.........BB..BB.....', '........BBB...BB....', '.......BBBB..BBBB...'];
 const UP = [
   '..........DDDDD.....', 'MMMMM....DDDDDDD....', 'WWWWW....LLLLDDD....', 'MMMMM...LLELLLDD....', '...GG....LLLLLLD....', '....GG...LLLLLL.....', '.....GLL..LLLL......', '......LLL..LL.......',
-  '.......LMMMMMMM.....', '.........MMMMMMM....', 'GG.......MMMMMMM....', '.GGGLLLLLLMMMMM.....', '...GLLLLLMMMMMM.....', '.........MMMMMM.....', ...STEP,
+  '.......LTTTTTTT.....', '.........TTTTTTT....', 'GG.......TTTTTTT....', '.GGGLLLLLLTTTTT.....', '...GLLLLLTTTTTT.....', '.........TTTTTT.....', ...STEP,
 ];
 const DOWN = [
   '..........DDDDD.....', '.........DDDDDDD....', '.........LLLLDDD....', '........LLELLLDD....', '.........LLLLLLD....', '.........LLLLLL.....', '.MMMMM....LLLL......', '.WWWWW.....LL.......',
-  '.MMMMMGLLMMMMMM.....', '......GLLLMMMMMM....', 'GG.......MMMMMMM....', '.GGGLLLLLLMMMMM.....', '...GLLLLLMMMMMM.....', '.........MMMMMM.....', ...STEP,
+  '.MMMMMGLLTTTTTT.....', '......GLLLTTTTTT....', 'GG.......TTTTTTT....', '.GGGLLLLLLTTTTT.....', '...GLLLLLTTTTTT.....', '.........TTTTTT.....', ...STEP,
 ];
 const maker = (p: Pix, f: number): void => rows(p, [UP, DOWN, FRONT, WAVE][f]!, f > 1 ? 3 : 0, 2);
 defineFx('gift:maker', 20, 24, 4, maker);

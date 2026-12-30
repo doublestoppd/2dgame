@@ -249,7 +249,7 @@ describe.each(CASES)('%s: from the fight to the spell', (_, s) => {
       const [dx, dy] = x === r.x ? [-1, 0] : x === r.x + r.w - 1 ? [1, 0] : y === r.y ? [0, -1] : [0, 1];
       const o = enter(s), q = o.g;
       // (Its door stands open: he has come in by it.)
-      for (const e of m.entities) if (e.type === 'door' && Math.abs(e.x - x) + Math.abs(e.y - y) < 2 && e.props.lock !== 'boss') q.setFlag(`open.${s.map}.${e.id}`);
+      for (const e of q.actors) if (e.type === 'door' && e.props.lock === 'key' && Math.abs(e.x / TILE - x) + Math.abs(e.y / TILE - y) < 2) e.d.open = true;
       o.w.place(x - dx!, y - dy!);
       o.w.step(2);
       q.kill(o.boss);

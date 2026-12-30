@@ -128,7 +128,7 @@ on('tabletgive', (e, fx, g) => {
   const x = fx.heroX, y = fx.heroY - 20, p = onScreen(g, x, y), r = RAMPS[e.kind as keyof typeof RAMPS];
   fx.play('find:glint', x, y, { every: 3, layer: 'over' });
   fx.ring(x, y, 3, 14, 10, r, { thick: 2, flat: 1, layer: 'over' });
-  rewards(g).fly({ sprite: `icon:spell_${e.kind}`, x0: p.x, y0: p.y, x1: CARD_X, y1: CARD_Y, scale0: 0.4, scale1: 2, life: Math.round(TABLET.hand * 60) - 1, to: 'card', bow: 16 });
+  rewards(g).fly({ sprite: `icon:spell_${e.kind}`, x0: p.x, y0: p.y, x1: CARD_X, y1: CARD_Y, scale0: 0.4, scale1: 2, life: Math.round(TABLET.hand * 60) + 7, to: 'card', bow: 16 });
 });
 
 /** Empty. It cracks, a corner comes down, and what was behind the light is only stone. */
