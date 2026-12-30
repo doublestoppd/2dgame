@@ -302,11 +302,13 @@ interface WardenLog extends FightLog {
   minTelegraph: number;
 }
 
-function fightWarden(delayFrames: number): WardenLog {
+function fightWarden(delayFrames: number, luck = 1): WardenLog {
   // No spells at all: the Warden is what hands out Flame.
   const s = start([]);
   const g = s.g;
   s.place(31, 22);
+  // (The luck of the fight starts here: who walks about in the room at the entrance must not decide it.)
+  (g as unknown as { seed: number }).seed = Math.imul(luck, 0x9e3779b1) | 0;
   s.step(1 + delayFrames);
   const boss = g.actor('warden')!;
   expect(boss).toBeDefined();
@@ -370,6 +372,14 @@ describe('d01 boss fights, played with the controller', () => {
       expect(log.enraged).toBe(true);
       for (const st of ['idle', 'chargeWind', 'charge']) expect(log.states.has(st), st).toBe(true);
     }
+  });
+
+  it('Rootbound Warden: whatever the luck, the same player nearly always wins', () => {
+    const lost: string[] = [];
+    for (let luck = 1; luck <= 16; luck++) {
+      try { fightWarden(0, luck); } catch (e) { lost.push(`${luck}: ${String(e).slice(0, 90)}`); }
+    }
+    expect(lost.length, lost.join(' | ')).toBeLessThanOrEqual(1);
   });
 
   it('Hollow Bloom: a 3-heart player with Flame and no relics wins inside 3 minutes, through all three phases', () => {
