@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { ENEMIES } from '../src/game/data';
 import { SWIM_PAUSE } from '../src/game/foes/turns';
+import { begin } from '../src/game/foes/table';
+import { sceneOrder } from '../src/platform/order';
 import { arena, enter, foesOf, movers } from './foes_lab';
 
 const mid = (a: { x: number; y: number; w: number; h: number }): [number, number] => [a.x + a.w / 2, a.y + a.h / 2];
@@ -100,5 +102,32 @@ describe('creatures are fair', () => {
       s.step(30);
       expect(s.g.save.crowns, way).toBeGreaterThanOrEqual(had + 5);
     }
+  });
+
+  it('stunned, frozen or thrown, a creature stays in its room, also in front of an open door', () => {
+    for (const how of ['stun', 'frozen', 'free'] as const) {
+      const s = enter(arena(['d03_tunnel_mite'], 'open', [[12, 5]]), 1);
+      const a = foesOf(s)[0]!;
+      s.step(5);
+      if (how !== 'free') a[how] = 3;
+      for (let f = 0; f < 90; f++) {
+        a.kx = 200;
+        s.step(1);
+        expect(a.x + a.w, how).toBeLessThanOrEqual(14 * 16 + 0.01);
+      }
+    }
+  });
+
+  it('a wall that lies on the floor is drawn under him who stands there', () => {
+    const s = enter(arena(['d07_bastion_guard'], 'open', [[6, 5]]), 1);
+    const a = foesOf(s)[0]!;
+    Object.assign(a.d, { saw: true, met: true });
+    s.g.p.x = a.x - 24;
+    s.g.p.y = a.y - 4;
+    begin(a, s.g, 'drop');
+    for (let f = 0; f < 90 && a.state !== 'rest'; f++) s.step(1);
+    s.step(1);
+    const order = sceneOrder(s.g, [a]);
+    expect(order.indexOf('hero')).toBeGreaterThan(order.indexOf(a));
   });
 });
