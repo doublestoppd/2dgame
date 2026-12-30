@@ -4,6 +4,7 @@
 // back (their cells are laid down again in slices, sheared from the root up).
 
 import { TILE, VIEW_H, VIEW_W } from '../../../core/config';
+import type { Game } from '../../../game/game';
 import { breachSize } from '../../../game/opening';
 import { always, on, paint, type Fx } from '../core';
 import { ramp } from '../palette';
@@ -86,12 +87,21 @@ let still: CanvasRenderingContext2D | null = null;
 const slot = new Map<string, number>();
 let stillT = 0;
 const moving: { c: Cell; at: number }[] = [];
+/** What a scene has laid on the ground: a plant's picture at rest has it in it, so a new one is due when it goes or changes. */
+const laidNow = (g: Game): string => {
+  let on = '';
+  for (const a of g.actors) if (a.type === 'prop' && a.layer === 'floor') on += `${a.sprite}@${a.x},${a.y} `;
+  return on;
+};
+let lying = '';
 
 /** Which cells move now, and where their picture at rest is kept. */
-function gather(ctx: CanvasRenderingContext2D, fx: Fx, s: Sight, cx: number, cy: number): void {
+function gather(ctx: CanvasRenderingContext2D, fx: Fx, g: Game, s: Sight, cx: number, cy: number): void {
   moving.length = 0;
-  if (s.stamp !== stamp || fx.now - stillT > AGAIN || fx.now < stillT) {
+  const on = laidNow(g);
+  if (s.stamp !== stamp || on !== lying || fx.now - stillT > AGAIN || fx.now < stillT) {
     stamp = s.stamp;
+    lying = on;
     stillT = fx.now;
     slot.clear();
   }
@@ -127,7 +137,7 @@ let stamp = -1;
 paint('floor', (ctx, cx, cy, fx, g) => {
   const s = sight(g);
   // All pictures at rest are taken before the first plant is moved.
-  gather(ctx, fx, s, cx, cy);
+  gather(ctx, fx, g, s, cx, cy);
   const ox = Math.round(-cx);
   const oy = Math.round(-cy);
   for (const { c, at } of moving) {
