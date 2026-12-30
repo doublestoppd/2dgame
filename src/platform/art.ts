@@ -41,6 +41,7 @@ import './art/props';
 import './art/lake';
 import './art/peaks';
 import './art/northern';
+import './art/mainthings';
 import { drained, echoed, haloed } from './art/echoart';
 import { TILE_PAINTERS } from './art/tiles';
 import { dungeonFrames } from './art/tiles_dungeon';
