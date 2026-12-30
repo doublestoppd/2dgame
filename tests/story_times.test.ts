@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { TILE, VIEW_H } from '../src/core/config';
 import { collectRelic, defeatBoss } from '../src/core/progression';
 import { DUNGEONS } from '../src/game/data';
+import { spared } from '../src/platform/fx/ambience';
 import { hudShown, wearsVest } from '../src/platform/render';
 import { readScene, shippedMaps, sim, type Sim } from './helpers';
 
@@ -138,5 +139,24 @@ describe('a scene', () => {
     expect(g.script.active).toBe(false);
     expect(g.terrain(x - 2, y) + g.terrain(x + 2, y)).toBe(0);
     expect(near).toBeGreaterThan(8);
+  });
+  it('evening light is warm, and night light is not', () => {
+    const { g } = at('overworld', 'at_stillwater', 1, []);
+    const s = at('overworld', 'at_stillwater', 1, []);
+    s.g.run([['light', 'evening', 0.1], ['wait', 1], ['light', 'night', 0.1], ['wait', 1]]);
+    s.step(40);
+    expect(s.g.cinema.stage.light).toMatchObject({ warm: true });
+    s.step(70);
+    expect(s.g.cinema.stage.light).toMatchObject({ warm: false, tint: '#0d1430' });
+    expect(g.cinema.stage.light.amount).toBe(0);
+  });
+  it('violet light draws back from the boy and his dog in a scene, and only there, and only violet', () => {
+    const { g } = at('overworld', 'at_stillwater', 1, []);
+    const violet = { color: '#8b4fc9', r: 20 };
+    expect(spared(g, g.p.x, g.p.y, violet)).toBe(1);
+    g.script.staged = true;
+    expect(spared(g, g.p.x, g.p.y, violet)).toBeLessThan(0.5);
+    expect(spared(g, g.p.x + 200, g.p.y, violet)).toBe(1);
+    expect(spared(g, g.p.x, g.p.y, { color: '#ffd27a', r: 20 })).toBe(1);
   });
 });
