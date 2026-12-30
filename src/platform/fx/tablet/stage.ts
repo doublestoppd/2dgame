@@ -6,7 +6,7 @@
 import { TILE, VIEW_H, VIEW_W } from '../../../core/config';
 import { cellIndex, inBounds, type LayerName } from '../../../core/mapFormat';
 import type { Game } from '../../../game/game';
-import { cornerOf, footAt, signAt, spellOf } from '../../../game/tablet';
+import { cornerOf, footAt, signAt, spellOf, tabletHere } from '../../../game/tablet';
 import { GIFTS, type Gift, type GiftId } from '../../../game/tabletgift';
 import type { Actor } from '../../../game/types';
 import { SIGN, signOfSpell, type Sign } from '../../art/tabletsign';
@@ -145,8 +145,8 @@ on('tabletgift', (e, fx, g) => {
   setHush(c.dusk ?? DUSK);
   const life = s.at('end') + AFTER;
   // (Skipped, or cut off from outside: the light of the room is back at once, and nothing more is drawn.)
-  const over = (): boolean => (a.state !== 'gift' && s.t < s.at('into')) || s.t >= life || a.remove;
-  fx.act(life + 60, () => {
+  const over = (): boolean => (a.state !== 'gift' && s.t < s.at('into')) || s.t >= life || s.t < s.was || a.remove || tabletHere(g) !== a;
+  fx.act(life * 3, () => {
     s.was = s.t;
     s.t = Math.round((g.time - Number(a.d.gift)) * 60);
     if (over()) {
@@ -159,6 +159,6 @@ on('tabletgift', (e, fx, g) => {
   });
   for (const layer of ['floor', 'mid', 'over'] as const) {
     const draw = c[layer];
-    if (draw) fx.act(life + 60, () => (over() ? false : undefined), (ctx, cx, cy) => draw(ctx, s, cx, cy), layer);
+    if (draw) fx.act(life * 3, () => (over() ? false : undefined), (ctx, cx, cy) => draw(ctx, s, cx, cy), layer);
   }
 });

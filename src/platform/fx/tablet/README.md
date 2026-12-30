@@ -29,6 +29,7 @@ A spell has two files, `src/game/gifts/<spell>.ts` and `src/platform/fx/tablet/<
    - `floor`, `mid`, `over`: pictures of its own, drawn from `s.t` alone. `over` is above the dusk: for what shines.
    - Call `foldIn(s, fx)` from `fold` to `into`, and `given(s, fx)` at `into`: every spell ends the same way.
    - Places: `s.sign`, `s.foot`, `s.hero` (his feet), `s.tip` (the wand he holds up), `s.cut(cell)` (a cell of the sign on the map).
+   - Ready-made in `fx` (../core.ts): `heroMove(life, how)` lifts, turns, stretches or whitens the hero; `fx.gone = fx.now + 2`, set anew in every frame, leaves him out (for a stand-in of your own); `ghost(...)` afterimages; `hide(actor, frames)` and `pose(actor, life, how)` for things of the room (tiles cannot be hidden: draw over them, or a copy beside them); `warp`, `split`, `haze` bend the picture. The other files of ../spells and ../combat show how each spell looks when it is cast: use the same shapes.
 6. **Look at it** frame by frame in its own room, at 1x and 4x, with "Reduce flashing" on and off, and on a phone.
 
 ## Rules
