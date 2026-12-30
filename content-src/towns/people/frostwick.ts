@@ -17,20 +17,20 @@ person('frostwick', 'fw_inn', 'hilde', {
       "@hero What's that noise?",
       "That's the tower. It started the night of that purple light, and it hasn't quit since. Half the town sleeps here now, because I have the thickest walls.",
       '@hero Did anybody go up and look?',
-      'In that wind? Torsten tried it, and he got as far as the woodpile. Do you want some soup?',
+      'Torsten tried it, and the wind knocked him down before he got to the gate. Do you want some soup?',
     ] },
     { id: 'up', when: '!restored.d04,tier:2', says: [
-      "Come in, come in, sit down. You're freezing.",
+      "Come in, you must be freezing. The stove's over there.",
       "@hero We're going up there. To the tower.",
       "Brannoch's up there already, and he took a folding chair with him. If you see him, tell him his supper's getting cold.",
     ] },
   ],
   lines: [
-    ['ending_seen', "Hm? I'm up. I was just resting my eyes. Is it Sunday?"],
+    ['ending_seen', "Dorrum was here on Sunday. He fixed the back door, so it doesn't bang anymore."],
     ['quest:q_sh_stove=done,relics>=7', "Dorrum wrote to me. It's two whole pages. He wants to know if the stove's doing all right."],
     ['quest:q_sh_stove', "The stove doesn't smoke anymore! I made bread this morning. Have a piece, and give the dog one."],
     ['restored.d04', "I slept the whole night through! Everybody did. They've all gone home now, and I've got the place to myself."],
-    [null, "I haven't slept in weeks, so if I call you Torsten, I'm sorry."],
+    [null, "Hi. I'm sorry, I haven't slept in weeks."],
   ],
 });
 person('frostwick', 'fw_inn', 'brannoch', {
@@ -47,7 +47,7 @@ person('frostwick', 'fw_inn', 'brannoch', {
       "He did? Well, how much did he say?",
       "@hero He said it was a whole box. I found one of them up in the woods. It's kind of used up.",
       "Let me see. Yeah, that's one of mine. No, put your money away, what would I buy? I'll put it on the sill here.",
-      "Did I ever tell you about the horse trough? This is in February. He's telling me about hinges, and he walks right into it, and he keeps on talking. Sit down, sit down.",
+      "He used to sit right there and talk all night. I'd fall asleep, and he'd still be talking.",
     ] },
     { id: 'both', when: 'ending.union', says: [
       ['go', 'dog', '@brannoch:-1:0', 0, 60],
@@ -67,12 +67,12 @@ person('frostwick', 'fw_inn', 'brannoch', {
     ] },
   ],
   lines: [
-    ['ending.union', 'He comes up here by himself sometimes, for the crusts. I was telling him about my knee last night, and he fell asleep.'],
-    ['ending_seen', "I got a letter from your Elder Maren, about Oswin. That was nice of her. I'm writing back, but I'm only up to January."],
-    ['restored.d04', 'Everybody wants to hear about the tower, and Hilde says I keep getting it wrong. Sit down. What was it that was up there?'],
+    ['ending.union', 'He comes up here by himself sometimes. I save him the crusts.'],
+    ['ending_seen', "I got a letter from your Elder Maren, about Oswin. That was nice of her. I'm still writing back."],
+    ['restored.d04', 'Everybody wants to hear about the tower, and Hilde says I keep getting it wrong. What was it that was up there?'],
     // (On his folding chair, in the snow below the tower.)
     ['tier:2', "I came up here to have a look at the tower. I can't sleep anyway, with that noise."],
-    [null, "Sit down, if you're staying. Take this one here, the other one has a short leg."],
+    [null, "Sit down, if you're staying. Take this one here, by the stove."],
   ],
 });
 person('frostwick', 'fw_shop', 'yorick', {
@@ -80,17 +80,17 @@ person('frostwick', 'fw_shop', 'yorick', {
   shop: {
     id: 'fw_shop', ruin: 'd04',
     ask: ['Do you need a hat? I have hats.', 'Come in, come in! Look at everything!', 'A customer! Stay a minute!'],
-    ring: [3, "You see that ring in the glass, with the red in it? It's always warm. I had it on all winter, and I didn't get one cold."],
+    ring: [3, "The red ring's good if you're going up to that tower. You heal up a little while you walk."],
   },
   once: [
     { id: 'ship', when: 'talked.fw_shop_yorick', says: [
-      'Did you see that ship, out there in the ice? It was full of onions. The whole town lived on those for a year.',
+      'Did you see that ship, out there in the ice? It got stuck before I was born.',
       '@hero What happened to the people?',
       'They walked in, over the ice. A couple of them stayed here.',
     ] },
   ],
   lines: [
-    ['ending_seen', "Nobody needs a hat now that the wind quit. I should've ordered boots."],
+    ['ending_seen', "I sold out of sleds. Now I'm trying to get some boots in."],
     ['restored.d04', 'They all slept, and then they all came in here at the same time! I sold two sleds and a shovel!'],
     [null, "Everybody's over at Hilde's, trying to sleep. You don't have to buy anything, come in and warm up."],
   ],
@@ -121,20 +121,20 @@ person('frostwick', 'fw_house1', 'mika', {
   lines: [
     ['ending.union', 'He bowed first! I was just going to, and he already did it!'],
     ['ending_seen', "I'm teaching {dog} how to bow. He used to know how, but he forgot."],
-    ['relics>=5', 'I dropped my mitten, and your dog brought it back, and he bowed! Make him do it again!'],
-    ['restored.d04', "I slept on top of the bed last night! And I didn't get up once!"],
+    ['relics>=5', 'I dropped my mitten, and your dog brought it back, and he bowed!'],
+    ['restored.d04', 'I slept on top of the bed last night!'],
     [null, "Mama says it's just the wind. It doesn't sound like wind."],
   ],
 });
 outdoors('frostwick', 'inga', {
   name: 'Inga',
   once: [
-    { id: 'night', when: '!restored.d04', says: ['I was hanging laundry the night it started, and the wind took the whole line. They found one of my sheets over in Stonehaven.'] },
+    { id: 'night', when: '!restored.d04', says: ["I was hanging laundry the night it started. The wind took all of it. I got most of it back, but I'm still short a sheet."] },
     { id: 'whale', when: 'restored.d04', says: ["Did you walk along the shore? Those big ribs out there are from a whale. They've been there since before I was born."] },
   ],
   lines: [
-    ['ending_seen', "I got my sheet back! Tessa brought it over from Stonehaven. It's got a hole in it, but I can fix that."],
-    ['restored.d04', "I've got the whole line up again. It'll all be dry by tonight."],
+    ['ending_seen', 'I got my sheet back! Tessa found it over in Stonehaven.'],
+    ['restored.d04', "I need more clothespins. Yorick says he'll have some next week."],
     [null, "What day is it? I've lost track."],
   ],
 });
@@ -144,7 +144,7 @@ outdoors('frostwick', 'bjarn', {
     { id: 'vane', when: 'item:weathervane', says: [
       "Hey, that's mine! That's off my roof! Where was it?",
       '@hero A long way from here. Do you want it back?',
-      "No, you keep it. It's bent, and I already put something else up there."],
+      "No, that's all right. I already put something else up there."],
     },
     { id: 'quit', when: 'restored.d04,cave_08.boss', says: [
       'Hey, it stopped! That snoring, over in the cave! Did you do that?',
@@ -153,7 +153,7 @@ outdoors('frostwick', 'bjarn', {
     ] },
   ],
   lines: [
-    ['ending_seen', "I'm going over there to help with the roofs. Half of theirs fell in. I'll be gone till winter, I think."],
+    ['ending_seen', "Half of their roofs fell in over there. I told them I'd help. It'll take till winter, I think."],
     ['restored.d04,!cave_08.boss', "Now that the wind quit I can hear the other thing. There's a cave northeast of here, and something in it snores. All night long!"],
     ['restored.d04', "I got up on the roof this morning and fixed the shingles. You couldn't stand up there before."],
     [null, "I can't hear a thing out here! Go in to Hilde's, it's warm in there!"],
@@ -162,7 +162,7 @@ outdoors('frostwick', 'bjarn', {
 outdoors('frostwick', 'odda', {
   name: 'Little Odda',
   lines: [
-    ['ending_seen', "This one's a king! He has a crown, see?"],
+    ['ending_seen', 'I made a snowman with a crown! See?'],
     ['relics>=7', "They're melting. Mom says I can't keep them in the cellar."],
     ['restored.d04', "Now there's two of them! That one's a girl."],
     [null, 'I made a snow dog! Do you want to help me make another one?'],
@@ -175,7 +175,7 @@ outdoors('frostwick', 'halvar', {
     ['ending_seen', "I'm going to put the net out again one of these days. I just don't want everybody standing around."],
     ['quest:q_fw_ice=done', "Nothing. We're going again tomorrow. Sunniva wants to try it deeper."],
     ['quest:q_fw_ice', "Did she send you out there? I had my net down all day last week, and everybody came to watch. I don't really want to talk about it."],
-    ['restored.d04', 'I finally got some sleep. I should get my net out, but somebody else can go first this time.'],
+    ['restored.d04', 'I got some sleep last night. I should get my net out, but somebody else can go first this time.'],
     [null, 'Morning. Is it morning?'],
   ],
 });
@@ -247,10 +247,10 @@ quest('frostwick', 'q_fw_ice', 'A Frost Pike for Sunniva', 'Sunniva', {
 }, {
   offer: [
     ['if', 'restored.d04', 'quiet'],
-    say('Sunniva', "Push on the door, it won't latch with this wind. You fish, don't you? You've got hook scars. I can't close this hand past here, see? So that's me done until spring."),
+    say('Sunniva', "Push on the door, it won't latch with this wind. You fish, don't you? I hurt my hand on the ice drill, so I can't go out till spring."),
     ['goto', 'ask'],
     ['label', 'quiet'],
-    say('Sunniva', "Hi. You fish, don't you? You've got hook scars. I can't close this hand past here, see? So that's me done until spring."),
+    say('Sunniva', "Hi. You fish, don't you? I hurt my hand on the ice drill, so I can't go out till spring."),
     ['label', 'ask'],
     say('{hero}', 'What do you get up here?'),
     say('Sunniva', "Pike. We used to eat it all winter. Then Torsten put his net out, and it came up empty with everybody standing there, and now nobody wants to be next."),

@@ -319,7 +319,7 @@ browser smoke run (see `docs/TEST_REPORT.md`).
 | Leaving the first fight | An invisible edge that talked, and could hold him for good | Thorns grow in every way out until it is won | `j10_thorn_*`, `burstThorns` |
 | Losing the first fight | All three again, the same | It goes on with the one that won; after two defeats it is slower and a heart lies in the grass | `freshFight`, `warn` in `src/game/opening.ts` |
 | Hanging over water or a drop | A roll or a blow there could carry him through a wall | His box may leave what it is in, never go deeper | `deeper` in `src/game/game.ts` |
-| Long wandering | Nothing | After 8 minutes without progress the ground shakes and the dog points; then a word from Oswin at the next border; longer pauses each time | `src/game/nudge.ts` |
+| Long wandering | Nothing | After 8 minutes without progress violet light flickers far off and the dog points (the ground shakes only after a stone); then a word from Oswin at the next border; longer pauses each time | `src/game/nudge.ts` |
 | Asking the dog | Chat first, the goal second; directions as if from home | The goal first, seen from where he stands; chat after it | `dog_talk`, `wayWords` in `src/game/goals.ts` |
 | Sunken Palace | Opened with the first stone left behind | Asks for the first gateway to be closed | `to_d02` in `content-src/world/catalog.ts` |
 | Storm Turbine coil | Could be hit across the pit, skipping the wheel | A pillar stands in the way | `content-src/maps/d05.ts` |

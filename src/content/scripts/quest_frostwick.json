@@ -11,10 +11,10 @@
   ],
   "quest_fw_ice_offer": [
     ["if","restored.d04","quiet"],
-    ["say","Sunniva","Push on the door, it won't latch with this wind. You fish, don't you? You've got hook scars. I can't close this hand past here, see? So that's me done until spring."],
+    ["say","Sunniva","Push on the door, it won't latch with this wind. You fish, don't you? I hurt my hand on the ice drill, so I can't go out till spring."],
     ["goto","ask"],
     ["label","quiet"],
-    ["say","Sunniva","Hi. You fish, don't you? You've got hook scars. I can't close this hand past here, see? So that's me done until spring."],
+    ["say","Sunniva","Hi. You fish, don't you? I hurt my hand on the ice drill, so I can't go out till spring."],
     ["label","ask"],
     ["say","{hero}","What do you get up here?"],
     ["say","Sunniva","Pike. We used to eat it all winter. Then Torsten put his net out, and it came up empty with everybody standing there, and now nobody wants to be next."],

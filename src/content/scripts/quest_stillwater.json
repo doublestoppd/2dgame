@@ -17,10 +17,10 @@
     ["say","Old Garrow","Did you get one? It's the end of the dock, on the west side. Leave the hook in the water, don't keep pulling it up to look."]
   ],
   "quest_sw_catch_turnin": [
-    ["say","Old Garrow","You got one? How long was it? What did it look like?"],
+    ["say","Old Garrow","You got one? What did it look like?"],
     ["say","","You tell Old Garrow about the fish. It was as long as your arm, and you could see your face in its scales."],
-    ["say","Old Garrow","That's how he told it, too. He told us about that fish every night at supper, and none of us believed him."],
-    ["say","Old Garrow","Lisbet! Where's my chair? I'm going down to the dock! Here, take this ring. I can't get my glove on over it."],
+    ["say","Old Garrow","That's just what my father said. So he did see one."],
+    ["say","Old Garrow","Lisbet! Where's my chair? I'm going down to the dock! Here, take this ring. You'll get a better price for your fish with it."],
     ["give","ring:netmender","q.sw_catch.reward","Old Garrow"],
     ["quest","q_sw_catch","done"]
   ],
@@ -31,7 +31,7 @@
     ["label","clean"],
     ["say","Brisa","Sit anywhere, if you can find a chair. They all came back at once! I've got a full house, and the brewer won't give me any more beer."],
     ["label","ask"],
-    ["say","Brisa","I owe the brewer, and I can't pay him. I sold thirty-one barrels to the miners up in Stonehaven, and they haven't paid me."],
+    ["say","Brisa","I owe the brewer, and I can't pay him. I sold twenty barrels to the miners up in Stonehaven, and they haven't paid me."],
     ["say","{hero}","Did you ask them?"],
     ["say","Brisa","I wrote it all down in this letter. If you ever go up there, could you give it to Brakka? She's in charge of the mine."],
     ["give","item:letter_brakka","q.sw_letter.item","Brisa"],
@@ -45,7 +45,7 @@
     ["take","letter_brakka",1],
     ["say","{hero}","It's from Brisa, at the inn in Stillwater."],
     ["wait",0.8],
-    ["say","Warden Brakka","It says we owe her for thirty-one barrels. That's right. I can't pay it."],
+    ["say","Warden Brakka","It says we owe her for twenty barrels. That's right. I can't pay it."],
     ["if","dungeon:d03","runs"],
     ["say","Warden Brakka","The mine hasn't made a crown since that light. When it's running again, she gets her money. Tell her that."],
     ["goto","hoops"],
@@ -72,7 +72,7 @@
     ["quest","q_sw_letter","done"]
   ],
   "quest_sw_letter_pay": [
-    ["say","Brisa","The wagon came from Stonehaven! It's all here, the money for all thirty-one! And Brakka put in a little bag for you."],
+    ["say","Brisa","The wagon came from Stonehaven! It's all here, every crown they owed me! And Brakka put in a little bag for you."],
     ["say","{hero}","What's in it?"],
     ["say","Brisa","Forty crowns. It's for carrying the letter."],
     ["give","crowns:40","q.sw_letter.mine","Brisa"]
@@ -123,11 +123,11 @@
     ["wait",0.8],
     ["face","npc_10","down"],
     ["give","item:oilskin_lantern","q.sw_festival.lantern","Harbormaster Jo"],
-    ["say","Harbormaster Jo","It's got a name on it, so don't let her cut it up! She can copy it! And I want it back!"],
+    ["say","Harbormaster Jo","Don't let her cut it up. It's got a name on it. I want it back."],
     ["quest","q_sw_festival","copy"]
   ],
   "quest_sw_festival_copy": [
-    ["say","Lisbet","Is that one of the real ones? Did Jo give you that? Did she yell?"],
+    ["say","Lisbet","Is that one of the old ones? Did Jo give you that?"],
     ["say","{hero}","Yeah. She wants it back."],
     ["take","oilskin_lantern",1],
     ["say","Lisbet","That's Rook's dad's name on it. He went out on lantern night, nine years ago, because he thought somebody's boat was lost. He drowned. That's why they stopped."],
@@ -149,7 +149,7 @@
   ],
   "quest_sw_festival_turnin": [
     ["say","Lisbet","They're both coming? I've only got twelve done! I'd better get back to work."],
-    ["say","Lisbet","Here, this was stuck to the bottom of the old lantern. It's one of those heart fragments, I think. You should have it."],
+    ["say","Lisbet","Here, this was inside the old lantern. Hobb sells these, doesn't he? You should have it."],
     ["give","fragment","q.sw_festival.reward","Lisbet"],
     ["quest","q_sw_festival","done"]
   ],

@@ -15,12 +15,12 @@ As few as possible. If a word isn't here, it isn't in the game. (tests/banned_wo
 
 | Word | First seen | First explained | By |
 |---|---|---|---|
-| gateway | the light at the lake | after the first fight: "A gateway, it's called." | Oswin |
-| the stone, the stones | the first ruin | after the first fight: "You take the stone out of it, and it shuts." What they are: memory 2. Whose: four stones | Oswin, Finn |
-| the wand | the shore | by using it; "It only ever lit up a little!" | Oswin |
+| gateway | the light at the lake | after the first fight: "They're called gateways." | Oswin |
+| the stone, the stones | the first ruin | after the first fight: "You take out the stone, and it shuts." What they are: memory 2. Whose: four stones | Oswin, Finn |
+| the wand | the shore | by using it; "It never did that for me." | Oswin |
 | tablet | the first ruin | never named on screen but in goals ("the glowing tablet") | Halvenne |
 | Vaelkor | the shore (label "Stranger") | after the first fight | Oswin |
-| the builders | the ruins | two stones: "the people who built the gateways" | Oswin |
+| the builders | the ruins | two stones: "That's one of the builders! They made the gateways." | Oswin |
 | the Breach | the hole at the lake | map name; in goals "the hole at your fishing spot" | goal text |
 | the Veil | the other side | on arrival: his books call it that | Oswin |
 | Aldermere | title, map | what everybody calls the country | |

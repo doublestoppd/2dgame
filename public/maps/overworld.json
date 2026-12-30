@@ -1365,7 +1365,7 @@
     {"id":"to_em_forge","type":"transition","x":133,"y":84,"w":1,"h":1,"props":{"targetMap":"em_forge","targetSpawn":"door"}},
     {"id":"out_em_forge","type":"spawn","x":133,"y":85,"w":1,"h":1,"props":{"facing":"down"}},
     {"id":"at_emberstead","type":"spawn","x":136,"y":88,"w":1,"h":1,"props":{"facing":"down"}},
-    {"id":"npc_30","type":"npc","x":134,"y":86,"w":1,"h":1,"props":{"look":"cairn_smith","name":"Smith Ulla","script":"town_emberstead_ulla","text":"Say again? Other ear."}},
+    {"id":"npc_30","type":"npc","x":134,"y":86,"w":1,"h":1,"props":{"look":"cairn_smith","name":"Smith Ulla","script":"town_emberstead_ulla","text":"What? I can't hear you over this!"}},
     {"id":"npc_33","type":"npc","x":132,"y":87,"w":1,"h":1,"props":{"look":"child","name":"Bryn","script":"town_emberstead_bryn","text":"I made a sword! It's kind of crooked.","wander":true}},
     {"id":"n10_swords_00","type":"mark","x":135,"y":84,"w":1,"h":1,"props":{"cond":"!restored.d07,relics>=1","over":true,"tile":"swordrack_00"}},
     {"id":"n10_swords_10","type":"mark","x":136,"y":84,"w":1,"h":1,"props":{"cond":"!restored.d07,relics>=1","over":true,"tile":"swordrack_10"}},

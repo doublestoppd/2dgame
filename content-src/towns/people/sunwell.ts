@@ -24,7 +24,7 @@ person('sunwell', 'su_market', 'zafira', {
   shop: {
     id: 'su_market', ruin: 'd05',
     ask: ['You came to me first, right? Good. What do you need?', "It's all full price today.", 'You break it, you pay for it.'],
-    ring: [3, "A gambler sold me that ring with the green stone. He said you find more money with it on. That's why it's four hundred."],
+    ring: [3, "The green ring's four hundred. You find more money with it on, so it pays for itself."],
   },
   lines: [
     ['ending_seen', "Ilse's stall is right across from mine, and she's cheaper. Everything she knows about silk, she got from me."],
@@ -40,7 +40,7 @@ person('sunwell', 'su_market', 'idris', {
     ['ending_seen', "I still carry it from the pool, every day. My back's killing me."],
     ['quest:q_su_well=done', "It's cold again! And it's only from here to there now, so I get it home in one trip. Have some."],
     ['restored.d05', 'The well quit, so now I go down to the pool with this, and back, and down to the pool. It takes all morning.'],
-    [null, "That was full when I left the well. It comes up warm, too, so nobody even wants it. Watch out, the floor's wet."],
+    [null, 'That was full when I left the well. It comes up warm, too, so nobody even wants it.'],
   ],
 });
 person('sunwell', 'su_sage', 'halvenne', {
@@ -53,14 +53,14 @@ person('sunwell', 'su_sage', 'halvenne', {
     { id: 'gone', when: 'ending.release', says: [
       "Brannoch wrote to me. About Oswin.",
       "@hero I'm sorry.",
-      'I was mad at him for eleven years, and then I had him back for a few weeks, and I was still mad. I had a whole list of things to ask him.',
+      'I was mad at him for eleven years. I had a whole list of things to ask him.',
       "@hero He talked about you a lot.",
       "Did he? Okay. Sit down for a minute. I'll put some water on.",
     ] },
     { id: 'heard', when: 'ending.union', says: [
-      "So they opened the first one, and that was in the year forty, and then there's nothing until,",
-      say('{dog}', "Forty-one!"),
-      "Forty-one. Are you sure? No, you're sure. Give me that, I have it wrong on four pages.",
+      "So they opened the first one in the year forty, and then there's nothing for a while.",
+      say('{dog}', 'Forty-one! They opened one in forty-one!'),
+      'Did they? Show me where it says that.',
       say('{dog}', "Are you going to eat that cracker?"),
       "Take it. Take the plate.",
     ] },
@@ -69,38 +69,38 @@ person('sunwell', 'su_sage', 'halvenne', {
       '@hero A friend gave it to me.',
       ['go', 'dog', '@halvenne:2:3', 0, 60],
       "I used to know somebody with one like that, he wouldn't even let me clean it. Please don't step on the string. That's my map, that's the front hall.",
-      "It's an old city, it's under the sand out there. Nobody gets past the front hall, so I just keep measuring the front hall. Is that your dog?",
+      "It's an old city, it's under the sand out there. Nobody gets past the front hall, so that's all I've got so far. Is that your dog?",
     ] },
     { id: 'well', when: 'seen.halvenne_camp,!restored.d05', says: [
-      "Oh, and that machine pumps the water for the whole town. So if you stop it, and I guess you have to stop it, somebody should tell Nadim. He takes care of the well.",
+      "Oh, and there's a machine down there that pumps the water for the whole town. If that ever stops, somebody has to tell Nadim. He takes care of the well.",
     ] },
     { id: 'opened', when: 'seen.story_tier_4,!ending_seen', says: [
       '@hero It was Oswin. He opened all of those gateways.',
-      "He opened them. Of course he did. I asked him to his face, and he looked at the floor, and I said sorry! To him!",
-      "Is he all right? I'm still mad at him. Is he eating? Here, there's figs, take the bag.",
+      "I knew it! I asked him, right here, and he wouldn't even look at me!",
+      "Is he eating? I'm still mad at him. Here, take him these figs.",
     ] },
     { id: 'eight', when: 'seen.story_tier_2,seen.halvenne_letter,!ending_seen', says: [
       "@hero We saw them take the stones. The people who built the gateways. They took them from the other side, and then everything over there dried up.",
       'Wait, slow down. Start again, and just tell me what you saw.',
-      '@hero There were hands. They took eight stones out of a big light. And there was a field, and it died.',
-      "Eight! So that's what's on that list! It just says eight, and nothing else, and I thought it meant doors. Where's my pencil?",
+      '@hero They took eight stones out of a big light. And then there was a field, and everything in it died.',
+      "Eight! I've got a list of theirs that says eight, and it doesn't say eight of what. Where's my pencil?",
     ] },
     { id: 'hall', when: 'restored.d05,!ending_seen', says: [
       "You got past the front hall! What's back there? Here, draw it for me.",
       '@hero There was a big machine. I stopped it.',
-      "A machine? Hold on, start at the door. You come in the door, and what's on your left?",
-      '@hero Sand.',
-      'Okay, sand. And on the right?',
+      "Hold on, start at the door. What's right inside?",
+      '@hero Sand, mostly.',
+      'Okay. And then?',
     ] },
   ],
   lines: [
-    ['ending.union', "He reads over my shoulder now. He's usually right, and then he eats something off my desk."],
-    ['ending_seen', "That's off the handle of the wand, I did it with charcoal while you were asleep. He'd have said it's upside down. It is upside down, I'm leaving it."],
-    [CAMP, "Careful, that one smudges. The sun's going to be off it in about ten minutes, so if you have a question, ask it later."],
+    ['ending.union', 'He reads over my shoulder now. He found two mistakes this morning.'],
+    ['ending_seen', "That's off the handle of your wand. I did it with charcoal while you were asleep. I think I hung it upside down."],
+    [CAMP, 'Careful, that one smudges. Can you come back a little later? I need the light.'],
     ['relics>=7', "I've been up since three. Is there any tea left in that pot? It's cold? That's all right, I'll take it cold."],
-    ['restored.d05', "I moved the string, because there's a whole new room back here now, from what you told me. You can step over it, just pick your feet up."],
+    ['restored.d05', "I moved the string, because there's a whole new room back here now, from what you told me."],
     ['seen.halvenne_letter', "I read his letter again last night. Eleven years, and he could've just told me."],
-    [null, "Go around, please. The string's where the walls are."],
+    [null, "Go around the string, please. That's my map."],
   ],
 });
 person('sunwell', 'su_house1', 'nadim', {
@@ -119,7 +119,7 @@ person('sunwell', 'su_house1', 'nadim', {
     ] },
   ],
   lines: [
-    ['ending_seen', "One of the goats ate that tall man's flag, right off the pole. I went over there and told him I was sorry."],
+    ['ending_seen', 'That tall man was here, looking at the well. He wanted to know how we dug it.'],
     ['quest:q_su_well=done', "The goats are all out there drinking. One of them fell in yesterday, but she's fine."],
     [null, "The goats won't drink the well water. It comes up warm, and it tastes like metal. They'd rather have a puddle."],
   ],
@@ -127,24 +127,24 @@ person('sunwell', 'su_house1', 'nadim', {
 person('sunwell', 'su_house1', 'sefa', {
   name: 'Auntie Sefa', look: look('human', '#a04a5a', '#d8d8d8', 'hood', '#c4693e'),
   lines: [
-    ['ending_seen', "Take your boots off! There's four of those big guards in my kitchen, and they all took theirs off."],
+    ['ending_seen', "I've got four of those big guards in my kitchen. They came over for water, and I made them lunch."],
     ['relics>=7', "Let him have the rug. Look at him, he's asleep on his feet. Not you. You sit up and eat something."],
     ['restored.d05,!quest:q_su_well=done', "It's from the pool, so I boiled it twice. It's fine. Drink it."],
     ['restored.d05', "It's so quiet! I can hear the birds again. Have you had lunch?"],
-    [null, "Sit down, sit down, you just got here. I'll make some tea."],
+    [null, "Sit down, you just got here. I'll make some tea."],
   ],
 });
 outdoors('sunwell', 'azim', {
   name: 'Azim',
   once: [
     { id: 'fig', when: '!restored.d05', says: [
-      'Figs! Figs! Do you want some figs?',
+      'Figs! Do you want some?',
       "@hero I don't have any money on me.",
       "Then just have one. They won't keep in this heat anyway.",
     ] },
   ],
   lines: [
-    ['ending_seen', "They've never seen a fig over there. One guy asked me if it was alive!"],
+    ['ending_seen', "They've never had figs over there. I sold out in an hour!"],
     ['restored.d05', "I had to yell over that pump all day, and now it's quiet, and I'm still yelling! Sorry!"],
     [null, "I don't have a shop, I just have the table. I've got figs today. The dates are all gone."],
   ],
@@ -155,12 +155,12 @@ outdoors('sunwell', 'nerith', {
     { id: 'comb', when: 'restored.d05', says: [
       "I got in! I was the first one in there in two hundred years!",
       '@hero I was in there on...',
-      "And I found this comb. It's still got all its teeth. Somebody lived down there!",
+      'And I found this comb. Somebody lived down there!',
     ] },
   ],
   lines: [
-    ['ending_seen', "I found another comb down there. And a spoon, and a little shoe. I'm putting them all on a shelf at home."],
-    ['restored.d05', "I clean that comb every night, and there's still sand coming out of it. I don't mind."],
+    ['ending_seen', "I found some more of their things down in the citadel, a comb and a spoon. I'm keeping them on a shelf at home."],
+    ['restored.d05', "I clean that comb every night, and there's still sand coming out of it."],
     [null, "Please don't step there. There's an old wall under the sand, and I'm trying to find the end of it."],
   ],
 });
@@ -168,7 +168,7 @@ outdoors('sunwell', 'dalia', {
   name: 'Dalia',
   once: [
     { id: 'night', when: '!restored.d05', says: [
-      "I was asleep, and then I was on the floor, and everything was purple. And then that noise started. Kesh slept right through it.",
+      'The night it started, my bed shook so hard that I fell out of it.',
     ] },
   ],
   lines: [
@@ -182,13 +182,13 @@ outdoors('sunwell', 'kesh', {
   name: 'Kesh',
   once: [
     { id: 'asleep', when: 'quest:q_su_scarab,!ending_seen', says: [
-      'I was supposed to drive that cart, the one with the silk. I overslept, so Ilse took it. I feel awful about it.',
+      'I was supposed to drive that cart, the one with the silk. I overslept, so Ilse took it.',
     ] },
   ],
   lines: [
     ['ending_seen', "I'm driving again! We leave at eight. I've been up since four."],
     ['quest:q_su_scarab=done', "I sweep up at Ilse's stall now, in the mornings. I haven't been late yet."],
-    [null, "There's a bridge on the road to Emberstead, but you can't see it. I got my foot wet, and I came home."],
+    [null, "There's a bridge on the road to Emberstead, but it's all fog there. I couldn't find it, so I came home."],
   ],
 });
 outdoors('sunwell', 'ilse', {
@@ -207,7 +207,7 @@ outdoors('sunwell', 'ilse', {
     { id: 'pot', when: 'quest:q_su_scarab=done,relics>=6', says: ["My sister Nan came down to see me! She's still mad about her pot. I'm going to give it back, I just have to find it."] },
   ],
   lines: [
-    ['ending_seen,quest:q_su_scarab=done', "I sold a whole bolt to a lady from over there, and she paid me with a stone that floats. I've got it tied to the table."],
+    ['ending_seen,quest:q_su_scarab=done', 'I sold a whole bolt to a lady from over there! She wants two more next week.'],
     ['ending_seen', "I walked home. It took two days. I left the silk where it was, and now I've got my own stall."],
     ['quest:q_su_scarab=done', "Do you want silk? It's cheaper here than in there."],
     ['quest:q_su_scarab=silk', "Go ahead, I'm right behind you. I just have to tie these up."],
@@ -294,7 +294,7 @@ scene('sunwell', 'halvenne_camp', [
   ['face', 'p7_halvenne', 'right'],
   say('Sage Halvenne', "There's a big tablet in there, there's one in every ruin. And I've been trying to get a look at one for years, only nobody gets past the front hall."),
   say('{hero}', "I've seen a few. They light up if you touch them."),
-  say('Sage Halvenne', 'You touched it? Which hand? Hold on, pencil, pencil. What did it feel like?'),
+  say('Sage Halvenne', 'You touched it? What did it feel like?'),
   say('{hero}', 'It was kind of warm.'),
   ['face', 'p7_halvenne', 'down'],
   ['wait', 1],
@@ -316,14 +316,14 @@ quest('sunwell', 'q_su_scarab', 'The Third Cart', 'Zafira', {
     say('Zafira', "That's three carts I've lost! There's a cave southeast of here with a giant beetle in it, and it comes up right under them and smashes them."),
     say('{hero}', 'Who was driving?'),
     ['if', 'ending_seen', 'late'],
-    say('Zafira', "Ilse. She hasn't come back, and she's got fifteen bolts of my silk with her!"),
+    say('Zafira', "Ilse. She's not back yet. She had fifteen bolts of my silk on that cart."),
     say('{hero}', 'Is she okay?'),
-    say('Zafira', "How would I know? That silk's from the coast. Listen, if you kill that beetle, I'll pay you two hundred. If it just runs off, it comes back, so that doesn't count."),
+    say('Zafira', "I don't know. Nobody wants to go out there and look. If you kill that beetle, I'll pay you two hundred. If it just runs off, it'll come back."),
     ['quest', 'q_su_scarab', 'hunt'],
     ['end'],
     // (By then she has walked home, and has a stall of her own.)
     ['label', 'late'],
-    say('Zafira', "Ilse. She walked home and left fifteen bolts of my silk lying out there! If you kill that beetle and bring it back, I'll pay you two hundred."),
+    say('Zafira', "Ilse. She's home, she walked. But my silk's still out there, all fifteen bolts. If you kill that beetle and bring it back, I'll pay you two hundred."),
     ['quest', 'q_su_scarab', 'hunt'],
   ],
   ilse: [
@@ -332,14 +332,14 @@ quest('sunwell', 'q_su_scarab', 'The Third Cart', 'Zafira', {
     say('{hero}', 'Are you okay? What happened to your cart?'),
     say('Ilse', "A beetle came up under it. I'm fine, I got out by myself. But I only have four bolts here, and the other eleven are down in that hole with him."),
     say('{hero}', "Why don't you just go home?"),
-    say('Ilse', "Because then I pay for them. Zafira takes it out of my wages. It wasn't even my day to drive."),
+    say('Ilse', 'Because then I pay for them. Zafira takes it out of my wages.'),
     ['quest', 'q_su_scarab', 'hunt'],
   ],
   remind: [say('Zafira', "Is it dead yet? Bring the silk with you when you come. And don't let it drag on the ground.")],
   where: [
     ['if', 'ending_seen', 'late'],
     say('{hero}', "It's dead. The beetle."),
-    say('Zafira', "Good. So where's my silk? And where's Ilse? Go back and look for her, she can carry some of it."),
+    say('Zafira', "Good. What about Ilse? Did you see her? And my silk's still down there."),
     ['end'],
     // After the ending he carries it by himself.
     ['label', 'late'],
@@ -365,8 +365,8 @@ quest('sunwell', 'q_su_scarab', 'The Third Cart', 'Zafira', {
     say('Zafira', "Let me count. Twelve, thirteen, fourteen, fifteen. Wait. I'm going to do it again."),
     ['wait', 1.6],
     say('Zafira', "Fifteen. This one's torn, though. I'm taking that one out of your pay."),
-    say('Ilse', "I was under a cart!"),
-    say('Zafira', "And I'm out a cart!"),
+    say('Ilse', 'I almost died out there!'),
+    say('Zafira', "Well, I can't sell it like that!"),
     ['wait', 0.8],
     say('Ilse', 'I quit.'),
     ['go', 'ilse_in', 5, 7, 60],
@@ -393,14 +393,14 @@ quest('sunwell', 'q_su_well', 'Clean Water for the Well', 'Nadim', {
     say('Nadim', "It's dry. It made one more noise, and then it quit, and now there's nothing in it."),
     say('{hero}', 'That was me. I had to stop the pump.'),
     ['if', 'met.su_house1_nadim.pump', 'told'],
-    say('Nadim', "That was you? You could've told me first, I would've filled some buckets."),
+    say('Nadim', "That was you? I wish you'd told me. We don't have any water saved up."),
     ['goto', 'dig'],
     ['label', 'told'],
-    say('Nadim', "Right, you said. I filled every bucket I have, but that won't last the week."),
+    say('Nadim', "You told me you'd have to stop it, so I filled every bucket I have. It's not going to last us the week."),
     ['label', 'dig'],
     say('Nadim', "I think there's still water down there, it's just farther down. So I've been digging. I get about this deep, and then the sand runs back in."),
     say('{hero}', 'There are miners up in Stonehaven. They dig all day.'),
-    say('Nadim', "Could you ask one of them? And my grandmother's well had reeds around the inside, to keep the sand out. Sedge sells reeds, at the shop in Reedbank. I know it's a long way."),
+    say('Nadim', "Could you ask one of them? And the old wells have reeds around the inside, to keep the sand out. Sedge sells reeds, at the shop in Reedbank. I know it's a long way."),
     ['quest', 'q_su_well', 'fetch'],
   ],
   remind: [
@@ -422,9 +422,11 @@ quest('sunwell', 'q_su_well', 'Clean Water for the Well', 'Nadim', {
     ['fade', 'out'],
     ['wait', 0.8],
     ['fade', 'in'],
-    say('Nadim', 'Try it! Go ahead, try it!'),
+    say('Nadim', 'Go ahead, try it!'),
     say('{hero}', "It's cold!"),
-    say('Nadim', "It's cold! And here, I found this under the old pump. It's a heart fragment, I think. You take it."),
+    say('Nadim', "I know! And it doesn't taste like metal!"),
+    ['wait', 0.8],
+    say('Nadim', 'Here, this was under the old pump. You take it.'),
     ['give', 'fragment', 'q.su_well.reward'],
     ['quest', 'q_su_well', 'done'],
   ],

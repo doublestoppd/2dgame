@@ -28,7 +28,7 @@
     ["quest","q_lh_seed","done"]
   ],
   "quest_lh_burrow_offer": [
-    ["say","Burrlin","I had forty jars on that shelf. That's the food for the winter, for the whole village. There's thirty-one now."],
+    ["say","Burrlin","I had forty jars on that shelf. That's the food for the winter, for the whole village. There's twenty-six now."],
     ["say","{hero}","Who's taking them?"],
     ["say","Burrlin","I don't know! Everybody thinks I'm eating them. They don't say it, but I can tell."],
     ["say","Burrlin","And I hear chewing under the floor at night, right under my bed. There's a cave just south of the village. I think it goes all the way under here. I haven't looked."],
@@ -41,7 +41,7 @@
     ["say","{hero}","It was a plant. A really big one. It had your jars, they're all down there in the roots."],
     ["if","!item:winter_jar","none"],
     ["take","winter_jar",1],
-    ["say","Burrlin","It didn't even eat them? This is my lid! This one's plums! What did it want them for?"],
+    ["say","Burrlin","A plant? I thought it was one of the kids."],
     ["say","Burrlin","Put it here, on the counter, where they can see it when they come in."],
     ["goto","pay"],
     ["label","none"],

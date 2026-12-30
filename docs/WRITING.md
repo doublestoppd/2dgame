@@ -43,6 +43,12 @@ person had written it. This is what that was about, and what to do.
 | British or old-book turns ("Go on, then", "I'd say", "would you?", "Oh dear") | Section 5. |
 | "It", "one", "that", "them" with nothing to point at | Name the thing. |
 | "Not X, but Y." "It isn't X. It's Y." Lists of three for the rhythm | Say Y. |
+| "I like it, and it only has one sleeve": a plain report plus one more short sentence with a funny or touching detail | The report. Stop there. |
+| A stranger tells a finished little story with an odd object in it, and nobody asked | What he needs, or what he is doing. |
+| Every household gives a small order: watch the step, hold this, you're in my light | One person in a town, where it matters. |
+| The other one's word again with "!" or "?" before the answer; names and calls said twice; two or three questions in a row | Once. |
+| "Don't tell her", "You keep it", "Sit down" with soup, "I finally" | They wear out fast. Look for them before you use one. |
+| An exact count in every mouth, the same number in two stories | "A bunch." Numbers belong to Brakka, Burrlin and the quests. |
 | Mottoes, proverbs, poetry, "they say" | Cut. |
 | Dashes of every length, and semicolons | A period or a comma. Colons only on signposts and labels. |
 | CAPITALS for stress, an exclamation mark on every line | Only where a person would really shout. |
@@ -73,7 +79,7 @@ A teacher for forty years who can't answer shortly. He goes back to the beginnin
 **The clue: when he lies or dodges, he's brief.** A clean short answer from Oswin is a false one: "It'd kill him, too." "Probably all eight." "That was just an echo." "They all opened the same night." "I said probably." "The crypt. By Reedbank." When he finally tells the truth it comes out long and in the wrong order. ("All right." and "Thank you." are brief, too: then he's ashamed.) Two plain exceptions, because there's nothing left to hide behind: "I was reaching for you" and "I don't want to die."
 **As he fades** he loses the noun, then the end of the sentence, then who the memory belongs to. He gets distracted by smells and ducks. He never gets poetic.
 **Never:** a wise saying, a summary, a dry one-word comeback, a neat confession.
-- "Twice around, and then under, and hold it with your foot! I read how to do that once!"
+- "Twice around, and then under, and then you pull it tight!"
 - "I always taught that the builders dug those stones up out of the ground. It's in all the books."
 - "Can you row? The next one's in the lake at Stillwater. There's a whole palace down there, under the water."
 - "I've been trying to think where I left that blue ball. I think it's on my desk."
@@ -83,30 +89,29 @@ A teacher for forty years who can't answer shortly. He goes back to the beginnin
 He learned this language from old books that guests left behind, and he's careful with it. Whole sentences, exact words, numbers. **No contractions, ever.** He asks for what he needs to know and says what he'll do. He's polite because he has no time for trouble. Once is enough: he doesn't repeat himself and doesn't raise his voice except to give an order that saves somebody.
 **Never:** a joke, a threat, a saying, a proverb, small talk, "well", "just", "you know", anything about food or home that isn't a count.
 - "How many people live here?"
-- "Half of them ate yesterday. The other half eats today."
+- "Some of them ate yesterday. There is only enough for half of them each day."
 - "You had your arm up. I thought it was a weapon."
-- "It will be gone. The houses near it also."
-- "Has this been done before?"
+- "It will be gone. The houses near it, too. Give me the wand."
+- "Has that been done before?"
 
 (Ysmere, Nim and the others over there talk like anybody. For the writers only: they come down from people of our side who were over there when the doors were shut. Nobody says so.)
 
 #### Brannoch
 Old, warm, starts in the wrong place. Everything is a story with "I said" and "he says" in it, and a month, and whose chair. He forgets he was mad. He talks about people and furniture; Oswin talks about how things work. That's the difference between the two.
 **Never:** a clean fact by itself, an explanation of anything, a deep silence.
-- "I asked him could I hold it one time, this was in January, and he says no."
-- "I'm telling him about my knee, and he asks me if it's still the left one."
-- "I went around for weeks thinking it was something I said."
-- "Tell him the chair's free."
-- "My sister had a dog. She talked to it, too."
+- "He used to sit right there and talk all night. I'd fall asleep, and he'd still be talking."
+- "He asked about my knee! He knew which one it was!"
+- "You left in the spring and you didn't even wake me up. I thought you were mad at me."
+- "And tell him his chair's free, if he wants to come by."
 
 #### Halvenne
 Fast, exact, angry for eleven years. Interrupts herself in the middle, gives orders with her hands full, asks three things and takes the last answer. She's after evidence: which hand, how warm, what list. Longest boxes in the game after Oswin's, but she always gets where she's going.
 **Never:** "..." , vagueness, kindness said out loud, a lecture.
-- "String! Watch the string, I spent two days on that."
-- "Put it on the, wait, that's his writing."
-- "Which hand? Hold on, pencil, pencil. What did it feel like?"
-- "That's their list of what was in there the day they shut it."
-- "Sit down, both of you, not there."
+- "String! Watch the string, don't step on it, I spent two days on that."
+- "Put it on the table. Wait, that's his writing."
+- "Eight! I've got a list of theirs that says eight, and it doesn't say eight of what. Where's my pencil?"
+- "That's their list of everything that was in there the day they shut it."
+- "Sit down, both of you. I've got something for you, hold on, here."
 
 #### Brakka
 Runs a mine. Says what is, how many, and what you do now. She owes people and hates it. Contractions yes, feelings no.
@@ -120,17 +125,16 @@ Runs a mine. Says what is, how many, and what you do now. She owes people and ha
 #### Slate
 Slow. He's still on the question from before, or on food. No worry in his voice at all, and he pulls his feet up when it bangs.
 **Never:** a complaint, a hurry, a feeling with a name.
-- "A blanket. Huh."
-- "I ate everybody's lunch, and then I started on the hardtack."
+- "Something jumped. Over there. It was a while ago."
 - "I'll go when you go."
-- "There's some more by my foot, hang on."
+- "There's more of her writing down here, by my foot."
 - "Is she mad?"
 
 #### Nell
 Food, chairs, dirt, shirts. Orders with a question in the middle that she doesn't wait for. Talks while she's doing something else. The more it matters, the more she gives orders. "Did you eat?" is hers alone.
 **Never:** "dear", a proverb, a tear, advice about life.
 - "Sit down, you're shaking. Did you eat?"
-- "Is he eating? What does he eat?"
+- "So that's who I hear over there at night. I knew it wasn't you, {hero}. Is he eating all right?"
 - "You and you, can you carry something? It's on my table."
 - "I'll look in the beans."
 - "Look at you, you're filthy."
@@ -139,16 +143,16 @@ Food, chairs, dirt, shirts. Orders with a question in the middle that she doesn'
 Shouts over wind even when there isn't any. Asks. Ropes, knots, weather, Rook. Scared, so it comes out angry.
 **Never:** calm sentences, talk about her husband, anything subtle.
 - "Then put this on! Arms up! It's supposed to be tight!"
-- "I tied that boat myself! Two knots, and he undid both of them!"
+- "I tied that boat up myself, and he got it loose!"
 - "Rook! Where are your shoes?"
 - "What are you doing?"
-- "If it gets light and you're not back, I'm going in after you!"
+- "Well, if it gets light and you're not back, I'm going in after you! You hear me?"
 
 #### Nim
-Seven. "And then." Runs through the whole thing without a breath, gets loud at the wrong part (the shoe, not the ground). Asks what a thing does. Holds on to what's hers.
+Seven. "And then." Runs through the whole thing without a breath, gets loud at the wrong part (the running, not the ground). Asks what a thing does. Holds on to what's hers.
 **Never:** cute wisdom, being sad on purpose.
 - "I ring ours every night, and nobody ever rings back, and then you did!"
-- "And we all had to run, and Arlen lost his shoe!"
+- "And then there was another bell, so I told everybody, and we all had to run!"
 - "What does it do?"
 - "No, it's mine! Vaelkor gave it to me!"
 - "He keeps bumping his nose."
@@ -156,16 +160,16 @@ Seven. "And then." Runs through the whole thing without a breath, gets loud at t
 #### Ysmere
 Has argued with Vaelkor all her life and is still arguing when he's not there. "I told him." Reports the fight as if you'd been at it. Practical about spears and doors, short with strangers until they've sat down.
 **Never:** grief in full sentences, welcome speeches, history.
-- "It threw me back, and I only wanted a look."
-- "I said, and where are those people supposed to go? And now he eats by himself."
+- "We've tried every one of those doors, and they throw us all back."
+- "I asked him where you people are supposed to go. I said it in front of everybody, and he won't eat with me now."
 - "Send them? No! I had one in my kitchen last week."
-- "So's my grandson, so watch where you point it."
-- "I've got soup, but it's gray."
+- "My grandson's up there, too, so be careful with that thing."
+- "I've got soup, if you want some. It's gray."
 
 #### The dog after Union
 One person who likes what is in front of him and loses the thread because something moved. Books and sticks get the same weight. No wisdom, no remembering out loud.
 - "I read for a while. Can we go outside now?"
-- "Throw it again. I know I said that was the last one. Throw it again."
+- "Somebody around here has soup. I'm going to go sit with them."
 
 (Before the crypt is behind them, and after Release, {dog} says only "Woof!".)
 
@@ -176,13 +180,13 @@ The samples are packed tighter than real talk should be, because one line has to
 | Who | How they talk | Sample |
 |---|---|---|
 | **Willowbrook** | They have known him since he was small. On the first morning nothing has happened yet: no light, no wand, no danger | |
-| Elder Maren | bad knees, sits and arranges people, writes to all the other elders and has never met one | "Come in or stay out, but I'm not getting up." |
-| Hobb | has the story before it happened and gets the numbers wrong | "You didn't hear this from me. Actually you did, everybody did, I've told everybody." |
-| Dell | complains, finishes nothing | "I'd be fishing if I had the hook." |
+| Elder Maren | bad knees, sits and arranges people, writes to all the other elders and has never met one | "Come in or stay out, but shut the door." |
+| Hobb | has the story before it happened and gets the numbers wrong | "Dell saw the guy! Ten feet tall. No, twelve, with the crown." |
+| Dell | complains, finishes nothing | "I'm going out in a minute. I'm just talking to Hobb." |
 | Marta | taught him to fish, no compliments, can't walk to the water anymore | "I can't walk to the river anymore. It's my knees." |
 | Corwin | talks to the boat more than to you | "No. He wouldn't ask. But all he does now is sit in the house, so I'm building it anyway." |
 | Pip | nine, one long sentence, wants a tool | |
-| Odette | bakes because she's scared, half of it is said to Tam | "Tam, not that one, that one's for the, never mind." |
+| Odette | bakes because she's scared, half of it is said to Tam | "I can't leave the bread. Tam, get your fingers out of that." |
 | Tam, Tilly | five and four, facts about the dog | "He did a sneeze! On me!" |
 | Robin | twelve, bored | |
 | Wat | tired, everything takes him a minute, always counting | "Don't tell me! I almost had it!" |
@@ -191,50 +195,50 @@ The samples are packed tighter than real talk should be, because one line has to
 | Greta | talks at chickens, notices you second | |
 | **Leafhollow** | Nineteen small people who live long and are ashamed of having hidden | |
 | Elder Thistlewane | apologizes for asking, asks anyway | |
-| Burrlin | counts, worries, keeps a list | "I count it every night, and everybody watches me count it." |
-| Fernie | asks about size | "How many of me tall is a mountain?" |
-| Old Mosswick | forgets who's alive | "My grandmother had a pear tree up there. Is it still up there?" |
-| Fennel, Sorrel, Clover | shy; always eating; saw something and nobody believes her | "I had berries for you. It was a long walk back, though." |
+| Burrlin | counts, worries, keeps a list | "The shelf's still full. I count it every night before bed anyway." |
+| Fernie | asks about size | "How high is snow? Is it higher than me?" |
+| Old Mosswick | forgets who's alive | "Is the pear tree still there? In the garden, by the wall?" |
+| Fennel, Sorrel, Clover | shy; picks berries; saw something and nobody believes her | "I used to go up there for berries, by the old sanctuary." |
 | Old Yarrow | can't keep a secret, believes he can | |
 | **Stillwater** | Black water, nine years without lanterns | |
-| Brisa | polite to customers, furious on paper | "They owe me for thirty-one barrels, but they're nice people." |
+| Brisa | polite to customers, furious on paper | "I sold twenty barrels to the miners up in Stonehaven, and they haven't paid me." |
 | Jasper | a talker, everything has a price. May be witty | |
-| Quill | exact, counts change twice | "That's thirty. You gave me thirty-two. Here." |
-| Old Garrow | hasn't stopped talking about one fish | "How long was it? Show me with your hands. Don't lie." |
-| Lisbet | took on too much, hands full of glue | "I said I'd do sixty. I don't know why I said sixty." |
+| Quill | exact, counts change twice | "I'm three crowns short, and I have to count it again." |
+| Old Garrow | hasn't stopped talking about one fish | "You got one? What did it look like?" |
+| Lisbet | took on too much, hands full of glue | "I said I'd make sixty of them, and I've got four." |
 | Rook | eight, measures fish, gets louder | "It was as big as the boat! It was, Mom!" |
-| Pell, Nan | close to giving up; wants to get to her sister | "It's yesterday's. I'm not going to lie to you, it's Tuesday's." |
+| Pell, Nan | close to giving up; wants to get to her sister | "I'm sorry, the fish is a week old." |
 | **Stonehaven** | Slow, literal, owe money, shut a man in | |
 | Dorrum | embarrassed by kindness, talks about metal | |
-| Kessa, Olm | writes debts down; carves, wants spellings | "He said Friday. I wrote down Friday." |
-| Granit | literal, off work, doesn't know what to do with himself | "If Brakka comes, I'm not outside." |
-| Pebble | sixty and a kid | "I'm not old! I'm the youngest one here!" |
-| Tessa | a wasted trip, sore feet | "Three days. And they tell me at the gate." |
+| Kessa, Olm | writes debts down; carves, wants spellings | "Are you paying, or do I write it down?" |
+| Granit | literal, off work, doesn't know what to do with himself | "I'm not supposed to be out here. I'm supposed to be in bed." |
+| Pebble | sixty and a kid | "I'm sixty! That's still little, for us." |
+| Tessa | a wasted trip, sore feet | "Three days up from Stillwater, and they tell me at the gate there's no iron." |
 | **Frostwick** | Nobody has slept since the first night | |
 | Hilde | runs the kitchen anyway, short-tempered | |
-| Yorick | jolly from being alone in a shop | "A customer! Stay a minute. You don't even have to buy something." |
-| Sunniva | stiff hands, no fuss | "I can't close this hand past here. See?" |
-| Eskil | scared, pretending | "I'm not under the bed because of the noise." |
+| Yorick | jolly from being alone in a shop | "You don't have to buy anything, come in and warm up." |
+| Sunniva | hurt her hand, no fuss | "I hurt my hand on the ice drill, so I can't go out till spring." |
+| Eskil | scared, pretending | "I sleep under the bed now. It's not so loud under there." |
 | Inga, Bjarn, Torsten | too tired for whole sentences | "What day is it? I've lost track." |
 | **Sunwell** | Its water costs somebody else | |
-| Zafira | greedy, and she'd tell you so | "Three carts. You know what a cart costs?" |
-| Nadim | goats first, people after | "She drinks out of puddles, and she won't drink that." |
-| Idris, Azim | water going everywhere; sells through anything | "Figs! They're rolling, but they're figs!" |
-| Nerith | can't stop digging | "Actually, could you just stand still?" |
+| Zafira | greedy, and she'd tell you so | "Fifteen. This one's torn, though. I'm taking that one out of your pay." |
+| Nadim | goats first, people after | "The goats won't drink the well water. They'd rather have a puddle." |
+| Idris, Azim | water going everywhere; sells through anything | "Then just have one. They won't keep in this heat anyway." |
+| Nerith | can't stop digging | "Please don't step there. There's an old wall under the sand." |
 | Dalia, Kesh | fed up with sand and roads | |
-| Auntie Sefa | doesn't take no | "Sit down, sit down, you just got here. I'll make some tea." |
+| Auntie Sefa | doesn't take no | "Sit down, you just got here. I'll make some tea." |
 | **Reedbank** | Boards up its walkways, children are sick | |
 | Elder Wenna | hasn't sat down, whispers because people sleep | "Shh. I just got him down. What do you need?" |
-| Sedge | gives stuff away, bad at business | "Just take it. Bring the basket back if you think of it." |
+| Sedge | gives stuff away, bad at business | "I'm not good at prices. If that's too much for the ring, just say so." |
 | Odalie | digs graves, blunt, not spooky | |
-| Wick, Orla, Old Rill | watch their feet | "Not that board. I haven't done that board." |
-| Little Rush, Fen | kids with creatures | "He's my frog. He just doesn't stay." |
+| Wick, Orla, Old Rill | watch their feet | "I put in four boards yesterday, and three of them are gone." |
+| Little Rush, Fen | kids with creatures | "I let them go, all three of them! They went right in the water." |
 | **Emberstead** | Gets ready for a war | |
 | Forgemaster Dagny | half her mind on the metal, thinks of her fire | "I came all the way down here, and Bruno's alone with the fire." |
 | Bruno, Cinda | happy at work; sweeping | "I did this shelf an hour ago." |
 | Old Tavin, Mira | shouts, mishears, may be funny; his tired daughter | |
-| Smith Ulla, Ashby, Garnet | loud over hammers | "Say again? Other ear." |
-| Bryn | wants a sword | "I made a sword but it's a spoon." |
+| Smith Ulla, Ashby, Garnet | loud over hammers | "What? I can't hear you over this!" |
+| Bryn | wants a sword | "I made a sword! It's kind of crooked. Do you want to see it?" |
 | **The other side** | They talk like anybody. Poor, tired, not enemies | |
 | Keeper Arlen | a night watchman | "Stay in the middle. The left side's loose, I haven't gotten to it yet." |
 | Senna | a farmer, dirt and nothing else | "My big field was on one of the pieces that fell. This is what I've got left." |
@@ -246,7 +250,7 @@ What each of them wants and how it changes with the story is in their file, `con
 What happened in a place is told by a **thing** somebody left: a glove that is too narrow, a chair in front of a switch, a hat on a lamp, a coat with a square cut out of it.
 
 - The player sees it first. Touching it gives at most **two short lines** (94 letters), about what is there and never what it means. If the picture is enough, touching gives nothing.
-- It is Finn who looks: "My hand won't go in this glove. It's too narrow." No room gets two texts.
+- It is Finn who looks: "I can't get my hand in this glove. It's way too narrow." No room gets two texts.
 - **Not one noun and a period.** "Rope." is a label. "The rope's worn thin." is a look.
 - In the maps: `thing(id, tile, text?, { cond, script, w, h })` in `content-src/lib/things.ts`. It checks the length when the maps are built.
 - Signposts carry names and ways and nothing else: "Frostwick". "North: Frostwick. East: Ancient Crossroads."

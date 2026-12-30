@@ -27,7 +27,7 @@ person('stonehaven', 'sh_forge', 'dorrum', {
     ] },
   ],
   lines: [
-    ['ending_seen,quest:q_sh_stove=done', "I go over to Frostwick on Sundays now. She's got me fixing the back door, so I'm usually there till dark."],
+    ['ending_seen,quest:q_sh_stove=done', 'I was over in Frostwick on Sunday, fixing a door for Hilde. I stayed for supper.'],
     ['ending_seen', "There's a crew going over to the other side, and they all want shovels. I've got nine done, and they need twenty."],
     ['seen.arn_tongs', "That's Arn's hammer up there. I'm keeping it. Somebody might come along who can use it."],
     ['quest:q_sh_ore=done,restored.d03', "They sent me four carts of ore yesterday, and I don't have room for it."],
@@ -39,11 +39,11 @@ person('stonehaven', 'sh_shop', 'kessa', {
   shop: {
     id: 'sh_shop', ruin: 'd03',
     ask: ["What do you need? I just filled the shelves.", "You're paying cash, right?", "Are you paying, or do I write it down?"],
-    ring: [2, "That ring in the case was a surveyor's. He ran out of money and left it here. It makes things carry farther, he said."],
+    ring: [2, "There's a farsight ring in the case, if you use that wand much. It's expensive, I know."],
   },
   once: [
     { id: 'gate', when: '!restored.d03', says: [
-      "Watch the step. My brother fell over it this morning, and he's already got a hole in his head from that gate.",
+      "I'm by myself in here this week. My brother got hurt at that gate.",
       '@hero Was he one of the three?',
       "Him and Arn and Granit. The doctor says he'll be fine, but he has to stay in bed.",
     ] },
@@ -72,12 +72,12 @@ person('stonehaven', 'sh_hall', 'brakka', {
     ] },
     { id: 'beam', when: 'relics>=5,restored.d03,seen.slate_rest', says: [
       'Slate showed me that writing on the timber down there. Hessa told her boss the sky was cracking on the other side, and he sent for more carts.',
-      "I read it twice. I've got it down as a rule now. If somebody comes up and tells me something's cracking, we stop, and I go look.",
+      "So I walked the whole lower level again yesterday, and I found two cracks. We're fixing those first.",
     ] },
   ],
   lines: [
-    ['ending_seen', "I took that gate off. There's no gate now. If you're going down, take a tag."],
-    ['relics>=7', "The lower level shook again last night. I had everybody out in nine minutes. All thirty-two."],
+    ['ending_seen', 'I had that gate taken off. You still need a tag if you go in.'],
+    ['relics>=7', 'The lower level shook again last night. I had everybody out in nine minutes.'],
     ['restored.d03', "We're on half shifts until I've walked the whole lower level. Nobody goes past the second lamp without me."],
     [null, "Somebody's going over to the pipe at the top of the hour. If you want to help, stay off the rails."],
   ],
@@ -100,7 +100,7 @@ person('stonehaven', 'sh_hall', 'olm', {
     ] },
   ],
   lines: [
-    ['ending_seen', "That wall's full, so I'm doing the other side. Don't walk over there yet, there's chips all over the floor."],
+    ['ending_seen', "How do you spell Vaelkor? I'm up to his part."],
     ['met.sh_hall_olm.rest', "I got as far as the part with the stones. It's slow work. There's bread in that bag, if you're hungry."],
     ['restored.d03', "Slate told me about that woman, Hessa. She counted every cart, and nobody ever put her up here. Is that one S or two?"],
     [null, "I'm carving what happened at the mine. I can't finish it until I know if they get Slate out."],
@@ -116,7 +116,7 @@ outdoors('stonehaven', 'granit', {
     { when: '!quest:q_sh_warden', run: R('q_sh_warden', 'offer') },
   ],
   once: [
-    { id: 'work', when: '!restored.d03', says: ["I walked all the way to the mine this morning, and then I remembered I can't dig with this arm."] },
+    { id: 'work', when: '!restored.d03', says: ["I can't dig with this arm, so I've just been walking around."] },
     { id: 'helmet', when: 'item:miner_helmet', says: [
       "Where'd you find that? That's the foreman's. He told Brakka he left it at home.",
       '@hero It was in a chest.',
@@ -124,9 +124,9 @@ outdoors('stonehaven', 'granit', {
     ] },
   ],
   lines: [
-    ['ending_seen', "I'm going over with the digging crew. Their wells are all dry, so we're going to dig them deeper."],
+    ['ending_seen', "Did you see the wells over there? They're all dry. We're going over to dig them deeper."],
     ['quest:q_sh_warden=hunt', "The cave's up at the top of the high path. I'd show you, but I'm supposed to be in bed."],
-    ['quest:q_sh_warden=tell', "I told her. She didn't yell. She wants to talk to you about it, though."],
+    ['quest:q_sh_warden=tell', "I told her. She didn't yell. She wants to talk to you about it."],
     ['quest:q_sh_warden=done,relics>=6', "I got the sling off! It's still kind of stiff. Brakka says I can push carts, but only the empty ones."],
     ['restored.d03', "They're all down there working, and I'm up here. I can hear the pump from my bed."],
     [null, 'I took the rope down off the path. It took me all morning with one hand.'],
@@ -146,11 +146,11 @@ outdoors('stonehaven', 'arn', {
   name: 'Arn',
   hooks: [{ when: stoneLater('arn', 'quest:q_sh_ore=done,!seen.arn_tongs,!ending_seen'), run: 'arn_tongs' }],
   lines: [
-    ['ending_seen,quest:q_sh_ore=done', "I lead the mule for Tessa now. We're going down to Stillwater again next week. It's not bad."],
-    ['ending_seen', "It's not getting any better, no. I sweep up in there and I do the bellows. It's warm, at least."],
+    ['ending_seen,quest:q_sh_ore=done', "I work for Tessa now. The mule's all right, once he knows you."],
+    ['ending_seen', "My hand's not getting any better. I sweep up in there, and I do the bellows."],
     ['seen.arn_tongs', 'Tessa needed somebody who can lead him with one hand. It pays about the same. Keep your dog on that side, okay?'],
     ['quest:q_sh_ore=done', "It's a good hammer, but I keep missing with this hand. I have to stop and pick the piece up every time."],
-    [null, "We were hitting that gate with the big hammer, and the roof came down. I can't close this hand anymore. See? That's as far as it goes."],
+    [null, "We were hitting that gate with the big hammer, and the roof came down. Now I can't close this hand."],
   ],
 });
 outdoors('stonehaven', 'pebble', {
@@ -160,12 +160,12 @@ outdoors('stonehaven', 'pebble', {
     { id: 'tall', when: '!restored.d03', says: [
       "I'm sixty! That's still little, for us. Stand next to me, I want to see how tall I am.",
       "@hero You're almost up to my elbow.",
-      'Really? I was way shorter before!',
+      'I was way shorter before!',
     ] },
   ],
   lines: [
     ['ending_seen', "I'm sixty-one now! My birthday was last week. There's still some cake, if you want it."],
-    ['restored.d03', 'Slate let me hang up his tag! He had to lift me up so I could reach the hook.'],
+    ['restored.d03', 'Slate let me hang up his tag!'],
     [null, 'Can your dog do any tricks? Can he shake hands?'],
   ],
 });
@@ -174,7 +174,7 @@ outdoors('stonehaven', 'tessa', {
   once: [
     { id: 'night', when: '!restored.d03', says: [
       "Three days up from Stillwater, and they tell me at the gate there's no iron.",
-      "I was camped at the pass that night. The whole sky went purple, and the mule just sat down. He hasn't been right since. Look at him.",
+      "I was camped at the pass that night, and the whole sky went purple. The mule's been scared ever since. He won't get up.",
     ] },
   ],
   lines: [
@@ -182,7 +182,7 @@ outdoors('stonehaven', 'tessa', {
     ['ending_seen', "The mule got up! He just started walking, all by himself. I'm sorry, I have to go, he's way ahead of me."],
     ['seen.arn_tongs', "Arn's really good with that mule. I've been yelling at him for two weeks, and it turns out you don't have to."],
     ['restored.d03', "I've got my iron! It's all loaded, but the mule won't get up. Don't get behind him, he kicks."],
-    [null, "You don't want to buy a mule, do you? He's strong, he just won't get up."],
+    [null, "I have to get him home somehow. It's three days."],
   ],
 });
 
@@ -210,7 +210,7 @@ scene('stonehaven', 'brakka_board', [
   ['if', 'tier:2', 'open'],
   say('{hero}', "Can't you get it open?"),
   say('Warden Brakka', "I put three people on it with the big hammer. The roof came down on them."),
-  say('{hero}', "I've got a wand. It's not strong enough yet, though."),
+  say('{hero}', "I've got a wand. It's not strong enough yet."),
   say('Warden Brakka', "Then come back when it is."),
   ['face', 'l4_brakka', 'down'],
   ['end'],
@@ -352,7 +352,7 @@ quest('stonehaven', 'q_sh_ore', 'A Hammer for Two Hands', 'Dorrum', {
   done: 'Dorrum made Arn a hammer out of the ore. He paid you 120 crowns for it.',
 }, {
   offer: [
-    say('Dorrum', "Careful, that's hot. Is Arn still sitting out there by the road?"),
+    say('Dorrum', 'Is Arn still sitting out there by the road?'),
     say('{hero}', 'The guy with the bandage?'),
     say('Dorrum', "He works in here. He was down at the gate when the roof fell, and now his right hand won't close. He's got a good left, but every hammer I have is too heavy for it."),
     say('{hero}', "Can't you make him a lighter one?"),
@@ -409,7 +409,7 @@ quest('stonehaven', 'q_sh_warden', 'The Cragback', 'Granit', {
   turnin: [
     say('Warden Brakka', "Granit was here. There was something living on the high path, and he's known about it for two weeks."),
     say('{hero}', "He thought you'd go up there."),
-    say('Warden Brakka', "I would have. You didn't have to go. I'm writing down that you did. That's 150 crowns."),
+    say('Warden Brakka', 'I would have, yes. We pay 150 crowns for a job like that. Here.'),
     ['give', 'crowns:150', 'q.sh_warden.reward'],
     ['quest', 'q_sh_warden', 'done'],
     say('Warden Brakka', 'If you see him, tell him he can take the rope down.'),
@@ -426,7 +426,7 @@ quest('stonehaven', 'q_sh_stove', 'A Stove for Hilde', 'Dorrum', {
     say('Dorrum', "So I made a plate for it. It's for Hilde, she runs the place. I had some metal lying around."),
     ['give', 'item:stove_plate', 'q.sh_stove.item'],
     say('{hero}', 'Do you want me to tell her anything?'),
-    say('Dorrum', "No. It goes in with four bolts. She knows that. The bolts are in the bag, there's five, in case she drops one."),
+    say('Dorrum', "No. Just tell her it goes in with four bolts. They're in the bag."),
     ['quest', 'q_sh_stove', 'deliver'],
   ],
   remind: [say('Dorrum', "Is the plate in yet? She has to let the stove go cold first, all the way, or it'll warp. You could tell her that.")],
@@ -436,9 +436,9 @@ quest('stonehaven', 'q_sh_stove', 'A Stove for Hilde', 'Dorrum', {
     say('{hero}', 'He said he had the metal lying around.'),
     say('Hilde', 'He walked all the way over here in March to measure it, in the snow! Did he say anything?'),
     say('{hero}', 'He said it goes in with four bolts.'),
-    say('Hilde', "Four bolts. Okay. Well, take him some soup from me. It's leek. Keep it upright, the lid's loose."),
+    say('Hilde', "That sounds like him. Well, take him some soup from me. It's leek."),
     ['give', 'item:soup_jar', 'got.soup_jar'],
-    say('Hilde', "And this is for you. Somebody left it here when he couldn't pay. If you wear it, you heal up faster."),
+    say('Hilde', 'And this is for you. You heal up faster if you wear it.'),
     ['give', 'ring:recovery', 'q.sh_stove.reward'],
     ['quest', 'q_sh_stove', 'soup'],
   ],

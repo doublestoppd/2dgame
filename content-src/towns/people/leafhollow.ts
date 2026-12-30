@@ -30,7 +30,7 @@ npc('leafhollow', 'lh_elder', 'thistlewane', {
     "Then I'll bring a bag of ours, too, to be safe.",
   ] }],
   lines: [
-    ['ending_seen', "I finally went to see the lake. It's so much bigger than I thought. I was there all afternoon."],
+    ['ending_seen', "I went down to see the lake. It's so much bigger than I thought. I was there all afternoon."],
     ['!restored.d01', "There's soup if you're hungry, it's acorn. We don't go out much since the trees went bad."],
     ['t.seed_today', "I'm going to go plant it now, while it's still light out."],
     ['is:finale', "Maren says everybody's going down to that light tonight. We talked about it, and we're going to come out as far as the road."],
@@ -51,7 +51,7 @@ npc('leafhollow', 'lh_shop', 'burrlin', {
     { when: 'quest:q_lh_burrow=hunt', run: R('q_lh_burrow', 'remind') },
   ],
   lines: [
-    ['ending_seen', "People come and ask me to count things for them now. I did all of Elder Thistlewane's firewood this morning."],
+    ['ending_seen', "I need another shelf. Everybody's bringing me squash."],
     ['relics>=5', "The shelf's still full. I count it every night before bed anyway."],
     ['restored.d01', "Everything's growing at once, and I only have so many shelves. Take a squash with you."],
     [null, 'All forty are back on the shelf. I put a lock on the cellar door, too.'],
@@ -64,16 +64,16 @@ greet('leafhollow', 'town_lh_shop_burrlin', [
   [null, "Come in. I don't have much left."],
 ]);
 ring('leafhollow', 'town_lh_shop_burrlin', 'bought.lh_shop.2', [
-  say('Burrlin', "There's a ring in the case that's good for walking. A peddler traded it to me for some cheese."),
+  say('Burrlin', "I've got a ring here for walking, if you're going far. You get there faster."),
 ], 'quest:q_lh_burrow=done');
 
 npc('leafhollow', 'lh_house1', 'fernie', {
   name: 'Fernie', look: look('sylvan', '#c9d97a', '#5a8a3a'),
   lines: [
-    ['ending_seen', 'How many of me is it to the other side?', '@hero Um. Two hundred?', "That's not very many!"],
+    ['ending_seen', 'How far is it to the other side?', "@hero It's not far. You just walk through.", 'Can I go with you next time?'],
     ['relics>=4', 'How high is snow? Is it higher than me?'],
     ['restored.d01', 'The fireflies came back! There were some in the house!'],
-    [null, "Is it bigger than a house? The thing in the sanctuary? Is it bigger than you?", "@hero I haven't seen it yet.", 'Can you come back and tell me?'],
+    [null, 'The thing in the sanctuary, is it bigger than a house?', "@hero I haven't seen it yet.", 'Can you come back and tell me?'],
   ],
 });
 npc('leafhollow', 'lh_house1', 'mosswick', {
@@ -81,7 +81,7 @@ npc('leafhollow', 'lh_house1', 'mosswick', {
   meet: { when: 'restored.d01,!ending_seen', id: 'pears', says: [
     'Is the pear tree still there? In the garden, by the wall?',
     "@hero There's a stump. It's got a shoot on it.",
-    "A shoot? Then it's still alive! I'll have to go up there and water it.",
+    "Then it's still alive! I'll have to go up there and water it.",
   ] },
   lines: [
     ['ending_seen', "I go up every morning and water the pear tree. It's got four leaves on it now."],
@@ -115,7 +115,7 @@ outside('leafhollow', 'moss', 'Clover', [
   ['ending_seen', "People keep asking me about that night. I've told it so many times now that I'm sick of it."],
   ['is:finale', 'There were two men that night, in the garden. Do you believe me?', '@hero I do. I met them both.', "Thank you! I've been telling everybody it was two!"],
   ['relics>=5', 'That night, after the first man ran off, another one came out. He was really tall. He came out slow, and he went around and touched all the leaves.'],
-  ['restored.d01', 'I told them about the man I saw, and they said it was probably a deer.'],
+  ['restored.d01', 'I told them about the man I saw, and nobody believes me.'],
   [null, "It's going to rain. I should take my wash in."],
 ]);
 before('leafhollow', 'town_leafhollow_moss', '!relics>=5', [
@@ -127,7 +127,7 @@ outside('leafhollow', 'yarrow', 'Old Yarrow', [
   ['quest:q_lh_seed=done', 'They all know about the cave now, so I can talk about it. I carried that thing the whole way there. It was heavy.'],
   ['item:heartseed', 'Is that it, in your bag? Did it stay dry in there? Take it to Elder Thistlewane, quick.'],
   ['quest:q_lh_seed', "The cave? I promised I wouldn't talk about it.", '@hero Elder Thistlewane asked me to go get it.', "Oh. Then I guess it's all right. You take the north road and go over the river. Then it's west, and then south. We put it way in the back, where it's dry."],
-  [null, 'We hid something when the creatures came. I promised not to say what. Ask me something else.'],
+  [null, "I hurt my back last month, carrying something over the river. I should've asked somebody to help."],
 ]);
 
 // ---------------------------------------------------------------- quests
@@ -170,7 +170,7 @@ quest('leafhollow', 'q_lh_burrow', 'Forty Jars', 'Burrlin', {
   done: "You found Burrlin's jars and beat the thing that took them. He gave you 80 crowns and a Red Tonic.",
 }, {
   offer: [
-    say('Burrlin', "I had forty jars on that shelf. That's the food for the winter, for the whole village. There's thirty-one now."),
+    say('Burrlin', "I had forty jars on that shelf. That's the food for the winter, for the whole village. There's twenty-six now."),
     say('{hero}', "Who's taking them?"),
     say('Burrlin', "I don't know! Everybody thinks I'm eating them. They don't say it, but I can tell."),
     say('Burrlin', "And I hear chewing under the floor at night, right under my bed. There's a cave just south of the village. I think it goes all the way under here. I haven't looked."),
@@ -181,7 +181,7 @@ quest('leafhollow', 'q_lh_burrow', 'Forty Jars', 'Burrlin', {
     say('{hero}', "It was a plant. A really big one. It had your jars, they're all down there in the roots."),
     ['if', '!item:winter_jar', 'none'],
     ['take', 'winter_jar', 1],
-    say('Burrlin', "It didn't even eat them? This is my lid! This one's plums! What did it want them for?"),
+    say('Burrlin', 'A plant? I thought it was one of the kids.'),
     say('Burrlin', 'Put it here, on the counter, where they can see it when they come in.'),
     ['goto', 'pay'],
     ['label', 'none'],

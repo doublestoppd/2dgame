@@ -134,7 +134,7 @@ function gatewayGoal(g: Game): Goal | null {
   const bell = g.relics === DUNGEONS.length - 1 && !g.flags.has('bell.last') ? ' Ring the bell first.' : '';
   // (Still in there with it: the stone is a few steps away.)
   if (left && p.id === g.dungeonId) {
-    if (bell) return { id: `pick.${p.id}`, title: 'Ring the bell first', text: "It warns the people on the other side, so they can get off. It's on the wall by the stone.", target: '' };
+    if (bell) return { id: `pick.${p.id}`, title: 'Ring the bell first', text: "It's on the wall by the stone. The people on the other side will hear it, and they can get off their land in time.", target: '' };
     return { id: `pick.${p.id}`, title: 'Touch the stone', text: `You can take the stone now. That shuts the gateway in ${p.name}.`, target: '' };
   }
   if (left) return { id: `left.${p.id}`, title: 'Go back for the stone', text: `You left the stone in ${p.name}, ${p.where}.${bell}`, target: p.target };
@@ -155,7 +155,7 @@ function gatewayGoal(g: Game): Goal | null {
   }
   // (The very first one also says what the hero is looking for in there.)
   const first = p.id === 'd01' && g.relics === 0;
-  return { id: p.id, title: p.title, text: first ? `Take the stone that holds it open. It is in ${p.name}, an old ruin ${p.where}.` : `It is in ${p.name}, ${p.where}.`, target: p.target };
+  return { id: p.id, title: p.title, text: first ? `Take the stone that holds it open. It's in ${p.name}, an old ruin ${p.where}.` : `It's in ${p.name}, ${p.where}.`, target: p.target };
 }
 
 /** The world map, whichever map the hero is on. */

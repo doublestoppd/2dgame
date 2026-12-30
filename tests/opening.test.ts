@@ -111,7 +111,7 @@ describe('playing the opening', () => {
     expect(s.g.dog).not.toBeNull();
     const { said, seen } = playOpening(s);
     const all = said.join('\n');
-    expect(said[0]).toBe('Nell: Morning, Finn. I brought you a loaf. Well, half. He\'s had the rest.');
+    expect(said[0]).toBe("Nell: Morning, Finn. I brought you some bread. It's still warm.");
     for (const line of ["Got one! That's supper.", 'How many people live here?', 'Tell them to leave. I need this land.', 'Close it! Go back!', 'You again. Put that down.', "No, get my wand. It's over there.", 'Give me your hand. Please.', 'My hands. What happened to my hands?', 'Get out of my dog.', "Hey! That's my bucket!", "I don't know. I got scared and took off.", "I'll try. I promise."]) expect(all).toContain(line);
     expect(seen.oswin!.length).toBeGreaterThan(0);
     expect(openingActive(s.g)).toBe(false);

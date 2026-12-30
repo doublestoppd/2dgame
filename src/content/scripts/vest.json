@@ -37,7 +37,7 @@
     ["give","item:cork_vest","got.cork_vest"],
     ["face","npc_10","left"],
     ["face","player","left"],
-    ["say","Harbormaster Jo","That's my boy out there! I tied that boat myself! Two knots, and he undid both of them!"],
+    ["say","Harbormaster Jo","That's my boy out there! I tied that boat up myself, and he got it loose!"],
     ["save"]
   ],
   "vest_home": [
@@ -108,7 +108,7 @@
     ["sfx","creak"],
     ["wait",1.2],
     ["pose","dog"],
-    ["say","Oswin","Twice around, and then under, and hold it with your foot! I read how to do that once!"],
+    ["say","Oswin","Twice around, and then under, and then you pull it tight!"],
     ["say","{hero}","Leave it. It's holding."],
     ["move","player","@beacon_stillwater:0:3",0,60],
     ["face","player","up"],

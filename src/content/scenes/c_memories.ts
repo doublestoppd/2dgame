@@ -78,13 +78,13 @@ const scenes: SceneDef[] = [
       raise,
       {
         shot: 'c4_threshold', for: 10.1, in: 'white', look: { state: 'mending' },
-        cues: [[0.4, 'music', 'cue_memory_open'], [2.5, 'sfx', 'step'], [2.8, 'sfx', 'step'], [3.2, 'sfx', 'grip'], [3.8, 'sfx', 'cloth'], [4.6, 'say', 'Oswin', "This part's old. Look, the chisel! That's who carved those tablets!"], [7.4, 'sfx', 'step'], [7.8, 'sfx', 'step'], [8.1, 'sfx', 'stone_go'], [9.3, 'sfx', 'shut'], [9.5, 'bed', 'amb_hush'], [9.5, 'music', 'none']],
+        cues: [[0.4, 'music', 'cue_memory_open'], [2.5, 'sfx', 'step'], [2.8, 'sfx', 'step'], [3.2, 'sfx', 'grip'], [3.8, 'sfx', 'cloth'], [4.6, 'say', 'Oswin', "This is two hundred years ago. See that builder, with the chisel? That's who carved all those tablets!"], [7.4, 'sfx', 'step'], [7.8, 'sfx', 'step'], [8.1, 'sfx', 'stone_go'], [9.3, 'sfx', 'shut'], [9.5, 'bed', 'amb_hush'], [9.5, 'music', 'none']],
       },
       {
         shot: 'c4_threshold', for: 11.6, in: 'dissolve', inFor: 0.9, look: { state: 'candle' },
         cues: [
           [0, 'bed', 'amb_lake'], [1.1, 'sfx', 'air_high'], [1.6, 'sfx', 'stone_go'], [1.6, 'sfx', 'rumble'], [3.5, 'sfx', 'step'], [4.1, 'sfx', 'step'], [5.2, 'sfx', 'breath_in'], [5.6, 'sfx', 'tink'], [5.8, 'sfx', 'grass_step'], [6, 'sfx', 'grass_step'], [6.2, 'sfx', 'grass_step'],
-          [8.3, 'say', 'Oswin', "That's Vaelkor. He told me his name and stuck his hand out, and I ran."], [9.2, 'sfx', 'cloth'], [10.1, 'sfx', 'grass_step'],
+          [8.3, 'say', 'Oswin', "And this is last month. That's Vaelkor. He told me his name and stuck his hand out, and I ran."], [9.2, 'sfx', 'cloth'], [10.1, 'sfx', 'grass_step'],
         ],
       },
       { ...lower(), cues: [[0, 'music', 'none'], [0, 'bed', 'off'], [0, 'pose', 'player', '']] },

@@ -37,7 +37,7 @@ npc('willowbrook', 'wb_home', 'nell', {
     ],
   }, {
     when: 'quest:q_wb_dog=done,!wb_dog.hushed,!ending_seen,!seen.evening', id: 'tea', says: [
-      "That wasn't {dog} who said thank you.",
+      "{dog} didn't say thank you just now.",
       '@hero No.',
       'Well? Are you going to tell me who it was?',
       "@hero I can't yet, Nell. I'm going to get him out of there.",
@@ -48,19 +48,19 @@ npc('willowbrook', 'wb_home', 'nell', {
     ],
   }],
   lines: [
-    ['ending.release', "He hasn't come over for his sausage in three days. Is he sick?", '@hero That was Oswin, Nell. He went over for the sausage.', "Oh. Well, I bought a whole string of it, so you two had better get over there."],
+    ['ending.release', "He hasn't come over for his sausage in three days. Is he sick?", '@hero That was Oswin, Nell. He went over for the sausage.', "Oh. Well, I've still got some, if this one wants it."],
     ['ending.union', 'He goes through my apron every time you two come in. Is he eating enough? He looks thin to me.'],
     [EVENING, "Somebody takes my wash bucket every night, and in the morning it's back on the step, clean. Is that them?"],
     ['is:finale', "You've got your pack on already. Are you scared?", '@hero No.', "I put in extra socks and a loaf. Eat the bread today, it won't keep."],
     [COLD, "You haven't said a word to that dog since you came in. What did he do?", '@hero Nothing.', 'Well, eat something. Both of you.'],
-    ['relics>=5', "Did you fold that blanket? I came in and it was on the end of the bed, folded. You've never folded a thing in your life."],
+    ['relics>=5', 'Did you fold that blanket? It was on the end of the bed when I came in.'],
     ['relics>=3', "It's back! The bucket. It was on the step this morning, and somebody scrubbed it."],
     ['relics>=2', 'Did you take my wash bucket? It was out on the step last night. I need it, I have your shirts in the sink.'],
     ['relics>=1,!quest:q_wb_dog=done', 'I heard you talking last night. I heard two voices, {hero}.', '@hero I was reading out loud.', 'Since when do you read?'],
     ['is:wand', "There's more in the pot. Take off that shirt, I'll do it with mine."],
     [null, "You're still here? Bram's been down at the water since before I got up."],
   ],
-  morning: { says: ["You're still here? Bram's been down at the water since before I got up.", "He's standing by the door, see? He wants to go. Did you pack something to eat?", [['if', 'op.nell_door', 'm_door'], ['set', 'op.nell_door'], 'Okay, move.', ['move', 'nell', '@morning:5:5', 0, 44], ['face', 'nell', 'left'], ['sfx', 'door'], ['wait', 0.3], "There, it's open. Now I'm heating the whole yard.", ['end'], ['label', 'm_door'], 'In or out, {hero}! In or out!']] },
+  morning: { says: ["You're still here? Bram's been down at the water since before I got up.", "He's standing by the door, see? He wants to go. Did you pack something to eat?", [['if', 'op.nell_door', 'm_door'], ['set', 'op.nell_door'], 'Okay, move.', ['move', 'nell', '@morning:5:5', 0, 44], ['face', 'nell', 'left'], ['sfx', 'door'], ['wait', 0.3], "There, it's open.", ['end'], ['label', 'm_door'], 'In or out, {hero}!']] },
 });
 before('willowbrook', 'town_wb_home_nell', 'ending.union,!quest:q_wb_dog=fetch', [
   say('Nell', 'Does he remember me?'),
@@ -103,16 +103,16 @@ npc('willowbrook', 'wb_elder', 'maren', {
     "That's northeast of here. That's Jo's lake, she's the harbormaster. You'll have to yell.",
   ] }, {
     when: 'ending_seen,quest:q_sw_festival=done,seen.lantern_night', id: 'lanterns', says: [
-      "I danced till two, and now I can't get my shoe on. And I finally met Thistlewane! He only comes up to my elbow.",
+      'I danced till two, and my feet are killing me. And I met Thistlewane!',
       '@hero Was he nice?',
-      'He was very nice. He cried when they lit the lanterns.',
+      'Very nice. He asked me up to Leafhollow.',
     ],
   }],
   lines: [
     // One name at a time, and only while he hasn't been there.
-    ['ending.release', 'What was he like, the old man? I only saw him the once, at the door.', '@hero He talked a lot.', 'Did he have anybody? I always said somebody ought to write.', "@hero There's Brannoch, up in Frostwick. And Halvenne, in Sunwell. She was his student.", "Then I'll write to them both tonight. You can tell me what to say."],
-    ['ending.union', 'He reads me my letters now, since my eyes are so bad. He skips the parts about the weather.'],
-    [EVENING, "Did anybody bring something to sit on for the ones over there? We should've brought more chairs."],
+    ['ending.release', 'What was he like, the old man? I only talked to him for a minute, at the door.', '@hero He talked a lot.', 'Did he have any family? Somebody should write to them.', "@hero There's Brannoch, up in Frostwick. And Halvenne, in Sunwell. She was his student.", "Then I'll write to them both tonight. You can tell me what to say."],
+    ['ending.union', 'He reads me my letters now, since my eyes are so bad.'],
+    [EVENING, 'Where are they all going to sleep? Somebody should ask Brisa how many beds she has.'],
     ['is:finale', "That's the last one? Then there's only the one by the lake. We're all coming down there tonight."],
     ['relics>=7', "I'm writing to everybody, all seven towns. They ought to know what's been going on."],
     [COLD, "Sit a minute. You don't have to talk, I'm just winding wool."],
@@ -121,35 +121,35 @@ npc('willowbrook', 'wb_elder', 'maren', {
     ['tiers>=2,!ws.reedbank,!dungeon:d06', "Elder Wenna's the one to see in Reedbank. There's sickness there right now, so she may not have much time for you."],
     ['tiers>=1,!ws.stonehaven,!dungeon:d03', "Brakka runs the mine up in Stonehaven, so go to her first. I've written to her, but she never answers."],
     ['tiers>=1,!ws.frostwick,!dungeon:d04', 'Hilde has the inn up in Frostwick. She writes to me now and then. Go and see her, she knows everybody up there.'],
-    ['relics>=2', 'Morning, {hero}. You missed a button.'],
+    ['relics>=2', 'Morning, {hero}. You look tired.'],
     ['dungeon:d01,has_vest', "What's that you've got on? Is that Jo's?"],
     ['dungeon:d01', "Jo's out on the breakwater, south of Stillwater. It's windy out there. Where's your coat?"],
     ['is:wand', 'Elder Thistlewane, in Leafhollow. North road to the crossroads, and then west. Did you take a coat?'],
-    [null, "Morning, {hero}. Is that dog behaving? I'm short one slipper."],
+    [null, "Morning, {hero}. Is that dog behaving? I can't find my other slipper."],
   ],
-  morning: { says: ["Morning, {hero}. Is that dog behaving? I'm short one slipper.", "Aren't you usually at the lake by now? Can you hand me that cushion?", "He's looking at the other slipper. {dog}. No. Leave it."], met: "A man with a beard? He was here before breakfast. He wanted to know if I'd seen a purple light. I told him my eyes are bad." },
+  morning: { says: ["Morning, {hero}. Is that dog behaving? I can't find my other slipper.", "Aren't you usually at the lake by now? Can you hand me that cushion?", "{hero}, can you move him back a little? He's lying on my yarn."], met: "A man with a beard? He was here before breakfast. He wanted to know if I'd seen a purple light. I told him my eyes are bad." },
 });
 
 npc('willowbrook', 'wb_store', 'hobb', {
   name: 'Hobb', look: look('human', '#c4963e', '#6b4226', 'cap', '#7a3d3d'), shop: 'wb_store',
   meet: { when: 'is:wand,!tiers>=1', says: [
     'Dell saw the guy! Ten feet tall. No, twelve, with the crown. You were there, {hero}. Was it twelve?',
-    '@hero He was pretty tall. He took my bucket.',
-    'Your bucket?',
-    '@hero The one with the blue handle. It had my fish in it.',
-    "Huh. What's he want with a bucket?",
+    '@hero He was pretty tall. He took my bucket, the one with the blue handle.',
+    'Did he say anything?',
+    '@hero He asked how many people live here. He says he needs our land.',
+    'The whole village? Does Maren know about this?',
   ] },
   lines: [
-    ['ending_seen', 'I heard you caught the wand in your teeth. Dell told me.', "@hero That's not what happened.", 'Well, I already told everybody.'],
-    ['is:finale', "Everybody's going down to the lake tonight. I've got candles, if you want one. They're four crowns."],
+    ['ending_seen', 'Dell says you beat that Vaelkor with one hit.', "@hero That's not what happened.", 'No? What did happen, then?'],
+    ['is:finale', "Do you need anything? I'm closing early today."],
     ['relics>=6', 'I had two people in here yesterday asking about you. They came all the way from Reedbank.'],
-    ['relics>=3', "Somebody's borrowing buckets at night. All over town. They bring them back, so I don't know who I'd even complain to."],
+    ['relics>=3', "People's buckets keep disappearing at night. Mine was gone, and then it was back this morning."],
     ['relics>=2', "See this jar? That's the purple stuff off the trees. I went up toward Leafhollow and scraped it off myself. It's two crowns."],
     ['relics>=1', "A cart came through this morning! It's the first one in a month. He says he'll bring salt next time."],
     ['bought.wb_store.2', 'Take some bait. They bite sooner with it, and you catch better ones.'],
     [null, "See that on the top shelf? That's a heart fragment. I found it down on the riverbank. It's 90 crowns.", "Put four of those together and you've got a whole heart. After that it takes more to knock you down."],
   ],
-  morning: { says: ["Morning! See that on the top shelf? That's a heart fragment. I found it down on the riverbank. It's 90 crowns.", "Did you hear about Hazel's cart? The whole wheel came off. She says it was the pin. I heard it was the brake.", "You're still here? Did something happen? Tell me."], met: "The old guy with the beard? He was in here first thing. He bought a candle. He wanted to know if they came in blue." },
+  morning: { says: ["Morning! See that on the top shelf? That's a heart fragment. I found it down on the riverbank. It's 90 crowns.", "Did you hear about Hazel's cart? The whole wheel came off. I heard it was the brake.", "Aren't you going to the lake? I thought you'd be down there by now."], met: "The old guy with the beard? He was in here first thing. He wanted blue candles, and I don't have any." },
 });
 greet('willowbrook', 'town_wb_store_hobb', [
   ['ending_seen', 'One of those tall ones bought a broom. What do you need?'],
@@ -166,10 +166,10 @@ npc('willowbrook', 'wb_store', 'dell', {
     'Huh. Did you see her boat while you were there? The green one?',
   ] },
   lines: [
-    ['ending_seen', "I finally went out yesterday. I was out there six hours, and now I can't lift my arms."],
+    ['ending_seen', "I went out yesterday. All day. Now I can't lift my arms."],
     ['is:finale', "I'd come down there with you guys tonight, but it's my back."],
     ['relics>=4', "I'm going out on Saturday. I told Marta I would."],
-    ['restored.d02', "What's he charging for bait now? Four? It was three when I was talking to him yesterday."],
+    ['restored.d02', "What's he charging for bait now? It was three yesterday."],
     ['is:wand', 'I was out there when that light came. I rowed so hard I broke an oar.'],
     [null, "There's no salt again. It's been a month now. My cousin was supposed to bring some."],
   ],
@@ -187,7 +187,7 @@ npc('willowbrook', 'wb_tackle', 'marta', {
   ],
   lines: [
     ['ending_seen', 'What kind of fish do they have over there?', "@hero They don't have any.", 'None? Somebody ought to bring them some perch, then. Perch will live in anything.'],
-    ['is:finale', "They're all walking down there tonight. You tell me about it after. Tell me how the water looked."],
+    ['is:finale', "Tell me how the water looks when you get back. I can't see it from in here."],
     ['tiers>=2', "What happened to your hand? Put something on that. You can't hold a rod like that."],
     ['restored.d02', "I heard they've got their lake back. My dad and I used to go up there for catfish."],
     ['is:wand', 'I saw that light from here. It was all over the wall. Are you okay?'],
@@ -212,7 +212,7 @@ greet('willowbrook', 'town_wb_tackle_marta', [
 under('willowbrook', 'town_wb_tackle_marta', 'item:cork_float', [
   say('Marta', "That's my float! I lost that when I was nineteen. Where was it?"),
   say('{hero}', 'In a chest.'),
-  say('Marta', "Well, I don't need it anymore. You keep it."),
+  say('Marta', "Huh. You use it. I don't fish anymore."),
 ], 'met.float');
 
 npc('willowbrook', 'wb_boatshop', 'corwin', {
@@ -228,15 +228,15 @@ npc('willowbrook', 'wb_boatshop', 'corwin', {
     { when: 'quest:q_wb_boat=timber', run: R('q_wb_boat', 'remind') },
   ],
   lines: [
-    ['ending_seen,q.wb_boat.nail', "Ned took me out in the boat yesterday. She rides well. She's a little heavy in the back."],
-    ['is:finale', "I'll be down there tonight. I want to see what that thing does to the water."],
+    ['ending_seen,q.wb_boat.nail', "Ned took me out in the boat yesterday. It's a little heavy in the back, but it goes all right."],
+    ['is:finale', "I tied Ned's boat up with two ropes. The water's moving funny."],
     ['q.wb_boat.nail,relics>=4', 'Ned was out in her at six this morning. He came by afterward and said thank you.'],
     ['q.wb_boat.nail', 'The paint has to dry, and then she can go in the water.'],
     ['quest:q_wb_boat=done', "The plank's in, and it fits. She's almost done. Come by again, and you can see her finished."],
     // Only on the first morning: later the offer or the reminder plays instead.
-    [null, "Morning. Don't lean on that, the varnish is wet."],
+    [null, "Morning. I'm waiting for the varnish to dry."],
   ],
-  morning: { says: ["Morning. Don't lean on that, the varnish is wet.", 'You leaned on it.', "It's fine. I'll sand it out. Bait's on the shelf there, if you're going fishing."] },
+  morning: { says: ["Morning. I'm waiting for the varnish to dry.", "The bait's on the shelf there, if you're going fishing.", "She gets one more coat after this, if it doesn't rain."] },
 });
 greet('willowbrook', 'town_wb_boatshop_corwin', [
   ['ending_seen', 'Good to see you. What do you need?'],
@@ -244,7 +244,7 @@ greet('willowbrook', 'town_wb_boatshop_corwin', [
   [null, 'Do you want to buy something, or did you come to see the boat?'],
 ]);
 ring('willowbrook', 'town_wb_boatshop_corwin', 'bought.wb_boatshop.1', [
-  say('Corwin', "You can swim now? I've got a ring in the case that helps with that. A guy gave it to me for a rudder."),
+  say('Corwin', "You can swim now? There's a ring in the case that helps with that, if you want to look at it."),
 ], 'quest:q_wb_boat=done,has_vest');
 under('willowbrook', 'town_wb_boatshop_corwin', 'item:oak_heart', [
   say('Corwin', "That's heart of oak. You don't see a piece like that very often. Hang on to it."),
@@ -259,15 +259,15 @@ npc('willowbrook', 'wb_boatshop', 'pip', {
     "@hero Is it in your mouth?",
     say('Corwin', 'Pip. Spit it out.'),
     ['sfx', 'item'],
-    'I was going to give it back! I was just keeping it in there!',
+    'I was going to give it back.',
   ] },
   lines: [
     ['ending_seen,q.wb_boat.nail', 'I painted the name on the boat! It says {dog}! You can see it when they come in.'],
     ['ending_seen', "I'm making a boat, too. Corwin gave me the wood for it."],
-    ['q.wb_boat.nail', 'Did you see the nail? Up at the front? I did that one!'],
+    ['q.wb_boat.nail', "Did you see the nail? Up at the front? That's mine."],
     ['relics>=4', "I'm allowed to hammer now, but only the ones that are already in."],
     ['relics>=1', 'Can the wand cut wood? Can you try it on this one?'],
-    ['is:wand', 'Did you see the guy? Did he have a sword? Did {dog} bite him?'],
+    ['is:wand', "Did that guy have a sword? Corwin says he didn't."],
     [null, "I'm not allowed to touch the saw. I'm sweeping."],
   ],
   morning: { says: ["I'm not allowed to touch the saw. I'm sweeping.", 'I did that part already. You got dirt on it.', 'Can I come to the lake? I just have to finish this, and under there, and then over there.'] },
@@ -281,55 +281,55 @@ npc('willowbrook', 'wb_house1', 'odette', {
     ...giver('q_wb_pie', '!is:wand'),
   ],
   meet: { when: 'op.on,quest:q_wb_pie=done', id: 'pie', says: [
-    'Did she eat it, or did she put it on the shelf?',
-    '@hero She put it on the table.',
+    'Did she eat it?',
+    '@hero We both had some.',
     "Good. She doesn't eat enough.",
   ] },
   lines: [
-    ['ending_seen', 'I was up at four again to do the bread. Twelve more loaves.', "That tall man came to the door yesterday. He told me he'd been going to drain the lake, and he was sorry. I didn't know what to say, so I gave him a loaf."],
-    ['is:finale', "I'm bringing rolls down there tonight. Tam's staying home. I haven't told him yet, so don't say anything."],
-    ['relics>=4', "I don't let him past the fence since that light. He hates me for it."],
+    ['ending_seen', "I was up at four again to do the bread. It's all going over there.", "That tall man came to the door yesterday. He said he'd been going to drain the lake, and he was sorry. I gave him a loaf."],
+    ['is:finale', "I'm bringing rolls down there tonight. Tam has to stay home."],
+    ['relics>=4', "I don't let him go past the fence anymore. He hates me for it."],
     ['relics>=1', "You got thin. Here, take a roll. They're from this morning."],
-    ['is:wand', 'You look awful. Sit down. Tam, get off the chair.'],
+    ['is:wand', 'You look awful. Sit down a minute.'],
     [null, "Watch the tray, it's hot. Tam! Fingers!"],
   ],
-  morning: { says: ["Watch the tray, it's hot. Tam! Fingers!", 'You have to move, honey, I need to get to the oven.', "There's flour all over your dog. Can you get him outside before he shakes?"] },
+  morning: { says: ["Watch the tray, it's hot. Tam! Fingers!", 'You have to move, honey, I need to get to the oven.', "There's flour all over your dog. Can you get him outside?"] },
 });
 
 npc('willowbrook', 'wb_house1', 'tam', {
   name: 'Tam', look: look('human', '#d08a4a', '#6b4226'),
   lines: [
     ['ending.release', 'I whistled, and he came! He brought the stick back and everything!'],
-    ['ending.union', 'I whistled. He asked me what the noise was.'],
-    ['is:finale', "Grandma's going to the lake tonight. I want to go, too."],
+    ['ending.union', "I whistled, and he didn't know what it was for."],
+    ['is:finale', "Grandma's making a whole lot of rolls, and I can't have any."],
     [COLD, 'He looks sad. Did you yell at him?'],
     ['relics>=6', "I threw it for him, and he didn't go get it. Is he sick?"],
-    ['relics>=3', "Grandma says don't ask if the old man's dead. Is he dead?"],
+    ['relics>=3', "Is that old man really dead? Grandma won't tell me."],
     ['relics>=1', 'I found a rock for him. Can he have it?'],
     ['is:wand', "{dog} said good morning to me! Grandma says he didn't. He did!"],
     [null, 'Can {dog} come play? I got a new stick.'],
   ],
-  morning: { says: ['Can {dog} come play? I got a new stick.', 'He licked my whole face. Inside my nose, too.', "Where's his ball?"] },
+  morning: { says: ['Can {dog} come play? I got a new stick.', 'He licked my face again.', "Where's his ball?"] },
 });
 
 outside('willowbrook', 'bram', 'Old Bram', [
-  ['ending_seen', "They've been carrying baskets through there since sunup. I gave them a hand till my back quit."],
+  ['ending_seen', "Everybody's been carrying baskets through that light since sunup. I gave them a hand till my back quit."],
   ['is:finale', "Maren wants my stool tonight. She can have it, I'll stand."],
-  ['relics>=7', "Nobody came last night, either. I had my eyes on it the whole time."],
+  ['relics>=7', "I was down by the light again last night. It's quiet down there."],
   ['relics>=4', "They quit biting for a while, with that light there. They're back. I had six yesterday."],
-  ['relics>=3', "Nobody came. I'd have seen them."],
+  ['relics>=3', 'I watched that light all night. Nobody came out.'],
   ['relics>=2', "I've got the nights now, down at the light. Hazel does Tuesdays."],
   ['relics>=1', "We take turns sitting down there by the light at night. There's a stool, and Hazel's cowbell. If anything comes out, you ring the bell."],
   ['is:wand', 'The whole river went purple. I was standing in it.'],
   [null, "Morning. You're late."],
-], { says: ["Morning. You're late.", "That's two. They're small. You want one?", 'Could you stand back a little? They can see you.'], met: "That old guy on the bridge asked me if I'd seen a purple light. I told him no." });
+], { says: ["Morning. You're late.", "I got two already. They're small. You want one?", 'Could you stand back a little? They can see you.'], met: "That old guy on the bridge asked me if I'd seen a purple light. I told him no." });
 before('willowbrook', 'town_willowbrook_bram', 'relics>=7,!ending_seen', [
-  say('Old Bram', "The lighthouse was on last night. There's nobody up there. I went up and looked."),
+  say('Old Bram', 'The lighthouse was lit last night. I went up there and looked, and there was nobody there.'),
 ], 'met.bram_lighthouse');
 
 outside('willowbrook', 'tilly', 'Tilly', [
-  ['ending.release', 'I told him the secret again. He licked my ear.'],
-  ['ending.union', "I told him the secret, too. He said it's a good secret."],
+  ['ending.release', "He doesn't talk anymore. I asked him to."],
+  ['ending.union', 'He says hi to me now. Every time.'],
   ['relics>=3', '{dog} got the stick! And he brought it back, and he said, there you are! He talked!'],
   ['relics>=2', 'Why does he talk now? I told him a secret before!'],
   ['relics>=1', "I throw it, and he just looks at it. You throw it."],
@@ -339,45 +339,45 @@ outside('willowbrook', 'tilly', 'Tilly', [
 
 outside('willowbrook', 'hazel', 'Farmer Hazel', [
   ['ending_seen', 'I found the pin for that wheel. It was in my coat pocket.'],
-  ['is:finale', "If you're going down to the light, could you bring my cowbell back up? I need it for the cow."],
+  ['is:finale', 'I left my cowbell down there, by the light. Could you bring it when you come back up?'],
   ['gone.overworld.gate_rubble_willowbrook_w,relics>=5', "There's a turnip running around out there. I'm not joking, it's got legs. If you catch it, it's mine."],
   ['gone.overworld.gate_rubble_willowbrook_w', "The west road's open! They pay double for squash over in Reedbank, so I'm loading up tonight."],
   ['relics>=2', "I've got the new wheel, but I can't put it on by myself. Robin was supposed to come and hold the cart up."],
   ['is:wand', "There's rocks down on the west road, and now there's things walking around on it, too. I've got a whole cart of squash here."],
   [null, "Don't let him in there! He dug up my onions last time!"],
-], { says: ["Don't let him in there! He dug up a whole row last time!", "The wheel came off my cart. There's a pin that holds it on, and I can't find it anywhere.", 'I put a turnip in there instead, and it only got as far as the lane.'] });
+], { says: ["Don't let him in there! He dug up a whole row last time!", "The wheel came off my cart. There's a pin that holds it on, and I can't find it anywhere.", "I've been looking since it got light. If you see a pin in the road, about like this, that's mine."] });
 
 outside('willowbrook', 'robin', 'Robin', [
   ['ending_seen', "I rode up to Stillwater with Hazel. I'm going again next week."],
   ['is:finale', "Everybody's going to the lake tonight. I have to stay with the sheep, because Wat fell asleep."],
   ['relics>=4,ws.sunwell', "You were in the desert, right? What's it like?", '@hero Hot. You get sand in everything.', "I'd still like to see it."],
-  ['met.wb_boatshop_pip.marble', "I got the marble back. It's all sticky."],
+  ['met.wb_boatshop_pip.marble', 'I got my marble back.'],
   ['relics>=1', "Can you tell Pip I want my marble back? It's the green one."],
   ['is:wand', 'Did that guy really have a crown? Hobb says he was ten feet tall.'],
   [null, "Wat's on four. Don't say anything, he'll start over."],
-], { says: ["Wat's on four. Don't say anything, he'll start over.", 'Are you going fishing? Do you ever do anything else?', "He's on five."], met: 'Who was that old guy? He said good morning to me like he knew me.' });
+], { says: ["Wat's on four. Don't say anything, he'll start over.", 'Are you going fishing again?', "He's on five."], met: 'Who was that old guy? He said good morning to me like he knew me.' });
 
 outside('willowbrook', 'greta', 'Greta', [
   ['ending_seen', "That goose was Bram's. He came and got it this morning."],
-  ['is:finale', "I can't come down there tonight. I've got three in and six to go."],
+  ['is:finale', "I can't come down there tonight. I have to get the hens in first, and six of them are still out."],
   ['relics>=6', "Do you know anybody who's missing a goose? It's been in with the hens all week."],
-  ['relics>=3', "There's one up on the roof, and I can't find the ladder. Have you seen a ladder anywhere?"],
+  ['relics>=3', "There's a hen up on the roof, and I can't find the ladder. Have you seen a ladder anywhere?"],
   // (It has to have been lit for a while.)
-  ['ws.willowbrook,dungeon:d01', "They're all up on that old stone again. It's warm, I guess. I can't get them down for supper."],
-  ['is:wand', "They all went under the porch when that light came. I've got two out. Can you get an arm in there?"],
+  ['ws.willowbrook,dungeon:d01', "The hens are all up on that old stone again. I can't get them down for supper."],
+  ['is:wand', 'The hens all went under the porch when that light came. I got two out. Can you reach any?'],
   [null, "Get out of there! Go on! Oh, hi. They're in my beans again."],
 ], { says: ["Get out of there! Go on! Oh, hi. They're in my beans again.", "I only got two eggs today. It's been like that all week.", 'Is he going to chase them? {dog}, no.'] });
 before('willowbrook', 'town_willowbrook_greta', 'item:owl_feather', [
-  say('Greta', "What's that off of? That didn't come off one of mine."),
+  say('Greta', "Where'd you get that feather? That's not off one of mine."),
 ], 'met.feather');
 
 // Wat counts his sheep in the lane north of the village on the first morning (scripts opening_wat, opening_lane),
 // and is up by the windmill with them afterwards.
 looks.wat = { species: 'human', skin: '#c99670', hair: '#8a8a8a', coat: '#6f8a5a', legs: '#4a3b2a', hat: 'straw', hatColor: '#c9a24e' };
 outside('willowbrook', 'wat', 'Wat', [
-  ['ending_seen', 'I got all seven last night. I was awake the whole time.'],
-  ['relics>=2', "They stay close to the mill since that light came. It's less walking for me."],
-  [null, 'They all ran home by themselves when that light came. I got here, and there they were.'],
+  ['ending_seen', 'I counted all seven last night. I was awake the whole time.'],
+  ['relics>=2', "The sheep stay close to the mill now. It's less walking for me."],
+  [null, 'The sheep all ran home by themselves when that light came. I got here, and there they were.'],
 ]);
 
 // ---------------------------------------------------------------- quests
@@ -395,7 +395,7 @@ quest('willowbrook', 'q_wb_pie', 'A Pie for Elder Maren', 'Odette', {
     say('Odette', "That's for Maren. Next door to Hobb's. Go around the back if she doesn't hear you."),
     ['end'],
     ['label', 'after'],
-    say('Odette', "You've still got that pie? Put it down over there. Are you all right? Sit down."),
+    say('Odette', "You've still got that pie? Put it down over there. What was that light?"),
   ],
   turnin: [
     ['if', 'is:wand', 'after'],
@@ -475,7 +475,7 @@ quest('willowbrook', 'q_wb_dog', 'A Fish for the Dog', 'Nell', {
   offer: [
     ['if', 'ending_seen', 'later'],
     ['if', 'met.wb_home_nell.light', 'see'],
-    say('Nell', "There you are! I've been at that window ever since the light. What was it? Did you eat?"),
+    say('Nell', "There you are! I've been at that window ever since the light. What was it?"),
     say('{hero}', 'An old man got killed, down where I fish. I had to go up to Leafhollow.'),
     say('Nell', 'Killed! Sit down. Eat something first, and then tell me.'),
     ['label', 'see'],
@@ -510,15 +510,15 @@ quest('willowbrook', 'q_wb_dog', 'A Fish for the Dog', 'Nell', {
     ['set', 'wb_dog.hushed'],
     ['wait', 0.8],
     ['label', 'thanks'],
-    say('Nell', "Here, {hero}, take this. It's one of those heart fragments, like Hobb has. It was in with the beans."),
+    say('Nell', "Here, {hero}, take this. It's one of those heart fragments, like Hobb has. I dug it up in the garden."),
     ['goto', 'pay'],
     ['label', 'union'],
-    say('{dog}', "That was good! Is there another one? What's that one?"),
-    say('Nell', "That's my thumb. Here, {hero}, take this. It's one of those heart fragments, it was in with the beans."),
+    say('{dog}', 'That was good! Is there another one?'),
+    say('Nell', "No, that's all there was. Here, {hero}, take this. It's one of those heart fragments. I dug it up in the garden."),
     ['goto', 'pay'],
     ['label', 'plain'],
     say('', '{dog} licks her hand, and then the floor.'),
-    say('Nell', "Okay, okay. Here, {hero}, take this. It's one of those heart fragments, it was in with the beans."),
+    say('Nell', "Okay, okay. Here, {hero}, take this. It's one of those heart fragments. I dug it up in the garden."),
     ['label', 'pay'],
     ['give', 'fragment', 'q.wb_dog.reward', 'Nell'],
     ['quest', 'q_wb_dog', 'done'],
@@ -561,7 +561,7 @@ quest('willowbrook', 'q_wb_boat', 'A Plank for Corwin', 'Corwin', {
     say('Corwin', "You'll hit your thumb."),
     ['set', 'q.wb_boat.nail'],
     ['sfx', 'hit'], ['wait', 0.5], ['sfx', 'hit'], ['wait', 0.3], ['sfx', 'hit'], ['wait', 0.4],
-    say('Pip', "Ow! It's in, though! Look! Ow."),
+    say('Pip', "Ow! I got it, though! It's in!"),
   ],
   burrlin: [
     say('Burrlin', "Corwin's plank? I cut that three years ago! He never came for it. It's holding my cellar door."),

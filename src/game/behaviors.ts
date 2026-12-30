@@ -846,7 +846,7 @@ BEHAVIORS.obstacle = {
       flame: "Thick roots. They're bone dry.",
       frost: "The water's far too fast to swim.",
       telekinesis: "It's too heavy to push. It didn't even wobble.",
-      gale: "Fog. You can't see where to put your feet.",
+      gale: "The fog's so thick you can't see what's in it.",
       lightning: 'It buzzes, and it pushes your hand away.',
       revelation: 'It looks like a wall. Your hand goes cold when you touch it.',
       blink: "You can see the other side, but you can't get through.",

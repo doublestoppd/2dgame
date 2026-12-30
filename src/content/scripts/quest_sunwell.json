@@ -4,13 +4,13 @@
     ["say","Zafira","That's three carts I've lost! There's a cave southeast of here with a giant beetle in it, and it comes up right under them and smashes them."],
     ["say","{hero}","Who was driving?"],
     ["if","ending_seen","late"],
-    ["say","Zafira","Ilse. She hasn't come back, and she's got fifteen bolts of my silk with her!"],
+    ["say","Zafira","Ilse. She's not back yet. She had fifteen bolts of my silk on that cart."],
     ["say","{hero}","Is she okay?"],
-    ["say","Zafira","How would I know? That silk's from the coast. Listen, if you kill that beetle, I'll pay you two hundred. If it just runs off, it comes back, so that doesn't count."],
+    ["say","Zafira","I don't know. Nobody wants to go out there and look. If you kill that beetle, I'll pay you two hundred. If it just runs off, it'll come back."],
     ["quest","q_su_scarab","hunt"],
     ["end"],
     ["label","late"],
-    ["say","Zafira","Ilse. She walked home and left fifteen bolts of my silk lying out there! If you kill that beetle and bring it back, I'll pay you two hundred."],
+    ["say","Zafira","Ilse. She's home, she walked. But my silk's still out there, all fifteen bolts. If you kill that beetle and bring it back, I'll pay you two hundred."],
     ["quest","q_su_scarab","hunt"]
   ],
   "quest_su_scarab_ilse": [
@@ -19,7 +19,7 @@
     ["say","{hero}","Are you okay? What happened to your cart?"],
     ["say","Ilse","A beetle came up under it. I'm fine, I got out by myself. But I only have four bolts here, and the other eleven are down in that hole with him."],
     ["say","{hero}","Why don't you just go home?"],
-    ["say","Ilse","Because then I pay for them. Zafira takes it out of my wages. It wasn't even my day to drive."],
+    ["say","Ilse","Because then I pay for them. Zafira takes it out of my wages."],
     ["quest","q_su_scarab","hunt"]
   ],
   "quest_su_scarab_remind": [
@@ -28,7 +28,7 @@
   "quest_su_scarab_where": [
     ["if","ending_seen","late"],
     ["say","{hero}","It's dead. The beetle."],
-    ["say","Zafira","Good. So where's my silk? And where's Ilse? Go back and look for her, she can carry some of it."],
+    ["say","Zafira","Good. What about Ilse? Did you see her? And my silk's still down there."],
     ["end"],
     ["label","late"],
     ["run","quest_su_scarab_turnin"]
@@ -52,8 +52,8 @@
     ["say","Zafira","Let me count. Twelve, thirteen, fourteen, fifteen. Wait. I'm going to do it again."],
     ["wait",1.6],
     ["say","Zafira","Fifteen. This one's torn, though. I'm taking that one out of your pay."],
-    ["say","Ilse","I was under a cart!"],
-    ["say","Zafira","And I'm out a cart!"],
+    ["say","Ilse","I almost died out there!"],
+    ["say","Zafira","Well, I can't sell it like that!"],
     ["wait",0.8],
     ["say","Ilse","I quit."],
     ["go","ilse_in",5,7,60],
@@ -74,14 +74,14 @@
     ["say","Nadim","It's dry. It made one more noise, and then it quit, and now there's nothing in it."],
     ["say","{hero}","That was me. I had to stop the pump."],
     ["if","met.su_house1_nadim.pump","told"],
-    ["say","Nadim","That was you? You could've told me first, I would've filled some buckets."],
+    ["say","Nadim","That was you? I wish you'd told me. We don't have any water saved up."],
     ["goto","dig"],
     ["label","told"],
-    ["say","Nadim","Right, you said. I filled every bucket I have, but that won't last the week."],
+    ["say","Nadim","You told me you'd have to stop it, so I filled every bucket I have. It's not going to last us the week."],
     ["label","dig"],
     ["say","Nadim","I think there's still water down there, it's just farther down. So I've been digging. I get about this deep, and then the sand runs back in."],
     ["say","{hero}","There are miners up in Stonehaven. They dig all day."],
-    ["say","Nadim","Could you ask one of them? And my grandmother's well had reeds around the inside, to keep the sand out. Sedge sells reeds, at the shop in Reedbank. I know it's a long way."],
+    ["say","Nadim","Could you ask one of them? And the old wells have reeds around the inside, to keep the sand out. Sedge sells reeds, at the shop in Reedbank. I know it's a long way."],
     ["quest","q_su_well","fetch"]
   ],
   "quest_su_well_remind": [
@@ -103,9 +103,11 @@
     ["fade","out"],
     ["wait",0.8],
     ["fade","in"],
-    ["say","Nadim","Try it! Go ahead, try it!"],
+    ["say","Nadim","Go ahead, try it!"],
     ["say","{hero}","It's cold!"],
-    ["say","Nadim","It's cold! And here, I found this under the old pump. It's a heart fragment, I think. You take it."],
+    ["say","Nadim","I know! And it doesn't taste like metal!"],
+    ["wait",0.8],
+    ["say","Nadim","Here, this was under the old pump. You take it."],
     ["give","fragment","q.su_well.reward","Nadim"],
     ["quest","q_su_well","done"]
   ],

@@ -66,7 +66,7 @@
     {"id":"door","type":"spawn","x":7,"y":8,"w":1,"h":1,"props":{"facing":"up"}},
     {"id":"bill_00","type":"mark","x":10,"y":0,"w":1,"h":1,"props":{"cond":"!q.sw_letter.mine","tile":"billsheet_00"}},
     {"id":"bill_body_00","type":"patch","x":10,"y":0,"w":1,"h":1,"props":{"cond":"!q.sw_letter.mine","terrain":1,"tile":""}},
-    {"id":"bill","type":"sign","x":10,"y":0,"w":1,"h":1,"props":{"bare":true,"cond":"!q.sw_letter.mine","text":"You still owe me for 31 barrels. Brisa, at the inn in Stillwater"}},
+    {"id":"bill","type":"sign","x":10,"y":0,"w":1,"h":1,"props":{"bare":true,"cond":"!q.sw_letter.mine","text":"You still owe me for 20 barrels. Brisa, at the inn in Stillwater"}},
     {"id":"bill_paid_00","type":"mark","x":10,"y":0,"w":1,"h":1,"props":{"cond":"q.sw_letter.mine","tile":"billsheet_paid_00"}},
     {"id":"bill_paid_body_00","type":"patch","x":10,"y":0,"w":1,"h":1,"props":{"cond":"q.sw_letter.mine","terrain":1,"tile":""}}
   ]

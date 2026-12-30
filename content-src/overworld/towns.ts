@@ -214,7 +214,7 @@ export const TOWNS: readonly TownPlan[] = [
     extras: [['floor', 'ember_bloom', 1, 8], ['floor', 'ember_bloom', 8, 8], ['floor', 'ember_bloom', 8, 11], ['floor', 'ember_bloom', 1, 11], ['floor', 'floor_scorch', 8, 5]],
     exits: { w: [0, 5], e: [21, 5], s: [10, 13] },
     npcs: [
-      ['Smith Ulla', 'cairn_smith', 9, 7, "Say again? Other ear.", false, 'town_emberstead_ulla'],
+      ['Smith Ulla', 'cairn_smith', 9, 7, "What? I can't hear you over this!", false, 'town_emberstead_ulla'],
       ['Garnet', 'villager', 4, 7, "Don't stand still on the black part. It'll burn right through your boots.", true, 'town_emberstead_garnet'],
       ['Ashby', 'villager2', 19, 8 - 1, "That's good plate, that'll stop an ax. It's heavy, though.", true, 'town_emberstead_ashby'],
       ['Bryn', 'child', 13, 10, "I made a sword! It's kind of crooked.", true, 'town_emberstead_bryn'],

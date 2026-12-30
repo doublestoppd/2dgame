@@ -21,7 +21,7 @@ const scenes: SceneDef[] = [
         field: true, for: 5.4, in: 'dissolve',
         cues: [
           [0, 'music', 'none'], [0, 'light', 'evening', 0], [0, 'bed', 'amb_lake'], [0, 'place', 'player', at(0, 0), 0, 'right'], [0, 'place', 'dog', at(1, 0), 0, 'left'], [0, 'close', 'player', 'dog'],
-          [0.8, 'say', 'Oswin', "I never paid Brannoch for the candles, it was a whole box, the blue ones. Could you do that?"], [1, 'say', '{hero}', "Yeah. I'll pay him."],
+          [0.8, 'say', 'Oswin', 'I still owe Brannoch for a box of candles. Could you pay him?'], [1, 'say', '{hero}', "Yeah. I'll pay him."],
           [1.8, 'pose', 'player', 'raise', 2], [1.8, 'sfx', 'wand_hum'], [2.6, 'pose', 'dog', 'sit', 1], [3.8, 'say', 'Oswin', 'Bye, {hero}.'], [4.1, 'puff', 'motes', 'dog', 12], [4.7, 'puff', 'motes', 'dog', 14],
         ],
       },
@@ -67,7 +67,7 @@ const scenes: SceneDef[] = [
         field: true, for: 7.4, in: 'dissolve',
         cues: [
           [0, 'music', 'none'], [0, 'light', 'evening', 0], [0, 'bed', 'amb_lake'], [0, 'place', 'player', at(0, 0), 0, 'right'], [0, 'place', 'dog', at(1, 0), 0, 'left'], [0, 'close', 'player', 'dog'],
-          [0.7, 'say', '{hero}', 'Stay. Both of you.'], [1.4, 'say', 'Oswin', 'Are you going to sit up with us?'], [1.6, 'say', '{hero}', 'Yeah. Move over.'],
+          [0.7, 'say', '{hero}', 'Okay. Then stay.'], [1.4, 'say', 'Oswin', 'Are you going to sit up with us?'], [1.6, 'say', '{hero}', 'Yeah. Move over.'],
           [1.8, 'go', 'dog', at(1.5, 0), 0, 30], [2.4, 'face', 'dog', 'down'], [2.5, 'pose', 'dog', 'lie', 1], [2.6, 'go', 'player', at(0.6, 0), 0, 30], [3.4, 'face', 'player', 'right'], [3.5, 'pose', 'player', 'kneel', 1],
           [3.9, 'prop', 'coat', 'prop:coat_over', at(1.1, 0), 0, 'over'], [3.9, 'sfx', 'cloth'], [4.6, 'face', 'player', 'down'], [4.6, 'pose', 'player', 'ground', 0.6], [5, 'puff', 'motes', 'dog', 8],
         ],
@@ -89,7 +89,7 @@ const scenes: SceneDef[] = [
       {
         field: true, for: 4.4,
         cues: [
-          [0.3, 'prop', 'coat', 'prop:coat_over', at(1.2, 0), 0, 'over'], [0.3, 'sfx', 'cloth'], [0.9, 'say', '{dog}', 'I like this coat.'], [1, 'face', 'player', 'right'], [1.6, 'say', '{dog}', 'Can I stay in it?'],
+          [0.3, 'prop', 'coat', 'prop:coat_over', at(1.2, 0), 0, 'over'], [0.3, 'sfx', 'cloth'], [0.9, 'say', '{dog}', "It's warm in here."], [1, 'face', 'player', 'right'], [1.6, 'say', '{dog}', 'Can I stay in here?'],
           [1.9, 'pose', 'player', 'kneel', 1], [2.2, 'sfx', 'cloth'], [2.3, 'go', 'coat', at(1.05, -0.1), 0, 8], [3.2, 'pose', 'player', 'ground', 0.6], [4.2, 'wide'],
         ],
       },

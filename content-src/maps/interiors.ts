@@ -509,7 +509,7 @@ const ROOMS: Record<string, Room> = {
     ],
     npcs: ['brakka', 'olm'],
     when: { brakka: 'seen.slate_tag' },
-    things: over(10, 0, ['bill', 'billsheet', '!q.sw_letter.mine', 'You still owe me for 31 barrels. Brisa, at the inn in Stillwater'], ['bill_paid', 'billsheet_paid', 'q.sw_letter.mine']),
+    things: over(10, 0, ['bill', 'billsheet', '!q.sw_letter.mine', 'You still owe me for 20 barrels. Brisa, at the inn in Stillwater'], ['bill_paid', 'billsheet_paid', 'q.sw_letter.mine']),
   },
   // ------------------------------------------------------------ Frostwick
   fw_inn: {

@@ -131,7 +131,7 @@ Ids are script names in `src/content/scripts/story.json`, `vest.json` and `veil.
 
 | Id | Where | What happens |
 |---|---|---|
-| `opening_1` to `opening_lane` | home, village | Nell brings half a loaf. The ball is lost. Wat counts sheep. |
+| `opening_1` to `opening_lane` | home, village | Nell brings bread. The ball is lost. Wat counts sheep. |
 | `opening_3` | the bridge | An old man asks for a purple light, and walks off without his answer. |
 | `opening_4`, `opening_5` | the shore | The stranger, the hand in the lake, the blow, the bucket. Oswin asks for Finn's hand; the dog's nose gets there first. |
 | `opening_7` | the shore, after the first fight | "That's my bucket!" The light throws Finn back. Oswin promises to try. |

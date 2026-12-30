@@ -22,8 +22,8 @@ person('emberstead', 'em_forge', 'valka', {
   ],
   lines: [
     [EVENING, "It's wet down here. How do you people keep anything from rusting?"],
-    ['ending_seen', "Hinges. They're putting up houses over there, and not one of them has a door on it yet."],
-    ['restored.d07,quest:q_em_quench=done', 'I had the little coat down off the hook again last night. The stitches are tiny. Bruno, watch your fire.'],
+    ['ending_seen', "I'm making hinges. They're putting up houses over there, and they need doors."],
+    ['restored.d07,quest:q_em_quench=done', 'I had the little coat down off the hook again last night. The stitches are tiny.'],
     ['restored.d07', "Nobody wants a sword now, and I've got a whole shop full of them. I'm going to melt them down for nails."],
     [null, "It bends. Every one I've made today bends. I don't know if it's the iron or the fire."],
   ],
@@ -31,8 +31,8 @@ person('emberstead', 'em_forge', 'valka', {
 person('emberstead', 'em_forge', 'bruno', {
   name: 'Bruno', look: look('human', '#41434a', '#1f1a24'),
   lines: [
-    ['ending_seen', 'She said it was good! This one, right here!'],
-    ['quest:q_em_quench=done,!restored.d07', 'I went home in the middle of the day, and my wife thought something was wrong.'],
+    ['ending_seen', 'Dagny said this hinge was good!'],
+    ['quest:q_em_quench=done,!restored.d07', 'Dagny sent me home in the middle of the day. She never does that.'],
     ['restored.d07', "I'm making hinges now. They're harder than swords. They have to fit together."],
     [null, "Dagny said my last one wasn't bad! She never says that!"],
   ],
@@ -42,10 +42,10 @@ person('emberstead', 'em_shop', 'cinda', {
   shop: {
     id: 'em_shop', ruin: 'd07',
     ask: ['Hi! Do you need anything? I was just closing the window.', "Come in, come in! Touch whatever you like, it's clean!", 'Sorry about the ash. What do you need?'],
-    ring: [3, "That iron one's from a guard at the fort. He said it kept him from getting hurt."],
+    ring: [3, "I got that iron ring from a guard at the fort. It's a good one, I just can't sell it."],
   },
   lines: [
-    ['ending_seen', "There's dust on this again. At least it's just regular dust now."],
+    ['ending_seen', "People from over there keep coming in for pots. I've only got two left."],
     ['restored.d07', "I washed the windows, and you can see the whole mountain now! There's goats on it!"],
     [null, 'I did this shelf an hour ago, and look at it. It comes in under the door.'],
   ],
@@ -59,9 +59,9 @@ person('emberstead', 'em_house1', 'tavin', {
   ],
   lines: [
     // (At the pool, with his daughter behind him.)
-    ['ending_seen', 'I had one on this long! And Mira threw the whole bucket on me, and it got away!'],
+    ['ending_seen', 'I had one on this long! And Mira splashed me, and it got away!'],
     ['restored.d07', "They don't bite as well now that the smoke's gone. I'm going to try it after dark."],
-    [null, "Not so loud, you'll scare the eels! I can't hear you anyway!"],
+    [null, "Quiet down, you'll scare the eels!"],
   ],
 });
 person('emberstead', 'em_house1', 'mira', {
@@ -70,28 +70,28 @@ person('emberstead', 'em_house1', 'mira', {
     { id: 'hat', when: '!quest:q_em_eel=done', says: [
       'Did he tell you how he lost his hat?',
       '@hero He said an eel took it.',
-      'It caught fire. He was leaning out over the pool with it. I had to put him out with a bucket.',
+      'It caught fire. He was leaning way out over the pool.',
     ] },
   ],
   lines: [
-    ['ending_seen', "I caught one myself this morning. He's telling everybody it was his. Can you watch him for a minute? I need more water."],
+    ['ending_seen', 'I caught one myself this morning. Can you watch him for a minute? I need more water.'],
     ['quest:q_em_eel=done', 'Dad! Sit back! Farther!'],
     ['quest:q_em_eel=fish', "He sent you out there? Then stay on the stone part. And don't use the short rod, you'd have to get too close."],
-    ['restored.d07', "The mountain quit smoking, so now he thinks the pool's safe. It's exactly as hot as it was before."],
-    [null, "Please don't encourage him."],
+    ['restored.d07', "The mountain quit smoking, so now he thinks the pool's safe. It isn't."],
+    [null, "He's been talking about those eels since breakfast."],
   ],
 });
 outdoors('emberstead', 'ulla', {
   name: 'Smith Ulla',
   once: [
     { id: 'crane', when: 'restored.d07', says: [
-      "Did you see that old crane, down south, over the pit? My mother worked on it when she was a girl. It hasn't moved since.",
+      "Did you see that old crane, down south, over the pit? It hasn't moved since I was a girl.",
     ] },
   ],
   lines: [
     ['ending_seen', "They gave me a bell for the shop door, so I know when somebody's there. It's a big help."],
-    ['restored.d07', "What? Oh. No, I can hear you. I keep forgetting it's quiet. How are you? How's the dog?"],
-    [null, "Say again? Other ear."],
+    ['restored.d07', "I can hear you fine now, it's so quiet. How's the dog?"],
+    [null, "What? I can't hear you over this!"],
   ],
 });
 outdoors('emberstead', 'ashby', {
@@ -108,16 +108,16 @@ outdoors('emberstead', 'garnet', {
     { id: 'seal', when: 'item:seal_boots', says: [
       "Are those sealskin? Where'd you get those? What size are they?",
       "@hero They're kind of small.",
-      "They'd never fit me. Take care of those, they're good boots.",
+      "They'd never fit me.",
     ] },
     { id: 'night', when: '!restored.d07', says: [
-      "I came in on the west road that night, all the way from Willowbrook, and I sat down right here to take my boots off.",
-      'I had one boot off, and everything went purple, and I ran. I never found the other one.',
+      "I came in on the west road that night, all the way from Willowbrook. I'd just taken my boots off.",
+      'And the sky went purple, and I ran for it. I never did get my boots back.',
     ] },
     { id: 'tree', says: ["There's a tree up in the desert that's all glass. Be careful around it, I cut my hand."] },
   ],
   lines: [
-    ['ending_seen', "I finally got boots! A trader brought them up from Stillwater. They're a little big."],
+    ['ending_seen', 'I got new boots! A trader brought them up from Stillwater.'],
     ['restored.d07', "Nobody makes boots here. I'm going to have to send to Stillwater for a pair."],
     [null, "Don't stand still on the black part. It'll burn right through your boots."],
   ],
@@ -130,7 +130,7 @@ outdoors('emberstead', 'bryn', {
     ] },
     { id: 'see', when: 'cave_12.boss', says: [
       '@hero I saw your fire man. He was in the cave.',
-      "See? See? I told them! Go tell Ulla! She's right there! You have to say it loud!",
+      "I told them! Go tell Ulla, she's right there!",
     ] },
   ],
   lines: [
@@ -143,7 +143,7 @@ outdoors('emberstead', 'bryn', {
 // ---------------------------------------------------------------- quests
 quest('emberstead', 'q_em_eel', 'A Cinder Eel for Tavin', 'Old Tavin', {
   fish: "Old Tavin of Emberstead says there are Cinder Eels in the town's hot pool. His daughter Mira says there aren't, and she hid his rods. Catch one. Then tell Old Tavin, and make sure Mira hears it.",
-  done: 'You caught a Cinder Eel. Tavin has his rods back, and Mira goes with him and brings a bucket. He paid you 250 crowns.',
+  done: 'You caught a Cinder Eel. Mira gave Tavin his rods back, and she goes along with a bucket of water. He paid you 250 crowns.',
 }, {
   offer: [
     say('Old Tavin', 'You smell like fish! Do you fish?'),
@@ -157,13 +157,13 @@ quest('emberstead', 'q_em_eel', 'A Cinder Eel for Tavin', 'Old Tavin', {
     say('Old Tavin', "That's an eel! Mira! Mira, come here! He's got an eel!"),
     say('Mira', "I'm right here, Dad."),
     say('{hero}', "I got it out of the pool. There's more of them in there."),
-    say('Old Tavin', 'Say it louder!'),
+    say('Old Tavin', "I told you! Didn't I tell you?"),
     say('Mira', "I heard him. Fine. You get the rods back. But I'm coming with you, and I'm bringing a bucket of water."),
-    say('Old Tavin', 'What did she say?'),
-    say('Mira', "I said I'm coming with you, Dad!"),
-    say('Old Tavin', 'Oh! Good!'),
+    say('Old Tavin', "You don't have to come!"),
+    say('Mira', "I'm coming with you, Dad."),
+    say('Old Tavin', 'All right! Good!'),
     say('Mira', 'You owe him money, Dad.'),
-    say('Old Tavin', "Two hundred and fifty! Here! I had a bet with the whole street! Where's my hat?"),
+    say('Old Tavin', "Here, two hundred and fifty! I'm going out there right now!"),
     ['give', 'crowns:250', 'q.em_eel.reward'],
     ['quest', 'q_em_eel', 'done'],
   ],
@@ -181,7 +181,7 @@ quest('emberstead', 'q_em_quench', 'The Small Coat', 'Forgemaster Dagny', {
   ],
   turnin: [
     ['quest', 'q_em_quench', 'coat'],
-    say('Forgemaster Dagny', "What? I can't hear you. Is it about the swords?"),
+    say('Forgemaster Dagny', 'What? Is it about the swords?'),
     ['pose', 'player', 'raise'],
     ['prop', 'coat', 'icon:item_guard_coat', '@player:0:-1', 0, 'over'],
     ['wait', 0.5],
@@ -193,8 +193,11 @@ quest('emberstead', 'q_em_quench', 'The Small Coat', 'Forgemaster Dagny', {
     ['remove', 'coat'],
     ['take', 'guard_coat', 1],
     ['wait', 1.6],
-    say('Forgemaster Dagny', "I've got the piece that goes in there. It's on the hook. Somebody left a baby on our step wrapped in it, and she grew up and started this forge."),
-    say('{hero}', "So the guard cut it up for her. He must've let her through."),
+    say('Forgemaster Dagny', "I've got the piece that goes in there. It's that little coat, on the hook."),
+    ['face', 'player', 'right'],
+    say('{hero}', "That's a baby's coat."),
+    say('Forgemaster Dagny', 'Somebody left her on our step in it. She grew up here, and she started this forge.'),
+    ['face', 'player', 'up'],
     ['wait', 1.2],
     ['face', 'valka', 'right'],
     say('Forgemaster Dagny', "Bruno, go home. We're done for today."),

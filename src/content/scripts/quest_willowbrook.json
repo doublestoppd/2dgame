@@ -10,7 +10,7 @@
     ["say","Odette","That's for Maren. Next door to Hobb's. Go around the back if she doesn't hear you."],
     ["end"],
     ["label","after"],
-    ["say","Odette","You've still got that pie? Put it down over there. Are you all right? Sit down."]
+    ["say","Odette","You've still got that pie? Put it down over there. What was that light?"]
   ],
   "quest_wb_pie_turnin": [
     ["if","is:wand","after"],
@@ -105,7 +105,7 @@
   "quest_wb_dog_offer": [
     ["if","ending_seen","later"],
     ["if","met.wb_home_nell.light","see"],
-    ["say","Nell","There you are! I've been at that window ever since the light. What was it? Did you eat?"],
+    ["say","Nell","There you are! I've been at that window ever since the light. What was it?"],
     ["say","{hero}","An old man got killed, down where I fish. I had to go up to Leafhollow."],
     ["say","Nell","Killed! Sit down. Eat something first, and then tell me."],
     ["label","see"],
@@ -142,15 +142,15 @@
     ["set","wb_dog.hushed"],
     ["wait",0.8],
     ["label","thanks"],
-    ["say","Nell","Here, {hero}, take this. It's one of those heart fragments, like Hobb has. It was in with the beans."],
+    ["say","Nell","Here, {hero}, take this. It's one of those heart fragments, like Hobb has. I dug it up in the garden."],
     ["goto","pay"],
     ["label","union"],
-    ["say","{dog}","That was good! Is there another one? What's that one?"],
-    ["say","Nell","That's my thumb. Here, {hero}, take this. It's one of those heart fragments, it was in with the beans."],
+    ["say","{dog}","That was good! Is there another one?"],
+    ["say","Nell","No, that's all there was. Here, {hero}, take this. It's one of those heart fragments. I dug it up in the garden."],
     ["goto","pay"],
     ["label","plain"],
     ["say","","{dog} licks her hand, and then the floor."],
-    ["say","Nell","Okay, okay. Here, {hero}, take this. It's one of those heart fragments, it was in with the beans."],
+    ["say","Nell","Okay, okay. Here, {hero}, take this. It's one of those heart fragments. I dug it up in the garden."],
     ["label","pay"],
     ["give","fragment","q.wb_dog.reward","Nell"],
     ["quest","q_wb_dog","done"]
@@ -193,7 +193,7 @@
     ["wait",0.3],
     ["sfx","hit"],
     ["wait",0.4],
-    ["say","Pip","Ow! It's in, though! Look! Ow."]
+    ["say","Pip","Ow! I got it, though! It's in!"]
   ],
   "quest_wb_boat_burrlin": [
     ["say","Burrlin","Corwin's plank? I cut that three years ago! He never came for it. It's holding my cellar door."],
