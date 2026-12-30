@@ -7,7 +7,7 @@
 // Telekinesis also flips it over briefly (optional shortcut).
 
 import { aim, go, registerBoss, ringShots, touch } from '../bossapi';
-import { aimHero } from '../echo';
+import { inCircle } from '../harm';
 import { defineSprite } from '../sprites';
 import type { Actor } from '../types';
 
@@ -69,7 +69,7 @@ registerBoss(ID, {
           g.shake = Math.max(g.shake, 0.35);
           g.sfx.push('slam');
           for (let i = 0; i < 14; i++) g.pop(cx(a), cy(a), 'puff', '#c9bca1');
-          if (aimHero(a, g).dist < SLAM_R) g.hurt(2, cx(a), cy(a));
+          g.harm(2, { x: cx(a), y: cy(a) }, inCircle(cx(a), cy(a), SLAM_R));
           ringShots(g, cx(a), cy(a), fast ? 10 : 8, 60, { kind: 'rock', life: 1.3, offset: g.rand() * Math.PI });
           go(a, 'tired');
         }

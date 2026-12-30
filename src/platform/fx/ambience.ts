@@ -4,6 +4,7 @@
 
 import { TILE, VIEW_H, VIEW_W } from '../../core/config';
 import { cellIndex, inBounds, TERRAIN, type LayerName, type MapEntity } from '../../core/mapFormat';
+import { echoWear } from '../../game/echo';
 import { regionOf, type RegionId } from '../../game/fx/regions';
 import type { Game } from '../../game/game';
 import { lookOf } from '../../game/looks';
@@ -207,7 +208,8 @@ export function gather(fx: Fx, g: Game): void {
   const room = g.dungeonId !== '' ? g.room : null;
   if (dark && !g.p.hidden) L.add(g.p.x + 5, g.p.y + 2, 48 + g.ring('glow'), '#fff2dc', 0);
   // (His echo carries the same light, and a small one by day.)
-  if (g.echo) L.add(g.echo.x + 5, g.echo.y + 2, dark ? 48 + g.ring('glow') : 20, dark ? '#fff2dc' : '#ffe9b0', 0);
+  // (Less of it with every blow.)
+  if (g.echo) L.add(g.echo.x + 5, g.echo.y + 2, (dark ? 48 + g.ring('glow') : 20) * (1 - 0.18 * echoWear(g.echo)), dark ? '#fff2dc' : '#ffe9b0', 0);
   let n = 0;
   for (const s of g.shots) {
     const l = SHOT_LIGHT[s.kind] ?? SHOT_LIGHT.orb!;

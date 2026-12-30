@@ -2,9 +2,12 @@
 // strikes when he strikes. One place for its rules: where it can stand, what
 // takes it away, who goes for it, and the ways that stay open behind him.
 //
+// It has health: half of his at the cast. What hurts him hurts it (harm.ts);
+// his rings do nothing for it, and nothing moves it from its place.
+//
 // Maps need nothing for it: plates, blocks, doors and creatures ask here.
-// Guardians ask `mark` where to aim and `aimHero` whom they may hurt (see
-// BossDef.echo in types.ts for how long an echo draws them).
+// Guardians ask `mark` where to aim (see BossDef.echo in types.ts for how long
+// an echo draws them) and hurt through `g.harm`.
 
 import { PLAYER, TILE } from '../core/config';
 import { TERRAIN } from '../core/mapFormat';
@@ -27,13 +30,28 @@ export interface Echo {
   raftFrom: { x: number; y: number } | null;
   /** Seconds left of its strike (for the picture). */
   swing: number;
+  /** Half-hearts left, and how many it began with. */
+  hp: number;
+  maxHp: number;
+  /** Seconds until something can hurt it again. */
+  inv: number;
+  /** Seconds it has stood in poison since that last hurt it. */
+  poison: number;
+  /** The way the last blow pushed (unit vector): it shivers that way and stays where it is. */
+  hitX: number;
+  hitY: number;
 }
-export type Gone = 'recast' | 'left' | 'ground' | 'gate' | 'stare' | 'spent';
+/** `broken`: its health is gone. */
+export type Gone = 'recast' | 'left' | 'ground' | 'gate' | 'broken' | 'spent';
 
 /** How long a creature he has hurt comes for him, whatever stands about (or until he casts a new echo). */
 export const ANGER = 4;
 /** An echo draws a guardian for `time` seconds, then until its move is over (`finish` at most). Then it sees through every echo for `wary`. */
 export const BOSS_LURE = { time: 3, finish: 2, wary: 10 };
+/** Half of his health as it is now, in half-hearts, rounded up. */
+export const echoHealth = (hp: number): number => Math.max(1, Math.ceil(hp / 2));
+/** Seconds after a blow in which nothing hurts it (as with him), seconds between two bites of poison, and seconds until he can cast again when it breaks. */
+export const ECHO_HURT = { pause: 1, poison: 1, wait: 2 };
 /** Seconds of the cast pose. */
 export const ECHO_POSE = 0.25;
 const SWING = 0.18;
@@ -65,7 +83,7 @@ export function castEcho(g: Game): boolean {
   dropEcho(g, 'recast');
   const at = raft ? { x: clamp(p.x, raft.x + 2, raft.x + raft.w - PLAYER.hitboxW - 2), y: clamp(p.y, raft.y + 2, raft.y + raft.h - PLAYER.hitboxH - 2) } : { x: p.x, y: p.y };
   if (raft && inside(c, raft)) [at.x, at.y] = [p.x, p.y];
-  g.echo = { ...at, facing: p.facing, room: g.room?.id ?? null, t: 0, raft, raftFrom: null, swing: 0 };
+  g.echo = { ...at, facing: p.facing, room: g.room?.id ?? null, t: 0, raft, raftFrom: null, swing: 0, hp: echoHealth(g.save.hp), maxHp: echoHealth(g.save.hp), inv: 0, poison: 0, hitX: 0, hitY: 0 };
   if (raft) {
     aboard.set(g.echo, { x: at.x - raft.x, y: at.y - raft.y });
     raft.d.boardAt = g.time;
@@ -107,6 +125,31 @@ export function dropEcho(g: Game, why: Gone): void {
   }
 }
 
+/** Something hurts it: the same half-hearts as him. (Call `g.harm`, which asks for both of them.) */
+export function hurtEcho(g: Game, dmg: number, fromX: number, fromY: number): void {
+  const e = g.echo;
+  if (!e || e.inv > 0 || dmg <= 0 || g.script.active || g.mode !== 'play' || g.fade || g.cheats.invincible) return;
+  const c = mid(e);
+  const l = Math.hypot(c.x - fromX, c.y - fromY);
+  [e.hitX, e.hitY] = l > 0 ? [(c.x - fromX) / l, (c.y - fromY) / l] : [0, 1];
+  e.hp = Math.max(0, e.hp - dmg);
+  if (e.hp <= 0) return breakEcho(g);
+  e.inv = ECHO_HURT.pause;
+  g.emit('echo_hurt', c.x, c.y, { kind: String(echoWear(e)), dx: e.hitX, dy: e.hitY, power: dmg, who: 'thing' });
+}
+
+/** It goes to pieces, whatever health it had, and he feels it. */
+export function breakEcho(g: Game): void {
+  const e = g.echo;
+  if (!e) return;
+  g.echoBroke = { ...mid(e), at: g.time };
+  dropEcho(g, 'broken');
+  g.p.cd.echo = g.p.cdFull.echo = Math.max(g.p.cd.echo ?? 0, ECHO_HURT.wait);
+}
+
+/** How worn it looks: 0 whole, 1 hurt, 2 half gone or worse, 3 the next blow breaks it. */
+export const echoWear = (e: { hp: number; maxHp: number }): number => (e.hp <= 1 ? 3 : e.hp * 2 <= e.maxHp ? 2 : e.hp < e.maxHp ? 1 : 0);
+
 /** The raft has moved: whoever was left on it goes along. */
 export function rideRaft(g: Game, raft: Actor): void {
   const e = g.echo;
@@ -143,6 +186,7 @@ export function updateEcho(g: Game, dt: number): void {
   if (!e) return;
   e.t += dt;
   e.swing = Math.max(0, e.swing - dt);
+  e.inv = Math.max(0, e.inv - dt);
   keepUnder(g, mid(g.p));
   if (e.raft) rideRaft(g, e.raft);
   // (He is aboard himself: from now on it is his, and stays where he takes it.)
@@ -151,7 +195,11 @@ export function updateEcho(g: Game, dt: number): void {
   const c = mid(e);
   if (!e.raft && !holds(g.terrainAtPx(c.x, c.y))) return dropEcho(g, 'ground');
   const shut = (a: Actor): boolean => a.solid && !a.off && !a.dead && !a.remove && (a.type === 'door' || a.type === 'doorback' || a.type === 'obstacle') && overlap(e.x, e.y, PLAYER.hitboxW, PLAYER.hitboxH, a.x, a.y, a.w, a.h);
-  if (g.actors.some(shut)) dropEcho(g, 'gate');
+  if (g.actors.some(shut)) return dropEcho(g, 'gate');
+  e.poison = !e.raft && g.terrainAtPx(c.x, c.y) === TERRAIN.poison ? e.poison + dt : 0;
+  if (e.poison < ECHO_HURT.poison) return;
+  e.poison = e.inv = 0;
+  hurtEcho(g, 1, c.x, c.y - 1);
 }
 
 /** Is it standing on this plate? The same test as for him. */
@@ -227,7 +275,7 @@ export function mark(a: Actor, g: Game): Spot & { echo: boolean } {
   return c;
 }
 
-/** Unit vector from the actor to the hero himself, and how far he is: for everything that hurts him. */
+/** Unit vector from the actor to the hero himself, and how far he is: for whatever means him and not his echo. (What hurts asks `g.harm`.) */
 export function aimHero(a: Actor, g: Game): { x: number; y: number; dist: number } {
   const c = mid(g.p);
   const dx = c.x - a.x - a.w / 2;

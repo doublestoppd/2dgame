@@ -21,8 +21,9 @@ import { struck } from '../fx/events';
 import { PLAYER, TILE, VIEW_H, VIEW_W } from '../../core/config';
 import { aim, go, registerBoss, ringShots, touch } from '../bossapi';
 import { SCRIPTS } from '../data';
-import { dropEcho, echoAt, mark, strikeBox } from '../echo';
+import { breakEcho, echoAt, mark, strikeBox } from '../echo';
 import { FACE, type Game } from '../game';
+import { inBox } from '../harm';
 import { defineSprite } from '../sprites';
 import type { Actor, Draw, Hit } from '../types';
 
@@ -571,13 +572,13 @@ registerBoss('vaelkor', {
         const s = cageSize(a.t);
         const x = n(a, 'cgx');
         const y = n(a, 'cgy');
-        // One cage costs one heart at most: walls that have bitten once are spent.
-        if (g.save.hp >= n(a, 'cgIn')) {
-          touch(g, x - s, y - s, s * 2, 5, CAGE_DMG);
-          touch(g, x - s, y + s - 5, s * 2, 5, CAGE_DMG);
-          touch(g, x - s, y - s, 5, s * 2, CAGE_DMG);
-          touch(g, x + s - 5, y - s, 5, s * 2, CAGE_DMG);
-        }
+        // One cage costs one heart at most: once they have bitten him they are spent for him, not for his echo.
+        // (Meant for the echo they do not nibble at it: they break it when they meet, below.)
+        const wall = (wx: number, wy: number, w: number, h: number): boolean => g.harm(CAGE_DMG, { x: wx + w / 2, y: wy + h / 2 }, (b) => (b.echo ? a.d.cgEcho !== true : g.save.hp >= n(a, 'cgIn')) && inBox(wx, wy, w, h)(b));
+        wall(x - s, y - s, s * 2, 5);
+        wall(x - s, y + s - 5, s * 2, 5);
+        wall(x - s, y - s, 5, s * 2);
+        wall(x + s - 5, y - s, 5, s * 2);
         if (a.t >= CAGE_TIME) {
           const p = pmid(g);
           const escaped = Math.abs(p.x - x) > 14 || Math.abs(p.y - y) > 14;
@@ -590,7 +591,7 @@ registerBoss('vaelkor', {
             // Only light was in them. He won't fall for that twice running.
             a.d.wise = true;
             if (e && Math.abs(e.x - x) < 14 && Math.abs(e.y - y) < 14) {
-              dropEcho(g, 'spent');
+              breakEcho(g);
               if (canCounter(a, g)) open(a, g, 5, 'BACKLASH');
               // (The first time, and the next: after that it is Oswin who calls.)
               if (a.d.tricked !== true) bark(g, "Vaelkor: There's only one of you!");

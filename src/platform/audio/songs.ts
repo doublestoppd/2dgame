@@ -947,6 +947,11 @@ export const SFX: Record<string, SfxLayer[]> = {
   cast_echo: [o('triangle', 440, 440, 0.34, 0.2), o('sine', 880, 880, 0.3, 0.05), o('triangle', 659.3, 659.3, 0.42, 0.11, 0.13), o('sine', 1318.5, 1318.5, 0.36, 0.03, 0.13)],
   echo_strike: [n('bandpass', 1100, 3800, 0.12, 0.13, 0, { q: 1.4 }), o('sine', 880, 660, 0.1, 0.05)],
   echo_gone: [o('triangle', 659.3, 440, 0.34, 0.1, 0, { a: 0.01 })],
+  // Hurt, a cracked pair of notes; broken, glass that falls a long way and a note that does not end well.
+  echo_hurt: [o('triangle', 659.3, 610, 0.13, 0.15), o('sine', 1396.9, 1244.5, 0.1, 0.06, 0.02), n('highpass', 4200, 6500, 0.05, 0.13)],
+  echo_broken: [n('highpass', 3600, 6500, 0.16, 0.2), o('sine', 1975.5, 1760, 0.12, 0.08, 0.03), o('sine', 1568, 1318.5, 0.14, 0.08, 0.09), o('triangle', 659.3, 311.1, 0.42, 0.16, 0.05), o('triangle', 440, 207.7, 0.46, 0.12, 0.16)],
+  /** The spell button: a dull knock, the wand has nobody out there now. */
+  echo_lost: [o('triangle', 220, 165, 0.12, 0.14), n('lowpass', 700, 260, 0.05, 0.16)],
   echo_streak: [o('sine', 660, 1320, 0.12, 0.08), n('highpass', 5000, 8000, 0.1, 0.05)],
   // Bells and what stands in the temple
   bell_a: bellTone(523.3, 0.16, 1.1),

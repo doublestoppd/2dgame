@@ -47,6 +47,8 @@ export interface PlayerState {
   dy: number;
   /** Cooldowns by action / spell id (seconds remaining). */
   cd: Record<string, number>;
+  /** How long each spell's wait was when it began (for the shade on its button). */
+  cdFull: Record<string, number>;
   attackT: number;
   /** Seconds the strike button has been kept down (0: not); see spin.ts. */
   charge: number;
@@ -98,7 +100,7 @@ export interface PlayerState {
 
 export function newPlayer(): PlayerState {
   return {
-    x: 0, y: 0, facing: 'down', moving: false, anim: 0, inv: 0, swim: false, dodgeT: 0, dodgeCd: 0, dx: 0, dy: 0, cd: {}, attackT: 0, charge: 0, spinT: 0, spinFrom: 'down', spun: null, castT: 0, askT: 0,
+    x: 0, y: 0, facing: 'down', moving: false, anim: 0, inv: 0, swim: false, dodgeT: 0, dodgeCd: 0, dx: 0, dy: 0, cd: {}, cdFull: {}, attackT: 0, charge: 0, spinT: 0, spinFrom: 'down', spun: null, castT: 0, askT: 0,
     safeX: 0, safeY: 0, fallT: 0, fallDmg: 0, fallFree: false, invFall: false, stunT: 0, grace: 0, raftId: '', pushT: 0, feel: null, push: null, kx: 0, ky: 0, poisonT: -1, regenT: 0, splashT: 0, rapidAt: -9, wet: false, hop: null, ledgeT: 0, dead: false, hold: false, hidden: false,
   };
 }

@@ -47,6 +47,8 @@ function hack(boss: string, echo: boolean, seconds: number, o: { far?: boolean; 
   let casts = 0;
   let corner: { x: number; y: number } | null = null;
   for (let f = 0; f < seconds * 60; f++) {
+    // (The most an echo can have: that of a hero with ten hearts.)
+    if (casts > 0 && g.echo && g.echo.t < 0.02) g.echo.hp = g.echo.maxHp = 10;
     if (f % 12 === 0) {
       const side = Math.floor(f / 240) % 2 ? 'left' : 'up';
       const cx = a.x + a.w / 2;

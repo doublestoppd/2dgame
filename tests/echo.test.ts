@@ -36,7 +36,7 @@ describe('casting', () => {
     expect(ev.filter((e) => e.name === 'echo_gone').map((e) => e.kind)).toEqual(['recast']);
     expect(ev.filter((e) => e.name === 'echo_cast').length).toBe(2);
   });
-  it('has no clock: it stands for as long as he likes', () => {
+  it('has no clock: where nothing hurts it, it stands for as long as he likes', () => {
     const s = start();
     cast(s);
     s.step(60 * 120);
@@ -137,19 +137,24 @@ describe('what takes it away', () => {
 });
 
 describe('its body', () => {
-  it('nothing hurts it and nobody bumps into it', () => {
+  // (Until it had health the rule was that nothing hurts it. What does is in echo_harm.test.ts.)
+  it('nothing moves it and nobody bumps into it, not even while it is hurt', () => {
     const m = openMap();
     put(m, 'enemy', 13, 10, { kind: 'bog_slime' });
     const s = start(m);
     cast(s);
     s.place(4, 4);
+    s.g.echo!.hp = 9;
+    const at = [s.g.echo!.x, s.g.echo!.y];
     s.g.shoot({ x: s.g.echo!.x + 5, y: s.g.echo!.y - 30, vx: 0, vy: 80, dmg: 3, kind: 'orb', reflect: true, life: 3 });
     const shot = s.g.shots[0]!;
     s.step(60);
-    // The shot went straight through it.
-    expect(shot.y).toBeGreaterThan(s.g.echo!.y + 20);
-    s.step(300);
-    expect(s.g.echo).not.toBeNull();
+    // The shot has hurt it and gone no further. It has not moved by a hair.
+    expect(shot.dead).toBe(true);
+    expect(s.g.echo!.hp).toBe(6);
+    expect([s.g.echo!.x, s.g.echo!.y]).toEqual(at);
+    for (let i = 0; i < 300; i++) { s.g.echo!.hp = 9; s.step(1); }
+    expect([s.g.echo!.x, s.g.echo!.y]).toEqual(at);
     // Nor does he: he walks through it.
     s.place(8, 10);
     s.step(70, { x: 1, y: 0 });

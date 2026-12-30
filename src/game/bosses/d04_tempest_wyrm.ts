@@ -16,8 +16,9 @@
 // by a second one. Each grounding ends when a third of its health is gone.
 
 import { aim, go, registerBoss, touch } from '../bossapi';
-import { aimHero, mark } from '../echo';
+import { mark } from '../echo';
 import type { Game } from '../game';
+import { inCircle } from '../harm';
 import { defineSprite } from '../sprites';
 import type { Actor } from '../types';
 
@@ -305,7 +306,7 @@ registerBoss('d04_tempest_wyrm', {
         alt = Math.min(0.5, a.t * 0.5);
         if (a.t > 0.7) {
           // Wing buffet: only those who stayed close are struck.
-          if (aimHero(a, g).dist < 30) g.hurt(1, cx, cy);
+          g.harm(1, { x: cx, y: cy }, inCircle(cx, cy, 30));
           for (let i = 0; i < 10; i++) g.pop(cx, cy, 'gust', '#e0eef0');
           g.sfx.push('burst');
           a.d.vol = 0;

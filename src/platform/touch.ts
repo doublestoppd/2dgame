@@ -8,6 +8,7 @@ import { STICK_DEADZONE, UI_SCALE } from '../core/config';
 import type { Action, InputSample, InputSource } from '../core/input';
 import type { Vec } from '../core/movement';
 import type { Game } from '../game/game';
+import { spellWait } from '../game/spells';
 import { SPIN, spinCharge } from '../game/spin';
 import { currentTip } from '../game/tips';
 import { drawSprite } from './art';
@@ -691,10 +692,11 @@ export class TouchInput implements InputSource {
   private menuCap: HTMLCanvasElement | null = null;
   private menuSkips = false;
 
-  private setCooldown(id: ButtonId, left: number): void {
+  private setCooldown(id: ButtonId, left: number, total?: number): void {
     const b = this.buttons.get(id);
     if (!b) return;
-    if (left > b.cdTotal || left <= 0) b.cdTotal = Math.max(left, 0);
+    if (total !== undefined) b.cdTotal = total;
+    else if (left > b.cdTotal || left <= 0) b.cdTotal = Math.max(left, 0);
     const q = Math.round(cooldownFraction(left, b.cdTotal) * 48) / 48;
     if (q === b.cd) return;
     b.cd = q;
@@ -717,6 +719,7 @@ export class TouchInput implements InputSource {
     e.classList.toggle('charged', glow >= 1);
   }
 
+  private echoLost = false;
   /** Once per rendered frame: keep the deck in step with the game. */
   sync(g: Game): void {
     if (!this.visible || this.faded) return;
@@ -761,10 +764,17 @@ export class TouchInput implements InputSource {
     this.screen = view.screen;
     this.known = view.spells ?? 0;
     if (this.mode === 'play') {
-      this.setCooldown('spell', view.spell ? (g.p.cd[view.spell] ?? 0) : 0);
+      this.setCooldown('spell', view.spell ? spellWait(g, view.spell) : 0, 1);
       this.setCooldown('dodge', g.p.dodgeCd);
       this.setCooldown('ranged', g.p.cd.ranged ?? 0);
       this.setSpin(g.p.cd.spin ?? 0, spinCharge(g.p));
+    }
+    // His echo has broken out there: the SPELL button gives a start.
+    const lost = view.spell === 'echo' && g.echoBroke !== null && g.time - g.echoBroke.at < 0.35;
+    if (lost !== this.echoLost) {
+      this.echoLost = lost;
+      this.buttons.get('spell')?.el.classList.toggle('jolted', lost);
+      if (lost) this.buzz(18);
     }
     // A guardian falling is the biggest moment in the game: make the phone say so.
     const bossUp = g.boss !== null && !g.boss.dead;

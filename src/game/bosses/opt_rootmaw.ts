@@ -9,7 +9,8 @@
 // Flame makes it recoil (stunned for a moment) but is never required.
 
 import { aim, go, registerBoss, ringShots, touch } from '../bossapi';
-import { aimHero, dropEcho, echoAt, mark } from '../echo';
+import { mark } from '../echo';
+import { inCircle } from '../harm';
 import { defineSprite } from '../sprites';
 import type { Actor } from '../types';
 
@@ -96,10 +97,7 @@ registerBoss(ID, {
         if (a.t >= 0.5) {
           g.sfx.push('slam');
           for (let i = 0; i < 8; i++) g.pop(cx(a), cy(a), 'puff', '#8fc46a');
-          if (aimHero(a, g).dist < BITE_R) g.hurt(1, cx(a), cy(a));
-          // An echo within its reach is gone in one bite.
-          const e = echoAt(g);
-          if (e && Math.hypot(e.x - cx(a), e.y - cy(a)) < BITE_R) dropEcho(g, 'spent');
+          g.harm(1, { x: cx(a), y: cy(a) }, inCircle(cx(a), cy(a), BITE_R));
           go(a, 'idle');
         }
         break;
@@ -111,7 +109,7 @@ registerBoss(ID, {
           g.sfx.push('emerge');
           g.shake = Math.max(g.shake, 0.2);
           for (let i = 0; i < 10; i++) g.pop(x, y, 'puff', '#6b4a2e');
-          if (Math.hypot(g.p.x + 5 - x, g.p.y + 4 - y) < ROOT_R) g.hurt(1, x, y);
+          g.harm(1, { x, y }, inCircle(x, y, ROOT_R));
           go(a, 'idle');
         }
         break;

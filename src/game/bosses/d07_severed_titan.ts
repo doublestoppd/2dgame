@@ -18,6 +18,7 @@ import { PLAYER } from '../../core/config';
 import { aim, go, registerBoss, touch } from '../bossapi';
 import { mark } from '../echo';
 import type { Game } from '../game';
+import { inBox, inCircle } from '../harm';
 import { defineSprite } from '../sprites';
 import type { Actor, Room } from '../types';
 
@@ -151,15 +152,13 @@ function tryExpose(a: Actor, g: Game): void {
 }
 
 function hazards(a: Actor, g: Game, dt: number): void {
-  const px = pcx(g);
-  const py = pcy(g);
   for (let i = 0; i < WAVES; i++) {
     const r = num(a, `w${i}r`);
     if (r <= 0) continue;
     const nr = r + WAVE_SPEED * dt;
     const wx = num(a, `w${i}x`);
     const wy = num(a, `w${i}y`);
-    if (Math.abs(Math.hypot(px - wx, py - wy) - nr) < WAVE_HALF) g.hurt(1, wx, wy);
+    g.harm(1, { x: wx, y: wy }, (b) => Math.abs(Math.hypot(b.cx - wx, b.cy - wy) - nr) < WAVE_HALF);
     a.d[`w${i}r`] = nr > WAVE_MAX ? 0 : nr;
   }
   for (let i = 0; i < BARS; i++) {
@@ -170,11 +169,8 @@ function hazards(a: Actor, g: Game, dt: number): void {
     const by = num(a, `b${i}y`);
     const bw = num(a, `b${i}w`);
     const bh = num(a, `b${i}h`);
-    if (nt > BAR_WARN && g.p.x < bx + bw && g.p.x + PLAYER.hitboxW > bx && g.p.y < by + bh && g.p.y + PLAYER.hitboxH > by) {
-      // Push straight away from the wall, whichever side the hero is on.
-      if (bw < bh) g.hurt(1, bx + bw / 2, py);
-      else g.hurt(1, px, by + bh / 2);
-    }
+    // Push straight away from the wall, whichever side he is on.
+    if (nt > BAR_WARN) g.harm(1, (b) => (bw < bh ? { x: bx + bw / 2, y: b.cy } : { x: b.cx, y: by + bh / 2 }), inBox(bx, by, bw, bh));
     a.d[`b${i}t`] = nt > num(a, `b${i}life`) ? 0 : nt;
   }
   const st = num(a, 'st');
@@ -183,7 +179,7 @@ function hazards(a: Actor, g: Game, dt: number): void {
     if (nt >= SLAM_DELAY) {
       const sx = num(a, 'sx');
       const sy = num(a, 'sy');
-      if (Math.hypot(px - sx, py - sy) < SLAM_R + 3) g.hurt(2, sx, sy);
+      g.harm(2, { x: sx, y: sy }, inCircle(sx, sy, SLAM_R + 3));
       for (let i = 0; i < 10; i++) g.pop(sx, sy, 'puff', PAL.v);
       g.sfx.push('slam');
       g.shake = Math.max(g.shake, 0.2);

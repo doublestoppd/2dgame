@@ -162,7 +162,7 @@
     "r0_1": ["Watch the statue while you walk north.", "Cast Echo in the south of the room and walk up alone. The statue stays with your echo and the gate stays open."],
     "r1_2": ["The one with the shield always turns it to whoever it's after.", "Cast Echo and strike it from behind. Lightning breaks the big one's armour. The small key is in the room north of the stairs."],
     "r1_1": ["One bell isn't enough.", "Stand at one bell, face it and cast Echo. Go to the other bell and strike."],
-    "r3_1": ["The blades don't hurt your echo.", "Stand on the raft, face east and cast Echo. Step off, blow the raft across with Gale and strike the bell on this side."],
+    "r3_1": ["The blades would cut your echo too.", "Stand on the raft, face east and cast Echo. Step off and stop the blades with Frost. Then blow the raft across with Gale and strike the bell on this side."],
     "r2_0": ["Their shields always point at whoever they're after.", "Cast Echo and strike them from behind. The west door needs the small key from the room south of here."],
     "r3_2": ["One statue has to be at the top and one at the bottom.", "Cast Echo at the top. Shoot the statue on the right and walk down. It comes with you."],
     "r2_1": ["The plate is right next to a bell.", "Stand on the plate, face the bell and cast Echo. Go through the gate and strike the other bell."]
@@ -171,7 +171,7 @@
     "r0_1": ["The stone is holding the gate open.", "Stand north of the stone and shove it off its plate with Telekinesis. Stand on that plate and cast Echo. Go through the gate, face the stone across the gap and pull it onto the other plate with Telekinesis."],
     "r1_2": ["The holes are real. They don't look where they're running.", "Cast Echo beside a hole, or strike them from behind. The small key is in the room north of the stairs."],
     "r1_1": ["It always stands between you and the coil.", "Cast Echo at one end of the room. Then stand level with the coil and cast Lightning."],
-    "r1_0": ["Your echo doesn't mind the blade.", "Stop the blade with Frost, stand on the plate, cast Echo and step away."],
+    "r1_0": ["The blade will break your echo once it runs again.", "Stop the blade with Frost, stand on the plate and cast Echo. Then go straight through the gate. It stays open behind you."],
     "r2_1": ["Only the north door has a keyhole.", "The small key is past the statue's room, to the north of it."],
     "r2_0": ["The north bell is covered unless the plate is down and the statue is up north too.", "Stand at the north bell, face it and cast Echo. The statue goes up there with it. Then stand on the plate and strike the bell next to it."],
     "r2_2": ["The big door needs a big key.", "The gateway key is two rooms north of here."],

@@ -21,7 +21,9 @@
 //   * a plain block is pushed one cell; any block is pulled or shoved by
 //     Telekinesis along a clear line; an echo or a statue stops it;
 //   * Lightning needs a clear line of at most 6 cells to the coil;
-//   * Gale blows the raft he stands on, or the one that carries only the echo.
+//   * Gale blows the raft he stands on, or the one that carries only the echo
+//     (through blades only when Frost has stopped them, whoever is aboard).
+//   * The echo can break in any state; the raft it was sent off on comes back.
 // Two readings of the rules are used. `loose` gives every doubt to the hero
 // (a strike reaches a cell to either side and two cells up, a saw can be run
 // past): what cannot be done even so cannot be done. `strict` gives him only
@@ -347,6 +349,8 @@ function explore(R: Room, ins: number[], o: Opts, home = -1): Result {
     }
     if (s.tu !== 0) go({ ...s, tu: 0 });
     for (let face = 0; face < 4; face++) act(s, v, face, go);
+    // His echo can break at any moment (a blade, a creature): that is nothing he can count on, and nowhere may it be a trap.
+    if (s.e !== NONE) go(dropped(s), false);
     // Leave, and come back: as it is, or with the whole floor made anew.
     if (R.portals.some((p) => p.cell === s.h)) {
       const away = dropped({ ...s, h: s.h });
@@ -418,7 +422,7 @@ function explore(R: Room, ins: number[], o: Opts, home = -1): Result {
       let bladed = false;
       for (let c = step(q, face); c >= 0 && R.terrain[c] === TERRAIN.pit; c = step(c, face)) { q = c; bladed ||= R.blades.has(c); }
       const aboard = s.h === s.r;
-      if (q !== s.r) go({ ...s, r: q, h: aboard ? q : s.h, e: s.e === s.r ? q : s.e }, !(aboard && bladed && !sp.has('frost')));
+      if (q !== s.r) go({ ...s, r: q, h: aboard ? q : s.h, e: s.e === s.r ? q : s.e }, !(bladed && !sp.has('frost')));
     }
     // Blink.
     if (sp.has(SIBLING)) {
@@ -653,7 +657,8 @@ describe('D08 static solver', () => {
     ['The One Across', 'd08_f2:chest:f2_key_a', false, ''],
     ['Two Bells', 'way:d08_f2:19,13', false, ''],
     ['Hold and Ring', 'd08_f2:chest:f2_key_b', false, ''],
-    ['The Ferry', 'way:d08_f2:35,17', false, 'gale'],
+    // (A strong echo gets through the running blades: that is the loose reading. For a weak one Frost has to stop them.)
+    ['The Ferry', 'way:d08_f2:35,17', false, 'gale+frost'],
     ['Two Minds', 'd08_f2:chest:f2_fragment', false, ''],
     ['The Counterweight', 'd08_f3:chest:f3_key_a', true, 'telekinesis'],
     ['The Bearer', 'way:d08_f3:19,13', false, 'lightning'],
@@ -669,9 +674,11 @@ describe('D08 static solver', () => {
     expect(won(set(...EARLIER), true), 'without Echo').toBe(false);
     expect(won(set(...EARLIER, SIBLING), true), 'Blink in its place').toBe(blinkAlone);
     if (partner !== '') {
-      expect(won(new Set([...ALL].filter((s) => s !== partner)), false), `without ${partner}`).toBe(false);
-      // Nothing but these two.
-      expect(won(set(THIS, partner), false), `${partner} and Echo alone`).toBe(true);
+      const with_ = partner.split('+');
+      for (const p of with_) expect(won(new Set([...ALL].filter((s) => s !== p)), false), `without ${p}`).toBe(false);
+      // Nothing but these.
+      expect(won(set(THIS, ...with_), false), `${partner} and Echo alone`).toBe(true);
+      if (name === 'The Ferry') expect([won(set(THIS, 'gale'), true), won(set(...EARLIER.filter((s) => s !== 'gale'), THIS), true)], 'a strong echo; and no wind').toEqual([true, false]);
     } else expect(won(set(THIS), false), 'Echo alone').toBe(true);
   }, SLOW);
 
