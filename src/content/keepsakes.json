@@ -9,7 +9,7 @@
   "keep_02": {
    "kind": "bracelet",
    "name": "Reed bracelet",
-   "text": "A bracelet plaited for a wrist much smaller than yours."
+   "text": "A bracelet braided for a wrist much smaller than yours."
   },
   "keep_03": {
    "kind": "cup",
@@ -19,17 +19,17 @@
   "keep_04": {
    "kind": "top",
    "name": "Spinning top",
-   "text": "A painted top that still hums when you spin it."
+   "text": "A painted top that still spins."
   },
   "keep_05": {
    "kind": "kite_tail",
    "name": "Kite tail",
-   "text": "A long tail of coloured rags, each from a different shirt."
+   "text": "A long tail of colored rags, each from a different shirt."
   },
   "keep_06": {
    "kind": "comb",
    "name": "Bone comb",
-   "text": "A comb with three teeth gone and one grey hair in it."
+   "text": "A comb with three teeth gone and one gray hair in it."
   },
   "keep_07": {
    "kind": "boot",
@@ -43,18 +43,18 @@
   },
   "keep_09": {
    "kind": "fish_wheels",
-   "name": "Wooden fish on wheels",
-   "text": "A pull-along fish. The string has been chewed."
+   "name": "Pull toy",
+   "text": "A wooden fish on wheels, to pull along. The string's been chewed."
   },
   "keep_10": {
    "kind": "key",
    "name": "House key",
-   "text": "A door key with a red ribbon, so it would not get lost."
+   "text": "A door key with a red ribbon, so it wouldn't get lost."
   },
   "keep_11": {
    "kind": "mitten",
    "name": "Small mitten",
-   "text": "One green mitten. A name was stitched in it, but the wool has run."
+   "text": "One green mitten. A name was stitched in it, but the thread has faded."
   },
   "keep_12": {
    "kind": "mirror",
@@ -89,7 +89,7 @@
   "keep_18": {
    "kind": "letter_blocks",
    "name": "Two letter blocks",
-   "text": "Two wooden blocks with letters in an alphabet you do not know."
+   "text": "Two wooden blocks with letters in an alphabet you don't know."
   },
   "keep_19": {
    "kind": "whistle",
@@ -99,17 +99,17 @@
   "keep_20": {
    "kind": "sunhat",
    "name": "Sun hat",
-   "text": "A straw hat with a bite out of the brim. Something with big teeth."
+   "text": "A straw hat with a big bite out of the brim."
   },
   "keep_21": {
    "kind": "candle",
    "name": "Birthday candle",
-   "text": "A stub of pink candle, burnt for a very short time."
+   "text": "A stub of pink candle, burned for a very short time."
   },
   "keep_22": {
    "kind": "spectacles",
-   "name": "Spectacles",
-   "text": "A pair of spectacles held together with string."
+   "name": "Glasses",
+   "text": "A pair of glasses held together with string."
   },
   "keep_23": {
    "kind": "dice",
@@ -119,7 +119,7 @@
   "keep_24": {
    "kind": "song_sheet",
    "name": "Song sheet",
-   "text": "A page of music with a second tune pencilled in above the first."
+   "text": "A page of music with a second tune penciled in above the first."
   },
   "keep_25": {
    "kind": "seed_packet",
@@ -129,12 +129,12 @@
   "keep_26": {
    "kind": "bath_boat",
    "name": "Bath boat",
-   "text": "A tin boat with a tin man rowing it."
+   "text": "A toy boat with a man rowing it."
   },
   "keep_27": {
    "kind": "lunch_tin",
-   "name": "Lunch tin",
-   "text": "A lunch tin with a note inside: two circles and a heart."
+   "name": "Lunch box",
+   "text": "A lunch box with a note inside: two circles and a heart."
   },
   "keep_28": {
    "kind": "door_bell",
@@ -144,7 +144,7 @@
   "keep_29": {
    "kind": "sand_picture",
    "name": "Sand picture",
-   "text": "A little frame of coloured sand, still in its layers."
+   "text": "A little frame of colored sand, still in its layers."
   },
   "keep_30": {
    "kind": "height_stick",
@@ -154,7 +154,7 @@
   "keep_31": {
    "kind": "medal",
    "name": "Tin medal",
-   "text": "A medal cut from a tin lid. It was given for something."
+   "text": "A medal cut from a can lid."
   },
   "keep_32": {
    "kind": "family_picture",
