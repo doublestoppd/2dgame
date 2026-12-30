@@ -244,16 +244,17 @@ export default function d01(): GameMap {
           '.....###',
           '........',
           '........',
+          '........',
           '.....W..',
           '........',
-          '........',
-          '.T....t.',
-          '........',
+          '.T......',
+          '.......t',
         ],
         legend: {
           // In the lower half, in plain view of the hero coming in by the west door, and before the tablet it has drunk dry.
           W: ['boss', { boss: 'd01_warden', flag: 'd01.warden', id: 'warden' }],
-          // Two cold lamps. They catch from the tablet, and burn from then on.
+          // Two cold lamps. They catch from the tablet, and burn from then on. (The eastern one stands in the corner: with the
+          // tablet above it, one cell further in would make a pocket in which the Warden pins him.)
           T: ['torch', { flag: 'd01.court', id: 'court_lamp_w' }],
           t: ['torch', { flag: 'd01.court', id: 'court_lamp_e' }],
         },

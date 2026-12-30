@@ -96,6 +96,7 @@ describe('where they stand', () => {
       w.place(s.room.x + x, s.room.y + y);
       const px = g.p.x, py = g.p.y;
       let hurt = 0;
+      g.p.inv = 0;
       for (let i = 0; i < 1800; i++) {
         w.step(1);
         if (g.save.hp < 6) hurt++;
