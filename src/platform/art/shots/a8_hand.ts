@@ -14,10 +14,10 @@ const start = (e: Env): number => Number(e.look.at ?? 1);
 const under = (e: Env): number => e.t - start(e);
 
 const DARK: Ramp = ['#0f091c', '#180f2c', '#22153e', '#301d56', '#452a74', '#5d3b94'];
-const GOLD: Ramp = ['#17453f', '#266050', '#438158', '#7da860', '#bccd7c', '#f0eab0'];
+export const GOLD: Ramp = ['#17453f', '#266050', '#438158', '#7da860', '#bccd7c', '#f0eab0'];
 
 /** Water under the surface, with shafts of light, and the stones of the bed. */
-function deep(p: Sheet, r: Ramp, f: number, gold: boolean): void {
+export function deep(p: Sheet, r: Ramp, f: number, gold: boolean): void {
   for (let y = CUT + Y; y < H; y++) for (let x = 0; x < W; x++) {
     const v = (y - CUT - Y) / (H - CUT - Y);
     const shaft = noise((x + (y - CUT) * 0.55) * 1.1 + Math.sin((f / 3) * Math.PI * 2) * 1.5, 3, 13, 21);
