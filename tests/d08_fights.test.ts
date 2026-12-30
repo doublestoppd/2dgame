@@ -581,6 +581,21 @@ describe('D08 fights: the Choirmaster', () => {
     }
     console.log(`[d08 fights] Choirmaster: ${lines.join(' | ')}`);
   });
+
+  it('one heart, real damage: the same player wins a third of the time (he has no echo yet, so its health is nothing to him)', () => {
+    let won = 0;
+    const lines: string[] = [];
+    for (let seed = 0; seed < 12; seed++) {
+      const { s, g, a } = boot(ID, []);
+      g.save.hp = 2;
+      for (let i = 0; i < seed; i++) g.rand();
+      const r = fight(s, a, choirBrain, 180);
+      if (r.won) won++;
+      lines.push(`${r.won ? 'won' : 'lost'} ${(r.frames / 60).toFixed(0)}s (${a.hp})`);
+    }
+    console.log(`[one heart] Choirmaster: ${won}/12 ${lines.join(' | ')}`);
+    expect(won).toBeGreaterThanOrEqual(4);
+  });
 });
 
 describe('D08 fights: the Veilkeeper', () => {

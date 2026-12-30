@@ -17,10 +17,11 @@ const SPELLS = ['flame', 'frost', 'telekinesis', 'gale', 'lightning', 'revelatio
 
 /** One place, with its own coordinates: (0, 0) is the corner of its screen or room. */
 interface Spot { s: Sim; ox: number; oy: number; go(x: number, y: number): void; look(d: Dir): void; cast(id?: string): void; strike(): void; at(): [number, number]; run(d: Dir, n: number, roll?: boolean): void }
-function open(map: string, ox: number, oy: number, x: number, y: number, echo = true): Spot {
+function open(map: string, ox: number, oy: number, x: number, y: number, echo = true, alive = false): Spot {
   const s = sim(maps, map, maps.get(map)!.entities.find((e) => e.type === 'spawn')!.id);
   const g = s.g;
-  g.cheats.invincible = true;
+  // (That would shield the echo as well.)
+  g.cheats.invincible = !alive;
   g.save.progress.spells = echo ? [...SPELLS, 'echo'] : [...SPELLS];
   for (const f of ['tips', 'tip.move', 'tip.strike', 'tip.shot', 'tip.dodge', 'tip.cast', 'tip.wheel', 'veil_intro', 'veil_seen']) g.setFlag(f);
   s.place(ox + x, oy + y);
@@ -29,7 +30,7 @@ function open(map: string, ox: number, oy: number, x: number, y: number, echo = 
   s.skipText();
   s.place(ox + x, oy + y);
   // (The creatures of the place have tests of their own.)
-  for (const a of g.actors) if (a.type === 'enemy') a.remove = true;
+  if (!alive) for (const a of g.actors) if (a.type === 'enemy') a.remove = true;
   s.step(2);
   const at = (): [number, number] => { const [tx, ty] = tileOf(g); return [tx - ox, ty - oy]; };
   return {
@@ -224,6 +225,27 @@ describe('the same places for a hero on his last half heart, with their creature
 });
 
 describe('indoors', () => {
+  it('the closet in cave_12 and the Hall of Two Sides, with everybody alive and an echo with one half heart', () => {
+    const room = maps.get('veil_citadel')!.entities.find((e) => e.type === 'room' && e.props.name === 'Hall of Two Sides')!;
+    const frail = (map: string, ox: number, oy: number, x: number, y: number): Spot => {
+      const p = open(map, ox, oy, x, y, true, true);
+      p.s.g.save.hp = 1;
+      return p;
+    };
+    let p = frail('cave_12', 11, 1, 3, 2);
+    p.go(3, 4); p.look('down'); p.cast();
+    expect(p.s.g.echo!.hp).toBe(1);
+    p.go(2, 0); p.look('left'); p.strike(); p.s.step(40);
+    expect(shut(p, 'gate_in')).toBe(false);
+    expect(interactWith(p.s, 'chest_secret')).toBe(true);
+    p = frail('veil_citadel', room.x + 1, room.y + 1, 5, 6);
+    p.go(5, 6); p.look('right'); p.cast();
+    expect(p.s.g.echo!.hp).toBe(1);
+    p.go(2, 6); p.look('up'); p.cast('blink');
+    p.go(1, 2); p.look('up'); p.strike(); p.s.step(60);
+    expect(p.s.g.flags.has('veil.c4_bells')).toBe(true);
+  });
+
   it('cave_12: from the closet he strikes the crystal in the hall', () => {
     const p = open('cave_12', 11, 1, 3, 2);
     p.go(3, 4); p.look('down');

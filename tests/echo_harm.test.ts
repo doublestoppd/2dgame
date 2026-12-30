@@ -102,6 +102,22 @@ describe('what hurts it', () => {
     expect(s.g.harm(1, c, inBox(c.x - 20, c.y - 20, 60, 40))).toBe(true);
     expect([s.g.echo!.hp, s.g.save.hp]).toEqual([2, 5]);
   });
+  it('a shape of any kind asks for each of them by itself, and is told where each blow comes from (what a creature engine needs)', () => {
+    const s = lone(3);
+    s.place(14, 10);
+    s.g.p.inv = s.g.p.grace = 0;
+    const c = mid(s.g.echo!);
+    const asked: boolean[] = [];
+    // A lane to the right, with a wall behind the echo: he is out of it, the echo is not.
+    const lane = (far: number) => (b: { cx: number; cy: number; echo: boolean }): boolean => { asked.push(b.echo); return Math.abs(b.cy - c.y) < 6 && b.cx > c.x - 20 && b.cx < c.x + far; };
+    expect(s.g.harm(1, (b) => ({ x: b.cx - 8, y: b.cy }), lane(20))).toBe(false);
+    expect(asked).toEqual([false, true]);
+    expect([s.g.echo!.hp, s.g.save.hp, s.g.echo!.hitX]).toEqual([2, 6, 1]);
+    s.step(61);
+    s.g.p.inv = s.g.p.grace = 0;
+    expect(s.g.harm(1, (b) => ({ x: b.cx, y: b.cy - 8 }), lane(200))).toBe(true);
+    expect([s.g.echo!.hp, s.g.save.hp, s.g.echo!.hitY]).toEqual([1, 5, 1]);
+  });
   it.each(['bog_slime', 'sand_skitter', 'field_beetle', 'frost_wisp', 'd02_spitter', 'd01_sporeling', 'stone_golem', 'dusk_bat', 'd08_shield_sentinel', 'd08_wisp', 'veil_shade'])('%s breaks one that is left alone with it', (kind) => {
     const m = openMap();
     const id = put(m, 'enemy', 10, 8, { kind });
