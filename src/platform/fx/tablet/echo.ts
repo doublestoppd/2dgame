@@ -16,7 +16,7 @@ import type { Point } from '../core';
 import { inkOf, RAMPS } from '../palette';
 import type { Spray } from '../particles';
 import { cinematic, type Stage } from './stage';
-import { foldIn, given, spent } from './tools';
+import { alive, foldIn, given, spent } from './tools';
 
 const [BLUE, IVORY] = ECHO_INK;
 const LIGHT = '#ffe9b0';
@@ -118,7 +118,7 @@ cinematic('echo', {
     // ---- out of the stone, down over the steps
     if (s.hit('out')) {
       fx.light(s.sign.x + 6, s.sign.y, 34, 26, LIGHT, 34, { hold: 0.4 });
-      fx.light(foot.x, foot.y + 4, 40, 40, LIGHT, 400, { at: () => (s.t < s.at('into') && s.t >= s.at('out') ? { x: otherAt(s).x, y: otherAt(s).y - 5 } : null), hold: 1 });
+      fx.light(foot.x, foot.y + 4, 40, 40, LIGHT, 400, { at: () => (alive(s) && s.t < s.at('into') ? { x: otherAt(s).x, y: otherAt(s).y - 5 } : null), hold: 1 });
     }
     if (s.during('out', 'stands') && s.every(3)) fx.spray(FALL, 1, foot.x + fx.rr(-5, 5), foot.y - 4);
     if (s.hit('stands')) {
@@ -151,7 +151,7 @@ cinematic('echo', {
       fx.spray(MOTE, 2, o.x, o.y - 6);
     }
     if (s.hit('spread')) {
-      for (const side of [-1, 1]) fx.light(hero.x, hero.y - 10, 40, 40, '#c8cdf0', s.at('fold') - s.at('spread') + 16, { at: () => (s.t < s.at('spread') ? null : { x: hero.x + side * APART * 1.8 * (smooth((s.t - s.at('spread')) / 24) - smooth((s.t - s.at('fold')) / 20)), y: hero.y - 10 }), hold: 1 });
+      for (const side of [-1, 1]) fx.light(hero.x, hero.y - 10, 40, 40, '#c8cdf0', s.at('fold') - s.at('spread') + 16, { at: () => (!alive(s) ? null : { x: hero.x + side * APART * 1.8 * (smooth((s.t - s.at('spread')) / 24) - smooth((s.t - s.at('fold')) / 20)), y: hero.y - 10 }), hold: 1 });
     }
     // ---- into one another, into him, into the wand
     if (s.during('fold', 'into')) foldIn(s, fx, 24);

@@ -39,3 +39,5 @@ export function given(s: Stage, fx: Fx, o: { flash?: boolean; light?: string } =
 
 /** The stone is empty from this frame on: what a gift paints over the sign ends here, and the cracks show. */
 export const spent = (s: Stage): boolean => s.tablet.state === 'spent' || Number(s.tablet.d.empty ?? -1) >= Number(s.tablet.d.gift);
+/** Is the scene still played? For a light that follows something to its end (`at`): cut off, `s.t` stands still, and the light has to go too. */
+export const alive = (s: Stage): boolean => Math.abs(Math.round((s.g.time - Number(s.tablet.d.gift)) * 60) - s.t) < 3 && (s.tablet.state === 'gift' || s.t >= s.at('into'));

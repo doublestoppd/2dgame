@@ -15,7 +15,7 @@ import type { Point } from '../core';
 import { inkOf, RAMPS } from '../palette';
 import type { Spray } from '../particles';
 import { cinematic, type Stage } from './stage';
-import { foldIn, given, spent } from './tools';
+import { alive, foldIn, given, spent } from './tools';
 
 const [W, L, M, D, DD] = RAMPS.blink.map(inkOf) as [string, string, string, string, string];
 const LIGHT = '#8ff0ff';
@@ -112,7 +112,7 @@ cinematic('blink', {
   dusk: '#5a5c80',
   begin(s, fx) {
     // The light goes where he goes, and is not on the way.
-    fx.light(s.hero.x, s.hero.y - 4, 48, 48, LIGHT, 400, { at: () => (s.t >= s.at('into') ? null : s.t < s.at('out') ? s.cut(MID[holds(s) as 0 | 1]) : { x: here(s).x, y: here(s).y - 4 }), hold: 1 });
+    fx.light(s.hero.x, s.hero.y - 4, 48, 48, LIGHT, 400, { at: () => (s.t > 2 && (!alive(s) || s.t >= s.at('into')) ? null : s.t < s.at('out') ? s.cut(MID[holds(s) as 0 | 1]) : { x: here(s).x, y: here(s).y - 4 }), hold: 1 });
   },
   step(s, fx) {
     const { hero } = s;
