@@ -10,6 +10,7 @@ import { TERRAIN } from '../src/core/terrain';
 import { FISH, SCRIPTS } from '../src/game/data';
 import { FISHING } from '../src/game/fishing';
 import { NO_SPELLS } from '../src/game/game';
+import { dialogPages } from '../src/game/script';
 import { openMap, sim, type Sim } from './helpers';
 
 type FishState = { fish: { state: string; text: string } };
@@ -87,19 +88,26 @@ describe('gifts and shop prompts', () => {
     expect(d.item).toBe('ring:angler');
   });
 
-  it('a shopkeeper asks "What will it be?" under a name plate, not with the name in the text', () => {
+  it('a shopkeeper asks under a name plate, not with the name in the text', () => {
     let shops = 0;
     for (const [id, steps] of Object.entries(SCRIPTS)) {
-      const choice = steps.find((st) => st[0] === 'choice' && String(st[1]).includes('What will it be?'));
-      if (!choice) continue;
+      // Every keeper has words of his own for it, and other ones as things change: each of them is looked at.
+      const asks = steps.filter((st) => st[0] === 'choice' && JSON.stringify(st[2]) === '[["Buy","buy"],["Talk","talk"]]');
+      if (asks.length === 0) continue;
       shops++;
-      expect(choice[1], id).toBe('What will it be?');
+      for (const choice of asks) {
       expect(typeof choice[3] === 'string' && choice[3] !== '', id).toBe(true);
+      // One box of one or two lines: the answers stand over it.
+      expect(String(choice[1]).length, id).toBeGreaterThan(4);
+      expect(dialogPages(String(choice[1]), true).length, `${id}: ${String(choice[1])}`).toBe(1);
+      expect(dialogPages(String(choice[1]), true)[0]!.length, `${id}: ${String(choice[1])}`).toBeLessThanOrEqual(2);
+      expect(String(choice[1]).startsWith(`${String(choice[3])}:`), id).toBe(false);
       const s = sim(openMap());
       s.g.script.start(s.g, [choice, ['label', 'buy'], ['label', 'talk']]);
       s.step(2);
       expect(s.g.script.dialog!.speaker, id).toBe(choice[3]);
       expect(s.g.script.dialog!.options, id).toEqual(['Buy', 'Talk']);
+      }
     }
     expect(shops).toBeGreaterThanOrEqual(10);
   });

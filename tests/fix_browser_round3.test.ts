@@ -26,9 +26,11 @@ describe('name plate on a choice', () => {
   it('every shop choice draws the shopkeeper, clear of the options, and a tap still picks the row it shows', () => {
     let shops = 0;
     for (const [id, steps] of Object.entries(SCRIPTS)) {
-      const choice = steps.find((st) => st[0] === 'choice' && String(st[1]).includes('What will it be?'));
-      if (!choice) continue;
+      // Every keeper has words of his own for it, and other ones as things change: each of them is looked at.
+      const asks = steps.filter((st) => st[0] === 'choice' && JSON.stringify(st[2]) === '[["Buy","buy"],["Talk","talk"]]');
+      if (asks.length === 0) continue;
       shops++;
+      for (const choice of asks) {
       const s = sim(openMap());
       s.g.script.start(s.g, [choice, ['label', 'talk'], ['set', 'talked'], ['end'], ['label', 'buy'], ['set', 'bought'], ['end']]);
       s.step(2);
@@ -44,6 +46,7 @@ describe('name plate on a choice', () => {
       s.step(3);
       expect(s.g.flags.has('bought'), id).toBe(true);
       expect(s.g.flags.has('talked'), id).toBe(false);
+      }
     }
     expect(shops).toBeGreaterThanOrEqual(10);
   });

@@ -33,7 +33,7 @@ describe('names that were too close', () => {
     expect(new Set(speakers(steps(stillwater, 'town_sw_inn_tobin')))).toEqual(new Set(['Jasper', '{hero}']));
     expect(new Set(speakers(steps(willowbrook, 'quest_wb_dog_tobin')))).toEqual(new Set(['Jasper', '{hero}']));
     expect(says(steps(willowbrook, 'quest_wb_dog_remind')).join(' ')).toMatch(/ask Jasper at the Stillwater inn/);
-    expect((quests as unknown as Record<string, { stages: Record<string, string> }>).q_wb_dog!.stages.fetch).toMatch(/^Ask Jasper at the Stillwater inn/);
+    expect((quests as unknown as Record<string, { stages: Record<string, string> }>).q_wb_dog!.stages.fetch).toMatch(/\. Ask Jasper at the Stillwater inn/);
     expect(ROSTER.sw_inn!.tobin!.name).toBe('Jasper');
     for (const file of [stillwater, willowbrook, willowbrookTown, veil]) expect(everything(file)).not.toMatch(/\bTobin\b|\bTovin\b/);
     expect(JSON.stringify(quests)).not.toMatch(/\bTobin\b/);
@@ -49,6 +49,9 @@ describe('names that were too close', () => {
   it('the fish still reaches the dog: Nell asks, Jasper gives it, Nell rewards', () => {
     const home = sim(maps, 'wb_home', 'door');
     home.g.setFlag('has_wand');
+    // On the evening of the light she has other things to ask first.
+    expect(talk(home, 'town_wb_home_nell')).toMatch(/Nell: .*did you eat\?/i);
+    expect(home.g.save.quests.q_wb_dog).toBeUndefined();
     expect(talk(home, 'town_wb_home_nell')).toMatch(/Nell: .*ask jasper at the inn/i);
     expect(home.g.save.quests.q_wb_dog).toBe('fetch');
     const inn = sim(maps, 'sw_inn', 'door');
@@ -136,11 +139,12 @@ describe('Corwin', () => {
   it('has no line that can never play', () => {
     const all = says(steps(willowbrookTown, 'town_wb_boatshop_corwin')).join(' ');
     expect(all).not.toMatch(/I build boats here|good weather for launching/);
-    // Finished quest: the boat takes time, and then she floats.
-    for (const [flags, words] of [[[], /in the clamps/], [['d01', 'd02', 'd03', 'd04'], /she's finished/]] as const) {
+    // Finished quest: the plank is in, the next time the last nail, then the paint dries, and then his brother is out in her.
+    for (const [flags, set, words] of [[[], ['t.wb_boat_wet'], /the plank's in/], [[], [], /one more nail, and she's done/], [[], ['q.wb_boat.nail'], /paint's still wet/], [['d01', 'd02', 'd03', 'd04'], ['q.wb_boat.nail'], /he was out there at six/]] as const) {
       const s = sim(maps, 'wb_boatshop', 'door');
       s.g.save.quests.q_wb_boat = 'done';
       let pr = s.g.save.progress;
+      for (const f of set) s.g.setFlag(f);
       for (const id of flags) pr = collectRelic(defeatBoss(acquireSpell(pr, DUNGEONS.find((d) => d.id === id)!.spell), id), id);
       s.g.save.progress = pr;
       s.g.flagVer++;

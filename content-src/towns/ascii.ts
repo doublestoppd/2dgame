@@ -9,7 +9,7 @@ import type { GameMap } from '../../src/core/mapFormat';
 import { TILE_BY_ID, tileTerrain } from '../../src/core/tileset';
 
 /** `tile` is an object tile drawn under the entity (signs are invisible bodies: they default to a signpost). */
-export type Ent = [type: string, props?: Props, id?: string, tile?: string] | { thing: Thing };
+export type Ent = [type: string, props?: Props, id?: string, tile?: string] | { thing: Thing; /** What stands in its cell whether it is there or not: a table under a pie. */ on?: string };
 
 export interface AsciiSpec {
   id: string;
@@ -72,7 +72,7 @@ export function paint(spec: AsciiSpec): GameMap {
         // Whoever stands on a carpet has carpet under his feet.
         if (line[x - 1] === ',' && line[x + 1] === ',') b.set('ground', x, y, spec.floor2);
         for (const e of list) {
-          if (!Array.isArray(e)) { things.push([x, y, e.thing]); continue; }
+          if (!Array.isArray(e)) { things.push([x, y, e.thing]); if (e.on) b.set('objects', x, y, e.on); continue; }
           const [type, props = {}, id, tile] = e;
           b.ent(type, x, y, props, id ?? '');
           if (tile ?? (type === 'sign' ? 'sign_post' : '')) b.set('objects', x, y, tile ?? 'sign_post');

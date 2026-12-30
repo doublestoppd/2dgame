@@ -4,11 +4,12 @@ import { CAVE_IDS, INTERIOR_IDS, SETTLEMENTS } from '../content-src/lib/places';
 import { TERRAIN, type GameMap, type MapEntity } from '../src/core/mapFormat';
 import '../src/game/bosses';
 import { BOSSES } from '../src/game/bossapi';
-import { ENEMIES, FISH, ITEMS, LOOKS, QUESTS, RINGS, SCRIPTS, SHOPS } from '../src/game/data';
+import { DUNGEONS, ENEMIES, FISH, ITEMS, LOOKS, QUESTS, RINGS, SCRIPTS, SHOPS } from '../src/game/data';
 import { maxHp } from '../src/game/save';
 import { ASCII_SPRITES } from '../src/game/sprites';
 import type { ScriptStep } from '../src/game/types';
-import { shippedMaps, sim, type Sim } from './helpers';
+import { acquireSpell, collectRelic, defeatBoss } from '../src/core/progression';
+import { readScene, shippedMaps, sim, type Sim } from './helpers';
 
 const maps = shippedMaps();
 const MINE = [...INTERIOR_IDS, ...CAVE_IDS];
@@ -281,6 +282,10 @@ describe('scripts and quests', () => {
     const s = sim(maps, 'wb_house1', 'door');
     const g = s.g;
     expect(g.save.quests.q_wb_pie).toBeUndefined();
+    // After the light nobody thinks of pie: it is an errand of the first morning.
+    talk(s, 'odette');
+    expect(g.save.quests.q_wb_pie).toBeUndefined();
+    g.setFlag('has_wand', false);
     talk(s, 'odette');
     expect(g.save.quests.q_wb_pie).toBe('deliver');
     expect(g.save.items.warm_pie).toBe(1);
@@ -291,7 +296,6 @@ describe('scripts and quests', () => {
     g.enterMap('wb_elder', 'door');
     s.step(2);
     const before = g.save.crowns;
-    g.setFlag('met.wb_elder_maren'); // (with the wand in hand, she asks about the light first)
     talk(s, 'maren');
     expect(g.save.quests.q_wb_pie).toBe('done');
     expect(g.save.items.warm_pie).toBe(0);
@@ -423,19 +427,19 @@ describe('optional bosses', () => {
 });
 
 describe('every side quest can be finished, and pays once', () => {
-  type Step = ['talk', string, string] | ['flag', string] | ['count', string, number];
+  type Step = ['talk', string, string] | ['flag', string] | ['count', string, number] | ['item', string] | ['run', string] | ['stones', number];
   const T = (map: string, who: string): Step => ['talk', map, who];
   const F = (flag: string): Step => ['flag', flag];
   const WALK: Record<string, Step[]> = {
-    q_wb_pie: [F('met.wb_elder_maren'), T('wb_house1', 'odette'), T('wb_elder', 'maren')],
+    q_wb_pie: [F('!has_wand'), T('wb_house1', 'odette'), T('wb_elder', 'maren')],
     q_wb_lure: [T('wb_tackle', 'marta'), ['count', 'fish_caught', 5], T('wb_tackle', 'marta')],
-    q_wb_dog: [T('wb_home', 'nell'), T('sw_inn', 'tobin'), T('wb_home', 'nell')],
+    q_wb_dog: [F('met.wb_home_nell.light'), T('wb_home', 'nell'), T('sw_inn', 'tobin'), T('wb_home', 'nell')],
     q_wb_boat: [T('wb_boatshop', 'corwin'), T('lh_shop', 'burrlin'), T('wb_boatshop', 'corwin')],
     q_lh_seed: [F('restored.d01'), T('lh_elder', 'thistlewane'), T('cave_01', 'chest_seed'), T('lh_elder', 'thistlewane')],
-    q_lh_burrow: [T('lh_shop', 'burrlin'), F('cave_02.boss'), T('lh_shop', 'burrlin')],
+    q_lh_burrow: [T('lh_shop', 'burrlin'), F('cave_02.boss'), ['item', 'winter_jar'], T('lh_shop', 'burrlin')],
     q_sw_catch: [F('restored.d02'), T('sw_house1', 'garrow'), F('fish.mirror_carp'), T('sw_house1', 'garrow')],
-    q_sw_letter: [T('sw_inn', 'brisa'), T('sh_hall', 'brakka')],
-    q_sw_festival: [F('restored.d02'), T('sw_house1', 'lisbet'), F('met.wb_elder_maren'), T('wb_elder', 'maren'), T('lh_elder', 'thistlewane'), T('sw_house1', 'lisbet')],
+    q_sw_letter: [T('sw_inn', 'brisa'), F('seen.slate_tag'), T('sh_hall', 'brakka'), T('sw_inn', 'brisa')],
+    q_sw_festival: [F('restored.d02'), ['stones', 2], T('sw_house1', 'lisbet'), ['run', 'town_stillwater_jo'], ['stones', 3], ['run', 'town_stillwater_jo'], T('sw_house1', 'lisbet'), F('met.wb_elder_maren'), T('wb_elder', 'maren'), T('lh_elder', 'thistlewane'), T('sw_house1', 'lisbet')],
     q_sh_ore: [T('sh_forge', 'dorrum'), T('cave_05', 'chest_ore'), T('sh_forge', 'dorrum')],
     q_sh_warden: [T('sh_hall', 'brakka'), F('cave_06.boss'), T('sh_hall', 'brakka')],
     q_sh_stove: [F('restored.d03'), T('sh_forge', 'dorrum'), F('met.fw_inn_hilde'), T('fw_inn', 'hilde')],
@@ -443,7 +447,7 @@ describe('every side quest can be finished, and pays once', () => {
     q_fw_ice: [T('fw_house1', 'sunniva'), F('fish.frost_pike'), T('fw_house1', 'sunniva')],
     q_su_scarab: [T('su_market', 'zafira'), F('cave_09.boss'), T('su_market', 'zafira')],
     q_su_well: [F('restored.d05'), T('su_house1', 'nadim'), T('rb_shop', 'sedge'), T('su_house1', 'nadim')],
-    q_rb_remedy: [T('rb_elder', 'wenna'), T('cave_07', 'chest_frostcap'), T('rb_elder', 'wenna')],
+    q_rb_remedy: [F('met.rb_elder_wenna'), T('rb_elder', 'wenna'), T('cave_07', 'chest_frostcap'), T('rb_elder', 'wenna')],
     q_rb_shadows: [T('rb_house1', 'odalie'), T('cave_10', 'chest_lantern'), T('rb_house1', 'odalie')],
     q_em_eel: [T('em_house1', 'tavin'), F('fish.cinder_eel'), T('em_house1', 'tavin')],
     q_em_quench: [T('em_forge', 'valka'), T('fw_shop', 'yorick'), T('em_forge', 'valka')],
@@ -465,8 +469,17 @@ describe('every side quest can be finished, and pays once', () => {
       const wealth = (): string => JSON.stringify([g.save.crowns, g.save.fragments, [...g.save.rings].sort(), g.save.items, g.save.quests]);
       let before = wealth();
       steps.forEach((st, i) => {
-        if (st[0] === 'flag') g.setFlag(st[1]);
+        if (st[0] === 'flag') g.setFlag(st[1].replace('!', ''), !st[1].startsWith('!'));
         else if (st[0] === 'count') g.save.items[st[1]] = st[2];
+        else if (st[0] === 'item') g.save.items[st[1]] = 1;
+        // Somebody out of doors: where he stands is the land's business (content-src/world).
+        else if (st[0] === 'run') {
+          g.run(st[1]);
+          readScene(s, () => 0);
+        } else if (st[0] === 'stones') {
+          for (const d of DUNGEONS.slice(0, st[1])) g.save.progress = collectRelic(defeatBoss(acquireSpell(g.save.progress, d.spell), d.id), d.id);
+          g.flagVer++;
+        }
         else go(st[1], st[2]);
         if (i === 0 || (i === 1 && steps[0]![0] === 'flag')) {
           if (st[0] === 'talk') expect(g.save.quests[q], `${q} starts`).toBeDefined();

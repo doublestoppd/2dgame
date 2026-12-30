@@ -113,7 +113,7 @@ describe('directions', () => {
     // Aetherstones collected, who she sends the hero to, and where that person lives. One place at a time.
     const visits: [relics: number, who: RegExp, where: RegExp, also: RegExp[]][] = [
       [0, /elder thistlewane/, /leafhollow/, []],
-      [1, /harbourmaster/, /stillwater/, []],
+      [1, /harbormaster/, /stillwater/, []],
       [2, /brakka/, /stonehaven/, [/stillwater/]], // north of Stillwater, where he has just been
       [3, /hilde/, /frostwick/, []],
       [4, /halvenne/, /sunwell/, [/stillwater/]],

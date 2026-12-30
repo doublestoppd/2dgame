@@ -48,6 +48,8 @@ describe('the first morning in Willowbrook', () => {
     // The rest are offered once the hero has the wand.
     s.g.setFlag('has_wand');
     talk(s, 'town_wb_boatshop_corwin');
+    talk(s, 'town_wb_home_nell'); // (what was that light? sit down)
+    expect(s.g.save.quests.q_wb_dog).toBeUndefined();
     talk(s, 'town_wb_home_nell');
     expect(s.g.save.quests.q_wb_boat).toBe('timber');
     expect(s.g.save.quests.q_wb_dog).toBe('fetch');
