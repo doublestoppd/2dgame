@@ -176,7 +176,8 @@ const isFall = (map: GameMap, x: number, y: number): boolean => FALL.test(at(map
 // ---------------------------------------------------------------- pieces and when they are stale
 interface Kept { sig: number; piece: Piece | null }
 const keptGround = new WeakMap<GameMap, Map<number, Kept>>(), keptRock = new WeakMap<GameMap, Map<number, Kept>>(), keptShade = new WeakMap<GameMap, Map<number, Kept>>();
-const KEEP = 3000;
+/** Cells kept of each kind: nine screens of them. (They are laid into plates, see plates.ts; the cells themselves are needed only when one is made again, and each is a canvas of its own.) */
+export const KEEP = 810;
 /** A number for the 5 x 5 cells round (tx, ty): a piece is good as long as it stays the same. */
 function signature(map: GameMap, tx: number, ty: number): number {
   const g = map.layers.ground, o = map.layers.objects, w = map.width, h = map.height;
@@ -189,13 +190,22 @@ function signature(map: GameMap, tx: number, ty: number): number {
     }
   return s;
 }
+const lately = new WeakMap<object, GameMap[]>();
 export function keep(store: WeakMap<GameMap, Map<number, Kept>>, map: GameMap, tx: number, ty: number, paint: (map: GameMap, tx: number, ty: number) => Piece | null): Piece | null {
   let m = store.get(map);
-  if (!m) store.set(map, (m = new Map()));
+  if (!m) {
+    store.set(map, (m = new Map()));
+    // (The map he is on, the one behind the next door, and the one he came from.)
+    let maps = lately.get(store);
+    if (!maps) lately.set(store, (maps = []));
+    if (maps.push(map) > 3) store.delete(maps.shift()!);
+  }
   const key = ty * map.width + tx, sig = signature(map, tx, ty);
   const k = m.get(key);
   if (k && k.sig === sig) return k.piece;
-  if (m.size > KEEP) m.clear();
+  // (The oldest goes.)
+  if (k) m.delete(key);
+  else if (m.size >= KEEP) m.delete(m.keys().next().value!);
   const piece = paint(map, tx, ty);
   m.set(key, { sig, piece });
   return piece;

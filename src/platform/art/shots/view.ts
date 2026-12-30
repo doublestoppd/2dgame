@@ -75,6 +75,9 @@ export function forgetShots(): void { kept.clear(); keptBytes = 0; queue.length 
 
 const queue: (() => void)[] = [];
 let queuedFor = '';
+/** Pictures since the last scene. */
+let quiet = 0;
+export const shotsKept = (): number => kept.size;
 /** Line up everything a scene will need, in the order it will need it. */
 export function prepare(id: string): void {
   const def = SCENES[id];
@@ -380,7 +383,12 @@ let beatOf = false;
 /** Everything the cinema puts between the world and the interface. Returns the canvas to enlarge. */
 export function filmFrame(world: HTMLCanvasElement, g: Game, cx: number, cy: number, wall: number): HTMLCanvasElement {
   const cine = g.cinema;
-  if (cine.idle) return world;
+  if (cine.idle) {
+    // (Its drawings are many megabytes: a quarter of a minute after the last scene they go. The next one paints its own ahead.)
+    if (kept.size > 0 && ++quiet > 900) { forgetShots(); queuedFor = ''; }
+    return world;
+  }
+  quiet = 0;
   film ??= canvas(VIEW_W, VIEW_H);
   const c = film;
   if (cine.active && queuedFor !== cine.id) prepare(cine.id);

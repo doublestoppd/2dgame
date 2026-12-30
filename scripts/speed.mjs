@@ -14,7 +14,7 @@ import { createRequire } from 'node:module';
 import { extname, resolve } from 'node:path';
 let pw;
 try { pw = createRequire(import.meta.url)('playwright'); } catch { pw = createRequire('/')('playwright'); }
-const o = { slow: '4,6', frames: 300, only: '', edges: 1, dist: resolve(import.meta.dirname, '../dist'), out: '', json: '', pictures: '', bench: 0, worst: 0, count: 0, without: '', lab: '', top: 30, compare: '', profile: '', ...Object.fromEntries(process.argv.slice(2).map((r) => { const i = r.indexOf('='); return [r.slice(0, i), r.slice(i + 1)]; })) };
+const o = { slow: '4,6', frames: 300, only: '', edges: 1, dist: resolve(import.meta.dirname, '../dist'), out: '', json: '', pictures: '', bench: 0, worst: 0, count: 0, without: '', lab: '', memory: 0, top: 30, compare: '', profile: '', ...Object.fromEntries(process.argv.slice(2).map((r) => { const i = r.indexOf('='); return [r.slice(0, i), r.slice(i + 1)]; })) };
 
 // What to look at: name, how to get there, what is shut already.
 const ALL = 'd01+d02+d03+d04+d05+d06+d07+d08';
@@ -42,6 +42,20 @@ const PLACES = [
   { name: 'opening, on the shore', opening: 1, frames: 600 },
   { name: 'the Veil', place: 'The Shattered Veil' },
   { name: 'pause menu over E4', at: 'E4', menu: 'pause' },
+];
+// Only when they are named: for the comparison of pictures (light in dark rooms, the other gifts).
+const MORE = [
+  { name: 'dark cave_10', room: 'cave_10/r1_0' },
+  { name: 'dark d03_f1', room: 'd03_f1/r1_1' },
+  { name: 'dark d03_f2', room: 'd03_f2/r0_2' },
+  { name: 'dark d06_f1', room: 'd06_f1/r0_1' },
+  { name: 'dark d06_f2', room: 'd06_f2/r2_1' },
+  { name: 'gift Frost', gift: 'd02_f1/sentinel', frames: 290 },
+  { name: 'gift Flame', gift: 'd01_f1/warden', frames: 290 },
+  { name: 'gift Lightning', gift: 'd05_f1/arc_sentinel', frames: 290 },
+  { name: 'gift Revelation', gift: 'd06_f1/keeper', frames: 290 },
+  { name: 'gift Blink', gift: 'd07_f2/rift_knight', frames: 290 },
+  { name: 'gift Echo', gift: 'd08_f1/miniboss', frames: 290 },
 ];
 // Over the edge: `into` from the screen on that side of it. `cold`: nothing round it is painted yet, and he stands two steps from the edge.
 const EDGES = ['E4', 'H1', 'M4', 'P4', 'P6', 'J8', 'D10', 'P10'];
@@ -112,7 +126,7 @@ async function go(P, p) {
   const { page, wait } = P;
   if (p.opening) return;
   if (p.at || p.room) await page.evaluate((s) => {
-    const [, m, room] = /^(?:(\w+_f\d)\/)?(\w+)$/.exec(s), id = m ?? 'overworld', M = g.maps.get(id);
+    const [, m, room] = /^(?:(\w+)\/)?(\w+)$/.exec(s), id = m ?? 'overworld', M = g.maps.get(id);
     if (g.map.id !== id) g.enterMap(id, M.entities.find((e) => e.type === 'spawn').id);
     const r = m ? M.entities.find((e) => e.id === room) : { x: (room.charCodeAt(0) - 65) * 10, y: (+room.slice(1) - 1) * 9, w: 10, h: 9 };
     let best = null;
@@ -146,7 +160,8 @@ const pc = (a, q) => a[Math.min(a.length - 1, Math.floor(a.length * q))] ?? 0;
 const stats = (list) => { const s = [...list].sort((a, b) => a - b); return { med: pc(s, 0.5), p95: pc(s, 0.95), max: s.at(-1) ?? 0 }; };
 const wanted = (n) => !o.only || o.only.split(',').some((w) => n.toLowerCase().includes(w.toLowerCase()));
 
-if (o.lab) { const P = await open(true), p = PLACES.find((q) => wanted(q.name)); await begin(P, p); await put(P); await go(P, p); await P.wait(200); console.log(await P.page.evaluate(readFileSync(o.lab, 'utf8'))); await browser.close(); server.close(); process.exit(0); }
+if (+o.memory) { await memory(); await browser.close(); server.close(); process.exit(0); }
+if (o.lab) { const P = await open(true), p = [...PLACES, ...MORE].find((q) => wanted(q.name)); await begin(P, p); await put(P); await go(P, p); await P.wait(200); console.log(await P.page.evaluate(readFileSync(o.lab, 'utf8'))); await browser.close(); server.close(); process.exit(0); }
 if (o.without) { await without(o.without.split(',')); await browser.close(); server.close(); process.exit(0); }
 if (+o.count) { await count(+o.count); await browser.close(); server.close(); process.exit(0); }
 if (+o.bench) { await bench(+o.bench); await browser.close(); server.close(); process.exit(0); }
@@ -160,7 +175,7 @@ function wayInto(page, into) { return page.evaluate((s) => {
     }, into); }
 const rows = [], edges = [];
 for (const slow of String(o.slow).split(',').map(Number)) {
-  for (const p of PLACES.filter((q) => wanted(q.name))) {
+  for (const p of (o.only ? [...PLACES, ...MORE] : PLACES).filter((q) => wanted(q.name))) {
     const P = await open(false), { page, cdp, wait } = P;
     await begin(P, p); await put(P); await go(P, p);
     if (!p.gift && !p.opening) { await wait(40); await ready(P); }
@@ -220,7 +235,7 @@ if (o.json) writeFileSync(o.json, JSON.stringify({ rows, edges }));
 function print(r) { console.log(`x${r.slow} ${r.place.padEnd(32)} code ${r.code.med.toFixed(1)} / ${r.code.p95.toFixed(1)} / ${r.code.max.toFixed(1)}   whole ${r.whole.med.toFixed(1)} / ${r.whole.p95.toFixed(1)} / ${r.whole.max.toFixed(1)}   between pictures ${r.gap.med.toFixed(1)} / ${r.gap.p95.toFixed(1)}   (${r.n}, ${r.state})`); }
 
 async function without(list) {
-  const P = await open(true), p = PLACES.find((q) => wanted(q.name));
+  const P = await open(true), p = [...PLACES, ...MORE].find((q) => wanted(q.name));
   await begin(P, p); await put(P); await go(P, p); await P.wait(200);
   for (let round = 0; round < 3; round++) for (const what of ['', ...list]) {
     const m = await P.page.evaluate((w) => { const r = __eoa.rot, was = {}; for (const k of w.split('+').filter(Boolean)) { was[k] = r[k]; r[k] = () => {}; } const a = __T(); __tick(400); const t = (__T() - a) / 400; for (const k in was) delete r[k]; return t; }, what);
@@ -228,7 +243,7 @@ async function without(list) {
   }
 }
 async function bench(n) {
-  for (const p of PLACES.filter((q) => wanted(q.name))) {
+  for (const p of (o.only ? [...PLACES, ...MORE] : PLACES).filter((q) => wanted(q.name))) {
     const P = await open(true), { page, cdp } = P;
     await begin(P, p); await put(P); await go(P, p); await P.wait(200);
     if (p.menu) await page.evaluate((m) => g.ui.open(m), p.menu);
@@ -247,7 +262,7 @@ async function bench(n) {
 }
 /** Every call to a canvas during `n` pictures, by kind and by the functions that made it. */
 async function count(n) {
-  for (const p of PLACES.filter((q) => wanted(q.name))) {
+  for (const p of (o.only ? [...PLACES, ...MORE] : PLACES).filter((q) => wanted(q.name))) {
     const P = await open(true), { page } = P;
     await begin(P, p); await put(P); await go(P, p); await P.wait(200);
     if (p.menu) await page.evaluate((m) => g.ui.open(m), p.menu);
@@ -270,11 +285,31 @@ async function count(n) {
     await P.close();
   }
 }
+/** All pictures that are held in memory while he walks over the whole world and through every dungeon. */
+async function memory() {
+  const P = await open(true), { page, cdp } = P;
+  await page.evaluate(() => { const make = document.createElement.bind(document); window.__all = []; document.createElement = (x) => { const c = make(x); if (x === 'canvas') __all.push([new WeakRef(c), new Error().stack.split('\n').slice(2, 5).map((l) => /at (?:new )?([\w$.]+)/.exec(l)?.[1] ?? '?').join(' < ')]); return c; }; });
+  await begin(P, {}); await put(P); await calm(P);
+  const say = async (what) => {
+    await cdp.send('HeapProfiler.collectGarbage'); await page.waitForTimeout(50); await cdp.send('HeapProfiler.collectGarbage');
+    const r = await page.evaluate(() => { let n = 0, b = 0; const by = {}, many = {}; for (const [w, at] of __all) { const c = w.deref(); if (c) { n++; b += c.width * c.height * 4; by[at] = (by[at] ?? 0) + c.width * c.height * 4; many[at] = (many[at] ?? 0) + 1; } } return { n, mb: b / 1e6, by: Object.entries(by).sort((a, b) => b[1] - a[1]).slice(0, 14).map(([k, v]) => `    ${(v / 1e6).toFixed(1)} MB, ${many[k]} ${k}`).concat(Object.entries(many).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([k, v]) => `    ${v} times ${k}`)) }; }), heap = (await cdp.send('Runtime.getHeapUsage'));
+    console.log(what.padEnd(26), `${r.n} pictures, ${r.mb.toFixed(1)} MB;  numbers and code ${(heap.usedSize / 1e6).toFixed(0)} MB, buffers ${((heap.backingStorageSize ?? 0) / 1e6).toFixed(0)} MB`); return r.by;
+  };
+  await say('at the start');
+  let by; const maps = await page.evaluate(() => [...g.maps.values()].filter((m) => m.id === 'overworld' || m.kind === 'dungeon').map((m) => [m.id, m.width, m.height]));
+  for (const [id, w, h] of maps) {
+    await page.evaluate((id) => { if (g.map.id !== id) g.enterMap(id, g.maps.get(id).entities.find((e) => e.type === 'spawn').id); }, id); await calm(P, 1);
+    for (let y = 4; y < h; y += 9) for (let x = 5; x < w; x += 10) await page.evaluate(([x, y]) => { put(x * 16, y * 16); __tick(2); if (g.script.active) g.script.abort(g); if (g.ui.screen !== 'none') g.ui.open('none'); }, [x, y]);
+    if (id === 'overworld' || id === maps.at(-1)[0]) by = await say(id);
+  }
+  await P.wait(1000); by = await say('and a while later');
+  console.log(by.join('\n')); await P.close();
+}
 /** Every place on a clock of its own; one picture in six, for four seconds of play, and the way over the edges. */
 async function pictures(dir) {
   mkdirSync(dir, { recursive: true });
   const shot = async (P, name) => writeFileSync(resolve(dir, `${name}.png`), Buffer.from((await P.page.evaluate(() => document.getElementById('game').toDataURL('image/png'))).split(',')[1], 'base64'));
-  for (const p of PLACES.filter((q) => wanted(q.name))) {
+  for (const p of (o.only ? [...PLACES, ...MORE] : PLACES).filter((q) => wanted(q.name))) {
     const P = await open(true), name = p.name.replace(/\W+/g, '_');
     await begin(P, p); await put(P); await go(P, p); await P.wait(30);
     if (p.menu) await P.page.evaluate((m) => g.ui.open(m), p.menu);
