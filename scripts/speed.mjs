@@ -1,9 +1,9 @@
 // Dev only: how smooth the built game runs on a slow phone (npm run build first).
-//   node scripts/speed.mjs [slow=4,6] [frames=300] [only=E4,boss] [edges=1] [dist=dist] [out=table.md] [json=raw.json] [profile=dir]
+//   node scripts/speed.mjs [slow=4,6] [frames=300] [only=E4,boss] [edges=1] [places=1] [dist=dist] [out=table.md] [json=raw.json] [profile=dir]
 //   node scripts/speed.mjs pictures=<dir> [dist=dist] [only=...]      the same places frame by frame on a clock of its own, to compare two builds
 //   node scripts/speed.mjs compare=<dir>,<dir>
 //   node scripts/speed.mjs count=60 [only=...]                      what is drawn in one picture, by who asks for it (build with --minify false)
-//   node scripts/speed.mjs bench=900 [profile=dir]                   the same clock, that many pictures without a pause: milliseconds for one, at full speed (little noise: for work on the causes)
+//   node scripts/speed.mjs bench=900 [rounds=5] [rate=4] [profile=dir]                   the same clock, that many pictures without a pause: milliseconds for one, at full speed (little noise: for work on the causes)
 // Every place is played in the real page of a phone (touch deck, 390 x 844), the hero walking to and fro.
 //   code    milliseconds in the game's own frame function: steps, painting, interface
 //   whole   the same and what the browser does after it on this thread (here it also fills the pixels, which a phone leaves to its graphics chip)
@@ -14,7 +14,7 @@ import { createRequire } from 'node:module';
 import { extname, resolve } from 'node:path';
 let pw;
 try { pw = createRequire(import.meta.url)('playwright'); } catch { pw = createRequire('/')('playwright'); }
-const o = { slow: '4,6', frames: 300, only: '', edges: 1, dist: resolve(import.meta.dirname, '../dist'), out: '', json: '', pictures: '', bench: 0, worst: 0, count: 0, without: '', lab: '', memory: 0, top: 30, compare: '', profile: '', ...Object.fromEntries(process.argv.slice(2).map((r) => { const i = r.indexOf('='); return [r.slice(0, i), r.slice(i + 1)]; })) };
+const o = { slow: '4,6', frames: 300, only: '', edges: 1, places: 1, dist: resolve(import.meta.dirname, '../dist'), out: '', json: '', pictures: '', bench: 0, rounds: 1, rate: 1, worst: 0, count: 0, without: '', lab: '', memory: 0, top: 30, compare: '', profile: '', ...Object.fromEntries(process.argv.slice(2).map((r) => { const i = r.indexOf('='); return [r.slice(0, i), r.slice(i + 1)]; })) };
 
 // What to look at: name, how to get there, what is shut already.
 const ALL = 'd01+d02+d03+d04+d05+d06+d07+d08';
@@ -158,6 +158,7 @@ async function walk(page, on) { if (on) { let i = 0; const w = { stop: false }; 
 
 const pc = (a, q) => a[Math.min(a.length - 1, Math.floor(a.length * q))] ?? 0;
 const stats = (list) => { const s = [...list].sort((a, b) => a - b); return { med: pc(s, 0.5), p95: pc(s, 0.95), max: s.at(-1) ?? 0 }; };
+const rows = [], edges = [];
 const wanted = (n) => !o.only || o.only.split(',').some((w) => n.toLowerCase().includes(w.toLowerCase()));
 
 if (+o.memory) { await memory(); await browser.close(); server.close(); process.exit(0); }
@@ -173,9 +174,8 @@ function wayInto(page, into) { return page.evaluate((s) => {
       for (const [key, line] of [['ArrowUp', (i) => [X + i, Y + 8, 0, 1]], ['ArrowDown', (i) => [X + i, Y, 0, -1]], ['ArrowRight', (i) => [X, Y + i, -1, 0]], ['ArrowLeft', (i) => [X + 9, Y + i, 1, 0]]]) for (const i of [4, 5, 3, 6, 2, 7, 1, 8]) { const [x, y, a, b] = line(i); if (a && i > 7) continue; if (ok(x, y) && ok(x + a, y + b) && ok(x + 2 * a, y + 2 * b)) return { key, x: x + a * 2, y: y + b * 2, a, b }; }
       return null;
     }, into); }
-const rows = [], edges = [];
 for (const slow of String(o.slow).split(',').map(Number)) {
-  for (const p of (o.only ? [...PLACES, ...MORE] : PLACES).filter((q) => wanted(q.name))) {
+  if (+o.places) for (const p of (o.only ? [...PLACES, ...MORE] : PLACES).filter((q) => wanted(q.name))) {
     const P = await open(false), { page, cdp, wait } = P;
     await begin(P, p); await put(P); await go(P, p);
     if (!p.gift && !p.opening) { await wait(40); await ready(P); }
@@ -244,21 +244,32 @@ async function without(list) {
 }
 async function bench(n) {
   for (const p of (o.only ? [...PLACES, ...MORE] : PLACES).filter((q) => wanted(q.name))) {
+    let r = null, slowest = [];
+    for (let round = 0; round < +o.rounds; round++) {
     const P = await open(true), { page, cdp } = P;
     await begin(P, p); await put(P); await go(P, p); await P.wait(200);
     if (p.menu) await page.evaluate((m) => g.ui.open(m), p.menu);
     if (p.gift) { await touchTablet(P); await page.keyboard.down('Enter'); await P.wait(4); await page.keyboard.up('Enter'); n = 260; }
     if (o.profile) { await cdp.send('Profiler.enable'); await cdp.send('Profiler.setSamplingInterval', { interval: 200 }); await cdp.send('Profiler.start'); }
-    const slowest = [], r = await page.evaluate((n) => {
-      const t = [], make = document.createElement.bind(document); window.__made = [];
-      let k = 0; document.createElement = (x) => { const c = make(x); if (x === 'canvas') { k++; __made.push([t.length, new Error().stack.split('\n').slice(2, 7).map((l) => /at (?:new )?([\w$.]+)/.exec(l)?.[1] ?? '?').join(' < ')]); } return c; };
-      for (let i = 0; i < n; i++) { const a = __T(); __tick(1); t.push(__T() - a); } document.createElement = make; return t;
-    }, n), s = stats(r);
+    if (+o.rate > 1) await cdp.send('Emulation.setCPUThrottlingRate', { rate: +o.rate });
+    slowest = [];
+    const one = await page.evaluate(([n, look, walks]) => {
+      const t = [], make = document.createElement.bind(document), key = (kind, code) => window.dispatchEvent(new KeyboardEvent(kind, { code, key: code, bubbles: true })); window.__made = [];
+      if (look) document.createElement = (x) => { const c = make(x); if (x === 'canvas') __made.push([t.length, new Error().stack.split('\n').slice(2, 7).map((l) => /at (?:new )?([\w$.]+)/.exec(l)?.[1] ?? '?').join(' < ')]); return c; };
+      const ways = ['ArrowLeft', 'ArrowRight'];
+      for (let i = 0; i < n; i++) { if (walks && i % 27 === 0) { key('keyup', ways[(i / 27 + 1) % 2]); key('keydown', ways[(i / 27) % 2]); } const a = __T(); __tick(1); t.push(__T() - a); }
+      document.createElement = make; return t;
+    }, [n, +o.worst > 0, !p.gift && !p.opening && !p.menu && !o.profile]);
+    // (The same pictures every time: of each the quickest round counts, the rest is what else the machine was doing.)
+    r = r ? r.map((v, i) => Math.min(v, one[i])) : one;
     if (+o.worst) for (const [i, t] of r.map((t, i) => [i, t]).sort((a, b) => b[1] - a[1]).slice(0, +o.worst)) slowest.push(`  picture ${i}: ${t.toFixed(1)} ms, new canvases: ${(await page.evaluate((i) => __made.filter((m) => m[0] === i).map((m) => m[1]), i)).join('; ') || 'none'}`);
     if (o.profile) { const { profile } = await cdp.send('Profiler.stop'); mkdirSync(o.profile, { recursive: true }); writeFileSync(resolve(o.profile, `${p.name.replace(/\W+/g, '_')}.cpuprofile`), JSON.stringify(profile)); }
-    console.log(p.name.padEnd(32), `median ${s.med.toFixed(2)}  mean ${(r.reduce((a, v) => a + v, 0) / n).toFixed(2)}  95% ${s.p95.toFixed(2)}  worst ${s.max.toFixed(2)}`); if (slowest.length) console.log(slowest.join('\n'));
     await P.close();
+    }
+    const s = stats(r); rows.push({ place: p.name, rate: +o.rate, med: s.med, p95: s.p95, max: s.max, over: r.filter((v) => v > 1000 / 60).length / r.length });
+    console.log(p.name.padEnd(32), `median ${s.med.toFixed(2)}  mean ${(r.reduce((a, v) => a + v, 0) / n).toFixed(2)}  95% ${s.p95.toFixed(2)}  worst ${s.max.toFixed(2)}`); if (slowest.length) console.log(slowest.join('\n'));
   }
+  if (o.json) writeFileSync(o.json, JSON.stringify({ rows }));
 }
 /** Every call to a canvas during `n` pictures, by kind and by the functions that made it. */
 async function count(n) {
