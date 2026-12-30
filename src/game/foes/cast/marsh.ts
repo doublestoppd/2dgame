@@ -15,9 +15,11 @@ const MUD = '#8a7f62';
 function sink(a: Actor, g: Game): void {
   const to = target(a, g);
   const s = D(a, 'side') || 1;
-  let [x, y] = to.dist > 60 ? [to.ux, to.uy] : [-to.uy * s, to.ux * s];
+  let [x, y] = to.dist > 34 ? [to.ux, to.uy] : [-to.uy * s, to.ux * s];
   if (reach(a, g, x, y, 34, 'ground') < 16) [x, y] = [-x, -y];
   special(a, 'sink', 1.5);
+  // (Up beside him, not under his feet.)
+  a.d.sinkFar = to.dist > 34 ? Math.min(48, to.dist - 20) : 48;
   Object.assign(a.d, { hx: x, hy: y, got2: 0, sinkAt: g.time + 5 });
   g.sfx.push('stuck');
 }
@@ -39,14 +41,15 @@ export const CAST: Record<string, FoeCode> = {
     states: {
       sink(a, g, dt) {
         a.d.under = a.t < 1.3;
-        if (a.t > 0.2 && a.t < 1.3) {
+        if (a.t > 0.2 && a.t < 1.3 && (a.t - 0.2) * 44 < D(a, 'sinkFar')) {
           g.move(a, D(a, 'hx') * 44 * dt, D(a, 'hy') * 44 * dt, 'ground', a);
           if (a.t % 0.16 < 0.017) g.pop(midX(a), a.y + a.h, '~puff', MUD);
         }
         return a.t >= 1.5;
       },
     },
-    answer(a, _g, hit) { if (!hit.spell && hit.dmg > 0) a.d.got2 = D(a, 'got2') + 1; return false; },
+    // (Struck from afar, it comes to him at once.)
+    answer(a, g, hit) { if (!hit.spell && hit.dmg > 0) a.d.got2 = D(a, 'got2') + (target(a, g).dist > 34 ? 2 : 1); return false; },
     spells: {
       lightning(a, g) {
         Object.assign(a.d, { dark: true, form: 'dark', darkT: g.time + 4 });

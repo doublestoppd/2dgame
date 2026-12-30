@@ -22,7 +22,7 @@ const BODY: Record<string, Material> = {
 };
 /** Creatures that are not what their body suggests. */
 const KIND: Record<string, Material> = {
-  d01_husk: 'bark', cinder_imp: 'flame', frost_wisp: 'ice', d04_hailer: 'ice', ember_crawler: 'ember', ice_mite: 'ice', d04_rime_crawler: 'ice',
+  d01_husk: 'bark', cinder_imp: 'flame', frost_wisp: 'ice', d04_hailer: 'ice', ember_crawler: 'ember', d04_rime_crawler: 'ice',
   breach_mite: 'rift', breach_drifter: 'rift', breach_ram: 'shell',
   rift_mite: 'rift', d01_rift_mite: 'rift', d06_mist_veil: 'ghost',
   d06_grave_mite: 'bone', d06_bone_warden: 'bone', d02_spitter: 'jelly', d04_echo_eye: 'stone',

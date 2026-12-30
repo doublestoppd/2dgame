@@ -54,7 +54,7 @@ export default defineRegion({
         spread('sand_ripple', [2, 4], [1, 4]), spread('floor_sand_drift', [6, 2]),
       ],
       put: [['frag_13', 5, 1]],
-      foes: [['sand_skitter', 2, 5], ['sand_skitter', 7, 5]],
+      foes: [['sand_skitter', 2, 5], ['jar_cobra', 7, 5]],
     },
 
     // Shade on both sides, sun in the middle, something in every pocket.
@@ -74,7 +74,7 @@ export default defineRegion({
       stamps: [
         landmark('wyrm', 3, 0, ['###', '###', '###', '###']),
         spread('boulder', [8, 3]), spread('bones', [2, 7]), spread('bone_pile_small', [1, 1]), spread('sand_ripple', [2, 4], [4, 5], [6, 4], [7, 2]), spread('bones_big', [6, 7])],
-      foes: [['sand_skitter', 2, 2], ['sand_skitter', 3, 6], ['sand_skitter', 5, 6]],
+      foes: [['sand_skitter', 2, 2], ['sand_skitter', 3, 6], ['jar_cobra', 5, 6]],
       add: [['pickup', 'shade', 1, 7, { item: 'crowns:20' }]],
     },
 
@@ -93,7 +93,7 @@ export default defineRegion({
       ],
       stamps: [spread('sand_ripple', [3, 3], [3, 5], [7, 4], [1, 3], [4, 7])],
       put: [['dig_17', 5, 5]],
-      foes: [['sand_skitter', 3, 6]],
+      foes: [['sand_lurker', 3, 6]],
     },
 
     // Lightning melted the sand here once. Look down.
@@ -112,7 +112,7 @@ export default defineRegion({
       ],
       stamps: [landmark('fulgur', 3, 1, ['.#.', '###']), flat('strike', 4, 3, 3, 3), spread('floor_sand_drift', [1, 4])],
       put: [['keep_14', 5, 1]],
-      foes: [['sand_skitter', 3, 5], ['sand_skitter', 5, 4]],
+      foes: [['glass_tick', 3, 5], ['sand_skitter', 5, 4]],
     },
 
     // Sand pours off the roof of something that has no walls.
@@ -218,7 +218,7 @@ export default defineRegion({
       ],
       stamps: [spread('d05_floor', [4, 3], [4, 4]), spread('urn', [2, 6]), spread('floor_rubble', [3, 5], [5, 6]), front('step', 1, 1, '0,0 1,0 5,0 6,0 0,1 6,1 3,2 3,3'), (p) => p.over(5, 3, 'ropering_00'), one('sandpillar', [1, 5]), one('sandstump', [7, 5]), one('sackdown', [6, 7]), one('potdown', [1, 7])],
       put: [['chest_21', 4, 3], ['nook_21', 4, 4]],
-      foes: [['sand_skitter', 6, 6], ['sand_skitter', 8, 3]],
+      foes: [['jar_cobra', 6, 6], ['jar_cobra', 8, 3]],
     },
 
     // One step gold, the next step grey.
@@ -280,7 +280,7 @@ export default defineRegion({
       ],
       stamps: [cave('cave_09', 3, 2), burrow([1, 2], [5, 2], [3, 6], [5, 6]), landmark('deadteam', 8, 5, ['#', '#', '#'])],
       put: [['dig_18', 7, 7]],
-      foes: [['sand_skitter', 5, 3], ['sand_skitter', 3, 7]],
+      foes: [['glass_tick', 5, 3], ['jar_cobra', 3, 7]],
     },
 
     // --------------------------------------------------------------- the ash
@@ -301,7 +301,7 @@ export default defineRegion({
       ],
       stamps: [spread('dead_tree', [2, 2])],
       put: [['dig_29', 1, 2]],
-      foes: [['ember_crawler', 7, 4], ['ember_crawler', 5, 6]],
+      foes: [['ember_crawler', 7, 4], ['crucible_snail', 5, 6]],
     },
 
     // The road ends in air. The footprints do not.
@@ -343,7 +343,7 @@ export default defineRegion({
       ],
       stamps: [spread('ember_bloom', [1, 1]), spread('floor_rubble', [0, 8]), spread('vent_0', [2, 2], [6, 4]), spread('vent_1', [4, 2], [2, 4]), spread('vent_2', [6, 2], [4, 4])],
       put: [['toy_vents', 2, 6]],
-      foes: [['ember_crawler', 7, 5], ['ember_crawler', 4, 7]],
+      foes: [['ember_crawler', 7, 5], ['crucible_snail', 4, 7]],
     },
 
     // A heart in the middle of the fire.
@@ -465,7 +465,7 @@ export default defineRegion({
         '%%...%%%%%',
       ],
       stamps: [(p) => { p.object(8, 6, 'slagrail_00'); p.object(9, 6, 'slagrail_10'); }, landmark('gianthand', 1, 5, ['^^^^', '####']), spread('floor_crack', [4, 1], [3, 7]), spread('floor_crack2', [3, 4])],
-      foes: [['ember_crawler', 5, 1], ['ember_crawler', 4, 4], ['ember_crawler', 6, 7]],
+      foes: [['ember_crawler', 5, 1], ['ember_crawler', 4, 4], ['cinder_imp', 6, 7]],
     },
 
     // Two paths over the crust, the one the other turned round.
@@ -484,7 +484,7 @@ export default defineRegion({
       ],
       stamps: [landmark('burnttrain', 2, 6, ['####', '####']), (p) => { p.object(0, 6, 'slagrail_20'); p.object(1, 6, 'slagrail_30'); }, spread('floor_crack', [4, 2], [6, 3], [4, 5], [8, 3], [6, 5]), spread('floor_crack2', [2, 5], [7, 6], [8, 1]), spread('ash', [9, 7])],
       put: [['keep_15', 7, 1]],
-      foes: [['ember_crawler', 6, 4]],
+      foes: [['cinder_imp', 6, 4]],
     },
 
     // The eruption took a tree and left it standing.
@@ -544,7 +544,7 @@ export default defineRegion({
       ],
       add: [['conduit', 'coil', 7, 3, { flag: 'gone.overworld.nook_23', run: '0,2 -2,2' }]],
       put: [['chest_23', 4, 5], ['nook_23', 5, 5]],
-      foes: [['ember_crawler', 1, 4], ['ember_crawler', 6, 7]],
+      foes: [['ember_crawler', 1, 4], ['cinder_imp', 6, 7]],
     },
 
     // Somebody very large used to sit here.
@@ -564,7 +564,7 @@ export default defineRegion({
       ],
       stamps: [front('c12', 2, 0, '0,0 5,0 0,1 5,1 0,2 5,2'), (p) => { p.terrain(4, 4, 0); p.put('to_cave_12', 4, 4); p.put('out_cave_12', 4, 5); p.put('poi_cave_12', 4, 4); }, spread('cobble', [4, 5]), one('meltfoot', [1, 4]), spread('flags_loose', [4, 6], [3, 7], [5, 7]), spread('brazier_cold', [2, 5], [7, 5])],
       put: [['dig_20', 6, 5]],
-      foes: [['ember_crawler', 6, 7]],
+      foes: [['crucible_snail', 6, 7], ['cinder_imp', 3, 5]],
     },
   },
 });

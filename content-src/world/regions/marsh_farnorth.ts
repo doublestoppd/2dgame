@@ -83,7 +83,7 @@ export default defineRegion({
       ],
       stamps: [pic('sunkcrow', 7, 0, ['^', '#']), pic('sunkfence', 5, 2, ['####.', '....#']), spread('pumpkin_rot', [4, 1])],
       put: [['dig_23', 5, 3]],
-      foes: [['bog_slime', 2, 3], ['bog_slime', 5, 6]],
+      foes: [['bog_slime', 2, 3], ['stilt_croaker', 5, 6]],
     }),
 
     // One column, less of it at every mile. Where the last should be there is only its slab, and a frog.
@@ -124,7 +124,7 @@ export default defineRegion({
       ],
       stamps: [pic('roadstub', 2, 2, ['###', '#..']), pic('roadsteps', 5, 6, ['#o#']), pic('roadend', 0, 6, ['..o', '##.']), spread('wet_rubble', [3, 7], [7, 7]), spread('floor_rubble', [2, 4], [5, 5]), spread('floor_crack', [2, 5], [5, 4], [7, 3]), spread('floor_moss', [0, 5], [6, 2])],
       put: [['dig_07', 4, 6]],
-      foes: [['dusk_bat', 4, 4], ['dusk_bat', 8, 3]],
+      foes: [['stilt_croaker', 6, 5], ['stilt_croaker', 6, 3]],
     }),
 
     // Deep water, and the peat cut from beside it stacked to dry.
@@ -143,7 +143,7 @@ export default defineRegion({
       ],
       stamps: [pic('peatcut', 1, 0, ['#########', '......###', '......#o#']), spread('grass_tuft', [7, 4], [8, 3], [9, 5]), spread('clover', [7, 5]), spread('spade', [1, 2])],
       put: [['fishing_7', 4, 4], ['keep_17', 8, 2], ['legend_marsh', 6, 3]],
-      foes: [['bog_slime', 4, 6]],
+      foes: [['bog_slime', 4, 6], ['gnat_cloud', 4, 3]],
     }),
 
     // Somebody watches birds from here, and keeps a stove going.
@@ -217,7 +217,7 @@ export default defineRegion({
       ],
       stamps: [house(4, 0, 4, 4, 'house1'), pic('mending', 6, 0, ['^^', '^^']), spread('crate', [8, 4]), spread('purse_lost', [6, 7]), over('purse_front', [6, 7])],
       put: [['npc_29', 3, 4]],
-      foes: [['bog_slime', 5, 6]],
+      foes: [['stilt_croaker', 3, 5]],
       add: [
         ['pickup', 'purse', 6, 7, { item: 'crowns:15' }],
         ['patch', 'mended_1', 5, 7, { cond: 'restored.d03', terrain: 0, tile: 'dock_floor' }],
@@ -240,7 +240,7 @@ export default defineRegion({
       ],
       stamps: [boat(6, 2), over('wisp_lamp', [2, 5], [4, 6], [2, 7])],
       put: [['frag_08', 3, 6], ['dig_22', 1, 2]],
-      foes: [['bog_slime', 2, 4]],
+      foes: [['bog_slime', 2, 4], ['bog_slime', 6, 5]],
     }),
 
     // Only the ridge and the belfry stand above the reeds. The beam in front has hooks for four small bells.
@@ -259,7 +259,7 @@ export default defineRegion({
       ],
       stamps: [pic('belfry', 2, 0, ['.######', '#######', '~######', '...#...']), pic('bellframe', 3, 4, ['####'])],
       put: [['toy_bells', 5, 5]],
-      foes: [['dusk_bat', 1, 2], ['dusk_bat', 6, 3]],
+      foes: [['stilt_croaker', 3, 5], ['gnat_cloud', 1, 2]],
     }),
 
     // You see where something moves, never what. At the end of the longest lane somebody sat on a nest.
@@ -279,7 +279,7 @@ export default defineRegion({
       ],
       stamps: [pic('nest', 0, 2, ['^oo'])],
       put: [],
-      foes: [['bog_slime', 4, 4], ['bog_slime', 8, 4], ['dusk_bat', 7, 2]],
+      foes: [['stilt_croaker', 4, 4], ['stilt_croaker', 8, 4], ['stilt_croaker', 7, 2]],
       add: [['pickup', 'nest', 1, 2, { item: 'crowns:10' }]],
     }),
 
@@ -335,7 +335,7 @@ export default defineRegion({
       ],
       stamps: [pic('barrow', 2, 2, ['.####.', '##o###']), cave('cave_10', 4, 3, 'barrow_21'), spread('trodden', [4, 4]), spread('grave_slab', [5, 4]), spread('candle_stubs', [3, 4], [4, 5], [3, 6])],
       put: [['dig_21', 1, 2]],
-      foes: [['bog_slime', 5, 6]],
+      foes: [['bog_slime', 5, 6], ['dusk_bat', 3, 5]],
     }),
 
     // Somebody walked here with mud on his boots. He did not turn round.
@@ -416,7 +416,7 @@ export default defineRegion({
       stamps: [over('cut_crown', [6, 4], [8, 4], [6, 6], [8, 6])],
       put: [['gate_echo_p2', 5, 2, { w: 3 }], ['frag_10', 8, 3]],
       add: [['stoneguard', 'guard', 1, 1, {}, 8, 1], ['plate', 'plate', 1, 1, { flag: 't.p2' }]],
-      foes: [['veil_shade', 5, 5]],
+      foes: [['veil_shade', 3, 3]],
     }),
 
     O3: far({

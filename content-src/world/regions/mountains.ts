@@ -41,7 +41,7 @@ export default defineRegion({
       // He came up from the pass (K2). At the end both feet stand together.
       stamps: [spread('strides', [5, 8], [5, 7], [4, 6], [4, 5], [5, 4]), spread('strides_end', [6, 3])],
       put: [['chest_20', 6, 2]],
-      foes: [['dusk_bat', 7, 2]],
+      foes: [['post_owl', 7, 2], ['post_owl', 5, 5]],
     },
 
     // Three shelves, a stair at either end, and somebody heavy at the top of the first.
@@ -59,7 +59,7 @@ export default defineRegion({
         '##1#####1#',
       ],
       stamps: [spread('pebbles', [3, 7], [2, 7], [4, 5]), spread('floor_rubble', [1, 7]), spread('floor_crack', [5, 4])],
-      foes: [['stone_golem', 3, 5]],
+      foes: [['ledge_ram', 3, 5]],
     },
 
     // The top: four ways meet, and beyond the rail there are only the tips of trees. Somebody went between the boulders and on north.
@@ -144,7 +144,7 @@ export default defineRegion({
         spread('floor_rubble', [7, 5], [6, 6]), spread('pebbles', [7, 6], [8, 3], [5, 7]), spread('floor_crack', [2, 6], [6, 3]),
       ],
       add: [['mark', 'rim', 1, 4, { far: true }]],
-      foes: [['dusk_bat', 5, 5]],
+      foes: [['stone_dropper', 5, 5]],
     },
 
     // A hairpin between two walls, with half the wall lying on it.
@@ -163,7 +163,7 @@ export default defineRegion({
       // Each stone lies among the chips of its own fall, under the wall it came from.
       stamps: [spread('floor_rubble', [4, 1], [6, 5], [3, 7]), spread('pebbles', [2, 1], [5, 3], [5, 5], [2, 6], [8, 6])],
       put: [['dig_28', 1, 2]],
-      foes: [['field_beetle', 5, 2], ['field_beetle', 3, 3], ['stone_golem', 5, 6]],
+      foes: [['stone_golem', 5, 2], ['ledge_ram', 3, 3], ['ledge_ram', 5, 6]],
     },
 
     // The only green up here, and a goat's idea of a lift.
@@ -216,7 +216,7 @@ export default defineRegion({
         ['patch', 'wisp_a', 4, 3, { cond: 'gone.overworld.nook_06', tile: '', offTile: '' }, 2, 1],
         ['patch', 'wisp_b', 5, 4, { cond: 'gone.overworld.nook_06', tile: '', offTile: '' }],
       ],
-      foes: [['dusk_bat', 4, 3], ['dusk_bat', 5, 3]],
+      foes: [['stone_dropper', 4, 3], ['ledge_ram', 5, 3]],
     },
 
     // The road ends in broken planks. The bridge is there while somebody stands on a plate.
@@ -262,7 +262,7 @@ export default defineRegion({
       ],
       put: [['keep_11', 7, 2]],
       add: [['obstacle', 'ice', 7, 3, { kind: 'ice', weak: 'flame' }]],
-      foes: [['dusk_bat', 6, 4]],
+      foes: [['frost_wisp', 6, 4]],
     },
 
     // The ore used to roll straight down to the plains. One block stopped everything behind it.
@@ -396,7 +396,7 @@ export default defineRegion({
       ],
       stamps: [spread('cart', [6, 1], [7, 1]), spread('ore_pile', [6, 3]), spread('setts', [8, 2], [3, 1]), spread('floor_rubble', [2, 7], [6, 7]), spread('pebbles', [3, 6], [7, 6])],
       put: [['gate_roots_ws_ancient_crossroads', 3, 4, { w: 4, h: 2 }]],
-      foes: [['field_beetle', 7, 6]],
+      foes: [['ledge_ram', 7, 6]],
     },
 
     // Grey on one side, red on the other, and where the paving stops a load came off its cart.

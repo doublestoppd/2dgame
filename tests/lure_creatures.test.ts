@@ -4,6 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import { ENEMIES } from '../src/game/data';
 import type { Actor } from '../src/game/types';
+import { mark } from '../src/game/echo';
 import { act, cast, put, start } from './echo_kit';
 import { openMap, type Sim } from './helpers';
 
@@ -15,7 +16,8 @@ function meet(kind: string, x = 8): { s: Sim; a: Actor } {
   const id = put(m, 'enemy', 12, 10, { kind });
   const s = start(m, x, 10);
   const a = act(s, id);
-  a.d.hid = false;
+  // Awake, whatever it pretends to be before a fight.
+  Object.assign(a.d, { saw: true, met: true, mask: false, asleep: false, hid: false, under: false });
   return { s, a };
 }
 
@@ -90,6 +92,9 @@ describe('Echo and ordinary creatures', () => {
       a.state = 'idle';
       a.t = a.stun = 0;
       g.hitActor(a, { dmg: 1, kx: 0, ky: 0, spell: null, kind: 'ranged' });
+      // (A thief runs off with what it has; but for the echo it has no eyes either.)
+      const runs = kind === 'sheaf_crow';
+      if (runs) expect(mark(a, g).echo, kind).toBe(false);
       let near = Infinity;
       for (let i = 0; i < 4 * 60; i++) {
         g.p.inv = def.moves ? 0 : 9;
@@ -100,7 +105,7 @@ describe('Echo and ordinary creatures', () => {
         if (g.save.hp < 6) near = 0;
         near = Math.min(near, Math.hypot(a.x + a.w / 2 - g.p.x - 5, a.y + a.h / 2 - g.p.y - 4));
       }
-      expect(near, kind).toBeLessThan(34);
+      if (!runs) expect(near, kind).toBeLessThan(34);
     }
   });
 });

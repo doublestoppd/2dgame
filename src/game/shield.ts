@@ -7,6 +7,7 @@ import { cellIndex, TERRAIN } from '../core/mapFormat';
 import type { Facing } from '../core/movement';
 import { angerAt } from './echo';
 import { openNow } from './foes/answers';
+import { codeOf } from './foes/cast';
 import { FACE, type Game } from './game';
 import type { Actor, Hit } from './types';
 
@@ -32,7 +33,7 @@ export function turnShield(a: Actor, to: { x: number; y: number }, dt: number): 
 
 /** Does this blow meet the shield? */
 export function shielded(a: Actor, g: Game, hit: Hit | null): boolean {
-  if (a.def?.faceShield !== true || !hit || openNow(a, g)) return false;
+  if (a.def?.faceShield !== true || !hit || openNow(a, g) || (hit.spell && codeOf(a).past?.includes(hit.spell))) return false;
   // (Telekinesis pulls: it still comes from where he stands.)
   const d = hit.spell === 'telekinesis' ? FACE[g.p.facing] : { x: hit.kx, y: hit.ky };
   const l = Math.hypot(d.x, d.y);

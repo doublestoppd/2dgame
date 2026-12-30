@@ -30,7 +30,7 @@ const crowd = (ground: string, wall: string, foes: string[], more: Partial<Scene
 });
 export const CROWDS: Record<string, Scene> = {
   fight_field: crowd('grass', 'tree', ['field_beetle', 'meadow_slime', 'd01_thorncrawler']),
-  fight_snow: crowd('snow', 'tree', ['frost_wisp', 'rock_crab', 'd04_hailer', 'ice_mite']),
+  fight_snow: crowd('snow', 'tree', ['frost_wisp', 'rock_crab', 'd04_hailer', 'rime_bat']),
   fight_desert: crowd('sand', 'd05_wall', ['d05_spark_wisp', 'd05_citadel_golem', 'd05_dune_skitter']),
   fight_d01: crowd('d01_floor', 'd01_wall', ['d01_husk', 'd01_thorncrawler', 'd01_sporeling', 'd01_mossling', 'd01_rift_mite']),
   fight_d07: crowd('d07_floor', 'd07_wall', ['d07_magma_golem', 'd07_slag_crawler', 'cinder_imp', 'd07_rift_turret', 'd07_cinder_bat']),

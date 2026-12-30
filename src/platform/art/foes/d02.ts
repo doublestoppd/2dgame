@@ -71,7 +71,7 @@ function carp(p: Pix, y: number, o: { fat?: number; dx?: number; ice?: boolean; 
 const ripples = (p: Pix, xs: readonly (readonly [number, number, number])[]): void => { for (const [x, y, n] of xs) p.rect(x, y, n, 1, C.wet); };
 
 // -------------------------------------------------------------- Harpoon Urchin
-const U = { b: '#6a4a90', d: '#4a3468', dd: '#241a34', l: '#9a76b8', white: '#f0e8f0', gold: '#ffd070' };
+const U = { b: '#a4608e', d: '#7c4672', dd: '#4a2648', l: '#dca0c0', white: '#fff4f4', gold: '#ffd070' };
 /** The middle of its ball. */
 const [UX, UY] = [20, 17] as const;
 /** A round thing full of needles. `aim` = where its three barbed ones point, `far` = how far they stand out; `len` = how far the others do. */
@@ -82,7 +82,7 @@ function urchin(p: Pix, len: number, aim: number | null, swing = 0, far = 15, fl
     if (aim !== null && Math.cos(a - aim) > 0.72) continue;
     const n = len * [1, 0.72, 0.9, 0.62][i % 4]!;
     const [c, s] = [Math.cos(a), Math.sin(a) * 0.92];
-    p.line(UX + c * 5, UY + s * 5, UX + c * (6 + n), UY + s * (6 + n), i % 3 ? U.d : U.b);
+    p.line(UX + c * 5, UY + s * 5, UX + c * (6 + n), UY + s * (6 + n), i % 3 ? U.b : U.l);
     p.px(UX + c * (6 + n), UY + s * (6 + n), U.l);
   }
   if (aim !== null) for (const k of [-0.62, 0, 0.62]) {
@@ -326,7 +326,7 @@ export const FOES: FoePainter[] = [
       if (q === 'bald' || q === 'bald2') {
         // A bun with stumps, very ashamed.
         for (let i = 0; i < 10; i++) { const a = (i * Math.PI) / 5; p.rect(UX + Math.cos(a) * 7 - 0.5, 20 + Math.sin(a) * 6.6 - 0.5, q === 'bald2' ? 2 : 1, 1, U.l); }
-        p.ball(UX, 21, 7, 6.4, '#a884c4', U.b, '#d0b4e0');
+        p.ball(UX, 21, 7, 6.4, '#cc8cb4', U.b, '#f0c8dc');
         return () => { p.rect(17, 19, 5, 4, WHITE); p.rect(19, 21, 2, 2, K); p.line(16, 17, 19, 16, K); p.line(21, 16, 23, 18, K); p.px(25, 18, '#d8f4fa'); p.px(25, 19, '#d8f4fa'); p.rect(17, 24, 2, 1, '#e0a0a0'); };
       }
       if (q === 'bristle') {

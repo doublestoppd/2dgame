@@ -107,7 +107,7 @@ export default defineRegion({
       ],
       stamps: [(p) => { for (const x of [0, 1, 9]) p.ground(x, 4, 'snow'); }, spread('thaw_patch', [3, 5], [6, 5], [7, 4]), spread('snow_drift', [3, 2]), spread('snow_pine', [2, 2])],
       put: [['gate_roots_ws_elderwood', 2, 3, { w: 6, h: 2 }], ['dig_26', 2, 5]],
-      foes: [['dusk_bat', 5, 2], ['dusk_bat', 4, 6]],
+      foes: [['stump_toad', 5, 2], ['dusk_bat', 4, 6]],
     },
 
     // One pale tree with a nest as wide as a cart, and a ring path round it.
@@ -128,7 +128,7 @@ export default defineRegion({
         spread('floor_leaves', [7, 6], [1, 2]),
       ],
       put: [['frag_03', 3, 4], ['nook_03', 2, 4]],
-      foes: [['dusk_bat', 7, 4]],
+      foes: [['twig_strider', 7, 4]],
     },
 
     // Three flat stones reach out from the east bank, and stop.
@@ -209,7 +209,7 @@ export default defineRegion({
         spread('floor_leaves', [1, 4], [2, 5], [8, 4]),
       ],
       put: [['chest_26', 7, 3], ['gate_blink_f4', 3, 4, { to: [6, 4] }]],
-      foes: [['field_beetle', 1, 5], ['field_beetle', 2, 6]],
+      foes: [['stump_toad', 1, 5], ['bramble_hog', 2, 6]],
     },
 
     // Wood ends, sea begins. Everything leans inland.
@@ -230,7 +230,7 @@ export default defineRegion({
       // What hangs in the fork is reached from the bench.
       stamps: [pic('seacliff', 2, 0, ['11', '21', '21', '21', '11', '21', '11', '1o']), pic('bent', 5, 0, ['###', '#o#', '#..']), spread('low_bench', [6, 2]), pic('bent2', 7, 3, ['^^', '^^', '#.'])],
       put: [['keep_05', 6, 1]],
-      foes: [['dusk_bat', 5, 4]],
+      foes: [['twig_strider', 5, 4]],
       terrain: [[1, 0, 1], [2, 0, 1], ...[0, 1, 2, 3, 4, 5, 6].map((y) => [0, y, 1] as const)],
     },
 
@@ -250,7 +250,7 @@ export default defineRegion({
       ],
       stamps: [landmark('acorn', 8, 1, ['##', '##']), spread('path_worn', [7, 4], [4, 5]), spread('path_faint', [7, 3], [4, 4], [7, 5]), spread('fern', [4, 1], [2, 7], [6, 7])],
       put: [['dig_06', 1, 6]],
-      foes: [['field_beetle', 1, 3], ['field_beetle', 4, 4], ['field_beetle', 7, 5]],
+      foes: [['bramble_hog', 1, 3], ['bramble_hog', 4, 4], ['field_beetle', 7, 5]],
     },
 
     // A path that goes on across the water. No bridge ever stood here.
@@ -272,7 +272,7 @@ export default defineRegion({
         spread('cattail', [6, 6]), spread('mushroom_glow', [1, 3]),
       ],
       put: [['sign_hollow_bank', 2, 5]],
-      foes: [['meadow_slime', 7, 5], ['meadow_slime', 6, 5]],
+      foes: [['meadow_slime', 7, 5], ['twig_strider', 6, 5]],
     },
 
     // Fruit lamps in two rows of trees. Some have gone out.
@@ -315,7 +315,7 @@ export default defineRegion({
       put: [
         ['gate_flame_e5s', 6, 8, { w: 3 }], ['d01_rift_3', 2, 5], ['d01_rift_4', 8, 3],
       ],
-      foes: [['field_beetle', 7, 4]],
+      foes: [['clockhead', 7, 4]],
     },
 
     // The picking rows.
@@ -336,7 +336,7 @@ export default defineRegion({
       put: [['toy_berries', 5, 5]],
       // Every bush can be shaken: the dog catches what flies.
       add: ([[1, 2, 4], [6, 2, 3], [3, 4, 5], [3, 6, 2], [6, 6, 3]] as const).map(([x, y, w], i) => ['critter', `bushes_${i + 1}`, x, y, { kind: 'berries' }, w, 1] as const),
-      foes: [['meadow_slime', 5, 3], ['meadow_slime', 7, 5], ['meadow_slime', 4, 5]],
+      foes: [['meadow_slime', 5, 3], ['meadow_slime', 7, 5], ['field_beetle', 4, 5]],
     },
 
     // Three great trunks thrown by one storm. The middle one is hollow.
@@ -355,7 +355,7 @@ export default defineRegion({
       ],
       stamps: [trunk(2, 2, 5, 'rootplate'), hollowTrunk(2, 4, 6), trunk(2, 7, 2), spread('brash', [4, 7]), spread('log_jag_w', [5, 7]), spread('log_butt_e', [6, 7]), spread('bush', [8, 7])],
       put: [['dig_30', 7, 2]],
-      foes: [['dusk_bat', 2, 5], ['dusk_bat', 7, 1], ['field_beetle', 4, 6]],
+      foes: [['dusk_bat', 2, 5], ['dusk_bat', 7, 1], ['bramble_hog', 4, 6]],
     },
 
     // A green mouth, and slime trails in and out.
@@ -375,7 +375,7 @@ export default defineRegion({
         cave('cave_01', 7, 3), spread('mushroom_glow', [6, 4], [8, 4]),
         pic('slimeway', 4, 4, ['...o', '.ooo', 'oo..']),
       ],
-      foes: [['meadow_slime', 4, 6]],
+      foes: [['meadow_slime', 4, 6], ['bramble_hog', 3, 3]],
     },
 
     // The brook squeezed to white, behind a shop in a stump.
@@ -484,7 +484,7 @@ export default defineRegion({
         (p) => { p.ground(3, 8, 'ruin_floor'); p.ground(4, 8, 'ruin_floor'); p.ground(8, 8, 'ruin_floor'); }, pic('sunkroad', 4, 6, ['22', '2.']), spread('passage_end', [6, 4]), pic('oldarch', 4, 7, ['^^^^^', '#...#']), hang('arch_rubble', [3, 8]),
       ],
       put: [['keep_06', 3, 4]],
-      foes: [['dusk_bat', 5, 4], ['dusk_bat', 6, 4]],
+      foes: [['dusk_bat', 5, 4], ['stump_toad', 6, 4]],
     },
 
     // The path runs into fog that waits.
@@ -502,7 +502,7 @@ export default defineRegion({
       ],
       stamps: [spread('slab_loose', [3, 4], [4, 6], [0, 7]), hang('ribbon', [3, 3], [4, 3], [5, 3], [6, 3])],
       put: [['gate_fog_ws_forgotten_causeway', 3, 4, { w: 3, h: 3 }]],
-      foes: [['dusk_bat', 6, 4], ['dusk_bat', 6, 6]],
+      foes: [['dusk_bat', 6, 4], ['twig_strider', 6, 6]],
     },
 
     // Every root points at the hole.
@@ -525,7 +525,7 @@ export default defineRegion({
         pic('maw', 0, 0, ['......####', '##....####', '.##...####']), cave('cave_02', 7, 2, 'maw_72'),
         spread('dead_tree', [7, 7]),
       ],
-      foes: [['field_beetle', 5, 4]],
+      foes: [['bramble_hog', 5, 4], ['dusk_bat', 3, 5]],
     },
   },
 });

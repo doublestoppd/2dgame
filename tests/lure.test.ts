@@ -12,7 +12,7 @@ import { act, cast, put, start, stop } from './echo_kit';
 import { openMap, type Sim } from './helpers';
 
 /** One of each way of going about it that has eyes for him. */
-const KINDS: Record<string, string> = { chase: 'bog_slime', lunge: 'sand_skitter', charger: 'field_beetle', shoot: 'frost_wisp', turret: 'd02_spitter', burst: 'd01_sporeling', heavy: 'stone_golem', erratic: 'dusk_bat' };
+const KINDS: Record<string, string> = { chase: 'bog_slime', lunge: 'sand_skitter', charger: 'field_beetle', shoot: 'd03_drift_eye', turret: 'd02_spitter', burst: 'd01_sporeling', heavy: 'stone_golem', erratic: 'dusk_bat' };
 
 /** The echo stands at (10, 4), he at (10, 16), the creature halfway between them. */
 function between(kind: string): { s: Sim; a: Actor } {
@@ -25,6 +25,8 @@ function between(kind: string): { s: Sim; a: Actor } {
   const a = act(s, id);
   a.hp = 500;
   a.inv = 0;
+  // (Awake, whatever it pretends to be before a fight.)
+  Object.assign(a.d, { saw: true, met: true, mask: false, asleep: false, hid: false, under: false });
   return { s, a };
 }
 const at = (s: Sim, a: Actor): boolean => mark(a, s.g).echo;
@@ -111,7 +113,7 @@ describe('creatures', () => {
     a.state = 'idle';
     s.step(200);
     expect(a.d.hid).toBe(true);
-    s.place(10, 10);
+    s.place(10, 9);
     s.step(3);
     expect(a.d.hid).toBe(false);
     s.place(3, 3);

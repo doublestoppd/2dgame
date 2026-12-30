@@ -152,7 +152,7 @@ export default defineRegion({
         )),
       ],
       put: [['gate_rubble_willowbrook_w', 4, 6]],
-      foes: [['field_beetle', 7, 7]],
+      foes: [['field_beetle', 7, 7], ['sheaf_crow', 2, 4]],
     },
 
     // Ducks' water, a jetty just long enough for one, and a wheel that has stopped.
@@ -358,7 +358,7 @@ export default defineRegion({
           cond: 'gone.overworld.gate_barrier_willowbrook_e|bridge_l10', terrain: y < 4 ? 1 : 0, tile: y >= 4 ? 'bridge_iron' : DRAWN ? `gallows_0${y - 2}` : 'cliff_dark', ...(DRAWN ? { offTile: `upbridge_0${y - 2}` } : {}),
         }] as const),
       ],
-      foes: [['ember_crawler', 7, 3]],
+      foes: [['crucible_snail', 7, 3]],
     },
 
     // A jetty that ends, and lamps that do not.
@@ -392,7 +392,7 @@ export default defineRegion({
       ],
       put: [['dig_04', 8, 3]],
       add: [['patch', 'unseen', 0, 3, { cond: 'is:revealed', terrain: 0, tile: 'bridge' }, 3, 2]],
-      foes: [['field_beetle', 6, 1], ['field_beetle', 7, 6]],
+      foes: [['bucket_crab', 6, 1], ['bucket_crab', 7, 6]],
     },
 
     // The mill race comes over the cliff and runs into the dark.
@@ -425,7 +425,7 @@ export default defineRegion({
         spread('toadstools', [3, 2]),
       ],
       put: [['to_cave_03', 7, 3, { w: 2 }]],
-      foes: [['meadow_slime', 6, 5]],
+      foes: [['meadow_slime', 6, 5], ['bramble_hog', 3, 5]],
     },
 
     // Greta's yard: beans on poles, a crooked chimney, a pie with one slice gone.
@@ -523,7 +523,7 @@ export default defineRegion({
       ],
       stamps: [willow(2, 1), willow(5, 3), willowlet(6, 1), spread('flower_blue', [2, 6]), spread('flower_white', [1, 7])],
       add: [['pickup', 'behind', 6, 2, { item: 'crowns:20' }]],
-      foes: [['meadow_slime', 3, 3], ['meadow_slime', 6, 5], ['field_beetle', 4, 6]],
+      foes: [['meadow_slime', 3, 3], ['meadow_slime', 6, 5], ['clockhead', 4, 6]],
     },
 
     // Fire on the water, and a boat with a hole in it.
@@ -576,7 +576,7 @@ export default defineRegion({
         spread('driftwood', [8, 2]), spread('shells', [7, 2]),
       ],
       put: [['chest_15', 7, 6]],
-      foes: [['meadow_slime', 2, 4], ['meadow_slime', 5, 5], ['meadow_slime', 5, 7]],
+      foes: [['bucket_crab', 2, 4], ['bucket_crab', 5, 5], ['meadow_slime', 5, 7]],
     },
 
     // A tower with no light, on its own headland.
@@ -599,7 +599,7 @@ export default defineRegion({
         spread('oasis_grass', [1, 3], [9, 3], [8, 2]), spread('sand_ripple', [2, 4], [7, 4]), spread('shells', [8, 5]), spread('driftwood', [1, 5]),
       ],
       put: [['landmark_lighthouse', 2, 5], ['ws:dark_lighthouse', 7, 3]],
-      foes: [['field_beetle', 2, 2], ['field_beetle', 2, 5]],
+      foes: [['sheaf_crow', 2, 2], ['clockhead', 2, 5]],
     },
 
     // Rocks in the surf, each a little farther out.
@@ -624,7 +624,7 @@ export default defineRegion({
       ],
       put: [['frag_01', 7, 7], ['dig_03', 2, 4]],
       add: [['critter', 'seal', 2, 5, { kind: 'seal' }, 2, 2], ['critter', 'pup', 4, 6, { kind: 'seal_pup' }, 2, 2]],
-      foes: [['field_beetle', 3, 2]],
+      foes: [['bucket_crab', 3, 2]],
     },
 
     // Three boats keel up along the dune. Somebody small could get behind them.
@@ -670,7 +670,7 @@ export default defineRegion({
       ],
       stamps: [reef('reefd', 'e'), reef('reefe', 'w', 7, 1), swell(8, 0, 1, 2, 3, 4, 5, 6, 8, 9), one('reefg_00', 'rock', [7, 8]), spread('driftwood', [8, 4]), spread('bush', [8, 2]), spread('shells', [1, 5]), spread('starfish', [7, 6]), spread('oasis_grass', [1, 2], [8, 3])],
       put: [['keep_03', 5, 5]],
-      foes: [['field_beetle', 2, 4]],
+      foes: [['bucket_crab', 2, 4], ['field_beetle', 6, 4]],
     },
 
 
@@ -693,7 +693,7 @@ export default defineRegion({
       stamps: [reef('reefe', 'e', 7, 1), one('reefe_00', 'rock', [9, 6]), one('reefg_00', 'rock', [9, 7]),
         pic('sandstep', 1, 3, ['o#####o'], 'boulder'), pic('sandstep2', 2, 5, ['o####'], 'boulder'), swell(9, 0, 1, 4, 5, 6, 7, 8, 9), pic('reeff', 2, 8, ['##'], 'rock'), one('footprints', 'puddle', [2, 4], [3, 4], [4, 4]), one('hermit', 'starfish', [7, 7]), spread('shells', [2, 6]), spread('starfish', [4, 1])],
       put: [['frag_11', 5, 4]],
-      foes: [['field_beetle', 7, 3], ['field_beetle', 2, 5]],
+      foes: [['bucket_crab', 7, 3], ['bucket_crab', 2, 5]],
     },
   },
 });

@@ -112,7 +112,7 @@ export default defineRegion({
       legend: { F: 'ice' },
       stamps: [pic('hull', 0, 0, ['...^^^.', '######i', '##oo#o#', '#oooo#i', '##o###.'])],
       put: [['chest_19', 2, 2]],
-      foes: [['frost_wisp', 3, 3], ['frost_wisp', 7, 3]],
+      foes: [['floe_tusker', 3, 3], ['frost_wisp', 7, 3]],
     },
 
     // In at the jaw, out at the tail, and the ribs close over him on the way.
@@ -183,7 +183,7 @@ export default defineRegion({
         pic('digcabin', 2, 3, ['###^###', '#^....#', '#^....#', 'o##^###']), over('wisp_00', [7, 2]),
       ],
       put: [['keep_13', 3, 4]],
-      foes: [['frost_wisp', 6, 2], ['frost_wisp', 8, 2]],
+      foes: [['post_owl', 6, 2], ['post_owl', 8, 2], ['post_owl', 3, 5]],
     },
 
     // It does not end at the top of the picture.
@@ -224,7 +224,7 @@ export default defineRegion({
       legend: { b: { g: 'snow', o: 'bones' }, '@': {} },
       stamps: [cave('cave_08', 4, 1), (p) => ['##.##', '##.##', '.#.#.'].forEach((row, j) => [...row].forEach((c, i) => { if (c === '#') p.over(2 + i, 1 + j, `icefront_${i}${j}`); })), spread('floor_crack2', [4, 4]), spread('floor_crack', [5, 5])],
       put: [['nook_36', 4, 3]],
-      foes: [['frost_wisp', 7, 5]],
+      foes: [['floe_tusker', 7, 5]],
     },
 
     // The end of the land, seen from on top.
@@ -232,7 +232,7 @@ export default defineRegion({
       map: CORNICE,
       stamps: [air(CORNICE)],
       put: [['frag_14', 1, 2]],
-      foes: [['frost_wisp', 4, 3], ['frost_wisp', 6, 3]],
+      foes: [['stone_dropper', 4, 3], ['frost_wisp', 6, 3]],
     },
 
     // Sheep are out, a heart is in, and a block sits in the only gap.
@@ -251,7 +251,7 @@ export default defineRegion({
       legend: { y: 'hay_bale' },
       stamps: [pic('fold', 2, 2, ['o###o', '#...#', '#...#', '#...#', 'o#.#o'])],
       put: [['frag_05', 4, 4], ['nook_05', 4, 6]],
-      foes: [['frost_wisp', 7, 5], ['frost_wisp', 7, 2]],
+      foes: [['post_owl', 7, 5], ['post_owl', 7, 2]],
     },
 
     // A sledge run: round the bend, over the step, and nobody walks back up.
@@ -273,7 +273,7 @@ export default defineRegion({
         // Two more lie stacked by the rock for whoever comes next.
         pic('sledges', 7, 1, ['^^', '##']),
       ],
-      foes: [['frost_wisp', 4, 3], ['frost_wisp', 7, 4], ['frost_wisp', 7, 6]],
+      foes: [['frost_wisp', 4, 3], ['frost_wisp', 7, 4], ['post_owl', 7, 6]],
     },
 
     // The long dark thing under the ice is not a shadow of anything above it.
@@ -312,7 +312,7 @@ export default defineRegion({
       ],
       stamps: [bent(6, 5)],
       put: [['dig_15', 3, 6]],
-      foes: [['dusk_bat', 6, 6], ['dusk_bat', 7, 3], ['frost_wisp', 2, 3]],
+      foes: [['post_owl', 6, 6], ['post_owl', 7, 3], ['frost_wisp', 2, 3]],
     },
 
     // The tower lies across the whole screen, down to its teeth and its spire.
@@ -405,7 +405,7 @@ export default defineRegion({
       // It comes from under the ice of F2 and goes back under the ice before the edge.
       stamps: [pic('icemouth', 5, 0, ['##']), pic('icelid', 4, 8, ['###']), over('lidends_00', [3, 8]), over('lidends_10', [7, 8]), pic('icesledge', 7, 1, ['^^', '##'])],
       add: [['pickup', 'purse', 8, 3, { item: 'crowns:10' }]],
-      foes: [['frost_wisp', 2, 3], ['frost_wisp', 7, 6]],
+      foes: [['floe_tusker', 2, 3], ['frost_wisp', 7, 6]],
     },
 
     // Windows on one side of the street, the harvest of the tarn on the other.
@@ -478,7 +478,7 @@ export default defineRegion({
       // (The far mark is on the next screen: once, the picture looks across at it.)
       add: [['mark', 'blink', 8, 4], ['trigger', 'look', 6, 3, { script: 'look_across_i3', once: 'seen.look_across_i3' }, 3, 3]],
       put: [['dig_14', 3, 2]],
-      foes: [['frost_wisp', 6, 5]],
+      foes: [['frost_wisp', 6, 5], ['post_owl', 3, 4]],
     },
 
     // Behind the water there is a way; beyond it the fog begins.
@@ -504,7 +504,7 @@ export default defineRegion({
         lies('grotto', 5, 3, 1, 2), flat('stake_00', [3, 4]), flat('poolrim_00', [3, 7]), pic('icelet', 4, 8, ['#']),
       ],
       put: [['dig_13', 5, 3], ['gate_gale_g4', 6, 4, { w: 3, h: 2 }]],
-      foes: [['frost_wisp', 2, 5]],
+      foes: [['floe_tusker', 2, 5]],
     },
 
     // One track between two walls, and what crosses from wall to wall.
@@ -523,7 +523,7 @@ export default defineRegion({
       plain: true,
       legend: { r: { g: 'snow_path', o: 'snow_rock' } },
       stamps: [track([5, 0, 'v'], [5, 1, 'v'], [5, 2, 'v'], [5, 3, 'nw'], [4, 3, 'se'], [4, 4, 'v'], [4, 5, 'v'], [4, 6, 'ne'], [5, 6, 'sw'], [5, 7, 'v'], [5, 8, 'v'])],
-      foes: [['frost_wisp', 3, 5], ['frost_wisp', 7, 3], ['field_beetle', 4, 6]],
+      foes: [['frost_wisp', 3, 5], ['frost_wisp', 7, 3], ['stone_dropper', 4, 6]],
     },
   },
 });

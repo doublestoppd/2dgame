@@ -37,7 +37,7 @@
     "on": { "lightning": { "do": "none" } }
   },
   "d02_spitter": {
-    "name": "Harpoon Urchin", "body": "plant", "colors": ["#6a4a90", "#241a34", "#f0e8f0"], "hp": 7, "dmg": 1, "speed": 0, "ai": "turret", "sight": 80, "shot": { "speed": 55, "dmg": 1, "kind": "spine" }, "kbResist": true, "crowns": 3,
+    "name": "Harpoon Urchin", "body": "plant", "colors": ["#a4608e", "#4a2648", "#fff4f4"], "hp": 7, "dmg": 1, "speed": 0, "ai": "turret", "sight": 80, "shot": { "speed": 55, "dmg": 1, "kind": "spine" }, "kbResist": true, "crowns": 3,
     "tier": 1, "mat": "shell", "size": [14, 12], "view": "F", "voice": ["tell", "hit", "die"], "leave": { "thing": "needles", "life": 1.6 },
     "poses": ["rest", "wave", "wave2", "wind", "wind_r", "wind_u", "wind_d", "bald", "bald2", "bristle", "spikes", "rolled", "hurt"],
     "life": { "play": ["wave", "rest", "wave2", "rest"], "beat": 0.45, "walk": false },

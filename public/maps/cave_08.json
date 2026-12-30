@@ -58,8 +58,8 @@
   "entities": [
     {"id":"r0_0","type":"room","x":0,"y":0,"w":10,"h":9,"props":{"dark":false,"name":""}},
     {"id":"r1_0","type":"room","x":10,"y":0,"w":10,"h":9,"props":{"dark":false,"name":""}},
-    {"id":"enemy_1","type":"enemy","x":2,"y":2,"w":1,"h":1,"props":{"kind":"ice_mite"}},
-    {"id":"enemy_2","type":"enemy","x":8,"y":2,"w":1,"h":1,"props":{"kind":"ice_mite"}},
+    {"id":"enemy_1","type":"enemy","x":2,"y":2,"w":1,"h":1,"props":{"kind":"floe_tusker"}},
+    {"id":"enemy_2","type":"enemy","x":8,"y":2,"w":1,"h":1,"props":{"kind":"frost_wisp"}},
     {"id":"enemy_3","type":"enemy","x":3,"y":3,"w":1,"h":1,"props":{"kind":"rime_bat"}},
     {"id":"boss","type":"boss","x":14,"y":3,"w":1,"h":1,"props":{"boss":"opt_rimefang","drop":"fragment","flag":"cave_08.boss"}},
     {"id":"door_1","type":"door","x":10,"y":4,"w":1,"h":1,"props":{"lock":"shutter"}},

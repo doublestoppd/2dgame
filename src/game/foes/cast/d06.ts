@@ -141,6 +141,7 @@ export const CAST: Record<string, FoeCode> = {
   },
 
   d06_bone_warden: {
+    past: ['flame', 'telekinesis', 'revelation'],
     open: (a) => a.d.naked === true || (a.d.mv === 'skull' && (a.state === 'strike' || a.state === 'rest')) || (a.state === 'special' && (a.d.sp === 'heap' || a.d.sp === 'headless')),
     states: {
       heap(a, g) {
@@ -268,9 +269,7 @@ export const CAST: Record<string, FoeCode> = {
       walkTo(a, g, dt, D(a, 'cx') + Math.cos(D(a, 'round')) * D(a, 'wide'), D(a, 'cy') + Math.sin(D(a, 'round')) * D(a, 'wide'), 62);
       return true;
     },
-    // Struck, by hand or by its own orb: the other two were nothing.
-    answer(a, g) { vanish(a, g); return false; },
-    spells: { gale(a, g) { vanish(a, g); return false; } },
+    spells: { gale(a, g) { vanish(a, g); return false; }, revelation(a, g) { vanish(a, g); return false; } },
     pose(a, g) {
       if (D(a, 'bare') > g.time) return a.flash > 0 ? 'hurt' : g.time % 0.5 < 0.25 ? '=rest' : '=walk';
       return a.state === 'idle' && a.d.many === true && a.flash <= 0 ? (g.time % 0.6 < 0.3 ? 'walk' : 'rest') : undefined;

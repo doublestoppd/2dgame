@@ -276,7 +276,7 @@ const CAVES: Record<string, Cave> = {
     rows: [
       '####################',
       '#........##........#',
-      '#.e..~~.e##........#',
+      '#.e..~~.f##........#',
       '#..r.~~..##...X....#',
       '#.........d........#',
       '#........##........#',
@@ -295,7 +295,7 @@ const CAVES: Record<string, Cave> = {
       '.f......n.If......f.',
       '....................',
     ],
-    legend: { e: en('ice_mite'), r: en('rime_bat'), d: shutter, X: boss('cave_08', 'opt_rimefang', 'fragment') },
+    legend: { e: en('floe_tusker'), f: en('frost_wisp'), r: en('rime_bat'), d: shutter, X: boss('cave_08', 'opt_rimefang', 'fragment') },
   },
   // 09 - optional boss: Glass Scarab. Drop: Glasswing Ring. Lightning secret.
   cave_09: {
@@ -308,7 +308,7 @@ const CAVES: Record<string, Cave> = {
       '#.k......##....######....X...#',
       '#...................d........#',
       '#.......s##..l.....##........#',
-      '#........##.....s..##........#',
+      '#........##.....t..##........#',
       '#........##.......R##........#',
       '####D#########################',
     ],
@@ -326,6 +326,7 @@ const CAVES: Record<string, Cave> = {
     legend: {
       s: en('glass_shard'),
       l: en('sand_lurker'),
+      t: en('glass_tick'),
       z: ['conduit', { flag: 't.c9_power' }, 'conduit'],
       g: ['door', { lock: 'cond', cond: 't.c9_power', text: "It won't open." }, 'gate'],
       Y: chest('chest_secret', 'crowns:150'),

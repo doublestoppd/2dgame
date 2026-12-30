@@ -110,7 +110,7 @@ export default defineRegion({
       put: [['chest_16', 2, 4]],
       // The loose one: old straw with weeds in it.
       add: [loose('sheaf', 'sheaf', 2, 3, 1, 1, "This one's only leaning there."), ['patch', 'straw', 2, 3, { cond: '!gone.overworld.g5_sheaf', terrain: 0, tile: 'hay_bale' }]],
-      foes: [['meadow_slime', 6, 4], ['meadow_slime', 3, 6]],
+      foes: [['sheaf_crow', 6, 4], ['clockhead', 3, 6]],
     },
 
     // The road goes on, over there.
@@ -155,7 +155,7 @@ export default defineRegion({
       ],
       put: [['pickup_wash_i5', 2, 3]],
       add: [loose('heap_1', 'drift', 2, 3, 2), loose('heap_2', 'drift', 5, 6, 2), loose('heap_3', 'drift', 1, 5, 1, 2)],
-      foes: [['field_beetle', 7, 6]],
+      foes: [['bucket_crab', 7, 6]],
     },
 
     // A heart in the middle of all that noise.
@@ -194,7 +194,7 @@ export default defineRegion({
       ],
       stamps: [spread('cart', [7, 7]), spread('stump', [5, 7]), hollowLog(2, 1)],
       put: [['pickup_log_f6', 4, 2]],
-      foes: [['meadow_slime', 6, 6]],
+      foes: [['bramble_hog', 6, 6], ['sheaf_crow', 3, 4]],
     },
 
     // The last row of trees, one gap, and sky.
@@ -212,7 +212,7 @@ export default defineRegion({
       ],
       stamps: [landmark('greatstump', 5, 2, ['###', '###']), fill('grass', 0, 0, 3, 4), fill('grass', 3, 1, 1, 2), fill('grass', 0, 7, 3, 2), fill('grass', 3, 8)],
       add: [['pickup', 'crowns', 7, 1, { item: 'crowns:5' }]],
-      foes: [['field_beetle', 4, 3], ['field_beetle', 5, 7]],
+      foes: [['field_beetle', 4, 3], ['bramble_hog', 5, 7]],
     },
 
     // Four roads, eight stones.
@@ -266,7 +266,7 @@ export default defineRegion({
         spread('fish_loose', [6, 3], [6, 4], [7, 4], [4, 5], [6, 5], [5, 6], [8, 6]),
       ],
       put: [['dig_08', 1, 7]],
-      foes: [['meadow_slime', 6, 4], ['meadow_slime', 7, 5], ['meadow_slime', 5, 5]],
+      foes: [['meadow_slime', 6, 4], ['meadow_slime', 7, 5], ['sheaf_crow', 5, 5]],
     },
 
     // The river lets go of its banks.
@@ -286,7 +286,7 @@ export default defineRegion({
       ],
       stamps: [oldBridge(3, 3), fill('plains', 0, 2, 1, 2), fill('plains', 1, 3)],
       put: [['fishing_5', 2, 7]],
-      foes: [['meadow_slime', 5, 4], ['meadow_slime', 5, 5]],
+      foes: [['meadow_slime', 5, 4], ['bucket_crab', 5, 5]],
     },
 
     // Every tree here is an oak but one.
@@ -332,7 +332,7 @@ export default defineRegion({
       stamps: [fill('grass', 0, 3, 1, 3), fill('grass', 1, 4), spread('wood_floor', [5, 2], [5, 5], [6, 4], [8, 2])],
       put: [['chest_27', 7, 2], ['gate_echo_g7', 6, 3]],
       add: [['bell', 'bell_w', 3, 6, { set: 'gone.g7' }], ['bell', 'bell_e', 7, 6, { set: 'gone.g7' }]],
-      foes: [['field_beetle', 4, 3], ['field_beetle', 5, 4]],
+      foes: [['runaway_turnip', 4, 3], ['dusk_bat', 5, 4]],
     },
 
     // The road climbs in three steps; what lives up there comes down in one.
@@ -352,7 +352,7 @@ export default defineRegion({
       put: [['keep_08', 8, 1]],
       // Bindweed has grown over the gap in the wall.
       add: [loose('gap', 'weeds', 7, 1)],
-      foes: [['meadow_slime', 6, 3], ['meadow_slime', 7, 4], ['field_beetle', 3, 6]],
+      foes: [['meadow_slime', 6, 3], ['meadow_slime', 7, 4], ['meadow_slime', 3, 6]],
     },
 
     // The marsh would drain, if anybody still turned the wheel.
@@ -372,7 +372,7 @@ export default defineRegion({
       ],
       stamps: [(p) => { for (const [x, y] of [[2, 0], [3, 0], [7, 0], [8, 0], [1, 1], [1, 2], [9, 1], [9, 2]] as const) p.ground(x, y, 'current'); }, (p) => { for (const [x, y] of [[0, 0], [0, 1], [0, 2], [0, 3], [1, 3], [0, 4], [1, 4], [0, 5], [0, 6], [1, 6], [0, 7], [1, 7], [2, 7], [0, 8], [1, 8]] as const) p.ground(x, y, 'marsh'); }, fill('stone_floor', 4, 0, 3), large('wheel', 7, 0, 2, 2)],
       put: [['chest_22', 5, 2]],
-      foes: [['bog_slime', 4, 6]],
+      foes: [['stump_toad', 4, 6]],
     },
 
     // High grass, and lanes that never go straight.
@@ -382,7 +382,7 @@ export default defineRegion({
       stamps: [above('fern', [6, 1]), mown],
       put: [['toy_hare', 8, 2]],
       add: [['critter', 'hare', 8, 1, { kind: 'hare' }]],
-      foes: [['field_beetle', 3, 3], ['field_beetle', 6, 5], ['field_beetle', 6, 1]],
+      foes: [['field_beetle', 3, 3], ['field_beetle', 6, 5], ['sheaf_crow', 6, 1]],
     },
 
     // Fog that has found a place to sit.
@@ -439,7 +439,7 @@ export default defineRegion({
       legend: { Q: 'cliff_bluff' }, // the hill that has slid onto the road of the next screen
       stamps: [(p) => { for (const [x, y] of [[0, 3], [1, 3], [0, 4]] as const) p.ground(x, y, 'marsh'); }, hanging([2, 5, 0], [4, 5, 1], [7, 4, 0])],
       put: [['dig_10', 2, 6]],
-      foes: [['bog_slime', 7, 6], ['bog_slime', 6, 5], ['dusk_bat', 3, 3]],
+      foes: [['stump_toad', 7, 6], ['dusk_bat', 6, 5]],
     },
 
     // You have seen it from three screens away.
@@ -480,7 +480,7 @@ export default defineRegion({
       ],
       stamps: [spread('scarecrow', [5, 4]), spread(pic('turnip_giant', 'pumpkin'), [6, 2])],
       add: [['pickup', 'crowns', 8, 7, { item: 'crowns:5' }]],
-      foes: [['meadow_slime', 1, 2], ['meadow_slime', 4, 2], ['meadow_slime', 7, 2]],
+      foes: [['runaway_turnip', 1, 2], ['runaway_turnip', 4, 2], ['meadow_slime', 7, 2]],
     },
   },
 });

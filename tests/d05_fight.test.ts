@@ -11,6 +11,7 @@ import type { Action } from '../src/core/input';
 import { acquireSpell } from '../src/core/progression';
 import { BOSSES } from '../src/game/bossapi';
 import { ASCII_SPRITES } from '../src/game/sprites';
+import { marksOf } from '../src/game/foes/table';
 import type { Actor, Hit } from '../src/game/types';
 import { insideBoss, shippedMaps, sim, type Sim } from './helpers';
 
@@ -178,11 +179,14 @@ function fightEngine(delayFrames: number, relics: number): FightLog {
     if (boss.state === 'surge') zones.push({ x: Number(boss.d.sx) - 11, y: Number(boss.d.sy) - 11, w: 22, h: 22 });
     if (boss.state === 'purge') zones.push({ x: boss.x - 14, y: boss.y - 14, w: boss.w + 28, h: boss.h + 28 });
     const mites = g.actors.filter((a) => a.type === 'enemy' && !a.dead && !a.off && a.room === boss.room);
+    // What the relay it called has marked on the floor.
+    for (const m of mites) for (const { shape } of marksOf(m, g)) zones.push({ x: shape.x - shape.r, y: shape.y - shape.r, w: shape.r * 2, h: shape.r * 2 });
     let goal = { x: c.x, y: c.y };
     let want: Action | null = null;
     let face: Dir | null = null;
     const nearMite = mites.find((m) => Math.hypot(m.x + m.w / 2 - c.x, m.y + m.h / 2 - c.y) < 20);
-    if (nearMite && (g.p.cd.melee ?? 0) <= 0) {
+    // (Out of the mark first: nobody strikes on while it stamps.)
+    if (nearMite && !marksOf(nearMite, g).length && (g.p.cd.melee ?? 0) <= 0) {
       face = faceTo(s, nearMite.x + nearMite.w / 2, nearMite.y + nearMite.h / 2);
       want = 'melee';
     } else if (boss.state === 'open' || boss.state === 'overload') {

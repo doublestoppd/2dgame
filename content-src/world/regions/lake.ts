@@ -111,7 +111,7 @@ export default defineRegion({
         ['patch', 'lift', 4, 4, { cond: 'gate_light_l6', terrain: 0, tile: 'bridge', falls: true }],
         ['patch', 'lift_far', 5, 4, { cond: 'gate_light_l6', terrain: 0, tile: 'bridge', offTile: 'lift_basket', falls: true }],
       ],
-      foes: [['dusk_bat', 3, 5]],
+      foes: [['stone_dropper', 3, 5]],
     },
 
     // The bay, and on the far side of it the first roofs of a drowned palace.
@@ -140,7 +140,7 @@ export default defineRegion({
         wing(7, 0),
       ],
       put: [['keep_09', 7, 2]],
-      foes: [['snapper', 6, 6]],
+      foes: [['snapper', 6, 6], ['net_skimmer', 6, 2]],
     },
 
     // The pier runs out to nothing; past its end a black rock with a hole in it.
@@ -168,7 +168,7 @@ export default defineRegion({
       ],
       put: [['fishing_3', 3, 6], ['legend_lake', 4, 6]],
       add: [...lanterns([4, 1], [7, 2], [5, 3], [8, 3], [6, 4])],
-      foes: [['snapper', 5, 2]],
+      foes: [['snapper', 5, 2], ['bucket_crab', 5, 5]],
     },
 
     // Every boat is in, and every net is dry.
@@ -264,7 +264,7 @@ export default defineRegion({
         spread('road_stones', [7, 5], [8, 4]),
       ],
       put: [['gate_fog_stillwater_e', 4, 4, { w: 3, h: 3 }]],
-      foes: [['field_beetle', 2, 6], ['sand_skitter', 7, 5]],
+      foes: [['sand_skitter', 2, 6], ['jar_cobra', 7, 5]],
     },
 
     // The nearest shore to the palace, and the worst.
@@ -447,7 +447,7 @@ export default defineRegion({
       // the logs of the raft reach out over the water on both sides
       stamps: [(p) => { for (const [x, t] of [[4, 'raft_w'], [6, 'raft_e']] as const) { p.object(x, 4, t); p.terrain(x, 4, 2); } }],
       put: [['pickup_raft_k9', 5, 4]],
-      foes: [['snapper', 7, 4], ['snapper', 4, 5]],
+      foes: [['snapper', 7, 4], ['snapper', 4, 5], ['net_skimmer', 3, 3]],
     },
 
     // From below: far too high. From above: the whole lake.
@@ -467,7 +467,7 @@ export default defineRegion({
         '##bT######',
       ],
       stamps: [spread('warm_vent', [2, 3]), over('lava_well', [7, 1])],
-      foes: [['snapper', 2, 6]],
+      foes: [['snapper', 2, 6], ['net_skimmer', 2, 2]],
     },
   },
 });
