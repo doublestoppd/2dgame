@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { TILE } from '../src/core/config';
 import type { GameMap, MapEntity } from '../src/core/mapFormat';
 import { findPath, shippedMaps, sim } from './helpers';
+import { about, byName, days } from './who';
 
 const maps = shippedMaps();
 const map = (id: string): GameMap => {
@@ -180,17 +181,21 @@ describe('names that do not clash', () => {
     const names = map('overworld').entities.filter((e) => e.type === 'npc').map((e) => String(e.props.name));
     for (const n of ['Fen', 'Old Rill', 'Garnet']) expect(names).toContain(n);
     for (const n of ['Tam', 'Elder Sedge', 'Cinder']) expect(names).not.toContain(n);
-    expect(new Set(names).size).toBe(names.length);
     expect(ent(map('veil'), 'keeper').props.name).toBe('Keeper Arlen');
-    // No outdoor villager shares a name with anyone indoors or in the Veil, unless it is the same person: the same looks,
-    // and never in both places at once (Slate waits in the mine until the hero gets him out).
-    const out = map('overworld').entities.filter((e) => e.type === 'npc');
-    const others = [...maps.values()].filter((o) => o.id !== 'overworld').flatMap((o) => o.entities.filter((e) => e.type === 'npc'));
-    for (const a of out) for (const b of others) if (a.props.name === b.props.name) {
-      expect(b.props.look, String(a.props.name)).toBe(a.props.look);
-      // (The land takes its half of the condition with the people of Stonehaven; from then on both are looked at.)
-      if (a.props.cond !== undefined) expect(String(b.props.cond ?? ''), String(a.props.name)).toBe(`!${String(a.props.cond)}`);
-      else expect(b.props.cond, String(a.props.name)).toBeTruthy();
+    // Nobody shares a name with anyone else, out of doors, indoors or in the Veil. Whoever is placed more than once is the same person, with
+    // the same looks, in one place at a time (Slate waits in the mine until the hero gets him out), and never nowhere, but for these:
+    const AWAY = ['Slate', 'Fen', 'Nell', 'Ilse']; // on his way out of the mine; not yet his turn; out for the first morning; gone with her silk
+    let twice = 0;
+    for (const [name, of] of byName(maps.values())) {
+      if (of.length === 1) continue;
+      twice++;
+      expect(new Set(of.map((p) => p.e.props.look)).size, name).toBe(1);
+      for (const day of days(of)) {
+        const n = about(of, day);
+        expect(n.length, `${name}, ${day.say}: ${n.map((p) => p.e.id).join(' and ')}`).toBeLessThanOrEqual(1);
+        if (!AWAY.includes(name)) expect(n.length, `${name}, ${day.say}`).toBe(1);
+      }
     }
+    expect(twice).toBeGreaterThan(20);
   });
 });

@@ -423,14 +423,14 @@ export default defineRegion({
         '%.$LLLLL$%',
         '%%%LLLLL%%',
       ],
-      stamps: [ember(0, 0, 5, 4, 'shop', { sign: 'shop' }), spread('woodpile', [5, 1]), spread('ore_pile', [5, 0]), one('rodrest', [3, 6]), one('firepail', [6, 6]), one('gloverack', [1, 7]), spread('ember_bloom', [7, 6]), spread('flags_loose', [0, 4], [0, 6], [8, 1], [4, 6])],
+      stamps: [ember(0, 0, 5, 4, 'shop', { sign: 'shop' }), spread('woodpile', [5, 1]), spread('ore_pile', [5, 0]), one('rodrest', [3, 6]), one('firepail', [6, 6]), one('gloverack', [1, 7]), spread('ember_bloom', [8, 3]), spread('flags_loose', [0, 4], [0, 6], [8, 1], [4, 6])],
       put: [['fishing_10', 4, 7], ['legend_lava', 6, 7], ['sign_emberstead', 6, 3], ['poi_emberstead', 4, 4], ['npc_31', 6, 5]],
       things: [...racks('m10', 3, 3, 4), [5, 6, thing('m10_stool', 'stool', '', { cond: `!${EEL}` })]],
-      // Tavin has his eel, and he is out here every day now. She stands behind him with the water.
+      // Tavin has his eel, and he is out here every day now. She stands a little way off with the water. (Behind him she would close the street: the racks stand across from it.)
       add: [
         ['mark', 'stool_his', 5, 6, { tile: 'stool', cond: EEL }],
         ['npc', 'tavin', 5, 6, person('em_house1.tavin', { cond: EEL, pose: 'sit' })],
-        ['npc', 'mira', 5, 5, person('em_house1.mira', { cond: EEL, pose: 'bucket' })],
+        ['npc', 'mira', 7, 6, person('em_house1.mira', { cond: EEL, facing: 'left', pose: 'bucket' })],
       ],
       terrain: [[6, 7, 3]], // the great shadow's mark needs a footing; rock, fire and cliff shut it in
     },

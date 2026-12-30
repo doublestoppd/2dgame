@@ -8,6 +8,7 @@ import { SIM_DT, TILE, VIEW_H, VIEW_W } from '../src/core/config';
 import type { GameMap, MapEntity } from '../src/core/mapFormat';
 import { shippedMaps, sim } from './helpers';
 import { screenId } from '../src/core/world';
+import { about, days } from './who';
 import { authored } from './world_state';
 
 const maps = shippedMaps();
@@ -206,7 +207,10 @@ describe('overworld spots', () => {
     const open = new Set<number>();
     for (const [px, py] of pool) for (const [dx, dy] of NEXT) {
       const i = (py! + dy) * W + px! + dx;
-      if (!seen.has(i) && m.collision[i] === 0) open.add(i);
+      if (seen.has(i) || m.collision[i] !== 0) continue;
+      // (Tavin's stool stands at the rim, and later he sits on it: there is somebody or something on that cell every day.)
+      const on = m.entities.filter((e) => e.y * W + e.x === i && (e.type === 'npc' || (e.type === 'patch' && e.props.terrain === 1))).map((e) => ({ map: m.id, e }));
+      if (on.length === 0 || !days(on).every((day) => about(on, day).length > 0)) open.add(i);
     }
     if (!authored('M10')) return; // the pool of the stand-in is one tile
     // The bank the hero fishes from, and one cell beside it.

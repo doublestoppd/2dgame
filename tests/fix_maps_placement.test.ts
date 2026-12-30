@@ -6,6 +6,8 @@ import { describe, expect, it } from 'vitest';
 import { SIM_DT, TILE } from '../src/core/config';
 import type { GameMap, MapEntity } from '../src/core/mapFormat';
 import { shippedMaps, sim } from './helpers';
+import { SCRIPTS } from '../src/game/data';
+import { about, byName, days } from './who';
 
 const maps = shippedMaps();
 const map = (id: string): GameMap => {
@@ -113,7 +115,9 @@ describe('no enemy starts beside a way in', () => {
     const m = map('overworld');
     const landing = ent(m, `from_${d}`);
     const pack = m.entities.filter((e) => e.type === 'enemy' && e.props.dimensional === d && e.id.startsWith(`${d}_rift_`));
-    expect(pack.length).toBeGreaterThanOrEqual(4);
+    // (The tower's and the Citadel's are fewer: people camp in front of those.)
+    if (d === 'd04' || d === 'd05') expect(pack.length).toBe(d === 'd04' ? 2 : 3);
+    else expect(pack.length).toBeGreaterThanOrEqual(4);
     for (const e of pack) {
       expect(Math.hypot(e.x - landing.x, e.y - landing.y), `${e.id} at ${e.x},${e.y}`).toBeGreaterThan(4);
       expect(Math.abs(e.x - landing.x), `${e.id} in the lane`).toBeGreaterThanOrEqual(2);
@@ -136,14 +140,19 @@ describe('outdoor villagers', () => {
   it('the five renamed villagers', () => {
     for (const n of ['Greta', 'Robin', 'Farmer Hazel', 'Old Yarrow', 'Smith Ulla']) expect(names).toContain(n);
     for (const n of ['Marta', 'Corin', 'Farmer Wenna', 'Elder Yarrow', 'Forgemaster Ulla']) expect(names).not.toContain(n);
-    expect(new Set(names).size).toBe(names.length);
+    // (One name, one person: whoever has it twice is somewhere else on another day.)
+    for (const [name, of] of byName([m])) for (const day of days(of)) expect(about(of, day).length, `${name}, ${day.say}`).toBeLessThanOrEqual(1);
   });
   it('Old Yarrow gives the real way to the Mossy Hollow, and a post marks the far bank', () => {
     const yarrow = m.entities.find((e) => e.type === 'npc' && e.props.name === 'Old Yarrow');
-    expect(String(yarrow?.props.text)).toMatch(/across the river.*north road, then west.*path/);
+    // While the seed is looked for he tells it, in the course of not telling it.
+    const told = SCRIPTS[String(yarrow?.props.script)]!.filter((step) => step[0] === 'say').map((step) => String(step[2]));
+    const way = told.filter((t) => /north road/.test(t));
+    expect(way).toHaveLength(1);
+    expect(way[0]).toMatch(/north road, and over the river.*go west, then south/);
     // (He may be asked before the hero can swim.)
-    expect(String(yarrow?.props.text)).not.toMatch(/swim/);
-    expect(String(yarrow?.props.text)).not.toContain('to the west of the village');
+    expect(told.join(' ')).not.toMatch(/swim/);
+    expect(told.join(' ')).not.toContain('to the west of the village');
     expect(ent(m, 'sign_hollow_bank').props.text).toBe('West, then south: the Mossy Hollow.');
   });
 });
