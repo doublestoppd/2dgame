@@ -69,6 +69,7 @@ A cell of the overworld is seldom one fixed picture. The renderer (`src/platform
 | `growth.ts`, `scars.ts` | hedges, bracken and driftwood that a spell removes; the stains and cracks a gateway leaves in the ground |
 | `echoart.ts` | the echo and the ring round it, bells, the statue on its rail, the shield, the lines of the bells |
 | `landmarks.ts`, `outdoors.ts`, `overworld.ts` and one or two files per region | the large pictures and the things made for one place |
+| `places.ts`, `placesdungeon.ts`, `placestown.ts` | what a place shows of its story: painted whole, cut into the tiles `<id>_<column><row>`. The cells of each are in `src/core/placepics.ts`; `placePic(id)` says which tile goes on which layer. States are pictures of the same cells, so a `patch` can put one in the place of the other |
 | `tiles.ts` | the plain tile of each id: the start for the files above, and what the editor's palette shows |
 
 Rules for new pictures:

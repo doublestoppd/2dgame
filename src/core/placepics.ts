@@ -18,7 +18,7 @@ export const PLACE_PICS: readonly PlacePic[] = [
   // the Mines, the Tower
   ['shiftboard', '^^/##'], ['crystalcarts', '^^^/###'], ['dustpipe', 'WW/##'], ['pindesk', 'WWW/###'], ['dusthat', '..'], ['bigglass', '^^/##'],
   // the Citadel, the Crypt
-  ['sawnstar', '..../..../..../....'], ['labelbags', '####/####'], ['bigswitch', '^^^/###'], ['darklamps', 'WWWW/####'], ['grave_a', '^/#'], ['grave_b', '^/#'], ['namebowl', '#'], ['soullamp', '#', 2], ['soullamp_lit', '#', 2],
+  ['sawnstar', '..../..../..../....'], ['labelbags', '####/####'], ['bigswitch', '^^^/###'], ['darklamps', 'WWWW/####'], ['grave_a', '^/#'], ['grave_b', '^/#'], ['namebowl', '#'], ['soullamp', '#'], ['soullamp_lit', '#', 2],
   // the Fortress, the Temple
   ['guardcoat', 'WWWW/####'], ['guardcoat_gone', 'WWWW/####'], ['sealedletters', '^^/##'], ['crossednames', 'WWWW/WWWW'], ['choirmural', 'WWWW/WWWW'], ['walkermural', 'WWWW/WWWW'], ['chiselbench', '^^^/###'],
   // the other side

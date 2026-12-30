@@ -16,6 +16,8 @@ export interface Look {
   hatColor?: string;
   /** The wizard without his wand in hand (poses draw it where it is needed). */
   emptyHanded?: boolean;
+  /** His right hand is wrapped in linen (stone folk only). */
+  bandage?: boolean;
 }
 
 export const HERO_LOOK: Look = { species: 'human', skin: '#f0c8a0', hair: '#6b4a2f', coat: '#2f6f8f', legs: '#3b3350', hat: 'straw', hatColor: '#e0c070' };
@@ -64,7 +66,10 @@ export function paintHumanoid(p: Pix, look: Look, frame: number): void {
   const step = frame % 2;
   const dir: Dir = d === 0 ? 'down' : d === 1 ? 'up' : 'side';
   body(p, look, dir, step);
-  if (d === 3) p.mirror();
+  if (d === 3) {
+    if (look.bandage) wrapped(pen(p, step), 5 - step * 2, 9 + step); // the right hand is the near one only when he looks right
+    p.mirror();
+  }
   rim(p);
   groundShadow(p, 8, look.species === 'cairn' || look.species === 'vaelkor' ? 6 : 5);
 }
@@ -73,7 +78,10 @@ export function paintHumanoid(p: Pix, look: Look, frame: number): void {
 export function body(p: Pix, look: Look, dir: Dir, step: number): void {
   switch (look.species) {
     case 'sylvan': sylvan(p, look, dir, step); break;
-    case 'cairn': cairn(p, look, dir, step); break;
+    case 'cairn':
+      cairn(p, look, dir, step);
+      if (look.bandage && dir !== 'side') wrapped(pen(p, step), dir === 'down' ? 0 : 13, dir === 'down' ? 9 + step : 10 - step);
+      break;
     case 'veil': veil(p, look, dir, step); break;
     case 'wizard': wizard(p, look, dir, step, look.emptyHanded === true); break;
     case 'vaelkor': vaelkor(p, look, dir, step); break;
@@ -260,6 +268,12 @@ function cairn(p: Pix, L: Look, dir: Dir, step: number): void {
     u.r(5, 1, 5, 1, moss); u.d(6, 2, moss); u.d(9, 2, mossL); u.d(7, 3, sd); u.d(7, 4, sd); u.d(8, 5, sd);
     u.d(6, 8, sd); u.d(7, 9, sd); u.d(10, 8, sdd); u.d(4, 8, moss); u.d(5, 8, mossL);
   }
+}
+
+/** A stone fist in windings of white linen, a loose end hanging. */
+function wrapped(u: Pen, x: number, y: number): void {
+  u.r(x, y - 1, 3, 4, '#f4efe0'); u.r(x, y - 1, 2, 1, '#ffffff');
+  u.d(x + 2, y, '#b8a890'); u.d(x + 1, y + 1, '#b8a890'); u.d(x, y + 2, '#b8a890'); u.d(x + 2, y + 2, '#d8ccb4'); u.d(x + 1, y + 3, '#f4efe0');
 }
 
 function veil(p: Pix, L: Look, dir: Dir, step: number): void {
