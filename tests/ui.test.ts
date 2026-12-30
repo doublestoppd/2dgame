@@ -784,6 +784,19 @@ describe('other screens', () => {
     }
   });
 
+  it('the public game has the Debug entry in its pause menu, without anything in the address', () => {
+    const t = atTitle();
+    t.g.newGame('Finn', 'Biscuit');
+    t.g.script.abort(t.g);
+    t.g.ui.open('pause');
+    t.step(1);
+    expect(t.g.opts.playtest).toBe(false);
+    expect(labels(t.g)).toContain('DEBUG');
+    t.pick('DEBUG');
+    t.step(1);
+    expect(t.g.ui.screen).toBe('debug');
+  });
+
   it('every pause entry opens and Dodge walks back out', () => {
     const s = world();
     s.press('pause');

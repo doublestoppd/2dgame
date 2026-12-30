@@ -1,11 +1,13 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { isDungeonComplete, isFinaleUnlocked } from '../src/core/progression';
 import { DUNGEONS } from '../src/game/data';
-import { bossSpots, completeDungeon, gotoBoss, gotoDungeon, places, gotoPlace } from '../src/game/debug';
+import { bossSpots, completeDungeon, gotoBoss, gotoDungeon, places, gotoPlace, storyUpTo } from '../src/game/debug';
 import { shippedMaps, sim } from './helpers';
 
 const maps = shippedMaps();
 const fresh = () => sim(maps, 'overworld', 'start');
+
+afterEach(() => { vi.unstubAllGlobals(); });
 
 describe('debug tools', () => {
   it('lists every boss: 8 dungeon bosses, 8 minibosses, the final boss and the optional ones', () => {
@@ -88,6 +90,45 @@ describe('debug tools', () => {
       expect(gotoPlace(w.g, p.map, p.spawn), p.name).toBe(true);
       expect(w.g.blocked(w.g.p.x, w.g.p.y, 10, 8, 'player'), p.name).toBe(false);
     }
+  });
+
+  it('the main story goes with the stones, there and back', () => {
+    const w = fresh();
+    const told = (): string[] => [...w.g.flags].filter((f) => /^(pending\..*|bell\.last|seen\.(lab|quarrel|next_door|story_seven|last_door|last_bell|ball|evening))$/.test(f)).sort();
+    for (const d of ['d01', 'd02', 'd03', 'd04']) completeDungeon(w.g, d);
+    storyUpTo(w.g);
+    expect(told()).toEqual([]);
+    completeDungeon(w.g, 'd06');
+    storyUpTo(w.g);
+    expect(told()).toEqual(['seen.lab', 'seen.quarrel']);
+    for (const d of ['d05', 'd07']) completeDungeon(w.g, d);
+    storyUpTo(w.g);
+    expect(told()).toEqual(['seen.lab', 'seen.next_door', 'seen.quarrel', 'seen.story_seven']);
+    completeDungeon(w.g, 'd08');
+    w.g.setFlag('pending.seven_bell');
+    storyUpTo(w.g);
+    expect(told()).toEqual(['bell.last', 'seen.lab', 'seen.last_bell', 'seen.last_door', 'seen.next_door', 'seen.quarrel', 'seen.story_seven']);
+    w.g.setFlag('seen.evening');
+    // Back to the last guardian: his stone is gone from the wand, and what is said after it has not been said.
+    expect(gotoBoss(w.g, bossSpots(w.g).find((s) => s.kind === 'boss' && s.dungeon === 'd08')!)).toBe(true);
+    expect(w.g.relics).toBe(7);
+    expect(told()).toEqual(['seen.lab', 'seen.next_door', 'seen.quarrel', 'seen.story_seven']);
+  });
+
+  it('the Debug screen is in the pause menu for everybody: in the game as it ships, with ?debug in the address, and in the editor\'s playtest', () => {
+    const there = (playtest: boolean, search: string): boolean => {
+      vi.stubGlobal('location', { search });
+      const w = fresh();
+      (w.g.opts as { playtest?: boolean }).playtest = playtest;
+      w.press('pause');
+      w.step(2);
+      expect(w.g.ui.screen).toBe('pause');
+      return w.g.ui.rows.filter((r) => r.label === 'DEBUG').length === 1;
+    };
+    expect(there(false, '')).toBe(true);
+    expect(there(false, '?touch=1')).toBe(true);
+    expect(there(false, '?debug')).toBe(true);
+    expect(there(true, '')).toBe(true);
   });
 
   it('the Debug screen opens from the pause menu and its rows work', () => {

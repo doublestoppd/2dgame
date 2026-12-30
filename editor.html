@@ -54,10 +54,10 @@
               <option value="5">5 x 5</option>
             </select>
           </label>
-          <h2 class="sub">Layer <small>(tick = visible)</small></h2>
+          <h2 class="sub">Layer <small>(checked = visible)</small></h2>
           <div id="layers"></div>
           <label class="check" title="When you paint a tile, also set what the ground does there (wall, water, pit...) from the tile. Turn off to keep hand-painted terrain."><input type="checkbox" id="chk-auto" checked /> Set terrain automatically when painting</label>
-          <label class="check" title="Tint each tile by what it does to the player (see the Terrain tab for the colours)"><input type="checkbox" id="chk-collision" checked /> Show terrain colours</label>
+          <label class="check" title="Tint each tile by what it does to the player (see the Terrain tab for the colors)"><input type="checkbox" id="chk-collision" checked /> Show terrain colors</label>
           <label class="check"><input type="checkbox" id="chk-entities" checked /> Show things (characters, chests, doors...)</label>
           <label class="check" title="Thin lines for tiles, bright lines for one game screen (10 x 9 tiles)"><input type="checkbox" id="chk-grid" checked /> Show grid</label>
         </section>
@@ -77,7 +77,7 @@
           <div id="palette"></div>
         </section>
         <section id="tab-terrain" class="panel tab" data-panel="terrain" hidden>
-          <p class="hint">Terrain decides what happens when the hero stands on a tile. Pick a kind, then paint it on the map. The colours are also the legend for "Show terrain colours".</p>
+          <p class="hint">Terrain decides what happens when the hero stands on a tile. Pick a kind, then paint it on the map. The colors are also the legend for "Show terrain colors".</p>
           <div id="terrain-kinds"></div>
           <button id="btn-auto-terrain" title="Work out the terrain of the whole map again from its tiles. Hand-painted terrain is replaced.">Recalculate all terrain from tiles</button>
         </section>

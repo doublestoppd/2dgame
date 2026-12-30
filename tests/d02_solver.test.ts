@@ -48,7 +48,7 @@ const BOSS_NEEDS: Record<string, { spell?: string }> = {
   d02_sentinel: {},
   d02_abyssal_maw: { spell: SPELL },
 };
-const SOLID_TYPES = new Set(['tablet', 'chest', 'sign', 'rest', 'torch', 'switch', 'npc', 'waystone', 'block', 'obstacle']);
+const SOLID_TYPES = new Set(['tablet', 'chest', 'sign', 'rest', 'torch', 'switch', 'npc', 'waystone', 'block', 'obstacle', 'bell']);
 const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]] as const;
 const BOLT = 5;
 
@@ -386,6 +386,8 @@ class Solver {
         if (e.props.item === 'bosskey' && !st.facts.has('bosskey')) out.gains.add('bosskey');
       }
       if (e.type === 'door' && (e.props.lock ?? 'key') === 'key' && near(e)) out.keyDoors.add(e.id);
+      // One stroke, and what the bell opens stays open.
+      if (e.type === 'bell' && near(e) && !st.facts.has(String(e.props.flag))) out.gains.add(String(e.props.flag));
       if (e.type === 'transition' && on && String(e.props.targetMap) !== MAP) out.exit = true;
       if (e.type === 'relic' && e.props.dungeon === DUNGEON && on && st.facts.has(BOSS_FLAG)) out.relic = true;
       if (e.type === 'tablet' && st.facts.has(String(e.props.flag)) && !st.facts.has(`spell:${String(e.props.spell)}`) && tabletFoot(e).some(([x, y]) => out.cells.has(ci(x, y)))) out.gains.add(`spell:${String(e.props.spell)}`);

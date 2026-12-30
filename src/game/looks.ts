@@ -43,16 +43,20 @@ export function flagsOf(cond: unknown): string[] {
 
 const DEVICES = new Set(['bell', 'switch', 'plate', 'torch', 'conduit', 'turbine', 'mechanism']);
 
-/** The flag a thing sets. (All bells of a set set one together.) */
-export const flagSet = (a: { type: string; props: Actor['props'] }): string => String((a.type === 'bell' ? a.props.set : a.props.flag) ?? '');
+/** The flag a thing sets. (All bells of a set set one together; a bell by itself has a flag like anything else.) */
+export const flagSet = (a: { type: string; props: Actor['props'] }): string => String((a.type === 'bell' && String(a.props.set ?? '') !== '' ? a.props.set : a.props.flag) ?? '');
 
 /** The things on this map that set a flag. */
 export function settersOf(g: Game, flag: string): Actor[] {
   return g.actors.filter((o) => flagSet(o) === flag && o.type !== 'door');
 }
 
+/** Is a chain running on this map just now, because the bar it holds is going up? */
+export const hauling = (g: Game): boolean => g.actors.some((o) => o.type === 'door' && !o.solid && o.d.art === 'door:cond:bar' && g.time - Number(o.d.openAt ?? -9) < DOOR_LIT);
+
 /** The picture of a `cond` door: it carries the likeness of whatever opens it. */
 export function doorSprite(a: Actor, g: Game): string {
+  if (prop(a, 'look') === 'bar') return 'door:cond:bar';
   // (What shuts it, when it is open unless something is done.)
   const named = flagsOf(a.props.cond);
   const flags = named.length > 0 ? named : flagsOf(prop(a, 'cond').replaceAll('!', ''));
@@ -222,7 +226,7 @@ export function lookOf(a: Actor, g: Game): Look | null {
     case 'bell': {
       const now = bellState(a, g);
       const thud = t - Number(a.d.thud ?? -9);
-      const more = isHand(a) ? { dy: -8 } : { dx: thud < WOBBLE ? (Math.floor(thud * 30) % 2 ? 1 : -1) : 0 };
+      const more = isHand(a) ? { dy: -8 } : a.sprite === 'post_bell' ? { dx: thud < WOBBLE ? (Math.floor(thud * 30) % 2 ? 1 : -1) : 0, dy: -TILE } : { dx: thud < WOBBLE ? (Math.floor(thud * 30) % 2 ? 1 : -1) : 0 };
       if (now === 'hood') return look(a.sprite, isHand(a) ? 3 : 5, more);
       // (It swings from the moment it was struck.)
       return look(a.sprite, now === 'ring' ? spellFrame(a.sprite, t - Number(a.d.rung), 'on') : spellFrame(a.sprite, t, now === 'hum' ? 'warn' : 'idle', seed(a)), more);
@@ -250,7 +254,8 @@ export function lookOf(a: Actor, g: Game): Look | null {
       // Its own spell on the door itself: the emblem catches, flickers and dies.
       const caught = t - Number(a.d.lure ?? -9);
       if (a.solid && caught >= 0 && caught < LURE_TIME) return look(id, Math.floor(caught * 14) % 3 === 2 ? 0 : all ? 5 : id === 'door:cond:mechanism+conduit' ? 4 : 2, { dx: caught < 0.2 ? (Math.floor(caught * 30) % 2 ? 1 : -1) : 0 });
-      if (!a.solid && since >= 0) return look(id, id === 'door:shutter' ? 0 : all ? 5 : 2);
+      // (The bar goes up into the wall, a third of the way at a time, before the leaves move.)
+      if (!a.solid && since >= 0) return look(id, id === 'door:shutter' ? 0 : all ? 5 : id === 'door:cond:bar' ? 2 + Math.min(2, Math.floor((since / DOOR_LIT) * 3)) : 2);
       if (id === 'door:cond:mechanism+conduit') {
         // Each of its two locks answers for itself.
         const up = (type: string): boolean => flagsOf(a.props.cond).some((f) => g.flag(f) && settersOf(g, f).some((o) => o.type === type));

@@ -8,7 +8,7 @@
   "tileSize": 16,
   "tileset": "aldermere-v1",
   "properties": {"music":"town"},
-  "palette": ["house_floor2","house_wall","shelf","pot","barrel","counter","mushroom","crate","rug","door_tile","bar_shelf","hanging_herbs","sack","market_crate_fruit","floor_leaves","pumpkin"],
+  "palette": ["house_floor2","house_wall","pot","barrel","counter","mushroom","crate","rug","door_tile","hanging_herbs","sack","market_crate_fruit","floor_leaves","pumpkin"],
   "layers": {
     "ground": [
       1,1,1,1,1,1,1,1,1,1,
@@ -23,17 +23,17 @@
     ],
     "objects": [
       2,2,2,2,2,2,2,2,2,2,
-      2,3,3,0,13,14,0,5,5,2,
+      2,0,0,0,11,12,0,4,4,2,
       2,0,0,0,0,0,0,0,0,2,
-      2,0,6,6,0,0,0,0,0,2,
-      2,0,0,0,0,0,15,7,0,2,
-      2,0,14,0,0,0,0,0,0,2,
-      2,0,8,0,0,0,0,16,0,2,
-      2,15,0,0,9,9,0,0,0,2,
-      2,2,2,2,10,2,2,2,2,2
+      2,0,5,5,0,0,0,0,0,2,
+      2,0,0,0,0,0,13,6,0,2,
+      2,0,12,0,0,0,0,0,0,2,
+      2,0,7,0,0,0,0,14,0,2,
+      2,13,0,0,8,8,0,0,0,2,
+      2,2,2,2,9,2,2,2,2,2
     ],
     "foreground": [
-      0,11,11,0,12,12,0,0,12,0,
+      0,0,0,0,10,10,0,0,10,0,
       0,0,0,0,0,0,0,0,0,0,
       0,0,0,0,0,0,0,0,0,0,
       0,0,0,0,0,0,0,0,0,0,
@@ -46,7 +46,7 @@
   },
   "collision": [
     1,1,1,1,1,1,1,1,1,1,
-    1,1,1,0,1,1,0,1,1,1,
+    1,0,0,0,1,1,0,1,1,1,
     1,0,0,0,0,0,0,0,0,1,
     1,0,1,1,0,0,0,0,0,1,
     1,0,0,0,0,0,0,0,0,1,
@@ -58,6 +58,19 @@
   "entities": [
     {"id":"burrlin","type":"npc","x":4,"y":3,"w":1,"h":1,"props":{"facing":"down","look":"lh_shop_burrlin","name":"Burrlin","script":"town_lh_shop_burrlin","wander":false}},
     {"id":"exit","type":"transition","x":4,"y":8,"w":1,"h":1,"props":{"targetMap":"overworld","targetSpawn":"out_lh_shop"}},
-    {"id":"door","type":"spawn","x":4,"y":7,"w":1,"h":1,"props":{"facing":"up"}}
+    {"id":"door","type":"spawn","x":4,"y":7,"w":1,"h":1,"props":{"facing":"up"}},
+    {"id":"jars_00","type":"mark","x":1,"y":0,"w":1,"h":1,"props":{"cond":"!quest:q_lh_burrow=done","tile":"winterjars_00"}},
+    {"id":"jars_10","type":"mark","x":2,"y":0,"w":1,"h":1,"props":{"cond":"!quest:q_lh_burrow=done","tile":"winterjars_10"}},
+    {"id":"jars_01","type":"mark","x":1,"y":1,"w":1,"h":1,"props":{"cond":"!quest:q_lh_burrow=done","tile":"winterjars_01"}},
+    {"id":"jars_11","type":"mark","x":2,"y":1,"w":1,"h":1,"props":{"cond":"!quest:q_lh_burrow=done","tile":"winterjars_11"}},
+    {"id":"jars_body_00","type":"patch","x":1,"y":0,"w":2,"h":1,"props":{"cond":"!quest:q_lh_burrow=done","terrain":1,"tile":""}},
+    {"id":"jars_body_01","type":"patch","x":1,"y":1,"w":2,"h":1,"props":{"cond":"!quest:q_lh_burrow=done","terrain":1,"tile":""}},
+    {"id":"jars","type":"sign","x":1,"y":0,"w":2,"h":2,"props":{"bare":true,"cond":"!quest:q_lh_burrow=done","text":"Jars of food for the winter. Some of them are missing."}},
+    {"id":"jars_all_00","type":"mark","x":1,"y":0,"w":1,"h":1,"props":{"cond":"quest:q_lh_burrow=done","tile":"winterjars_full_00"}},
+    {"id":"jars_all_10","type":"mark","x":2,"y":0,"w":1,"h":1,"props":{"cond":"quest:q_lh_burrow=done","tile":"winterjars_full_10"}},
+    {"id":"jars_all_01","type":"mark","x":1,"y":1,"w":1,"h":1,"props":{"cond":"quest:q_lh_burrow=done","tile":"winterjars_full_01"}},
+    {"id":"jars_all_11","type":"mark","x":2,"y":1,"w":1,"h":1,"props":{"cond":"quest:q_lh_burrow=done","tile":"winterjars_full_11"}},
+    {"id":"jars_all_body_00","type":"patch","x":1,"y":0,"w":2,"h":1,"props":{"cond":"quest:q_lh_burrow=done","terrain":1,"tile":""}},
+    {"id":"jars_all_body_01","type":"patch","x":1,"y":1,"w":2,"h":1,"props":{"cond":"quest:q_lh_burrow=done","terrain":1,"tile":""}}
   ]
 }

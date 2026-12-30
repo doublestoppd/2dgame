@@ -5,6 +5,7 @@
 // as translucent pixels so that they never thicken a silhouette.
 
 import { groundShadow, rim } from './creatures';
+import { registerCarried } from './carried';
 import { registerCritters } from './critters';
 import { registerDog } from './dog';
 import { registerDogFace } from './dogface';
@@ -625,17 +626,6 @@ icon('icon:item_oswin_letter', QP, [
   'pPppppppp.',
   '.pp.......',
 ]);
-icon('icon:item_reed_filter', QP, [
-  'G.H.G.H.G.',
-  'G.H.G.H.G.',
-  'GHGHGHGHG.',
-  'GHGHGHGHG.',
-  'nNnnnnnNn.',
-  'GHGHGHGHG.',
-  'GHGHGHGHG.',
-  'GHGHGHGHG.',
-  'G.H.G.H.G.',
-]);
 icon('icon:item_frostcap', QP, [
   '...BBBB...',
   '..BwBBBb..',
@@ -658,18 +648,89 @@ icon('icon:item_soul_lantern', QP, [
   '..iIIIIi..',
   '...zzzz...',
 ], 1, (p) => { p.px(3, 6, '#b8f4e0'); p.px(12, 9, '#4fd8b0'); });
-icon('icon:item_glacier_shard', QP, [
-  '....wB....',
-  '...wBBb...',
-  '...wBBb...',
-  '..wBBbbb..',
-  '..wBBbbb..',
-  '.wBBBbbbC.',
-  '.wBBbbbCC.',
-  '..BBbbCC..',
-  '...BbCC...',
-  '....CC....',
-], 1, (p) => { p.px(13, 4, '#ffffff'); });
+// What people ask to have brought: the coat out of the fortress, and the small things of the towns.
+const CP: Pal = { ...QP, a: '#5a5c6c', A: '#7e8090', q: '#aeb0be', f: '#d8dae2', h: '#a8642c', H: '#d0843c', t: '#e8b060', u: '#5f8a3c', U: '#93bd58', j: '#c4dede', J: '#86aab4' };
+icon('icon:item_guard_coat', CP, [
+  '......ff......',
+  '....ffAAff....',
+  '..fqqqAAAAaa..',
+  'fqqqqqAAAAAaaa',
+  'fqA.qkkkkA.aaa',
+  'fqA.qk..kA.aaa',
+  'qAA.qk..kA..aa',
+  'ff..qkkkkA..ff',
+  '....qqAAAA....',
+  '....qqAaAA....',
+  '...qqAAaAAa...',
+  '...qqAAaAAa...',
+  '...aaaaaaaa...',
+]);
+icon('icon:item_iron_hoops', CP, [
+  '....iiiiii....',
+  '.iii......iii.',
+  'wI..........iZ',
+  'wII........iiZ',
+  '.wwIIIIIiiiiZ.',
+  '...IIIIiiZZ...',
+  '..............',
+  '....iiiiii....',
+  '.iii......iii.',
+  'wI..........iZ',
+  'wII........iiZ',
+  '.wwIIIIIiiiiZ.',
+  '...IIIIiiZZ...',
+]);
+icon('icon:item_soup_jar', CP, [
+  '..RRrrrr..',
+  '..rrrrrD..',
+  '...jjJJ...',
+  '..wjjjJJ..',
+  '.wjjjjjjJ.',
+  '.wHtHHHhJ.',
+  '.wHHHUHhJ.',
+  '.jHrHHHhJ.',
+  '.jHHHtHhJ.',
+  '..JhhhhJ..',
+]);
+icon('icon:item_oilskin_lantern', CP, [
+  '....ii....',
+  '...i..i...',
+  '..NnnnnZ..',
+  '..yyoyho..',
+  '.wyyoyohh.',
+  '.yywwyohh.',
+  '.yywwyohh.',
+  '.yyyoyohh.',
+  '..yyoyho..',
+  '..NnnnnZ..',
+  '....n.....',
+]);
+icon('icon:item_winter_jar', CP, [
+  '..pppppP..',
+  '.pppPppPP.',
+  '..nnnnnn..',
+  '..wVVvvJ..',
+  '.wVVVvvvJ.',
+  '.wppppppJ.',
+  '.wpzzzzpJ.',
+  '.wppppppJ.',
+  '.jVvvvvvJ.',
+  '..JvvvvJ..',
+]);
+icon('icon:item_reeds', CP, [
+  '..h....h....',
+  '.Hh.H.Hh..h.',
+  '.Hh.Hh.Hh.Hh',
+  '.Uh.Hh.HU.Hh',
+  '..U.Uh.Uu.U.',
+  '..Uu.U.Uu.U.',
+  '...UuUuUuU..',
+  '...pppppP...',
+  '...PPPPPn...',
+  '...UuUuUu...',
+  '..Uu.Uu.Uu..',
+  '..U..Uu..u..',
+]);
 icon('icon:item_bait', QP, [
   '......II..',
   '.....I..I.',
@@ -867,6 +928,7 @@ registerPoses(OBJECTS);
 registerDog(OBJECTS);
 registerDogFace(OBJECTS);
 registerCritters(OBJECTS);
+registerCarried(OBJECTS); // what the people of the story carry
 registerSpellArt(OBJECTS); // everything a spell works on
 registerEchoArt(OBJECTS); // ... and what Echo works on
 

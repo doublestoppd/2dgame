@@ -23,7 +23,7 @@ const inkOf = (k: Look): string => (gradeOf(k) === 'soul' ? '#0b0f1f' : gradeOf(
 const LIDS: readonly (readonly [number, number])[] = [[-9, 9], [-3, 9], [9, 14], [17, 18], [23, 21]];
 /** A dog's eye is round and has blunt corners. */
 const bow = (u: number, p: number): number => Math.max(0, Math.sin(Math.max(0, Math.min(1, u)) * Math.PI)) ** p;
-/** He lies on his side: the line of the eye falls towards the nose, and dips where the inner corner turns down. */
+/** He lies on his side: the line of the eye falls toward the nose, and dips where the inner corner turns down. */
 const line = (x: number): number => CY + 2 + (x - CX) * 0.26 + Math.max(0, x - 100) * 0.3;
 const upper = (x: number, s: number): number => line(x) - LIDS[s]![0] * bow((x - LEFT) / (RIGHT - LEFT), 0.5);
 const lower = (x: number, s: number): number => line(x) + LIDS[s]![1] * bow((x - LEFT) / (RIGHT - LEFT), 0.55);
@@ -58,7 +58,7 @@ function head(p: Sheet, f: number, k: Look): void {
   hairs(p, 70, 41, tn, [-4, -2, 150, 146], n);
   // Between his eyes the forehead takes the light too.
   p.blob(o(200, -20, 156, -20, 148, 4, 150, 26, 160, 44, 200, 52), tn[3]!); locks(p, tn[3]!, 4, 10, 8, [-0.6, 0.8], n, 150, 10, 151, 27, 161, 45, 178, 50);
-  // The cream muzzle, cool and much lighter, begins below the eye: the one big change of colour in the coat.
+  // The cream muzzle, cool and much lighter, begins below the eye: the one big change of color in the coat.
   p.blob(o(200, 82, 176, 76, 156, 75, 140, 80, 124, 90, 106, 100, 93, 114, 86, 134, 84, 170, 200, 170), cr[2]!);
   locks(p, cr[2]!, 8, 9, 8, [-0.72, -0.62], n, 176, 77, 156, 76, 140, 81, 124, 91, 106, 101, 94, 114, 87, 134);
   p.blob(o(200, 90, 178, 80, 158, 80, 142, 87, 132, 95, 150, 93, 176, 98, 200, 112), cr[3]!);

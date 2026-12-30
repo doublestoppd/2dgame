@@ -112,6 +112,8 @@ always((fx, g) => {
     where = s.region;
     if (odds >= 0.3 && !shower) next = Math.min(next, 500);
   }
+  // (And no shower begins in the middle of a talk.)
+  if (g.script.staged && !shower) next = Math.max(next, 120);
   if (--next <= 0) {
     shower = !shower && odds > 0;
     storm = shower && fx.r() < 0.25;

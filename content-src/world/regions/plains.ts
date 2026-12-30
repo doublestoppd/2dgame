@@ -1,4 +1,4 @@
-// Region 3: the crossroads and the plains. Straw-coloured ground, field walls,
+// Region 3: the crossroads and the plains. Straw-colored ground, field walls,
 // hedges and sheaves; the widest roads, a fence always in reach.
 
 import { TILE_BY_ID } from '../../../src/core/tileset';
@@ -37,7 +37,7 @@ const rails = (dir: 'h' | 'v', ...at: readonly (readonly [number, number])[]): S
 
 /** The rays of the round floor (cells of its picture), clockwise from the north. */
 const RAYS = [[2, 1], [3, 1], [3, 2], [3, 3], [2, 3], [1, 3], [1, 2], [1, 1]] as const;
-/** One of the eight stones of the crossroads: grey, and lit for good once its gateway is closed. */
+/** One of the eight stones of the crossroads: gray, and lit for good once its gateway is closed. */
 const STONES = [[7, 2], [8, 3], [8, 7], [7, 8], [3, 8], [2, 7], [2, 3], [3, 2]] as const;
 
 /** Something the wand knocks apart: a loose sheaf, a heap the flood left. `look` names its picture. */
@@ -109,7 +109,7 @@ export default defineRegion({
       stamps: [spread('flower_red', [2, 2]), fill('highland', 5, 0, 5, 2), fill('snow', 6, 0, 2), spread('pebbles', [8, 0], [7, 2])],
       put: [['chest_16', 2, 4]],
       // The loose one: old straw with weeds in it.
-      add: [loose('sheaf', 'sheaf', 2, 3, 1, 1, "This one's only leaning there."), ['patch', 'straw', 2, 3, { cond: '!gone.overworld.g5_sheaf', terrain: 0, tile: 'hay_bale' }]],
+      add: [loose('sheaf', 'sheaf', 2, 3, 1, 1, "This one's loose."), ['patch', 'straw', 2, 3, { cond: '!gone.overworld.g5_sheaf', terrain: 0, tile: 'hay_bale' }]],
       foes: [['sheaf_crow', 6, 4], ['clockhead', 3, 6]],
     },
 

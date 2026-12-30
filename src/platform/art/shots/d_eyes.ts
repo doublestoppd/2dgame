@@ -52,7 +52,7 @@ function tone(x: number, y: number, sun: number): string {
 }
 function fur(p: Sheet, sun: number): void {
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) p.px(x, y, tone(x - X, y - Y, sun));
-  // Hair only where one value meets another: clumps that carry the colour of one over the edge of the next.
+  // Hair only where one value meets another: clumps that carry the color of one over the edge of the next.
   const seen = new Set<number>();
   for (let i = 0; i < 5200; i++) {
     const x = -4 + hash(i, 1, 301) * 168, y = -4 + hash(i, 2, 301) * 152, c = tone(x, y, sun);
@@ -105,7 +105,7 @@ const BROWN: Ramp = ['#3a1c14', '#6e3c20', '#a8662e', '#e6a452'];
 function eye(p: Sheet, f: number, side: number, blue: boolean): void {
   const cx = 26, cy = 24, iris = blue ? BLUE : BROWN;
   const lid = side > 0 ? [TAN[1]!, TAN[2]!, TAN[3]!] : [TAN[0]!, TAN[1]!, TAN[1]!];
-  // The skin round it, thickest above, with a small corner towards the nose.
+  // The skin round it, thickest above, with a small corner toward the nose.
   p.blob([cx - 15, cy, cx - 12.4, cy - 9.6, cx, cy - 13.6, cx + 12.4, cy - 9.6, cx + 15, cy, cx + 12, cy + 9.4, cx, cy + 13.4, cx - 12, cy + 9.4], INK);
   p.poly([cx - side * 11, cy + 1, cx - side * 18, cy + 7.4, cx - side * 10, cy + 10], INK);
   const top = [-9.4, -6.4, 1, 6.6][f]!;
@@ -117,7 +117,7 @@ function eye(p: Sheet, f: number, side: number, blue: boolean): void {
     const l = edge(x);
     if (y < l) { p.px(x, y, y > l - 2.2 ? INK : f === 2 && dx > 2 && dy < -4 && dy > -9 ? lid[2]! : lid[1]!); continue; }
     if (f === 3) { p.px(x, y, y < l + 2.2 ? INK : lid[1]!); continue; }
-    // A sliver of white towards the nose; all the rest is iris, dark under the lid and brightest below.
+    // A sliver of white toward the nose; all the rest is iris, dark under the lid and brightest below.
     const ix = dx - side * 0.4, d = Math.hypot(ix, dy) / 12;
     if (d > 1) { p.px(x, y, side > 0 ? '#ecd8c4' : '#a8988c'); continue; }
     const v = dy < -5.5 + ix * 0.1 ? 0 : (ix / 9.4) ** 2 + ((dy - 5.4) / 5.4) ** 2 < 1 && dy > 1.6 ? ((ix - 1) / 6.4) ** 2 + ((dy - 7.8) / 2.6) ** 2 < 1 ? 3 : 2 : 1;
@@ -135,7 +135,7 @@ function eye(p: Sheet, f: number, side: number, blue: boolean): void {
 }
 
 const isBlue = (look: Look, side: -1 | 1): boolean => (side < 0 ? look.left !== 'brown' : look.right === 'blue');
-/** While they settle: at which moments the two colours stand the other way round. */
+/** While they settle: at which moments the two colors stand the other way round. */
 const SWAPS = [0.35, 0.6, 0.8, 1.05, 1.3, 1.7, 2.1, 2.7, 3.1] as const;
 const swapped = (e: Env): boolean => {
   if (e.look.settle !== true) return false;

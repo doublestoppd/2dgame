@@ -16,7 +16,7 @@ import { overlay } from '../core';
 import { inkOf } from '../palette';
 import { fxFrames, fxImage, fxSize } from '../sprites';
 import { HEART_H, HEART_W, rampOf } from './art';
-import { dialogLayout, panel, THEME as T } from '../../../game/uikit';
+import { THEME as T } from '../../../game/uikit';
 import { SPELL_ORDER } from '../../../game/data';
 import { iconOf } from './finds';
 import { CARD_X, CARD_Y, COUNTER, heartAt, hudUp, onScreen, rewards, SLOT, type Slot } from './state';
@@ -208,9 +208,6 @@ export function drawSlot(d: Draw, g: Game, spell: string, x: number, y: number, 
 
 // ------------------------------------------------------------------ item cards
 const card = { g: null as Game | null, dialog: null as Dialog | null, at: -9, joined: false };
-const fold = { spec: '', lines: 1, at: -9 };
-/** The fold of a card that is put away (seconds). */
-const FOLD = 0.085;
 /** Seconds the card of a find has been up; below 0: the find itself is still on its way, draw nothing yet. */
 export function cardAge(g: Game, now: number): number {
   const dl = g.script.dialog;
@@ -230,24 +227,12 @@ export function cardAge(g: Game, now: number): number {
   }
   return now - card.at;
 }
-/** Called first of all: a card that has just been closed folds up, and the thing goes where it lives. */
-export function cardLeaves(d: Draw, g: Game, now: number): void {
-  if (!live(g)) return;
-  if (card.dialog && g.script.dialog !== card.dialog) {
-    const spec = card.dialog.item ?? '';
-    const here = card.g === g;
-    card.dialog = null;
-    if (!here) return;
-    fold.spec = spec;
-    fold.at = now;
-    home(g, spec);
-  }
-  const k = (now - fold.at) / FOLD;
-  if (k < 0 || k >= 1 || g.script.dialog) return;
-  const { box } = dialogLayout(false, 1, 0, true);
-  const h = Math.round(box.h * (1 - k) * 0.5) * 2;
-  if (h < 6) return;
-  panel(d, box.x + Math.round(k * 10), box.y + (box.h - h) / 2, box.w - Math.round(k * 10) * 2, h);
+/** Called first of all: a card has just been closed, box and all, and the thing goes where it lives. */
+export function cardLeaves(g: Game): void {
+  if (!live(g) || !card.dialog || g.script.dialog === card.dialog) return;
+  const spec = card.dialog.item ?? '';
+  card.dialog = null;
+  if (card.g === g) home(g, spec);
 }
 function home(g: Game, spec: string): void {
   const rw = rewards(g);
@@ -265,6 +250,8 @@ function home(g: Game, spec: string): void {
     if (hudUp(g)) rw.fly({ ...from, sprite: 'find:piece', fx: true, frame: (g.save.fragments + 3) % 4, x1: to.x, y1: to.y, scale0: 1.2, scale1: 0.5, to: 'hearts' });
     return;
   }
+  // (Somebody is talking already: it would fly across the faces and the words.)
+  if (g.script.dialog) return;
   const to = onScreen(g, g.p.x + 5, g.p.y - 2);
   rw.fly({ ...from, sprite: icon, x1: to.x, y1: to.y, scale1: 0.5, to: '' });
 }
@@ -297,8 +284,8 @@ export function cardRays(d: Draw, spec: string, cy: number, now: number, age: nu
 }
 /** The name is written once the plaque has settled. */
 export const cardTitled = (age: number): boolean => age >= 0.1;
-/** It lands white-hot for two frames; coins have been seen already. */
-export const cardWhite = (spec: string, age: number): boolean => age < 0.034 && !spec.startsWith('crowns');
+/** Treasure lands white-hot for two frames; coins have been seen already, and what somebody hands him is no treasure. */
+export const cardWhite = (g: Game, spec: string, age: number): boolean => age < 0.034 && !spec.startsWith('crowns') && rewards(g).gift !== spec;
 /** The plaque lands: a little too big, then right. How much bigger, in pixels each way. */
 export const cardSwell = (age: number): number => (age < 0.05 ? 3 : age < 0.1 ? 1 : 0);
 /**

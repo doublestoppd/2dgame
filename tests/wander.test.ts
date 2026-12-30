@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { LIFE } from '../content-src/world/life';
 import { TILE } from '../src/core/config';
 import { TERRAIN } from '../src/core/mapFormat';
-import { acquireSpell, defeatBoss } from '../src/core/progression';
+import { acquireSpell, collectRelic, defeatBoss } from '../src/core/progression';
 import { screenOrigin } from '../src/core/world';
 import { SCRIPTS } from '../src/game/data';
 import { completeDungeon } from '../src/game/debug';
@@ -88,7 +88,7 @@ describe('which way', () => {
     const s = sim(MAPS, 'overworld', 'start');
     const first = talk(s, 'dog_talk');
     expect(first).toContain('Overgrown Sanctuary');
-    expect(talk(s, 'dog_talk')).toContain('two legs for seventy years');
+    expect(talk(s, 'dog_talk')).toContain('How does he walk on four legs?');
     expect(talk(s, 'dog_talk')).toBe(first);
     expect(talk(s, 'dog_talk')).toContain('still asleep');
     // The game is continued: the way again, whatever they were talking about.
@@ -99,21 +99,25 @@ describe('which way', () => {
 });
 
 describe('a long time without getting on', () => {
-  it('shakes the ground once, then sends a word, further and further apart', () => {
+  it('points at a far light once, then sends a word, further and further apart', () => {
     const s = sim(MAPS, 'overworld', 'start');
     const g = s.g;
     g.actors = g.actors.filter((a) => a.team !== 'enemy');
     const heard: { at: number; what: string }[] = [];
     let time = 0;
-    let shook = 0;
+    let pointed = 0;
     const go = (seconds: number): void => {
       for (let i = 0; i < seconds * 60; i++) {
         s.step(1);
         time += 1 / 60;
-        if (g.shake > 0.45 && time - shook > 5) {
-          shook = time;
-          heard.push({ at: time, what: 'shake' });
+        // (The ground shakes only when a stone has been taken.)
+        expect(g.shake).toBe(0);
+        expect(g.sfx).not.toContain('rumble');
+        if (g.dog!.point && time - pointed > 5) {
+          pointed = time;
+          heard.push({ at: time, what: 'light' });
           expect(g.sfx).toContain('whine');
+          expect(g.fx.some((p) => p.kind === 'ring')).toBe(true);
         }
         if (g.script.active) heard.push({ at: time, what: read(s) });
       }
@@ -121,7 +125,7 @@ describe('a long time without getting on', () => {
     go(NUDGE_AFTER[0]! - 5);
     expect(heard).toEqual([]);
     go(20);
-    expect(heard.map((h) => h.what)).toEqual(['shake']);
+    expect(heard.map((h) => h.what)).toEqual(['light']);
     // The second waits until he comes into another part of the country.
     go(NUDGE_AFTER[1]! + 10);
     expect(heard.length).toBe(1);
@@ -156,24 +160,32 @@ describe('early, and in the wrong order', () => {
     const g = s.g;
     g.save.progress = acquireSpell(g.save.progress, 'flame');
     g.enterMap('overworld', 'from_d01');
-    expect(read(s)).toContain("It'll keep. It's a stone.");
+    expect(read(s)).toContain('What did you do?');
     g.enterMap('d01_f1', 'entrance');
     g.enterMap('overworld', 'from_d01');
     expect(read(s)).toBe('');
-    // And the news afterwards does not tell him about the fire a second time.
-    expect(talk(s, 'news_d01')).not.toContain('does fire now');
+    // And in the talks afterwards the fire is not news a second time: only who has not shown it to him hears it there.
+    const all = (o: Sim): string => { o.g.save.progress = collectRelic(defeatBoss(o.g.save.progress, 'd01'), 'd01'); o.g.flagVer++; return Array.from({ length: 12 }, () => talk(o, 'dog_talk')).join(' '); };
+    expect(all(s)).not.toContain('It never made fire for me');
     const other = sim(MAPS, 'overworld', 'start');
-    expect(talk(other, 'news_d01')).toContain('does fire now');
+    other.g.save.progress = acquireSpell(other.g.save.progress, 'flame');
+    expect(all(other)).toContain('It never made fire for me');
   });
 
   it('nobody sends him to a gateway that is not next', () => {
     const early = sim(MAPS, 'fw_inn', 'door');
     expect(talk(early, 'town_fw_inn_hilde')).not.toContain('going up there');
     const lake = sim(MAPS, 'sw_inn', 'door');
-    expect(talk(lake, 'town_sw_inn_tobin')).not.toContain('going out there');
-    const right = sim(MAPS, 'sw_inn', 'door');
+    // Jasper sends nobody anywhere: he saw the light over the palace, and he talks about his eels.
+    const eels = talk(lake, 'town_sw_inn_tobin');
+    expect(eels).toContain('Sunken Palace');
+    expect(eels).not.toMatch(/\b(go|going) (out|down|over) there|you should|you ought/i);
+    // Hilde hears of the tower from the hero himself, and only when it is next.
+    const right = sim(MAPS, 'fw_inn', 'door');
     completeDungeon(right.g, 'd01');
-    expect(talk(right, 'town_sw_inn_tobin')).toContain('going out there');
+    expect(talk(right, 'town_fw_inn_hilde')).not.toContain('going up there');
+    completeDungeon(right.g, 'd02');
+    expect(talk(right, 'town_fw_inn_hilde')).toContain('going up there');
   });
 
   it('the Sunken Palace stays shut while the first stone lies in the woods', () => {
@@ -201,7 +213,7 @@ describe('early, and in the wrong order', () => {
     expect(g.actor('npc_13')!.off).toBe(false);
     expect(g.actor('rook_boat')!.off).toBe(true);
     expect(talk(s, 'town_stillwater_rook')).toContain('on my own');
-    expect(talk(s, 'town_stillwater_jo')).toContain('hidden the oars');
+    expect(talk(s, 'town_stillwater_jo')).toContain('I put the oars up on the roof');
   });
 });
 

@@ -1326,6 +1326,28 @@ export function registerDungeonTiles(T: Record<string, TP>): void {
   }
 }
 
+const PICTURES = new Set<string>();
+/** Is this one cell of a picture that belongs into a wall? */
+export const isWallPicture = (id: string): boolean => PICTURES.has(id);
+/**
+ * A picture that belongs into a wall (src/core/placepics.ts): the wall of the room is drawn behind it, whatever
+ * dungeon that is. `house` names the sprite of the wall when the room is one of a house, and null when it is not.
+ */
+export function wallPicture(id: string, frames: number, paint: TP, house: (map: GameMap, x: number, y: number) => string | null): void {
+  REG[id] = (p, f) => { paintWall(p, NEUTRAL, WALL_ALONE, 0, f); paint(p, f); };
+  if (frames > 1) FRAMES[id] = frames;
+  HANDLERS.set(id, (_id, map, x, y) => {
+    const wall = house(map, x, y);
+    if (wall !== null) return variant(id, 1e4 + parseInt(wall.split('~')[1] ?? '0', 36), frames, () => (p, f) => { REG[wall]!(p, 0); paint(p, f); });
+    let t = themeOf(tileAt(map, 'ground', x, y));
+    for (let d = 1; d < 8 && !t; d++) t = themeOf(tileAt(map, 'objects', x - d, y)) ?? themeOf(tileAt(map, 'objects', x + d, y));
+    const th = t ?? NEUTRAL, key = wallKey(map, x, y);
+    return variant(id, (t ? THEME_IDS.indexOf(th.id) + 1 : 0) * 144 + key, Math.max(frames, th.frames ?? 1), () => (p, f) => { paintWall(p, th, key, 0, f); paint(p, f % frames); });
+  });
+  WALLISH.add(id);
+  PICTURES.add(id);
+}
+
 /** Which cell is being drawn; the hook reads the neighbouring cells of the same map. */
 export interface Neighbours {
   map: GameMap;

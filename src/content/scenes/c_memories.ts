@@ -1,6 +1,6 @@
 // What the stones remember, one picture after each pair of gateways, without a word: `memory_1` to `memory_4`
-// (scripts story_tier_1 to 4; they replace the figures that were spawned there). `bowl_<ground>` comes in the middle
-// of story_tier_3, after the hero has asked for his dog: the same picture on grass, marsh, sand or snow.
+// (scripts story_tier_1, story_tier_2, story_seven, story_tier_4). `bowl_<ground>` ends the quarrel (it plays in the
+// marsh): the hero has asked for his dog, and sees him in the water; the same picture on grass, marsh, sand or snow.
 import '../../game/cinema/sound_gates';
 import type { Beat, SceneDef } from '../../game/cinema/types';
 
@@ -28,12 +28,16 @@ const scenes: SceneDef[] = [
     end: [['music', 'overworld']],
   },
   {
-    // Every lamp lit here puts out a field there.
+    // Eight stones are lifted out of the light, one after the other. Then: every lamp lit here puts out a field there.
     id: 'memory_2',
     beats: [
       raise,
       {
-        shot: 'c5_threads', for: 10.4, in: 'white',
+        shot: 'e2_taken', for: 5.4, in: 'white',
+        cues: [[0, 'bed', 'amb_hush'], [0.3, 'music', 'cue_memory'], ...Array.from({ length: 8 }, (_, i): [number, string, string] => [0.92 + i * 0.5, 'sfx', i % 2 ? 'ping' : 'tink']), [5.2, 'music', 'none']],
+      },
+      {
+        shot: 'c5_threads', for: 10.4, in: 'dissolve', inFor: 0.8,
         cues: [
           ...LAMPS.map((t, i): [number, string, string] => [t, 'sfx', `lamp_${i + 1}`]),
           [4.05, 'sfx', 'sky_crack'], [5.25, 'sfx', 'sky_crack'], [6.35, 'sfx', 'sky_crack'], [7, 'sfx', 'stone_go'], [8.4, 'sfx', 'shut'], [8.9, 'bed', 'amb_hush'],
@@ -44,16 +48,18 @@ const scenes: SceneDef[] = [
     end: [['music', 'overworld']],
   },
   {
-    // He walks the wrong way along the line. Silence afterwards: the quarrel follows, and the script brings the music back.
+    // Somebody fetches water at Finn's fishing spot. On the other side a bucket goes from hand to hand; he walks the
+    // wrong way along the line. Silence afterwards; the script brings the music back.
     id: 'memory_3',
     beats: [
       raise,
+      { shot: 'e3_night', for: 3.9, in: 'white', cues: [[0, 'bed', 'amb_lake'], [0.2, 'sfx', 'pail_dip'], [1.35, 'sfx', 'pail'], [2.1, 'sfx', 'grass_step'], [2.5, 'sfx', 'grass_step'], [2.9, 'sfx', 'air_low']] },
       {
-        shot: 'c6_queue', for: 8.6, in: 'white', look: { state: 'before' },
-        cues: [[0, 'bed', 'amb_wind'], [3.4, 'music', 'cue_vaelkor'], ...steps.map((t): [number, string, string] => [t, 'sfx', 'step']), [7.2, 'sfx', 'rumble'], [8, 'music', 'none'], [8, 'sfx', 'stone_go']],
+        shot: 'c6_queue', for: 8.6, in: 'dissolve', look: { state: 'before' },
+        cues: [[0, 'bed', 'amb_wind'], [1.3, 'sfx', 'drip'], [3.05, 'sfx', 'drip'], [5.9, 'sfx', 'pail'], [3.4, 'music', 'cue_vaelkor'], ...steps.map((t): [number, string, string] => [t, 'sfx', 'step']), [7.2, 'sfx', 'rumble'], [8, 'music', 'none'], [8, 'sfx', 'stone_go']],
       },
       { shot: 'c6_sleeve', for: 2.8, in: 'hard', cues: [[0, 'bed', 'off'], [0.5, 'sfx', 'grip'], [1.7, 'sfx', 'cloth']] },
-      { shot: 'c6_queue', for: 3.9, look: { state: 'after' }, cues: [[0, 'bed', 'amb_hush'], [0.85, 'sfx', 'step'], [1.6, 'music', 'cue_vaelkor']] },
+      { shot: 'c6_queue', for: 4.6, look: { state: 'after' }, cues: [[0, 'bed', 'amb_hush'], [0.85, 'sfx', 'step'], [1.6, 'music', 'cue_vaelkor'], [3.6, 'sfx', 'drip']] },
       { ...lower(), cues: [[0, 'music', 'none'], [0, 'bed', 'off'], [0, 'pose', 'player', '']] },
     ],
   },
@@ -65,14 +71,24 @@ const scenes: SceneDef[] = [
     ],
   })),
   {
-    // Somebody who could have helped, going home.
+    // Two hundred years ago somebody with a chisel in his belt (a look at it from close up) is fetched back from the threshold. Then the same doors,
+    // this summer, and an old man with a blue candle.
     id: 'memory_4',
     beats: [
       raise,
-      { shot: 'c4_threshold', for: 10.4, in: 'white', look: { state: 'mending' }, cues: [[0.4, 'music', 'cue_memory_open'], [5.9, 'sfx', 'latch'], [7.2, 'sfx', 'step'], [7.7, 'sfx', 'step'], [8.2, 'sfx', 'step'], [8.6, 'bed', 'amb_hush']] },
+      {
+        shot: 'c4_threshold', for: 10.1, in: 'white', look: { state: 'mending' },
+        cues: [[0.4, 'music', 'cue_memory_open'], [2.5, 'sfx', 'step'], [2.8, 'sfx', 'step'], [3.2, 'sfx', 'grip'], [3.8, 'sfx', 'cloth'], [4.6, 'say', 'Oswin', "This is two hundred years ago. See that builder, with the chisel? That's who carved all those tablets!"], [7.4, 'sfx', 'step'], [7.8, 'sfx', 'step'], [8.1, 'sfx', 'stone_go'], [9.3, 'sfx', 'shut'], [9.5, 'bed', 'amb_hush'], [9.5, 'music', 'none']],
+      },
+      {
+        shot: 'c4_threshold', for: 11.6, in: 'dissolve', inFor: 0.9, look: { state: 'candle' },
+        cues: [
+          [0, 'bed', 'amb_lake'], [1.1, 'sfx', 'air_high'], [1.6, 'sfx', 'stone_go'], [1.6, 'sfx', 'rumble'], [3.5, 'sfx', 'step'], [4.1, 'sfx', 'step'], [5.2, 'sfx', 'breath_in'], [5.6, 'sfx', 'tink'], [5.8, 'sfx', 'grass_step'], [6, 'sfx', 'grass_step'], [6.2, 'sfx', 'grass_step'],
+          [8.3, 'say', 'Oswin', "And this is last month. That's Vaelkor. He told me his name and stuck his hand out, and I ran."], [9.2, 'sfx', 'cloth'], [10.1, 'sfx', 'grass_step'],
+        ],
+      },
       { ...lower(), cues: [[0, 'music', 'none'], [0, 'bed', 'off'], [0, 'pose', 'player', '']] },
     ],
-    end: [['music', 'overworld']],
   },
 ];
 export default scenes;

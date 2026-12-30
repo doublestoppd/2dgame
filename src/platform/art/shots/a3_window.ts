@@ -34,7 +34,7 @@ function woman(p: Sheet, f: number): void {
     const body = new Sheet(p.w, p.h);
     nell(at(body, ox, oy, KN));
     s.poly([ox + 8, oy + 56, ox + 52, oy + 56, ox + 53, oy + 76, ox + 7, oy + 76], '#a04a5a'); s.lay(body);
-    // Strands, drawn back towards the knot.
+    // Strands, drawn back toward the knot.
     for (const l of [[19, 27, 21, 19, 28, 12.6], [25, 23, 28, 17, 31.4, 12.6], [46, 28, 43.6, 19, 37, 12.8]]) q.curve(l, '#67656a');
     // The apron.
     s.inside((t) => { const b = pen(t, ox, oy, KN); b.poly([21, 76, 24, 61, 32, 62, 40, 61, 44, 76], '#f6e3bc'); b.poly([37, 61.6, 40, 61, 44, 76, 38, 76], '#dcc9a8'); });

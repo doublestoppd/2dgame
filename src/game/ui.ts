@@ -72,6 +72,12 @@ export function nice(s: string): string {
   return s.toLowerCase().replace(/(^|[.!?]\s+)([a-z])/g, (_m, a: string, b: string) => a + b.toUpperCase());
 }
 
+/** What is written on an item that can be opened and read (items.json, `letter`). */
+export const letterIn = (id: string): string => ITEMS[id]?.letter ?? '';
+
+/** The test menu is in the pause menu for everybody: the owner uses it on the phone. (To hide it one day: answer false here.) */
+const debugWanted = (): boolean => true;
+
 /** The tabs along the top of the pause-menu family of screens. */
 const TABS: { id: string; icon: string; name: string }[] = [
   { id: 'pause', icon: 'menu', name: 'Menu' },
@@ -103,6 +109,9 @@ export function hintFor(g: Game): readonly string[] | null {
   // A spell that waits in its stone comes before everything else: most of what is left here needs it.
   const t = g.dungeonId === '' ? null : tabletOf(g, g.dungeonId);
   if (t?.state === 'waiting') return HINTS.tablet![t.map === g.map.id && t.room === g.room?.id ? 'here' : 'away']!.map((s) => s.replace('{room}', t.name.replace(/^The /, '')));
+  // The last guardian is down, and nobody has rung for the people over there yet.
+  const bell = g.dungeonId !== '' && g.cond(`boss:${g.dungeonId},!dungeon:${g.dungeonId},relics>=7,!bell.last`) && g.actors.some((a) => a.id === 'gate_bell' && a.room === (g.room?.id ?? null));
+  if (bell) return HINTS.bell!.here!;
   return HINTS[g.map?.id ?? '']?.[g.room?.id ?? '0'] ?? null;
 }
 
@@ -142,7 +151,7 @@ export const HELP_PAGES: { title: string; rows: [string, string][]; note: string
 const FIRST_BITE = 1.6;
 const FIRST_WINDOW = 2.5;
 /** What he sees when one gets away that morning. */
-const MISSED = ['It got away. Here comes another.', 'That one looked back at you.', "They're queueing up down there.", 'This one is nearly asleep.'];
+const MISSED = ['It got away. Here comes another.', 'Missed it. There are plenty more.', "They're lining up down there.", 'This one is slower.'];
 
 const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 const MAX_PINS = 24;
@@ -362,7 +371,7 @@ export class UI {
       case 'confirm':
         if (this.arg === 'opening') {
           this.title = 'SKIP THE OPENING?';
-          const info = "You'll start by the lake, where the adventure begins.";
+          const info = "You'll start by the lake.";
           items.push({ label: 'NO, KEEP PLAYING', icon: 'back', info, act: () => this.close(g) });
           items.push({ label: 'YES, SKIP IT', icon: 'play', info, act: () => { this.close(g); skipOpening(g); } });
           break;
@@ -388,7 +397,7 @@ export class UI {
         if (hintFor(g)) {
           const [nudge = '', plain = ''] = hintFor(g)!;
           items.push({
-            label: this.hintStage === 1 ? 'SHOW THE ANSWER' : 'HINT', info: ['A nudge for the room you are in.', nudge, plain][this.hintStage]!,
+            label: this.hintStage === 1 ? 'SHOW THE ANSWER' : 'HINT', info: ['A small hint for this room.', nudge, plain][this.hintStage]!,
             act: () => {
               this.hintStage = Math.min(2, this.hintStage + 1);
               this.build(g);
@@ -397,8 +406,8 @@ export class UI {
         }
         items.push({ label: 'SETTINGS', act: go('settings') });
         items.push({ label: 'CONTROLS', act: go('help') });
-        if (openingActive(g)) items.push({ label: 'SKIP THE OPENING', info: 'GO STRAIGHT TO WHERE THE ADVENTURE BEGINS', act: go('confirm', 'opening') });
-        items.push({ label: 'DEBUG', info: 'TESTING TOOLS: TELEPORT, BOSSES, CHEATS', act: go('debug') });
+        if (openingActive(g)) items.push({ label: 'SKIP THE OPENING', info: 'Go straight to the lake.', act: go('confirm', 'opening') });
+        if (debugWanted()) items.push({ label: 'DEBUG', info: 'TESTING TOOLS: TELEPORT, BOSSES, CHEATS', act: go('debug') });
         // An editor playtest has no title screen worth going to: it starts over instead.
         if (this.host?.restartPlaytest) items.push({ label: 'RESTART PLAYTEST', act: () => this.host?.restartPlaytest?.() });
         else items.push({
@@ -420,6 +429,12 @@ export class UI {
           items.push({
             label: def.name, right: `X${n}`, info: def.desc, icon: itemIcon(id, !!def.heal),
             act: () => {
+              const letter = letterIn(id);
+              if (letter) {
+                this.close(g);
+                g.run([['letter', letter]]);
+                return;
+              }
               if (def.heal && s.hp < maxHp(s)) {
                 s.items[id] = n - 1;
                 g.grant(`heal:${def.heal}`);
@@ -550,7 +565,7 @@ export class UI {
         };
         // Teleports leave the menu; the screen is cleared without re-entering play twice.
         const jump = (ok: boolean): void => {
-          if (!ok) return this.say('THAT PLACE IS MISSING.');
+          if (!ok) return this.say('That place is missing. Go back to the title screen.');
           this.screen = 'none';
           this.items = [];
           g.requestSave();
@@ -565,14 +580,14 @@ export class UI {
         if (this.arg === 'dungeons') {
           this.title = 'DEBUG: DUNGEONS';
           for (const d of DUNGEONS) {
-            items.push({ label: d.name, right: `T${d.tier}`, kind: 'tag', icon: 'skull', info: 'GO TO THE ENTRANCE WITH ALL EARLIER TIERS FINISHED', act: () => jump(gotoDungeon(g, d.id)) });
+            items.push({ label: d.name, right: `T${d.tier}`, kind: 'tag', icon: 'skull', info: 'GO TO THE ENTRANCE WITH ALL EARLIER PAIRS FINISHED', act: () => jump(gotoDungeon(g, d.id)) });
           }
           items.push({ label: 'BACK', icon: 'back', act: go('debug') });
         } else if (this.arg === 'bosses') {
           this.title = 'DEBUG: BOSSES';
           const tag = { boss: 'BOSS', miniboss: 'MINI', final: 'FINAL', optional: 'OPT' } as const;
           for (const b of bossSpots(g)) {
-            const info = b.kind === 'boss' ? 'EARLIER TIERS FINISHED, THIS DUNGEON\'S SPELL GRANTED' : b.kind === 'miniboss' ? 'EARLIER TIERS FINISHED, THE SPELL BACK IN ITS TABLET' : b.kind === 'final' ? 'ALL EIGHT DUNGEONS FINISHED' : 'OPTIONAL BOSS: NOTHING ELSE IS GRANTED';
+            const info = b.kind === 'boss' ? 'EARLIER PAIRS FINISHED, THIS DUNGEON\'S SPELL GRANTED' : b.kind === 'miniboss' ? 'EARLIER PAIRS FINISHED, THE SPELL BACK IN ITS TABLET' : b.kind === 'final' ? 'ALL EIGHT DUNGEONS FINISHED' : 'OPTIONAL BOSS: NOTHING ELSE IS GRANTED';
             items.push({ label: b.name, right: tag[b.kind], kind: 'tag', icon: 'skull', info, act: () => jump(gotoBoss(g, b)) });
           }
           items.push({ label: 'BACK', icon: 'back', act: go('debug') });
@@ -604,7 +619,7 @@ export class UI {
         break;
       }
       case 'gameover':
-        this.title = 'GAME OVER';
+        this.title = 'YOU WENT DOWN.';
         items.push({ label: 'CONTINUE', icon: 'play', info: 'You keep everything you found.', act: () => { this.screen = 'none'; g.respawn(); } });
         items.push({ label: 'QUIT TO TITLE', icon: 'exit', act: () => this.enter(g, 'title', '') });
         break;
@@ -948,8 +963,7 @@ export class UI {
   }
 
   private creditLines(g: Game): string[] {
-    const raw = `${TEXT[`ending_${this.arg}`] ?? ''}\n \n${TEXT.credits ?? 'ECHOES OF ALDERMERE'}`;
-    return raw.replace(/\{hero\}/g, g.save.hero).replace(/\{dog\}/g, g.save.dog).split('\n').flatMap((l) => (l.trim() === '' ? [''] : wrapUiText(l, VIEW_W - 16)));
+    return (TEXT.credits ?? 'ECHOES OF ALDERMERE').replace(/\{hero\}/g, g.save.hero).replace(/\{dog\}/g, g.save.dog).split('\n').flatMap((l) => (l.trim() === '' ? [''] : wrapUiText(l, VIEW_W - 16)));
   }
 
   /** Go back from any screen (tap on a BACK area). */
@@ -1570,7 +1584,7 @@ export class UI {
     centerText(d, !has ? 'Locked' : id === g.save.spell ? 'Selected' : 'Select', cx, cy + 3, !has ? T.faint : id === g.save.spell ? T.ok : T.teal);
     const lines = wrapUiText(has ? SPELLS[id]!.desc : "You haven't found this spell yet.", VIEW_W - 20).slice(0, 3);
     // The hint sits on its own dark strip: the dimmed ground behind the wheel can still be bright.
-    const hint = this.touch ? 'Slide to a spell and let go, or tap it' : `${keyName('wheel', this.device)}: choose next   ${keyName('talk', this.device)}: ready it`;
+    const hint = this.touch ? 'Slide to a spell and let go, or tap it' : `${keyName('wheel', this.device)}: choose next   ${keyName('talk', this.device)}: pick it`;
     const hw = measureText(hint) + 8;
     plate(d, cx - hw / 2, 112.5, hw, 8, T.ink, 0.85);
     centerText(d, hint, cx, 114.5, T.dim);
@@ -1911,7 +1925,7 @@ export class UI {
     // What you carry here, as lit or unlit tokens, and how the rift stands.
     const pr = g.save.progress;
     const ty = ay + ah + 3;
-    centerText(d, isDungeonComplete(pr, dn) ? 'The gateway is closed.' : isRelicAvailable(pr, dn) ? 'The guardian is gone. Take the Aetherstone.' : tabletOf(g, dn)?.state === 'waiting' ? 'The tablet is glowing.' : 'The gateway is still open.', VIEW_W / 2, ty, T.blue);
+    centerText(d, isDungeonComplete(pr, dn) ? 'The gateway is closed.' : isRelicAvailable(pr, dn) ? 'The stone is free. Take it.' : tabletOf(g, dn)?.state === 'waiting' ? 'The tablet is glowing.' : 'The gateway is still open.', VIEW_W / 2, ty, T.blue);
     const tokens: [string, string, boolean][] = [['icon:key', `Keys ${g.save.keys[dn] ?? 0}`, (g.save.keys[dn] ?? 0) > 0], ['icon:bosskey', 'Gateway key', g.flags.has(`bosskey.${dn}`)], ['icon:map', 'Map', hasMap], ['icon:compass', 'Compass', compass]];
     // A token is named only once it is held, so the row reads as a checklist.
     const widths = tokens.map(([, name, on]) => (on ? 10 + measureText(name) : 14));

@@ -9,17 +9,18 @@ import { PLAYER } from '../core/config';
 import { TERRAIN } from '../core/mapFormat';
 import type { Facing } from '../core/movement';
 import { SCRIPTS } from './data';
-import { canReach, DOG_H, DOG_W, dogFits, endStep, GAIT, go, inPicture, leapTo, type Legs, mayGo, nearestFit, newLegs, outOfSight, rest, setDown, type Spot, toward, turnTo } from './dogwalk';
+import { isGateway, playPending } from './beats';
+import { canReach, DOG_H, DOG_W, dogFits, endStep, GAIT, go, inPicture, keepOff, leapTo, type Legs, mayGo, nearestFit, newLegs, outOfSight, placeFrom, rest, setDown, type Spot, tooNear, toward, turnTo, wayTo } from './dogwalk';
 import type { Echo } from './echo';
 import { FACE, type Game } from './game';
 import { noise } from './foes/life';
 import { startleSheep } from './critters';
 import { rightWay } from './morning';
-import { dogWay, openingStage } from './opening';
+import { breachSize, dogWay, openingActive, openingStage } from './opening';
 import type { Actor } from './types';
 
 /** What he does while he stands (drawn as "dog:<act>", see src/platform/art/dog.ts). */
-export type DogAct = 'wag' | 'bark' | 'sniff' | 'shake' | 'lie' | 'dig' | 'paw' | 'growl';
+export type DogAct = 'wag' | 'bark' | 'sniff' | 'shake' | 'lie' | 'wait' | 'dig' | 'paw' | 'growl';
 
 interface Ahead {
   way: unknown;
@@ -77,10 +78,14 @@ export interface DogState extends Legs {
   told: { x: number; y: number; t: number } | null;
   /** Told to go somewhere in this frame. */
   led: boolean;
+  /** Out of the reach of a gateway he has been left beside. */
+  off: Spot | null;
+  /** The hero has sat down for a while: where he lies meanwhile, which way he looks, and where the hero sat. */
+  bed: { x: number; y: number; face: Facing; hx: number; hy: number } | null;
 }
 
 const minds = (): Omit<DogState, keyof Legs> => ({
-  sit: false, act: null, idle: 0, wet: false, dry: 0, dryT: 0, ahead: null, fetch: null, point: null, astray: 0, calls: 0, heel: null, settled: null, under: 0, dig: null, nose: '', sniff: 0, bored: '', foe: null, hero: { x: NaN, y: NaN, vx: 0, vy: 0, still: 0 }, hop: null, lost: 0, told: null, led: false,
+  sit: false, act: null, idle: 0, wet: false, dry: 0, dryT: 0, ahead: null, fetch: null, point: null, astray: 0, calls: 0, heel: null, settled: null, under: 0, dig: null, nose: '', sniff: 0, bored: '', foe: null, hero: { x: NaN, y: NaN, vx: 0, vy: 0, still: 0 }, hop: null, lost: 0, told: null, led: false, off: null, bed: null,
 });
 
 export function newDog(): DogState {
@@ -98,7 +103,40 @@ export function putDog(d: DogState, x: number, y: number, facing: Facing = d.fac
 /** Straight above the hero he would be half hidden behind his hat: there he keeps this far off, and only if there is no better place. */
 const ABOVE = -20;
 
+/**
+ * The open gateway on this screen that he keeps two tiles away from, or null: the front door of a dungeon that has not been
+ * shut, and the light at the fishing spot until they have gone through it. The light pulls at the one who is in him.
+ * Nobody says a word about it. (A scene moves him wherever it likes.)
+ */
+export function pull(g: Game): Spot | null {
+  if (!g.screens || openingActive(g)) return null;
+  for (const t of g.transitions) {
+    if (!isGateway(t) || g.roomAt(t.x * 16 + 8, t.y * 16 + 8) !== g.room) continue;
+    const open = t.id === 'to_veil' ? breachSize(g) > 0 && !g.flags.has('veil.arrived') : g.cond(t.props.cond) && !g.flags.has(`restored.${t.id.slice(3)}`);
+    if (open) return { x: (t.x + t.w / 2) * 16, y: (t.y + t.h / 2) * 16 };
+  }
+  return null;
+}
+
 export function placeDog(g: Game, d: DogState): void {
+  const gate = pull(g);
+  keepOff(gate);
+  setBeside(g, d);
+  if (gate && tooNear(d, gate)) {
+    const at = placeFrom(g, { x: g.p.x - 1, y: g.p.y }, (s) => !tooNear(s, gate) && inScreen(g, s) && !covers(g, s));
+    if (at) putDog(d, at.x, at.y, toward(g.p.x - at.x, g.p.y - at.y));
+    d.sit = true;
+  }
+  keepOff(null);
+}
+
+/** Wholly in the picture of this screen? */
+function inScreen(g: Game, s: Spot): boolean {
+  const r = g.screens ? g.room : null;
+  return r === null || (s.x >= r.x + 2 && s.x + DOG_W <= r.x + r.w - 2 && s.y >= r.y + 8 && s.y + DOG_H <= r.y + r.h - 1);
+}
+
+function setBeside(g: Game, d: DogState): void {
   // Sit beside the hero (first free side), not on top of them.
   const p = g.p;
   let at: Spot = { x: p.x - 1, y: p.y + 1 };
@@ -147,14 +185,12 @@ const HEEL = [[-17, 0, 0], [17, 0, 0], [-17, 9, 6], [17, 9, 6], [-17, -9, 16], [
  */
 function heelSpot(g: Game, d: DogState): Spot | null {
   const p = g.p;
-  const r = g.screens ? g.room : null;
   const f = FACE[p.facing];
   const free: (Spot & { far: number })[] = [];
   for (const [ox, oy, worse] of HEEL) {
     if (ox * f.x + oy * f.y > 0) continue;
     const at = { x: p.x + ox - 1, y: p.y + oy };
-    if (r && (at.x < r.x + 2 || at.x + DOG_W > r.x + r.w - 2 || at.y < r.y + 8 || at.y + DOG_H > r.y + r.h - 1)) continue;
-    if (!dogFits(g, at.x, at.y, p.swim)) continue;
+    if (!inScreen(g, at) || !dogFits(g, at.x, at.y, p.swim)) continue;
     free.push({ ...at, far: Math.hypot(at.x - d.x, at.y - d.y) + worse - (d.foe ? Math.hypot(at.x - d.foe.x, at.y - d.foe.y) * 3 : 0) });
   }
   free.sort((a, b) => a.far - b.far);
@@ -197,8 +233,76 @@ function walk(g: Game, d: DogState, to: Spot, speed: number, dt: number, how: { 
 
 export function updateDog(g: Game, d: DogState, dt: number): void {
   actOver(d);
-  think(g, d, dt);
+  const gate = pull(g);
+  if (gate && tooNear(d, gate) && !d.leap) comeAway(g, d, gate, dt);
+  else {
+    d.off = null;
+    keepOff(gate);
+    think(g, d, dt);
+    keepOff(null);
+    // The hero is over there with it: he sits where he is and does not take his eyes off him.
+    if (gate && !d.moving && !d.foe && !d.act && Math.hypot(g.p.x + 5 - gate.x, g.p.y + 4 - gate.y) < 56) {
+      if (d.idle > 0.4) d.sit = true;
+      turnTo(d, toward(offHero(g, d).x, offHero(g, d).y, d.facing));
+    }
+  }
   after(g, d, dt);
+}
+
+/** A scene has left him by the gateway: he takes himself off again. */
+function comeAway(g: Game, d: DogState, gate: Spot, dt: number): void {
+  watchHero(g, d, dt);
+  d.off ??= placeFrom(g, d, (s) => !tooNear(s, gate) && inScreen(g, s) && !covers(g, s));
+  if (d.off) walk(g, d, d.off, FOLLOW.heelSpeed, dt, { round: true, soon: true });
+  else rest(g, d, dt);
+}
+
+/**
+ * The hero sits down for a while. Since the first door he does not lie beside him: indoors he lies down by the door, and out
+ * in the open a little way off, with his face to where the road goes on.
+ */
+export function dogRests(g: Game): void {
+  const d = g.dog;
+  if (!d || openingActive(g) || !g.flags.has('seen.first_door')) return;
+  const hero = { x: g.p.x - 1, y: g.p.y };
+  const r = g.room;
+  const door = g.screens ? null : (g.transitions.find((t) => g.maps.get(String(t.props.targetMap ?? ''))?.properties.world === true) ?? g.transitions[0]);
+  let at: Spot | null = null;
+  let face: Facing = 'down';
+  if (door) {
+    const by = (s: Spot): number => Math.hypot(s.x + DOG_W / 2 - (door.x + door.w / 2) * 16, s.y + DOG_H / 2 - (door.y + door.h / 2) * 16);
+    // (Beside it, not in it: a tile to the left or the right of the way in.)
+    at = placeFrom(g, hero, (s, tx) => by(s) < 30 && tx !== door.x && !covers(g, s), 40) ?? placeFrom(g, hero, (s) => by(s) < 34 && !covers(g, s), 40);
+    if (at) face = toward((door.x + 0.5) * 16 - at.x - 6, (door.y + 0.5) * 16 - at.y - 4);
+  } else if (r) {
+    const edge = (tx: number, ty: number): boolean => tx * 16 <= r.x || ty * 16 <= r.y || (tx + 1) * 16 >= r.x + r.w || (ty + 1) * 16 >= r.y + r.h;
+    const way = wayTo(g, hero, edge);
+    const end = way[way.length - 1];
+    at = way.slice(2).find((s) => inScreen(g, s) && !covers(g, s)) ?? null;
+    if (at && end) face = end.x === at.x && end.y === at.y ? toward(at.x - hero.x, at.y - hero.y) : toward(end.x - at.x, end.y - at.y);
+  }
+  if (at) d.bed = { ...at, face, hx: g.p.x, hy: g.p.y };
+}
+
+/** On his way to where he lies while the hero rests, or lying there. False once the hero is up and about. */
+function abed(g: Game, d: DogState, dt: number): boolean {
+  const b = d.bed;
+  if (!b) return false;
+  if (Math.hypot(g.p.x - b.hx, g.p.y - b.hy) > 20 || d.foe) {
+    d.bed = d.act = null;
+    d.sit = false;
+    return false;
+  }
+  if (Math.hypot(b.x - d.x, b.y - d.y) > 3 || d.moving) {
+    if (d.act?.name === 'wait') d.act = null;
+    walk(g, d, b, FOLLOW.heelSpeed, dt, { round: true, soon: true });
+    if (d.cut && !d.moving) d.bed = null;
+    return true;
+  }
+  turnTo(d, b.face);
+  d.sit = true;
+  if (d.act?.name !== 'wait') act(d, 'wait', Infinity);
+  return true;
 }
 
 /** What he did is done. (Before he thinks, so that the next thing follows without a picture in between.) */
@@ -226,7 +330,9 @@ export function dogInScene(g: Game, d: DogState, dt: number): void {
   d.heel = null;
   // (Asked where they are going, he shows it as soon as they have stopped talking.)
   if (d.fetch?.phase !== 'go') d.fetch = null;
-  if (!d.led) {
+  if (d.led) d.bed = null;
+  if (!d.led && abed(g, d, dt)) d.idle = 0;
+  else if (!d.led) {
     d.told = null;
     rest(g, d, dt);
     d.idle = d.moving ? 0 : d.idle + dt;
@@ -259,7 +365,7 @@ export function dogToMark(g: Game, d: DogState, to: Spot, speed: number, dt: num
   }
   // (Somebody stands on the mark, or there is no way round: he pushes through, as the script wants it.)
   const through = far < 20 || d.cut || m.t > 4;
-  const there = go(g, d, to, { speed, through }, dt);
+  const there = go(g, d, to, { speed, through, round: !through }, dt);
   if (d.moving) {
     d.sit = false;
     d.act = null;
@@ -376,6 +482,7 @@ function think(g: Game, d: DogState, dt: number): void {
     return;
   }
   watchFoe(g, d);
+  if (abed(g, d, dt)) return;
   const way = dogWay(g);
   // (On the first morning there is only one thing on his mind.)
   if (!way && !d.foe && nose(g, d, dt)) return;
@@ -878,7 +985,7 @@ function nose(g: Game, d: DogState, dt: number): boolean {
   turnTo(d, to.x + 6 < spot.x + 8 ? 'right' : 'left');
   d.sit = false;
   d.sniff -= dt;
-  if (!d.act || d.act.name === 'growl' || d.act.name === 'lie') act(d, 'sniff', Infinity);
+  if (!d.act || d.act.name === 'growl' || d.act.name === 'lie' || d.act.name === 'wait') act(d, 'sniff', Infinity);
   if (d.sniff <= 0) {
     d.sniff = 2.6;
     bark(g, d);
@@ -903,6 +1010,8 @@ function digHere(g: Game, d: DogState, dt: number): void {
 /** Talk to the dog when the player faces him: he must be ahead, within reach, and not off to one side. */
 export function interactDog(g: Game, d: DogState): boolean {
   if (!SCRIPTS.dog_talk || !dogAhead(g, d)) return false;
+  // (There is something that has been waiting to be said.)
+  if (playPending(g)) return true;
   g.run('dog_talk');
   // Before the wand he has only one word for it, and four legs to show it with.
   const stage = openingStage(g);

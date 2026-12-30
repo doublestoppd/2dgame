@@ -140,7 +140,7 @@ function hall(p: Sheet): void {
   p.rect(0, 91 + Y, W, 2, '#0c0a14');
 }
 
-/** His head, hanging, put down pixel by pixel: cropped hair, grey temples, two shut lids, and the mark between the brows. */
+/** His head, hanging, put down pixel by pixel: cropped hair, gray temples, two shut lids, and the mark between the brows. */
 const FACE: Readonly<Record<string, string>> = { K: '#0d0a14', H: '#17121f', h: '#3f374e', G: '#8f8aa0', g: '#57526c', 4: '#ab9ac6', 3: '#8271a8', 2: '#5f5080', 1: '#40365c', k: '#1a1228', M: '#7be0e0' };
 const HEAD = [
   '......KKKKKKK......',

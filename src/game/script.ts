@@ -1,5 +1,5 @@
 // Cutscene / dialogue runner. A script is a JSON list of steps:
-//   ["say", speaker, text]            text may use {hero}, {dog} and {way} (which way the goal is from here: "north-east of here")
+//   ["say", speaker, text]            text may use {hero}, {dog} and {way} (which way the goal is from here: "northeast of here")
 //   ["choice", prompt, [[label, gotoLabel], ...], asker?, cancel?]
 //       Back (Pause, Dodge or Wand shot) answers a choice only where that is safe:
 //       cancel = a label to go to ("end" with no such label ends the script), or
@@ -18,7 +18,11 @@
 //   Any tx,ty pair may instead be "@entityId" or "@entityId:dx:dy", 0
 //   (a named mark on the map, e.g. a spawn), so scripts survive map edits.
 //       ("@beside" is the free tile next to the hero that is nearest to the mover)
-//   ["sfx", id] ["music", id] ["shop", id] ["run", scriptId] ["ending", id]
+//   ["sfx", id] ["music", id] ["shop", id] ["run", scriptId]
+//   ["decide", "release"|"union"]     what he answered by the lake, for good: written down at once (the flag ending.<id>)
+//   ["credits"]                       the story is told (the flag ending_seen): title and credits. Ends the script.
+//   ["bell", id, "ring"|"swing"]      a bell on the map rings as if he had struck it, or only moves a little (bells.ts)
+//   ["letter", text]                  a sheet of paper over the picture, one page, closed like any box
 // Acting:
 //   ["pose", id, name, beats?]          hold an acting pose (src/platform/art/poses.ts): the sprite "<sprite>:<name>",
 //       `beats` a second (0 = hold beat 0, -1 = hold beat 1). ["pose", id] goes back to normal. Poses end with the script.
@@ -28,6 +32,7 @@
 //   ["prop", id, sprite, tx, ty]        put a thing on the stage (a sprite id, or "orb" for a ball of light)
 //   ["fly", id, tx, ty, speed?]         move a prop through the air to a spot (waits)
 //   ["caption", text, seconds]          a few words over the picture, without a box
+//   ["box", "top"|"foot"]             where the text box goes from here on (else it looks where the hero, the speaker and the dog are)
 //   ["calm"]                            no enemies near the hero until the map is entered again (scenes out in the world)
 //   ["lesson", spell]                 the wand casts a new spell once by itself (src/game/lesson.ts); Interact or Pause cuts it short
 //   ["bossend", what]                the end of a dungeon: seal, stone, gateway, ring (src/game/bossend.ts)
@@ -46,11 +51,15 @@
 // is always safe.
 
 import { calmEcho } from './echo';
+import { chosen } from './beats';
+import { ringBell } from './bells';
 import { bossEndStep } from './bossend';
 import { tabletStep } from './tablet';
 import { wayWords } from './goals';
+import { propLayer } from '../core/tileset';
 import { PLAYER, TILE, VIEW_H, VIEW_W } from '../core/config';
 import type { Facing } from '../core/movement';
+import { letterDialog } from '../platform/letter';
 import { wrapUiText } from '../platform/pixelFont';
 import { QUESTS, SCRIPTS } from './data';
 import { dogToMark, putDog } from './dog';
@@ -77,6 +86,8 @@ export interface Dialog {
   item?: string;
   /** A short question by itself: one small box, the answers under it. */
   small?: boolean;
+  /** It is written on a sheet of paper that lies over the picture (["letter", text]). */
+  letter?: boolean;
   /** The box is at the head of the picture, because somebody who is talking stands where it usually is. */
   top?: boolean;
 }
@@ -178,6 +189,10 @@ export function poseBeat(p: Pose, time: number): number {
   return p.rate === 0 ? 0 : p.rate < 0 ? 1 : Math.floor((time - p.at) * p.rate) % 2;
 }
 
+/** What makes a scene of a talk. */
+const STAGING = new Set(['move', 'go', 'fly', 'place', 'spawn', 'scene', 'shot', 'cam', 'pan']);
+const isStaged = (steps: readonly ScriptStep[]): boolean => steps.some((s) => STAGING.has(String(s[0])));
+
 interface Walk { id: string; x: number; y: number; speed: number; air: boolean }
 
 export class ScriptRunner {
@@ -204,6 +219,10 @@ export class ScriptRunner {
   private missed: ScriptStep[] = [];
   /** Where the box of this conversation is: chosen with its first words, so that it does not jump about (null = not yet). */
   private onTop: boolean | null = null;
+  /** People walk about in what runs now, or the picture itself goes somewhere: a scene, not only somebody saying something. The hearts and the counters keep out of it (render.ts). */
+  staged = false;
+  /** The thing whose words are being read. */
+  about: { x: number; y: number; w: number; h: number } | null = null;
   /** Seconds left in which a second Pause skips the scene (the HUD shows the prompt while above 0). */
   skipAsk = 0;
   private stack: { steps: ScriptStep[]; pc: number }[] = [];
@@ -245,6 +264,7 @@ export class ScriptRunner {
     else g.shots = g.shots.filter((s) => s.spell !== null && s.team === 'player');
     this.steps = steps;
     this.pc = 0;
+    this.staged = isStaged(steps) || (this.active && this.staged);
     this.active = true;
     this.skipping = false;
     this.skipAsk = 0;
@@ -264,7 +284,8 @@ export class ScriptRunner {
       this.advance(g);
       return;
     }
-    this.active = false;
+    this.active = this.staged = false;
+    this.about = null;
     this.dialog = null;
     this.onTop = null;
     this.camTarget = null;
@@ -296,6 +317,8 @@ export class ScriptRunner {
     const who = g.actors.find((a) => a.type === 'npc' && !a.off && !a.remove && (String(a.props.name ?? '').toLowerCase() === name || a.id.toLowerCase() === name));
     if (who) people.push(at(who, who.w, who.h));
     if (g.dog && Math.hypot(g.dog.x - g.p.x, g.dog.y - g.p.y) < 3 * TILE) people.push(at(g.dog, 12, 12));
+    // (What is written on a big thing is read with the thing in sight.)
+    if (this.about && name === '') { const o = this.about; for (let y = 0; y < o.h; y += TILE) people.push({ x: o.x - g.cam.x, y: o.y + y - g.cam.y, w: o.w, h: TILE }); }
     this.onTop = dialogOnTop(people.filter((p) => p.x + p.w > 0 && p.y + p.h > 0 && p.x < VIEW_W && p.y < VIEW_H));
     return this.onTop;
   }
@@ -433,6 +456,8 @@ export class ScriptRunner {
           const id = String(a);
           const was = g.save.quests[id];
           g.save.quests[id] = String(b);
+          // (Who is where, and what lies about, can hang on it.)
+          if (was !== String(b)) g.flagVer++;
           if (was !== String(b) && !this.skipping) {
             g.sfx.push('quest');
             if (this.toasts.length < 4) this.toasts.push(`${b === 'done' ? 'Quest complete' : was ? 'Quest updated' : 'New quest'}: ${QUESTS[id]?.name ?? id}`);
@@ -514,7 +539,7 @@ export class ScriptRunner {
           const at = this.tile(g, c, d);
           const act = g.newActor('prop', String(a), at.x * TILE, at.y * TILE, TILE, TILE);
           act.sprite = String(b);
-          act.layer = 'over';
+          act.layer = propLayer(act.sprite, e);
           act.d.scripted = true;
           g.actors.push(act);
           break;
@@ -531,6 +556,9 @@ export class ScriptRunner {
           this.mover = m;
           return;
         }
+        case 'box':
+          this.onTop = a === 'top';
+          break;
         case 'calm':
           // Whatever was prowling about here has gone off somewhere (it is back the next time he comes by).
           for (const o of g.actors) if (o.type === 'enemy' && Math.hypot(o.x - g.p.x, o.y - g.p.y) < 130) o.dead = true;
@@ -593,10 +621,16 @@ export class ScriptRunner {
             this.stack.push({ steps: this.steps, pc: this.pc });
             this.steps = SCRIPTS[String(a)]!;
             this.pc = 0;
+            this.staged ||= isStaged(this.steps);
           }
           break;
-        case 'ending':
+        // Two steps, so that a game closed between them is not asked again (beats.ts, `unfinished`).
+        case 'decide':
           g.setFlag(`ending.${String(a)}`);
+          g.requestSave();
+          g.saveNow = true;
+          break;
+        case 'credits':
           g.setFlag('ending_seen');
           this.active = false;
           this.dialog = null;
@@ -605,8 +639,16 @@ export class ScriptRunner {
           this.caption = null;
           this.stack = [];
           g.p.hold = false;
-          g.ui.open('credits', String(a));
+          g.ui.open('credits', chosen(g));
           return;
+        case 'bell':
+          ringBell(g, String(a), b === 'swing' ? 'swing' : 'ring', this.skipping);
+          break;
+        case 'letter': {
+          if (this.skipping) break;
+          this.dialog = letterDialog(this.text(g, a));
+          return;
+        }
         case 'scene':
           // (Without an id: a new scene of the script begins, and skipping the one before stops here.)
           if (a === undefined) { this.skipping = false; this.onTop = null; break; }

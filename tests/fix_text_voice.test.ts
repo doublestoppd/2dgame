@@ -87,9 +87,9 @@ describe('directions', () => {
     const all = ['Overgrown Sanctuary', 'Sunken Palace', 'Forgotten Mines', 'Whispering Tower', 'Buried Citadel', 'Hollow Crypt', 'Shattered Fortress', 'Fractured Temple'];
     // Oswin is not a signpost: the compass bearings are in the quest log.
     const goals: [string, string, RegExp, string, RegExp][] = [
-      ['h1', 'Overgrown Sanctuary', /Leafhollow/, 'd01', /just north-east of Leafhollow/], ['h1_b', 'Sunken Palace', /Stillwater/, 'd02', /in the lake by Stillwater/],
+      ['h1', 'Overgrown Sanctuary', /Leafhollow/, 'd01', /just northeast of Leafhollow/], ['h1_b', 'Sunken Palace', /Stillwater/, 'd02', /in the lake by Stillwater/],
       ['h2', 'Forgotten Mines', /Stonehaven/, 'd03', /just east of Stonehaven/], ['h2_b', 'Whispering Tower', /Frostwick/, 'd04', /just north of Frostwick/],
-      ['h3', 'Buried Citadel', /Sunwell/, 'd05', /just north-east of Sunwell/], ['h3_b', 'Hollow Crypt', /Reedbank/, 'd06', /just south-east of Reedbank/],
+      ['h3', 'Buried Citadel', /Sunwell/, 'd05', /just northeast of Sunwell/], ['h3_b', 'Hollow Crypt', /Reedbank/, 'd06', /just southeast of Reedbank/],
       ['h4', 'Shattered Fortress', /Emberstead/, 'd07', /just east of Emberstead/], ['h4_b', 'Fractured Temple', /as far east as you can go/i, 'd08', /in the far east/],
     ];
     for (const [label, place, where, id, exact] of goals) {
@@ -113,7 +113,7 @@ describe('directions', () => {
     // Aetherstones collected, who she sends the hero to, and where that person lives. One place at a time.
     const visits: [relics: number, who: RegExp, where: RegExp, also: RegExp[]][] = [
       [0, /elder thistlewane/, /leafhollow/, []],
-      [1, /harbourmaster/, /stillwater/, []],
+      [1, /harbormaster/, /stillwater/, []],
       [2, /brakka/, /stonehaven/, [/stillwater/]], // north of Stillwater, where he has just been
       [3, /hilde/, /frostwick/, []],
       [4, /halvenne/, /sunwell/, [/stillwater/]],
@@ -142,8 +142,8 @@ describe('fishing quests', () => {
   it('each giver does something different with the news', () => {
     const cases: [map: string, keeper: string, quest: string, fish: string, heard: RegExp][] = [
       ['sw_house1', 'town_sw_house1_garrow', 'q_sw_catch', 'mirror_carp', /you tell old garrow about the fish/],
-      ['fw_house1', 'town_fw_house1_sunniva', 'q_fw_ice', 'frost_pike', /eskil, run and tell torsten and bjarn/],
-      ['em_house1', 'town_em_house1_tavin', 'q_em_eel', 'cinder_eel', /Mira: a cinder eel\? all right, father/],
+      ['fw_house1', 'town_fw_house1_sunniva', 'q_fw_ice', 'frost_pike', /eskil! go tell torsten! no, tell him i caught it/],
+      ['em_house1', 'town_em_house1_tavin', 'q_em_eel', 'cinder_eel', /Mira: i heard him\. fine\. you get the rods/],
     ];
     for (const [map, keeper, quest, fish, heard] of cases) {
       const s = sim(maps, map, 'door');
@@ -157,8 +157,8 @@ describe('fishing quests', () => {
       expect(s.g.save.quests[quest]).toBe('done');
     }
     expect(q.q_sw_catch!.stages.fish).toMatch(/what it looked like/);
-    expect(q.q_fw_ice!.stages.fish).toMatch(/set its nets/);
-    expect(q.q_em_eel!.stages.fish).toMatch(/tell his daughter Mira/);
+    expect(q.q_fw_ice!.stages.fish).toMatch(/puts a net out/);
+    expect(q.q_em_eel!.stages.fish).toMatch(/make sure Mira hears it/);
   });
 });
 
@@ -166,6 +166,6 @@ describe('the last scene', () => {
   it('has Vaelkor say plainly that he is beaten', () => {
     const lines = says((veil as unknown as Record<string, Steps>).veil_finale);
     expect(lines.join(' ')).not.toMatch(/Finish it, then|may as well end it|meet as friends/);
-    expect(JSON.stringify(sceneVaelkor)).toContain("Go on, then. It's what you came for.");
+    expect(JSON.stringify(sceneVaelkor)).toContain('Let me speak to Ysmere first. She will have to move them without me.');
   });
 });

@@ -213,7 +213,8 @@ describe('d04 Whispering Tower', () => {
     expect(items.some((i) => i.startsWith('spell:'))).toBe(false);
     expect(all.filter((e) => e.type === 'rest').length).toBe(1);
     expect(all.filter((e) => e.type === 'relic' && e.props.dungeon === 'd04').length).toBe(1);
-    expect(all.filter((e) => e.type === 'sign').length).toBeGreaterThanOrEqual(3);
+    // What is told here is told by things that stand about. (Which, and how: tests/things.test.ts.)
+    expect(all.filter((e) => e.type === 'sign').map((e) => e.id).sort()).toEqual(['thing_d04_hat', 'thing_d04_pins', 'thing_d04_pipe']);
     const bosses = all.filter((e) => e.type === 'boss');
     expect(bosses.map((b) => b.props.boss).sort()).toEqual(['d04_storm_sentinel', 'd04_tempest_wyrm']);
     expect(bosses.find((b) => b.props.boss === 'd04_tempest_wyrm')?.props.dungeon).toBe('d04');
@@ -437,7 +438,7 @@ describe('d04 Whispering Tower', () => {
     expect(playerTile(w)).toEqual(T(F3.landing, 2, 1));
     clearRoom(w);
 
-    // Optional: Weathercock Nook (fog, raft, Ring of Haste).
+    // Optional: Weathervane Nook (fog, raft, Ring of Haste).
     cast(w, 'gale', T(F3.nook, 7, 3), 'left');
     const nraft = actor(w, 'd04_nook_raft');
     cast(w, 'gale', T(F3.nook, 5, 3), 'left');
@@ -584,7 +585,7 @@ describe('d04 Whispering Tower', () => {
       const solid = m.entities.filter((e) => ['chest', 'turbine', 'torch', 'rest', 'sign', 'switch'].includes(e.type));
       const open = (x: number, y: number): boolean => {
         if (x < 0 || y < 0 || x >= m.width || y >= m.height) return false;
-        if (solid.some((e) => e.x === x && e.y === y)) return false;
+        if (solid.some((e) => inside(e, x, y))) return false;
         const k = m.collision[y * m.width + x];
         if (k === TERRAIN.floor || patches.some((e) => inside(e, x, y))) return true;
         const room = rooms.find((r) => inside(r, x, y));
@@ -604,7 +605,9 @@ describe('d04 Whispering Tower', () => {
         }
       }
       for (const e of m.entities.filter((o) => stuff.has(o.type))) {
-        const near = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].some(([ox, oy]) => seen.has((e.y + oy!) * m.width + e.x + ox!));
+        // (What is wider than a cell is looked at from any side of it.)
+        const cells = Array.from({ length: e.w * e.h }, (_, i) => [e.x + (i % e.w), e.y + Math.floor(i / e.w)] as const);
+        const near = cells.some(([cx, cy]) => [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].some(([ox, oy]) => seen.has((cy + oy!) * m.width + cx + ox!)));
         expect(near, `${id}/${e.id} (${e.type})`).toBe(true);
       }
     }

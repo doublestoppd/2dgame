@@ -313,7 +313,7 @@ export function entitySpriteId(e: MapEntity, map?: GameMap): string | null {
     case 'fishing': return 'fishing';
     case 'rest': return 'rest';
     // As in the game: a sign on bare floor gets a post, one on an object tile (plaque, statue) uses that.
-    case 'sign': return map && e.props.hidden !== true && getTileId(map, 'objects', e.x, e.y) === null ? 'sign_post' : null;
+    case 'sign': return map && e.props.hidden !== true && e.props.bare !== true && getTileId(map, 'objects', e.x, e.y) === null ? 'sign_post' : null;
     case 'enemy': return s('kind') === '' ? null : `en:${s('kind')}`;
     // Bosses draw themselves in the game; the editor shows the plain box.
     default: return null;

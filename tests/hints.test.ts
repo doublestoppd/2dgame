@@ -36,8 +36,10 @@ describe('hints', () => {
   it('names only rooms that exist', () => {
     // ("tablet" is no map: it stands in for a dungeon whose spell waits in its stone; src/game/ui.ts, hintFor.)
     expect(Object.keys(HINTS.tablet!)).toEqual(['here', 'away']);
+    // ("bell" is none either: the hall of the last guardian, once he is down and before the bell has been rung.)
+    expect(Object.keys(HINTS.bell!)).toEqual(['here']);
     for (const [id, rooms] of Object.entries(HINTS)) {
-      if (id === 'tablet') continue;
+      if (id === 'tablet' || id === 'bell') continue;
       const m = maps.get(id);
       expect(m, id).toBeDefined();
       const ids = roomsOf(m!).map((r) => r.id);
@@ -65,11 +67,13 @@ describe('signs and doors keep the answer to themselves', () => {
     expect(told).toEqual([]);
   });
 
-  it('a dungeon has three or four signs, and each fits one box', () => {
+  it('no dungeon has more than four things with words, and each fits one box', () => {
     for (let n = 1; n <= 8; n++) {
+      // (Eight graves with the same words are one of them.)
       const signs = indoors.filter((m) => m.id.startsWith(`d0${n}_`)).flatMap((m) => m.entities.filter((e) => e.type === 'sign'));
-      expect(signs.length, `d0${n}`).toBeGreaterThanOrEqual(3);
-      expect(signs.length, `d0${n}`).toBeLessThanOrEqual(4);
+      const words = new Set(signs.map((s) => String(s.props.text)));
+      expect(words.size, `d0${n}`).toBeGreaterThanOrEqual(2);
+      expect(words.size, `d0${n}`).toBeLessThanOrEqual(4);
       for (const s of signs) expect(dialogPages(String(s.props.text), false).length, String(s.props.text)).toBe(1);
     }
   });

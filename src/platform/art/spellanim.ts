@@ -57,6 +57,8 @@ export const SPELL_ANIM: Readonly<Record<string, SpellAnim>> = {
   'blink:mark': { idle: [1, 2, 3, 1, 0, 0, 0, 0], fps: 6, on: [0, 0, 0, 0, 1, 2, 3, 1], onFps: 6 },
   'obstacle:barrier:blink': { idle: [0, 1, 2, 3], fps: 4, hit: [4, 5, 6], hitFps: 9 },
   // ---- Echo: struck (`on`, counted from the blow), humming along (`warn`)
+  post_bell: { idle: [...rest(26), 6, 6, ...rest(12)], fps: 8, on: [1, 0, 2, 0], onFps: 8, warn: [0], warnFps: 1 },
+  gate_bell: { idle: [...rest(30), 6, 6, ...rest(8)], fps: 8, on: [1, 0, 2, 0], onFps: 7, warn: [0], warnFps: 1 },
   bell: { idle: [...rest(22), 6, 6, ...rest(8)], fps: 8, on: [1, 0, 2, 0], onFps: 9, warn: [3, 4], warnFps: 8 },
   hand: { idle: [0, 1], fps: 1.5, on: [2, 3, 3, 3], onFps: 5 },
 };

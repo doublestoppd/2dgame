@@ -179,7 +179,7 @@ describe('coming back', () => {
 });
 
 describe('the box of a conversation', () => {
-  it('leaves the picture of who is speaking free: at the first door it is at the top', () => {
+  it('leaves the picture of who is speaking free: at the first door both are to be seen all the time', () => {
     const s = sim(MAPS, 'overworld', 'start');
     const { g } = s;
     const t = WORLD.entities.find((e) => e.id === 'door_scene_d01')!;
@@ -188,10 +188,23 @@ describe('the box of a conversation', () => {
     g.p.facing = 'up';
     for (let i = 0; i < 90 && !g.script.active; i++) s.step(1, { x: 0, y: -1 });
     for (let i = 0; i < 400 && !g.script.dialog; i++) s.step(1);
-    const d = g.script.dialog!;
-    expect(d.top).toBe(true);
-    const box = dialogLayout(d.speaker !== '', 2, 0, false, d.top).box;
-    expect(g.p.y - g.cam.y).toBeGreaterThan(box.y + box.h);
+    // He stands up at the door now, and the dog below him: every box of the talk leaves them both free.
+    const seen = new Set<unknown>();
+    for (let i = 0; i < 3000 && g.script.active; i++) {
+      const d = g.script.dialog;
+      if (!d) { s.step(1); continue; }
+      if (!seen.has(d)) {
+        seen.add(d);
+        const { box } = dialogLayout(d.speaker !== '', 2, 0, false, d.top);
+        for (const who of [g.p, g.dog!]) {
+          const y = who.y - g.cam.y;
+          if (d.top) expect(y - 14, d.speaker).toBeGreaterThan(box.y + box.h - 6);
+          else expect(y + 10, d.speaker).toBeLessThan(box.y);
+        }
+      }
+      s.press('interact');
+    }
+    expect(seen.size).toBeGreaterThan(6);
   });
   it('and with the box at the top, its choices are under it and can be tapped there', () => {
     const at = dialogLayout(true, 2, 2, false, true);
@@ -259,13 +272,13 @@ describe('small things on the way', () => {
     s.step(40, { x: 1, y: 0 });
     expect(g.script.active).toBe(false);
   });
-  it('Halvenne says who she is, and takes the letter in the same visit', () => {
+  it('Halvenne saves her string first, and takes the letter in the same visit', () => {
     const s = sim(MAPS, 'su_sage', 'door');
     s.g.save.quests.q_fw_apprentice = 'deliver';
     s.g.save.items.oswin_letter = 1;
     s.g.run('town_su_sage_halvenne');
     const all = readScene(s).join(' ');
-    expect(all).toMatch(/city under the sand[\s\S]*that's his writing/i);
+    expect(all).toMatch(/watch the string[\s\S]*that's his writing[\s\S]*oswin\? is that you\? in the dog/i);
     expect(s.g.save.quests.q_fw_apprentice).toBe('done');
   });
 });

@@ -52,7 +52,7 @@ const DY = [-1, 0, 1, 0];
 const NONE = 255;
 
 const SOLID_TYPES = new Set(['tablet', 'chest', 'sign', 'conduit', 'rest', 'bell']);
-const KNOWN_TYPES = new Set([...SOLID_TYPES, 'room', 'spawn', 'enemy', 'boss', 'relic', 'patch', 'plate', 'block', 'door', 'transition', 'mechanism', 'raft', 'stoneguard', 'lesson', 'wayring']);
+const KNOWN_TYPES = new Set([...SOLID_TYPES, 'room', 'spawn', 'enemy', 'boss', 'relic', 'patch', 'plate', 'block', 'door', 'transition', 'mechanism', 'raft', 'stoneguard', 'lesson', 'wayring', 'keepsake']);
 
 interface Way { id: string; cells: number[]; cond: string; terrain: number; /** kept.* bit, or -1 */ kept: number; door: boolean }
 interface Portal { cell: number; key: string; /** map:id of the door that belongs to this room, if one stands here */ door: string; stairs: { map: string; spawn: string } | null }
@@ -113,7 +113,8 @@ function buildRoom(map: GameMap, r: MapEntity): Room {
     if (!KNOWN_TYPES.has(e.type)) throw new Error(`${map.id}: the solver does not model entity type "${e.type}" (${e.id})`);
     // (The next wave of a fight waits for one of the first, in the same room, that waits for nothing: beating them all is still one thing.)
     const wave = e.type === 'enemy' && mine.some((o) => o.type === 'enemy' && str(o, 'flag') !== '' && str(o, 'flag') === str(e, 'cond') && str(o, 'cond') === '');
-    if (!wave && !['patch', 'door'].includes(e.type) && str(e, 'cond') !== '') throw new Error(`${map.id}: cond on ${e.type} ${e.id} is not modelled`);
+    // (A keepsake blocks nothing and opens nothing, whenever it lies there.)
+    if (!wave && !['patch', 'door', 'keepsake'].includes(e.type) && str(e, 'cond') !== '') throw new Error(`${map.id}: cond on ${e.type} ${e.id} is not modelled`);
     if (e.props.hidden === true && !['bell', 'chest'].includes(e.type)) throw new Error(`${map.id}: hidden ${e.type} ${e.id} is not modelled`);
     if (e.props.stays === true || Number(e.props.timer ?? 0) > 0) throw new Error(`${map.id}: ${e.id} is not modelled`);
     if (SOLID_TYPES.has(e.type) && e.props.hidden !== true) room.solid.add(at(e));
@@ -129,6 +130,8 @@ function buildRoom(map: GameMap, r: MapEntity): Room {
         if (e.props.latch === true) store(str(e, 'flag'));
         break;
       case 'bell':
+        // (The bell of the gateway hangs in the wall, alone, and opens nothing in here.)
+        if (e.id === 'gate_bell' && room.terrain[at(e)] === TERRAIN.solid) break;
         room.bells.push({ cell: at(e), set: str(e, 'set'), cover: str(e, 'cover'), hidden: e.props.hidden === true });
         store(str(e, 'set'));
         if (!room.sets.includes(str(e, 'set'))) room.sets.push(str(e, 'set'));

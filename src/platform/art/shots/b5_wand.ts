@@ -1,4 +1,4 @@
-// B5, the wand: it lies in the wet grass, and there is no sound at all. Colour has gone out of the world and comes
+// B5, the wand: it lies in the wet grass, and there is no sound at all. Color has gone out of the world and comes
 // back slowly. Settings: `tip` 3 to 0, the light in it; `warm` true, the morning returns; `hat` true, his hat comes down.
 
 import { along, dots, hash, INK, mix, noise, RAMPS, Sheet, smooth, type Ramp } from './kit';
@@ -9,7 +9,7 @@ const X = 8, Y = 4, W = 176, H = 152;
 const o = (...pts: number[]): number[] => off(pts, X, Y);
 const G = ['#16302f', '#1f4238', '#2b5842', '#37694a', '#5f9a4a', '#8db45c', '#d3e0a0'] as const;
 
-/** What is left when the colour has gone: values only, a little blue. */
+/** What is left when the color has gone: values only, a little blue. */
 function drain(p: Sheet): void {
   const memo = new Map<string, string>();
   p.map((_x, _y, c) => {
@@ -32,7 +32,7 @@ function far(p: Sheet): void {
     for (let y = Math.floor(h); y < 34; y++) p.px(x, y, dots(x, y, (y - h) / 3) ? '#86a3a0' : '#a5bfb6');
   }
   p.blend(0, 34, W, 14, ['#b8e0dc', '#8cc4d0', '#75b8cd'], 0.6);
-  // The bank behind, rounded, darkening towards us.
+  // The bank behind, rounded, darkening toward us.
   for (let x = 0; x < W; x++) {
     const h = 40 + noise(x, 9, 26, 7) * 5 - Math.sin((x / W) * 3) * 3;
     for (let y = Math.floor(h); y < H; y++) p.px(x, y, along([G[5], G[4], G[3], G[2], G[1], G[0]], (y - h) / 46 + (noise(x, y * 1.6, 15, 8) - 0.5) * 0.3, x, y, 0.35));
@@ -126,13 +126,13 @@ function dew(p: Sheet): void {
 
 const warm = (e: Env): number => (e.look.warm !== true ? 0 : between(e.since('warm'), 0, 1.6));
 const down = (e: Env): number => (e.since('hat') > 1e5 ? 9 : e.since('hat'));
-/** Each layer twice: without colour below, and in the morning's colours, which come through in dots. */
+/** Each layer twice: without color below, and in the morning's colors, which come through in dots. */
 const twice = (l: Layer): Layer[] => {
   const shown = l.show ?? ((): boolean => true);
   const both = (e: Env): number => Number(shown(e));
   return [
     { ...l, by: [], paint: (p, f, k) => { l.paint(p, f, k); drain(p); }, show: (e) => (warm(e) < 1 ? both(e) > 0 : false) },
-    { ...l, name: `${l.name} in colour`, by: [], show: (e) => (both(e) > 0 ? warm(e) : false) },
+    { ...l, name: `${l.name} in color`, by: [], show: (e) => (both(e) > 0 ? warm(e) : false) },
   ];
 };
 // The grass stirs once, when the hat has come down, and is still again.

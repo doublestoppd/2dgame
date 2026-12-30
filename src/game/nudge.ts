@@ -1,7 +1,7 @@
 // He may take as long as he likes. But the world does not stand still while he
 // looks at butterflies: when nothing has moved in the story for a good while,
-// the ground shakes once, far off, and the dog turns to where it comes from and
-// whines. The next time it is a word from Oswin, as they come into another part
+// violet light flickers once, far off, and the dog turns to it and whines. (The
+// ground does not shake: it does that only when he has taken a stone.) The next time it is a word from Oswin, as they come into another part
 // of the country. Never in a fight, never in a house or a dungeon, never an
 // order, and each time with a longer pause before it.
 
@@ -57,8 +57,6 @@ export function updateNudge(g: Game, dt: number): void {
   } else {
     const w = wayAngle(g);
     if (w === null) return;
-    g.shake = Math.max(g.shake, 0.5);
-    g.sfx.push('rumble');
     // The light, a long way off, just inside the picture.
     const x = g.cam.x + 80 + Math.cos(w) * 74;
     const y = g.cam.y + 72 + Math.sin(w) * 62;

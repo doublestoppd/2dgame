@@ -22,6 +22,7 @@ const maps = shippedMaps();
 const FLOORS = ['d06_f1', 'd06_f2'];
 const ENEMIES = JSON.parse(readFileSync(resolve(import.meta.dirname, '../src/content/enemies/d06.json'), 'utf8')) as Record<string, { ghost?: boolean; armor?: string; hp?: number; dmg?: number } | string>;
 const SCRIPTS = JSON.parse(readFileSync(resolve(import.meta.dirname, '../src/content/scripts/d06.json'), 'utf8')) as Record<string, unknown>;
+const STORY = JSON.parse(readFileSync(resolve(import.meta.dirname, '../src/content/scripts/story.json'), 'utf8')) as Record<string, unknown>;
 const SPELLS = JSON.parse(readFileSync(resolve(import.meta.dirname, '../src/content/spells/spells.json'), 'utf8')) as Record<string, { duration?: number; range?: number }>;
 
 const BASE = ['flame', 'frost', 'telekinesis', 'gale'];
@@ -356,10 +357,15 @@ function everyOrder(spells: string[]): { problems: string[]; states: number; end
   return { problems, states, ends };
 }
 
+/** A patch that only makes solid what is solid without it. */
+const solidBelow = (f: Floor, e: MapEntity): boolean => Number(e.props.terrain) === 1 && Array.from({ length: e.w }, (_, i) => f.map.collision[e.y * f.map.width + e.x + i]).every((k) => k === 1);
+
 describe('Hollow Crypt (d06) static solver', () => {
   it('uses only monotone, known gating (so the solver is sound)', () => {
-    for (const { e } of ents) {
-      expect(String(e.props.cond ?? ''), e.id).not.toContain('!');
+    for (const { f, e } of ents) {
+      // (What he only looks at or listens to may go when it has been seen: it opens nothing and stands in no way.)
+      const looks = ['mark', 'critter', 'trigger', 'bell'].includes(e.type) || (e.type === 'patch' && /_body_/.test(e.id) && solidBelow(f, e));
+      if (!looks) expect(String(e.props.cond ?? ''), e.id).not.toContain('!');
       if (e.type === 'boss') expect(Object.keys(BOSS_NEEDS), e.id).toContain(str(e, 'boss'));
       if (e.type === 'enemy') expect(typeof ENEMIES[str(e, 'kind')], `${e.id} kind ${str(e, 'kind')}`).toBe('object');
       if (e.type === 'obstacle') expect(BASE.concat(THIS), `${e.id} weak`).toContain(str(e, 'weak') || 'flame');
@@ -544,6 +550,8 @@ describe('Hollow Crypt (d06) static solver', () => {
       if (k.startsWith('_') || !Array.isArray(v)) continue;
       for (const op of v as unknown[][]) if (op[0] === 'say') texts.push(String(op[1]), String(op[2]));
     }
+    // The notebook in the laboratory is part of the crypt, line by line.
+    for (const op of STORY.lab_notebook as unknown[][]) if (op[0] === 'letter') texts.push(...String(op[1]).split('\n').filter((l) => l !== ''));
     // The question of the ring in the floor (one for all dungeons) is asked here as well.
     for (const op of wayOut.way_out as unknown[][]) if (op[0] === 'choice') texts.push(String(op[1]), ...(op[2] as [string, string][]).map((o) => o[0]));
     // Few signs, so the room names (shown on the map) are checked with them.
@@ -609,7 +617,7 @@ describe('Hollow Crypt (d06) static solver', () => {
       for (const r of f.rooms) {
         rooms++;
         expect(String(r.props.name ?? ''), r.id).not.toBe('');
-        const inside = f.map.entities.filter((e) => e.type !== 'room' && e.type !== 'door' && e.type !== 'spawn' && e.x > r.x && e.x < r.x + r.w - 1 && e.y > r.y && e.y < r.y + r.h - 1);
+        const inside = f.map.entities.filter((e) => e.type !== 'room' && e.type !== 'door' && e.type !== 'spawn' && e.x > r.x && e.x < r.x + r.w - 1 && e.y > r.y && (e.y < r.y + r.h - 1 || e.props.targetMap === 'overworld'));
         let inner = '';
         for (let y = r.y + 1; y < r.y + r.h - 1; y++) for (let x = r.x + 1; x < r.x + r.w - 1; x++) inner += f.map.collision[y * f.map.width + x];
         const purposeful = inside.filter((e) => !(e.type === 'torch' && e.props.lit === true));
@@ -620,8 +628,11 @@ describe('Hollow Crypt (d06) static solver', () => {
     expect(rooms).toBeGreaterThanOrEqual(16);
     expect(rooms).toBeLessThanOrEqual(22);
     expect(shapes.size).toBe(rooms);
-    expect(ents.filter(({ e }) => e.type === 'sign').length).toBeGreaterThanOrEqual(3);
-    expect(ents.some(({ e }) => e.type === 'sign' && e.props.hidden === true && /two souls in one body/i.test(str(e, 'text')))).toBe(true);
+    // The bowl of the two names, the graves of the two alphabets, and the notebook nobody gets by without.
+    expect(new Set(ents.filter(({ e }) => e.type === 'sign').map(({ e }) => str(e, 'text'))).size).toBe(2);
+    expect(ents.some(({ e }) => e.type === 'sign' && /Patch.*Ansel/.test(str(e, 'text')))).toBe(true);
+    expect(ents.some(({ e }) => e.type === 'critter' && e.props.script === 'lab_notebook')).toBe(true);
+    expect(ents.filter(({ e }) => e.type === 'trigger').map(({ e }) => [e.props.script, e.props.cond])).toContainEqual(['lab_door', '!seen.lab']);
     expect(FLOORS.map((id) => floors.get(id)!.rooms.filter((r) => r.props.dark === true).length).reduce((a, b) => a + b, 0)).toBeGreaterThanOrEqual(1);
   });
 });

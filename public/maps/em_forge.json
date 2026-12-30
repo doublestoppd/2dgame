@@ -8,7 +8,7 @@
   "tileSize": 16,
   "tileset": "aldermere-v1",
   "properties": {"music":"town"},
-  "palette": ["stone_floor","house_wall","fireplace","anvil","machine","crate","barrel","rug","door_tile","signboard_smith","banner_town","forge_fire","bellows","weapon_rack","floor_scorch","crate_mine","ore_pile","trough"],
+  "palette": ["stone_floor","house_wall","fireplace","anvil","machine","crate","barrel","rug","door_tile","banner_town","signboard_smith","forge_fire","bellows","weapon_rack","floor_scorch","crate_mine","ore_pile","trough"],
   "layers": {
     "ground": [
       1,1,1,1,1,1,1,1,1,1,1,1,1,1,
@@ -33,7 +33,7 @@
       2,2,2,2,2,9,2,2,2,2,2,2,2,2
     ],
     "foreground": [
-      0,0,0,0,10,0,0,0,11,0,0,0,0,0,
+      0,0,10,0,11,0,0,0,0,0,0,0,0,0,
       0,0,0,0,0,0,0,0,0,0,0,0,0,0,
       0,0,0,0,0,0,0,0,0,0,0,0,0,0,
       0,0,0,0,0,0,0,0,0,0,0,0,0,0,
@@ -56,9 +56,19 @@
     1,1,1,1,1,0,1,1,1,1,1,1,1,1
   ],
   "entities": [
-    {"id":"valka","type":"npc","x":2,"y":3,"w":1,"h":1,"props":{"facing":"down","look":"em_forge_valka","name":"Forgemaster Dagny","script":"town_em_forge_valka","wander":false}},
+    {"id":"valka","type":"npc","x":2,"y":3,"w":1,"h":1,"props":{"cond":"!seen.evening|veil.stabilised","facing":"down","look":"em_forge_valka","name":"Forgemaster Dagny","script":"town_em_forge_valka","wander":false}},
     {"id":"bruno","type":"npc","x":10,"y":3,"w":1,"h":1,"props":{"facing":"down","look":"em_forge_bruno","name":"Bruno","script":"town_em_forge_bruno","wander":false}},
     {"id":"exit","type":"transition","x":5,"y":8,"w":1,"h":1,"props":{"targetMap":"overworld","targetSpawn":"out_em_forge"}},
-    {"id":"door","type":"spawn","x":5,"y":7,"w":1,"h":1,"props":{"facing":"up"}}
+    {"id":"door","type":"spawn","x":5,"y":7,"w":1,"h":1,"props":{"facing":"up"}},
+    {"id":"small_coat_00","type":"mark","x":8,"y":0,"w":1,"h":1,"props":{"cond":"!quest:q_em_quench=done","tile":"smallcoat_00"}},
+    {"id":"small_coat_10","type":"mark","x":9,"y":0,"w":1,"h":1,"props":{"cond":"!quest:q_em_quench=done","tile":"smallcoat_10"}},
+    {"id":"small_coat_body_00","type":"patch","x":8,"y":0,"w":2,"h":1,"props":{"cond":"!quest:q_em_quench=done","terrain":1,"tile":""}},
+    {"id":"small_coat","type":"critter","x":8,"y":0,"w":2,"h":1,"props":{"cond":"!quest:q_em_quench=done","kind":"spot","script":"quest_em_quench_hook"}},
+    {"id":"both_coats_00","type":"mark","x":8,"y":0,"w":1,"h":1,"props":{"cond":"quest:q_em_quench=done","tile":"bothcoats_00"}},
+    {"id":"both_coats_10","type":"mark","x":9,"y":0,"w":1,"h":1,"props":{"cond":"quest:q_em_quench=done","tile":"bothcoats_10"}},
+    {"id":"both_coats_01","type":"mark","x":8,"y":1,"w":1,"h":1,"props":{"cond":"quest:q_em_quench=done","tile":"bothcoats_01"}},
+    {"id":"both_coats_11","type":"mark","x":9,"y":1,"w":1,"h":1,"props":{"cond":"quest:q_em_quench=done","tile":"bothcoats_11"}},
+    {"id":"both_coats_body_00","type":"patch","x":8,"y":0,"w":2,"h":1,"props":{"cond":"quest:q_em_quench=done","terrain":1,"tile":""}},
+    {"id":"both_coats_body_01","type":"patch","x":8,"y":1,"w":2,"h":1,"props":{"cond":"quest:q_em_quench=done","terrain":1,"tile":""}}
   ]
 }

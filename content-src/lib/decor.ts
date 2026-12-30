@@ -221,7 +221,7 @@ export const STYLES: Record<string, DungeonStyle> = {
     beside: ['floor_rubble', 'floor_scorch', ''],
     rooms: [
       [/Forge|Cinder|Magma|Ember/, { wall: ['wall_magma_crack', 'wall_magma_crack', 'wall_pipe'], corner: [['magma_vent', 'floor_scorch'], ['floor_scorch', 'floor_scorch']], scatter: ['floor_scorch', 'floor_crack', 'floor_scorch'] }],
-      [/Barracks|Armoury|Muster|Drill|Signal/, { crest: ['wall_banner'], wall: ['wall_banner', 'wall_crack', 'wall_window_slit'] }],
+      [/Barracks|Armory|Muster|Drill|Signal/, { crest: ['wall_banner'], wall: ['wall_banner', 'wall_crack', 'wall_window_slit'] }],
       [/Cell|Vault/, { wall: ['wall_shackles', 'wall_shackles', 'wall_crack'], cobweb: 0.6 }],
     ],
   },

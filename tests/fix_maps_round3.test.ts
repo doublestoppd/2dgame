@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { TILE } from '../src/core/config';
 import type { GameMap, MapEntity } from '../src/core/mapFormat';
 import { findPath, shippedMaps, sim } from './helpers';
+import { about, byName, days } from './who';
 
 const maps = shippedMaps();
 const map = (id: string): GameMap => {
@@ -46,11 +47,11 @@ describe('signs that stay true', () => {
     for (const [dx, dy] of NEXT) expect(findPath(s.g, [crystal.x + dx, crystal.y + dy]), `cell ${dx},${dy} beside the crystal`).toBeNull();
   });
 
-  it('the last logs of the Shattered Fortress and the Fractured Temple end on a fact', () => {
-    const d07 = signsOf('d07_').find((t) => t.startsWith('We offered to go.'));
-    const d08 = signsOf('d08_').find((t) => t.startsWith("The council wouldn't let me"));
-    expect(d07).toBe("We offered to go. The council said no. They had the gateways closed tonight instead, with everybody still on the other side.");
-    expect(d08).toBe("The council wouldn't let me take the wand. The gateways are closed now. I sat here all night, and nobody sang.");
+  it('the last things of the Shattered Fortress and the Fractured Temple say what he sees and nothing more', () => {
+    const d07 = signsOf('d07_').find((t) => t.startsWith("There's eight names"));
+    const d08 = signsOf('d08_').find((t) => t.startsWith("There's stone dust"));
+    expect(d07).toBe("There's eight names here, and they're all crossed out.");
+    expect(d08).toBe("There's stone dust on everything, even the bag.");
     for (const t of [d07!, d08!]) expect(t).not.toMatch(/\b(hope|should|must|not enough|better than)\b/i);
   });
 });
@@ -180,10 +181,21 @@ describe('names that do not clash', () => {
     const names = map('overworld').entities.filter((e) => e.type === 'npc').map((e) => String(e.props.name));
     for (const n of ['Fen', 'Old Rill', 'Garnet']) expect(names).toContain(n);
     for (const n of ['Tam', 'Elder Sedge', 'Cinder']) expect(names).not.toContain(n);
-    expect(new Set(names).size).toBe(names.length);
     expect(ent(map('veil'), 'keeper').props.name).toBe('Keeper Arlen');
-    // No outdoor villager shares a name with anyone indoors or in the Veil.
-    const others = [...maps.values()].filter((o) => o.id !== 'overworld').flatMap((o) => o.entities.filter((e) => e.type === 'npc').map((e) => String(e.props.name)));
-    for (const n of names) expect(others, n).not.toContain(n);
+    // Nobody shares a name with anyone else, out of doors, indoors or in the Veil. Whoever is placed more than once is the same person, with
+    // the same looks, in one place at a time (Slate waits in the mine until the hero gets him out), and never nowhere, but for these:
+    const AWAY = ['Slate', 'Fen', 'Nell', 'Ilse']; // on his way out of the mine; not yet his turn; out for the first morning; gone with her silk
+    let twice = 0;
+    for (const [name, of] of byName(maps.values())) {
+      if (of.length === 1) continue;
+      twice++;
+      expect(new Set(of.map((p) => p.e.props.look)).size, name).toBe(1);
+      for (const day of days(of)) {
+        const n = about(of, day);
+        expect(n.length, `${name}, ${day.say}: ${n.map((p) => p.e.id).join(' and ')}`).toBeLessThanOrEqual(1);
+        if (!AWAY.includes(name)) expect(n.length, `${name}, ${day.say}`).toBe(1);
+      }
+    }
+    expect(twice).toBeGreaterThan(20);
   });
 });

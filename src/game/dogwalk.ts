@@ -133,8 +133,19 @@ const around = (g: Game, d: Spot): Actor[] => solids(g, d).filter((a) => !(d.x <
 /** May he set foot here? He swims if he must; walls, drops, lava and strong currents are out of the question. */
 const passable = (kind: number, wade: boolean): boolean => kind === TERRAIN.floor || kind === TERRAIN.shallow || kind === TERRAIN.ice || kind === TERRAIN.poison || (wade && kind === TERRAIN.deep);
 
+/** Something he goes no nearer to than two tiles: the middle of an open gateway, in map pixels. Set by dog.ts for one frame at a time. */
+let hot: Spot | null = null;
+/** (A hair under two tiles, so that a tile two away will do.) */
+const HOT = 2 * TILE - 1;
+export function keepOff(at: Spot | null): void {
+  hot = at;
+}
+/** Is he nearer to it than he likes? */
+export const tooNear = (s: Spot, at: Spot): boolean => Math.hypot(s.x + DOG_W / 2 - at.x, s.y + DOG_H / 2 - at.y) < HOT;
+
 const NOBODY: Actor[] = [];
 function freeAmong(g: Game, x: number, y: number, wade: boolean, list: Actor[]): boolean {
+  if (hot && tooNear({ x, y }, hot)) return false;
   const x1 = Math.floor((x + DOG_W - 0.001) / TILE);
   const y1 = Math.floor((y + DOG_H - 0.001) / TILE);
   for (let ty = Math.floor(y / TILE); ty <= y1; ty++) for (let tx = Math.floor(x / TILE); tx <= x1; tx++) if (!passable(g.terrain(tx, ty), wade)) return false;
@@ -251,6 +262,28 @@ export function outOfSight(g: Game, hero: Spot): Spot | null {
     return true;
   });
   return at;
+}
+
+/** The nearest dry place, going from `from`, that is good enough for `good`; null when there is none about. */
+export function placeFrom(g: Game, from: Spot, good: (s: Spot, tx: number, ty: number) => boolean, reach = 14): Spot | null {
+  const was = hot;
+  hot = null;
+  let at: Spot | null = null;
+  flood(g, from, solids(g, from), reach, (tx, ty, wet) => {
+    const c = centre(tx, ty);
+    if (wet || !good(c, tx, ty)) return false;
+    at = c;
+    return true;
+  });
+  hot = was;
+  return at;
+}
+/** The middles of the tiles he goes over on the way from `from` to the first one that `done` picks, that one included. */
+export function wayTo(g: Game, from: Spot, done: (tx: number, ty: number) => boolean, reach = 24): Spot[] {
+  const f = flood(g, from, solids(g, from), reach, (tx, ty) => done(tx, ty));
+  const out: Spot[] = [];
+  for (let i = f.at; i >= 0; i = f.back.get(i) ?? -1) out.unshift(centre(i % f.w, Math.floor(i / f.w)));
+  return out;
 }
 
 /** Is any of him (with `rim` pixels around) in the picture? */

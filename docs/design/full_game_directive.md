@@ -2,7 +2,7 @@
 
 # Echoes of Aldermere — Full-game implementation directive
 
-**Version 1.0 | Self-contained instruction for Claude / coding agent**
+**Version 1.0 | Self-contained instruction for whoever builds it**
 
 ## 1. Assignment: finish the entire game in this run
 

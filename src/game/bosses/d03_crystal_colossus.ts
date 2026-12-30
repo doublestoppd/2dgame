@@ -1,5 +1,5 @@
 // D03 boss - the Crystal Colossus. A rift creature that wears the mine's
-// conductive crystal as armour. While any plate remains nothing hurts it.
+// conductive crystal as armor. While any plate remains nothing hurts it.
 // Each Telekinesis cast tears one plate off; with the last plate gone the
 // core is exposed and it kneels, helpless, for a few seconds. Then it calls
 // the minerals back (a clear, slow rebuild) and the cycle repeats.
@@ -69,13 +69,13 @@ defineSprite('boss:d03_crystal_colossus', PAL, art(0, false), art(1, false), art
 // -------------------------------------------------------------------- logic
 const phaseOf = (a: Actor): number => (a.hp > a.maxHp * 0.66 ? 1 : a.hp > a.maxHp * 0.33 ? 2 : 3);
 const plates = (a: Actor): number => Number(a.d.plates ?? 0);
-const centre = (a: Actor): { x: number; y: number } => ({ x: a.x + a.w / 2, y: a.y + a.h / 2 });
+const center = (a: Actor): { x: number; y: number } => ({ x: a.x + a.w / 2, y: a.y + a.h / 2 });
 
 /** The hero is not in the boss room (the engine pauses the boss then). */
 const away = (a: Actor, g: Game): boolean => g.rooms.length > 0 && g.room?.id !== a.room;
 
 function shed(a: Actor, g: Game): void {
-  const c = centre(a);
+  const c = center(a);
   for (let i = 0; i < 10; i++) g.pop(c.x, c.y, 'spark', i % 2 ? '#e9d5ff' : '#9d6fe0');
   g.sfx.push('clang');
 }
@@ -93,7 +93,7 @@ registerBoss('d03_crystal_colossus', {
   },
   update(a, g, dt) {
     const ph = phaseOf(a);
-    const c = centre(a);
+    const c = center(a);
     const to = aim(a, g);
     a.d.tele = false;
     const body = (): void => {
@@ -114,7 +114,7 @@ registerBoss('d03_crystal_colossus', {
         }
         break;
       case 'rebuild':
-        // Shards fly back in for over a second before the armour closes.
+        // Shards fly back in for over a second before the armor closes.
         a.d.tele = true;
         if (Math.floor(g.time * 15) !== Math.floor((g.time - dt) * 15)) {
           const ang = g.rand() * Math.PI * 2;
@@ -205,7 +205,7 @@ registerBoss('d03_crystal_colossus', {
   },
   hit(a, g) {
     // It stands frozen while the hero is outside the room: no free hits
-    // through the doorway, armour or not.
+    // through the doorway, armor or not.
     if (away(a, g) || plates(a) > 0 || a.state === 'rebuild' || a.state === 'sleep') {
       g.sfx.push('clang');
       g.pop(a.x + a.w / 2, a.y, 'spark', '#9fd3e6');
@@ -220,7 +220,7 @@ registerBoss('d03_crystal_colossus', {
     g.pop(a.x + a.w / 2, a.y - 6, 'text', '#ffe066', plates(a) === 0 ? 'EXPOSED' : 'CRACKED');
     a.frame = plates(a);
     if (plates(a) === 0) {
-      // Any attack it was winding up is lost with the armour.
+      // Any attack it was winding up is lost with the armor.
       a.d.tele = false;
       a.d.corePh = phaseOf(a);
       g.shake = Math.max(g.shake, 0.25);
@@ -229,9 +229,9 @@ registerBoss('d03_crystal_colossus', {
   },
   draw(a, g, d) {
     if (a.dead) return;
-    const c = centre(a);
+    const c = center(a);
     if (a.state === 'slam') {
-      // The whole danger zone (a disc of SLAM_R around its centre) shows at
+      // The whole danger zone (a disc of SLAM_R around its center) shows at
       // once and brightens through the wind-up, so its edge can be trusted.
       const alpha = 0.18 + 0.3 * Math.min(1, a.t / 0.7);
       for (let dy = -SLAM_R; dy < SLAM_R; dy += 4) {

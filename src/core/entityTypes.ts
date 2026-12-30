@@ -44,16 +44,16 @@ export const ENTITY_TYPES: readonly EntityTypeDef[] = [
     fields: [f('targetMap', 'Target map', 'mapRef', '', { required: true }), f('targetSpawn', 'Target spawn', 'spawnRef', '', { required: true }), f('cond', 'Usable when', 'cond'), f('lockedText', 'Text when locked', 'text')],
   },
   { type: 'room', label: 'Room (camera + dungeon map)', sized: true, color: '#8888aa', group: 'core', fields: [f('name', 'Name', 'string'), f('dark', 'Dark', 'bool', false)] },
-  { type: 'sign', label: 'Sign / inscription', sized: false, color: '#f5e663', group: 'story', fields: [f('text', 'Text', 'text', 'Placeholder text.'), cond, hidden] },
+  { type: 'sign', label: 'Sign / inscription', sized: true, color: '#f5e663', group: 'story', fields: [f('text', 'Text', 'text', 'Placeholder text.'), f('bare', 'No signpost (a thing with its own picture)', 'bool', false), f('flat', 'He can walk over it', 'bool', false), cond, hidden] },
   {
     type: 'npc', label: 'Character', sized: false, color: '#7bd389', group: 'story',
-    fields: [f('name', 'Name', 'string'), f('look', 'Look id', 'string', 'villager'), f('script', 'Script id', 'string'), f('text', 'Simple text', 'text'), f('facing', 'Facing', 'facing', 'down'), f('wander', 'Wanders', 'bool', false), f('counts', 'Counts sheep', 'bool', false), cond],
+    fields: [f('name', 'Name', 'string'), f('look', 'Look id', 'string', 'villager'), f('script', 'Script id', 'string'), f('text', 'Simple text', 'text'), f('facing', 'Facing', 'facing', 'down'), f('wander', 'Wanders', 'bool', false), f('counts', 'Counts sheep', 'bool', false), f('pose', 'Sits, or holds something', 'string', '', { help: 'A pose of his look (sit, lantern, crate ...: src/platform/art/carried.ts). In a script ["pose", id, "stand"] puts him on his feet.' }), cond],
   },
   {
     type: 'critter', label: 'Small creature / toy', sized: true, color: '#b5e48c', group: 'story',
     fields: [f('kind', 'Kind', 'enum', 'bird', { options: ['sheep', 'goose', 'thorn', 'frog', 'bird', 'crab', 'butterfly', 'hare', 'berries', 'skip', 'spot', ...GRAZER_KINDS, ...PERCHER_KINDS] }), f('script', 'Script when touched', 'string'), cond],
   },
-  { type: 'trigger', label: 'Script trigger zone', sized: true, color: '#c77dff', group: 'story', fields: [f('script', 'Script id', 'string', '', { required: true }), cond, f('once', 'Once (flag)', 'string')] },
+  { type: 'trigger', label: 'Script trigger zone', sized: true, color: '#c77dff', group: 'story', fields: [f('script', 'Script id', 'string', '', { required: true }), cond, f('once', 'Once (flag)', 'string'), f('armed', 'Only when he walks onto it', 'bool', false, { help: 'Not for somebody who is put down inside it (Continue, the way out of a dungeon): he has to have stood outside it on this screen, or come over from the next one.' })] },
   {
     type: 'chest', label: 'Chest', sized: false, color: '#ffd166', group: 'items',
     fields: [f('item', 'Contents', 'item', 'crowns:10', { required: true }), cond, hidden, f('big', 'Big chest', 'bool', false)],
@@ -62,7 +62,7 @@ export const ENTITY_TYPES: readonly EntityTypeDef[] = [
   { type: 'keepsake', label: 'Keepsake (id keep_01 ... names it)', sized: false, color: '#f1a6b4', group: 'items', fields: [f('kind', 'Kind', 'string', 'spoon', { required: true }), cond, hidden] },
   { type: 'dig', label: 'Buried thing (the dog digs)', sized: false, color: '#8f6a42', group: 'items', fields: [f('item', 'Buried', 'string', 'crowns:10', { required: true, help: 'An item spec, or: crab, heart, fine bait x2, keepsake:keep_07' }), cond] },
   {
-    type: 'relic', label: 'Aetherstone in its seal', sized: false, color: '#ff66cc', group: 'items',
+    type: 'relic', label: 'Stone in its seal', sized: false, color: '#ff66cc', group: 'items',
     fields: [f('dungeon', 'Dungeon id', 'string', '', { required: true }), f('wall', 'Wall it hangs at', 'enum', 'n', { options: ['n', 'e', 'w', 's'] })],
   },
   {
@@ -75,7 +75,7 @@ export const ENTITY_TYPES: readonly EntityTypeDef[] = [
   { type: 'wayring', label: 'Ring that leads out (2 x 2)', sized: true, color: '#8ff0d0', group: 'items', fields: [f('dungeon', 'Dungeon id', 'string', '', { required: true })] },
   {
     type: 'door', label: 'Door', sized: false, color: '#b08968', group: 'puzzle',
-    fields: [f('lock', 'Lock', 'enum', 'key', { options: ['key', 'boss', 'shutter', 'cond'] }), f('cond', 'Open when (cond lock)', 'cond'), f('text', "Text when locked (empty = It won't open.)", 'text'), stays],
+    fields: [f('lock', 'Lock', 'enum', 'key', { options: ['key', 'boss', 'shutter', 'cond'] }), f('cond', 'Open when (cond lock)', 'cond'), f('text', "Text when locked (empty = It won't open.)", 'text'), f('look', 'Looks like (cond lock)', 'enum', '', { options: ['', 'bar'], help: 'Empty: it carries the likeness of what opens it. Bar: an iron bar that a chain pulls up into the wall.' }), stays],
   },
   { type: 'switch', label: 'Crystal switch (hit to toggle)', sized: false, color: '#5ad1e6', group: 'puzzle', fields: [f('flag', 'Flag', 'string', 't.switch', { required: true }), f('once', 'Stays on', 'bool', false), cond, hidden] },
   { type: 'plate', label: 'Pressure plate', sized: false, color: '#5ad1e6', group: 'puzzle', fields: [f('flag', 'Flag', 'string', 't.plate', { required: true }), f('latch', 'Stays down', 'bool', false), f('blockOnly', 'Blocks only (hero too light)', 'bool', false), cond, hidden] },
@@ -97,8 +97,15 @@ export const ENTITY_TYPES: readonly EntityTypeDef[] = [
     fields: [f('home', 'Mooring (tile "x,y")', 'string', '', { required: true }), f('flag', 'Flag when home', 'string', '', { required: true }), f('script', 'Script when home', 'string'), f('away', 'Tied up at home until (condition)', 'string'), cond],
   },
   {
-    type: 'bell', label: 'Bell (all of a set in one strike)', sized: false, color: '#ffe9b0', group: 'puzzle',
-    fields: [f('set', 'Set (the flag they set together)', 'string', 't.bells', { required: true }), f('cover', 'Under a hood unless', 'cond', '', { help: 'Leave empty for no hood.' }), f('look', 'Looks like', 'enum', '', { options: ['', 'hand'] }), cond, hidden],
+    type: 'bell', label: 'Bell (all of a set in one strike, or one by itself)', sized: false, color: '#ffe9b0', group: 'puzzle',
+    fields: [
+      f('set', 'Set (the flag they set together)', 'string', '', { help: 'Only for bells that have to be rung together. A bell by itself uses the flag below, and can be rung by hand.' }),
+      f('flag', 'Flag when rung (a bell by itself)', 'string'),
+      f('answer', 'Answered by', 'enum', '', { options: ['', 'bell_far'] }), f('after', 'Seconds until the answer', 'number', 3), f('strokes', 'Strokes of the answer', 'number', 1),
+      f('answerIf', 'Is answered when', 'cond', '', { help: 'Leave empty for always.' }), f('heard', 'Flag when the answer has been heard', 'string'),
+      f('when', 'Flags are set only when', 'cond', '', { help: 'It rings and is answered all the same.' }),
+      f('cover', 'Under a hood unless', 'cond', '', { help: 'Leave empty for no hood.' }), f('look', 'Looks like', 'enum', '', { options: ['', 'hand', 'post', 'wall'] }), cond, hidden,
+    ],
   },
   { type: 'stoneguard', label: 'Stone guard on a rail (width x height is the rail)', sized: true, color: '#8f9bb3', group: 'puzzle', fields: [cond] },
   { type: 'raft', label: 'Wind raft (Gale)', sized: false, color: '#a8dadc', group: 'puzzle', fields: [cond] },
@@ -109,10 +116,10 @@ export const ENTITY_TYPES: readonly EntityTypeDef[] = [
   { type: 'boss', label: 'Boss / miniboss', sized: false, color: '#ff0054', group: 'combat', fields: [f('boss', 'Boss id', 'string', '', { required: true }), f('dungeon', 'Dungeon id (main boss only)', 'string'), f('flag', 'Flag when defeated', 'string', '', { required: true }), f('drop', 'Reward', 'item')] },
   {
     type: 'mark', label: 'Mark on the floor (only to look at)', sized: false, color: '#4fe0f0', group: 'puzzle',
-    fields: [f('sprite', 'Look', 'enum', 'blink:mark', { options: ['blink:mark', 'hidden:steps', 'hidden:steps:right', 'hidden:steps:left', 'mark:ash'] }), f('far', 'Lights up second', 'bool', false), cond],
+    fields: [f('sprite', 'Look', 'enum', 'blink:mark', { options: ['blink:mark', 'hidden:steps', 'hidden:steps:right', 'hidden:steps:left', 'mark:ash'] }), f('tile', 'Or the picture of a tile', 'string'), f('over', 'In front of whoever walks there', 'bool', false), f('far', 'Lights up second', 'bool', false), cond],
   },
   {
-    type: 'bound', label: 'Chains round a chest (one breaks with every flag it waits for)', sized: false, color: '#a8a6b4', group: 'puzzle',
+    type: 'bound', label: 'Chains around a chest (one breaks with every flag it waits for)', sized: false, color: '#a8a6b4', group: 'puzzle',
     fields: [f('for', 'Chest (entity id)', 'string', '', { required: true })],
   },
   {

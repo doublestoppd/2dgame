@@ -192,7 +192,7 @@ const TERRAIN_HELP = [
 // Copied from the notes at the top of src/core/entityTypes.ts.
 const COND_CHEATSHEET = [
   'flag:NAME - a story flag is set   (!flag:NAME - is NOT set)',
-  'relics>=2 - the hero has at least 2 Aetherstones',
+  'relics>=2 - the hero has at least 2 of the stones',
   'tiers>=1 - at least 1 dungeon pair is finished',
   'spell:flame - the hero knows that spell',
   'dungeon:d01 - that dungeon is complete',
@@ -348,7 +348,7 @@ async function loadArt(): Promise<void> {
         return;
       }
     } catch (e) {
-      console.warn('Sprite art could not be loaded; things are shown as coloured boxes.', e);
+      console.warn('Sprite art could not be loaded; things are shown as colored boxes.', e);
     }
   }
 }
@@ -561,7 +561,7 @@ function buildCompactUi(): void {
     b.dataset.tool = t.id;
     list.appendChild(b);
     if (t.id === 'brush') {
-      const er = iconButton('eraser', 'Erase', 'Rub tiles out of the active layer with the brush, box or fill. Press again to paint tiles.', () => setInk(ink === 'erase' ? 'tile' : 'erase'));
+      const er = iconButton('eraser', 'Erase', 'Erase tiles from the active layer with the brush, box or fill. Press again to paint tiles.', () => setInk(ink === 'erase' ? 'tile' : 'erase'));
       er.dataset.ink = 'erase';
       list.appendChild(er);
     }
@@ -1422,7 +1422,7 @@ function inventoryDialog(): void {
     row('Small keys', numberInput(inv.keys, (v) => set('keys', v), { min: 0, max: 99 })),
     h('div', { class: 'grid2' }, check('Gateway key', inv.bossKey, (v) => set('bossKey', v)), check('Dungeon map', inv.dungeonMap, (v) => set('dungeonMap', v)), check('Compass', inv.compass, (v) => set('compass', v))),
     h('h3', {}, 'Dungeons already completed'),
-    hint('A completed dungeon means the guardian is beaten, the gateway is closed and the Aetherstone is taken. Tick the spell too if the hero should have it.'),
+    hint('A completed dungeon means the guardian is beaten, the gateway is closed and the stone is taken. Check the spell, too, if the hero should have it.'),
     h('div', { class: 'grid2' }, ...dungeonIds.map((id) => check(`${id}${dName(id) ? ` ${dName(id)}` : ''}`, inv.completed.includes(id), (v) => toggleIn('completed', id, v)))),
     ringIds.length > 0 ? h('h3', {}, 'Rings') : null,
     ringIds.length > 0 ? h('div', { class: 'grid2' }, ...ringIds.map((id) => check(RINGS[id]?.name ?? id, inv.rings.includes(id), (v) => toggleIn('rings', id, v)))) : null,
@@ -1713,7 +1713,7 @@ function refreshEntityProps(): void {
 
   const actions = h('div', { class: 'actions' });
   if (e.type === 'transition') {
-    put(actions, button('Go to target', 'Open the map this transition leads to, centred on the target spawn', () => goToTarget(e)));
+    put(actions, button('Go to target', 'Open the map this transition leads to, centered on the target spawn', () => goToTarget(e)));
   }
   if (e.type === 'spawn') {
     put(actions, 

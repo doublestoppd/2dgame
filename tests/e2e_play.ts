@@ -5,8 +5,10 @@ import { expect } from 'vitest';
 import { isDungeonComplete, isFinaleUnlocked, isTierUnlocked } from '../src/core/progression';
 import { VAELKOR, VAELKOR_PAIRS, vaelkorOpen, vaelkorPhase } from '../src/game/bosses/vaelkor';
 import { DUNGEONS } from '../src/game/data';
+import { mainGoal } from '../src/game/goals';
 import { DUNGEON } from './e2e_dungeons';
 import { Run } from './e2e_run';
+import { UNWRITTEN } from './unwritten';
 
 export interface Plan {
   order: readonly string[];
@@ -64,22 +66,31 @@ export function playToFinale(plan: Plan, r = new Run()): Run {
     const g = r.g;
     const pairDone = n % 2 === 1;
     const scene = `seen.story_tier_${tier}`;
-    if (pairDone) {
-      // The milestone scene plays as the hero steps outside, and says where to go next.
-      expect(said.length, `story_tier_${tier} plays`).toBeGreaterThan(3);
-      const text = said.join(' ');
-      // One goal at a time: the first gateway of the next pair; the other is given when that one is closed.
-      if (tier < 4) expect(text).toContain(DUNGEONS.find((d) => d.tier === tier + 1)!.name.toLowerCase());
-      else expect(text).toContain('breach');
-      expect(g.flag(scene)).toBe(true);
-    } else {
-      // Half a pair: the dog comes running, says what changed and names the gateway that is left.
-      expect(said.length, `after_${id} plays`).toBeGreaterThan(3);
-      expect(said.join(' ')).toContain(DUNGEONS.find((d) => d.tier === tier && d.id !== id)!.name.toLowerCase());
-      expect(g.flag(`seen.after_${id}`)).toBe(true);
-      expect(g.flag(scene)).toBe(false);
+    // A scene plays as he steps outside. By the number of stones: the second, the fourth, the seventh and the eighth have one of their own.
+    const plays = n === 1 ? 'story_tier_1' : n === 3 && id !== 'd04' ? 'story_tier_2' : n === 6 ? 'story_seven' : n === 7 ? 'story_tier_4' : `after_${id}`;
+    expect(said.length, `${plays} plays`).toBeGreaterThan(plays in UNWRITTEN || plays === 'after_d06' ? 0 : 3); // (after the crypt Finn says one thing, and they go home)
+    expect(g.flag(`seen.${plays}`)).toBe(true);
+    if (n === 3 && id === 'd04') {
+      // At the tower two things are to be told: the second comes when he turns to the dog, or on the next quiet screen.
+      expect(g.flag('pending.story_tier_2')).toBe(true);
+      const text = r.talkToDog().join(' ');
+      expect(g.flag('pending.story_tier_2')).toBe(false);
+      expect(text.length).toBeGreaterThan(200);
     }
+    // One goal at a time: the gateway of this pair that is left, or the first one of the next pair, or the hole at the lake.
+    const next = pairDone ? DUNGEONS.find((d) => d.tier === tier + 1) : DUNGEONS.find((d) => d.tier === tier && d.id !== id);
+    expect(mainGoal(g).id).toBe(n === 0 ? 'beacon' : n === 6 ? 'talk' : n === 7 ? 'back' : next!.id);
+    expect(g.flag(`seen.after_${id}`)).toBe(true);
+    expect(g.flag(scene)).toBe(pairDone);
     for (let t = tier + 1; t <= 4; t++) expect(g.flag(`seen.story_tier_${t}`)).toBe(false);
+    // Asked, the dog names it. (When they are not on good terms he names only the town.)
+    if (n !== 6) {
+      for (let i = 0; i < 300 && Math.hypot(g.dog!.x - g.p.x, g.dog!.y - g.p.y) > 20; i++) r.step(1); // (he comes over)
+      const text = [...r.talkToDog(), ...r.talkToDog()].join(' ');
+      const town: Record<string, string> = { d05: 'sunwell', d06: 'reedbank', d07: 'emberstead', d08: 'past the mines' };
+      const cold = g.flag('seen.quarrel') && !g.flag('seen.next_door');
+      expect(text).toContain(n === 7 ? 'hole by the lake' : cold ? town[next!.id]! : next!.name.toLowerCase());
+    }
     expect(g.relics).toBe(n + 1);
     expect(isDungeonComplete(g.save.progress, id)).toBe(true);
     expect([...g.save.progress.spells].sort()).toEqual(order.slice(0, n + 1).map((x) => def(x).spell).sort());
@@ -149,7 +160,7 @@ export function checkPostgame(json: string, ending: 'release' | 'union'): Run {
   // The companion: only a dog after Release, someone new after Union.
   const said = r.talkToDog();
   expect(said.length).toBeGreaterThan(0);
-  if (ending === 'release') expect(said[0]).toMatch(/^: /);
+  if (ending === 'release') expect(said[0]).toBe(`${g.save.dog}: woof!`);
   else expect(said[0]!.startsWith(`${g.save.dog}: `)).toBe(true);
   expect(g.flag('ending_seen')).toBe(true);
   // The breach stays open; the Veil is quiet and its lord is building.

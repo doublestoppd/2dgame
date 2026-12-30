@@ -32,7 +32,7 @@ describe('the builder of the overworld', () => {
   it('a character, tile, id or screen nobody knows', () => {
     expect(errors({ map: rows({ 6: '.,::.?.:::' }) })[0]).toMatch(/row 6, column 5: the legend has no "\?"/);
     expect(errors({ stamps: [...home.stamps!, spread('gras', [4, 5])] })[0]).toMatch(/there is no tile "gras"/);
-    expect(errors({ put: [['sign_nowhere', 4, 5]] })[0]).toMatch(/"sign_nowhere" is not in the catalogue/);
+    expect(errors({ put: [['sign_nowhere', 4, 5]] })[0]).toMatch(/"sign_nowhere" is not in the catalog/);
     expect(errors({ put: [['frag_02', 4, 5]] })[0]).toMatch(/"frag_02" belongs on J10/);
     expect(composeWorld([{ ...south, screens: { A1: home } }]).problems.some((p) => p.screen === 'A1' && /no such screen/.test(p.text))).toBe(true);
     expect(composeWorld([{ ...south, screens: { K8: standIn('K8') } }]).problems.some((p) => p.screen === 'K8' && /belongs to region 4, not 1/.test(p.text))).toBe(true);

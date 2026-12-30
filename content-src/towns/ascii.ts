@@ -4,11 +4,12 @@
 // overworld / out_<id> with spawn "door" just inside it.
 
 import { MapBuilder, type Props } from '../lib/builder';
+import { putThing, type Thing } from '../lib/things';
 import type { GameMap } from '../../src/core/mapFormat';
 import { TILE_BY_ID, tileTerrain } from '../../src/core/tileset';
 
 /** `tile` is an object tile drawn under the entity (signs are invisible bodies: they default to a signpost). */
-export type Ent = [type: string, props?: Props, id?: string, tile?: string];
+export type Ent = [type: string, props?: Props, id?: string, tile?: string] | { thing: Thing };
 
 export interface AsciiSpec {
   id: string;
@@ -22,6 +23,8 @@ export interface AsciiSpec {
   rows: string[];
   /** One entity, or several stacked on the same cell (e.g. conditional variants). */
   legend?: Record<string, Ent | Ent[]>;
+  /** Things laid over the room (lib/things.ts): walls and floor stay as `rows` has them. */
+  things?: readonly (readonly [number, number, Thing])[];
   /** Split the map into 10 x 9 camera rooms (maps larger than one screen). */
   rooms?: { dark?: number[]; names?: string[] } | null;
   window?: string;
@@ -61,15 +64,18 @@ export function paint(spec: AsciiSpec): GameMap {
     }
   }
   let exits = 0;
+  const things: (readonly [number, number, Thing])[] = [...(spec.things ?? [])];
   spec.rows.forEach((line, y) => {
     if (line.length !== w) throw new Error(`[${spec.id}] row ${y} is ${line.length} wide, expected ${w}`);
     [...line].forEach((ch, x) => {
       const custom = spec.legend?.[ch];
       if (custom) {
-        const list = (Array.isArray(custom[0]) ? custom : [custom]) as Ent[];
+        const list = (Array.isArray(custom) && typeof custom[0] === 'object' ? custom : [custom]) as Ent[];
         // Whoever stands on a carpet has carpet under his feet.
         if (line[x - 1] === ',' && line[x + 1] === ',') b.set('ground', x, y, spec.floor2);
-        for (const [type, props = {}, id, tile] of list) {
+        for (const e of list) {
+          if (!Array.isArray(e)) { things.push([x, y, e.thing]); continue; }
+          const [type, props = {}, id, tile] = e;
           b.ent(type, x, y, props, id ?? '');
           if (tile ?? (type === 'sign' ? 'sign_post' : '')) b.set('objects', x, y, tile ?? 'sign_post');
         }
@@ -91,6 +97,8 @@ export function paint(spec: AsciiSpec): GameMap {
     });
   });
   if (exits !== 1) throw new Error(`[${spec.id}] needs exactly one exit 'D', found ${exits}`);
+  // (A picture may reach into cells that are drawn after its first one.)
+  for (const [x, y, t] of things) putThing(b, x, y, t);
   decorate(b, spec);
   return b.done();
 }

@@ -13,6 +13,7 @@ import { screensReached } from '../content-src/world/route';
 import { parseMap, type GameMap, type MapEntity } from '../src/core/mapFormat';
 import { screenId, townAt } from '../src/core/world';
 import { TILE_IDS } from '../src/core/tileset';
+import { evalCond } from '../src/game/cond';
 import { castSpell } from '../src/game/spells';
 import { shippedMaps, sim } from './helpers';
 
@@ -70,10 +71,10 @@ describe('overworld: shape and required ids', () => {
       expect([s.type, s.x, s.y, s.props.facing]).toEqual(['spawn', t.x, t.y + 1, 'down']);
       expect(map.entities.some((e) => e.type === 'poi' && e.props.dungeon === d.id && e.props.icon === 'dungeon' && e.props.name === d.name)).toBe(true);
       const rift = map.entities.filter((e) => e.type === 'enemy' && e.props.dimensional === d.id);
-      expect(rift.length).toBeGreaterThanOrEqual(3);
-      expect(rift.length).toBeLessThanOrEqual(6);
-      // The sick land is no longer a handful of patches but a picture worked out from the map (tests/rot.test.ts): no patch of it is left, and it covers this screen.
-      expect(map.entities.filter((e) => e.type === 'patch' && e.props.cond === `!restored.${d.id}`)).toEqual([]);
+      // (Two below the tower and three before the Citadel: the screens in front of those are camps now, tests/story_land.test.ts.)
+      expect(rift.length, d.id).toBe({ d01: 4, d04: 2, d05: 3 }[d.id as string] ?? 5);
+      // The sick land is no longer a handful of patches but a picture worked out from the map (tests/rot.test.ts): no patch of it is left (only things that stand there until then are in the way), and it covers this screen.
+      expect(map.entities.filter((e) => e.type === 'patch' && !/_body_\d+$/.test(e.id) && e.props.cond === `!restored.${d.id}`)).toEqual([]);
       const who = Number(d.id.slice(2));
       let sick = 0;
       for (let y = Math.floor(t.y / 9) * 9, y1 = y + 9; y < y1; y++) for (let x = Math.floor(t.x / 10) * 10, x1 = x + 10; x < x1; x++) if (net.whose[y * map.width + x] === who && net.ill[y * map.width + x]! > 0.4) sick++;
@@ -94,9 +95,15 @@ describe('overworld: shape and required ids', () => {
       expect(inCell(poi, s.cell, 8)).toBe(true);
       expect(ent(`sign_${s.id}`).type).toBe('sign');
       const folk = map.entities.filter((e) => e.type === 'npc' && townAt(map, e.x, e.y) === s.name);
-      // Two of Stillwater's people are out on the breakwater.
-      expect(folk.length).toBeGreaterThanOrEqual(s.id === 'stillwater' ? 2 : 3);
-      expect(folk.length).toBeLessThanOrEqual(6);
+      // People come and go with the story: so many on any one day. (Two of Stillwater's are out on the breakwater.)
+      for (const n of [1, 3, 5, 8]) {
+        const done = (id: string): boolean => Number(/^d0(\d)$/.exec(id)?.[1] ?? 9) <= n;
+        const day = { flag: (f: string) => f === 'has_wand' || (f === 'seen.slate_tag' && n >= 3) || (f.startsWith('restored.') && done(f.slice(9))), value: () => n, has: (kind: string, id: string) => (kind === 'dungeon' ? done(id) : kind !== 'is' || id !== 'finale'), quest: () => '' };
+        const about = folk.filter((e) => evalCond(e.props.cond, day));
+        expect(about.length, `${s.id}, ${n}`).toBeGreaterThanOrEqual(s.id === 'stillwater' ? 2 : 3);
+        expect(about.length, `${s.id}, ${n}`).toBeLessThanOrEqual(6);
+        expect(new Set(about.map((e) => e.props.name)).size, `${s.id}, ${n}`).toBe(about.length);
+      }
       if (s.id === 'leafhollow') expect(folk.every((e) => String(e.props.look).startsWith('sylvan'))).toBe(true);
       if (s.id === 'stonehaven') expect(folk.some((e) => String(e.props.look).startsWith('cairn'))).toBe(true);
     }
@@ -113,7 +120,7 @@ describe('overworld: shape and required ids', () => {
     expect(map.entities.some((e) => e.type === 'fishing' && e.props.table === 'common' && Math.abs(e.x - fish.x) + Math.abs(e.y - fish.y) === 1)).toBe(true);
     const veil = ent('to_veil');
     expect([veil.props.targetMap, veil.props.targetSpawn, veil.props.cond]).toEqual(['veil', 'entrance', 'is:finale']);
-    expect(veil.props.lockedText).toBe("The light pushes you back. The wand isn't strong enough yet.");
+    expect(veil.props.lockedText).toBe('The light pushes me back out.');
     expect(Math.abs(veil.x - portal.x) + Math.abs(veil.y - portal.y)).toBe(1);
     const poi = ent('poi_breach');
     expect([poi.props.name, poi.props.icon, poi.props.cond]).toEqual(['The Breach', 'landmark', 'has_wand']);
@@ -190,13 +197,13 @@ describe('overworld: progression gating (flood fill)', () => {
     for (const e of map.entities) {
       if (e.type === 'spawn' && !/^(toy|legend)_/.test(e.id)) expect(seenAll[e.y * W + e.x], `spawn ${e.id}`).toBe(1);
       else if (['waystone', 'fishing', 'pickup', 'keepsake', 'dig', 'chest', 'rest', 'sign', 'npc'].includes(e.type) || (e.type === 'transition' && String(e.props.targetMap).startsWith('cave_'))) {
-        expect(touched(seenAll, W, e.x, e.y), `${e.type} ${e.id} at ${e.x},${e.y}`).toBe(true);
+        expect(Array.from({ length: e.w * e.h }, (_, i) => touched(seenAll, W, e.x + (i % e.w), e.y + Math.floor(i / e.w))).some(Boolean), `${e.type} ${e.id} at ${e.x},${e.y}`).toBe(true);
       }
     }
   });
 
   it('(f) no spawn sits on a blocked cell or under a solid thing', () => {
-    const solid = new Set(map.entities.filter((e) => ['sign', 'npc', 'chest', 'waystone', 'rest', 'obstacle'].includes(e.type)).map((e) => e.y * W + e.x));
+    const solid = new Set(map.entities.filter((e) => ['sign', 'npc', 'chest', 'waystone', 'rest', 'obstacle'].includes(e.type) && e.props.flat !== true).map((e) => e.y * W + e.x));
     for (const e of map.entities) {
       if (e.type !== 'spawn') continue;
       expect([0, 3, 8], `spawn ${e.id}`).toContain(map.collision[e.y * W + e.x]);

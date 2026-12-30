@@ -1,12 +1,19 @@
 // Region 2: Leafhollow and the woods.
 //
 // Dark lanes of moss that open into round glades. Trees stand in solid blocks of
-// three kinds (leaf, pine, grey alder); the great ones are single pictures,
+// three kinds (leaf, pine, gray alder); the great ones are single pictures,
 // painted in src/platform/art/woods.ts. The brook runs C3, C4, C5, C6, C7 as one
 // line and drops a step at every border.
 
+import { thing } from '../../lib/things';
 import { defineRegion } from '../compose';
+import { speaks } from '../people';
 import { cave, gateway, spread, type Stamp, landmark } from '../stamps';
+
+/** The Heartseed is found and planted. */
+const SEED = 'quest:q_lh_seed=done';
+/** Until the first light is gone nobody here opens a window. */
+const SHUT = '!restored.d01';
 
 /**
  * A large picture, laid down by a mask of one character per tile:
@@ -185,6 +192,8 @@ export default defineRegion({
         'TPTT===TTP',
       ],
       stamps: [gateway('d01', 2, 0)],
+      // Somebody waited here before.
+      things: [[4, 4, thing('thing_e4_candles', 'candle_camp', 'Blue candles, a whole lot of them, all burned down.')]],
       put: [['door_scene_d01', 4, 5, { w: 3 }], ['d01_rift_1', 1, 6], ['d01_rift_2', 8, 7]],
     },
 
@@ -316,6 +325,15 @@ export default defineRegion({
         ['gate_flame_e5s', 6, 8, { w: 3 }], ['d01_rift_3', 2, 5], ['d01_rift_4', 8, 3],
       ],
       foes: [['clockhead', 7, 4]],
+      // Where the seed is put into the ground it comes up, and is a tree by the time the eighth light is gone.
+      things: [
+        [2, 3, thing('e5_tree_a', 'sapling_a', '', { cond: `${SEED},!relics>=3` })],
+        [2, 3, thing('e5_tree_b', 'sapling_b', '', { cond: `${SEED},relics>=3,!relics>=6` })],
+        [2, 2, thing('e5_tree_c', 'sapling_c', '', { cond: `${SEED},relics>=6,!relics>=8` })],
+        [1, 1, thing('e5_tree_d', 'sapling_d', '', { cond: `${SEED},relics>=8` })],
+        [7, 3, thing('e5_pear', 'stump', "This was a pear tree. There's a shoot coming out of the side.")],
+      ],
+      add: [['mark', 'pear_shoot', 7, 3, { tile: 'sapling_a_00' }]],
     },
 
     // The picking rows.
@@ -398,6 +416,8 @@ export default defineRegion({
         hang('laundry_line', [7, 7], [8, 7]), spread('tub_back', [6, 6]),
         (p) => { p.ground(2, 0, 'moss'); for (let y = 0; y < 9; y++) for (let x = 0; x < 2; x++) p.ground(x, y, 'moss'); },
       ],
+      // They nailed themselves in. After the first stone the boards come down, and lie about.
+      things: [[5, 0, thing('c6_boards', 'stumpboards', '', { cond: SHUT })], [5, 4, thing('c6_stack', 'boardstack', '', { cond: 'restored.d01' })]],
     },
 
     // Houses grown, not built. A ring of mushrooms closes the green.
@@ -418,6 +438,7 @@ export default defineRegion({
         pic('fairyring', 2, 5, ['ooooo', 'ooooo', 'ooooo']),
       ],
       put: [['sign_leafhollow', 7, 6], ['poi_leafhollow', 5, 4], ['npc_6', 7, 7], ['npc_8', 2, 7], ['npc_9', 2, 4]],
+      things: [[1, 0, thing('d6_boards', 'bowerboards', '', { cond: SHUT })]],
     },
 
     // Glowing fruit over a well.
@@ -441,6 +462,7 @@ export default defineRegion({
         spread('stump', [6, 8]), hang('fruit_lamp', [5, 0], [9, 2]), spread('low_bench', [2, 6]), spread('woodpile', [5, 1]),
       ],
       put: [['ws:leafhollow', 6, 6], ['npc_7', 5, 3]],
+      things: [[0, 0, thing('e6_boards', 'oakboards', '', { cond: SHUT })]],
     },
 
     // One hut, one fire.
@@ -462,7 +484,12 @@ export default defineRegion({
         pic('soot', 1, 3, ['ooo', '..o', 'ooo']),
         spread('woodpile', [6, 5], [7, 5], [7, 6], [8, 6]), spread('trough', [5, 6]), spread('dog_bowl', [4, 3]),
       ],
-      put: [['rest_2', 3, 5], ['frag_12', 8, 5], ['npc_burner', 4, 4]],
+      put: [['rest_2', 3, 5], ['frag_12', 8, 5], ['npc_burner', 4, 4, { props: { cond: '!relics>=3,!ending_seen' } }]],
+      // His dog ran off the night the lights came, and one day it walks in again.
+      add: [
+        ['npc', 'burner_glad', 4, 4, speaks('Charcoal Burner', 'villager2', "He came back last night! His feet are all cut up, but he's eating.", 'relics>=3,!ending_seen')],
+        ['npc', 'burner_last', 4, 4, speaks('Charcoal Burner', 'villager2', "He won't go in the woods without me now. He's asleep in the hut.", 'ending_seen')],
+      ],
     },
 
     // The brook drops to the marsh. Somebody could walk behind it.

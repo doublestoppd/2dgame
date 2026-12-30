@@ -15,7 +15,7 @@
 //   D2 Frozen Works north -> Arc Sentinel            (D2 lies BEHIND D1)
 //     Both K1 and K2 are reachable before either door, and with one key
 //     the only door in reach is D1, so no order can strand a key.
-//   The lift to floor 2 needs Lightning (won past D2), so floor 2 is only
+//   The platform to floor 2 needs Lightning (won past D2), so floor 2 is only
 //   reached after D1 and D2 are both open: no floor 2 key can be spent here.
 //   K3 Bridge Circuit, K4 Regulator Room - both free on floor 2 (no key door)
 //   D3 Main Bus west -> Conductor Room  (west feeder, flag d05.bus_w)
@@ -34,9 +34,10 @@
 // after the sentinel). Flame and Revelation are never required.
 
 import type { GameMap } from '../../src/core/mapFormat';
-import { buildFloor, type Legend } from '../lib/dungeon';
+import { buildFloor, CELL_H, CELL_W, type Legend } from '../lib/dungeon';
 import { bossEnd } from '../lib/bossend';
 import { tablet } from '../lib/tablet';
+import { putThing, thing } from '../lib/things';
 import { dressDungeon } from '../lib/decor';
 
 const P: Legend[string] = ['tile', 'pillar'];
@@ -64,11 +65,10 @@ function floor1(): GameMap {
         doors: { n: 'open' },
         legend: {
           P,
-          S: ['sign', { id: 'lore_gate', text: 'Every lamp in this city runs on power from the other world. We never have to burn oil again. Come in and see!' }],
         },
         rows: [
           '#......#',
-          '.S......',
+          '........',
           '..P..P..',
           '........',
           '..P..P..',
@@ -84,13 +84,15 @@ function floor1(): GameMap {
           P,
           M,
           m: mite,
+          // The star of the crossroads, sawn into the floor: a number in each of its eight rays.
+          G: ['thing', thing('thing_d05_star', 'sawnstar')],
         },
         rows: [
           '.M....M.',
-          '.P....P.',
-          '..m.....',
+          '.PG...P.',
+          'm.......',
           '........',
-          '.....m..',
+          '.......m',
           '.P....P.',
           '........',
         ],
@@ -122,6 +124,7 @@ function floor1(): GameMap {
           P,
           k: ['chest', { item: 'key', id: 'key_store' }],
           c: ['chest', { item: 'crowns:30' }],
+          f: ['keepsake', { id: 'keep_29', kind: 'sand_picture' }],
         },
         rows: [
           '........',
@@ -130,7 +133,7 @@ function floor1(): GameMap {
           '..k.....',
           '........',
           '.PP.....',
-          '........',
+          '.......f',
         ],
       },
       {
@@ -154,11 +157,10 @@ function floor1(): GameMap {
         legend: {
           k: ['chest', { item: 'key', id: 'key_map' }],
           c: ['chest', { item: 'map', id: 'chest_map' }],
-          S: ['sign', { id: 'lore_map', text: 'A man came through the gateway and asked us to turn the engine off. It gets darker over there every year, he said.' }],
         },
         rows: [
           '........',
-          '...c..S.',
+          '...c....',
           '.##..##.',
           '......k.',
           '.##..##.',
@@ -256,17 +258,16 @@ function floor1(): GameMap {
       },
       {
         at: [3, 0],
-        name: 'Lift Shaft',
+        name: 'Platform Shaft',
         legend: {
           Z: ['conduit', { flag: 'd05.lift', timer: 0, id: 'relay_lift' }],
           D: ['link', { id: 'f1_lift', map: 'd05_f2', spawn: 'f2_lift', tile: 'stairs_down', out: 'w' }],
           b: ['obstacle', { kind: 'barrier', weak: 'lightning', id: 'barrier_battery' }],
           F: ['chest', { item: 'fragment', id: 'chest_fragment' }],
-          S: ['sign', { id: 'lore_lift', text: 'The man came back today with his wife and two girls. He asked if they could stay. The guards took them back through.' }],
         },
         rows: [
           '........',
-          '.S....Z.',
+          '......Z.',
           '......,.',
           '......D.',
           '####b###',
@@ -281,15 +282,15 @@ function floor1(): GameMap {
   const tg = { x: 2 * 10 + 1, y: 1 * 9 + 1 };
   b.ent('patch', tg.x + 2, tg.y + 3, { cond: 't.d05_tg|t.d05_tg2', terrain: 0, tile: 'bridge' }, 'bridge_gallery', 2, 1);
   // The crusher guarding the keyed door of the Frozen Works, and a steam jet
-  // in the only gap towards the sump (passable by timing, or frozen).
+  // in the only gap toward the sump (passable by timing, or frozen).
   const fw = { x: 1 * 10 + 1, y: 1 * 9 + 1 };
   b.ent('mechanism', fw.x + 3, fw.y + 1, { kind: 'crusher', damage: 2 }, 'crusher_works', 2, 1);
   b.ent('mechanism', fw.x + 1, fw.y + 3, { kind: 'jet', damage: 1 }, 'jet_works', 1, 1);
-  // The lift only runs once its relay has power.
+  // The platform only runs once its relay has power.
   for (const e of b.map.entities) {
     if (e.id === 'to_f1_lift') {
       e.props.cond = 'd05.lift';
-      e.props.lockedText = "The lift doesn't move.";
+      e.props.lockedText = "The platform doesn't move.";
     }
     if (e.id === 'r2_0_door_s') e.props.text = "It won't open.";
     if (e.id === 'r2_0_door_e') e.props.text = "It won't open.";
@@ -310,12 +311,14 @@ function floor2(): GameMap {
     rooms: [
       {
         at: [3, 1],
-        name: 'Lift Landing',
+        name: 'Platform Landing',
         doors: { w: 'open' },
         legend: {
           P,
           U: ['link', { id: 'f2_lift', map: 'd05_f1', spawn: 'f1_lift', tile: 'stairs', out: 'e' }],
           h: shell,
+          // The barrier of a guard, and in front of it a line of bags whose owners stepped away for a minute.
+          G: ['thing', thing('thing_d05_bags', 'labelbags', "These bags are all packed. There's a name on every one.")],
         },
         rows: [
           '........',
@@ -323,7 +326,7 @@ function floor2(): GameMap {
           '..P.....',
           '.....U..',
           '..P.....',
-          '.h......',
+          '.h..G...',
           '........',
         ],
       },
@@ -454,12 +457,13 @@ function floor2(): GameMap {
         doors: { e: 'boss', w: 'key' },
         legend: {
           R: ['rest', { id: 'rest_d05' }],
-          S: ['sign', { id: 'lore_rest', text: "I run the engine. If I'd switched it off, our lamps would've gone out, and their sky might have cleared. I never touched the switch." }],
+          // As tall as he is, and a chair in front of it with the seat worn through.
+          G: ['thing', thing('thing_d05_switch', 'bigswitch', "That's a big switch. There's dust all over the handle.")],
           P,
         },
         rows: [
-          '........',
-          '.S....R.',
+          '.G......',
+          '......R.',
           '........',
           '........',
           '..P.....',
@@ -522,6 +526,8 @@ function floor2(): GameMap {
   for (const e of b.map.entities) {
     if (e.id === 'r1_1_door_n') e.props.text = "It won't open.";
   }
+  // Main Bus: hundreds of small lamps on the shelves, every one of them dark.
+  putThing(b, 1 * CELL_W + 1, 1 * CELL_H, thing('thing_d05_lamps', 'darklamps'));
   // The stone hangs at the west wall, in the corner beside the boss door. It hides no coil and stands in the way of no
   // Lightning meant for one.
   bossEnd(b, { dungeon: 'd05', room: [2, 0], stone: [1, 2], wall: 'w', ring: [2, 5], id: 'relic_d05' });

@@ -9,6 +9,16 @@ import { SFX } from '../../platform/audio/songs';
 /** Low in a dog's chest: it rolls, and stops for breath. */
 SFX.growl = [0, 0.02].map((at, i) => ({ w: 'sawtooth' as const, f: 62 + i * 27, f2: 54 + i * 24, d: 0.85, v: 0.13 - i * 0.05, at, a: 0.12, vib: [27, 14] as [number, number] }));
 
+/** The shore by day with a wooden bucket at the water: the scripts put it there, and `opening_oswin` has it carried off. */
+export const BUCKET = '@intro_fish:1:2';
+/** Where the hero lands when the light throws him back, and the dog beside him. (`settle` in src/game/opening.ts leaves them there.) */
+const THROWN = '@intro_fish:1:2', COMES = '@intro_fish:0:2';
+/** Two fingers in his mouth. The dog comes to it. */
+SFX.whistle_dog = [{ w: 'sine', f: 1500, f2: 2300, d: 0.14, v: 0.14, at: 0 }, { w: 'sine', f: 1700, f2: 2700, d: 0.22, v: 0.15, at: 0.2 }];
+/** The rope of a bucket falls against its side; a bucket goes under and comes up full. */
+SFX.pail = [{ w: 'triangle', f: 310, f2: 190, d: 0.09, v: 0.26, at: 0 }, { w: 'triangle', f: 420, f2: 250, d: 0.06, v: 0.14, at: 0.11 }];
+SFX.pail_dip = [{ w: 'noise', flt: 'lowpass', f: 700, f2: 300, d: 0.7, v: 0.24, at: 0, a: 0.05 }, { w: 'sine', f: 240, f2: 620, d: 0.5, v: 0.13, at: 0.15, a: 0.05 }, { w: 'sine', f: 520, f2: 980, d: 0.09, v: 0.1, at: 0.72 }];
+
 const scenes: SceneDef[] = [
   {
     id: 'opening_dawn',
@@ -92,14 +102,30 @@ const scenes: SceneDef[] = [
       },
       { shot: 'a9_face', for: 5.4, look: { state: 'water', blink: 3 }, cues: [[0.4, 'sfx', 'wave_a'], [3.6, 'sfx', 'wave_b']] },
       {
-        field: true, for: 4.5,
+        field: true, for: 7.6,
         cues: [
           [0, 'wide'], [0, 'camera', 'to', SHORE.all, 0], [0.2, 'pose', 'dog', 'bark', 7], [0.2, 'sfx', 'bark'], [0.3, 'emote', 'dog', '!'], [0.6, 'sfx', 'bark'],
           [1, 'pose', 'stranger', ''], [1, 'sfx', 'cloth'], [1.6, 'pose', 'dog', 'growl', 12], [2, 'face', 'stranger', 'left'], [2.1, 'music', 'cue_breach'],
-          [3.2, 'say', 'Stranger', 'Go home, fisherman. Take your people, and leave.'],
+          // The lake is still on his hand: he wipes it off. He looks past the hero, along the shore, and counts.
+          [2.6, 'pose', 'stranger', 'look', 1.5], [3.4, 'pose', 'stranger', ''], [3.4, 'sfx', 'cloth'], [3.9, 'say', 'Stranger', 'How many people live here?'],
+          [4.6, 'emote', 'player', '...'], [5.3, 'face', 'stranger', 'down'], [6.1, 'face', 'stranger', 'left'],
+          [6.7, 'say', 'Stranger', 'Tell them to leave. I need this land.'],
         ],
       },
     ],
+  },
+  {
+    // After the first fight: he runs at the light, and it throws him back to the water, where the bucket was. (Script "opening_7".)
+    id: 'opening_thrown',
+    beats: [{
+      field: true, for: 3.4,
+      cues: [
+        [0, 'go', 'player', '@to_veil:-1:0', 118], [0, 'go', 'dog', '@to_veil:-2.6:1', 70],
+        [0.75, 'face', 'player', 'right'], [0.75, 'pose', 'player', 'back', 8], [0.75, 'sfx', 'seal_push'], [0.75, 'puff', 'motes', '@to_veil:-0.5:0', 16], [0.75, 'puff', 'sparks', '@to_veil:-0.5:0', 8], [0.75, 'shake', 0.2],
+        [0.85, 'fly', 'player', THROWN, 150], [1.35, 'sfx', 'splash'], [1.35, 'puff', 'splash', '@intro_fish:1:2.4', 10], [1.35, 'pose', 'player', 'sit', 0.8], [1.35, 'face', 'player', 'right'],
+        [1.7, 'go', 'dog', COMES, 90], [2.7, 'face', 'dog', 'right'], [2.7, 'pose', 'dog', 'sniff', 3], [2.9, 'face', 'player', 'left'],
+      ],
+    }],
   },
 ];
 export default scenes;

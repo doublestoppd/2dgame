@@ -4,7 +4,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { Fx, listens } from '../src/platform/fx/core';
 import '../src/platform/fx/effects/rewards';
 import '../src/platform/fx/rewards/fishing';
-import { cardAge, counting, shownHearts, shownKeys } from '../src/platform/fx/rewards/hud';
+import { cardAge, cardLeaves, cardWhite, counting, shownHearts, shownKeys } from '../src/platform/fx/rewards/hud';
 import { rewards } from '../src/platform/fx/rewards/state';
 import { fxIds } from '../src/platform/fx/sprites';
 import type { FxEvent } from '../src/game/fx/events';
@@ -60,6 +60,28 @@ describe('rewards', () => {
       else run(90);
       expect(cardAge(g, 2)).toBe(0);
       expect(cardAge(g, 2.5)).toBeCloseTo(0.5);
+    }
+  });
+  it('what somebody hands him in a scene is no treasure: it never comes white, a find still does', () => {
+    for (const spec of ['item:oswin_letter', 'keepsake:keep_03', 'ring:haste']) {
+      const { fx, g } = make();
+      g.script.active = true;
+      fx.step(g, [ev(g, 'grant', spec)]);
+      expect(cardWhite(g, spec, 0), spec).toBe(false);
+      fx.step(g, [ev(g, 'grant', spec), ev(g, 'chest', spec)]);
+      expect(cardWhite(g, spec, 0), spec).toBe(true);
+      expect(cardWhite(g, spec, 0.05), spec).toBe(false);
+    }
+  });
+  it('a card that is closed goes to him, but never across the next words', () => {
+    for (const next of [null, { name: '', pages: [['And then?']], page: 0, shown: 0 }]) {
+      const { g } = make();
+      g.script.active = true;
+      g.script.dialog = { name: '', pages: [['A letter.']], page: 0, shown: 9, item: 'item:oswin_letter' } as never;
+      cardAge(g, 1);
+      g.script.dialog = next as never;
+      cardLeaves(g);
+      expect(rewards(g).flyers).toHaveLength(next ? 0 : 1);
     }
   });
   it('the purse counts when the first coin is there, and always in the end', () => {

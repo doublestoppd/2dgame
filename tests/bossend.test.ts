@@ -38,13 +38,15 @@ const into = (h: Hall): readonly [number, number] => INTO[h.relic.props.wall as 
 const stoneOf = (g: Game): Actor => g.actors.find((a) => a.type === 'relic')!;
 const ringOf = (g: Game): Actor => g.actors.find((a) => a.type === 'wayring')!;
 /** The hero two cells in front of the stone, in the hall of a dungeon that has been worked through up to its guardian. */
+const SIX = ['d01', 'd02', 'd03', 'd04', 'd05', 'd06'];
+const EARLIER: Record<string, string[]> = { d02: ['d01'], d07: SIX, d08: SIX };
 function hall(h: Hall): Sim {
   const s = sim(maps, h.map.id, h.map.entities.find((e) => e.type === 'spawn')!.id);
-  // Nobody comes to the second dungeon before the first is done.
-  if (h.id === 'd02') {
-    s.g.save.progress = collectRelic(defeatBoss(s.g.save.progress, 'd01'), 'd01');
-    s.g.setFlag('restored.d01');
-    s.g.setFlag('seen.after_d01');
+  // Nobody comes to the second dungeon before the first is done, nor to the last two before the other six.
+  for (const id of EARLIER[h.id] ?? []) {
+    s.g.save.progress = collectRelic(defeatBoss(s.g.save.progress, id), id);
+    s.g.setFlag(`restored.${id}`);
+    s.g.setFlag(`seen.after_${id}`);
   }
   s.g.cheats.invincible = true;
   s.place(h.relic.x + into(h)[0] * 2, h.relic.y + into(h)[1] * 2);
@@ -71,7 +73,7 @@ function again(s: Sim): Sim {
   return n;
 }
 /** Stones in the wand when it is this one's turn. */
-const before = (h: Hall): number => (h.id === 'd02' ? 1 : 0);
+const before = (h: Hall): number => (EARLIER[h.id]?.length ?? 0);
 const done = (g: Game, h: Hall): boolean => isDungeonComplete(g.save.progress, h.id);
 
 describe('every boss hall has a place for its end', () => {

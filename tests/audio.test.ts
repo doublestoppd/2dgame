@@ -60,7 +60,7 @@ const EXTRA_IDS = [
   'portal', 'thunder', 'magic', 'bark', 'splash', 'step', 'quest', 'fanfare', 'rumble', 'wind', 'heal', 'error',
   'select', 'move', 'cast_flame', 'cast_frost', 'cast_telekinesis', 'cast_gale', 'cast_lightning',
   'cast_revelation', 'cast_blink', 'cast_echo', 'echo_strike', 'echo_gone', 'echo_hurt', 'echo_broken', 'echo_lost', 'echo_streak',
-  'bell_a', 'bell_b', 'bell_chord', 'bell_hood', 'bell_tick', 'guard_slide', 'guard_turn', 'way_kept', 'shield_clang',
+  'bell_a', 'bell_b', 'bell_far', 'bell_gate', 'knock', 'tag_click', 'hammer_stop', 'bell_chord', 'bell_hood', 'bell_tick', 'guard_slide', 'guard_turn', 'way_kept', 'shield_clang',
 ];
 
 describe('note names', () => {
@@ -174,12 +174,7 @@ describe('soundtrack', () => {
 });
 
 describe('sound effects', () => {
-  it('has a definition for every id the game emits', () => {
-    const ids = emittedSfxIds();
-    expect(ids.length).toBeGreaterThan(20);
-    const spells = SPELL_IDS.map((id) => `spell_${id}`);
-    const missing = [...ids, ...EXTRA_IDS, ...spells].filter((id) => resolveSfxId(id) === FALLBACK_SFX);
-    expect(missing).toEqual([]);
+  it('gives every spell its cast, under each of its names', () => {
     for (const id of SPELL_IDS) {
       expect(resolveSfxId(`spell_${id}`)).toBe(`cast_${id}`);
       expect(resolveSfxId(id)).toBe(`cast_${id}`);
@@ -236,5 +231,17 @@ describe('createAudio without Web Audio', () => {
       a.volumes(0, 0);
       a.volumes(Number.NaN, 7);
     }).not.toThrow();
+  });
+});
+
+describe('with the sounds of the scenes', () => {
+  it('has a definition for every id the game emits', async () => {
+    // (The scenes add theirs to the table when they are loaded, and scripts use those as well. Last, so that the tests above see the plain table.)
+    await import('../src/game/game');
+    const ids = emittedSfxIds();
+    expect(ids.length).toBeGreaterThan(20);
+    const spells = SPELL_IDS.map((id) => `spell_${id}`);
+    const missing = [...ids, ...EXTRA_IDS, ...spells].filter((id) => resolveSfxId(id) === FALLBACK_SFX);
+    expect(missing).toEqual([]);
   });
 });

@@ -452,6 +452,108 @@ const foam = (p: Pix, v: View, f: number): void => {
   if (v === 'left') p.px(f, WATER_ROW - 1, DOG_FOAM[0]); if (v === 'right') p.px(W - 1 - f, WATER_ROW - 1, DOG_FOAM[0]);
 };
 
+// ------------------------------------------------------------ with something of the story
+/** What he can have in his mouth or under his paw, and its colors. (Finn's blanket: `obj:blanket`; the ball and the rope: mainthings.ts) */
+export const DOG_HOLDS = {
+  fold: ['#5a7fb5', '#8fb0dc', '#46658f', '#e6d5a1', '#1f2a44'],
+  rope: ['#3f9c7c', '#9ce6c4', '#256350', '#16302c'], // (green, like the nets: no color of his fur)
+  ball: ['#3f78dc', '#9cc4ff', '#24489c', '#f4efd0'],
+} as const;
+const [wool, woolHi, woolLo, woolLine] = DOG_HOLDS.fold, [cord, cordHi, cordLo] = DOG_HOLDS.rope, [blue, blueHi, blueLo, band] = DOG_HOLDS.ball;
+const HELD = { ...DOG_PAL, b: wool, B: woolHi, l: woolLo, y: woolLine, o: cord, O: cordHi, q: cordLo, u: blue, U: blueHi, v: blueLo, f: band };
+const held = (p: Pix, rows: string[], x: number, y: number): void => p.stamp(rows, HELD, x, y);
+/** His legs shake and will not carry him: knees together, then apart; tail between them, ears down. The head stays where it is. */
+const tremble: Paint = (p, v, s) => {
+  if (v === 'down') { leg(p, 8, 15, s ? 9 : 7, 18); leg(p, 14, 15, s ? 13 : 15, 18, true); st(p, ['rrrggrrR', 'ttccccdd'], 8, 15); head(p, v, 7, 8, 'sad'); }
+  else if (v === 'up') {
+    leg(p, 8, 15, s ? 9 : 7, 18); leg(p, 14, 15, s ? 13 : 15, 18, true);
+    st(p, ['.tTttdd.', 'tTtttddd', 'ttttdddd'], 8, 14); head(p, v, 7, 8, 'sad'); st(p, ['rrrrrR'], 9, 15); st(p, ['EE', 'ED', 'cC'], 11, 16);
+  } else {
+    leg(p, 10, 15, s ? 9 : 11, 18, true); leg(p, 16, 15, s ? 15 : 17, 18, true);
+    st(p, ['.ttTTTttt...', 'tTTttttttttt', 'crttttttttttd', 'ccttttttttddd', '..ttttt..tddd'], 7, 11); st(p, ['dd', 'Dd', 'cD', '.c'], 15, 14); // (tail between his legs)
+    head(p, v, 1, 8, 'sad'); collar(p, 7, 15);
+    leg(p, 8, 15, s ? 9 : 7, 18); leg(p, 18, 15, s ? 19 : 17, 18);
+  }
+};
+/** Sitting close to somebody, his chin laid on a knee. Beat 1: he shuts his eyes. */
+const chin: Paint = (p, v, s) => {
+  sitBody(p, v, 0);
+  if (isSide(v)) { st(p, ['.tTTt', 'tttTt', 'ccttt', '.cttt'], 6, 10); head(p, v, 1, 7, s ? 'shut' : 'back'); collar(p, 7, 14); }
+  else if (v === 'down') { head(p, v, 7, 8, s ? 'shut' : 'back'); st(p, ['rrggrR'], 9, 16); }
+  else { head(p, v, 7, 5, 'back'); st(p, ['tttddd', 'rrrrrR'], 9, 12); }
+};
+/** A corner of the blanket in his teeth, the other paw holding the rest down. Beat 1: the corner comes up and across. */
+const fold: Paint = (p, v, s) => {
+  if (isSide(v)) {
+    leg(p, 16, 14, 15, 18, true); leg(p, 10, 14, 10, 18, true);
+    st(p, PLUME[s ? 'wag' : 'up'][0], 18, 5);
+    st(p, ['......TTttt..', '...TTTttttttt', '.tTttttttttt.', 'tttttttttttdd', 'ccttttttttddd', '.cc.....dddd.'], 7, 9);
+    held(p, ['BBBBBBByB.', 'bbbbbbbybl', 'yyyyyyyyyy'], 0, 16);
+    if (s) held(p, ['...y', '..bB', '.bBb', 'bBbl', 'Bbbl'], 0, 13);
+    head(p, v, 2, s ? 7 : 9, 'calm', true); p.rect(11, s ? 7 : 9, 1, 3, r); p.rect(12, s ? 10 : 12, 1, 2, r); leg(p, 18, 14);
+    leg(p, 9, 15, 7, 17); if (s) held(p, ['yB'], 3, 14); else held(p, ['yBB'], 2, 16);
+  } else if (v === 'down') {
+    sniff(p, v, 0); held(p, s ? ['....yBy....', '..bbBBBbl..', 'BBBbbbbbBBl', 'yyyyyyyyyyy'] : ['BBBBByBBBBB', 'bbbbbybbbbl', 'yyyyyyyyyyy'], 6, s ? 15 : 16); st(p, ['tt', 'cc'], s ? 6 : 15, 16); st(p, ['cc'], 7, 18);
+  } else { sniff(p, v, s); held(p, ['B', 'b', 'y'], 4, 13); held(p, ['Bb', 'by'], 18, 12 + s); }
+};
+/** The rope across his mouth: a hank of it hangs before his chest, the long end runs between his legs and away behind him. */
+const trail = (p: Pix, v: View, s: number): void => { if (isSide(v)) for (let x = 8; x < 24; x++) { p.px(x, 18 - ((x + s * 2) % 8 < 3 ? 1 : 0), x % 4 ? cord : cordHi); } };
+const withRope = (p: Pix, v: View, dy: number): void => {
+  const q = new Pix(W, H);
+  if (isSide(v)) held(q, ['.OOo', 'OoOq', 'OqOq', 'OqOq', 'oqoq', '.oq.'], 0, 12 + dy);
+  else if (v === 'down') held(q, ['OOoooo', 'O....q', 'o....q', '.oooq.'], 9, 14 + dy);
+  else { held(q, ['Oo', 'oq', 'oq'], 6, 14 + dy); held(q, ['Oo', '.o', 'oq'], 16, 14 + dy); }
+  lay(p, q, cordLo);
+};
+const rope: Paint = (p, v, s) => { trail(p, v, 0); stand(p, v, s); withRope(p, v, 0); };
+const ropetrot: Paint = (p, v, f) => { trail(p, v, f >> 1); trot(p, v, f); withRope(p, v, f % 4 < 2 ? 0 : -1); };
+/** Leaning back with all he has, the rope tight. It leaves the picture at the left edge (right, when he faces right) on row 12. */
+const tug: Paint = (p, v, s) => {
+  if (isSide(v)) {
+    leg(p, 12, 15, 7, 18, true); leg(p, 18, 15, 20, 18, true);
+    st(p, PLUME.level[0], 18, 13);
+    st(p, ['..TTttt......', '.tTTttttt....', 'crttttttttt..', 'cctttttttttt.', '..tttttttttdd', '.....tttttddd', '.......cccddd'], 8 + s, 11); if (s) p.rect(21, 11, 3, 8, null);
+    head(p, v, 3 + s, 6, 'growl'); collar(p, 9 + s, 13);
+    leg(p, 10, 15, 4, 18);
+    p.rect(0, 11, 3 + s, 1, cordLo); p.rect(0, 14, 3 + s, 1, cordLo); for (let x = 0; x < 6 + s; x++) { p.px(x, 12, x % 3 ? cordHi : cord); p.px(x, 13, x % 3 === 1 ? cordLo : cord); }
+  } else if (v === 'down') { growl(p, v, s); const q = new Pix(W, H); held(q, ['OoOoOo', '..Oq..', '..Oq..', '..Oq..', '..Oq..'], 9, 14 + s); lay(p, q, cordLo); }
+  else { for (let y = 0; y < 8; y++) p.rect(11, y, 2, 1, y % 3 ? cord : cordHi); growl(p, v, s); }
+};
+/** The ball in his mouth: too big for him, so he holds his head high. */
+const withBall = (p: Pix, v: View, dy: number): void => {
+  const B = ['.UUu.', 'UUuuv', 'fffff', 'uuuvv', '.uvv.'];
+  if (isSide(v)) { const q = new Pix(W, H); q.stamp(B, HELD, 0, 11 + dy); lay(p, q, k); }
+  else if (v === 'down') { const q = new Pix(W, H); q.stamp(B, HELD, 10, 13 + dy); lay(p, q, k); }
+};
+const ball: Paint = (p, v, s) => { wag(p, v, s); withBall(p, v, 0); };
+const balltrot: Paint = (p, v, f) => { trot(p, v, f); withBall(p, v, f % 4 < 2 ? 0 : -1); };
+/** Asleep, rolled up small, his back against what lies behind him: the hat (facing left the hat lies 15 px to the right of him, facing right 15 px to the left). */
+const nap: Paint = (p, v, s) => {
+  const side2 = v === 'right' ? 'right' : 'left';
+  if (v === 'up') { lieBack(p, 8, 'back'); st(p, ['cctt.', '.cttt'], 14, 16 + (s ? 0 : 1)); return; }
+  const b = s ? 0 : 1;
+  const q = new Pix(W, H);
+  st(q, ['......tttttt....', '...tTTTTttttt...', '..tTTtttttttttd.', '.tTtttttttttttdd', 'tTttttttttTTttdd', 'ttttttttttTttddd', 'tttttttttttttddd', '.ttttttttttttdd.', '..dddddddddddd..'].slice(0, 9 - b), 6, 10 + b);
+  lay(p, q);
+  // thigh, and the tail that comes round to his nose
+  st(p, ['dTTTt.', 'dTtttd', 'dttttd', '.ddddd'], 15, 14);
+  st(p, ['...........tt', 'cccctttttttt.', '.ccccctttt...'], 9, 16);
+  head(p, side2, 1, 11, 'shut'); p.rect(12, 15, 1, 2, r); p.px(12, 14, R);
+};
+/** By the door: flat out, chin on the floor between his paws, eyes open. Beat 1: he looks up. */
+const wait: Paint = (p, v, s) => {
+  if (v === 'down') {
+    lieBody(p); p.rect(10, 17, 4, 2, null); head(p, v, 7, 11, 'back'); st(p, ['cc', 'cc'], 5, 17); st(p, ['cC', 'cC'], 17, 17);
+    if (s) for (const x of [9, 14]) { p.px(x, 14, k); p.px(x, 15, k); p.px(x, 13, D); }
+  } else if (v === 'up') { lieBack(p, 8, 'back'); st(p, ['.....', 'tttcc'], 18, 17); }
+  else {
+    st(p, ['ttcc', '.ttc'], 19, 17);
+    st(p, ['....TTtttt...', '.tTTTtttttt..', 'ttttttTTttttd', 'tttttTTtttttd', 'cccctTttttddd'], 9, 14);
+    p.rect(14, 18, 5, 1, c); p.rect(13, 16, 1, 2, d); p.rect(6, 18, 5, 1, c); p.px(10, 18, C);
+    head(p, v, 1, 11, 'back'); collar(p, 8, 17); if (s) p.px(4, 13, D);
+  }
+};
+
 // ------------------------------------------------------------ half way, so that no pose jumps into another
 const sitting: Paint = (p, v) => {
   if (isSide(v)) {
@@ -489,6 +591,7 @@ const SHEETS: Record<string, SpriteDef> = {
   stand: sheet(2, stand), trot: sheet(8, trot), run: sheet(8, run), leap: sheet(1, leap, 0, () => undefined), sit: sheet(2, sit), lie: sheet(2, lie, 9), wag: sheet(2, wag), shake: sheet(2, shake),
   sniff: sheet(2, sniff), dig: sheet(2, dig), growl: sheet(2, growl), bark: sheet(2, bark), low: sheet(2, low), still: sheet(2, still, 9), tumble: sheet(2, tumble, 9),
   paw: sheet(2, paw), paws: sheet(2, paws), away: sheet(2, away), swim: sheet(2, swim, 0, foam),
+  tremble: sheet(2, tremble), chin: sheet(2, chin), fold: sheet(2, fold), rope: sheet(2, rope), ropetrot: sheet(8, ropetrot), tug: sheet(2, tug), nap: sheet(2, nap, 9), wait: sheet(2, wait, 9), ball: sheet(2, ball), balltrot: sheet(8, balltrot),
   sitting: sheet(1, sitting), lying: sheet(1, lying), bow: sheet(1, bow),
 };
 export function registerDog(reg: Record<string, SpriteDef>): void {

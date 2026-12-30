@@ -56,8 +56,8 @@
     1,1,1,1,1,0,1,1,1,1,1,1
   ],
   "entities": [
-    {"id":"tavin","type":"npc","x":2,"y":3,"w":1,"h":1,"props":{"facing":"down","look":"em_house1_tavin","name":"Old Tavin","script":"town_em_house1_tavin","wander":false}},
-    {"id":"mira","type":"npc","x":9,"y":4,"w":1,"h":1,"props":{"facing":"down","look":"em_house1_mira","name":"Mira","script":"town_em_house1_mira","wander":false}},
+    {"id":"tavin","type":"npc","x":2,"y":3,"w":1,"h":1,"props":{"cond":"!quest:q_em_eel=done","facing":"down","look":"em_house1_tavin","name":"Old Tavin","script":"town_em_house1_tavin","wander":false}},
+    {"id":"mira","type":"npc","x":9,"y":4,"w":1,"h":1,"props":{"cond":"!quest:q_em_eel=done","facing":"down","look":"em_house1_mira","name":"Mira","script":"town_em_house1_mira","wander":false}},
     {"id":"exit","type":"transition","x":5,"y":8,"w":1,"h":1,"props":{"targetMap":"overworld","targetSpawn":"out_em_house1"}},
     {"id":"door","type":"spawn","x":5,"y":7,"w":1,"h":1,"props":{"facing":"up"}}
   ]

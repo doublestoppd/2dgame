@@ -105,7 +105,8 @@ describe('D07 Shattered Fortress', () => {
     expect(all.filter((e) => e.type === 'boss' && !e.props.dungeon).length).toBe(1);
     expect(all.filter((e) => e.type === 'relic' && e.props.dungeon === 'd07').length).toBe(1);
     expect(all.filter((e) => e.type === 'rest').length).toBe(1);
-    expect(all.filter((e) => e.type === 'sign').length).toBeGreaterThanOrEqual(3);
+    // What is told here is told by things that stand about. (Which, and how: tests/things.test.ts.)
+    expect(all.filter((e) => e.type === 'sign').map((e) => e.id).sort()).toEqual(['thing_d07_letters', 'thing_d07_names']);
     expect((maps.get('d07_f1') as GameMap).entities.some((e) => e.type === 'spawn' && e.id === 'entrance')).toBe(true);
   });
 
@@ -165,7 +166,7 @@ describe('D07 Shattered Fortress', () => {
     use(w, at(0, 1, 6, 5), 'up');
     expect(keys(w)).toBe(1);
 
-    // ---- Armoury: push the block left, then down twice onto the plate (key 2)
+    // ---- Armory: push the block left, then down twice onto the plate (key 2)
     put(w, at(0, 0, 3, 3), 'left');
     expect(actor(w, 'f1_arm_gate').solid).toBe(true);
     push(w, 'r0_0_block_1', { x: -1, y: 0 }, at(0, 0, 1, 3));

@@ -56,7 +56,7 @@
     1,1,1,1,1,0,1,1,1,1,1,1
   ],
   "entities": [
-    {"id":"sunniva","type":"npc","x":9,"y":3,"w":1,"h":1,"props":{"facing":"down","look":"fw_house1_sunniva","name":"Sunniva","script":"town_fw_house1_sunniva","wander":false}},
+    {"id":"sunniva","type":"npc","x":9,"y":3,"w":1,"h":1,"props":{"cond":"!quest:q_fw_ice=done","facing":"down","look":"fw_house1_sunniva","name":"Sunniva","script":"town_fw_house1_sunniva","wander":false}},
     {"id":"mika","type":"npc","x":2,"y":4,"w":1,"h":1,"props":{"facing":"down","look":"fw_house1_mika","name":"Eskil","script":"town_fw_house1_mika","wander":true}},
     {"id":"exit","type":"transition","x":5,"y":8,"w":1,"h":1,"props":{"targetMap":"overworld","targetSpawn":"out_fw_house1"}},
     {"id":"door","type":"spawn","x":5,"y":7,"w":1,"h":1,"props":{"facing":"up"}}

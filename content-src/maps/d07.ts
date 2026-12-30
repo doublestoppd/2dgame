@@ -6,7 +6,7 @@
 //
 // FLOW
 //   1F Bastion  : Gatehouse -> Muster Hall (hub). West wing = Barracks (fight,
-//                 key 1), Armoury (block + plate, key 2), Cinder Cellar (shoot the
+//                 key 1), Armory (block + plate, key 2), Cinder Cellar (shoot the
 //                 switch, map). East wing (key door) = Forge Walk (steam jets),
 //                 Vault (compass) and, once Blink is known, the Sundered Cell
 //                 (heart fragment). North (key door) = Broken Stair up to 2F.
@@ -29,7 +29,7 @@
 //   reachable without opening any further key door, and no key ever sits
 //   behind a key door. So keys held + keys still free >= doors still shut,
 //   whatever the player opens first.
-//     K1 Barracks, K2 Armoury        (free on 1F)   -> D1 east wing, D2 stairs (1F)
+//     K1 Barracks, K2 Armory         (free on 1F)   -> D1 east wing, D2 stairs (1F)
 //     K3 Counterweight Vault         (free on 2F)   -> D3 Knight's Hall (2F)
 //     K4 Broken Bridge, K5 Magma Span (after Blink) -> D4 Signal Room, D5 Upper Landing
 //     K6 Blade Gallery               (free on 3F)   -> D6 Warden's Vault (3F)
@@ -49,10 +49,10 @@ import type { Props } from '../lib/builder';
 import { buildFloor, type Legend } from '../lib/dungeon';
 import { bossEnd } from '../lib/bossend';
 import { tablet } from '../lib/tablet';
+import { putThing, thing } from '../lib/things';
 import { dressDungeon } from '../lib/decor';
 
 const en = (kind: string): [string, Props] => ['enemy', { kind }];
-const sign = (text: string): [string, Props] => ['sign', { text }];
 const chest = (item: string, id: string, extra: Props = {}): [string, Props] => ['chest', { item, id, ...extra }];
 const BASE: Legend = {
   c: en('d07_slag_crawler'),
@@ -81,13 +81,13 @@ function floor1(): GameMap {
         rows: [
           '........',
           '.P....P.',
-          '..S.....',
+          '........',
           '........',
           '.P....P.',
           '........',
           '........',
         ],
-        legend: lg({ S: sign("Guards, sign in here. Nobody comes through the gateway from the other side. It doesn't matter what they tell you.") }),
+        legend: lg(),
       },
       {
         at: [1, 1], name: 'Muster Hall', doors: { e: 'key', n: 'key' },
@@ -111,12 +111,13 @@ function floor1(): GameMap {
           '........',
           '.3....k.',
           '.##..##.',
-          '........',
+          'f.......',
         ],
-        // The Barracks is crossed several times (Armoury north, Cellar south): its garrison stays
+        // The Barracks is crossed several times (Armory north, Cellar south): its garrison stays
         // beaten for good, so the shutters only ever trap the hero once.
         legend: lg({
           k: chest('key', 'f1_key_barracks'),
+          f: ['keepsake', { id: 'keep_23', kind: 'dice' }],
           1: ['enemy', { kind: 'd07_rift_turret', flag: 'd07.bar_a', id: 'f1_bar_turret' }],
           2: ['enemy', { kind: 'd07_slag_crawler', flag: 'd07.bar_b', id: 'f1_bar_crawler_a' }],
           3: ['enemy', { kind: 'd07_slag_crawler', flag: 'd07.bar_c', id: 'f1_bar_crawler_b' }],
@@ -124,7 +125,7 @@ function floor1(): GameMap {
       },
       {
         // Push the block left, then down twice onto the plate: the vault opens.
-        at: [0, 0], name: 'Armoury',
+        at: [0, 0], name: 'Armory',
         rows: [
           '#....k.#',
           '###G####',
@@ -223,8 +224,8 @@ function floor2(): GameMap {
       {
         at: [1, 2], name: 'Rampart Landing', doors: { n: 'key', w: 'open' },
         rows: [
-          '...l.l..',
-          '.P....P.',
+          '.....l..',
+          '......P.',
           '........',
           '........',
           '...W....',
@@ -232,7 +233,7 @@ function floor2(): GameMap {
           '........',
         ],
         legend: lg({
-          // Two lamps by the locked door: the only thing in this room to look at is the way on.
+          // A lamp by the locked door, and the bunk of a guard on the other side of it (below).
           l: ['torch', { lit: true, flag: '' }],
           W: ['link', { id: 'down_a', map: 'd07_f1', spawn: 'up_a', tile: 'stairs_down', out: 's' }],
         }),
@@ -258,17 +259,17 @@ function floor2(): GameMap {
       {
         at: [2, 2], name: 'Drill Yard', doors: { w: 'shutter', n: 'cond:flag:d07.f2_short' },
         rows: [
-          '........',
+          'f.......',
           '.c....t.',
           '........',
           '....m...',
           '........',
-          '.S....q.',
+          '......q.',
           '........',
         ],
         legend: lg({
           q: chest('crowns:40', 'f2_crowns'),
-          S: sign("I caught a man coming through last night. He had a baby under his coat. I let him go. Please don't tell the captain."),
+          f: ['keepsake', { id: 'keep_31', kind: 'medal' }],
         }),
       },
       {
@@ -373,6 +374,11 @@ function floor2(): GameMap {
   // The bridge stands only while a coil has power, and so do the marks on it.
   b.gaps([[18, 4, 25, 4]]);
   for (const x of [21, 22]) b.ent('mark', x, 4, { sprite: 'blink:mark', far: true, cond: 't.f2_pa|t.f2_pb' });
+  // Rampart Landing: a heavy gray coat on the nail by the bunk, its back to the room. He can take it along: somebody in
+  // Emberstead has the piece that is missing (quest q_em_quench).
+  // (The bunk and the nail are there for good; the coat hangs over them.)
+  putThing(b, ...at(1, 2, 0, -1), thing('thing_d07_nail', 'guardcoat_gone'));
+  putThing(b, ...at(1, 2, 0, -1), thing('thing_d07_coat', 'guardcoat', '', { script: 'take_guard_coat', cond: '!got.guard_coat' }));
   tablet(b, { spell: 'blink', boss: 'rift_knight', flag: 'd07.knight', room: [1, 1], at: [4, 1] });
   return dressDungeon(b.done(), 'd07');
 }
@@ -389,17 +395,17 @@ function floor3(): GameMap {
       {
         at: [1, 3], name: 'Keep Stair', doors: { e: 'open', n: 'cond:flag:d07.keep_gate' },
         rows: [
-          '........',
-          '.P....P.',
+          '.....G..',
+          '.P......',
           '........',
           '..W.....',
           '........',
-          '.P.S..P.',
+          '.P....P.',
           '........',
         ],
         legend: lg({
           W: ['link', { id: 'down_b', map: 'd07_f2', spawn: 'up_b', tile: 'stairs_down', out: 's' }],
-          S: sign("The captain says we broke their world, so we ought to go and mend it. He's asked the council three times now."),
+          G: ['thing', thing('thing_d07_letters', 'sealedletters', "These letters are all to the council, and nobody opened them.")],
         }),
       },
       {
@@ -439,17 +445,16 @@ function floor3(): GameMap {
         at: [1, 2], name: 'Hall of the Severed', doors: { n: 'boss', w: 'open' },
         rows: [
           '........',
-          '.P....P.',
+          '......P.',
           '..R.....',
           '........',
           '....,s..',
-          '.PS.,.P.',
+          '.P..,.P.',
           '....,...',
         ],
         legend: lg({
           R: ['rest', { id: 'f3_rest' }],
           s: ['switch', { flag: 'd07.keep_gate', once: true, id: 'f3_gate_switch' }],
-          S: sign('We offered to go. The council said no. They had the gateways closed tonight instead, with everybody still on the other side.'),
         }),
       },
       {
@@ -518,6 +523,10 @@ function floor3(): GameMap {
   b.ent('mechanism', ...at(0, 1, 0, 2), { kind: 'crusher', damage: 2 }, 'f3_vault_crusher', 8, 1);
   b.gaps([[24, 22, 24, 19], [5, 20, 2, 20], [22, 31, 25, 28]]);
   b.ent('mark', 25, 31, { sprite: 'blink:mark', far: true, cond: 't.f3_ta|t.f3_tb' });
+  // Hall of the Severed: the drawn star, and eight names cut in the wall under it, one line through all of them.
+  putThing(b, ...at(1, 2, 0, -1), thing('thing_d07_names', 'crossednames', "There's eight names here, and they're all crossed out."));
+  // The bell of the gateway hangs in the wall on the same side as the stone, and the other world hears it.
+  b.ent('bell', 10, 8, { look: 'wall', answer: 'bell_far', after: 3, strokes: 3, answerIf: 'boss:d07', heard: 'bell.last', when: 'relics>=7' }, 'gate_bell');
   // The stone hangs at the west wall, in the picture from the boss door.
   bossEnd(b, { dungeon: 'd07', room: [1, 0], stone: [1, 12], wall: 'w', ring: [7, 12], id: 'd07_relic' });
   return dressDungeon(b.done(), 'd07');

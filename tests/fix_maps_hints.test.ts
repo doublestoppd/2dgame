@@ -8,6 +8,7 @@ import { SIM_DT, TILE, VIEW_H, VIEW_W } from '../src/core/config';
 import type { GameMap, MapEntity } from '../src/core/mapFormat';
 import { shippedMaps, sim } from './helpers';
 import { screenId } from '../src/core/world';
+import { about, days } from './who';
 import { authored } from './world_state';
 
 const maps = shippedMaps();
@@ -70,21 +71,30 @@ describe('no hint signs', () => {
     for (const r of relays) expect(r.props.timer).toBe(3.5);
   });
 
-  it('the signs that are left fit one box and do not stand in a doorway line or on another thing', () => {
+  it('the things with words fit one box and do not stand in the line of a door or on another thing', () => {
     let seen = 0;
     for (const m of maps.values()) {
       if (!/^d0\d_f\d$/.test(m.id)) continue;
       for (const s of m.entities.filter((e) => e.type === 'sign')) {
         seen++;
         const text = String(s.props.text);
-        expect(text.length, `${m.id} ${s.id}`).toBeLessThanOrEqual(141);
+        expect(text.length, `${m.id} ${s.id}`).toBeLessThanOrEqual(94);
         expect(text, `${m.id} ${s.id}`).not.toMatch(/[;\u2013\u2014]| - |\.\.\./);
         const r = roomAt(m, s.x, s.y);
-        expect(s.x === r.x + 5 || s.y === r.y + 4, `${m.id} ${s.id} in a door line`).toBe(false);
-        expect(m.entities.filter((e) => e !== s && e.type !== 'room' && e.x === s.x && e.y === s.y)).toEqual([]);
+        // The whole of it, and every way there is into the room, four steps deep.
+        const cells = Array.from({ length: s.w * s.h }, (_, i) => [s.x + (i % s.w), s.y + Math.floor(i / s.w)] as const);
+        const way = (x: number, y: number): boolean => m.collision[y * m.width + x] === 0 || m.entities.some((e) => e.type === 'door' && e.x === x && e.y === y);
+        for (const [x, y] of cells) {
+          if (y === r.y) continue; // (in the wall)
+          const cx = x - ((x - r.x) % 10) + 5, cy = y - ((y - r.y) % 9) + 4;
+          expect(x === cx && ((way(cx, r.y) && y - r.y <= 4) || (way(cx, r.y + r.h - 1) && r.y + r.h - 1 - y <= 4)), `${m.id} ${s.id} in the line of a door`).toBe(false);
+          expect(y === cy && ((way(r.x, cy) && x - r.x <= 4) || (way(r.x + r.w - 1, cy) && r.x + r.w - 1 - x <= 4)), `${m.id} ${s.id} in the line of a door`).toBe(false);
+        }
+        expect(m.entities.filter((e) => e !== s && e.type !== 'room' && cells.some(([x, y]) => e.x === x && e.y === y))).toEqual([]);
       }
     }
-    expect(seen).toBeGreaterThanOrEqual(24);
+    // (Four headstones of the crypt no longer say that they cannot be read.)
+    expect(seen).toBe(21);
   });
 });
 
@@ -198,7 +208,10 @@ describe('overworld spots', () => {
     const open = new Set<number>();
     for (const [px, py] of pool) for (const [dx, dy] of NEXT) {
       const i = (py! + dy) * W + px! + dx;
-      if (!seen.has(i) && m.collision[i] === 0) open.add(i);
+      if (seen.has(i) || m.collision[i] !== 0) continue;
+      // (Tavin's stool stands at the rim, and later he sits on it: there is somebody or something on that cell every day.)
+      const on = m.entities.filter((e) => e.y * W + e.x === i && (e.type === 'npc' || (e.type === 'patch' && e.props.terrain === 1))).map((e) => ({ map: m.id, e }));
+      if (on.length === 0 || !days(on).every((day) => about(on, day).length > 0)) open.add(i);
     }
     if (!authored('M10')) return; // the pool of the stand-in is one tile
     // The bank the hero fishes from, and one cell beside it.

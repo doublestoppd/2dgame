@@ -41,7 +41,7 @@ export function flagTools(map: ReachMap): Map<string, string> {
   for (const e of map.entities) {
     if (e.type === 'obstacle') need.set(`gone.${map.id ?? 'overworld'}.${e.id}`, String(e.props.weak ?? 'flame'));
     if (e.type === 'conduit') need.set(String(e.props.flag ?? ''), 'lightning');
-    if (e.type === 'bell') need.set(String(e.props.set ?? ''), 'echo');
+    if (e.type === 'bell' && map.entities.some((o) => o !== e && o.type === 'bell' && o.props.set === e.props.set && e.props.set)) need.set(String(e.props.set), 'echo');
     if (e.type === 'plate' && e.props.latch !== true) need.set(String(e.props.flag ?? ''), 'echo');
     if (e.type === 'torch') need.set(String(e.props.flag ?? ''), 'flame');
   }
@@ -95,7 +95,7 @@ export function moves(map: ReachMap, spells: ReadonlySet<string>): { stand: (i: 
       if (!spells.has(String(e.props.weak ?? 'flame'))) for (let y = e.y; y < e.y + e.h; y++) for (let x = e.x; x < e.x + e.w; x++) block[y * W + x] = 2;
     } else if (e.type === 'door' && e.props.lock === 'cond') {
       if (!condPossible(e.props.cond, spells, need)) block[e.y * W + e.x] = 2;
-    } else if (SOLID_TYPES.has(e.type)) block[e.y * W + e.x] = 1;
+    } else if (SOLID_TYPES.has(e.type) && e.props.flat !== true) block[e.y * W + e.x] = 1;
   }
   const stand = (i: number): boolean => {
     const k = terr[i]!;
@@ -175,7 +175,7 @@ export function traps(map: ReachMap, sx: number, sy: number, spells: ReadonlySet
   return [...seen].flatMap((v, i) => (v && !home.has(i) ? [i] : []));
 }
 
-/** True when the cell or one of its four neighbours was reached. */
+/** True when the cell or one of its four neighbors was reached. */
 export function touched(seen: Uint8Array, width: number, x: number, y: number): boolean {
   const h = seen.length / width;
   for (const [dx, dy] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]] as const) {

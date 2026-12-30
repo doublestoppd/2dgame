@@ -8,7 +8,7 @@
   "tileSize": 16,
   "tileset": "aldermere-v1",
   "properties": {"music":"town"},
-  "palette": ["wood_floor","house_wall","window_wood","shelf","barrel","crate","counter","table","pot","rug","door_tile","mounted_fish","wall_painting","market_crate_fish","weapon_rack","fishing_net","trough"],
+  "palette": ["wood_floor","house_wall","window_wood","shelf","barrel","crate","counter","table","pot","rug","door_tile","mounted_fish","market_crate_fish","weapon_rack","fishing_net","trough"],
   "layers": {
     "ground": [
       1,1,1,1,1,1,1,1,1,1,
@@ -23,17 +23,17 @@
     ],
     "objects": [
       2,2,2,3,2,2,3,2,2,2,
-      2,4,4,0,5,5,0,14,15,2,
-      2,0,0,0,0,16,0,0,0,2,
+      2,4,4,0,5,5,0,13,14,2,
+      2,0,0,0,0,15,0,0,0,2,
       2,7,7,0,0,0,0,0,0,2,
       2,0,0,0,0,0,0,8,0,2,
-      2,0,14,0,0,0,0,0,0,2,
-      2,0,5,0,0,0,0,17,0,2,
-      2,0,0,0,10,10,0,16,0,2,
+      2,0,13,0,0,0,0,0,0,2,
+      2,0,5,0,0,0,0,16,0,2,
+      2,0,0,0,10,10,0,15,0,2,
       2,2,2,2,11,2,2,2,2,2
     ],
     "foreground": [
-      0,12,0,0,13,12,0,0,12,0,
+      0,12,0,0,0,0,0,0,12,0,
       0,0,0,0,0,0,0,0,0,0,
       0,0,0,0,0,0,0,0,0,0,
       0,0,0,0,0,0,0,0,0,0,
@@ -58,6 +58,24 @@
   "entities": [
     {"id":"marta","type":"npc","x":3,"y":3,"w":1,"h":1,"props":{"facing":"down","look":"wb_tackle_marta","name":"Marta","script":"town_wb_tackle_marta","wander":false}},
     {"id":"exit","type":"transition","x":4,"y":8,"w":1,"h":1,"props":{"targetMap":"overworld","targetSpawn":"out_wb_tackle"}},
-    {"id":"door","type":"spawn","x":4,"y":7,"w":1,"h":1,"props":{"facing":"up"}}
+    {"id":"door","type":"spawn","x":4,"y":7,"w":1,"h":1,"props":{"facing":"up"}},
+    {"id":"water_map_0_00","type":"mark","x":4,"y":0,"w":1,"h":1,"props":{"cond":"!pin.common,!pin.lake,!pin.marsh,!pin.north,!pin.lava","tile":"pinmap0_00"}},
+    {"id":"water_map_0_10","type":"mark","x":5,"y":0,"w":1,"h":1,"props":{"cond":"!pin.common,!pin.lake,!pin.marsh,!pin.north,!pin.lava","tile":"pinmap0_10"}},
+    {"id":"water_map_0_body_00","type":"patch","x":4,"y":0,"w":2,"h":1,"props":{"cond":"!pin.common,!pin.lake,!pin.marsh,!pin.north,!pin.lava","terrain":1,"tile":""}},
+    {"id":"water_map_1_00","type":"mark","x":4,"y":0,"w":1,"h":1,"props":{"cond":"pin.common,!pin.lake,!pin.marsh,!pin.north,!pin.lava|!pin.common,pin.lake,!pin.marsh,!pin.north,!pin.lava|!pin.common,!pin.lake,pin.marsh,!pin.north,!pin.lava|!pin.common,!pin.lake,!pin.marsh,pin.north,!pin.lava|!pin.common,!pin.lake,!pin.marsh,!pin.north,pin.lava","tile":"pinmap1_00"}},
+    {"id":"water_map_1_10","type":"mark","x":5,"y":0,"w":1,"h":1,"props":{"cond":"pin.common,!pin.lake,!pin.marsh,!pin.north,!pin.lava|!pin.common,pin.lake,!pin.marsh,!pin.north,!pin.lava|!pin.common,!pin.lake,pin.marsh,!pin.north,!pin.lava|!pin.common,!pin.lake,!pin.marsh,pin.north,!pin.lava|!pin.common,!pin.lake,!pin.marsh,!pin.north,pin.lava","tile":"pinmap1_10"}},
+    {"id":"water_map_1_body_00","type":"patch","x":4,"y":0,"w":2,"h":1,"props":{"cond":"pin.common,!pin.lake,!pin.marsh,!pin.north,!pin.lava|!pin.common,pin.lake,!pin.marsh,!pin.north,!pin.lava|!pin.common,!pin.lake,pin.marsh,!pin.north,!pin.lava|!pin.common,!pin.lake,!pin.marsh,pin.north,!pin.lava|!pin.common,!pin.lake,!pin.marsh,!pin.north,pin.lava","terrain":1,"tile":""}},
+    {"id":"water_map_2_00","type":"mark","x":4,"y":0,"w":1,"h":1,"props":{"cond":"pin.common,pin.lake,!pin.marsh,!pin.north,!pin.lava|pin.common,!pin.lake,pin.marsh,!pin.north,!pin.lava|!pin.common,pin.lake,pin.marsh,!pin.north,!pin.lava|pin.common,!pin.lake,!pin.marsh,pin.north,!pin.lava|!pin.common,pin.lake,!pin.marsh,pin.north,!pin.lava|!pin.common,!pin.lake,pin.marsh,pin.north,!pin.lava|pin.common,!pin.lake,!pin.marsh,!pin.north,pin.lava|!pin.common,pin.lake,!pin.marsh,!pin.north,pin.lava|!pin.common,!pin.lake,pin.marsh,!pin.north,pin.lava|!pin.common,!pin.lake,!pin.marsh,pin.north,pin.lava","tile":"pinmap2_00"}},
+    {"id":"water_map_2_10","type":"mark","x":5,"y":0,"w":1,"h":1,"props":{"cond":"pin.common,pin.lake,!pin.marsh,!pin.north,!pin.lava|pin.common,!pin.lake,pin.marsh,!pin.north,!pin.lava|!pin.common,pin.lake,pin.marsh,!pin.north,!pin.lava|pin.common,!pin.lake,!pin.marsh,pin.north,!pin.lava|!pin.common,pin.lake,!pin.marsh,pin.north,!pin.lava|!pin.common,!pin.lake,pin.marsh,pin.north,!pin.lava|pin.common,!pin.lake,!pin.marsh,!pin.north,pin.lava|!pin.common,pin.lake,!pin.marsh,!pin.north,pin.lava|!pin.common,!pin.lake,pin.marsh,!pin.north,pin.lava|!pin.common,!pin.lake,!pin.marsh,pin.north,pin.lava","tile":"pinmap2_10"}},
+    {"id":"water_map_2_body_00","type":"patch","x":4,"y":0,"w":2,"h":1,"props":{"cond":"pin.common,pin.lake,!pin.marsh,!pin.north,!pin.lava|pin.common,!pin.lake,pin.marsh,!pin.north,!pin.lava|!pin.common,pin.lake,pin.marsh,!pin.north,!pin.lava|pin.common,!pin.lake,!pin.marsh,pin.north,!pin.lava|!pin.common,pin.lake,!pin.marsh,pin.north,!pin.lava|!pin.common,!pin.lake,pin.marsh,pin.north,!pin.lava|pin.common,!pin.lake,!pin.marsh,!pin.north,pin.lava|!pin.common,pin.lake,!pin.marsh,!pin.north,pin.lava|!pin.common,!pin.lake,pin.marsh,!pin.north,pin.lava|!pin.common,!pin.lake,!pin.marsh,pin.north,pin.lava","terrain":1,"tile":""}},
+    {"id":"water_map_3_00","type":"mark","x":4,"y":0,"w":1,"h":1,"props":{"cond":"pin.common,pin.lake,pin.marsh,!pin.north,!pin.lava|pin.common,pin.lake,!pin.marsh,pin.north,!pin.lava|pin.common,!pin.lake,pin.marsh,pin.north,!pin.lava|!pin.common,pin.lake,pin.marsh,pin.north,!pin.lava|pin.common,pin.lake,!pin.marsh,!pin.north,pin.lava|pin.common,!pin.lake,pin.marsh,!pin.north,pin.lava|!pin.common,pin.lake,pin.marsh,!pin.north,pin.lava|pin.common,!pin.lake,!pin.marsh,pin.north,pin.lava|!pin.common,pin.lake,!pin.marsh,pin.north,pin.lava|!pin.common,!pin.lake,pin.marsh,pin.north,pin.lava","tile":"pinmap3_00"}},
+    {"id":"water_map_3_10","type":"mark","x":5,"y":0,"w":1,"h":1,"props":{"cond":"pin.common,pin.lake,pin.marsh,!pin.north,!pin.lava|pin.common,pin.lake,!pin.marsh,pin.north,!pin.lava|pin.common,!pin.lake,pin.marsh,pin.north,!pin.lava|!pin.common,pin.lake,pin.marsh,pin.north,!pin.lava|pin.common,pin.lake,!pin.marsh,!pin.north,pin.lava|pin.common,!pin.lake,pin.marsh,!pin.north,pin.lava|!pin.common,pin.lake,pin.marsh,!pin.north,pin.lava|pin.common,!pin.lake,!pin.marsh,pin.north,pin.lava|!pin.common,pin.lake,!pin.marsh,pin.north,pin.lava|!pin.common,!pin.lake,pin.marsh,pin.north,pin.lava","tile":"pinmap3_10"}},
+    {"id":"water_map_3_body_00","type":"patch","x":4,"y":0,"w":2,"h":1,"props":{"cond":"pin.common,pin.lake,pin.marsh,!pin.north,!pin.lava|pin.common,pin.lake,!pin.marsh,pin.north,!pin.lava|pin.common,!pin.lake,pin.marsh,pin.north,!pin.lava|!pin.common,pin.lake,pin.marsh,pin.north,!pin.lava|pin.common,pin.lake,!pin.marsh,!pin.north,pin.lava|pin.common,!pin.lake,pin.marsh,!pin.north,pin.lava|!pin.common,pin.lake,pin.marsh,!pin.north,pin.lava|pin.common,!pin.lake,!pin.marsh,pin.north,pin.lava|!pin.common,pin.lake,!pin.marsh,pin.north,pin.lava|!pin.common,!pin.lake,pin.marsh,pin.north,pin.lava","terrain":1,"tile":""}},
+    {"id":"water_map_4_00","type":"mark","x":4,"y":0,"w":1,"h":1,"props":{"cond":"pin.common,pin.lake,pin.marsh,pin.north,!pin.lava|pin.common,pin.lake,pin.marsh,!pin.north,pin.lava|pin.common,pin.lake,!pin.marsh,pin.north,pin.lava|pin.common,!pin.lake,pin.marsh,pin.north,pin.lava|!pin.common,pin.lake,pin.marsh,pin.north,pin.lava","tile":"pinmap4_00"}},
+    {"id":"water_map_4_10","type":"mark","x":5,"y":0,"w":1,"h":1,"props":{"cond":"pin.common,pin.lake,pin.marsh,pin.north,!pin.lava|pin.common,pin.lake,pin.marsh,!pin.north,pin.lava|pin.common,pin.lake,!pin.marsh,pin.north,pin.lava|pin.common,!pin.lake,pin.marsh,pin.north,pin.lava|!pin.common,pin.lake,pin.marsh,pin.north,pin.lava","tile":"pinmap4_10"}},
+    {"id":"water_map_4_body_00","type":"patch","x":4,"y":0,"w":2,"h":1,"props":{"cond":"pin.common,pin.lake,pin.marsh,pin.north,!pin.lava|pin.common,pin.lake,pin.marsh,!pin.north,pin.lava|pin.common,pin.lake,!pin.marsh,pin.north,pin.lava|pin.common,!pin.lake,pin.marsh,pin.north,pin.lava|!pin.common,pin.lake,pin.marsh,pin.north,pin.lava","terrain":1,"tile":""}},
+    {"id":"water_map_5_00","type":"mark","x":4,"y":0,"w":1,"h":1,"props":{"cond":"pin.common,pin.lake,pin.marsh,pin.north,pin.lava","tile":"pinmap5_00"}},
+    {"id":"water_map_5_10","type":"mark","x":5,"y":0,"w":1,"h":1,"props":{"cond":"pin.common,pin.lake,pin.marsh,pin.north,pin.lava","tile":"pinmap5_10"}},
+    {"id":"water_map_5_body_00","type":"patch","x":4,"y":0,"w":2,"h":1,"props":{"cond":"pin.common,pin.lake,pin.marsh,pin.north,pin.lava","terrain":1,"tile":""}}
   ]
 }

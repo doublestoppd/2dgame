@@ -118,7 +118,7 @@ function face(p: Sheet, f: number): void {
     a.ell(x, y, up ? rx - 0.5 : rx, ry, INK);
     a.ell(x + 0.2, y + ry * 0.45, rx * 0.62, ry * 0.36, '#5b3420');
     if (g) {
-      // Lids half down, a little lower towards the nose: afraid, and staying.
+      // Lids half down, a little lower toward the nose: afraid, and staying.
       a.blob([x - 4.4, y - 3, x - 2, y - 5, x + 2, y - 5, x + 4.4, y - 3, x + 4, y + (s < 0 ? -0.4 : -1.8), x, y - 1.2, x - 4, y + (s < 0 ? -1.8 : -0.4)], TAN[s < 0 ? 3 : 2]!);
       a.stroke([x - 3.8, y + (s < 0 ? -1.8 : -0.2), x, y - 1.2, x + 3.8, y + (s < 0 ? -0.2 : -1.8)], [0.5, 0.9, 0.5], '#3a2a2a');
       a.stroke(s < 0 ? [x - 3.4, y - 4.6, x, y - 4.8, x + 3.6, y - 3] : [x - 3.6, y - 3, x, y - 4.8, x + 3.4, y - 4.8], [0.5, 1.6, 0.8], TAN[s < 0 ? 5 : 3]!);

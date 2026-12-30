@@ -269,9 +269,10 @@ describe('scenes and small moments', () => {
 
   it('fills in scenes that name no music, and obeys those that do', () => {
     const f = film();
-    expect(f.play({ script: 'story_tier_3', scripted: true }, 2).piece).toBe('field');
-    expect(f.play({ script: 'story_tier_3', scripted: true, figures: true }, 5).piece).toBe('memory');
-    expect(f.play({ script: 'story_tier_3', scripted: true }, 2).piece).toBe('quarrel');
+    expect(f.play({ script: 'story_seven', scripted: true }, 2).piece).toBe('field');
+    expect(f.play({ script: 'story_seven', scripted: true, figures: true }, 5).piece).toBe('memory');
+    expect(f.play({ script: 'story_seven', scripted: true }, 2).piece).toBe('field');
+    expect(f.play({ script: 'quarrel', scripted: true }, 2).piece).toBe('quarrel');
     expect(f.play({}, 0.1).piece).toBe('field');
     expect(f.play({ script: 'story_tier_1', scripted: true, figures: true, music: 'cue_memory', film: true }, 1).piece).toBe('cue_memory');
     const g = film();

@@ -203,6 +203,15 @@ function breachOf(g: Game): MapEntity | null {
   return breachEnt;
 }
 
+/** In a scene the violet glow of a crack draws back from the hero and his dog: laid over fur and skin it is a bright red. */
+export function spared(g: Game, x: number, y: number, s: { color: string; r: number }): number {
+  if (!g.script.staged || !VIOLET.test(s.color)) return 1;
+  let near = Infinity;
+  for (const o of [g.p, g.dog]) if (o) near = Math.min(near, Math.hypot(o.x + 5 - x, o.y + 4 - y));
+  return Math.max(0.2, Math.min(1, (near - 10) / s.r));
+}
+const VIOLET = /^#[89ab][0-9a-f][4-7][0-9a-f][c-f]/;
+
 /** Gather every light of this frame into the light map. */
 export function gather(fx: Fx, g: Game): void {
   const L = fx.lights;
@@ -272,12 +281,12 @@ export function gather(fx: Fx, g: Game): void {
   if (tear > 0) {
     const e = breachOf(g);
     const beatR = [0, 4, 8, 4][Math.floor(fx.now / 14) % 4]!;
-    if (e && fx.seen(e.x * TILE + 8, e.y * TILE, 60)) L.add(e.x * TILE + 8, e.y * TILE + 14, 26 + tear * 28 + beatR, '#a850e8', 1.1, 'floor');
+    if (e && fx.seen(e.x * TILE + 8, e.y * TILE, 60)) L.add(e.x * TILE + 8, e.y * TILE + 14, 26 + tear * 28 + beatR, '#a850e8', 1.1 * spared(g, e.x * TILE + 8, e.y * TILE + 8, { color: '#a850e8', r: 40 }), 'floor');
   }
   const late = mood === 'evening' || mood === 'night';
   for (const t of tilesLit(g)) {
     n++;
-    if (!t.s.late || late) L.add(t.x, t.y, flick(t.s, n), t.s.color, t.s.late || t.s.fire ? 1 : 0.55, t.s.pool);
+    if (!t.s.late || late) L.add(t.x, t.y, flick(t.s, n), t.s.color, (t.s.late || t.s.fire ? 1 : 0.55) * spared(g, t.x, t.y, t.s), t.s.pool);
     // (The panes themselves, brightest of all.)
     if (t.s.late && late) L.add(t.x, t.y - 1, 6, '#ffd070', 1);
   }

@@ -68,9 +68,23 @@ function clearDungeon(w: Sim, id: string): void {
   w.skipText();
   expect(g.flag(`restored.${id}`)).toBe(false); // not before the stone is in the wand
   expect(relic.frame).toBeGreaterThanOrEqual(0);
+  const n = g.relics;
   w.place(8, 2);
   w.step(5);
   w.skipText();
+  if (n === 7) {
+    // The last one stays where it is until they have been told, on the other side. He steps off, and touches it again.
+    expect(isDungeonComplete(g.save.progress, id)).toBe(false);
+    expect(g.flag('seen.last_bell')).toBe(true);
+    for (let i = 0; i < 2; i++) {
+      w.place(6, 3);
+      w.step(5);
+      w.place(8, 2);
+      w.step(5);
+      w.skipText();
+    }
+    expect(g.flag('bell.last')).toBe(true);
+  }
   expect(isDungeonComplete(g.save.progress, id)).toBe(true);
   expect(g.flag(`restored.${id}`)).toBe(true);
   // Leave through the door.

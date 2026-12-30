@@ -611,12 +611,14 @@ describe('d01 rooms, read one by one', () => {
     }
   });
 
-  it('signs can be seen and read: a post under each, 36-column lines, only letters the font has', () => {
+  it('things can be seen and read: a picture of its own under each, 36-column lines, only letters the font has', () => {
     const signs = map.entities.filter((e) => e.type === 'sign');
-    expect(signs.length).toBe(3);
+    expect(signs.length).toBe(2);
     for (const s of signs) {
       // A sign entity draws nothing by itself.
-      expect(getTileId(map, 'objects', s.x, s.y), `${s.id} has its post`).toBe('sign_post');
+      const own = getTileId(map, 'objects', s.x, s.y);
+      expect(own !== null && own !== 'sign_post', `${s.id} has its picture`).toBe(true);
+      expect(own, s.id).toMatch(/_\d\d$/);
       const text = String(s.props.text);
       expect(text).toMatch(/^[A-Za-z0-9 .,!?'\-:()/+]+$/);
       const lines = wrapText(text, 36);
@@ -624,7 +626,8 @@ describe('d01 rooms, read one by one', () => {
       // Two pages at most: an inscription, not a lecture.
       expect(lines.length, text).toBeLessThanOrEqual(6);
       // Readable: some open floor next to it.
-      expect(DIRS.some(([dx, dy]) => map.collision[(s.y + dy) * map.width + s.x + dx] === TERRAIN.floor), `${s.id} can be faced`).toBe(true);
+      const cells = Array.from({ length: s.w * s.h }, (_, i) => [s.x + (i % s.w), s.y + Math.floor(i / s.w)] as const);
+      expect(cells.some(([x, y]) => DIRS.some(([dx, dy]) => map.collision[(y + dy) * map.width + x + dx] === TERRAIN.floor)), `${s.id} can be faced`).toBe(true);
     }
   });
 
@@ -634,7 +637,9 @@ describe('d01 rooms, read one by one', () => {
       for (const [dx, dy] of [[0, 0], ...DIRS]) {
         const x = d.x + dx;
         const y = d.y + dy;
-        for (const e of at(x, y)) if (e !== d) expect(body.has(e.type), `${e.id} at ${x},${y} by ${d.id}`).toBe(false);
+        // (Beside the door, in the wall itself, hangs a picture.)
+        const wall = map.collision[(y - 1) * map.width + x] !== TERRAIN.floor && map.collision[(y + 1) * map.width + x] === TERRAIN.floor && dx !== 0 && map.collision[(d.y + 1) * map.width + d.x] === TERRAIN.floor && map.collision[(d.y - 1) * map.width + d.x] === TERRAIN.floor;
+        for (const e of at(x, y)) if (e !== d && !(wall && e.type === 'sign')) expect(body.has(e.type), `${e.id} at ${x},${y} by ${d.id}`).toBe(false);
       }
     }
     // The shortcut roots are the one plug that sits in a doorway on purpose.

@@ -26,7 +26,9 @@ describe('what moves by itself', () => {
   it('is where it was painted, on every screen of the survey', () => {
     for (const s of ['H10', 'C6', 'D1', 'H7', 'M3', 'M4', 'M7', 'B7', 'N10', 'G1']) expect(on(s).length, s).toBeGreaterThan(0);
     for (const id of ['d04_f1', 'd04_f2', 'd05_f1', 'd05_f2']) expect(stirringIn(load(id)).some((o) => o.stir === GEAR), id).toBe(true);
-    for (const id of ['em_house1', 'fw_house1', 'fw_inn', 'fw_shop', 'rb_elder', 'sw_house1', 'sw_inn', 'wb_elder', 'wb_home', 'wb_house1']) expect(stirringIn(load(id)).some((o) => o.stir === HEARTH), id).toBe(true);
+    for (const id of ['em_house1', 'fw_house1', 'fw_shop', 'rb_elder', 'sw_house1', 'sw_inn', 'wb_elder', 'wb_home', 'wb_house1']) expect(stirringIn(load(id)).some((o) => o.stir === HEARTH), id).toBe(true);
+    // Hilde has an iron stove: no open fire.
+    expect(stirringIn(load('fw_inn')).some((o) => o.stir === HEARTH)).toBe(false);
     for (const id of ['em_forge', 'sh_forge']) expect(stirringIn(load(id)).some((o) => o.stir === FORGE), id).toBe(true);
   });
 

@@ -29,7 +29,7 @@ const KEYS: Record<TipId, Record<Device, string>> = {
 };
 export const WORDS: Record<TipId, string> = { move: 'Walk', talk: 'Talk', fish: 'Fish', strike: 'Strike', shot: 'Wand shot', dodge: 'Dodge', cast: 'Cast', wheel: 'Choose a spell', spin: 'then let go' };
 /** The touch deck renames its ACT button after what is in front of the hero. */
-const TOUCH_ACT: Record<string, string> = { npc: 'TALK', dog: 'PET', sign: 'READ', chest: 'OPEN', waystone: 'WAKE', rest: 'REST', fishing: 'FISH', door: 'OPEN', tablet: 'TOUCH' };
+const TOUCH_ACT: Record<string, string> = { npc: 'TALK', dog: 'PET', sign: 'LOOK', chest: 'OPEN', waystone: 'WAKE', rest: 'REST', fishing: 'FISH', door: 'OPEN', tablet: 'TOUCH' };
 const USE_WORDS: Record<string, string> = { npc: 'Talk', dog: 'Talk', sign: 'Look', chest: 'Open', waystone: 'Touch', rest: 'Rest', tablet: 'Touch' };
 
 /** (On the touch deck the buttons say what they do, so there the prompt is "Tap" and the button: `text` is empty.) */

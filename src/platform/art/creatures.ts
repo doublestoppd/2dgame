@@ -16,6 +16,10 @@ export interface Look {
   hatColor?: string;
   /** The wizard without his wand in hand (poses draw it where it is needed). */
   emptyHanded?: boolean;
+  /** What he always has in his hands: a name from HOLDS in art/carried.ts. */
+  holds?: string;
+  /** His right hand is wrapped in linen (stone folk only). */
+  bandage?: boolean;
 }
 
 export const HERO_LOOK: Look = { species: 'human', skin: '#f0c8a0', hair: '#6b4a2f', coat: '#2f6f8f', legs: '#3b3350', hat: 'straw', hatColor: '#e0c070' };
@@ -64,7 +68,10 @@ export function paintHumanoid(p: Pix, look: Look, frame: number): void {
   const step = frame % 2;
   const dir: Dir = d === 0 ? 'down' : d === 1 ? 'up' : 'side';
   body(p, look, dir, step);
-  if (d === 3) p.mirror();
+  if (d === 3) {
+    if (look.bandage) wrapped(pen(p, step), 5 - step * 2, 9 + step); // the right hand is the near one only when he looks right
+    p.mirror();
+  }
   rim(p);
   groundShadow(p, 8, look.species === 'cairn' || look.species === 'vaelkor' ? 6 : 5);
 }
@@ -73,7 +80,10 @@ export function paintHumanoid(p: Pix, look: Look, frame: number): void {
 export function body(p: Pix, look: Look, dir: Dir, step: number): void {
   switch (look.species) {
     case 'sylvan': sylvan(p, look, dir, step); break;
-    case 'cairn': cairn(p, look, dir, step); break;
+    case 'cairn':
+      cairn(p, look, dir, step);
+      if (look.bandage && dir !== 'side') wrapped(pen(p, step), dir === 'down' ? 0 : 13, dir === 'down' ? 9 + step : 10 - step);
+      break;
     case 'veil': veil(p, look, dir, step); break;
     case 'wizard': wizard(p, look, dir, step, look.emptyHanded === true); break;
     case 'vaelkor': vaelkor(p, look, dir, step); break;
@@ -262,6 +272,12 @@ function cairn(p: Pix, L: Look, dir: Dir, step: number): void {
   }
 }
 
+/** A stone fist in windings of white linen, a loose end hanging. */
+function wrapped(u: Pen, x: number, y: number): void {
+  u.r(x, y - 1, 3, 4, '#f4efe0'); u.r(x, y - 1, 2, 1, '#ffffff');
+  u.d(x + 2, y, '#b8a890'); u.d(x + 1, y + 1, '#b8a890'); u.d(x, y + 2, '#b8a890'); u.d(x + 2, y + 2, '#d8ccb4'); u.d(x + 1, y + 3, '#f4efe0');
+}
+
 function veil(p: Pix, L: Look, dir: Dir, step: number): void {
   // tall and slender: a long head, a narrow robe that reaches the ground, glowing eyes
   const skin = L.skin ?? '#9a7fc0', glow = L.hair ?? '#7be8e8', robe = L.coat ?? '#443052', legs = L.legs ?? '#33233f';
@@ -362,7 +378,7 @@ function vaelkor(p: Pix, L: Look, dir: Dir, step: number): void {
 }
 
 // ---------------------------------------------------------------- hero-only poses
-export const HERO_POSES = ['swim', 'swimvest', 'roll', 'cast'] as const;
+export const HERO_POSES = ['swim', 'swimvest', 'vest', 'roll', 'cast'] as const;
 
 /** Extra poses for the player's look, 8 frames each in the humanoid order (facing * 2 + flicker). */
 export function paintHeroPose(p: Pix, look: Look, pose: string, frame: number): void {
@@ -389,6 +405,15 @@ export function paintHeroPose(p: Pix, look: Look, pose: string, frame: number): 
     for (let x = 3; x < 13; x++) if ((x + step) % 4 !== 0) p.px(x, 12, x > 4 && x < 11 ? foam : wave);
     for (let x = 1; x < 15; x++) if ((x + step * 2) % 5 < 3) p.px(x, 13 + (x < 4 || x > 11 ? -1 : 0) + (x > 5 && x < 10 ? 1 : 0), wave);
     p.px(step ? 0 : 15, 11, foam); p.px(step ? 14 : 1, 10, foam);
+    return;
+  }
+  if (pose === 'vest') {
+    // on his feet, with the vest over his shirt: the red strap, and under it the corks in rows
+    body(p, look, dir, step);
+    for (let y = 9; y < 13; y++) for (let x = dir === 'side' ? 6 : 5; x < (dir === 'side' ? 10 : 11); x++) if (p.get(x, y)) p.px(x, y, y === 9 || y === 12 ? '#c4493e' : (x + y) % 2 ? '#e6c48c' : '#b8844a');
+    if (d === 3) p.mirror();
+    rim(p);
+    groundShadow(p, 8, 5);
     return;
   }
   if (pose === 'roll') {

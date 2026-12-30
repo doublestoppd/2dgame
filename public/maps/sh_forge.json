@@ -58,6 +58,13 @@
   "entities": [
     {"id":"dorrum","type":"npc","x":2,"y":3,"w":1,"h":1,"props":{"facing":"down","look":"sh_forge_dorrum","name":"Dorrum","script":"town_sh_forge_dorrum","wander":false}},
     {"id":"exit","type":"transition","x":5,"y":8,"w":1,"h":1,"props":{"targetMap":"overworld","targetSpawn":"out_sh_forge"}},
-    {"id":"door","type":"spawn","x":5,"y":7,"w":1,"h":1,"props":{"facing":"up"}}
+    {"id":"door","type":"spawn","x":5,"y":7,"w":1,"h":1,"props":{"facing":"up"}},
+    {"id":"left_hammer_00","type":"mark","x":5,"y":0,"w":1,"h":1,"props":{"cond":"seen.arn_tongs|quest:q_sh_ore=done,ending_seen","tile":"lefthammer_00"}},
+    {"id":"left_hammer_body_00","type":"patch","x":5,"y":0,"w":1,"h":1,"props":{"cond":"seen.arn_tongs|quest:q_sh_ore=done,ending_seen","terrain":1,"tile":""}},
+    {"id":"left_hammer","type":"sign","x":5,"y":0,"w":1,"h":1,"props":{"bare":true,"cond":"seen.arn_tongs|quest:q_sh_ore=done,ending_seen","text":"It hardly weighs anything. The handle's wrapped for a left hand."}},
+    {"id":"soup_jar_1_00","type":"mark","x":8,"y":0,"w":1,"h":1,"props":{"cond":"quest:q_sh_stove=done,!relics>=7","tile":"soupjars1_00"}},
+    {"id":"soup_jar_1_body_00","type":"patch","x":8,"y":0,"w":1,"h":1,"props":{"cond":"quest:q_sh_stove=done,!relics>=7","terrain":1,"tile":""}},
+    {"id":"soup_jar_2_00","type":"mark","x":8,"y":0,"w":1,"h":1,"props":{"cond":"quest:q_sh_stove=done,relics>=7","tile":"soupjars2_00"}},
+    {"id":"soup_jar_2_body_00","type":"patch","x":8,"y":0,"w":1,"h":1,"props":{"cond":"quest:q_sh_stove=done,relics>=7","terrain":1,"tile":""}}
   ]
 }

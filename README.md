@@ -2,15 +2,12 @@
 
 A top-down 2D action-adventure that runs in a web browser, with its own visual map editor.
 
-You play an adult fisherman from the village of Willowbrook. A rift opens at his fishing
-spot, the old wizard Oswin dies closing it, and Oswin's soul ends up inside the fisherman's
-dog. With the wizard's wand - used for a close strike, a ranged bolt and eight spells - the
-two of you close eight ancient gateways across the land of Aldermere, cross into the
-Shattered Veil, face its lord Vaelkor, and finally decide what becomes of the wizard and
-the dog.
+You fish for a living at the end of a small village. One morning a man steps out of a hole in
+the air, and by lunchtime there's an old wizard talking out of your dog. You'd like your dog
+back.
 
 Everything in this repository was made for this project: the code, the story, the maps,
-the pictures (drawn by code) and the music and sounds (synthesised by code). There are no
+the pictures (drawn by code) and the music and sounds (synthesized by code). There are no
 image, audio or font files.
 
 Other documents:
@@ -20,10 +17,11 @@ Other documents:
 | `docs/EDITOR_GUIDE.md` | Step-by-step guide to the map editor, for non-programmers |
 | `docs/CONTENT_MANIFEST.md` | Generated list of everything in the game, with real counts |
 | `docs/DECISIONS.md` | The creative and technical decisions that were made, why, and where to change them |
-| `docs/ASSETS.md` | Where every picture, sound and dependency comes from, and the licences |
+| `docs/ASSETS.md` | Where every picture, sound and dependency comes from, and the licenses |
 | `docs/ENGINE.md` | Technical reference for people adding content or code |
 | `docs/WRITING.md` | Voice guide, cast sheet and glossary for all player-visible text |
-| `docs/design/` | The original design document and the directive this build follows |
+| `docs/STORY.md` | What happens, who knows what, and when the player finds out. All of it is a spoiler |
+| `docs/design/` | The original design document and directive. Kept for history: the story and the wording are no longer these |
 
 ## Quick start
 
@@ -54,7 +52,7 @@ Leave the terminal window open while you play or edit; press Ctrl+C in it to sto
 | `npm test` | Runs the automatic tests once (Vitest). Slow or small machines: `npx vitest run --maxWorkers=1`. |
 | `npm run test:watch` | Runs the tests again whenever a file changes. |
 | `npm run typecheck` | Only the type check (`tsc --noEmit`). |
-| `npm run build:maps` | Regenerates the map files in `public/maps/` from the sources in `content-src/` and prints validation problems. **Read "How content is organised" before running this - it overwrites hand-edited maps.** |
+| `npm run build:maps` | Regenerates the map files in `public/maps/` from the sources in `content-src/` and prints validation problems. **Read "How content is organized" before running this - it overwrites hand-edited maps.** |
 | `npm run manifest` | Counts the real content and rewrites `docs/CONTENT_MANIFEST.md`. |
 
 ## Controls
@@ -79,14 +77,14 @@ Good to know:
 
 - **Menus:** up/down moves, Interact picks, left/right changes a value (volumes). Dodge,
   Pause or Wand shot goes back. On a touch screen you can also tap a menu row directly;
-  in a shop the first tap chooses a ware and a second tap on it buys.
+  in a shop the first tap chooses something and a second tap on it buys.
 - **Spell wheel:** push a direction to point at a spell and press Interact (or Cast) to
   choose it. Pressing the wheel button again while it is open steps to the next spell you know.
 - **Map:** move the cursor with the direction keys; Interact drops or removes a pin (up to 24).
 - **Cutscenes:** Interact (or Strike) advances the text. Press Pause twice to skip to the next choice or
   the end (the first press asks, so a slip does not lose the scene); nothing is lost by skipping.
 - **Naming screen:** on a keyboard you can simply type; Backspace deletes; names have up to
-  8 letters. Leaving a name empty uses FINN and BISCUIT.
+  8 letters. Leaving a name empty uses Finn and Biscuit.
 - **Swimming:** walk into deep water. You cannot attack, cast or dodge while swimming.
 - **Pushing blocks:** walk against a block for a moment.
 - **Touch controls** appear by themselves on phones and tablets (or when the screen is first
@@ -95,7 +93,7 @@ Good to know:
   renames itself for what you face (Talk, Read, Open...), and the gear icon opens touch
   settings: button size, opacity, left-handed layout, labels and vibration (Android only).
   The game can be added to a phone's home screen from the browser's share menu.
-- **Gamepads** use the browser's "standard" layout. The stick has a dead zone of 25 %.
+- **Gamepads** use the browser's "standard" layout. The stick has a dead zone of 25%.
 - **There is no screen for changing the key or button assignments.** They are fixed in
   `src/platform/keyboard.ts` and `src/platform/gamepad.ts`.
 - Settings (pause menu or title screen): music volume, sound volume, REDUCE FLASHES.
@@ -105,7 +103,7 @@ Good to know:
 - **It saves by itself.** There is one save slot. The game writes it whenever something
   lasting happens: entering a map or building, opening a chest, getting an item, a story
   step, changing a setting. There is nothing to press. (It waits until a cutscene has
-  finished, and it does not save while the "YOU FELL" screen is showing.)
+  finished, and it does not save while the "You went down." screen is showing.)
 - **Where:** in the browser's own storage for this website (`localStorage`, entry
   `eoa.save.v1`). It is not a file on disk and it is not sent anywhere. That means the save
   belongs to *this browser on this device at this web address*: the game on
@@ -138,37 +136,47 @@ Good to know:
 
 ## How to play from start to credits
 
+(This part gives a lot away. The game itself tells you where to go, and never how.)
+
 Choose NEW GAME and name the fisherman and his dog. The opening is played, not only watched:
 get up, walk through Willowbrook behind the dog, meet an old man on the road, fish, and then
 see what comes out of a hole in the air by the lake. After a first fight with the old man's
 wand the world is open. While a scene runs, Pause pressed twice skips that scene (on touch the
 SKIP button). To skip the whole opening, pause and choose SKIP THE OPENING: you start by the
-lake after the fight, and a few lines tell you what happened. From then on the dog follows you outdoors and will
-tell you where to go if you talk to him. The eight gateway dungeons come in four pairs
-("tiers"); inside a pair you may do either one first (except in the first), but both must be finished - boss
-beaten and its relic (an Aetherstone) picked up - before the next pair unseals. Tier 1 is
-the Overgrown Sanctuary (north-west, a little past Leafhollow; you win the **Flame** spell)
-and then the Sunken Palace (north-east, in the lake by Stillwater; **Frost**): it lies in
-deep water, so first get the cork vest from the harbourmaster on Stillwater's breakwater. Tier 2 is the Forgotten Mines (highlands beyond
-Stonehaven; **Telekinesis**) and the Whispering Tower (frozen north past Frostwick;
-**Gale**). Tier 3 is the Buried Citadel (desert beyond Sunwell; **Lightning**) and the
-Hollow Crypt (marshes near Reedbank; **Revelation**). Tier 4 is the Shattered Fortress
-(volcanic wastes east of Emberstead; **Blink**) and the Fractured Temple (far north-east,
-past Veil's Edge; **Echo**). Every dungeon works the same way: explore, find small keys for
-locked doors, the map and the compass, beat the miniboss, touch the stone tablet in its room to get the dungeon's spell, use it
-to reach the gateway key, and beat the boss - which can only be hurt with that dungeon's
-spell. Spells have no mana, only a short cooldown, and they also open roads in the
-overworld: Flame burns roots, Frost freezes strong currents, Telekinesis clears rockfalls,
-Gale blows away fog, Lightning opens old wards, Revelation shows hidden bridges, Echo
-holds a plate down or strikes a second bell. After each
-finished pair, step outside for a story scene. With all eight relics the breach at the old
-fishing spot opens into the Shattered Veil; walk through it to Vaelkor's Citadel and win
-the four-part final fight (each part is opened by one of two spells - Oswin calls out
-which). Then the story asks you to choose: release Oswin's soul, or let wizard and dog stay
-as one. Each choice has its own epilogue, followed by the credits. Afterwards CONTINUE puts
-you back in the world to finish side quests; the choice cannot be made again on that save.
+lake after the fight, and a few lines tell you what happened. From then on the dog follows you
+outdoors and will tell you where to go if you talk to him.
 
-Optional things along the way: 8 settlements with shops and side quests, awakened waystones
+There are eight old ruins, each with a gateway inside and a stone that holds it open. They come
+in four pairs. Both of a pair must be finished, the creature on the stone beaten and the stone
+taken, before the next pair opens. Inside a pair you may do either one first, except in the
+first pair.
+
+| Pair | Ruin | Where | Spell |
+|---|---|---|---|
+| 1 | Overgrown Sanctuary | northwest, a little past Leafhollow | Flame |
+| 1, second | Sunken Palace | northeast, in the lake by Stillwater. It lies in deep water: the harbormaster on Stillwater's breakwater is the one to ask | Frost |
+| 2 | Forgotten Mines | in the mountains, east of Stonehaven | Telekinesis |
+| 2 | Whispering Tower | in the snow, north of Frostwick | Gale |
+| 3 | Buried Citadel | in the desert by Sunwell | Lightning |
+| 3 | Hollow Crypt | in the marsh by Reedbank | Revelation |
+| 4 | Shattered Fortress | by the volcano, east of Emberstead | Blink |
+| 4 | Fractured Temple | the far east, past the Forgotten Mines | Echo |
+
+Every ruin works the same way: explore, find small keys for locked doors, the map and the
+compass, win the fight in the middle, touch the stone tablet in its room to get the spell, use it
+to reach the gateway key, and win the last fight, for which you need that spell. Spells have no
+mana, only a short cooldown, and they also open roads in the overworld: Flame burns roots, Frost
+freezes strong currents, Telekinesis clears rockfalls, Gale blows away fog, Lightning opens old
+wards, Revelation shows hidden bridges, Echo holds a plate down or strikes a second bell. When
+you come out with a stone, there is usually a scene. In between, talk to the dog.
+
+With all eight stones you can go through the hole at your fishing spot. Cross the other side,
+climb the citadel in the north and win the four-part final fight (each part is opened by one of
+two spells). Then there is one thing left to decide, by the lake, and two endings. After the
+credits CONTINUE puts you back in the world to finish side quests; the choice cannot be made
+again on that save.
+
+Optional things along the way: 8 towns with shops and side quests, waystones
 for fast travel (touch one, then travel between any you have touched), 12 caves, optional
 bosses, fishing spots, rings (wear two at a time) and heart fragments (four make a new
 heart). None of them is needed to finish. `docs/CONTENT_MANIFEST.md` lists them all.
@@ -181,9 +189,9 @@ public/maps/              THE MAPS THE GAME LOADS (one .json per map + index.jso
 src/content/              story and balance data as .json: scripts (dialogue), quests,
                           shops, rings, items, spells, enemies, fish, looks, ending texts
 src/core/                 rules shared by game and editor: map format, tiles, entity
-                          types, tier/progression rules, movement, collision
+                          types, progression rules, movement, collision
 src/game/                 the game itself: player, spells, enemies, bosses, menus, saves
-src/platform/             browser side: drawing, the code-drawn art, synthesised audio,
+src/platform/             browser side: drawing, the code-drawn art, synthesized audio,
                           keyboard / gamepad / touch, storage
 src/editor/               the map editor
 content-src/              programs that GENERATE the maps (see the warning below)
@@ -194,7 +202,7 @@ docs/                     documentation
 dist/                     the built website (created by npm run build; not kept in git)
 ```
 
-## How content is organised - please read before editing maps
+## How content is organized - please read before editing maps
 
 **The files in `public/maps/` are the truth.** They are exactly what the game loads and
 exactly what the editor opens and exports. `npm run build` and the automatic publishing
@@ -307,9 +315,8 @@ block loading the map files from a `file://` address; it needs a web server
   to a few megabytes per site and may clear (see "How saving works"). A save is a few
   kilobytes. If storage is full or switched off, the game still plays but cannot save, and
   the editor shows a red warning banner telling you to export your work.
-- **Text is capitals only.** The built-in pixel font has A-Z, digits and common
-  punctuation; dialogue is written normally and drawn in capitals. Accented letters and
-  other alphabets are not drawn.
+- **Letters:** the game draws its own pixel font: A-Z, a-z, digits and common punctuation. Accented
+  letters and other alphabets are not drawn.
 - **The picture is 160 x 144 pixels**, scaled up in whole steps so pixels stay sharp. On
   very large or oddly shaped screens there are black borders.
 - **One save slot,** no cloud saves, no accounts, no online features.
@@ -320,16 +327,16 @@ block loading the map files from a `file://` address; it needs a web server
 - **Game consoles:** the code keeps game rules separate from browser code so a port is
   possible later, but nothing has been built or tested for any console.
 
-## Credits and licence
+## Credits and license
 
 - All artwork is drawn by program code in this repository (`src/platform/art/`,
   `src/game/sprites.ts`, the boss files in `src/game/bosses/`), and all music and sound is
-  synthesised by code (`src/platform/audio.ts`, `src/platform/audio/songs.ts`). The text
+  synthesized by code (`src/platform/audio.ts`, `src/platform/audio/songs.ts`). The text
   font is a 3 x 5 pixel font defined in `src/platform/pixelFont.ts`. No third-party art,
   audio or fonts are included. Details: `docs/ASSETS.md`.
 - The only outside software is development tooling (Vite, TypeScript, Vitest, tsx, Node
-  type definitions - MIT and Apache-2.0 licences). None of it is shipped inside the game.
-- This repository contains **no licence file**: no licence has been chosen for the game
+  type definitions - MIT and Apache-2.0 licenses). None of it is shipped inside the game.
+- This repository contains **no license file**: no license has been chosen for the game
   itself, so by default all rights stay with the owner. The title "Echoes of Aldermere" and
   the names used in it are working names that have not been checked for commercial use.
 - The design names *The Legend of Zelda: Link's Awakening DX* as a reference for scale and
@@ -337,4 +344,4 @@ block loading the map files from a `file://` address; it needs a web server
 
 ## Debug menu
 
-Pause the game and choose **Debug** for testing tools: jump to any dungeon entrance (earlier tiers are marked finished so you arrive with the right spells), jump straight to any boss or miniboss (a main boss also grants that dungeon's spell; a miniboss puts it back into its tablet; the final boss grants all eight; a beaten boss is revived for a rematch), jump to any waystone or the Veil, and switch on invincibility, one-hit kills, no cooldowns or walking through walls. It can also heal, add hearts, crowns, rings, all spells, dungeon keys, wake every waystone and finish all dungeons. The switches reset when the page reloads, but everything else changes your current save like normal play does, so export your save first (Pause, Settings, Export save file) if you want to keep it clean.
+Pause the game and choose **Debug** for testing tools: jump to any dungeon entrance (earlier pairs are marked finished so you arrive with the right spells), jump straight to any boss or miniboss (a main boss also grants that dungeon's spell; a miniboss puts it back into its tablet; the final boss grants all eight; a beaten boss is revived for a rematch), jump to any waystone or the Veil, and switch on invincibility, one-hit kills, no cooldowns or walking through walls. It can also heal, add hearts, crowns, rings, all spells, dungeon keys, wake every waystone and finish all dungeons. The switches reset when the page reloads, but everything else changes your current save like normal play does, so export your save first (Pause, Settings, Export save file) if you want to keep it clean.

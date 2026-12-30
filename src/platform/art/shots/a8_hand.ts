@@ -14,17 +14,17 @@ const start = (e: Env): number => Number(e.look.at ?? 1);
 const under = (e: Env): number => e.t - start(e);
 
 const DARK: Ramp = ['#0f091c', '#180f2c', '#22153e', '#301d56', '#452a74', '#5d3b94'];
-const GOLD: Ramp = ['#17453f', '#266050', '#438158', '#7da860', '#bccd7c', '#f0eab0'];
+export const GOLD: Ramp = ['#17453f', '#266050', '#438158', '#7da860', '#bccd7c', '#f0eab0'];
 
 /** Water under the surface, with shafts of light, and the stones of the bed. */
-function deep(p: Sheet, r: Ramp, f: number, gold: boolean): void {
+export function deep(p: Sheet, r: Ramp, f: number, gold: boolean): void {
   for (let y = CUT + Y; y < H; y++) for (let x = 0; x < W; x++) {
     const v = (y - CUT - Y) / (H - CUT - Y);
     const shaft = noise((x + (y - CUT) * 0.55) * 1.1 + Math.sin((f / 3) * Math.PI * 2) * 1.5, 3, 13, 21);
     const near = gold ? Math.max(0, 1 - Math.hypot((x - TIP.x - X) / 95, (y - TIP.y - Y + 14) / 60)) * 0.42 : 0;
     p.px(x, y, along(r, (gold ? 0.6 : 0.56) - v * 0.5 + near + Math.max(0, shaft - 0.52) * (1 - v) * 1.1, x, y, 0.4));
   }
-  // The bed: round stones, larger towards us, their tops lit.
+  // The bed: round stones, larger toward us, their tops lit.
   const bed = (x: number): number => 122 + Y + Math.sin(x * 0.05 + 1) * 3;
   for (let x = 0; x < W; x++) p.rect(x, Math.round(bed(x)), 1, H, r[0]!);
   for (let i = 0; i < 46; i++) {
@@ -40,7 +40,7 @@ function deep(p: Sheet, r: Ramp, f: number, gold: boolean): void {
   }
 }
 
-/** Far shore and the top of the water, all violet: a flat band that comes towards us. */
+/** Far shore and the top of the water, all violet: a flat band that comes toward us. */
 function over(p: Sheet, f: number): void {
   const r = DARK, low = 34 + Y;
   for (let y = 0; y < low; y++) for (let x = 0; x < W; x++) p.px(x, y, along(r, 0.98 - Math.hypot((x - 24) / 150, (y - 30) / 62) * 0.9, x, y, 0.4));
@@ -108,14 +108,14 @@ function hand(p: Sheet, f: number): void {
 }
 
 function sleeve(p: Sheet): void {
-  const r = RAMPS.armour, cp = RAMPS.cape;
+  const r = RAMPS.armor, cp = RAMPS.cape;
   // The cape falls beside the arm; its hem is worn to threads.
   piece(p, (s) => {
     s.blob([112 + X, -10, 180, -10, 186, 46, 170, 58, 158 + X, 44, 140 + X, 30, 126 + X, 14].map((v) => v), cp[1]);
     s.map((x, y) => { const v = noise(x * 1.1 + y * 0.6, y * 0.12, 6, 13); return v > 0.64 ? cp[2] : v < 0.32 ? cp[0] : undefined; });
     for (let i = 0; i < 12; i++) s.stroke([134 + i * 3.4 + X, 20 + i * 2.2 + Y, 133 + i * 3.4 + X, 26 + i * 2.2 + Y, 131.5 + i * 3.4 + X, 29 + i * 2.2 + hash(i, 1, 3) * 6 + Y], [2, 1.2, 0.3], cp[i % 2]!);
   }, '#0d0914');
-  // The cuff of the armour, pushed back.
+  // The cuff of the armor, pushed back.
   piece(p, (s) => {
     const a = pen(s, X, Y, 1);
     a.blob([146, -14, 112, -14, 103, 8, 106, 17, 118, 24, 131, 25, 138, 14], r[1]);
@@ -206,7 +206,7 @@ export const SHOTS: readonly Shot[] = [{
     { name: 'hand', paint: hand, frames: 5, frame: pose, by: [], move: (e) => [0, fall(e)], mask: () => box(0, 0, 160, CUT) },
     { name: 'sleeve', paint: sleeve, move: (e) => [0, fall(e)] },
     {
-      // Below the surface: a little nearer, a little to the side, washed with the colour of the water.
+      // Below the surface: a little nearer, a little to the side, washed with the color of the water.
       name: 'hand_wet', frames: 5, frame: pose, by: [], move: (e) => [-1, fall(e)], mask: () => box(0, CUT, 160, 90),
       paint: (p, f) => { hand(p, f); const m = new Map<string, string>(); p.map((_x, _y, c) => { let v = m.get(c); if (!v) m.set(c, (v = c === INK ? '#33406a' : mix(c, '#f6dcee', 0.36))); return v; }); },
     },

@@ -12,6 +12,7 @@
 // Legend entries:  char: ['entityType', { ...props, id?: 'custom_id' }]
 //              or  char: ['tile', 'tile_id']  /  ['terrain-tile', ...]
 // Special legend type 'link' makes stairs to another map:
+//   ['thing', thing('bruno_tag', 'board_tag', 'Bruno. Still up.')]   (things.ts; the character is its upper left cell)
 //   ['link', { id: 'down_a', map: 'd03_f2', spawn: 'up_a', tile: 'stairs_down', out: 's' }]
 //   -> a transition on that cell plus the arrival spawn `id` one cell `out`.
 //
@@ -22,12 +23,13 @@
 // automatically. Shutter doors belong to the room they are declared on.
 
 import { MapBuilder, type Props } from './builder';
+import { putThing, type Thing } from './things';
 
 export const CELL_W = 10;
 export const CELL_H = 9;
 
 export type Door = 'open' | 'key' | 'boss' | 'shutter' | `cond:${string}`;
-export type Legend = Record<string, [string, Props | string]>;
+export type Legend = Record<string, [string, Props | string] | ['thing', Thing]>;
 
 export interface RoomSpec {
   at: [number, number];
@@ -65,6 +67,8 @@ export function buildFloor(spec: FloorSpec): MapBuilder {
   b.fill('ground', 0, 0, b.map.width - 1, b.map.height - 1, floor);
   b.fill('objects', 0, 0, b.map.width - 1, b.map.height - 1, wall);
   const doorJobs: (() => void)[] = [];
+  // (A picture may reach into cells that are drawn after its first one, and into the wall of the room.)
+  const later: (() => void)[] = [];
 
   for (const room of spec.rooms) {
     const [cx, cy] = room.at;
@@ -87,7 +91,8 @@ export function buildFloor(spec: FloorSpec): MapBuilder {
         const custom = room.legend?.[ch];
         if (custom) {
           const [type, arg] = custom;
-          if (type === 'tile') b.set(tileLayer(String(arg)), x, y, String(arg));
+          if (type === 'thing') later.push(() => putThing(b, x, y, arg as Thing));
+          else if (type === 'tile') b.set(tileLayer(String(arg)), x, y, String(arg));
           else if (type === 'link') {
             const p = arg as Props;
             const out = DIRS[String(p.out ?? 's') as 'n'];
@@ -149,7 +154,7 @@ export function buildFloor(spec: FloorSpec): MapBuilder {
       });
     }
   }
-  for (const job of doorJobs) job();
+  for (const job of [...doorJobs, ...later]) job();
   return b;
 }
 

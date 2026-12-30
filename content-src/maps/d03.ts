@@ -42,6 +42,7 @@ import type { GameMap } from '../../src/core/mapFormat';
 import { buildFloor } from '../lib/dungeon';
 import { bossEnd } from '../lib/bossend';
 import { tablet } from '../lib/tablet';
+import { putThing, thing } from '../lib/things';
 import { dressDungeon } from '../lib/decor';
 import type { MapBuilder } from '../lib/builder';
 
@@ -49,11 +50,6 @@ const CW = 10;
 const CH = 9;
 /** Interior (col,row) of the room at grid cell (cx,cy) -> map tile. */
 const at = (cx: number, cy: number, c: number, r: number): [number, number] => [cx * CW + 1 + c, cy * CH + 1 + r];
-
-/** A sign entity has no sprite of its own: stand a sign post tile under each. */
-function signPosts(b: MapBuilder): void {
-  for (const e of b.map.entities) if (e.type === 'sign') b.set('objects', e.x, e.y, 'sign_post');
-}
 
 function doorText(b: MapBuilder, id: string, text: string): void {
   const e = b.map.entities.find((o) => o.id === id);
@@ -76,8 +72,8 @@ function floor1(): GameMap {
         entry: { side: 's', map: 'overworld', spawn: 'from_d03' },
         doors: { n: 'open', e: 'cond:d03.shortcut' },
         rows: [
-          '........',
           '.S......',
+          '........',
           '..,,,,..',
           '..,..,..',
           '..,,,,..',
@@ -85,7 +81,7 @@ function floor1(): GameMap {
           '........',
         ],
         legend: {
-          S: ['sign', { id: 'lore_adit', text: 'Miners wanted. Double pay for the night shift. The gateway is burning through twice as much ore as it did last year.' }],
+          S: ['thing', thing('thing_d03_notice', 'shiftboard', 'Night shift: double pay.')],
         },
       },
       {
@@ -98,18 +94,18 @@ function floor1(): GameMap {
           '.moo..s.',
           '........',
           '..##....',
-          '.N...m..',
+          '.f...m..',
           '#......#',
         ],
         legend: {
           m: ['enemy', { kind: 'd03_tunnel_mite' }],
           s: ['enemy', { kind: 'd03_shardling' }],
-          N: ['sign', { id: 'note_miner', text: "Durn, the crystals by the north door weren't there yesterday. Don't touch them. I've gone down to tell the foreman. Hessa" }],
+          f: ['keepsake', { id: 'keep_27', kind: 'lunch_tin' }],
         },
       },
       {
         // The block stands clear of the way in, between two posts, and a puddle lies where he has to stand (a block
-        // never goes into one): the only push there is to make sends it up towards the plate.
+        // never goes into one): the only push there is to make sends it up toward the plate.
         at: [0, 2],
         name: 'Cart Shed',
         rows: [
@@ -247,7 +243,6 @@ function floor1(): GameMap {
   doorText(b, 'r1_3_door_e', "It won't open from this side.");
   doorText(b, 'r1_1_door_e', "It won't open.");
   doorText(b, 'r0_0_door_s0', "It won't open.");
-  signPosts(b);
   // (In the place of the fourth stalagmite: straight ahead of the way in, the eastern door. The room is two pictures wide;
   // whoever comes back by the western one is told that it waits.)
   tablet(b, { spell: 'telekinesis', boss: 'burrower', flag: 'd03.burrower', room: [0, 0], at: [14, 1] });
@@ -268,7 +263,7 @@ function floor2(): GameMap {
         name: 'Crystal Landing',
         doors: { w: 'open', s: 'open' },
         rows: [
-          '.S...ooo',
+          '.....ooo',
           '.....oFo',
           '.....ooo',
           '........',
@@ -277,7 +272,6 @@ function floor2(): GameMap {
           '........',
         ],
         legend: {
-          S: ['sign', { id: 'lore_landing', text: "I saw through the gateway tonight. There's a crack right across their sky. The foreman says to keep digging. Hessa" }],
           F: ['pickup', { id: 'fragment', item: 'fragment' }],
           C: ['chest', { id: 'compass_chest', item: 'compass' }],
           '^': ['link', { id: 'up_a', map: 'd03_f1', spawn: 'down_a', tile: 'stairs', out: 'e' }],
@@ -288,16 +282,20 @@ function floor2(): GameMap {
         name: "Miners' Rest",
         doors: { n: 'boss', w: 'cond:d03.gate' },
         rows: [
-          '........',
-          '.S....^.',
+          'B.......',
+          '..S...^.',
           '........',
           '...R....',
           '........',
-          '.,,,,,,.',
+          '.P,,,,,.',
           '........',
         ],
         legend: {
-          S: ['sign', { id: 'lore_rest', text: "We close the gateway tomorrow. I asked what'll happen to the people on the other side. Nobody would look at me. Hessa" }],
+          B: ['tile', 'bed'],
+          // Nine of them, all open. He has eaten everybody's.
+          P: ['thing', thing('thing_d03_pails', 'lunch_pails')],
+          // Shut in down here since the first night. He goes when the hero goes (scene slate_tag, in Stonehaven).
+          S: ['npc', { id: 'mine_slate', name: 'Slate', look: 'cairn_smith', script: 'slate_rest', cond: '!dungeon:d03' }],
           R: ['rest', { id: 'rest' }],
           '^': ['link', { id: 'up_b', map: 'd03_f1', spawn: 'down_b', tile: 'stairs', out: 's' }],
         },
@@ -331,10 +329,12 @@ function floor2(): GameMap {
           '...oo...',
           '...oo.s.',
           '...oo...',
-          '.c......',
+          '.c..G...',
           '........',
         ],
         legend: {
+          // Overfilled, and rusted to the rails.
+          G: ['thing', thing('thing_d03_carts', 'crystalcarts')],
           c: ['enemy', { kind: 'd03_plateback' }],
           d: ['enemy', { kind: 'd03_drift_eye' }],
           s: ['enemy', { kind: 'd03_shardling' }],
@@ -437,7 +437,15 @@ function floor2(): GameMap {
   // Dark Stope: the span needs both lamps lit AND the weight set.
   b.ent('patch', ...at(0, 2, 4, 1), { cond: 't.stope,t.torch_r0_2', terrain: 0, tile: 'bridge_v' }, 'stope_bridge');
   doorText(b, 'r1_2_door_w', "It won't open from this side.");
-  signPosts(b);
+  // Miners' Rest: the big timber over the bunk, a line in it for every cart, and five times the sky. He says whose it is; once he
+  // is gone there is only her name on it.
+  const [bx, by] = at(1, 2, 1, -1);
+  putThing(b, bx, by, thing('thing_d03_beam', 'tally_beam'));
+  b.ent('sign', bx, by, { text: 'Hessa cut her name in down here, too.', bare: true, cond: 'dungeon:d03' }, 'beam_name', 3, 1);
+  // The last thing she wrote is low down, on a board in the floor by his foot.
+  putThing(b, ...at(1, 2, 2, 2), thing('thing_d03_board', 'cut_board'));
+  // (He is in the picture before he says a word: not from the first step through the door, but wherever he comes in.)
+  b.ent('trigger', ...at(1, 2, 1, 0), { script: 'slate_rest', once: 'seen.slate_rest', cond: '!dungeon:d03' }, 'rest_words', 6, 7);
   // The stone hangs at the west wall, in the picture from the boss door.
   bossEnd(b, { dungeon: 'd03', room: [1, 0], stone: [1, 12], wall: 'w', ring: [7, 11] });
   return dressDungeon(b.done(), 'd03');

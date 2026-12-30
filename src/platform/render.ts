@@ -2,15 +2,17 @@
 // off-screen buffer and enlarged by UI_SCALE onto the canvas (square pixels);
 // HUD, dialogue, banners and menus are then drawn over it on the finer grid.
 
+import { LIVE } from './art/mainthings';
 import { PLAYER, TILE, UI_SCALE, VIEW_H, VIEW_W } from '../core/config';
 import type { Facing } from '../core/movement';
+import { isEvening } from '../game/beats';
 import { BOSSES } from '../game/bossapi';
 import { PLUNGE } from '../game/shield';
 import { ECHO_HURT, echoWear } from '../game/echo';
 import { spinning } from '../game/spin';
 import { BEHAVIORS, sawAt, WITHER } from '../game/behaviors';
 import { FACE, type Game } from '../game/game';
-import { DOOR_LIT, doorLamps, flagLeft, fromBehind, lookOf, LIGHT, patchWarns, shiver, WARN, WOBBLE } from '../game/looks';
+import { DOOR_LIT, doorLamps, flagLeft, fromBehind, hauling, lookOf, LIGHT, patchWarns, shiver, WARN, WOBBLE } from '../game/looks';
 import { breachSize, openingActive } from '../game/opening';
 import { poseBeat } from '../game/script';
 import { defineSprite } from '../game/sprites';
@@ -34,7 +36,8 @@ import { dogView } from './dogview';
 import { digOn, drawBarrier, drawRemains } from './gates';
 import { filmBackdrop, filmFrame, filmWords } from './art/shots/view';
 import { sceneOrder, type Standing } from './order';
-import { drawKept, patchTile, surveyPatches } from './patches';
+import { isWallPicture } from './art/tiles_dungeon';
+import { drawKept, patchTile, surveyPatches, wallTile } from './patches';
 import { keepBehind, showBehind } from './peek';
 import { newGate, stepGate } from './place';
 import { drawText, drawTextOutlined, textWidth } from './pixelFont';
@@ -57,6 +60,8 @@ interface WorldDraw extends Draw {
   tint(id: string, frame: number, x: number, y: number, color: string, alpha: number, flip: boolean): void;
   /** Water over the lowest `depth` rows of what was just drawn on (x, y - depth .. y), and the ripple around it. */
   wade(x: number, y: number, w: number, depth: number, moving: boolean): void;
+  /** The picture of a tile. */
+  tile(id: string, x: number, y: number): void;
 }
 
 function makeDraw(ctx: CanvasRenderingContext2D, map: GameMap, ox: number, oy: number, time: number): WorldDraw {
@@ -64,6 +69,7 @@ function makeDraw(ctx: CanvasRenderingContext2D, map: GameMap, ox: number, oy: n
     time,
     tint: (id, frame, x, y, color, alpha, flip) => drawSprite(ctx, id, frame, Math.round(x - ox), Math.round(y - oy), { tint: color, alpha, flip }),
     sprite: (id, frame, x, y, opts) => drawSprite(ctx, id, frame, Math.round(x - ox), Math.round(y - oy), opts),
+    tile: (id, x, y) => drawTile(ctx, id, Math.floor(time * 2), Math.round(x - ox), Math.round(y - oy), TILE),
     rect: (x, y, w, h, color, alpha) => {
       if (alpha !== undefined) ctx.globalAlpha = alpha;
       ctx.fillStyle = color;
@@ -112,9 +118,9 @@ const WRONG = new Set(['A COPY', 'TOO WET', 'TOO HIGH']);
 /** The picture for a sign raised in a fight. */
 export const signOf = (word: string): string => (GUARDED.has(word) ? 'sign:guard' : WRONG.has(word) ? 'sign:no' : 'sign:open');
 
-/** Sprite and frame of somebody who holds an acting pose right now, or null (see ["pose"] in script.ts). */
-function posed(g: Game, id: string, sprite: string, facing: Facing): { id: string; frame: number } | null {
-  const pose = g.script.poses.get(id);
+/** Sprite and frame of somebody who holds an acting pose right now, or null (see ["pose"] in script.ts). `own`: how he is when nobody tells him anything (the npc's field "pose"). */
+function posed(g: Game, id: string, sprite: string, facing: Facing, own = ''): { id: string; frame: number } | null {
+  const pose = g.script.poses.get(id) ?? (own === '' ? undefined : { name: own, rate: 0.6, at: 0 });
   if (!pose) return null;
   const key = `${sprite}:${pose.name}`;
   // (A name nobody has drawn shows the plain figure rather than nothing.)
@@ -158,6 +164,29 @@ function drawStatus(g: Game, a: Actor, d: Draw, cx: number, top: number): void {
   }
 }
 
+/** Pictures on a wall that begin right under the hearts, or end under the counters: there is no other place for them beside the door. */
+const WALL_PICTURE = /^(tally_beam|choirmural|walkermural|crossednames)_/;
+/** He stands before one of them and looks up at it, with nothing alive in the room: then it is seen whole. */
+export function overPicture(g: Game): boolean {
+  if (g.p.moving || g.p.facing !== 'up' || g.dungeonId === '') return false;
+  const x0 = Math.floor(g.cam.x / TILE), y0 = Math.floor(g.cam.y / TILE), foot = Math.floor(g.p.y / TILE);
+  if (foot - y0 > 4) return false;
+  let seen = false;
+  for (let y = y0; y < y0 + 2 && !seen; y++) for (const x of [0, 1, 2, 7, 8, 9]) for (const layer of ['foreground', 'objects'] as const) if (WALL_PICTURE.test(getTileId(g.map, layer, x0 + x, y) ?? '')) seen = true;
+  return seen && !g.actors.some((a) => (a.type === 'enemy' || a.type === 'boss') && !a.off && !a.dead && !a.remove && a.room === (g.room?.id ?? null));
+}
+
+/**
+ * Do the hearts and the counters show? In a talk they do. A scene has the picture to itself, or they would blink in and out
+ * with every line, over whatever it is about; only where he gets something, or is asked for something, does it matter what he has.
+ */
+export function hudShown(g: Game): boolean {
+  const { active, dialog: d, staged } = g.script;
+  if (g.cinema.bare || overPicture(g)) return false;
+  if (!active) return true;
+  return d !== null && !d.top && !openingActive(g) && (!staged || d.speaker === '' || d.options !== null);
+}
+
 function drawActor(g: Game, a: Actor, d: WorldDraw, behind?: string | null): void {
   if (effects.hides(g, a)) return;
   const b = BEHAVIORS[a.type];
@@ -182,9 +211,20 @@ function drawActor(g: Game, a: Actor, d: WorldDraw, behind?: string | null): voi
   const stone = a.type === 'critter' ? stoneOf(a) : null;
   if (stone) d.rect(stone.x - 1, stone.y - 1, 3, 2, '#5e5a58');
   if (a.sprite === '' || (a.d.hid && a.d.show !== true)) return;
+  if (a.sprite === 'tile') {
+    const id = String(a.props.tile);
+    // (The chain of a barred door runs while the bar goes up; what hangs in a wall brings the wall of this room with it.)
+    if (id.startsWith('pull_')) return d.sprite(`prop:${id}`, hauling(g) ? Math.floor(g.time * 12) % 2 : 0, a.x, a.y);
+    return d.tile(isWallPicture(id) ? wallTile(g, id, a.x / TILE, a.y / TILE) : id, a.x, a.y);
+  }
   if (a.sprite.startsWith('orb:')) return drawOrb(d, a.x + a.w / 2, a.y + a.h / 2, a.sprite.slice(4), g.time);
-  const pose = a.type === 'npc' ? posed(g, a.id, a.sprite, a.facing) : null;
-  if (pose) return d.sprite(pose.id, pose.frame, a.x + a.w / 2 - 8, a.y + a.h - 16);
+  const pose = a.type === 'npc' ? posed(g, a.id, a.sprite, a.facing, String(a.props.pose ?? '')) : null;
+  // (His dark coat is lost on the dark floor of his hall: a pale edge round him, as in the fight.)
+  if (a.type === 'npc' && g.map.id === 'veil_citadel' && /vaelkor$/.test(a.sprite)) {
+    const id = pose?.id ?? a.sprite, n = spriteSize(id), f = pose?.frame ?? DIR[a.facing] * 2 + (a.d.step ? Math.floor(g.time * 6) % 2 : 0);
+    for (const [ex, ey] of [[-1, 0], [1, 0], [0, -1], [0, 1]] as const) d.tint(id, f, a.x + a.w / 2 - n.w / 2 + ex, a.y + a.h - n.h + ey, '#a48cc8', 1, false);
+  }
+  if (pose) { const n = spriteSize(pose.id); return d.sprite(pose.id, pose.frame, a.x + a.w / 2 - n.w / 2, a.y + a.h - n.h); }
   if (a.type === 'obstacle' || a.type === 'spent') return drawBarrier(g, a, d);
   if (a.type === 'bound') {
     d.sprite(a.sprite, 0, a.x, a.y);
@@ -234,6 +274,8 @@ function drawActor(g: Game, a: Actor, d: WorldDraw, behind?: string | null): voi
   let flip = false;
   let alpha = 1;
   if (a.type === 'npc') frame = DIR[a.facing] * 2 + (a.d.step ? Math.floor(g.time * 6) % 2 : 0);
+  // A thing on the stage: its corner is the corner of its cell, as with tiles, and what moves by itself moves.
+  if (a.type === 'prop' && LIVE[a.sprite]) return d.sprite(a.sprite, Math.floor(g.time * LIVE[a.sprite]!) % spriteSize(a.sprite).frames, a.x, a.y);
   if (a.type === 'boat') return d.sprite(a.sprite, frame, a.x - 1, a.y - 1 + Math.round(Math.sin(g.time * 2)), { flip: a.facing === 'left' });
   if (a.type === 'enemy') {
     flip = mirrored(a);
@@ -251,6 +293,12 @@ function drawActor(g: Game, a: Actor, d: WorldDraw, behind?: string | null): voi
   let sy = a.type === 'enemy' || a.type === 'npc' ? a.y + a.h - big : a.y;
   if (down > 0) sy += Math.round(down * 9);
   let sw = big;
+  if (a.type === 'npc') {
+    // (With something in his hands his picture is wider; his feet are where they always are.)
+    const size = spriteSize(sprite);
+    sx = a.x + a.w / 2 - size.w / 2;
+    sy = a.y + a.h - size.h;
+  }
   if (a.type === 'boss') {
     // A boss without its own draw(): its sprite centred on the hitbox.
     const size = spriteSize(a.sprite);
@@ -283,7 +331,7 @@ function drawActor(g: Game, a: Actor, d: WorldDraw, behind?: string | null): voi
   for (const p of more) if (p.over) piece(p);
   if ((a.type === 'npc' || a.type === 'enemy') && alpha === 1 && !a.def?.flying) {
     const wet = waterAt(g, a.x + a.w / 2, a.y + a.h - 2);
-    if (Number(a.d.z ?? 0) <= 0 && (a.def?.swims ? wet : wet === 1)) d.wade(sx + 1, sy + (own?.h ?? big), sw - 2, a.def?.swims ? 7 : 3, a.type === 'enemy' || a.d.step === true);
+    if (Number(a.d.z ?? 0) <= 0 && (a.def?.swims ? wet : wet === 1)) d.wade(a.type === 'npc' ? a.x + a.w / 2 - 7 : sx + 1, a.type === 'npc' ? a.y + a.h : sy + (own?.h ?? big), sw - 2, a.def?.swims ? 7 : 3, a.type === 'enemy' || a.d.step === true);
   }
   const foe = a.type === 'enemy' || a.type === 'boss';
   // (A boss's own parts, such as the Maw's tentacles, are glazed like any foe.)
@@ -311,6 +359,9 @@ function drawThing(a: Actor, d: Draw): void {
   // Flat things lie round their middle, the others stand on their lower edge.
   d.sprite(a.sprite, a.frame, a.x + a.w / 2 - n.w / 2, a.layer === 'floor' ? a.y + a.h / 2 - n.h / 2 : a.y + a.h - n.h - z);
 }
+
+/** Jo has tied it on him, and he keeps it on until the boy is home. (Indoors and under the ground he has it with him.) */
+export const wearsVest = (g: Game): boolean => g.canSwim && g.flag('vest_scene') && !g.flag('rook_home') && g.map.id === 'overworld';
 
 function drawPlayer(g: Game, d: WorldDraw): void {
   const p = g.p;
@@ -353,7 +404,7 @@ function drawPlayer(g: Game, d: WorldDraw): void {
     // (Seen from the front the stone begins a little lower than his feet: he bends down to it.)
     d.sprite('hero:push', DIR[p.facing] * 2 + (Math.floor(p.push.t * 7) % 2), x, y + (p.facing === 'down' ? 3 : 0), effects.hero(g));
   } else if (p.castT > 0 || p.attackT > 0 || spinning(p)) d.sprite('hero:cast', DIR[p.facing] * 2 + (Math.floor(g.time * 14) % 2), x, y);
-  else d.sprite('hum:hero', eyes !== p.facing ? DIR[eyes] * 2 : frame, x, y, effects.hero(g));
+  else d.sprite(wearsVest(g) ? 'hero:vest' : 'hum:hero', eyes !== p.facing ? DIR[eyes] * 2 : frame, x, y, effects.hero(g));
   if (!p.swim && p.dodgeT <= 0) drawWandLight(d, g.relics, eyes, p.castT > 0 || p.attackT > 0, frame % 2, x, y, g.time, wandFresh(g));
   if (!p.swim && p.dodgeT <= 0 && waterAt(g, x + 8, y + 13) === 1) d.wade(x + 1, y + 16, 14, 3, p.moving);
   if (p.attackT > 0 && !effects.on) {
@@ -554,6 +605,7 @@ export function renderGame(out: CanvasRenderingContext2D, g: Game, wallTime: num
   if (!g.cinema.covers(g) && (g.mode === 'play' || key !== worldKey)) {
     worldKey = key;
     paintWorld(worldCanvas, g, cx, cy);
+    if (isEvening(g)) tint(worldCanvas, EVENING);
   }
   // ---- compose, then the interface pass on the hi-res grid
   out.drawImage(filmFrame(worldCanvas, g, cx, cy, wallTime), 0, 0, VIEW_W * UI_SCALE, VIEW_H * UI_SCALE);
@@ -561,8 +613,7 @@ export function renderGame(out: CanvasRenderingContext2D, g: Game, wallTime: num
   if (named && g.mode === 'play' && !g.script.active) drawBanner(out, g, ui);
   else clearBanner();
   // The HUD goes over the banner, so a long call-out never hides hearts or timers.
-  // (The scenes of the opening have the picture to themselves, or the hearts would blink in and out with every line.)
-  if (!g.cinema.bare && (!g.script.active || (g.script.dialog && !g.script.dialog.top && !openingActive(g)))) drawHud(g, ui, out);
+  if (hudShown(g)) drawHud(g, ui, out);
   if (!g.cinema.bare) effects.overlay(out, g, wallTime);
   if (g.mode === 'play' && !g.script.active) {
     drawToast(out, g, ui);
@@ -732,6 +783,16 @@ function drawGlow(ctx: CanvasRenderingContext2D, g: Game): void {
 
 /** What moves the washing, the flags and the machines. */
 const drive: Drive & { of: Game | null } = { of: null, wind: (x, y) => (effects.on ? windAt(x, y) : 0), done: (flag) => drive.of?.flags.has(flag) === true };
+/** One filled rectangle over the picture of the world: what is white takes on this color, what is dark stays dark. */
+const EVENING = '#f6c3a6';
+function tint(worldCanvas: HTMLCanvasElement, color: string): void {
+  const ctx = worldCanvas.getContext('2d')!;
+  ctx.globalCompositeOperation = 'multiply';
+  ctx.fillStyle = color;
+  ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+  ctx.globalCompositeOperation = 'source-over';
+}
+
 /** The world pass: native resolution, off screen. */
 export function paintWorld(worldCanvas: HTMLCanvasElement, g: Game, cx: number, cy: number): void {
   const ctx = worldCanvas.getContext('2d')!;

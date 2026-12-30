@@ -57,7 +57,7 @@ function face(p: Sheet): void {
     s.poly(r([-17, -16, 12.6, -21, 13, -16.6, -16.6, -11]), G[1]); s.poly(r([-17, -13.4, 13, -18.6, 13, -16.6, -16.6, -11]), G[0]); s.poly(r([6, -19.6, 11, -28, 13, -19]), G[1]); s.poly(r([6, -19.6, 11, -28, 9, -20]), G[2]);
   });
   cut(p, (s) => { s.stroke(r([-9, -20, -19, -25, -29, -24, -40, -31]), [9, 8, 5.4, 1.2], '#2a2430'); s.stroke(r([-12, -23, -19, -27, -28, -26, -36, -29.6]), [1.2, 1.8, 1.6, 0.8], '#8a8488'); });
-  // One eye, wide, and the brow climbing towards the middle; lips parted, the corner drawn down.
+  // One eye, wide, and the brow climbing toward the middle; lips parted, the corner drawn down.
   const q = (u: number, v: number): [number, number] => { const z = r([u, v]); return [Math.round(z[0]!), Math.round(z[1]!)]; };
   p.stroke(r([1, -10.8, 5, -14, 10.4, -15]), [1.4, 2.4, 1.8], INK);
   p.poly(r([1.6, -8, 4, -11, 8.4, -11.4, 10, -8.6, 7, -5.8, 3.4, -6]), INK);

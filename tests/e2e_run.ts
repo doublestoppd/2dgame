@@ -213,7 +213,7 @@ export class Run {
     expect(g.map.id).toBe('overworld');
     expect(g.flag('has_wand')).toBe(true);
     expect(g.save.spawn).toBe('intro_fish');
-    expect(this.tile()).toEqual([at('to_veil')[0] - 2, at('to_veil')[1]]);
+    expect(this.tile()).toEqual([at('to_veil')[0] - 2, at('to_veil')[1] - 2]);
     expect(g.p.hold).toBe(false);
     expect(g.p.hidden).toBe(false);
     expect(g.script.camTarget).toBeNull();
@@ -416,7 +416,7 @@ export class Run {
     this.walk([fire.x, fire.y + 1], 'to the beacon');
     this.cast('flame', 'up');
     for (let i = 0; i < 120 && !g.script.active; i++) this.step(1);
-    expect(this.read().join(' ')).toMatch(/can you swim.*neither can he/s);
+    expect(this.read().join(' ')).toMatch(/can you swim.*put this on/s);
     expect(g.canSwim).toBe(true);
     expect(g.save.items.cork_vest).toBe(1);
     const boat = this.actor('rook_boat');
@@ -502,9 +502,11 @@ export class Run {
     const said = [...heard, ...this.read()];
     this.s.step(15);
     expect(g.dog).not.toBeNull();
-    // On the doorstep, or two steps down the path: in the third milestone scene he walks away from Oswin.
-    const angry = said.join(' ').includes('you promised me');
-    expect(this.tile()).toEqual([this.ent(`from_${id}`).x, this.ent(`from_${id}`).y + (angry ? 2 : 0)]);
+    // On the doorstep, or where the scene that has just played leaves him: a few steps down the path, on open ground.
+    const ends: Record<string, [number, number]> = { d01: [0, 3], d02: [1, 0], 'd03:3': [1, 3], 'd05:5': [1, 1], 'd05:6': [0, 2], d06: [0, 1], 'd07:7': [1, 3], 'd08:7': [1, 4] };
+    const [dx, dy] = (said.length > 0 && (ends[`${id}:${g.relics}`] ?? ends[id])) || [0, 0];
+    expect(this.tile(), `${id}, ${g.relics} stones`).toEqual([this.ent(`from_${id}`).x + dx, this.ent(`from_${id}`).y + dy]);
+    expect(tileFree(g, ...this.tile())).toBe(true);
     this.log.push(`leave:${id}`);
     return said;
   }
@@ -787,6 +789,19 @@ export class Run {
     this.s.place(e.x, e.y);
     this.step(5);
     this.read();
+    if (n === 7) {
+      // Before the last one they have to be told. He stands there, and nothing happens; then the bell is rung.
+      expect(g.relics).toBe(n);
+      expect(g.flag('seen.last_bell')).toBe(true);
+      for (let i = 0; i < 2 && g.relics === n; i++) {
+        this.s.place(e.x + (e.props.wall === 'e' ? -2 : e.props.wall === 'w' ? 2 : 0), e.y + (e.props.wall === 'n' ? 2 : 0));
+        this.step(10);
+        this.s.place(e.x, e.y);
+        this.step(5);
+        this.read();
+      }
+      expect(g.flag('bell.last')).toBe(true);
+    }
     this.step(3);
     expect(isDungeonComplete(g.save.progress, d)).toBe(true);
     expect(g.flag(`restored.${d}`)).toBe(true);
@@ -968,6 +983,12 @@ export class Run {
   fightVaelkor(pairs: readonly (readonly [string, string])[], phaseOf: (b: Actor) => number, isOpen: (b: Actor, g: Game) => boolean, again = false): number[] {
     let g = this.g;
     const b = g.actors.find((a) => a.type === 'boss')!;
+    if (!g.flag('seen.veil_throne_2')) {
+      // He sits there until the hero walks up to him, and there are words once more.
+      for (let i = 0; i < 300 && !g.script.active; i++) this.s.step(1, DIR_VEC.up);
+      expect(g.flag('seen.veil_throne_2')).toBe(true);
+      expect(this.read().length).toBeGreaterThan(5);
+    }
     for (let i = 0; i < 300 && b.state === 'sleep'; i++) this.step(1);
     expect(g.boss).toBe(b);
     expect(b.hp).toBe(b.maxHp);
@@ -1036,7 +1057,7 @@ export class Run {
   /**
    * The finale after Vaelkor falls: read it, make the choice with the stick
    * and the confirm button (first looking at the other option and backing
-   * out with "Let me think" when `hesitate` is set), reach the credits.
+   * out with "Not yet" when `hesitate` is set), reach the credits.
    * Returns `before`: the save file on disk when the choice was first
    * offered (the game writes nothing during the finale, so this is from the
    * fight: quitting at the choice means facing Vaelkor again), and `midway`:
@@ -1062,8 +1083,8 @@ export class Run {
         asked++;
         return hesitate && asked === 1 ? 1 - want : want;
       }
-      expect(prompt).toContain("can't undo this");
-      return hesitate && asked === 1 ? 1 : 0; // "Let me think" the first time round
+      expect(prompt).toContain("this can't be undone");
+      return hesitate && asked === 1 ? 1 : 0; // "Not yet" the first time round
     });
     expect(asked).toBe(hesitate ? 2 : 1);
     expect(before).not.toBe('');
@@ -1109,6 +1130,7 @@ export class Run {
     const g = this.g;
     expect(g.dog).not.toBeNull();
     this.s.step(30);
+    for (let i = 0; i < 300 && Math.hypot(g.dog!.x - g.p.x, g.dog!.y - g.p.y) > 20; i++) this.s.step(1); // (he comes over)
     expect(Math.hypot(g.dog!.x - g.p.x, g.dog!.y - g.p.y)).toBeLessThan(22);
     this.pokeDog();
     expect(g.script.active).toBe(true);

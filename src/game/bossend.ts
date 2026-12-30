@@ -16,7 +16,8 @@ import { PLAYER, VIEW_H, VIEW_W } from '../core/config';
 import { cameraFor } from '../core/camera';
 import { isDungeonComplete, isRelicAvailable } from '../core/progression';
 import './cinema/sound_end';
-import { DUNGEONS } from './data';
+import { answering } from './bells';
+import { DUNGEONS, SCRIPTS } from './data';
 import type { Game } from './game';
 import type { Actor, Behavior, Draw, ScriptStep } from './types';
 
@@ -89,7 +90,8 @@ export const RELIC: Behavior = {
     const p = g.p;
     const on = (m: number): boolean => p.x < a.x + 16 - m && p.x + PLAYER.hitboxW > a.x + m && p.y < a.y + 16 - m && p.y + PLAYER.hitboxH > a.y + m - 2;
     if (a.d.shown) {
-      if (on(1)) return g.takeRelic(str(a, 'dungeon'));
+      if (a.d.held === true && !on(-STEPPED_OFF)) a.d.held = false;
+      if (on(1)) return touchStone(a, g);
       // It calls, softly, as long as nobody comes.
       a.d.call = Number(a.d.call ?? 0.4) - dt;
       if (Number(a.d.call) <= 0) {
@@ -123,11 +125,45 @@ export const RELIC: Behavior = {
   },
   interact(a, g) {
     if (!a.d.shown) return false;
-    g.takeRelic(str(a, 'dungeon'));
+    touchStone(a, g);
     return true;
   },
   draw: drawStone,
 };
+
+/**
+ * What he has to do before he takes a stone: while `when` holds, a touch plays `script` in place of the stone going into
+ * the wand, and every later touch plays `again`, which has to do it for him. (A script `before_relic_d0N` with nothing
+ * more to it plays once and is all there is.)
+ */
+interface Before { when: string; script: string; again?: string }
+export const BEFORE_STONE: readonly Before[] = [
+  // The last one: they have to be told first.
+  { when: 'relics>=7,!bell.last', script: 'last_bell', again: 'last_bell_auto' },
+];
+/** Pixels between him and the stone (his reach) before it minds him again. */
+const STEPPED_OFF = 14;
+
+/** He touches the free stone. It ignores whoever has just been told something, until he has stepped off it. */
+function touchStone(a: Actor, g: Game): void {
+  if (a.d.held === true || g.script.active) return;
+  const d = str(a, 'dungeon');
+  // (He has rung, and is listening.)
+  if (g.actors.some((o) => o.type === 'bell' && o.room === a.room && answering(o) && g.cond(o.props.when) && str(o, 'heard') !== '')) return;
+  const own = `before_relic_${d}`;
+  for (const b of [...BEFORE_STONE, { when: `!seen.${own}`, script: own } as Before]) {
+    if (!g.cond(b.when) || a.d.done === b.script) continue;
+    const id = g.flags.has(`seen.${b.script}`) ? (b.again ?? '') : b.script;
+    if (!SCRIPTS[id]) continue;
+    a.d.held = true;
+    // (Whatever became of it: nobody is kept from his stone for good.)
+    if (id === b.again) a.d.done = b.script;
+    g.setFlag(`seen.${b.script}`);
+    g.run(id);
+    return;
+  }
+  g.takeRelic(d);
+}
 
 /** Two numbers from 0 to 1 for the n-th piece of the seal. */
 const dice = (n: number): [number, number] => [(n * 0.618034) % 1, (n * 0.754878 + 0.31) % 1];

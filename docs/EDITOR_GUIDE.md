@@ -51,7 +51,7 @@ Words the editor uses:
   treetops and arches.
 - **Terrain** is separate from the picture. It says what a square *does*: normal ground,
   wall, deep water (swim), shallow water, pit, lava, poison water, current, ice. With
-  **Show terrain colours** ticked each kind is tinted; the **Terrain** tab is the legend.
+  **Show terrain colors** ticked each kind is tinted; the **Terrain** tab is the legend.
 - **Things** are everything that is not a tile: where the hero appears, doors between
   maps, characters, chests, enemies, switches, rooms ... Each thing has an **Id** (a short
   name that must be unique on its map) and settings.
@@ -82,7 +82,7 @@ the middle.
 
 ### Step 2 - Find a room
 
-A dungeon floor is one big map divided into rooms. Each room is a grey outlined box (a
+A dungeon floor is one big map divided into rooms. Each room is a gray outlined box (a
 thing of the type **Room (camera + dungeon map)**) with its id in the corner, for example
 `r1_2`. In the game the camera stays inside the room the hero is in.
 
@@ -95,7 +95,7 @@ thing of the type **Room (camera + dungeon map)**) with its id in the corner, fo
    empty floor square inside the box. The **Selected thing** panel shows **Type** "Room
    (camera + dungeon map)" and **Name** "Root Maze". Press **Esc** to deselect.
 
-Tip: if there are so many things that you cannot see the floor, untick **Show things
+Tip: if there are so many things that you cannot see the floor, uncheck **Show things
 (characters, chests, doors...)** for a moment.
 
 ### Step 3 - Paint some tiles
@@ -137,7 +137,7 @@ Do not wall the room's doorways shut, or the room cannot be entered.
    `fragment` (a heart fragment). Press Tab or click elsewhere to confirm.
    Part 7 lists everything you can write here; the small **How to write an item** line
    under the box opens a reminder.
-3. Tick **Big chest** if you want the large chest picture.
+3. Check **Big chest** if you want the large chest picture.
 
 Leave the chest's **Id** alone. The game remembers "this chest was opened" by map id plus
 chest id; if you rename a chest, players who already opened it can open it again.
@@ -182,10 +182,10 @@ room deeper in a dungeon you usually want more.
 1. Click **Test inventory** in the top bar. A window **Test inventory for playtests** opens.
 2. Set what the hero should have:
    - **Has the wand (needed to cast spells)**, **Hearts** (3 to 20), **Crowns**
-   - **Spells** - tick the ones the hero knows (for the Sanctuary: **Flame**)
+   - **Spells** - check the ones the hero knows (for the Sanctuary: **Flame**)
    - **Dungeon items** for the dungeon of the map you are editing: **Small keys**,
      **Boss key**, **Dungeon map**, **Compass**
-   - **Dungeons already completed** (counts as boss beaten, rift closed, relic taken)
+   - **Dungeons already completed** (counts as boss beaten, gateway closed, stone taken)
    - **Rings**, and **Extra story flags** (names separated by commas)
 3. Click **Done** (or **Playtest now** to start at once). **Reset to a fresh hero** undoes
    all choices.
@@ -363,7 +363,7 @@ Two warnings for new maps:
 
 - **`npm run build:maps` rewrites `index.json` without your new map** (it only knows the
   maps it generates itself), even if the id is in `keep.json`. If someone runs it, put your
-  exported `index.json` back afterwards (or restore it with git).
+  exported `index.json` back afterward (or restore it with git).
 - Putting `overworld` into `keep.json` freezes the *whole* overworld: later changes to the
   overworld's generator will no longer reach the game. That is correct once you edit the
   overworld by hand - just be aware of it.
@@ -378,7 +378,7 @@ there. This changes `index.json`, so export with **Export changed maps**.
 - A dungeon floor is a map with the property `dungeon` set. Draw one **Room (camera +
   dungeon map)** box around each room (drag its white corner to size it). Make rooms at
   least one screen (10 x 9 tiles); the existing dungeons use whole multiples of 10 x 9.
-  Rooms should not overlap. Tick **Dark** for a room that is only lit near the hero and
+  Rooms should not overlap. Check **Dark** for a room that is only lit near the hero and
   near lit torches.
 - Enemies reset when their room is re-entered. A **Door** with the lock `shutter` stays
   shut while its room has living enemies.
@@ -415,7 +415,7 @@ the white corner).
 |---|---|
 | **Chest** | Gives **Contents** once. **Big chest** for the large picture. **Needs Revelation** hides it until the Revelation spell is active. |
 | **Loose item** | The **Item** simply lies there and is picked up by walking over it, once. |
-| **Relic pedestal** | The Aetherstone of **Dungeon id**, sealed until that dungeon's boss has fallen. Put it on the floor cell in front of a wall of the boss room and say in **Wall** which one (n, e, s, w). One per dungeon. |
+| **Stone in its seal** | The stone of **Dungeon id**, sealed until that dungeon's boss has fallen. Put it on the floor cell in front of a wall of the boss room and say in **Wall** which one (n, e, s, w). One per dungeon. |
 | **Way ring** | The ring in the floor of the boss room (2 x 2 cells). Dead until the gateway of **Dungeon id** is shut; then walking onto it asks whether to leave, and leads to the front door. One per dungeon. |
 
 ### Puzzles and doors
@@ -437,14 +437,14 @@ the white corner).
 | **Wind raft (Gale)** | Stand on it and cast Gale to sail across water or pits. |
 
 A door or a piece of conditional terrain whose condition names a `t.` flag stays open for good
-once the hero has walked through it while his echo stood. Tick **Stays open once open** to keep it
+once the hero has walked through it while his echo stood. Check **Stays open once open** to keep it
 as soon as it opens.
 
 ### Enemies
 
 | Thing | What it is for |
 |---|---|
-| **Enemy** | **Enemy id** from `src/content/enemies/` (the box suggests ids). **Flag when defeated (permanent)**: never comes back. **Leaves after restoration of**: a dungeon id; the enemy is gone once that dungeon's rift is closed (used for invaders in the overworld). |
+| **Enemy** | **Enemy id** from `src/content/enemies/` (the box suggests ids). **Flag when defeated (permanent)**: never comes back. **Leaves after restoration of**: a dungeon id; the enemy is gone once that dungeon's gateway is closed (used for invaders in the overworld). |
 | **Boss / miniboss** | **Boss id** = a boss program in `src/game/bosses/`. **Dungeon id (main boss only)**: set only for the boss whose defeat closes the dungeon. **Flag when defeated** (required). **Reward**: an item given on defeat (minibosses, optional bosses). New bosses need programming; existing ones can be placed. |
 | **Ancient tablet** | The big stone in a miniboss's room that gives a **Spell**, 3 x 2 cells, against a wall. **Flag that charges it** = the **Flag when defeated** of the miniboss; **The miniboss** = its entity id (the light comes out of it). Keep two free cells in front of it. |
 
@@ -452,10 +452,10 @@ as soon as it opens.
 
 | Thing | What it is for |
 |---|---|
-| **Waystone** | Fast-travel stone. **Name** is shown in the travel list. The map needs a **Player spawn** with the id `at_<waystone id>` next to it - that is where travellers arrive. |
+| **Waystone** | Fast-travel stone. **Name** is shown in the travel list. The map needs a **Player spawn** with the id `at_<waystone id>` next to it - that is where travelers arrive. |
 | **Map marker** | A label on the world map: **Name**, **Icon** (`town`, `dungeon`, `cave`, `landmark`), **Dungeon id** for dungeon markers. |
 | **Fishing spot** | Interact to fish. **Fish table id**: `common`, `lake`, `marsh`, `north` or `lava` (see `src/content/fish/fish.json`). |
-| **Rest point (heal + checkpoint)** | A campfire. Resting refills the hearts; if the hero falls on this map afterwards, he returns here. |
+| **Rest point (heal + checkpoint)** | A campfire. Resting refills the hearts; if the hero falls on this map afterward, he returns here. |
 
 Two settings appear on many things:
 
@@ -478,10 +478,10 @@ condition written in a tiny language. Empty always means "always".
 | `!gate_open` | the flag is NOT set (`!` in front of anything means "not") |
 | `spell:flame` | the hero knows that spell (`flame`, `frost`, `telekinesis`, `gale`, `lightning`, `revelation`, `blink`, `echo`) |
 | `boss:d01` | the boss of dungeon d01 is defeated |
-| `dungeon:d01` | dungeon d01 is complete (boss defeated and relic collected) |
-| `tier:2` | tier 2 is open, that is, both tier-1 dungeons are complete (`tier:1` is always true) |
+| `dungeon:d01` | dungeon d01 is complete (boss defeated and stone collected) |
+| `tier:2` | the second pair of dungeons is open, that is, both of the first pair are complete (`tier:1` is always true) |
 | `tiers>=2` | at least two dungeon pairs are complete |
-| `relics>=3` | the hero holds at least 3 relics |
+| `relics>=3` | the hero holds at least 3 stones |
 | `crowns>=50` | the hero has at least 50 crowns |
 | `hearts>=5`, `fragments>=4` | heart containers / heart fragments collected |
 | `ring:feather` | the hero owns that ring |
@@ -511,7 +511,7 @@ Examples
 
 **Careful - the reminder inside the editor has one mistake.** The fold-out **How to write a
 condition** lists `revealed`. On its own that word is read as a flag called "revealed" and
-is never true. Write `is:revealed`, or simply tick **Needs Revelation**.
+is never true. Write `is:revealed`, or simply check **Needs Revelation**.
 
 ---
 
@@ -566,7 +566,7 @@ flags; conditions read them. You invent the names.
 The game sets some permanent flags by itself; you can use them in conditions:
 `got.<map id>.<chest or item id>` (taken), `open.<map id>.<door id>` (key door opened),
 `gone.<map id>.<obstacle id>` (obstacle removed), `ws.<waystone id>` (waystone awakened),
-`restored.d01` ... `restored.d08` (that dungeon's rift is closed), `has_wand`,
+`restored.d01` ... `restored.d08` (that dungeon's gateway is closed), `has_wand`,
 `ending_seen`.
 
 ---
@@ -616,7 +616,7 @@ Shortcuts do not fire while you are typing in a box - click the map first.
   reverted but not deleted in the editor.
 - The editor changes **maps**. Dialogue, quests, shop stock, ring effects, enemy strength
   and spell numbers are in the text files under `src/content/` and are edited there.
-  Boss behaviour, new enemy movement patterns and new kinds of things need programming.
+  Boss behavior, new enemy movement patterns and new kinds of things need programming.
 - The editor edits one map at a time; renaming a spawn does not rename the transitions
   that point at it (Problems → **Other maps** lists them so you can fix each one).
 - The editor is built for mouse and keyboard. On a tablet one finger uses the current

@@ -113,7 +113,7 @@ function lord(p: Sheet, f: number): void {
   const o = (v: number, i: number): number => v + (i % 2 ? Y : X), d = f;
   piece(p, (s) => {
     s.poly([76, 57, 84, 57, 87.4, 60 + d, 91.4, 64 + d, 92.4, 69 + d, 92.6, 75, 94, 81, 97, 88, 95, 89, 91, 88, 88, 89, 84, 88, 80, 89, 75, 88, 71, 89, 68, 88, 64, 89, 63, 88, 66, 81, 67.4, 75, 67.6, 69 + d, 68.6, 64 + d, 72.6, 60 + d].map(o), '#17101f');
-    // Long folds, opening towards the hem; the patch, low on the left; the plates, only as two slopes of light.
+    // Long folds, opening toward the hem; the patch, low on the left; the plates, only as two slopes of light.
     s.inside((q) => {
       for (const [a, b] of [[73.4, 69], [77.4, 75.6], [82, 83], [86.4, 90]] as const) q.poly([a - 0.4, 68 + d, a + 0.6, 68 + d, b + 1.8, 90, b - 1.4, 90].map(o), '#33244a');
       q.poly([67.6, 77, 72.4, 77.6, 71.6, 83, 66, 82.4].map(o), '#6a4e80');

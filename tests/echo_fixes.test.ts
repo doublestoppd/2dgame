@@ -51,7 +51,7 @@ describe('while people talk', () => {
     cast(s);
     s.press('melee');
     expect(s.g.echo!.swing).toBeGreaterThan(0);
-    s.g.run('d08_miniboss');
+    s.g.run('lab_notebook');
     expect(s.g.script.active).toBe(true);
     expect(s.g.echo!.swing).toBe(0);
     expect(s.g.echo!.t).toBeGreaterThan(0.42);

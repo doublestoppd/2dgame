@@ -209,7 +209,7 @@ function aura(ctx: Ctx, fx: Fx, id: string, x: number, y: number, floor: number,
   return false;
 }
 
-interface Present { from: 'chest' | 'dig' | 'hero' | 'ground' | 'guardian'; great: boolean; life: number; card: boolean; wait?: number }
+interface Present { from: 'chest' | 'dig' | 'hero' | 'ground' | 'guardian'; great: boolean; life: number; card: boolean; wait?: number; plain?: boolean }
 /** A find rises out of (x, y), hangs in its light, and flies to its card (or into the hero's hands when there is none). */
 function present(fx: Fx, g: Game, spec: string, x: number, y: number, o: Present): void {
   const rw = rewards(g);
@@ -288,10 +288,10 @@ function present(fx: Fx, g: Game, spec: string, x: number, y: number, o: Present
       ctx.restore();
     }
     if (piece >= 0) return fx.cell(ctx, 'find:piece', piece, x, py, 0, 0, cx, cy);
-    // It comes out white-hot and stretched, then it is itself.
+    // It comes out white-hot and stretched, then it is itself. (`plain`: only stretched.)
     const w = size.w;
     const h = size.h;
-    drawSprite(ctx, icon, 0, Math.round(x - w / 2 - cx), Math.round(py - h / 2 - cy), { flash: t < 4, grow: t < 4 ? [-2, 4] : t < 7 ? [2, -2] : undefined });
+    drawSprite(ctx, icon, 0, Math.round(x - w / 2 - cx), Math.round(py - h / 2 - cy), { flash: t < 4 && !o.plain, grow: t < 4 ? [-2, 4] : t < 7 ? [2, -2] : undefined });
   }, 'over');
 }
 
@@ -391,6 +391,7 @@ const whole = (g: Game): boolean => g.save.fragments > 0 && g.save.fragments % 4
 
 on('chest', (e, fx, g) => {
   taken(e);
+  rewards(g).gift = '';
   const a = e.actor;
   const spec = e.kind;
   const four = spec === 'fragment' && whole(g);
@@ -483,6 +484,8 @@ always((fx, g) => {
   const spec = f.spec;
   const hole = g.feel.tick - dug.tick < 12;
   const won = f.tick === fallen.tick;
+  const plain = g.script.active && !hole && !won && !spec.startsWith('spell:') && spec !== 'fragment';
+  rewards(g).gift = plain ? spec : '';
   const x = hole ? dug.x : won ? fallen.x : fx.heroX;
   const y = hole ? dug.y : won ? fallen.y : fx.heroY - 12;
   if (hole) {
@@ -502,7 +505,7 @@ always((fx, g) => {
   const great = spell || (spec === 'fragment' && whole(g));
   const wait = won ? SPLIT : 0;
   if (great) fx.later(wait, () => fx.spray(speck(rampOf(spec)), 12, x, y));
-  present(fx, g, spec, x, y, { from: won ? 'guardian' : hole ? 'dig' : 'hero', great: great || won, life: great || won ? 48 : hole ? 30 : 26, card: great || won, wait });
+  present(fx, g, spec, x, y, { from: won ? 'guardian' : hole ? 'dig' : 'hero', great: great || won, life: great || won ? 48 : hole ? 30 : 26, card: great || won, wait, plain });
 });
 
 // ------------------------------------------------------ crowns and hearts that drop

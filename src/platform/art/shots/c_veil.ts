@@ -145,7 +145,7 @@ function spur(p: Sheet, _f: number, look: Look): void {
   for (let x = 98 + X; x < W; x++) { const y = Math.round(top(x)); if (y < H) { p.px(x, y, steady(look) ? GOLD : '#a492cc'); p.px(x, y + 1, '#3a2c50'); } }
   for (const [x, l] of [[147, 9], [150, 13], [154, 8], [157, 12]] as const) p.stroke([x + X, top(x + X) + 1, x + X - 1, top(x + X) - l * 0.6, x + X - 4, top(x + X) - l], [1.8, 1.4, 0.6], '#0d0819');
 }
-/** The colour of this place over them, and one line of its light on their upper edges. */
+/** The color of this place over them, and one line of its light on their upper edges. */
 const dusk = (s: Sheet): void => { s.tint('#443052', 0.38); s.rim('#c9b8e4', -1, -1, 1); };
 /** A straw hat and a dog (his dark ear on the left, blown out; the tan one stands), from behind, looking at it. The wind comes from the right. */
 function two(p: Sheet, f: number): void {
@@ -167,7 +167,7 @@ function two(p: Sheet, f: number): void {
   });
 }
 /** After it is over: two people of the place, looking at a light that has stopped falling. */
-function neighbours(p: Sheet): void {
+function neighbors(p: Sheet): void {
   const one = (x: number, y: number, h: number, c: readonly [string, string, string], hair: string): void => cut(p, (s) => {
     s.poly([x - 3, y - h + 7, x + 3, y - h + 7, x + 5, y, x - 5, y], c[1]); s.poly([x + 1, y - h + 7, x + 3, y - h + 7, x + 5, y, x + 2, y], c[0]); s.poly([x - 3, y - h + 7, x - 1.6, y - h + 7, x - 3, y, x - 5, y], c[2]);
     s.ell(x, y - h + 4, 3.6, 4.2, hair); s.rect(x - 2, y - h + 1, 3, 1, mix(hair, '#ffd890', 0.35));
@@ -224,7 +224,7 @@ export const VEIL: Shot = {
     { name: 'dust', live: (b, e) => b.motes(9, 4, 9, (k, d) => ({ x: d(1) * 190 + (steady(e.look) ? 0 : -k * 40), y: d(2) * 150 - 10 + (steady(e.look) ? -k * 8 : k * 20), color: steady(e.look) ? '#c08f7c' : '#7a6396', size: 1 })) },
     { name: 'spur', paint: spur, push: [7, 0] },
     { name: 'two', size: [48, 32], at: [108, 93], paint: two, frames: 2, fps: 2.4, by: [], push: [7, 0], show: (e) => !steady(e.look) },
-    { name: 'neighbours', size: [36, 32], at: [110, 93], paint: neighbours, by: [], push: [7, 0], show: (e) => steady(e.look) },
+    { name: 'neighbors', size: [36, 32], at: [110, 93], paint: neighbors, by: [], push: [7, 0], show: (e) => steady(e.look) },
   ],
   states: { falling: { state: 'falling' }, steady: { state: 'steady' } },
 };

@@ -9,6 +9,8 @@ import { cellIndex, entityContains, inBounds, TERRAIN, type GameMap, type MapEnt
 import { acquireSpell, collectRelic, completedTiers, defeatBoss, hasSpell, isDungeonComplete, isFinaleUnlocked, isTierUnlocked, relicCount } from '../core/progression';
 import { hasScreens, regionAt, SCREEN_H, SCREEN_W, screenId, townAt } from '../core/world';
 import { BEHAVIORS, resetRaft } from './behaviors';
+import { Beats, exitScene, isGateway, playPending, unfinished } from './beats';
+import { alone, bellsInScene } from './bells';
 import { BOSSES } from './bossapi';
 import { settle, takeSteps } from './bossend';
 import { Cinema } from './cinema/cinema';
@@ -19,7 +21,7 @@ import { Cues } from './cues';
 import { fell, grazed, pushEvent, shrugged, struck, stung, watch, type FxEvent, type FxName } from './fx/events';
 import { Feel, FEEL } from './fx/feel';
 import { keyName } from './tips';
-import { dogInScene, newDog, placeDog, updateDog, type DogState } from './dog';
+import { dogAhead, dogInScene, newDog, placeDog, updateDog, type DogState } from './dog';
 import { flyOn, standsInTheWay } from './critters';
 import { foeFell, foeHurt, slips, untouched } from './foes/answers';
 import { codeOf } from './foes/cast';
@@ -187,6 +189,8 @@ export class Game {
   breach = { to: 'rest', at: -99 };
   /** The main goal, watched for changes, and how long the hero has walked (for the first control prompt). */
   goals = new GoalWatch();
+  /** Scenes that wait for a quiet screen, and doorsteps (src/game/beats.ts). */
+  beats = new Beats();
   walked = 0;
   /** The control prompt that is up and for how long, and until when the patient ones rest (see tips.ts). */
   tipUp = { id: '', t: 0 };
@@ -215,6 +219,7 @@ export class Game {
     this.cheats = { invincible: false, oneHit: false, noclip: false, noCooldown: false };
     this.breach = { to: 'rest', at: -99 };
     this.goals.reset();
+    this.beats.reset();
     this.nudge = newNudge();
     this.walked = 0;
     if (!this.opts.playtest) {
@@ -233,15 +238,15 @@ export class Game {
     this.flags = new Set(s.flags);
     this.breach = { to: 'rest', at: -99 };
     this.goals.reset();
+    this.beats.reset();
     this.morning = newMorning();
     this.nudge = newNudge();
     this.mode = 'play';
     this.enterMap(this.maps.has(s.map) ? s.map : this.opts.startMap, s.spawn);
     this.wakeInPeace();
-    // Closed between Vaelkor's surrender and the choice: the scene picks up where it stopped.
-    if (this.flags.has('veil.stabilised') && !this.flags.has('ending_seen') && !this.opts.playtest) {
-      this.run(this.save.spawn === 'from_veil' ? 'veil_choice' : 'veil_finale');
-    }
+    // Closed between Vaelkor's surrender and the credits: the story picks up at the scene it had come to.
+    const open = this.opts.playtest ? '' : unfinished(this);
+    if (open !== '') this.run(open);
     return true;
   }
 
@@ -343,7 +348,7 @@ export class Game {
         break;
       case 'bosskey':
         this.flags.add(`bosskey.${d}`);
-        text = 'You found the gateway key! It opens the big door to the guardian.';
+        text = 'You found the gateway key! It opens the big door.';
         break;
       case 'map':
         this.flags.add(`dmap.${d}`);
@@ -351,7 +356,7 @@ export class Game {
         break;
       case 'compass':
         this.flags.add(`compass.${d}`);
-        text = 'You found a compass! Chests and the guardian now show on your map.';
+        text = 'You found a compass! Chests now show on your map.';
         break;
       case 'crowns':
         s.crowns += Number(id) || 0;
@@ -383,7 +388,7 @@ export class Game {
           s.items[id] = 1;
           this.flags.add('has_vest');
         }
-        text = `You got ${ITEMS[id]?.heal ? 'a ' : ITEMS[id] && ITEMS[id].price === undefined ? 'the ' : ''}${ITEMS[id]?.name ?? id}. ${ITEMS[id]?.desc ?? ''}`;
+        text = `You got ${ITEMS[id]?.heal ? 'a ' : ITEMS[id] && ITEMS[id].price === undefined && !ITEMS[id].name.startsWith('Oswin') ? 'the ' : ''}${ITEMS[id]?.name ?? id}. ${ITEMS[id]?.desc ?? ''}`;
         break;
       case 'keepsake':
         if (!s.keepsakes.includes(id)) s.keepsakes.push(id);
@@ -452,7 +457,7 @@ export class Game {
   enterMap(mapId: string, spawnId: string): void {
     const map = this.maps.get(mapId);
     if (!map) {
-      this.say('', `The map "${mapId}" is missing.`);
+      this.say('', `The map "${mapId}" is missing. Go back to the title screen.`);
       return;
     }
     const wasDungeon = this.map ? this.dungeonId : '';
@@ -517,7 +522,7 @@ export class Game {
     this.save.hp = keepHp;
     this.save.map = map.id;
     this.save.spawn = sp?.id ?? '';
-    this.dog = this.dungeonId === '' && map.properties.noDog !== true && !this.flags.has('dog_away') ? newDog() : null;
+    this.dog = this.dungeonId === '' && map.properties.noDog !== true ? newDog() : null;
     if (this.dog) placeDog(this, this.dog);
     this.refreshPresence();
     // Put down in deep water he swims from the first frame.
@@ -540,13 +545,17 @@ export class Game {
     this.lines = buildLines(this);
     markScuffs(this);
     this.cues.reset(this);
+    this.beats.entered();
     if (openingActive(this)) {
       openingEnter(this);
       // Out of the house: where were they going?
       if (this.map.properties.world === true) this.goals.reset();
     }
     // Story beats that wait for the player to step back outside.
-    if (wasDungeon !== '' && this.dungeonId === '') this.afterDungeon();
+    if (wasDungeon !== '' && this.dungeonId === '') {
+      const scene = exitScene(this, wasDungeon);
+      if (scene !== '') this.run(scene);
+    }
   }
 
   /** The tune of the place the hero stands in: his town or region on the overworld, else the map's own. */
@@ -559,33 +568,6 @@ export class Game {
       if (song) return song;
     }
     return String(this.map.properties.music ?? (this.dungeonId ? 'dungeon' : 'field'));
-  }
-
-  private afterDungeon(): void {
-    // Out again with the first spell, and the stone still in there: that is worth a word as well.
-    if (hasSpell(this.save.progress, 'flame') && !isDungeonComplete(this.save.progress, 'd01') && this.save.progress.dungeons.d01?.bossDefeated !== true && !this.flags.has('seen.flame_out') && SCRIPTS.flame_out) {
-      this.run('flame_out');
-      return;
-    }
-    const tiers = completedTiers(DUNGEONS, this.save.progress);
-    for (let t = 1; t <= tiers; t++) {
-      const id = `story_tier_${t}`;
-      if (!this.flags.has(`seen.${id}`) && SCRIPTS[id]) {
-        this.setFlag(`seen.${id}`);
-        // (The scene of the pair stands in for the news of its second gateway.)
-        for (const d of DUNGEONS) if (d.tier <= t) this.setFlag(`seen.after_${d.id}`);
-        this.run(id);
-        return;
-      }
-    }
-    // One of a pair closed: the dog comes running with the news.
-    for (const d of DUNGEONS) {
-      const id = `after_${d.id}`;
-      if (!isDungeonComplete(this.save.progress, d.id) || d.tier <= tiers || this.flags.has(`seen.${id}`) || !SCRIPTS[id]) continue;
-      this.setFlag(`seen.${id}`);
-      this.run(id);
-      return;
-    }
   }
 
   /**
@@ -1170,7 +1152,7 @@ export class Game {
   run(script: string | ScriptStep[]): void {
     const steps = typeof script === 'string' ? SCRIPTS[script] : script;
     if (!steps) {
-      if (typeof script === 'string') this.say('', `(Missing script: ${script})`);
+      console.error(`Missing script: ${String(script)}`);
       return;
     }
     this.script.start(this, steps);
@@ -1234,6 +1216,7 @@ export class Game {
       if (this.dog) dogInScene(this, this.dog, dt);
       if (openingActive(this)) updateOldMan(this, dt, true);
       flyOn(this, dt);
+      bellsInScene(this);
       // A flag set by the cutscene shows at once (conditional entities, terrain patches).
       if (this.patchVer !== this.flagVer) this.refreshPresence();
       this.updateFx(dt);
@@ -1298,6 +1281,7 @@ export class Game {
     }
     this.updateRoom(dt);
     this.updateZones();
+    if (!this.script.active) this.beats.update(this, dt);
     updateOpening(this, dt);
     updateNudge(this, dt);
     watchControls(this, dt);
@@ -1448,7 +1432,9 @@ export class Game {
       }
       if (s.team === 'player') {
         const hit: Hit = { dmg: s.dmg, kx: s.vx * 0.5, ky: s.vy * 0.5, spell: s.spell, kind: s.spell ? 'spell' : 'ranged' };
-        for (const a of this.actors) {
+        // (Foes first: one that floats over a thorn or a stone is not hidden by it.)
+        for (const foes of [true, false]) for (const a of this.actors) {
+          if (s.dead || (a.team === 'enemy') !== foes) continue;
           if (a.off || a.dead || a.remove || !overlap(s.x - s.r, s.y - s.r, s.r * 2, s.r * 2, a.x, a.y, a.w, a.h)) continue;
           if (untouched(a, this) || slips(a, this, s)) continue;
           if (this.hitActor(a, hit) || a.solid) {
@@ -1516,6 +1502,7 @@ export class Game {
     if (old && Math.abs(r.x - old.x) <= old.w && Math.abs(r.y - old.y) <= old.h) {
       this.slide.dx = Math.sign(r.x - old.x);
       this.slide.dy = Math.sign(r.y - old.y);
+      this.beats.crossed(this);
     } else this.slide = null; // carried further than next door: the picture is simply there
     // Spells and drops stay behind; the tune follows the land.
     this.ice.clear();
@@ -1554,7 +1541,9 @@ export class Game {
     else if (this.transitionArmed && this.p.fallT <= 0) {
       this.transitionArmed = false;
       const { targetMap, targetSpawn } = zone.props;
-      if (!this.cond(zone.props.cond)) this.say('', String(zone.props.lockedText || "You can't go this way yet."));
+      // (He is about to go down there: what has been waiting to be said is said now, and then he goes.)
+      if (isGateway(zone) && this.cond(zone.props.cond) && !this.fighting() && playPending(this)) this.transitionArmed = true;
+      else if (!this.cond(zone.props.cond)) this.say('', String(zone.props.lockedText || "You can't go this way yet."));
       else if (typeof targetMap === 'string' && typeof targetSpawn === 'string' && targetMap !== '') this.travel(targetMap, targetSpawn);
       return;
     }
@@ -1562,7 +1551,13 @@ export class Game {
     const ty = Math.floor((this.p.y + PLAYER.hitboxH / 2) / TILE);
     for (const t of this.triggers) {
       // (A scene missed because the fight had begun plays when the hero next comes in and the boss is asleep again.)
-      if (!entityContains(t, tx, ty) || !this.triggerReady(t) || this.fighting()) continue;
+      if (!entityContains(t, tx, ty)) {
+        this.beats.outside(this, t);
+        continue;
+      }
+      if (!this.triggerReady(t) || !this.beats.armed(t) || this.fighting()) continue;
+      // (Two scenes on one step: the one that has waited longer goes first.)
+      if (t.props.armed === true && playPending(this)) return;
       const once = String(t.props.once ?? '');
       if (once !== '') this.setFlag(once);
       else this.temp.add(`t.trig.${t.id}`);
@@ -1661,6 +1656,8 @@ export class Game {
       if (a.off || a.remove || (a.dead && a.type !== 'boss') || !BEHAVIORS[a.type]?.interact) continue;
       // An open door is only a doorway: whatever stands behind it gets the press (and the touch deck's label).
       if ((a.type === 'door' || a.type === 'doorback') && !a.solid) continue;
+      // (Bells that belong together want to be struck.)
+      if (a.type === 'bell' && !alone(a, this)) continue;
       // (The lowest step of a tablet ends short of its cells: whoever stands in the cell before it still reaches it.)
       if (!overlap(cx - reach, cy - reach, reach * 2, reach * 2, a.x, a.y, a.w, a.h + (a.type === 'tablet' ? 6 : 0))) continue;
       // From the hero's centre to the nearest point of the actor, split along and across his facing.
@@ -1672,8 +1669,8 @@ export class Game {
       // Something wholly to one side (not ahead at all) comes after anything that is ahead.
       found.push({ a, score: across * 3 + along + (along === 0 && across > 0 ? 100 : 0) });
     }
-    // Nothing ahead, but he stands right against one thing that wants a hand, and looks past it: he means that.
-    if (found.length === 0) {
+    // Nothing ahead, but he stands right against one thing that wants a hand, and looks past it: he means that. (Unless it is the dog he looks at.)
+    if (found.length === 0 && !(this.dog && dogAhead(this, this.dog))) {
       const by = this.actors.filter((a) => BESIDE.has(a.type) && a.solid && !a.off && !a.remove && !a.dead && !(a.type === 'chest' && a.frame === 1) && overlap(p.x - 3, p.y - 3, PLAYER.hitboxW + 6, PLAYER.hitboxH + 6, a.x, a.y, a.w, a.h));
       if (by.length === 1) return by;
     }

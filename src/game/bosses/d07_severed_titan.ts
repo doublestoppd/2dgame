@@ -1,5 +1,5 @@
 // D07 boss: the Severed Titan. A walking bulwark whose plates turn every
-// blow. It always keeps its front to the hero; the only seam in the armour
+// blow. It always keeps its front to the hero; the only seam in the armor
 // is on its BACK, and the only way to reach it before the Titan turns is to
 // Blink through (or past) it. Landing behind it with Blink staggers it and
 // opens the seam for a few seconds.

@@ -330,10 +330,15 @@ const reaches = (r: Result, id: string): boolean => {
 const TIMED = new Set(ents.filter(({ e }) => e.type === 'mechanism' || Number(e.props.timer ?? 0) > 0).map(({ e }) => str(e, 'flag')).filter((f) => f !== ''));
 const ARRIVALS: [string, string][] = [['d07_f1', 'entrance'], ['d07_f1', 'up_a'], ['d07_f2', 'down_a'], ['d07_f2', 'up_b'], ['d07_f3', 'down_b']];
 
+/** A patch that only makes solid what is solid without it. */
+const solidBelow = (f: Floor, e: MapEntity): boolean => Number(e.props.terrain) === 1 && Array.from({ length: e.w }, (_, i) => f.map.collision[e.y * f.map.width + e.x + i]).every((k) => k === 1);
+
 describe('Shattered Fortress (d07) static solver', () => {
   it('uses only monotone, known gating (so the solver is sound)', () => {
-    for (const { e } of ents) {
-      expect(String(e.props.cond ?? ''), e.id).not.toContain('!');
+    for (const { f, e } of ents) {
+      // (What he only looks at or listens to may go when it has been seen: it opens nothing and stands in no way.)
+      const looks = ['mark', 'critter', 'trigger', 'bell'].includes(e.type) || (e.type === 'patch' && /_body_/.test(e.id) && solidBelow(f, e));
+      if (!looks) expect(String(e.props.cond ?? ''), e.id).not.toContain('!');
       expect(String(e.props.cond ?? ''), e.id).not.toMatch(/rift|echo|spell:|is:/);
       if (e.type === 'boss') expect(Object.keys(BOSS_NEEDS), e.id).toContain(str(e, 'boss'));
       if (e.type === 'enemy') {
@@ -641,7 +646,7 @@ describe('Shattered Fortress (d07) static solver', () => {
         rooms++;
         expect(String(r.props.name ?? ''), r.id).not.toBe('');
         names.add(String(r.props.name));
-        const inside = f.map.entities.filter((e) => !['room', 'door', 'spawn', 'transition'].includes(e.type) && e.x > r.x && e.x < r.x + r.w - 1 && e.y > r.y && e.y < r.y + r.h - 1);
+        const inside = f.map.entities.filter((e) => (!['room', 'door', 'spawn', 'transition'].includes(e.type) && e.x > r.x && e.x < r.x + r.w - 1 && e.y > r.y && e.y < r.y + r.h - 1) || (e.props.targetMap === 'overworld' && roomOf(f, e.x, e.y) === r));
         let inner = '';
         for (let y = r.y + 1; y < r.y + r.h - 1; y++) for (let x = r.x + 1; x < r.x + r.w - 1; x++) inner += f.map.collision[y * f.map.width + x];
         if (/[145]/.test(inner)) shaped++;
@@ -655,17 +660,17 @@ describe('Shattered Fortress (d07) static solver', () => {
     expect(shapes.size).toBe(rooms);
     // Most rooms have an inner shape (walls, pillars, pits or lava), not just furniture.
     expect(shaped).toBeGreaterThanOrEqual(Math.ceil(rooms * 0.7));
-    expect(ents.filter(({ e }) => e.type === 'sign').length).toBeGreaterThanOrEqual(3);
-    // Tier 4 lore: here, that they offered to mend it and were refused. How it could be mended
-    // (all eight stones, the wand, the Nexus) is found in the Fractured Temple and not given away here.
+    expect(ents.filter(({ e }) => e.type === 'sign').length).toBe(2);
+    expect(ents.filter(({ e }) => e.type === 'critter').map(({ e }) => e.props.script)).toEqual(['take_guard_coat']);
+    // Tier 4: here, that somebody asked and nobody listened. Who wanted to help, and with what (the light with the eight
+    // holes, the wand), is a picture on two walls of the Fractured Temple and not given away here.
     const lore = ents.filter(({ e }) => e.type === 'sign').map(({ e }) => str(e, 'text')).join(' ');
-    expect(lore).toMatch(/broke their world.*mend it/i);
-    expect(lore).toMatch(/council said no/i);
-    expect(lore).not.toMatch(/all eight|nexus|wand/i);
-    const temple = [...shippedMaps().values()].filter((m) => m.id.startsWith('d08_')).flatMap((m) => m.entities).filter((e) => e.type === 'sign').map((e) => String(e.props.text)).join(' ');
-    expect(temple).toMatch(/all eight/i);
-    expect(temple).toMatch(/nexus/i);
-    expect(temple).toMatch(/wand/i);
+    expect(lore).toMatch(/to the council.*nobody opened/i);
+    expect(lore).toMatch(/eight names.*all crossed out/i);
+    expect(lore).not.toMatch(/stones|nexus|wand|light/i);
+    const temple = [...shippedMaps().values()].filter((m) => m.id.startsWith('d08_'));
+    for (const mural of ['choirmural_00', 'walkermural_00']) expect(temple.some((m) => m.palette.includes(mural)), mural).toBe(true);
+    expect(FLOORS.some((id) => floors.get(id)!.map.palette.some((t) => /mural/.test(t)))).toBe(false);
     // Mechanics the brief asks for are all present.
     const kindsOf = (type: string): string[] => ents.filter(({ e }) => e.type === type).map(({ e }) => str(e, 'kind'));
     expect(kindsOf('mechanism')).toEqual(expect.arrayContaining(['jet', 'blade', 'crusher']));
@@ -1015,7 +1020,7 @@ describe('Shattered Fortress (d07) bosses', () => {
     expect(isRelicAvailable(g.save.progress, 'd07')).toBe(true);
   });
 
-  it('Rift Knight: armoured except while it recovers, and beatable without Blink by a 3-heart hero', () => {
+  it('Breach Knight: armoured except while it recovers, and beatable without Blink by a 3-heart hero', () => {
     const w = sim(maps, 'd07_f2', 'down_a');
     const g = w.g;
     expect(g.save.progress.spells).not.toContain('blink');
@@ -1326,7 +1331,7 @@ describe('Shattered Fortress (d07) bosses', () => {
     expect(g.save.hp).toBe(4);
   });
 
-  it('Rift Knight never roots itself when the hero hugs a wall behind a pillar', () => {
+  it('Breach Knight never roots itself when the hero hugs a wall behind a pillar', () => {
     const w = sim(maps, 'd07_f2', 'down_a');
     const g = w.g;
     w.place(15, 15);

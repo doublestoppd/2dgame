@@ -8,7 +8,7 @@
   "tileSize": 16,
   "tileset": "aldermere-v1",
   "properties": {"music":"town"},
-  "palette": ["wood_floor","house_wall","window_wood","bed","bookshelf","table","pot","fireplace","carpet","shelf","crate","rug","barrel","door_tile","wall_painting","clock","hanging_herbs","cauldron","chair","cupboard","plant_pot","wardrobe"],
+  "palette": ["wood_floor","house_wall","window_wood","bed","bookshelf","table","pot","fireplace","carpet","shelf","crate","rug","barrel","door_tile","wall_painting","coat_hooks","clock","hanging_herbs","cauldron","chair","cupboard","plant_pot","wardrobe"],
   "layers": {
     "ground": [
       1,1,1,1,1,1,1,1,1,1,1,1,
@@ -23,17 +23,17 @@
     ],
     "objects": [
       2,2,2,3,2,2,2,2,3,2,2,2,
-      2,4,0,0,0,5,0,6,0,18,8,2,
+      2,4,0,0,0,5,0,6,0,19,8,2,
       2,0,0,0,0,0,0,0,0,0,0,2,
       2,0,0,0,6,6,0,0,0,0,0,2,
-      2,0,0,0,19,19,0,0,0,0,0,2,
+      2,0,0,0,20,20,0,0,0,0,0,2,
       2,0,0,0,0,0,0,0,0,0,0,2,
-      2,20,0,0,0,0,0,0,0,0,21,2,
-      2,22,0,0,0,12,12,0,0,0,13,2,
+      2,21,0,0,0,0,0,0,0,0,22,2,
+      2,23,0,0,0,12,12,0,0,0,13,2,
       2,2,2,2,2,14,2,2,2,2,2,2
     ],
     "foreground": [
-      0,15,0,0,0,15,16,0,0,17,0,0,
+      0,15,0,0,16,15,17,0,0,18,0,0,
       0,0,0,0,0,0,0,0,0,0,0,0,
       0,0,0,0,0,0,0,0,0,0,0,0,
       0,0,0,0,0,0,0,0,0,0,0,0,
@@ -58,14 +58,22 @@
   "entities": [
     {"id":"bed","type":"critter","x":1,"y":1,"w":1,"h":1,"props":{"cond":"op.on,op.home,!has_wand","kind":"spot","script":"opening_bed"}},
     {"id":"rest","type":"rest","x":2,"y":1,"w":1,"h":1,"props":{}},
-    {"id":"journal_0","type":"sign","x":7,"y":1,"w":1,"h":1,"props":{"cond":"!is:wand","text":"Journal. A year today since I found my dog in the rain and carried him home inside my coat. It was too quiet here after Mother died. He's lost his blue ball again."}},
-    {"id":"journal_1","type":"sign","x":7,"y":1,"w":1,"h":1,"props":{"cond":"is:wand,!tiers>=1","text":"Journal. Oswin died today. There was nothing left of him but the wand, and now he's in my dog. I haven't told Nell."}},
-    {"id":"journal_2","type":"sign","x":7,"y":1,"w":1,"h":1,"props":{"cond":"tiers>=1,!tiers>=3","text":"Journal. The wand gets stronger with every stone. I asked Oswin when I get my dog back. He asked me what was for supper."}},
-    {"id":"journal_3","type":"sign","x":7,"y":1,"w":1,"h":1,"props":{"cond":"tiers>=3,!is:finale","text":"Journal. Oswin asked where his blue ball was. It's my dog's ball. I hadn't told him about it."}},
-    {"id":"journal_4","type":"sign","x":7,"y":1,"w":1,"h":1,"props":{"cond":"is:finale","text":"Journal. That's all eight. Tomorrow we go through the Breach. I let my dog sleep on the bed tonight. Oswin didn't say a word."}},
+    {"id":"journal_0","type":"sign","x":7,"y":1,"w":1,"h":1,"props":{"cond":"!is:wand","text":"Journal: {dog}'s been here a year today. I got him a sausage."}},
+    {"id":"journal_1","type":"sign","x":7,"y":1,"w":1,"h":1,"props":{"cond":"is:wand,!relics>=1","text":"Journal: There's an old man in my dog. His name's Oswin. He says {dog}'s asleep in there."}},
+    {"id":"journal_2","type":"sign","x":7,"y":1,"w":1,"h":1,"props":{"cond":"relics>=1,!relics>=4","text":"Journal: Oswin folded the blanket again this morning. I told him he doesn't have to."}},
+    {"id":"journal_3","type":"sign","x":7,"y":1,"w":1,"h":1,"props":{"cond":"relics>=4,!seen.quarrel,!relics>=8","text":"Journal: I need the stones to get {dog} back, but they're stolen. I don't know what to do yet."}},
+    {"id":"journal_4","type":"sign","x":7,"y":1,"w":1,"h":1,"props":{"cond":"seen.quarrel,!relics>=8","text":"Journal: Didn't sleep much. Oswin could've left any time, and he never told me."}},
+    {"id":"journal_5","type":"sign","x":7,"y":1,"w":1,"h":1,"props":{"cond":"relics>=8,!ending_seen","text":"Journal: I've got all eight stones now. We're going to take them back."}},
+    {"id":"journal_6r","type":"sign","x":7,"y":1,"w":1,"h":1,"props":{"cond":"ending.release","text":"Journal: He slept by the door again. He used to sleep on my feet."}},
+    {"id":"journal_6u","type":"sign","x":7,"y":1,"w":1,"h":1,"props":{"cond":"ending.union","text":"Journal: I called him {dog} all day. He came every time. He asked me who that was."}},
     {"id":"morning","type":"spawn","x":1,"y":2,"w":1,"h":1,"props":{"facing":"right"}},
-    {"id":"nell","type":"npc","x":1,"y":5,"w":1,"h":1,"props":{"facing":"down","look":"wb_home_nell","name":"Nell","script":"town_wb_home_nell","wander":false}},
+    {"id":"nell","type":"npc","x":1,"y":5,"w":1,"h":1,"props":{"cond":"!seen.evening,!t.nell_out|veil.stabilised,!t.nell_out","facing":"down","look":"wb_home_nell","name":"Nell","script":"town_wb_home_nell","wander":false}},
     {"id":"exit","type":"transition","x":5,"y":8,"w":1,"h":1,"props":{"targetMap":"overworld","targetSpawn":"out_wb_home"}},
-    {"id":"door","type":"spawn","x":5,"y":7,"w":1,"h":1,"props":{"facing":"up"}}
+    {"id":"door","type":"spawn","x":5,"y":7,"w":1,"h":1,"props":{"facing":"up"}},
+    {"id":"fold_00","type":"mark","x":1,"y":1,"w":1,"h":1,"props":{"cond":"relics>=1,!ending_seen","tile":"blanket_folded"}},
+    {"id":"bowl_one_00","type":"mark","x":2,"y":6,"w":1,"h":1,"props":{"cond":"!quest:q_wb_dog=done|wb_dog.hushed|ending.release","tile":"tin_bowl"}},
+    {"id":"bowls_two_00","type":"mark","x":2,"y":6,"w":1,"h":1,"props":{"cond":"quest:q_wb_dog=done,!wb_dog.hushed,!ending.release","tile":"bowls_tea"}},
+    {"id":"blanket_door_00","type":"mark","x":3,"y":7,"w":1,"h":1,"props":{"cond":"ending.release","tile":"blanket_flat_00"}},
+    {"id":"blanket_door_10","type":"mark","x":4,"y":7,"w":1,"h":1,"props":{"cond":"ending.release","tile":"blanket_flat_10"}}
   ]
 }

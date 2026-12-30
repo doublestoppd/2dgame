@@ -12,6 +12,7 @@ import { echoPresses, isKept, keepWay, mark, rideRaft, striker } from './echo';
 import { inBox, inCircle } from './harm';
 import { cues } from './fx/events';
 import { materialOf } from './fx/materials';
+import { dogRests } from './dog';
 import { dogFits } from './dogwalk';
 import { FACE, overlap, type Game } from './game';
 import { foeAnswer, openNow, softNow, unmask, untouched } from './foes/answers';
@@ -111,13 +112,16 @@ export function feel(a: Actor, g: Game): boolean {
 // ------------------------------------------------------------------ story
 BEHAVIORS.sign = {
   init(a, g) {
-    a.solid = true;
+    // (`flat`: what is written there lies on the ground, or its picture stands in the way by itself.)
+    a.solid = a.props.flat !== true;
     // A sign placed on bare floor still needs to be seen: draw a post
     // unless the map already has an object tile (plaque, statue...) there.
     // (A hidden one is not drawn until it is revealed, but it needs a post too.)
-    if (a.ent && getTileId(g.map, 'objects', a.ent.x, a.ent.y) === null) a.sprite = 'sign_post';
+    // (`bare`: its picture is a thing of its own, content-src/lib/things.ts.)
+    if (a.props.bare !== true && a.ent && getTileId(g.map, 'objects', a.ent.x, a.ent.y) === null) a.sprite = 'sign_post';
   },
   interact(a, g) {
+    g.script.about = a;
     g.say('', str(a, 'text'));
     return true;
   },
@@ -842,7 +846,7 @@ BEHAVIORS.obstacle = {
       flame: "Thick roots. They're bone dry.",
       frost: "The water's far too fast to swim.",
       telekinesis: "It's too heavy to push. It didn't even wobble.",
-      gale: "Fog. You can't see where to put your feet.",
+      gale: "The fog's so thick you can't see what's in it.",
       lightning: 'It buzzes, and it pushes your hand away.',
       revelation: 'It looks like a wall. Your hand goes cold when you touch it.',
       blink: "You can see the other side, but you can't get through.",
@@ -856,8 +860,9 @@ BEHAVIORS.obstacle = {
 /** A mark on the floor: the twin marks of a gap, footprints that stop, ash. Only ever something to look at. */
 BEHAVIORS.mark = {
   init(a) {
-    a.layer = 'floor';
-    a.sprite = str(a, 'sprite') || 'blink:mark';
+    a.layer = a.props.over === true ? 'over' : 'floor';
+    // (`tile`: the picture of a tile, painted over what is there: render.ts)
+    a.sprite = str(a, 'tile') !== '' ? 'tile' : str(a, 'sprite') || 'blink:mark';
   },
 };
 
@@ -1118,6 +1123,7 @@ BEHAVIORS.rest = {
     g.restAt = { map: g.map.id, x: g.p.x, y: g.p.y };
     g.requestSave();
     g.sfx.push('item');
+    dogRests(g);
     g.say('', 'You sit by the fire for a while. Your hearts are full again.');
     return true;
   },

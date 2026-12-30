@@ -44,7 +44,7 @@ export function isle(p: Sheet, cx: number, top: number, w: number, d: number, c:
   }
 }
 
-/** Colours of a crag: its top (front to back), the rock (dark, front, lit side), the light along its far edge. */
+/** Colors of a crag: its top (front to back), the rock (dark, front, lit side), the light along its far edge. */
 export interface Rock { top: readonly [string, string, string]; rock: readonly [string, string, string]; rim: string; /** Cold light on the hanging tips. */ under?: string }
 /**
  * A piece of the broken land in a few large planes: a flat top and long roots of rock, each with a lit side, a front

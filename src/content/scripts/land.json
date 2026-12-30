@@ -1,0 +1,19 @@
+{
+  "_comment": "Small things that happen out on the land by themselves. (Where they hang: content-src/world/regions.)",
+  "pit_knocks": [
+    ["sfx", "knock"]
+  ],
+  "lantern_night": [
+    ["cam", "@k7_jo", 0],
+    ["wait", 0.6],
+    ["face", "k7_jo", "down"],
+    ["sfx", "ignite"],
+    ["fx", "light", "@k7_first_lantern", 0, "#ffd27a"],
+    ["wait", 1.2],
+    ["cam"],
+    ["set", "seen.lantern_night"]
+  ],
+  "lanterns_out": [
+    ["set", "seen.lanterns_out"]
+  ]
+}

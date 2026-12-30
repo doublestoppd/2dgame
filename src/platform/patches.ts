@@ -9,7 +9,7 @@ import type { Actor, Draw } from '../game/types';
 import { isSlick, slickTile } from './art/lake';
 import { isScar, scarTile } from './art/scars';
 import { buildingVariantAt } from './art/tiles_buildings';
-import { dungeonVariant } from './art/tiles_dungeon';
+import { dungeonVariant, isWallPicture } from './art/tiles_dungeon';
 
 /** What the patches near the screen show, by cell. Filled once a frame. */
 const shown = new Map<number, string>();
@@ -33,18 +33,19 @@ export function surveyPatches(g: Game, cx: number, cy: number): void {
 }
 
 /** Tiles that take their shape from the walls beside them. */
-const JOINS = /^(d\d\d_wall|stone_wall|ruin_wall)$/;
+const WALLS = /^(d\d\d_wall|stone_wall|ruin_wall)$/;
+const joins = (tile: string): boolean => WALLS.test(tile) || isWallPicture(tile);
 
 /** The map with the walls of the patches standing in it, for the painters that look at their neighbours. */
 let walled: GameMap | null = null;
 let walledFor = '';
 function mapWithWalls(map: GameMap): GameMap {
   let key = map.id;
-  for (const [i, t] of shown) if (JOINS.test(t)) key += `|${i}`;
+  for (const [i, t] of shown) if (joins(t)) key += isWallPicture(t) ? `|${i}${t}` : `|${i}`;
   if (!walled || key !== walledFor) {
     walledFor = key;
     const objects = map.layers.objects.slice(), palette = map.palette.slice();
-    for (const [i, t] of shown) if (JOINS.test(t)) {
+    for (const [i, t] of shown) if (joins(t)) {
       let n = palette.indexOf(t);
       if (n < 0) n = palette.push(t) - 1;
       objects[i] = n + 1;
@@ -68,9 +69,12 @@ export function patchTile(g: Game, tile: string, x: number, y: number): string {
     const is = (dx: number, dy: number): boolean => shown.get((y + dy) * width + x + dx) === tile;
     return `ironspan_${is(-1, 0) ? (is(1, 0) ? 1 : 2) : 0}${is(0, -1) ? (is(0, 1) ? 1 : 2) : 0}`;
   }
-  if (JOINS.test(tile)) { const map = mapWithWalls(g.map); return buildingVariantAt(dungeonVariant(tile, { map, layer: 'objects', x, y }), map, 'objects', x, y); }
+  if (joins(tile)) { const map = mapWithWalls(g.map); return buildingVariantAt(dungeonVariant(tile, { map, layer: 'objects', x, y }), map, 'objects', x, y); }
   return tile;
 }
+
+/** A picture that hangs in the wall of cell (x, y), with the wall of this room behind it. */
+export const wallTile = (g: Game, tile: string, x: number, y: number): string => buildingVariantAt(dungeonVariant(tile, { map: g.map, layer: 'objects', x, y }), g.map, 'objects', x, y);
 
 /** Ways that stay for good (`stays`): pegs hold the planks at both ends. After surveyPatches. */
 export function drawKept(g: Game, d: Draw): void {

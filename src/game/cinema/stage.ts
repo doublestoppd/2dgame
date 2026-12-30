@@ -2,6 +2,7 @@
 // motion and freeze. Used by the scenes' field beats and, as ordinary steps, by any script.
 
 import { cameraFor } from '../../core/camera';
+import { propLayer } from '../../core/tileset';
 import { PLAYER, TILE, VIEW_H, VIEW_W } from '../../core/config';
 import type { Facing } from '../../core/movement';
 import { dogGlide, dogStands, putDog, type DogState } from '../dog';
@@ -14,14 +15,17 @@ import type { Arg } from './types';
 
 /** The field's light: every colour moves `amount` of the way to the tint. Close to the grades of the shots; violet and evening are
  *  lighter, because the figures are small here and must still be read. */
-export const LIGHTS: Record<string, { tint: string; amount: number; dark?: true }> = {
+export const LIGHTS: Record<string, { tint: string; amount: number; dark?: true; warm?: true }> = {
   day: { tint: '#1d2b4a', amount: 0 },
   dawn: { tint: '#1d2b4a', amount: 0.5 },
   predawn: { tint: '#1d2b4a', amount: 0.5 },
   violet: { tint: '#1d1048', amount: 0.44 },
   soul: { tint: '#101a3a', amount: 0.55 },
   veil: { tint: '#443052', amount: 0.3 },
-  evening: { tint: '#7a3a48', amount: 0.42 },
+  /** The sun lies low: the colours are laid over the picture as they are over the shore on the last evening (render.ts), so nothing goes flat or gray. */
+  evening: { tint: '#f6c3a6', amount: 1, warm: true },
+  /** And it has just come up. */
+  morning: { tint: '#ffe2cc', amount: 1, warm: true },
   night: { tint: '#0d1430', amount: 0.62 },
   /** Dark except round the lamps set with ["lamp", ...]. */
   dark: { tint: '#0a0812', amount: 0.86, dark: true },
@@ -85,7 +89,7 @@ export class Stage {
   private follow: string | null = null;
   /** Who the 2x view looks at (ids), or null for the whole field. */
   near: string[] | null = null;
-  private lightF: { name: string; from: { tint: string; amount: number }; f: Fade } = { name: 'day', from: { tint: '#1d2b4a', amount: 0 }, f: still(1) };
+  private lightF: { name: string; from: { tint: string; amount: number; warm?: boolean }; f: Fade } = { name: 'day', from: { tint: '#1d2b4a', amount: 0 }, f: still(1) };
   lamps: { at: string; r: number }[] = [];
   emotes: { id: string; kind: string; t: number; life: number }[] = [];
   motes: Mote[] = [];
@@ -114,11 +118,12 @@ export class Stage {
   get dressed(): boolean { return this.barsF.to > 0 || this.near !== null; }
 
   /** Tint and strength of the field's light right now. */
-  get light(): { tint: string; amount: number; dark: boolean } {
-    const to = LIGHTS[this.lightF.name] ?? LIGHTS.day!;
-    const k = value(this.lightF.f);
-    const from = this.lightF.from;
-    return { tint: k < 0.5 && from.amount > 0 && to.tint !== from.tint ? from.tint : to.amount > 0 ? to.tint : from.tint, amount: from.amount + (to.amount - from.amount) * k, dark: to.dark === true };
+  get light(): { tint: string; amount: number; dark: boolean; warm: boolean } {
+    const to = LIGHTS[this.lightF.name] ?? LIGHTS.day!, k = value(this.lightF.f), from = this.lightF.from, old = from.warm === true, warm = to.warm === true;
+    // (The two kinds of light do not mix: the one goes, then the other comes.)
+    if (from.amount > 0 && to.amount > 0 && old !== warm) return k < 0.5 ? { tint: from.tint, amount: from.amount * (1 - k * 2), dark: false, warm: old } : { tint: to.tint, amount: to.amount * (k * 2 - 1), dark: to.dark === true, warm };
+    const first = to.amount > 0 && !(k < 0.5 && from.amount > 0 && to.tint !== from.tint);
+    return { tint: first ? to.tint : from.tint, amount: from.amount + (to.amount - from.amount) * k, dark: to.dark === true, warm: first ? warm : old };
   }
 
   poses(g: Game): Map<string, Pose> {
@@ -248,7 +253,7 @@ export class Stage {
       case 'prop': {
         const at = this.tile(g, c, d);
         const act = g.newActor('prop', id, at.x * TILE, at.y * TILE, TILE, TILE);
-        Object.assign(act, { sprite: String(b), layer: e === 'floor' ? 'floor' : 'over' });
+        Object.assign(act, { sprite: String(b), layer: propLayer(String(b), e) });
         act.d.scripted = true;
         g.actors.push(act);
         return true;
@@ -299,7 +304,7 @@ export class Stage {
       case 'wide': this.near = null; return true;
       case 'light': {
         const l = this.light;
-        this.lightF = { name: LIGHTS[id] ? id : 'day', from: { tint: l.tint, amount: l.amount }, f: { from: 0, to: 1, t: 0, dur: Number(b) || 0 } };
+        this.lightF = { name: LIGHTS[id] ? id : 'day', from: { tint: l.tint, amount: l.amount, warm: l.warm }, f: { from: 0, to: 1, t: 0, dur: Number(b) || 0 } };
         return true;
       }
       case 'lamp': this.lamps = this.lamps.filter((l) => l.at !== id); if (b !== false && Number(b ?? 28) > 0) this.lamps.push({ at: id, r: Number(b ?? 28) }); return true;

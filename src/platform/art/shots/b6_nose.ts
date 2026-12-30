@@ -103,7 +103,7 @@ function dog(p: Sheet, f: number): void {
 }
 
 const SKIN = RAMPS.oldSkin, ROBE = RAMPS.robe, INKBLUE = '#31386b';
-/** The hand from the left, thumb towards us. f 0 reaching; 1 on his nose, pushed a little open; 2 come to rest, curled over him; 3 as 0, with the thumb away. */
+/** The hand from the left, thumb toward us. f 0 reaching; 1 on his nose, pushed a little open; 2 come to rest, curled over him; 3 as 0, with the thumb away. */
 function hand(out: Sheet, f: number): void {
   const p = new Sheet(W, H);
   const d = [0, -2, 3, 0][f]!, c = [0, -1, 3, 1][f]!;

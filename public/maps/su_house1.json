@@ -56,7 +56,7 @@
     1,1,1,1,1,0,1,1,1,1,1,1
   ],
   "entities": [
-    {"id":"nadim","type":"npc","x":2,"y":3,"w":1,"h":1,"props":{"facing":"down","look":"su_house1_nadim","name":"Nadim","script":"town_su_house1_nadim","wander":false}},
+    {"id":"nadim","type":"npc","x":2,"y":3,"w":1,"h":1,"props":{"cond":"!quest:q_su_well=done|!seen.lantern_night|seen.lanterns_out","facing":"down","look":"su_house1_nadim","name":"Nadim","script":"town_su_house1_nadim","wander":false}},
     {"id":"sefa","type":"npc","x":9,"y":4,"w":1,"h":1,"props":{"facing":"down","look":"su_house1_sefa","name":"Auntie Sefa","script":"town_su_house1_sefa","wander":false}},
     {"id":"exit","type":"transition","x":5,"y":8,"w":1,"h":1,"props":{"targetMap":"overworld","targetSpawn":"out_su_house1"}},
     {"id":"door","type":"spawn","x":5,"y":7,"w":1,"h":1,"props":{"facing":"up"}}

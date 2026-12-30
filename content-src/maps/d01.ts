@@ -43,7 +43,7 @@
 //   -> roots shortcut down to the Spore Garden (key C) -> door 1 -> Thorn
 //   Gallery (key B) -> door 3 -> Root Maze (burn a way, optional switch opens
 //   a shortcut to the Lantern Walk) -> Twin Braziers (roots + block + plate +
-//   two timed lamps) -> Canopy Vault (armoured husks: Flame, then strike;
+//   two timed lamps) -> Canopy Vault (armored husks: Flame, then strike;
 //   gateway key) -> Lantern Walk (rest) -> boss door -> Hollow Bloom -> relic.
 // OPTIONAL: Drowned Roots (heart fragment, wand-shot bridge), Ember Walk
 //   (Ember ring, two timed lamps far apart), Root Maze side pocket (crowns).
@@ -59,6 +59,7 @@ import type { GameMap } from '../../src/core/mapFormat';
 import { buildFloor, CELL_H, CELL_W } from '../lib/dungeon';
 import { bossEnd } from '../lib/bossend';
 import { tablet } from '../lib/tablet';
+import { putThing, thing } from '../lib/things';
 import { dressDungeon } from '../lib/decor';
 
 const ROOTS = { kind: 'roots', weak: 'flame' };
@@ -101,13 +102,14 @@ export default function d01(): GameMap {
           '.X,,,.#.',
           '.....,#.',
           '..,.....',
+          '.G......',
           '........',
-          '.#......',
-          '.#..,..S',
+          '.....,..',
         ],
         legend: {
           X: ['switch', { flag: 'd01.vestibule', once: true, id: 'vest_switch' }],
-          S: ['sign', { text: "They've built a doorway in the middle of my garden, and it opens onto another world. Nobody asked the gardener." }],
+          // Garden beds, and the ring of a doorway set right through the middle of them.
+          G: ['thing', thing('thing_d01_beds', 'stonebeds')],
         },
       },
       // ------------------------------------------------ 3. key lesson, hub
@@ -117,7 +119,7 @@ export default function d01(): GameMap {
         doors: { w: 'key', n: 'key', e: 'open' },
         rows: [
           '........',
-          '.#...S#.',
+          '.#...G..',
           '...K....',
           '........',
           '........',
@@ -126,7 +128,7 @@ export default function d01(): GameMap {
         ],
         legend: {
           K: ['chest', { item: 'key', id: 'chest_key_a' }],
-          S: ['sign', { text: 'I went through the doorway today. The trees over there are made of glass! A boy gave me a seed to take home.' }],
+          G: ['thing', thing('thing_d01_gloves', 'glovebed', "I can't get my hand in this glove. It's way too narrow.")],
         },
       },
       // ------------------------------------------------ east wing
@@ -141,9 +143,10 @@ export default function d01(): GameMap {
           '.......,',
           '.....B.,',
           '.......,',
-          '.......P',
+          'k......P',
         ],
         legend: {
+          k: ['keepsake', { id: 'keep_25', kind: 'seed_packet' }],
           M: ['chest', { item: 'map', id: 'chest_map' }],
           P: ['plate', { flag: 't.cellar_plate', id: 'cellar_plate' }],
         },
@@ -173,7 +176,7 @@ export default function d01(): GameMap {
         name: 'Thorn Gallery',
         doors: { w: 'open', n: 'key' },
         rows: [
-          'C.....S.',
+          '.......C',
           '..#..#..',
           '.1......',
           '........',
@@ -189,7 +192,6 @@ export default function d01(): GameMap {
           // It rides on the third one, and nothing waits for it.
           m: ['enemy', { kind: 'd01_mossling' }],
           Q: ['chest', { item: 'key', cond: 'd01.thorn1,d01.thorn2,d01.thorn3', id: 'chest_key_b' }],
-          S: ['sign', { text: "The boy's seed has come up. It's over the west wall already, and it turns its flowers to look at me when I walk past." }],
         },
       },
       {
@@ -459,8 +461,8 @@ export default function d01(): GameMap {
   // it can never appear on top of the hero.
   b.set('objects', ...at(0, 1, 3, 3), 'pillar_base');
 
-  // A sign entity is an invisible body: give each one its post.
-  for (const e of b.map.entities) if (e.type === 'sign') b.set('objects', e.x, e.y, 'sign_post');
+  // Thorn Gallery: what grew out of a small pot, up the north wall. (The Hollow Bloom has the same leaves and flowers.)
+  putThing(b, CELL_W + 1, 3 * CELL_H, thing('thing_d01_pot', 'potvine', 'That whole vine is growing out of this pot.'));
 
   // The stone hangs at the east wall behind the flower: in the picture from the boss door.
   // The tablet leans on a spur of the east wall, in the lower half, where he comes in.

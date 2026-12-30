@@ -76,6 +76,8 @@ function paintStone(p: Pix, id: SpellId, f: number): void {
     p.rect(38, 33, 5, 3, s.m); p.rect(38, 33, 4, 1, s.h); p.rect(36, 36, 2, 2, s.l); p.px(43, 36, s.l); p.rect(41, 35, 2, 1, s.d);
   }
   DRESS[id](p, f, s);
+  // Whoever cut the signs has left his own mark on the step: a small cap. (The one on the walls of the Temple.)
+  for (const [y, row] of ['...oo...', '...ok...', '..kkkk..', '.klkkkk.', '.kkkkkk.', 'oooooooo', 'okokokok'].entries()) for (let x = 0; x < 8; x++) { const c = row[x]; if (c !== '.') p.px(20 + x, 35 + y, c === 'k' ? deep : c === 'l' ? s.d : s.h); }
   if (f === 0) {
     // Dust on everything that lies flat.
     const dust = mix(s.l, '#a8a090', 0.45);

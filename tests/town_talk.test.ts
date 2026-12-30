@@ -48,6 +48,8 @@ describe('the first morning in Willowbrook', () => {
     // The rest are offered once the hero has the wand.
     s.g.setFlag('has_wand');
     talk(s, 'town_wb_boatshop_corwin');
+    talk(s, 'town_wb_home_nell'); // (what was that light? sit down)
+    expect(s.g.save.quests.q_wb_dog).toBeUndefined();
     talk(s, 'town_wb_home_nell');
     expect(s.g.save.quests.q_wb_boat).toBe('timber');
     expect(s.g.save.quests.q_wb_dog).toBe('fetch');
@@ -76,7 +78,7 @@ describe('villagers outdoors', () => {
 describe('side quests finished after the ending', () => {
   const ends: [string, string, string, string, string][] = [
     ['wb_home', 'town_wb_home_nell', 'q_wb_dog', 'fetch', 'smoked_fish'],
-    ['su_sage', 'town_su_sage_halvenne', 'q_fw_apprentice', 'deliver', 'oswin_letter'],
+    // (Not Oswin's letter: it is on the way to the fifth stone, and Halvenne has long read it by then. See people_east.test.ts.)
     ['rb_house1', 'town_rb_house1_odalie', 'q_rb_shadows', 'find', 'soul_lantern'],
   ];
   for (const [map, script, quest, stage, item] of ends) {

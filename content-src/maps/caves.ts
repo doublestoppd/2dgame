@@ -8,6 +8,7 @@
 
 import type { GameMap } from '../../src/core/mapFormat';
 import { paint, type Ent } from '../towns/ascii';
+import { thing } from '../lib/things';
 
 const en = (kind: string): Ent => ['enemy', { kind }];
 const chest = (id: string, item: string, extra: Record<string, string | boolean> = {}): Ent => ['chest', { item, ...extra }, id];
@@ -72,14 +73,15 @@ const CAVES: Record<string, Cave> = {
       f: chest('chest_secret', 'fragment'),
     },
   },
-  // 02 - optional boss: Rootmaw. Drop: fragment. (Quest: The Thing in the Burrow.)
+  // 02 - optional boss: Rootmaw. Drop: fragment. Quest: Burrlin's jars, nine of
+  // them, stand unopened in its roots (it liked the glass). He takes one along.
   cave_02: {
     name: 'Rootmaw Burrow',
     rooms: {},
     rows: [
       '####################',
-      '#........##........#',
-      '#..b...m.##........#',
+      '#........##..jjJjj.#',
+      '#..b...m.##..jj.jj.#',
       '#.....b..##........#',
       '#.........d....X...#',
       '#........##........#',
@@ -98,7 +100,11 @@ const CAVES: Record<string, Cave> = {
       '.n......%..n....../.',
       '....................',
     ],
-    legend: { b: en('tunnel_beetle'), d: shutter, X: boss('cave_02', 'opt_rootmaw', 'fragment') },
+    legend: {
+      b: en('tunnel_beetle'), d: shutter, X: boss('cave_02', 'opt_rootmaw', 'fragment'),
+      j: ['mark', { sprite: 'icon:item_winter_jar', cond: 'cave_02.boss,!quest:q_lh_burrow=done' }],
+      J: ['pickup', { item: 'item:winter_jar', cond: 'cave_02.boss,quest:q_lh_burrow=hunt' }, 'winter_jar'],
+    },
   },
   // 03 - two blocks, two plates (each plate sits against a wall, so a block
   // cannot be pushed past it). Main: crowns. Frost secret across the current.
@@ -137,7 +143,7 @@ const CAVES: Record<string, Cave> = {
       F: chest('chest_secret', 'crowns:80'),
     },
   },
-  // 04 - optional boss: Gloomwing. Drop: Lodestar Ring.
+  // 04 - optional boss: Gloomwing. Drop: Magnet Band.
   cave_04: {
     name: 'Gloomwing Roost',
     rooms: {},
@@ -176,7 +182,7 @@ const CAVES: Record<string, Cave> = {
       '#a....o.a##o.oooo.o#',
       '#.oo...........oo.o#',
       '#.oo..oo.##ooo.oo.o#',
-      '#.....oo.##oQ..oo.M#',
+      '#.....oo.##oQC.oo.M#',
       '#........##oooooooo#',
       '####D###############',
     ],
@@ -194,6 +200,8 @@ const CAVES: Record<string, Cave> = {
     legend: {
       a: en('roost_bat'),
       Q: chest('chest_ore', 'item:starmetal', { cond: 'quest:q_sh_ore=find' }),
+      // (What the ore came down with.)
+      C: { thing: thing('thing_c05_cart', 'handcart_down') },
       M: chest('chest_main', 'ring:feather', { big: true }),
     },
   },
@@ -297,7 +305,8 @@ const CAVES: Record<string, Cave> = {
     ],
     legend: { e: en('floe_tusker'), f: en('frost_wisp'), r: en('rime_bat'), d: shutter, X: boss('cave_08', 'opt_rimefang', 'fragment') },
   },
-  // 09 - optional boss: Glass Scarab. Drop: Glasswing Ring. Lightning secret.
+  // 09 - optional boss: Glass Scarab. Drop: Glasswing Ring. Lightning secret. Quest: one of
+  // Zafira's carts, dragged in behind the beetle, with eleven bolts of silk still on it.
   cave_09: {
     name: 'Glass Warren',
     rooms: {},
@@ -308,7 +317,7 @@ const CAVES: Record<string, Cave> = {
       '#.k......##....######....X...#',
       '#...................d........#',
       '#.......s##..l.....##........#',
-      '#........##.....t..##........#',
+      '#........##.....t..##....W...#',
       '#........##.......R##........#',
       '####D#########################',
     ],
@@ -333,16 +342,21 @@ const CAVES: Record<string, Cave> = {
       d: shutter,
       // A fire outside the boss door: a fall to the Glass Scarab starts again here, not at the cave mouth.
       R: ['rest', {}, 'rest_boss'],
+      W: [
+        { thing: thing('thing_c09_silk', 'cart_over', '', { script: 'take_silk', cond: 'cave_09.boss,quest:q_su_scarab=hunt,!got.silk' }) },
+        { thing: thing('thing_c09_cart', 'cart_over', '', { cond: 'cave_09.boss,got.silk' }) },
+      ] as Ent[],
       X: boss('cave_09', 'opt_glass_scarab', 'ring:focus'),
     },
   },
-  // 10 - dark vault. Main: crowns. Quest: Soul Lantern. Revelation secret.
+  // 10 - dark vault: a row of lanterns, one of them lit. Main: crowns (what a grave keeper no longer pays for a dog's
+  // shadow lies here). Quest: Soul Lantern. Revelation secret.
   cave_10: {
     name: 'Whisper Vault',
     rooms: { dark: [1] },
     rows: [
       '####################',
-      '#........##........#',
+      '#........##..ssSss.#',
       '#..v.....##.Q...v..#',
       '#......v.##........#',
       '#..................#',
@@ -365,7 +379,9 @@ const CAVES: Record<string, Cave> = {
     legend: {
       v: en('gloom_shade'),
       Q: chest('chest_lantern', 'item:soul_lantern', { cond: 'quest:q_rb_shadows=find' }),
-      M: chest('chest_main', 'crowns:150'),
+      s: { thing: thing('thing_c10_lamp', 'soullamp') },
+      S: { thing: thing('thing_c10_lit', 'soullamp_lit') },
+      M: chest('chest_main', 'crowns:260'),
       h: chest('chest_secret', 'crowns:200', { hidden: true }),
     },
   },

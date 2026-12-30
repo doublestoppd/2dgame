@@ -56,8 +56,10 @@
     1,1,1,1,1,0,1,1,1,1,1,1
   ],
   "entities": [
-    {"id":"halvenne","type":"npc","x":4,"y":4,"w":1,"h":1,"props":{"facing":"down","look":"su_sage_halvenne","name":"Sage Halvenne","script":"town_su_sage_halvenne","wander":false}},
+    {"id":"halvenne","type":"npc","x":4,"y":4,"w":1,"h":1,"props":{"cond":"!tier:3|dungeon:d05","facing":"down","look":"su_sage_halvenne","name":"Sage Halvenne","script":"town_su_sage_halvenne","wander":false}},
     {"id":"exit","type":"transition","x":5,"y":8,"w":1,"h":1,"props":{"targetMap":"overworld","targetSpawn":"out_su_sage"}},
-    {"id":"door","type":"spawn","x":5,"y":7,"w":1,"h":1,"props":{"facing":"up"}}
+    {"id":"door","type":"spawn","x":5,"y":7,"w":1,"h":1,"props":{"facing":"up"}},
+    {"id":"handle_rubs_00","type":"mark","x":6,"y":1,"w":1,"h":1,"props":{"cond":"ending_seen","over":true,"tile":"rubbing_string_00"}},
+    {"id":"handle_rubs_10","type":"mark","x":7,"y":1,"w":1,"h":1,"props":{"cond":"ending_seen","over":true,"tile":"rubbing_string_10"}}
   ]
 }

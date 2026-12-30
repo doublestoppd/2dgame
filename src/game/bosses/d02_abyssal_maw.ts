@@ -353,7 +353,7 @@ registerBoss('d02_abyssal_maw', {
   /** Under water there is nothing to bump into. */
   body: (a) => a.state === 'exposed' || a.state === 'sink',
   init(a) {
-    // The map entity sits on the tile left of the pool's centre line.
+    // The map entity sits on the tile left of the pool's center line.
     a.x += TILE / 2;
     a.homeX = a.x;
   },

@@ -21,11 +21,13 @@ export const SCENE_MUSIC: Record<string, SceneMusic> = {
   opening_1: { piece: 'dawn' },
   // Oswin falls. The script asks for silence: a breath of it, then one oboe.
   opening_5: { piece: 'sorrow', over: ['none', 'silence'], wait: 1.5 },
-  // What the stones remember, after each pair of gateways; after the third they quarrel.
+  // What the stones remember, after the second, the fourth, the seventh and the eighth.
   story_tier_1: { piece: 'memory', from: 'figures', until: 'figures' },
   story_tier_2: { piece: 'memory', from: 'figures', until: 'figures' },
-  story_tier_3: { piece: 'memory', from: 'figures', until: 'figures', then: 'quarrel' },
+  story_seven: { piece: 'memory', from: 'figures', until: 'figures' },
   story_tier_4: { piece: 'memory', from: 'figures', until: 'figures' },
+  // On the way out of the crypt, with what he has read down there.
+  quarrel: { piece: 'quarrel' },
   // By the lake: one lute while he decides, the great tune once he has.
   veil_choice: { piece: 'choice', over: ['ending'], until: 'answer', then: 'ending' },
 };

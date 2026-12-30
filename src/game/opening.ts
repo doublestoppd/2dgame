@@ -223,17 +223,17 @@ export function settle(g: Game): void {
   if (b) {
     const p = g.p;
     p.x = p.safeX = (b.x - 2) * TILE + (TILE - PLAYER.hitboxW) / 2;
-    p.y = p.safeY = b.y * TILE + TILE - PLAYER.hitboxH;
-    p.facing = 'right';
+    p.y = p.safeY = (b.y - 2) * TILE + TILE - PLAYER.hitboxH;
+    p.facing = 'left';
     p.swim = false;
     p.moving = false;
     p.cd = {};
     if (g.dog) {
-      const x = (b.x - 1) * TILE + 2;
-      const y = (b.y - 1) * TILE + 4;
+      const x = (b.x - 3) * TILE + 2;
+      const y = (b.y - 2) * TILE + 4;
       // (Played to the end he stands there already.)
       if (Math.hypot(g.dog.x - x, g.dog.y - y) > 1) putDog(g.dog, x, y);
-      turnTo(g.dog, 'left');
+      turnTo(g.dog, 'right');
       g.dog.sit = false;
     }
     // The way from his door is on the map, however he came here.

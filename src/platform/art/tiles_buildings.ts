@@ -402,6 +402,8 @@ for (const id of WALL_IDS) variants(id, 16, (p, m) => paintWall(p, WALL_STYLE[id
 // ================================================================ interior shell (house theme)
 const DL = 16, DR = 32;
 const HOUSEISH = new Set(['house_wall', 'window_wood', 'window_stone', 'door_tile']);
+/** A picture in the wall of a house (places.ts) counts as wall. */
+export const addHouseWall = (id: string): void => void HOUSEISH.add(id);
 const houseish = (v: string | null | undefined): boolean => v === undefined || inSet(HOUSEISH, v);
 function houseMask(nb: Neighbour): number {
   return (houseish(nb(-1, 0)) ? L : 0) | (houseish(nb(1, 0)) ? R : 0) | (houseish(nb(0, -1)) ? U : 0) | (houseish(nb(0, 1)) ? D : 0) | (houseish(nb(-1, 1)) ? DL : 0) | (houseish(nb(1, 1)) ? DR : 0);

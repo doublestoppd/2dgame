@@ -337,7 +337,7 @@ function paintField(c: Ctx, world: HTMLCanvasElement, g: Game, cx: number, cy: n
   const l = st.light;
   if (l.amount > 0) {
     c.globalAlpha = l.amount;
-    if (!l.dark) { c.fillStyle = l.tint; c.fillRect(0, 0, VIEW_W, VIEW_H); }
+    if (!l.dark) { if (l.warm) c.globalCompositeOperation = 'multiply'; c.fillStyle = l.tint; c.fillRect(0, 0, VIEW_W, VIEW_H); c.globalCompositeOperation = 'source-over'; }
     else {
       shade ??= canvas(VIEW_W, VIEW_H);
       const s = shade;
@@ -490,7 +490,7 @@ export function filmWords(g: Game, ui: Draw): void {
   if (cine.caption && !g.script.dialog) {
     const p = cine.caption;
     const a = Math.min(1, p.t / 0.25, (p.life - p.t) / 0.25);
-    if (a > 0) ui.text(p.text, VIEW_W / 2, 126, '#f7f3e6', { align: 'center', outline: true, alpha: Math.ceil(a * 4) / 4 });
+    if (a > 0) ui.text(p.text, VIEW_W / 2, 119, '#f7f3e6', { align: 'center', outline: true, alpha: Math.ceil(a * 4) / 4 });
   }
   const b = cine.band;
   if (b && b.t >= BAND.plate && b.t < BAND.close) {
