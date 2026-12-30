@@ -8,8 +8,8 @@
 //   .  lies on the ground (objects layer), he walks over it
 //   ^  stands behind him who is north of it: foreground layer, painted over the walker
 //   -  nothing there
-// A picture that changes has one id for each of its states, all of the same size, so that one can be put in the
-// place of the other. `frames` is only for what moves by itself.
+// A picture that changes has one id for each of its states; they fit the same cells, so that one can be put in the
+// place of the other. (Only the sapling grows: its trunk stays on its cell.) `frames` is only for what moves by itself.
 
 export type PlacePic = readonly [id: string, cells: string, frames?: number];
 export const PLACE_PICS: readonly PlacePic[] = [
@@ -23,6 +23,20 @@ export const PLACE_PICS: readonly PlacePic[] = [
   ['guardcoat', 'WWWW/####'], ['guardcoat_gone', 'WWWW/####'], ['sealedletters', '^^/##'], ['crossednames', 'WWWW/WWWW'], ['choirmural', 'WWWW/WWWW'], ['walkermural', 'WWWW/WWWW'], ['chiselbench', '^^^/###'],
   // the other side
   ['bridgelamp', '^/#', 2], ['bridgestub_e', '.'], ['bridgestub_w', '.'], ['chalkedge', '.'], ['ropebell', '^^/##', 4], ['deadrows', '.../...'], ['deadrows_wet', '.../...'],
+  // Leafhollow. (The boards lie over the whole picture of a house: same corner as the house.)
+  ['bowerboards', '-----/--^--/^^^^^/^^-^^'], ['oakboards', '-----/-----/^^-^^/^^-^^', 4], ['stumpboards', '-----/-----/^^-^^/^^-^^'], ['boardstack', '##'],
+  ['sapling_a', '.'], ['sapling_b', '#'], ['sapling_c', '^/#'], ['sapling_d', '^^^/^^^/-#-'], ['winterjars', 'WW/##'], ['winterjars_full', 'WW/##'],
+  // Willowbrook, Stillwater
+  ['boatplanked', '###/###'], ['boatpainted', '###/###'], ['boatout', '^^^/###', 4], ['pinmap0', 'WW'], ['pinmap1', 'WW'], ['pinmap2', 'WW'], ['pinmap3', 'WW'], ['pinmap4', 'WW'], ['pinmap5', 'WW'], ['pie_cut', '^'], ['basketrow', '###'],
+  ['loosebarrel', '#'], ['hoopbarrel', '#'], ['garrowchair', '#'], ['namelantern', '#'], ['namelantern_lit', '#', 2],
+  // Stonehaven, Frostwick
+  ['billsheet', 'W'], ['billsheet_paid', 'W'], ['soupjars1', 'W'], ['soupjars2', 'W'], ['lefthammer', 'W'], ['ragrope2', '##'], ['ragrope3', '###'],
+  ['stove_cracked', 'W/#', 4], ['stove_mended', 'W/#', 4], ['strawbed_a', '##'], ['strawbed_b', '##'], ['netpoles', '^^^/###'], ['fishrack_empty', '^^/##'],
+  // Sunwell
+  ['townwell_pump', '^^/##', 2], ['townwell_dry', '^^/##'], ['townwell_dug', '^^/##'], ['townwell_reeds', '^^/##'], ['wellpipe', '#', 2], ['wellpipe_end', '#', 2], ['cart_over', '^^^/###'], ['cart_mended', '^^^/###'], ['silkstall', '^^/##'],
+  // Reedbank, Emberstead, the far east
+  ['sickbed_ill', '#/#'], ['sickbed_up', '#/#'], ['sickbed_made', '#/#'], ['frogjar', '#', 4], ['frogjar_empty', '#'], ['walkrope2', '##'], ['walkrope3', '###'], ['twoshadows_a', 'WWW'], ['twoshadows_b', 'WWW'], ['twoshadows_c', 'WWW'],
+  ['swordrack', '^^/##'], ['nailrack', '^^/##'], ['smallcoat', 'WW/--'], ['bothcoats', 'WW/##'], ['sillcandle', '^', 2],
 ];
 
 export interface PlaceCell { tile: string; layer: 'objects' | 'foreground'; x: number; y: number; solid: boolean; wall: boolean }
