@@ -179,7 +179,7 @@ describe('coming back', () => {
 });
 
 describe('the box of a conversation', () => {
-  it('leaves the picture of who is speaking free: at the first door it is at the top', () => {
+  it('leaves the picture of who is speaking free: at the first door both are to be seen all the time', () => {
     const s = sim(MAPS, 'overworld', 'start');
     const { g } = s;
     const t = WORLD.entities.find((e) => e.id === 'door_scene_d01')!;
@@ -188,10 +188,23 @@ describe('the box of a conversation', () => {
     g.p.facing = 'up';
     for (let i = 0; i < 90 && !g.script.active; i++) s.step(1, { x: 0, y: -1 });
     for (let i = 0; i < 400 && !g.script.dialog; i++) s.step(1);
-    const d = g.script.dialog!;
-    expect(d.top).toBe(true);
-    const box = dialogLayout(d.speaker !== '', 2, 0, false, d.top).box;
-    expect(g.p.y - g.cam.y).toBeGreaterThan(box.y + box.h);
+    // He stands up at the door now, and the dog below him: every box of the talk leaves them both free.
+    const seen = new Set<unknown>();
+    for (let i = 0; i < 3000 && g.script.active; i++) {
+      const d = g.script.dialog;
+      if (!d) { s.step(1); continue; }
+      if (!seen.has(d)) {
+        seen.add(d);
+        const { box } = dialogLayout(d.speaker !== '', 2, 0, false, d.top);
+        for (const who of [g.p, g.dog!]) {
+          const y = who.y - g.cam.y;
+          if (d.top) expect(y - 14, d.speaker).toBeGreaterThan(box.y + box.h - 6);
+          else expect(y + 10, d.speaker).toBeLessThan(box.y);
+        }
+      }
+      s.press('interact');
+    }
+    expect(seen.size).toBeGreaterThan(6);
   });
   it('and with the box at the top, its choices are under it and can be tapped there', () => {
     const at = dialogLayout(true, 2, 2, false, true);
