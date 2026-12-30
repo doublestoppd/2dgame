@@ -5,7 +5,7 @@
 import { drawLetter } from './letter';
 import { UI_SCALE, VIEW_H, VIEW_W } from '../core/config';
 import { BOSSES } from '../game/bossapi';
-import { ITEMS, KEEPSAKES, specIcon, RINGS, SPELLS } from '../game/data';
+import { ITEMS, KEEPSAKES, LOOKS, specIcon, RINGS, SPELLS } from '../game/data';
 import type { Game } from '../game/game';
 import { maxHp } from '../game/save';
 import { currentTip, type Device } from '../game/tips';
@@ -475,9 +475,18 @@ export function drawCaption(ctx: CanvasRenderingContext2D, g: Game, d: Draw): vo
 
 // ------------------------------------------------------------- dialogue
 interface Face { id: string; frame: number; crop?: readonly [number, number, number, number] }
-const HUMAN_FACE = [3, 1, 10, 10] as const;
+const HUMAN_FACE = [3, 1, 10, 10] as const, BARE_FACE = [3, 3, 10, 10] as const;
 
 const STORY_FACES: Readonly<Record<string, string>> = { vaelkor: 'vaelkor' };
+
+/** The face of a figure. (Whoever always has something with him, "veil_child_bucket", has a wider picture as well: the same person without it is his name without the last word.) */
+export function faceIn(sprite: string): Face {
+  let who = sprite.split(':')[1] ?? '';
+  const held = LOOKS[who]?.holds;
+  if (held) who = who.slice(0, who.lastIndexOf('_'));
+  // (Without his crown the tall one's head begins lower down.)
+  return { id: `hum:${who}`, frame: 0, crop: who === 'vaelkor_bare' ? BARE_FACE : HUMAN_FACE };
+}
 
 /** Whose face goes beside the words: the hero, a person on this map, or the dog (Oswin speaks through him). */
 function faceOf(g: Game, speaker: string): Face | null {
@@ -486,11 +495,11 @@ function faceOf(g: Game, speaker: string): Face | null {
   const first = key.split(' ').pop() ?? key;
   const a = g.actors.find((n) => n.type === 'npc' && !n.remove && n.sprite.startsWith('hum:') && (String(n.props.name ?? '').toLowerCase() === key || n.id.toLowerCase() === key || n.id.toLowerCase() === first));
   // (With something in his hands he has a wider picture, "hum:who:what"; the face is cut from the plain one.)
-  if (a) return { id: a.sprite.split(':').slice(0, 2).join(':'), frame: 0, crop: HUMAN_FACE };
+  if (a) return faceIn(a.sprite);
   // Story characters who are not a townsperson on this map (Vaelkor is a boss in his throne room).
   // (He takes his crown off when he has lost, and never puts it on again.)
   const look = key === 'vaelkor' && (g.cinema.id === 'veil_fall' || g.flag('veil.stabilised')) ? 'vaelkor_bare' : STORY_FACES[key];
-  if (look) return { id: `hum:${look}`, frame: 0, crop: HUMAN_FACE };
+  if (look) return faceIn(`hum:${look}`);
   if (speaker === g.save.dog || speaker === 'Oswin') return { id: 'dog:face', frame: dogFace(speaker === 'Oswin', g.script.poses.get('dog')?.name, g.cinema.id === 'ending_union' || g.flag('ending.union')) };
   return null;
 }

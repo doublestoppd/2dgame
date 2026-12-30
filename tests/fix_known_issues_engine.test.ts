@@ -11,14 +11,14 @@ import { inView, registerBoss } from '../src/game/bossapi';
 import '../src/game/bosses';
 import { d01BloomRoots } from '../src/game/bosses/d01_hollow_bloom';
 import { BEHAVIORS } from '../src/game/behaviors';
-import { ITEMS, specIcon } from '../src/game/data';
+import { ITEMS, LOOKS, specIcon } from '../src/game/data';
 import { bossSpots, gotoBoss } from '../src/game/debug';
 import { castSpell } from '../src/game/spells';
 import type { Actor, Draw } from '../src/game/types';
 import { BACK_HINT, backHintBox, dialogLayout, itemIcon } from '../src/game/uikit';
 import { Pix } from '../src/platform/art/draw';
 import { OBJECTS } from '../src/platform/art/objects';
-import { drawDialog } from '../src/platform/hud';
+import { drawDialog, faceIn } from '../src/platform/hud';
 import { paintWorld } from '../src/platform/render';
 import { wheelWorks } from '../src/platform/touchLayout';
 import { openMap, shippedMaps, sim, type Sim } from './helpers';
@@ -389,5 +389,17 @@ describe('the Back hint on a choice', () => {
       expect(b.y).toBeGreaterThanOrEqual(0);
       expect(b.y + b.h).toBeLessThanOrEqual(Math.min(VIEW_H, box.y));
     }
+  });
+});
+
+describe('the face beside the words', () => {
+  it('is cut from the plain figure, also of somebody who always has something with him', () => {
+    expect(faceIn('hum:veil_child_bucket')).toMatchObject({ id: 'hum:veil_child' });
+    expect(faceIn('hum:veil_guard_spear')).toMatchObject({ id: 'hum:veil_guard' });
+    expect(faceIn('hum:su_sage_halvenne:letter')).toMatchObject({ id: 'hum:su_sage_halvenne' });
+    for (const [who, look] of Object.entries(LOOKS)) if (look.holds) expect(LOOKS[faceIn(`hum:${who}`).id.slice(4)], who).toMatchObject({ skin: look.skin, coat: look.coat });
+  });
+  it('sits lower on the tall one when the crown is off: his chin is in the picture', () => {
+    expect(faceIn('hum:vaelkor_bare').crop![1]).toBeGreaterThan(faceIn('hum:vaelkor').crop![1]);
   });
 });

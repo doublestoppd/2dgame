@@ -192,8 +192,11 @@ outdoors('stonehaven', 'tessa', {
 // The yard before the mine (L4: column 110, row 27). The board hangs at (5,2), she sits on a crate at (5,5).
 scene('stonehaven', 'brakka_board', [
   ['set', 'seen.brakka_board'],
-  ['go', 'dog', 113, 31, 60],
-  ['move', 'player', 114, 31, 52],
+  // (Pebble plays about here: out of the way first. Between him and her crate Finn gets to the board, and she has him behind her.)
+  ['go', 'npc_16', 112, 32, 60],
+  ['go', 'dog', 114, 31, 60],
+  ['move', 'player', 114, 32, 52],
+  ['move', 'player', 115, 31, 52],
   ['face', 'player', 'up'],
   ['wait', 0.5],
   ['face', 'l4_brakka', 'up'],
@@ -277,7 +280,8 @@ scene('stonehaven', 'slate_rest', [
 scene('stonehaven', 'slate_tag', [
   ['if', 'seen.slate_tag', 'over'],
   ['spawn', 'slate_home', 'cairn_smith', 119, 32, 'left'],
-  ['go', 'dog', '@beside', 0, 60],
+  ['go', 'dog', 113, 33, 60],
+  ['go', 'player', 114, 33, 52],
   ['face', 'player', 'right'],
   ['move', 'slate_home', 117, 32, 34],
   ['move', 'slate_home', 116, 31, 34],
@@ -292,25 +296,56 @@ scene('stonehaven', 'slate_tag', [
   ['wait', 2.4],
   say('Warden Brakka', 'Thirty-two. Okay. Go home and lie down.'),
   ['wait', 1.2],
+  // He goes home, and she gets up and goes the same way: to where both are from now on.
+  ['go', 'slate_home', 109, 31, 48],
+  ['wait', 0.7],
+  ['pose', 'l4_brakka', 'stand'],
+  ['face', 'l4_brakka', 'left'],
+  ['wait', 0.4],
+  ['move', 'l4_brakka', 114, 31, 44],
+  ['go', 'l4_brakka', 109, 31, 44],
+  ['face', 'player', 'left'],
+  ['arrive'],
+  ['remove', 'slate_home'],
   ['set', 'seen.slate_tag'],
   ['label', 'over'],
 ]);
 
 // Before the forge, one stone after he got the hammer (J4: column 90, row 27; the anvil at (1,5), Arn at (2,5), the door at (3,4)).
 scene('stonehaven', 'arn_tongs', [
-  ['set', 'seen.arn_tongs'],
+  ['box', 'top'],
+  ['pose', 'j4_arn_anvil', 'hammer'],
+  ['prop', 'j4_tongs', 'prop:tongs', 92, 33, 'floor'],
+  // (The cart stands before the door: he goes round behind it, so that the way past is free.)
+  ['go', 'dog', 94, 33, 60],
+  ['move', 'player', 94, 31, 52],
+  ['move', 'player', 94, 32, 52],
+  ['face', 'player', 'left'],
+  ['face', 'j4_arn_anvil', 'right'],
   say('Arn', "I can swing it. He did a good job on it. It's the tongs. I need the other hand for the tongs."),
-  ['spawn', 'dorrum_out', 'sh_forge_dorrum', 93, 31, 'down'],
+  ['spawn', 'dorrum', 'sh_forge_dorrum', 93, 30, 'down'],
+  ['move', 'dorrum', 93, 31, 34],
+  ['face', 'j4_arn_anvil', 'up'],
   ['wait', 0.4],
-  ['face', 'dorrum_out', 'left'],
+  ['face', 'dorrum', 'left'],
   say('Dorrum', "Then I'll hold the tongs."),
   say('Arn', 'All day?'),
   say('Dorrum', "I could do mornings. And Kessa's brother could do the, no, he's got to be down there at six."),
   say('Arn', "Dorrum. You have that whole stack of orders in there."),
   ['wait', 1.2],
   say('Dorrum', "Okay. Give it here, it's going to rain. I'll put it inside."),
-  ['move', 'dorrum_out', 93, 31, 30],
-  ['remove', 'dorrum_out'],
+  ['pose', 'j4_arn_anvil', ''],
+  ['pose', 'dorrum', 'hammer'],
+  ['wait', 0.6],
+  ['move', 'dorrum', 93, 30, 30],
+  ['remove', 'dorrum'],
+  ['wait', 0.5],
+  ['remove', 'j4_tongs'],
+  // From now on he is over at Tessa's mule (L4). He goes there on his own legs, and is gone from here only when he is out of the picture.
+  ['go', 'j4_arn_anvil', 93, 31, 44],
+  ['arrive'],
+  ['move', 'j4_arn_anvil', 100, 31, 60],
+  ['set', 'seen.arn_tongs'],
 ]);
 
 // ---------------------------------------------------------------- quests

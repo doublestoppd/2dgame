@@ -168,6 +168,38 @@ describe('the scenes that belong to them', () => {
     s.g.run('slate_tag');
     expect(readScene(s)).toEqual([]);
   });
+  it('nobody of them is doubled or gone in an instant: Slate and Brakka walk out of the yard, Arn is there in his own scene', () => {
+    const watch = (flags: (g: Sim['g']) => void, script: string, x: number, y: number, each: (g: Sim['g']) => void): Sim => {
+      const s = sim(maps, 'overworld', 'start');
+      flags(s.g);
+      s.place(x, y);
+      s.g.flagVer++;
+      s.step(2);
+      s.g.run(script);
+      for (let i = 0; i < 6000 && s.g.script.active; i++) { if (s.g.script.dialog) s.press('interact'); else s.step(1); each(s.g); }
+      return s;
+    };
+    const out = (g: Sim['g'], a: { x: number; y: number }): boolean => a.x + 15 <= g.cam.x || a.x + 1 >= g.cam.x + 160;
+    let clicked = false, brakka = { x: 0, y: 0 };
+    const { g } = watch((q) => q.setFlag('seen.slate_tag', false), 'slate_tag', 114, 34, (q) => {
+      const b = q.actor('l4_brakka')!;
+      if (!b.off) brakka = { x: b.x, y: b.y };
+      // (The tag goes up at the click, while she is still sitting there.)
+      if (q.flag('tag.slate') && !q.flag('seen.slate_tag')) { clicked = true; expect([q.actor('l4_tags_full')!.off, q.actor('l4_tags')!.off, b.off]).toEqual([false, true, false]); }
+    });
+    expect(clicked).toBe(true);
+    expect(g.actor('slate_home')).toBeUndefined();
+    expect(g.actors.filter((a) => a.type === 'npc' && !a.off && a.props.name === 'Slate')).toHaveLength(1);
+    expect(out(g, brakka)).toBe(true);
+    let last = { x: 0, y: 0 };
+    const arn = watch((q) => { q.save.quests.q_sh_ore = 'done'; }, 'arn_tongs', 92, 31, (q) => {
+      const a = q.actor('j4_arn_anvil')!;
+      if (!q.flag('seen.arn_tongs')) { expect(a.off).toBe(false); last = { x: a.x, y: a.y }; }
+    });
+    expect(arn.g.flag('seen.arn_tongs')).toBe(true);
+    expect(out(arn.g, last)).toBe(true);
+    expect(arn.g.actor('dorrum')).toBeUndefined();
+  });
   it('Brannoch knows the wand wherever he is met first, and only then', () => {
     const { s, said } = play('fw_inn', 'town_fw_inn_brannoch');
     expect(said.join(' ')).toMatch(/that's oswin's wand/);

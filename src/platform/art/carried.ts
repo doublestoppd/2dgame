@@ -178,6 +178,21 @@ const spear: Hold = (p, dir, step, who, L, cx) => {
   const pole = (): void => { const q = new Pix(p.w, p.h); q.rect(x, 5, 1, 13, SPEAR.shaft); q.rect(x, 12, 1, 6, SPEAR.shaftLo); q.px(x, 5, SPEAR.tie); q.rect(x, 1, 1, 4, SPEAR.head); q.rect(x + 1, 2, 1, 2, SPEAR.headLo); q.px(x - 1, 3, SPEAR.head); q.outline(K); q.d.forEach((c, i) => { if (c) p.d[i] = c; }); };
   who(); pole(); p.rect(x, 12 + step, 2, 2, skin); p.px(x + (dir === 'up' ? -1 : 1), 12 + step, skin);
 };
+/** Arn's new hammer, carried upright: a short pale shaft with a red grip, and a small bright head, as it hangs on the wall of the forge later on. */
+const hammer: Hold = (p, dir, step, who, L, cx) => {
+  const skin = arms(L)[2], x = dir === 'up' ? cx + 5 : cx - 7;
+  const tool = (): void => { const q = new Pix(p.w, p.h); q.rect(x, 5, 2, 11, '#d9b483'); q.rect(x + 1, 5, 1, 11, '#a98a5e'); q.rect(x, 13, 2, 3, '#a84a4c'); q.rect(x - 3, 3, 8, 3, '#8fb4c8'); q.rect(x - 3, 3, 8, 1, '#f0ffff'); q.rect(x - 3, 5, 8, 1, '#4a6a80'); q.outline(K); q.d.forEach((c, i) => { if (c) p.d[i] = c; }); };
+  who(); tool(); p.rect(x, 11 + step, 2, 2, skin); p.px(x + (dir === 'up' ? -1 : 2), 11 + step, skin);
+};
+/** A sheet of paper with five lines on it, held up before the chest to be read. */
+const paper = (p: Pix, x: number, y: number): void => { p.rect(x, y, 9, 8, K); p.rect(x + 1, y + 1, 7, 6, '#f4ead0'); p.rect(x + 1, y + 1, 7, 1, '#ffffff'); for (const [a, w] of [[2, 5], [4, 4], [5, 5]] as const) p.rect(x + 2, y + a, w, 1, '#8a7a68'); };
+const reading: Hold = (p, dir, step, who, L, cx) => {
+  const [arm, , skin] = arms(L), y = 11 + step;
+  if (dir === 'up') { paper(p, cx - 4, y - 1); who(); return; }
+  who();
+  if (dir === 'down') { paper(p, cx - 4, y); p.rect(cx - 6, y + 4, 2, 2, skin); p.rect(cx + 5, y + 4, 2, 2, skin); p.rect(cx - 6, y + 6, 2, 1, arm); p.rect(cx + 5, y + 6, 2, 1, arm); return; }
+  p.rect(cx - 10, y - 1, 4, 9, K); p.rect(cx - 9, y, 2, 7, '#f4ead0'); p.rect(cx - 9, y, 1, 7, '#ffffff'); p.rect(cx - 7, y + 4, 2, 2, skin); p.rect(cx - 5, y + 4, 3, 2, arm);
+};
 /** The ore crate from the mine yard, 14 x 11: a flat lid of three planks to sit on, iron corners, a pick burnt into its side. */
 const CRATE = [
   '.kkkkkkkkkkkk.',
@@ -204,10 +219,13 @@ const HOLDS: Record<string, { w: number; hold: Hold }> = {
   ladder: { w: 32, hold: climbing },
   crate: { w: 36, hold: before(14, 11, crate, 6) },
   spear: { w: 20, hold: spear },
+  hammer: { w: 26, hold: hammer },
+  letter: { w: 24, hold: reading },
 };
 /** Who holds what in a scene: `["pose", <who>, <what>]` puts it in his hands, `["pose", <who>, ""]` takes it away. */
 export const CARRIERS: Record<string, readonly string[]> = {
   vaelkor: ['bucket', 'buckets'], veil_child: ['fishbucket', 'bucket'], fisher: ['lantern'], villager: ['ladder'], wb_home_nell: ['basket'], em_house1_mira: ['bucket'], cairn: ['crate'], cairn_smith: ['crate'], veil_guard: ['spear', 'basket'],
+  arn: ['hammer'], sh_forge_dorrum: ['hammer'], su_sage_halvenne: ['letter'],
 };
 /** Who sits (on a chair, a stool or a crate that stands in his own cell). */
 export const SITTERS = ['sh_hall_brakka', 'cairn', 'cairn_smith', 'fw_inn_brannoch', 'wb_elder_maren', 'elder', 'su_sage_halvenne', 'wb_home_nell', 'fisher', 'em_forge_valka', 'sw_house1_garrow', 'em_house1_tavin', 'hero'] as const;
@@ -240,6 +258,13 @@ export function registerCarried(reg: Reg): void {
   sprite(reg, 'prop:empty_basket', 16, 16, 1, (p) => { basket(p, 1, 4, false); groundShadow(p, 8, 6); });
   sprite(reg, 'prop:jo_lantern', 16, 16, 3, (p, f) => { lamp(p, 4, 4, f); groundShadow(p, 8, 4); });
   sprite(reg, 'prop:ore_crate', 16, 16, 1, (p) => { crate(p, 1, 4); groundShadow(p, 8, 7); });
+  // The tongs, lying open on the ground beside the anvil: two long jaws, a rivet, two handles.
+  sprite(reg, 'prop:tongs', 16, 16, 1, (p) => {
+    const q = new Pix(16, 16), at = (pts: readonly (readonly [number, number])[], c: string): void => { for (const [x, y] of pts) { q.px(x, y, c); q.px(x + 1, y, c); } };
+    at([[2, 5], [3, 6], [5, 7], [7, 8], [9, 9], [11, 10], [12, 11]], '#8a8fa0'); at([[2, 11], [3, 10], [5, 9], [7, 8], [9, 7], [11, 6], [12, 5]], '#c3cad8');
+    q.rect(7, 8, 2, 1, '#ffffff'); q.px(1, 6, '#e4872e'); q.px(1, 10, '#e4872e'); q.outline(K);
+    q.d.forEach((c, i) => { if (c) p.d[i] = c; });
+  });
   sprite(reg, 'prop:ladder', 16, 32, 1, (p) => { ladder(p, 4, 1, 30, 6); groundShadow(p, 8, 5); });
   for (const [who, what] of Object.entries(CARRIERS)) for (const w of what) holding(reg, `hum:${who}:${w}`, look(who), HOLDS[w]!.w, HOLDS[w]!.hold);
   for (const [id, L] of Object.entries(LOOKS)) if (L.holds && HOLDS[L.holds]) holding(reg, `hum:${id}`, L, HOLDS[L.holds]!.w, HOLDS[L.holds]!.hold);
