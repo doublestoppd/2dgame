@@ -381,7 +381,7 @@
     ["pose","player","kneel"],
     ["wait",1],
     ["say","{hero}","It says they're closing it tomorrow. Closing what? The gateway?"],
-    ["say","Slate","Yeah. And nobody'd gone over there to tell those people. She wrote that part twice."],
+    ["say","Slate","Yeah. And nobody'd gone over there to tell those people. She kept telling them somebody should."],
     ["wait",0.4],
     ["pose","player",""],
     ["sfx","knock"],
