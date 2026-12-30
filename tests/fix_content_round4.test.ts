@@ -149,7 +149,7 @@ describe('the order of the reveals', () => {
     s.press('interact');
     expect(s.g.flag('pending.story_tier_2')).toBe(false);
     expect(s.g.flag('seen.story_tier_2')).toBe(true);
-    expect(readScene(s).join(' ')).toMatch(/they stole them.*everything they were growing over there died/);
+    expect(readScene(s).join(' ')).toMatch(/they stole them.*everything on the other side died/);
     s.g.save.quests.q_fw_apprentice = 'done';
     s.g.enterMap('su_sage', 'door');
     s.step(5);

@@ -90,7 +90,7 @@ spawn('from_veil');
 // (The stranger on the bridge, and where Continue starts after he has gone: src/game/opening.ts.)
 add('old_man', 'npc', { name: 'Old man', look: 'oswin', script: 'opening_3', facing: 'right', cond: 'op.on,!op.caught' });
 spawn('opening_road', 'right');
-add('to_veil', 'transition', { targetMap: 'veil', targetSpawn: 'entrance', cond: 'is:finale', lockedText: "You can't get in." });
+add('to_veil', 'transition', { targetMap: 'veil', targetSpawn: 'entrance', cond: 'is:finale', lockedText: "The light pushes me back out." });
 add('poi_breach', 'poi', { name: 'The Breach', icon: 'landmark', cond: 'has_wand' });
 // (One crack under it, where it stands. It is not there until the opening tears it open.)
 add('breach_scar_1', 'patch', { cond: 'breach_open|has_wand', terrain: 0, tile: 'rift_crack' });

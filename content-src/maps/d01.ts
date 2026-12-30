@@ -462,7 +462,7 @@ export default function d01(): GameMap {
   b.set('objects', ...at(0, 1, 3, 3), 'pillar_base');
 
   // Thorn Gallery: what grew out of a small pot, up the north wall. (The Hollow Bloom has the same leaves and flowers.)
-  putThing(b, CELL_W + 1, 3 * CELL_H, thing('thing_d01_pot', 'potvine', 'All that came out of one little pot.'));
+  putThing(b, CELL_W + 1, 3 * CELL_H, thing('thing_d01_pot', 'potvine', 'That whole vine is growing out of this pot.'));
 
   // The stone hangs at the east wall behind the flower: in the picture from the boss door.
   // The tablet leans on a spur of the east wall, in the lower half, where he comes in.

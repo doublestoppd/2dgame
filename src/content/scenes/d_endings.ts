@@ -89,7 +89,7 @@ const scenes: SceneDef[] = [
       {
         field: true, for: 4.4,
         cues: [
-          [0.3, 'prop', 'coat', 'prop:coat_over', at(1.2, 0), 0, 'over'], [0.3, 'sfx', 'cloth'], [0.9, 'say', '{dog}', 'I like this coat. Is it yours?'], [1, 'face', 'player', 'right'], [1.1, 'say', '{hero}', 'Yeah.'], [1.6, 'say', '{dog}', 'Can I stay in it?'],
+          [0.3, 'prop', 'coat', 'prop:coat_over', at(1.2, 0), 0, 'over'], [0.3, 'sfx', 'cloth'], [0.9, 'say', '{dog}', 'I like this coat.'], [1, 'face', 'player', 'right'], [1.6, 'say', '{dog}', 'Can I stay in it?'],
           [1.9, 'pose', 'player', 'kneel', 1], [2.2, 'sfx', 'cloth'], [2.3, 'go', 'coat', at(1.05, -0.1), 0, 8], [3.2, 'pose', 'player', 'ground', 0.6], [4.2, 'wide'],
         ],
       },

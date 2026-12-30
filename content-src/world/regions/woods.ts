@@ -193,7 +193,7 @@ export default defineRegion({
       ],
       stamps: [gateway('d01', 2, 0)],
       // Somebody waited here before.
-      things: [[4, 4, thing('thing_e4_candles', 'candle_camp', 'Somebody burned a lot of blue candles here.')]],
+      things: [[4, 4, thing('thing_e4_candles', 'candle_camp', 'Blue candles, a whole lot of them, all burned down.')]],
       put: [['door_scene_d01', 4, 5, { w: 3 }], ['d01_rift_1', 1, 6], ['d01_rift_2', 8, 7]],
     },
 

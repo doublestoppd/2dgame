@@ -134,14 +134,14 @@ function gatewayGoal(g: Game): Goal | null {
   const bell = g.relics === DUNGEONS.length - 1 && !g.flags.has('bell.last') ? ' Ring the bell first.' : '';
   // (Still in there with it: the stone is a few steps away.)
   if (left && p.id === g.dungeonId) {
-    if (bell) return { id: `pick.${p.id}`, title: 'Ring the bell first', text: "They don't know yet. There's a bell on the wall by the stone.", target: '' };
-    return { id: `pick.${p.id}`, title: 'Touch the stone', text: `The stone that holds the gateway open hangs free in ${p.name}.`, target: '' };
+    if (bell) return { id: `pick.${p.id}`, title: 'Ring the bell first', text: "It warns the people on the other side, so they can get off. It's on the wall by the stone.", target: '' };
+    return { id: `pick.${p.id}`, title: 'Touch the stone', text: `You can take the stone now. That shuts the gateway in ${p.name}.`, target: '' };
   }
   if (left) return { id: `left.${p.id}`, title: 'Go back for the stone', text: `You left the stone in ${p.name}, ${p.where}.${bell}`, target: p.target };
   // The miniboss is down, and the spell is still in the stone in its room: whoever walked past it is sent back.
   const tablet = tabletOf(g, p.id);
   if (tablet?.state === 'waiting') {
-    const where = tablet.name === '' ? 'where you had the fight' : `in the ${tablet.name.replace(/^The /, '')}`;
+    const where = tablet.name === '' ? 'where you had the fight' : `in the room called the ${tablet.name.replace(/^The /, '')}`;
     if (g.dungeonId === p.id) {
       const here = g.map.id === tablet.map && g.room?.id === tablet.room;
       return { id: `${here ? 'touch' : 'tablet'}.${p.id}`, title: here ? 'Touch the glowing tablet' : 'Go back to the glowing tablet', text: `The big stone tablet ${here ? '' : `${where} `}has lit up. Touch it.`, target: '' };

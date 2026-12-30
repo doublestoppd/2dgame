@@ -182,7 +182,7 @@
     {"id":"r1_1_door_e","type":"door","x":19,"y":13,"w":1,"h":1,"props":{"cond":"d04.sentinel","lock":"cond","text":"It won't open."}},
     {"id":"r2_1_door_s","type":"door","x":25,"y":17,"w":1,"h":1,"props":{"cond":"d04.vault_fan","lock":"cond"}},
     {"id":"r2_2_door_w","type":"door","x":20,"y":22,"w":1,"h":1,"props":{"cond":"d04.windlock","lock":"cond","text":"It won't open."}},
-    {"id":"thing_d04_hat","type":"sign","x":7,"y":19,"w":2,"h":1,"props":{"bare":true,"flat":true,"text":"This hat isn't even dusty."}},
+    {"id":"thing_d04_hat","type":"sign","x":7,"y":19,"w":2,"h":1,"props":{"bare":true,"flat":true,"text":"It's a kid's hat. There's no dust on it."}},
     {"id":"d04_bellows_a","type":"patch","x":3,"y":20,"w":2,"h":1,"props":{"cond":"!t.bellows","terrain":0,"tile":"bridge"}},
     {"id":"d04_bellows_b","type":"patch","x":3,"y":24,"w":2,"h":1,"props":{"cond":"t.bellows","terrain":0,"tile":"bridge"}},
     {"id":"d04_engine_bridge","type":"patch","x":23,"y":22,"w":2,"h":1,"props":{"cond":"t.engine_fan|d04.windlock","terrain":0,"tile":"bridge"}},

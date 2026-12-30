@@ -84,7 +84,7 @@ const scenes: SceneDef[] = [
         shot: 'c4_threshold', for: 11.6, in: 'dissolve', inFor: 0.9, look: { state: 'candle' },
         cues: [
           [0, 'bed', 'amb_lake'], [1.1, 'sfx', 'air_high'], [1.6, 'sfx', 'stone_go'], [1.6, 'sfx', 'rumble'], [3.5, 'sfx', 'step'], [4.1, 'sfx', 'step'], [5.2, 'sfx', 'breath_in'], [5.6, 'sfx', 'tink'], [5.8, 'sfx', 'grass_step'], [6, 'sfx', 'grass_step'], [6.2, 'sfx', 'grass_step'],
-          [8.3, 'say', 'Oswin', "He told me his name and stuck his hand out, and I ran. I didn't even say hello."], [9.2, 'sfx', 'cloth'], [10.1, 'sfx', 'grass_step'],
+          [8.3, 'say', 'Oswin', "That's Vaelkor. He told me his name and stuck his hand out, and I ran."], [9.2, 'sfx', 'cloth'], [10.1, 'sfx', 'grass_step'],
         ],
       },
       { ...lower(), cues: [[0, 'music', 'none'], [0, 'bed', 'off'], [0, 'pose', 'player', '']] },

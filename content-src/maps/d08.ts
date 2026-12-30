@@ -104,7 +104,7 @@ function floor(spec: Omit<FloorSpec, 'rooms' | 'dungeon' | 'theme' | 'music'> & 
   // One picture along two walls: two choirs under a light with eight points (Chapel), and somebody with a wand and a small
   // cap on the way to a light with eight holes in it (Nave).
   if (spec.id === 'd08_f2') putThing(b, 1 * CELL_W + 1, 2 * CELL_H, thing('thing_d08_mural', 'choirmural'));
-  if (spec.id === 'd08_f3') putThing(b, 1 * CELL_W + 6, 2 * CELL_H, thing('thing_d08_mural2', 'walkermural', 'Somebody scraped the face off.'));
+  if (spec.id === 'd08_f3') putThing(b, 1 * CELL_W + 6, 2 * CELL_H, thing('thing_d08_mural2', 'walkermural', "This one's face has been scraped off the wall."));
   if (spec.id === 'd08_f1') tablet(b, { spell: 'echo', boss: 'miniboss', flag: 'd08.miniboss', room: [2, 0], at: [6, 1] });
   return dressDungeon(b.done(), 'd08');
 }
@@ -143,7 +143,7 @@ function f1(): GameMap {
           '#......#',
           '...,,...',
         ],
-        legend: { s: ['thing', thing('thing_d08_book', 'choir_book', "Every line's in there twice.")] },
+        legend: { s: ['thing', thing('thing_d08_book', 'choir_book', "It's a songbook. There's two parts to every song.")] },
       },
       {
         // The wish. The plate lies on his way in: the north door flies open in

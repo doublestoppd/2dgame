@@ -318,7 +318,7 @@ function floor2(): GameMap {
           U: ['link', { id: 'f2_lift', map: 'd05_f1', spawn: 'f1_lift', tile: 'stairs', out: 'e' }],
           h: shell,
           // The barrier of a guard, and in front of it a line of bags whose owners stepped away for a minute.
-          G: ['thing', thing('thing_d05_bags', 'labelbags', 'They all have name tags. Nobody took them.')],
+          G: ['thing', thing('thing_d05_bags', 'labelbags', "These bags are all packed. There's a name on every one.")],
         },
         rows: [
           '........',
@@ -458,7 +458,7 @@ function floor2(): GameMap {
         legend: {
           R: ['rest', { id: 'rest_d05' }],
           // As tall as he is, and a chair in front of it with the seat worn through.
-          G: ['thing', thing('thing_d05_switch', 'bigswitch', "Nobody ever touched it. There's dust on it.")],
+          G: ['thing', thing('thing_d05_switch', 'bigswitch', "That's a big switch. There's dust all over the handle.")],
           P,
         },
         rows: [

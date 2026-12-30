@@ -348,7 +348,7 @@
     {"id":"cellar_latch","type":"trigger","x":40,"y":31,"w":1,"h":1,"props":{"once":"d01.cellar","script":"d01_cellar_open"}},
     {"id":"rain_latch","type":"trigger","x":29,"y":40,"w":1,"h":1,"props":{"once":"d01.rain","script":"d01_cellar_open"}},
     {"id":"shortcut_roots","type":"obstacle","x":45,"y":26,"w":1,"h":1,"props":{"kind":"roots","weak":"flame"}},
-    {"id":"thing_d01_pot","type":"sign","x":11,"y":27,"w":4,"h":2,"props":{"bare":true,"flat":true,"text":"All that came out of one little pot."}},
+    {"id":"thing_d01_pot","type":"sign","x":11,"y":27,"w":4,"h":2,"props":{"bare":true,"flat":true,"text":"That whole vine is growing out of this pot."}},
     {"id":"tablet","type":"tablet","x":36,"y":19,"w":3,"h":2,"props":{"boss":"warden","flag":"d01.warden","spell":"flame"}},
     {"id":"relic","type":"relic","x":28,"y":12,"w":1,"h":1,"props":{"dungeon":"d01","wall":"e"}},
     {"id":"wayring","type":"wayring","x":22,"y":12,"w":2,"h":2,"props":{"dungeon":"d01"}}

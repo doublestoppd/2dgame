@@ -162,7 +162,7 @@
     {"id":"r1_1_door_e","type":"door","x":19,"y":13,"w":1,"h":1,"props":{"lock":"key"}},
     {"id":"r1_1_door_n","type":"door","x":15,"y":9,"w":1,"h":1,"props":{"cond":"t.f1_hub","lock":"cond"}},
     {"id":"r2_1_door_n","type":"door","x":25,"y":9,"w":1,"h":1,"props":{"lock":"key"}},
-    {"id":"thing_d08_book","type":"sign","x":12,"y":21,"w":1,"h":1,"props":{"bare":true,"text":"Every line's in there twice."}},
+    {"id":"thing_d08_book","type":"sign","x":12,"y":21,"w":1,"h":1,"props":{"bare":true,"text":"It's a songbook. There's two parts to every song."}},
     {"id":"r0_1_patch_1","type":"patch","x":4,"y":13,"w":1,"h":1,"props":{"cond":"t.f1_plate","terrain":0,"tile":"bridge"}},
     {"id":"r3_1_patch_2","type":"patch","x":35,"y":13,"w":1,"h":1,"props":{"cond":"t.f1_storm","terrain":0,"tile":"bridge"}},
     {"id":"r3_1_patch_3","type":"patch","x":36,"y":13,"w":1,"h":1,"props":{"cond":"t.f1_storm","terrain":0,"tile":"bridge"}},

@@ -181,6 +181,6 @@
     {"id":"relic","type":"relic","x":38,"y":22,"w":1,"h":1,"props":{"dungeon":"d08","wall":"e"}},
     {"id":"wayring","type":"wayring","x":34,"y":23,"w":2,"h":2,"props":{"dungeon":"d08"}},
     {"id":"gate_bell","type":"bell","x":39,"y":17,"w":1,"h":1,"props":{"after":3,"answer":"bell_far","answerIf":"boss:d08","heard":"bell.last","look":"wall","strokes":3,"when":"relics>=7"}},
-    {"id":"thing_d08_mural2","type":"sign","x":16,"y":18,"w":4,"h":2,"props":{"bare":true,"text":"Somebody scraped the face off."}}
+    {"id":"thing_d08_mural2","type":"sign","x":16,"y":18,"w":4,"h":2,"props":{"bare":true,"text":"This one's face has been scraped off the wall."}}
   ]
 }

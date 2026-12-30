@@ -300,7 +300,7 @@ export default () => {
         ],
         legend: {
           // Every second chair is tall and narrow. (The backs of the chairs hang over the row he walks on; the table is the row below.)
-          T: ['thing', thing('thing_d02_table', 'feasttable', "Every other plate's made of wood.")],
+          T: ['thing', thing('thing_d02_table', 'feasttable', "The tall chairs all have wooden plates.")],
           R: ['rest', { id: 'rest' }],
         },
       },
@@ -358,7 +358,7 @@ export default () => {
   // Still Pool: packed trunks by the big door, under the line where the water stood.
   putThing(b, ...at(0, 1, 2, -1), thing('thing_d02_trunks', 'trunks'));
   // Tidecaller's Shrine: the lamp the two friends traded for a cap.
-  putThing(b, ...at(0, 2, 6, -1), thing('thing_d02_lamp', 'lampcap', 'Somebody put a hat on the lamp.'));
+  putThing(b, ...at(0, 2, 6, -1), thing('thing_d02_lamp', 'lampcap', "There's a little hat on this lamp."));
 
   // The Abyssal Maw waits under the middle of its pool.
   b.ent('boss', ...at(0, 0, 8, 3), { boss: 'd02_abyssal_maw', dungeon: 'd02', flag: 'd02.boss' }, 'maw');

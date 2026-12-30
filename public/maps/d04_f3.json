@@ -165,7 +165,7 @@
     {"id":"d04_nook_raft","type":"raft","x":6,"y":22,"w":1,"h":1,"props":{}},
     {"id":"d04_nook_islet","type":"patch","x":1,"y":19,"w":2,"h":1,"props":{"cond":"!t.d04_never","terrain":0,"tile":"d04_floor2"}},
     {"id":"d04_ring","type":"chest","x":1,"y":19,"w":1,"h":1,"props":{"item":"ring:haste"}},
-    {"id":"thing_d04_pins","type":"sign","x":14,"y":18,"w":3,"h":2,"props":{"bare":true,"text":"These last three just have dust in them."}},
+    {"id":"thing_d04_pins","type":"sign","x":14,"y":18,"w":3,"h":2,"props":{"bare":true,"text":"A kite tail, a leaf, and three papers folded up with dust in them."}},
     {"id":"d04_relic","type":"relic","x":18,"y":6,"w":1,"h":1,"props":{"dungeon":"d04","wall":"e"}},
     {"id":"wayring","type":"wayring","x":13,"y":5,"w":2,"h":2,"props":{"dungeon":"d04"}}
   ]

@@ -24,7 +24,7 @@
     ["set","got.silk"]
   ],
   "take_guard_coat": [
-    ["say","","Somebody cut a big square out of the back."],
+    ["say","","There's a big square cut out of the back."],
     ["give","item:guard_coat","got.guard_coat"],
     ["quest","q_em_quench","coat"]
   ]

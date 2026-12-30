@@ -233,7 +233,7 @@ function floor2(): GameMap {
           ...FOES,
           f: FOG,
           // It fell out of the pipe, not long ago. (He knows now, if he thinks about it, that somebody lives over there.)
-          H: ['thing', thing('thing_d04_hat', 'dusthat', "This hat isn't even dusty.")],
+          H: ['thing', thing('thing_d04_hat', 'dusthat', "It's a kid's hat. There's no dust on it.")],
           C: ['chest', { id: 'd04_compass', item: 'compass' }],
           K: ['chest', { id: 'd04_key2', item: 'key' }],
           s: ['switch', { id: 'd04_bellows_switch', flag: 't.bellows' }],
@@ -501,7 +501,7 @@ function floor3(): GameMap {
   const [cx, cy] = at(F3.nook, 0, 0);
   b.ent('chest', cx, cy, { item: 'ring:haste' }, 'd04_ring');
   // High Landing: what the keeper of the tower pinned up over his desk, in the order it came down the pipe.
-  putThing(b, ...at(F3.landing, 3, -1), thing('thing_d04_pins', 'pindesk', 'These last three just have dust in them.'));
+  putThing(b, ...at(F3.landing, 3, -1), thing('thing_d04_pins', 'pindesk', 'A kite tail, a leaf, and three papers folded up with dust in them.'));
   // The stone hangs at the east wall, two steps from the boss door and far from the wyrm; clear of the broken corner:
   // its seal must not throw anybody into the pit.
   bossEnd(b, { dungeon: 'd04', room: F3.crown, stone: [18, 6], wall: 'e', ring: [13, 5], id: 'd04_relic' });

@@ -49,7 +49,7 @@ const COMMON: Legend = {
   K: ['chest', { item: 'key' }],
 };
 /** A grave of the Hall of Names: every other one has its name in the letters of the other world. */
-const grave = (n: number): Legend[string] => ['thing', thing(`thing_d06_grave_${n}`, n % 2 ? 'grave_a' : 'grave_b', 'I can only read every other one.')];
+const grave = (n: number): Legend[string] => ['thing', n % 2 ? thing(`thing_d06_grave_${n}`, 'grave_a') : thing(`thing_d06_grave_${n}`, 'grave_b', "I can't read these letters. They're not ours.")];
 /** Map tile of an interior cell (ix, iy) of the room at grid cell (cx, cy). */
 const at = (cx: number, cy: number, ix: number, iy: number): [number, number] => [cx * CELL_W + 1 + ix, cy * CELL_H + 1 + iy];
 
@@ -393,7 +393,7 @@ function floor2(): GameMap {
         legend: {
           ...COMMON,
           z: ['rest', { id: 'vigil_rest' }],
-          N: ['thing', thing('thing_d06_bowl', 'namebowl', 'This bowl says Patch. Somebody scratched Ansel in under it.')],
+          N: ['thing', thing('thing_d06_bowl', 'namebowl', "There's a name on this bowl, Patch. Under that it says Ansel.")],
         },
       },
       {

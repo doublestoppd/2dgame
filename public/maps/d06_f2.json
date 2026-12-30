@@ -171,7 +171,7 @@
     {"id":"r1_1_door_s","type":"door","x":15,"y":17,"w":1,"h":1,"props":{"lock":"key"}},
     {"id":"r1_2_door_e","type":"door","x":19,"y":22,"w":1,"h":1,"props":{"lock":"boss"}},
     {"id":"lab_desk","type":"critter","x":2,"y":2,"w":2,"h":1,"props":{"kind":"spot","script":"lab_notebook"}},
-    {"id":"thing_d06_bowl","type":"sign","x":14,"y":21,"w":1,"h":1,"props":{"bare":true,"text":"This bowl says Patch. Somebody scratched Ansel in under it."}},
+    {"id":"thing_d06_bowl","type":"sign","x":14,"y":21,"w":1,"h":1,"props":{"bare":true,"text":"There's a name on this bowl, Patch. Under that it says Ansel."}},
     {"id":"veil_bridge1","type":"patch","x":22,"y":6,"w":3,"h":1,"props":{"cond":"is:revealed","terrain":0,"tile":"bridge"}},
     {"id":"veil_bridge2","type":"patch","x":22,"y":4,"w":1,"h":2,"props":{"cond":"is:revealed","terrain":0,"tile":"bridge_v"}},
     {"id":"veil_bridge3","type":"patch","x":14,"y":2,"w":6,"h":1,"props":{"cond":"is:revealed","terrain":0,"tile":"bridge"}},

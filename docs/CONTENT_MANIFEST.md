@@ -124,7 +124,7 @@ Fish tables: common (4 kinds), lake (4 kinds), marsh (4 kinds), north (4 kinds),
 | D03 Forgotten Mines | 2 | 2 | 17 | 12-20 | 26 | yes (compact) | 4 | 4 | 8 | 18 | 6 | 2 |
 | D04 Whispering Tower | 2 | 3 | 18 | 12-20 | 26 | yes (compact) | 4 | 4 | 11 | 19 | 6 | 3 |
 | D05 Buried Citadel | 3 | 2 | 22 | 14-24 | 32 | yes (compact) | 5 | 5 | 12 | 21 | 6 | 2 |
-| D06 Hollow Crypt | 3 | 2 | 20 | 14-24 | 32 | yes (compact) | 5 | 5 | 11 | 21 | 5 | 9 |
+| D06 Hollow Crypt | 3 | 2 | 20 | 14-24 | 32 | yes (compact) | 5 | 5 | 11 | 21 | 5 | 5 |
 | D07 Shattered Fortress | 4 | 3 | 25 | 16-30 | 40 | yes (compact) | 6 | 6 | 12 | 26 | 6 | 2 |
 | D08 Fractured Temple | 4 | 3 | 27 | 16-30 | 40 | yes (compact) | 6 | 6 | 11 | 22 | 6 | 3 |
 
@@ -176,7 +176,7 @@ Totals: 17 floors, 160 rooms, 36 small keys, 36 key doors, 82 chests, 163 enemie
 - Spell: Revelation - ancient tablet in the room of the miniboss (charged by `d06.keeper`).
 - Miniboss: `d06_faceless_keeper`. Boss: `d06_the_unseen`.
 - Small keys 5 / key doors 5; gateway (boss) doors 1; gateway key yes; map yes; compass yes; relic pedestals 1; rest points 1.
-- Chests 11, signs and inscriptions 9, enemies placed 21 of 5 kinds: Bone Warden, Candle Widow, Grave Stork, Shroud, Mirror Mourner.
+- Chests 11, signs and inscriptions 5, enemies placed 21 of 5 kinds: Bone Warden, Candle Widow, Grave Stork, Shroud, Mirror Mourner.
 
 ### D07 - Shattered Fortress (tier 4)
 

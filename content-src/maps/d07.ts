@@ -405,7 +405,7 @@ function floor3(): GameMap {
         ],
         legend: lg({
           W: ['link', { id: 'down_b', map: 'd07_f2', spawn: 'up_b', tile: 'stairs_down', out: 's' }],
-          G: ['thing', thing('thing_d07_letters', 'sealedletters', "They're all to the council, and nobody opened them.")],
+          G: ['thing', thing('thing_d07_letters', 'sealedletters', "These letters are all to the council. Not one of them was ever opened.")],
         }),
       },
       {
@@ -524,7 +524,7 @@ function floor3(): GameMap {
   b.gaps([[24, 22, 24, 19], [5, 20, 2, 20], [22, 31, 25, 28]]);
   b.ent('mark', 25, 31, { sprite: 'blink:mark', far: true, cond: 't.f3_ta|t.f3_tb' });
   // Hall of the Severed: the drawn star, and eight names cut in the wall under it, one line through all of them.
-  putThing(b, ...at(1, 2, 0, -1), thing('thing_d07_names', 'crossednames', 'Somebody crossed out all eight names.'));
+  putThing(b, ...at(1, 2, 0, -1), thing('thing_d07_names', 'crossednames', "There's eight names here, and they're all crossed out."));
   // The bell of the gateway hangs in the wall on the same side as the stone, and the other world hears it.
   b.ent('bell', 10, 8, { look: 'wall', answer: 'bell_far', after: 3, strokes: 3, answerIf: 'boss:d07', heard: 'bell.last', when: 'relics>=7' }, 'gate_bell');
   // The stone hangs at the west wall, in the picture from the boss door.
