@@ -312,7 +312,7 @@ describe('every one of them can be beaten', () => {
     const all = [0, 1, 2].map((n) => bout(kind, relics, n));
     expect(all.filter((b) => b.won !== null).length, JSON.stringify(all)).toBeGreaterThanOrEqual(2);
     // Whoever only strikes sees what it can do. (These are small, or run, or are met asleep.)
-    if (!['meadow_slime', 'runaway_turnip', 'sheaf_crow', 'twig_strider', 'tunnel_beetle', 'frost_wisp'].includes(kind)) for (const b of all) expect(b.begun, kind).toBeGreaterThan(0);
+    if (!['meadow_slime', 'runaway_turnip', 'sheaf_crow', 'tunnel_beetle', 'frost_wisp'].includes(kind)) for (const b of all) expect(b.begun, kind).toBeGreaterThan(0);
   });
   it('two that belong together do each other no harm and leave no fault', () => {
     for (const [pair, floor] of [[['bog_slime', 'gnat_cloud', 'dusk_bat'], 'open'], [['sheaf_crow', 'clockhead', 'clockhead'], 'open'], [['snapper', 'net_skimmer'], 'water'], [['floe_tusker', 'frost_wisp'], 'open'], [['field_beetle', 'field_beetle'], 'pillars'], [['bucket_crab', 'bucket_crab'], 'pits'], [['bramble_hog', 'bramble_hog'], 'pits']] as const) for (const plan of ['stand', 'near', 'walk'] as const) expect(watch(pair, plan, floor, 25, 1).faults, `${pair.join('+')} ${plan} ${floor}`).toEqual([]);

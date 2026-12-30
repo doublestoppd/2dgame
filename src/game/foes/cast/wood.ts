@@ -204,7 +204,7 @@ export const CAST: Record<string, FoeCode> = {
     },
     answer(a, g, hit) {
       // Its legs give way under a blow: the head comes down to him.
-      if (hit.spell || hit.dmg <= 0 || a.d.mask === true || !free(a) || g.time < D(a, 'kneelT')) return false;
+      if (hit.spell || hit.dmg <= 0 || a.d.mask === true || !free(a) || !a.d.mv || g.time < D(a, 'kneelT')) return false; // (Not before it has shown what those legs can do.)
       a.d.kneelT = g.time + 4;
       special(a, 'kneel', 1.1, 'kneel');
       return false;
