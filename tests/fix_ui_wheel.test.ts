@@ -78,7 +78,7 @@ describe('spell wheel with single taps', () => {
     };
     const d: Draw = { time: 0.25, sprite: () => undefined, rect: () => undefined, text };
     s.g.ui.draw(s.g, d);
-    const hint = out.find((t) => /choose/i.test(t.t) && /ready/i.test(t.t));
+    const hint = out.find((t) => /choose/i.test(t.t) && /pick it/i.test(t.t));
     expect(hint).toBeDefined();
     expect(hint!.x).toBeGreaterThanOrEqual(0);
     expect(hint!.x + hint!.w).toBeLessThanOrEqual(VIEW_W);

@@ -18,7 +18,6 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createServer } from 'vite';
 import type { GameMap, MapEntity } from '../src/core/mapFormat';
-import { chosen } from '../src/game/beats';
 import type { Game } from '../src/game/game';
 import type { Actor, ScriptStep } from '../src/game/types';
 
@@ -39,6 +38,10 @@ const { BOSSES } = await load<typeof import('../src/game/bossapi')>('/src/game/b
 await load('/src/game/bosses/index.ts');
 const { BARKS } = await load<typeof import('../src/game/bosses/vaelkor')>('/src/game/bosses/vaelkor.ts');
 const { ITEMS, QUESTS, RINGS, SCRIPTS, SHOPS, SPELLS, TEXT } = await load<typeof import('../src/game/data')>('/src/game/data.ts');
+const { pendingScenes, playPending } = await load<typeof import('../src/game/beats')>('/src/game/beats.ts');
+const { BEFORE_STONE } = await load<typeof import('../src/game/bossend')>('/src/game/bossend.ts');
+const { SCENES } = await load<typeof import('../src/game/cinema/scenes')>('/src/game/cinema/scenes.ts');
+const { letterIn } = await load<typeof import('../src/game/ui')>('/src/game/ui.ts');
 const { mainGoal } = await load<typeof import('../src/game/goals')>('/src/game/goals.ts');
 const { openingStep } = await load<typeof import('../src/game/opening')>('/src/game/opening.ts');
 const { keyName, WORDS } = await load<typeof import('../src/game/tips')>('/src/game/tips.ts');
@@ -139,7 +142,7 @@ function walk(id: unknown, to: unknown, speed: unknown): void {
   if (id === 'player' && m === '@player:0:2') return see(`${HERO} walks away.`);
   // (Placed before the picture fades in, or steps of a tile or two on the spot.)
   if (Number(speed) > 500 || (id === 'player' && m.startsWith('@player')) || (id === 'dog' && m.startsWith('@dog'))) return;
-  if (id === 'dog' && m.startsWith('@player')) return see(`${DOG} runs round ${HERO}.`);
+  if (id === 'dog' && m.startsWith('@player')) return see(`${DOG} runs around ${HERO}.`);
   if (id === 'player' && m === '@opening_road') return;
   if (/^mem_/.test(String(id))) {
     // Memories act beside the hero: nearer to him, or away.
@@ -179,6 +182,8 @@ function announceText(text: string): void {
     if (learned === 1) prompt('cast');
     else if (learned === 2) prompt('wheel');
   } else put(kind !== '' ? `[A card with a picture] ${text}` : `[Message] ${text}`);
+  const paper = k === 'item' ? letterIn(id) : '';
+  if (paper !== '') put(`[In the list of items he can open it and read]\n${fill(paper)}`);
 }
 
 const shopsSeen = new Set<string>();
@@ -335,17 +340,35 @@ function play(first: ScriptStep[]): void {
       case 'lesson': see(`The wand casts ${SPELLS[str(a)]?.name ?? str(a)} once by itself.`); break;
       case 'wait': if (Number(a) >= 1.8) see('Nobody speaks.'); break;
       case 'opening': openingStep(g, str(a)); break;
+      case 'scene':
+        if (a !== undefined) {
+          film(str(a));
+          stack.push({ steps: SCENES[str(a)]?.end ?? [], pc: 0 });
+        }
+        break;
       case 'letter': see('On the paper:'); screen(fill(str(a))); break;
       case 'bell': if (b === 'ring') see('A bell rings.'); break;
       case 'decide': g.setFlag(`ending.${str(a)}`); break;
       case 'credits':
         g.setFlag('ending_seen');
-        scroll(TEXT[`ending_${chosen(g)}`]!);
         if (!met.has('credits')) scroll(TEXT.credits!);
         met.add('credits');
         stack.length = 0;
         break;
       default: break;
+    }
+  }
+}
+/** What is said and written in a filmed scene (what is seen in it, nobody could tell in words). */
+function film(id: string): void {
+  see(`A painted scene: ${id.replace(/_/g, ' ')}.`);
+  for (const beat of SCENES[id]?.beats ?? []) {
+    for (const cue of [...(beat.cues ?? [])].sort((x, y) => Number(x[0]) - Number(y[0]))) {
+      const [, op, a, b] = cue as unknown[];
+      if (op === 'say') {
+        met.add(str(b));
+        put(str(a) === '' ? `[Written: ${fill(str(b))}]` : `${fill(str(a)).toUpperCase()}: ${fill(str(b))}`);
+      } else if (op === 'caption' || op === 'words') screen(fill(str(a)).replace(/\|/g, ' '));
     }
   }
 }
@@ -356,6 +379,8 @@ const scroll = (text: string): void => put(`[Words roll over the picture]\n${fil
 let goalId = '';
 function drain(): void {
   while (queue.length > 0) play(queue.shift()!);
+  // (A scene that waits for a quiet screen: the next one he comes to is quiet.)
+  while (g.map.id === 'overworld' && pendingScenes(g).length > 0 && playPending(g)) while (queue.length > 0) play(queue.shift()!);
   const goal = mainGoal(g);
   if (goal.id !== goalId) {
     goalId = goal.id;
@@ -395,7 +420,7 @@ function talk(key: string, name: string, run: () => void): void {
     }
     stale = false;
     for (const l of [...lines, block]) heard.add(`${key}|${l}`);
-    see(told++ === 0 ? `${HERO} talks to ${name}.` : `${HERO} talks to ${name} again.`);
+    see(key.startsWith('spot.') ? `${HERO} looks closely at something.` : told++ === 0 ? `${HERO} talks to ${name}.` : `${HERO} talks to ${name} again.`);
     flushStage();
     page.push(...block.split('\n'), '');
   }
@@ -417,9 +442,16 @@ function read(a: Actor): void {
   if (text === '' || signsRead.has(`${a.id}|${text}`)) return;
   signsRead.add(`${a.id}|${text}`);
   met.add(text);
-  put(`[${text.startsWith('Journal') ? 'An open journal' : 'A sign'}] ${text}`);
+  const tile = a.ent ? (g.map.palette[(g.map.layers.objects[Math.floor(a.ent.y) * g.map.width + Math.floor(a.ent.x)] ?? 0) - 1] ?? '') : '';
+  put(`[${/journal/i.test(a.id) ? 'An open journal' : /sign/.test(tile) ? 'A sign' : /poster/.test(tile) ? 'A paper on the wall' : `${HERO} looks at something`}] ${text}`);
 }
 const once = new Set<string>();
+/** Something that plays a scene when it is touched (a `critter` of the kind "spot"), once for every state of it. */
+function touch(a: Actor): void {
+  const id = str(a.props.script);
+  if (id === '' || str(a.props.kind) !== 'spot' || !SCRIPTS[id]) return;
+  talk(`spot.${id}`, 'a thing here', () => g.run(id));
+}
 /** A thing that says the same wherever it stands: written down the first time only. */
 function look(a: Actor, what: string): void {
   use(a);
@@ -478,6 +510,7 @@ function explore(floors: string[], spawn: string): void {
     for (const e of zones.filter((o) => !uncovered(o))) trigger(e);
     for (const a of inside.filter((o) => o.type === 'sign' && here(o)).sort(byDay)) read(a);
     for (const e of zones.filter(uncovered)) trigger(e);
+    for (const a of inside.filter((o) => o.type === 'critter' && here(o))) touch(a);
     for (const a of inside.filter((o) => o.type === 'obstacle')) look(a, OBSTACLE[str(a.props.weak)] ?? 'something in the way');
     for (const a of inside.filter((o) => o.type === 'door')) {
       a.solid = true;
@@ -496,6 +529,17 @@ function explore(floors: string[], spawn: string): void {
     }
     for (const a of inside.filter((o) => o.type === 'rest')) look(a, 'a campfire');
     for (const a of inside.filter((o) => o.type === 'relic')) {
+      // (The last one has to wait until a bell has been rung.)
+      for (const b of BEFORE_STONE) if (g.cond(b.when)) {
+        see(`${HERO} touches the stone.`);
+        g.setFlag(`seen.${b.script}`);
+        g.run(b.script);
+        drain();
+        if (g.cond(b.when)) {
+          see(`${HERO} rings the bell on the wall. Three strokes answer, far away.`);
+          g.setFlag('bell.last');
+        }
+      }
       see(`${HERO} touches the stone; the wand takes it in, and the gateway shuts.`);
       g.takeRelic(str(a.props.dungeon));
       drain();
@@ -580,8 +624,9 @@ function travel(to: string): void {
   for (const [x, y] of way) {
     for (const a of g.actors) {
       if (!a.ent || passed.has(a) || Math.max(Math.abs(a.ent.x - x), Math.abs(a.ent.y - y)) > 4 || !here(a)) continue;
-      if (!['sign', 'waystone', 'obstacle', 'rest'].includes(a.type) || a.id === own) continue;
+      if (!['sign', 'waystone', 'obstacle', 'rest', 'critter'].includes(a.type) || a.id === own) continue;
       passed.add(a);
+      if (a.type === 'critter') { if (Math.max(Math.abs(a.ent.x - x), Math.abs(a.ent.y - y)) < 3) touch(a); continue; }
       if (a.type === 'sign') {
         // The same words stand on both sides of a closed road.
         if (/^sign_\d+$/.test(a.id) && once.has(`road ${str(a.props.text)}`)) { signsRead.add(`${a.id}|${str(a.props.text)}`); continue; }
@@ -657,12 +702,16 @@ const DUNGEON_LOOKS: Record<string, string> = {
   d01: 'A stone door in a forest', d02: 'A palace door on the lake', d03: 'A mine entrance in the mountains', d04: 'The door of a tall tower in the snow',
   d05: 'A stone door half under the sand', d06: 'A crypt door in the marsh', d07: 'A broken fortress gate under a volcano', d08: 'A temple door at the edge of a cliff',
 };
+/** Every scene that waits on the ground within a few steps of a place. */
+function doorstep(id: string): void {
+  const c = place(id);
+  for (const e of world.entities) if (e.type === 'trigger' && Math.abs(e.x + e.w / 2 - c.x) < 6 && Math.abs(e.y + e.h / 2 - c.y) < 5 && g.cond(e.props.cond)) trigger(e);
+}
 function dungeon(id: string): void {
   travel(`to_${id}`);
   arrive(DUNGEON_LOOKS[id]!, id);
   if (!g.cond(place(`to_${id}`).props.cond)) throw new Error(`${id} is still shut on this route`);
-  const door = world.entities.find((e) => e.id === `door_scene_${id}`);
-  if (door && g.cond(door.props.cond)) trigger(door);
+  doorstep(`to_${id}`);
   explore([...maps.keys()].filter((m) => m.startsWith(`${id}_f`)).sort(), 'entrance');
   heading(`${DUNGEON_LOOKS[id]!}, outside again`);
   g.enterMap('overworld', `from_${id}`);
@@ -718,6 +767,11 @@ put(`[${HERO} walks the wrong way]`);
   g.p.x = x;
   g.p.y = y;
 }
+heading('The lane by the sheep pen');
+for (const id of ['opening_wat', 'opening_lane', 'opening_cart', 'opening_washing']) {
+  g.run(id);
+  drain();
+}
 heading('An old man stands on the bridge on the way to the lake');
 g.run('opening_3');
 drain();
@@ -750,6 +804,18 @@ heading('The road north');
 town('leafhollow');
 cave('cave_02');
 town('leafhollow');
+{
+  // He may come out in the middle with the first spell and no stone. (Then in again.)
+  const before = g.snapshot();
+  g.save.progress.spells = ['flame'];
+  g.enterMap('d01_f1', 'entrance');
+  heading('The stone door in the forest, coming out with a spell and no stone');
+  g.enterMap('overworld', 'from_d01');
+  drain();
+  dog();
+  g.loadGame(before);
+  queue = [];
+}
 dungeon('d01');
 town('leafhollow');
 
@@ -802,7 +868,7 @@ town('stillwater');
 town('willowbrook');
 town('leafhollow');
 
-part('5_late_towns_and_dungeons', 'Part 5. The desert, the marsh, the volcano and the far north-east');
+part('5_late_towns_and_dungeons', 'Part 5. The desert, the marsh, the volcano and the far east');
 heading('The road into the desert');
 town('sunwell');
 cave('cave_09');
@@ -828,13 +894,18 @@ cave('cave_12');
 dungeon('d07');
 for (const t of ['emberstead', 'sunwell', 'willowbrook']) town(t);
 at = 'poi_stonehaven';
-heading('The road to the far north-east');
+heading('The road to the far east');
 cave('cave_11');
 dungeon('d08');
 for (const t of Object.keys(TOWNS)) town(t);
 
 part('6_veil_and_endings', 'Part 6. The other side, and home');
+heading('The bank of the river, on the way to the lake');
+doorstep('opening_road');
 heading('The purple light at the fishing spot');
+g.enterMap('overworld', 'start');
+doorstep('to_veil');
+for (const a of g.actors.filter((o) => o.type === 'npc' && o.ent && here(o) && Math.abs(o.ent.x - place('to_veil').x) < 9 && Math.abs(o.ent.y - place('to_veil').y) < 7)) meet(a);
 dog();
 g.enterMap('veil', 'entrance');
 heading('Broken islands in a dark sky');

@@ -1,5 +1,5 @@
 {
-  "_comment": "Character looks: species + colours. Add more freely; the art is generated from these.",
+  "_comment": "Character looks: species + colors. Add more freely; the art is generated from these.",
   "hero": { "species": "human", "skin": "#e8b88a", "hair": "#6b4226", "coat": "#3d7a8c", "legs": "#4a3b2a", "hat": "straw", "hatColor": "#e6d5a1" },
   "villager": { "species": "human", "skin": "#e8b88a", "hair": "#3b2a20", "coat": "#8c5a3d", "legs": "#3d3a4a" },
   "villager2": { "species": "human", "skin": "#c99670", "hair": "#1f1a24", "coat": "#5a7a4a", "legs": "#4a3b2a" },

@@ -47,7 +47,7 @@
     ["end"],
     ["label","meet"],
     ["set","met.lh_elder_thistlewane"],
-    ["say","Elder Thistlewane","Is that somebody at the door? Oh! You're, come in, please, mind your head. Everybody does that."],
+    ["say","Elder Thistlewane","Is that somebody at the door? Oh! You're, come in, please, watch your head. Everybody does that."],
     ["if","!met.wb_elder_maren","trees"],
     ["say","{hero}","Elder Maren sent me."],
     ["say","Elder Thistlewane","Maren did? She's well? I owe her a letter. Then this must be the dog that took her slipper!"],

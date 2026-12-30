@@ -348,7 +348,7 @@ export class Game {
         break;
       case 'bosskey':
         this.flags.add(`bosskey.${d}`);
-        text = 'You found the gateway key! It opens the big door to the guardian.';
+        text = 'You found the gateway key! It opens the big door.';
         break;
       case 'map':
         this.flags.add(`dmap.${d}`);
@@ -356,7 +356,7 @@ export class Game {
         break;
       case 'compass':
         this.flags.add(`compass.${d}`);
-        text = 'You found a compass! Chests and the guardian now show on your map.';
+        text = 'You found a compass! Chests now show on your map.';
         break;
       case 'crowns':
         s.crowns += Number(id) || 0;
@@ -457,7 +457,7 @@ export class Game {
   enterMap(mapId: string, spawnId: string): void {
     const map = this.maps.get(mapId);
     if (!map) {
-      this.say('', `The map "${mapId}" is missing.`);
+      this.say('', `The map "${mapId}" is missing. Go back to the title screen.`);
       return;
     }
     const wasDungeon = this.map ? this.dungeonId : '';
@@ -1152,7 +1152,7 @@ export class Game {
   run(script: string | ScriptStep[]): void {
     const steps = typeof script === 'string' ? SCRIPTS[script] : script;
     if (!steps) {
-      if (typeof script === 'string') this.say('', `(Missing script: ${script})`);
+      console.error(`Missing script: ${String(script)}`);
       return;
     }
     this.script.start(this, steps);

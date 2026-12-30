@@ -8,4 +8,4 @@ What we work on next, in this order. One round at a time: improve, test with fre
 4. **Surprises.** Each dungeon has one moment nobody expects and one new use of an old spell. No two dungeons share a rhythm.
 5. **The dog.** He reacts to everything.
 6. **Cut.** Remove the weakest tenth: dull rooms, repeated fights, lines nobody would miss.
-7. **Play it through.** New game to credits, both endings, without the Debug menu, at phone and desktop sizes. Repeat until a run finds nothing major.
+7. **Play it through.** New game to credits, both endings, without the Debug menu (`?debug`), at phone and desktop sizes. Repeat until a run finds nothing major.

@@ -62,7 +62,7 @@ export const ENTITY_TYPES: readonly EntityTypeDef[] = [
   { type: 'keepsake', label: 'Keepsake (id keep_01 ... names it)', sized: false, color: '#f1a6b4', group: 'items', fields: [f('kind', 'Kind', 'string', 'spoon', { required: true }), cond, hidden] },
   { type: 'dig', label: 'Buried thing (the dog digs)', sized: false, color: '#8f6a42', group: 'items', fields: [f('item', 'Buried', 'string', 'crowns:10', { required: true, help: 'An item spec, or: crab, heart, fine bait x2, keepsake:keep_07' }), cond] },
   {
-    type: 'relic', label: 'Aetherstone in its seal', sized: false, color: '#ff66cc', group: 'items',
+    type: 'relic', label: 'Stone in its seal', sized: false, color: '#ff66cc', group: 'items',
     fields: [f('dungeon', 'Dungeon id', 'string', '', { required: true }), f('wall', 'Wall it hangs at', 'enum', 'n', { options: ['n', 'e', 'w', 's'] })],
   },
   {
@@ -119,7 +119,7 @@ export const ENTITY_TYPES: readonly EntityTypeDef[] = [
     fields: [f('sprite', 'Look', 'enum', 'blink:mark', { options: ['blink:mark', 'hidden:steps', 'hidden:steps:right', 'hidden:steps:left', 'mark:ash'] }), f('tile', 'Or the picture of a tile', 'string'), f('over', 'In front of whoever walks there', 'bool', false), f('far', 'Lights up second', 'bool', false), cond],
   },
   {
-    type: 'bound', label: 'Chains round a chest (one breaks with every flag it waits for)', sized: false, color: '#a8a6b4', group: 'puzzle',
+    type: 'bound', label: 'Chains around a chest (one breaks with every flag it waits for)', sized: false, color: '#a8a6b4', group: 'puzzle',
     fields: [f('for', 'Chest (entity id)', 'string', '', { required: true })],
   },
   {

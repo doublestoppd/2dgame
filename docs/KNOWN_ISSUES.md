@@ -13,7 +13,7 @@ two playtest rounds are listed in `docs/TEST_REPORT.md`, not here.
 - The opening and the way into the first dungeons were tried by automated first-time players only, on desktop and in an emulated phone. Whether a stranger is moved, amused or lost is not known.
 
 ## Open questions for the owner
-- The Debug entry is in the pause menu of the public build because it was asked for. A stranger can open it and spoil the game. To hide it, remove its row in `src/game/ui.ts`.
+- The Debug entry was in the pause menu of the public build because it was asked for. Since the story pass it shows only with `?debug` in the address (and in playtests from the editor), so that no stranger spoils the game. To show it to everybody again, let `debugWanted()` in `src/game/ui.ts` return true.
 
 ## Opening
 - Oswin's death, his move into the dog and the talk after it are one long scene (about two minutes with reading) before the first fight.
@@ -32,13 +32,13 @@ two playtest rounds are listed in `docs/TEST_REPORT.md`, not here.
 - In the Ferry of the Fractured Temple an echo gets through the running blades if the hero had more than two hearts, and breaks in them otherwise. That Frost stops them is said only in the hint, not in the room. No person has tried it.
 - SPELL pressed while the picture slides from room to room is lost, like every other button.
 - Ordinary enemies and minibosses are not solid: the hero can walk through them (and take contact damage), and a miniboss's health bar can sit under its sprite.
-- Dungeon creatures stay after a region is restored; only the overworld's rift creatures and the sickness of the gateway (out of doors and in the dungeon) leave.
-- Three dungeons sit very close to a town (d01 Leafhollow, d05 Sunwell, d06 Reedbank); rift creatures can chase a player to the town edge.
+- Dungeon creatures stay after a region is restored; only the overworld's creatures from the other side and the sickness of the gateway (out of doors and in the dungeon) leave.
+- Three dungeons sit very close to a town (d01 Leafhollow, d05 Sunwell, d06 Reedbank); creatures from the other side can chase a player to the town edge.
 - The door safety on map entry does not cover room changes. The citadel guards that stood close to their doors were moved (5 and 3 tiles away); other rooms were not measured.
 - World-map markers ignore the `cond` of a map marker in some cases (the Breach marker).
 - The rebuilt overworld was walked by scripted players and looked at screen by screen in pictures; no person has played it. Whether the distances, the number of creatures and the new treasures feel right is unknown.
-- Region 8 is still one digit for the marsh and the far north-east; the map screen names the second by its column (`east` in `regions.json`), and both play the same field music.
-- Three of the toys marked on the map work (the hare on F8, the berries on F5, the flat stones on K10). The other `toy_*` marks and all `legend_*` marks are plain marks: nothing happens there yet.
+- Region 8 is still one digit for the marsh and the far northeast; the map screen names the second by its column (`east` in `regions.json`), and both play the same field music.
+- **Empty marks.** Three of the ten toys work (the hare on F8, the berries on F5, the flat stones on K10). The other seven `toy_*` marks and all five `legend_*` marks in `content-src/world/` are plain marks: nothing is there. No person, hint, log entry or map may promise anything at them.
 - When the hero turns back into the dog, the two pictures overlap for up to half a second before the dog steps aside; in long random walks he still wavers by a pixel or two about once in 100,000 frames.
 - The first morning (sheep, the old man who comes looking, the dog who fetches) was tried by scripted stubborn players only.
 - The far lamps (E11, D11) can only be crossed with Revelation; before that, only the lamps and the dog hint at it.
@@ -47,7 +47,7 @@ two playtest rounds are listed in `docs/TEST_REPORT.md`, not here.
 
 ## Tuned after the playtest rounds, not yet judged by a person
 The numbers, with before and after, are in `docs/DECISIONS.md` section 13.
-- Late-game damage: ordinary enemies in dungeons 5 to 8 now cost half a heart. Tier 2 armoured enemies, the overworld, caves and the Veil were not touched. A scripted touch player lost 0 to 3 half-hearts per room in three rooms of the Forgotten Mines and the Buried Citadel (on the easy side of fair), and 5 to 6 half-hearts of 12 to the Severed Titan. It knows the rules of the fights; a first-time player will do worse.
+- Late-game damage: ordinary enemies in dungeons 5 to 8 now cost half a heart. Armored enemies of the second pair, the overworld, caves and the Veil were not touched. A scripted touch player lost 0 to 3 half-hearts per room in three rooms of the Forgotten Mines and the Buried Citadel (on the easy side of fair), and 5 to 6 half-hearts of 12 to the Severed Titan. It knows the rules of the fights; a first-time player will do worse.
 - Boss length: a limit per opening gives 5 to 7 openings for a guardian and 3 to 4 for a miniboss or cave boss. Hollow Bloom (5 to 6) and The Unseen (5) keep their own limits and now meet it. A 3-heart bot beats the Bloom with at least 2.5 hearts left; no person has tried.
 - Fishing: about 50 to 58 crowns a minute without bait. With Fine Bait the net is about 48 to 58 a minute after paying for it (bait is 4 crowns everywhere, the wait gain is smaller). Bait now pays in better fish, not in crowns; whether that feels worth buying is not judged.
 - New in the third round and not played by a person: boss bodies, the engine's door messages, the one-block Counterweight Room, the stuck-block reset.
@@ -58,13 +58,15 @@ The numbers, with before and after, are in `docs/DECISIONS.md` section 13.
 - Jasper's script ids and roster key still say `tobin`; only the shown name changed.
 - "X gave you ..." is used for gifts that follow a villager's line in the quest scripts. Chests and story rewards still say "You found ...", as they should.
 
-- Once all eight gateways are closed, Halvenne and Odalie mention the coming choice about the two souls before Oswin does.
+- The story pass (docs/STORY.md) is tried in all eight orders by tests (`tests/story_orders.test.ts`). No person has played it from the first morning to the credits.
+- `scripts/playorder.ts` walks one order and one choice of answers. It ends with a list of the lines that route didn't meet.
+- The touch button says READ in front of every thing that can be looked at, a chair as well (`src/platform/touchLayout.ts`, `src/game/tips.ts`). The keyboard prompt says "Look".
 
 ## Screen and art
 - During the credits nothing says that Pause skips them and that holding Interact speeds them up.
 - The ice shot is close to one frame of the Frost bolt at 8 x 8.
 - In a desktop window too small for 2x on a 1x display the game still shows at 1x (a 2x display now gets 1.5x). The portrait phone view stays at the largest whole-pixel scale (7/3x at 390 wide). Touch rows, the X and the name keys are now about 44 CSS px; title rows stay 33 px when a save makes six rows.
-- Seen once, not reproduced: the hero missing for 4 frames after a hit; a grey rock drawn over the hero's hat near overworld (101,104).
+- Seen once, not reproduced: the hero missing for 4 frames after a hit; a gray rock drawn over the hero's hat near overworld (101,104).
 
 ## Controls, menus and editor
 - Back now leaves a choice that has a declining option, and every shop choice. Story choices without one (the ending) must be answered. Keyboard and gamepad players see "Dodge: back" above such a choice.
@@ -83,11 +85,11 @@ The numbers, with before and after, are in `docs/DECISIONS.md` section 13.
 - `content-src/towns/gen.ts` regenerates the town and quest scripts, `quests.json` and `looks/towns.json`; hand edits to those files are lost if it is rerun.
 - Tests read `public/maps` directly, so an edited dungeon map can fail that dungeon's tests, which stops the Pages deploy (tests run before the build). Coordinates in the end-to-end recipes are copied from the dungeon tests and break if content moves.
 - The solver tests are slow (d03 about 45 s, d08 about 16 s). On a busy machine d03 took 4 to 5 minutes and ran into its own time limits (2 and 5 minutes) twice in a full run; run alone it passed. A time-out there is not a broken map.
-- No licence file has been chosen for the repository.
+- No license file has been chosen for the repository.
 
 ## Where to continue (by file)
 - Boss tuning: `src/game/bosses/<id>.ts` (HP and timings are constants at the top of each file); the limit per opening is `BOSS_TUNE` in `src/game/game.ts`; fishing numbers are `FISHING` in `src/game/fishing.ts`; enemy stats in `src/content/enemies/*.json`; player numbers in `TUNE` in `src/game/player.ts`; spell cooldowns in `src/content/spells/spells.json`.
 - Dungeon layout: `content-src/maps/d0N.ts` (ASCII rooms) or the editor.
 - Overworld: `content-src/world/` (start with its README), towns' people and shops in `content-src/overworld/towns.ts`.
-- Story text: `src/content/scripts/story.json`, `veil.json`; endings and credits in `src/content/text/story.json`.
+- Story text: `src/content/scripts/story.json`, `veil.json`, filmed parts in `src/content/scenes/`; credits in `src/content/text/story.json`. Where every other text lives: `docs/WRITING.md`, section 7.
 - More content toward the design's upper targets: caves in `content-src/maps/caves.ts`, quests in `content-src/towns/`, rings in `src/content/rings/rings.json`.

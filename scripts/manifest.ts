@@ -231,7 +231,7 @@ p(
   '> This file is GENERATED. Do not edit it by hand: run `npm run manifest` and it is rewritten from the real data',
   '> (`public/maps/*.json` and `src/content/**/*.json`). Every number below is a count of what the game actually',
   '> loads. "Target" is the full-game figure from the design reference; "compact minimum" is the lower end of the',
-  '> fallback range the directive authorised for a compact complete build.',
+  '> fallback range the directive authorized for a compact complete build.',
 );
 
 p('## Summary against the targets');
@@ -381,7 +381,7 @@ p('## Music and sound');
 p(
   `- Music tracks: ${trackIds.length} (${trackIds.join(', ')}). ${Object.keys(TRACK_ALIASES).length} alternative names point at these. Maps ask for: ${musicUsed.join(', ')}.`,
   `- Sound effects: ${sfxIds.length} (${sfxIds.join(', ')}).`,
-  '- All of it is synthesised by the code in `src/platform/audio.ts` from the note data in `src/platform/audio/songs.ts`; there are no audio files.',
+  '- All of it is synthesized by the code in `src/platform/audio.ts` from the note data in `src/platform/audio/songs.ts`; there are no audio files.',
 );
 
 writeFileSync(resolve(root, 'docs/CONTENT_MANIFEST.md'), `${out.join('\n').trimEnd()}\n`);

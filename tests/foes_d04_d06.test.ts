@@ -91,7 +91,7 @@ describe('Whispering Tower', () => {
 });
 
 describe('Buried Citadel', () => {
-  it('Relay Twins: the wire runs from one to the other, and ice breaks it', () => {
+  it('Wire Twins: the wire runs from one to the other, and ice breaks it', () => {
     const { s, a, others } = face('d05_sand_mite', -30, 0, ['d05_sand_mite']);
     const b = others[0]!;
     b.x = 90;
@@ -106,7 +106,7 @@ describe('Buried Citadel', () => {
     s.step(2);
     until(s, () => a.state !== 'strike', 10);
   });
-  it('Relay Twins: lightning goes through both', () => {
+  it('Wire Twins: lightning goes through both', () => {
     const { s, a, others } = face('d05_sand_mite', -30, 0, ['d05_sand_mite']);
     others[0]!.x = 100;
     others[0]!.y = 80;

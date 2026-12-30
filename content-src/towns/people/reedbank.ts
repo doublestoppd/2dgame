@@ -174,7 +174,7 @@ quest('reedbank', 'q_rb_shadows', 'Two Shadows', 'Odalie', {
     ['label', 'go'],
     ['quest', 'q_rb_shadows', 'find'],
   ],
-  remind: [say('Odalie', "I've still only got this lamp. The good one's in the Whisper Vault, just south of here. Mind the, well, you'll see.")],
+  remind: [say('Odalie', "I've still only got this lamp. The good one's in the Whisper Vault, just south of here. Watch the, well, you'll see.")],
   turnin: [
     say('Odalie', "Put it on the table. Not there, that's my supper. Now get him over by the wall."),
     ['take', 'soul_lantern', 1],

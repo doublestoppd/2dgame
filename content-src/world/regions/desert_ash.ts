@@ -208,7 +208,7 @@ export default defineRegion({
       things: [
         [7, 6, thing('o7_pump', 'townwell_pump', 'The pump shakes. The water comes up warm.', { cond: '!restored.d05' })],
         [9, 7, thing('o7_pipe', 'wellpipe_end', 'An old copper pipe. It rattles.', { cond: '!restored.d05' })], [9, 7, thing('o7_jar', 'pot', '', { cond: 'restored.d05' })],
-        [7, 6, thing('o7_dry', 'townwell_dry', 'Dry.', { cond: 'restored.d05,!quest:q_su_well' })],
+        [7, 6, thing('o7_dry', 'townwell_dry', "There's no water in it.", { cond: 'restored.d05,!quest:q_su_well' })],
         [7, 6, thing('o7_dug', 'townwell_dug', "It's a deep hole, and the sand keeps running back in.", { cond: 'restored.d05,quest:q_su_well,!quest:q_su_well=done' })],
         [7, 6, thing('o7_reeds', 'townwell_reeds', '', { cond: 'restored.d05,quest:q_su_well=done' })],
       ],

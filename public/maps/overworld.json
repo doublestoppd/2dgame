@@ -1015,7 +1015,7 @@
     {"id":"o7_dry_01","type":"mark","x":147,"y":61,"w":1,"h":1,"props":{"cond":"restored.d05,!quest:q_su_well","tile":"townwell_dry_01"}},
     {"id":"o7_dry_11","type":"mark","x":148,"y":61,"w":1,"h":1,"props":{"cond":"restored.d05,!quest:q_su_well","tile":"townwell_dry_11"}},
     {"id":"o7_dry_body_01","type":"patch","x":147,"y":61,"w":2,"h":1,"props":{"cond":"restored.d05,!quest:q_su_well","terrain":1,"tile":""}},
-    {"id":"o7_dry","type":"sign","x":147,"y":61,"w":2,"h":1,"props":{"bare":true,"cond":"restored.d05,!quest:q_su_well","text":"Dry."}},
+    {"id":"o7_dry","type":"sign","x":147,"y":61,"w":2,"h":1,"props":{"bare":true,"cond":"restored.d05,!quest:q_su_well","text":"There's no water in it."}},
     {"id":"o7_dug_00","type":"mark","x":147,"y":60,"w":1,"h":1,"props":{"cond":"restored.d05,quest:q_su_well,!quest:q_su_well=done","over":true,"tile":"townwell_dug_00"}},
     {"id":"o7_dug_10","type":"mark","x":148,"y":60,"w":1,"h":1,"props":{"cond":"restored.d05,quest:q_su_well,!quest:q_su_well=done","over":true,"tile":"townwell_dug_10"}},
     {"id":"o7_dug_01","type":"mark","x":147,"y":61,"w":1,"h":1,"props":{"cond":"restored.d05,quest:q_su_well,!quest:q_su_well=done","tile":"townwell_dug_01"}},

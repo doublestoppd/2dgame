@@ -3,10 +3,12 @@
 // world-map names that keep clear of each other, and 1.5x in a small window.
 import { describe, expect, it } from 'vitest';
 import { PLAYER, VIEW_H, VIEW_W } from '../src/core/config';
-import { ITEMS } from '../src/game/data';
+import { ITEMS, TEXT } from '../src/game/data';
 import type { Game } from '../src/game/game';
 import type { Actor, Draw } from '../src/game/types';
 import { TOUCH_ROW } from '../src/game/ui';
+import { letterIn } from '../src/game/ui';
+import { LETTER_LINES, letterLines } from '../src/platform/letter';
 import { ITEM_ART, itemIcon, placeMapNames, THEME } from '../src/game/uikit';
 import { Pix } from '../src/platform/art/draw';
 import { OBJECTS } from '../src/platform/art/objects';
@@ -73,6 +75,40 @@ describe('item pictures', () => {
     t.step(1);
     expect(t.g.script.dialog?.item).toBe('item:soul_lantern');
     expect(sprites(t.g, (d) => drawDialog(t.g, d))).toContain('icon:item_soul_lantern');
+  });
+});
+
+describe('an item with writing on it', () => {
+  it('opens as a sheet of paper, stays in the bag, and gives the game back', () => {
+    const readable = Object.keys(ITEMS).filter((id) => letterIn(id) !== '');
+    expect(readable).toEqual(['oswin_letter']);
+    // The whole of it fits on the sheet.
+    for (const id of readable) expect(letterLines(letterIn(id)).length, id).toBeLessThanOrEqual(LETTER_LINES);
+    const s = world();
+    s.g.save.items = { oswin_letter: 1 };
+    s.g.ui.open('items', 'pause');
+    s.step(2);
+    s.press('interact');
+    s.step(2);
+    expect(s.g.ui.screen).toBe('none');
+    expect(s.g.script.dialog).toMatchObject({ letter: true });
+    expect(s.g.script.dialog!.pages.flat().join(' ')).toMatch(/^Halvenne\. .*ringing.*Oswin$/);
+    s.press('interact');
+    s.step(2);
+    expect(s.g.script.dialog).toBeNull();
+    expect(s.g.save.items.oswin_letter).toBe(1);
+  });
+});
+
+describe('the credits', () => {
+  it('are the credits and nothing else: the ending has been seen by then', () => {
+    const s = world();
+    for (const end of ['release', 'union']) {
+      s.g.ui.open('credits', end);
+      const lines = (s.g.ui as unknown as { creditLines(g: typeof s.g): string[] }).creditLines(s.g).filter((l) => l !== '');
+      expect(lines[0]).toBe('ECHOES OF ALDERMERE');
+      expect(lines.join(' ')).toBe(TEXT.credits!.replace(/\{hero\}/g, s.g.save.hero).replace(/\s+/g, ' ').trim());
+    }
   });
 });
 

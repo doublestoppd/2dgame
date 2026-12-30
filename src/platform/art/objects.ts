@@ -626,17 +626,6 @@ icon('icon:item_oswin_letter', QP, [
   'pPppppppp.',
   '.pp.......',
 ]);
-icon('icon:item_reed_filter', QP, [
-  'G.H.G.H.G.',
-  'G.H.G.H.G.',
-  'GHGHGHGHG.',
-  'GHGHGHGHG.',
-  'nNnnnnnNn.',
-  'GHGHGHGHG.',
-  'GHGHGHGHG.',
-  'GHGHGHGHG.',
-  'G.H.G.H.G.',
-]);
 icon('icon:item_frostcap', QP, [
   '...BBBB...',
   '..BwBBBb..',
@@ -659,18 +648,6 @@ icon('icon:item_soul_lantern', QP, [
   '..iIIIIi..',
   '...zzzz...',
 ], 1, (p) => { p.px(3, 6, '#b8f4e0'); p.px(12, 9, '#4fd8b0'); });
-icon('icon:item_glacier_shard', QP, [
-  '....wB....',
-  '...wBBb...',
-  '...wBBb...',
-  '..wBBbbb..',
-  '..wBBbbb..',
-  '.wBBBbbbC.',
-  '.wBBbbbCC.',
-  '..BBbbCC..',
-  '...BbCC...',
-  '....CC....',
-], 1, (p) => { p.px(13, 4, '#ffffff'); });
 // What people ask to have brought: the coat out of the fortress, and the small things of the towns.
 const CP: Pal = { ...QP, a: '#5a5c6c', A: '#7e8090', q: '#aeb0be', f: '#d8dae2', h: '#a8642c', H: '#d0843c', t: '#e8b060', u: '#5f8a3c', U: '#93bd58', j: '#c4dede', J: '#86aab4' };
 icon('icon:item_guard_coat', CP, [

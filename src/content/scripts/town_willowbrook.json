@@ -486,7 +486,7 @@
     ["label","greet0"],
     ["choice","One of them wants a boat. They have no water! What do you need?",[["Buy","buy"],["Talk","talk"]],"Corwin","end"],
     ["label","greet1"],
-    ["choice","Mind the... no, it's dry. What do you need?",[["Buy","buy"],["Talk","talk"]],"Corwin","end"],
+    ["choice","Watch the... no, it's dry. What do you need?",[["Buy","buy"],["Talk","talk"]],"Corwin","end"],
     ["label","buy"],
     ["shop","wb_boatshop"],
     ["end"],

@@ -229,6 +229,8 @@ export interface ItemDef {
   /** A treasure that helps as long as it is carried: the same keys as a ring's effect (see Game.ring), and `spyglass`, `nose`, `glow`. */
   effect?: string;
   value?: number;
+  /** What is written on it: the Items menu opens it as a sheet of paper. */
+  letter?: string;
 }
 
 export interface RingDef {

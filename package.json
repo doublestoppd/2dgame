@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Echoes of Aldermere - browser-first top-down 2D action-adventure with an integrated map editor (milestone A/B foundation).",
+  "description": "Echoes of Aldermere - browser-first top-down 2D action-adventure with an integrated map editor.",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",

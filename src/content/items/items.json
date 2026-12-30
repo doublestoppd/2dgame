@@ -14,7 +14,6 @@
   "starmetal": { "name": "Starmetal Ore", "desc": "Light, hard ore, for Dorrum in Stonehaven." },
   "stove_plate": { "name": "Stove Plate", "desc": "An iron plate, for Hilde in Frostwick." },
   "oswin_letter": { "name": "Oswin's Letter", "desc": "It's for Halvenne in Sunwell. Open it to read it.", "letter": "Halvenne.\n\nYou didn't quit, I sent you away, and I told people you quit. You were better at it than me by then. You were right about the doors, too.\n\nI still want to know who's ringing.\n\nI've started this letter nine times.\n\nOswin" },
-  "reed_filter": { "name": "Reed Filter", "desc": "A water filter for Nadim, the Sunwell well keeper." },
   "frostcap": { "name": "Frostcap", "desc": "A cave mushroom, for Elder Wenna in Reedbank." },
   "soul_lantern": { "name": "Soul Lantern", "desc": "A lantern, for Odalie in Reedbank." },
   "guard_coat": { "name": "Guard's Coat", "desc": "An old guard's coat. A big square is cut out of the back." },
@@ -23,7 +22,6 @@
   "oilskin_lantern": { "name": "Oilskin Lantern", "desc": "An old lantern, for Lisbet in Stillwater." },
   "winter_jar": { "name": "Winter Jar", "desc": "A jar of vegetables, for Burrlin in Leafhollow." },
   "reeds": { "name": "Bundle of Reeds", "desc": "Long reeds, for Nadim in Sunwell." },
-  "glacier_shard": { "name": "Glacier Shard", "desc": "Ice for Forgemaster Dagny in Emberstead." },
 
   "spyglass": { "name": "Ship's Spyglass", "desc": "Your map shows every landmark, even where you haven't been.", "effect": "spyglass", "value": 1 },
   "acorn_whistle": { "name": "Acorn Whistle", "desc": "Your dog smells buried things from much farther away.", "effect": "nose", "value": 40 },

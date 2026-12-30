@@ -3,7 +3,7 @@
 > This file is GENERATED. Do not edit it by hand: run `npm run manifest` and it is rewritten from the real data
 > (`public/maps/*.json` and `src/content/**/*.json`). Every number below is a count of what the game actually
 > loads. "Target" is the full-game figure from the design reference; "compact minimum" is the lower end of the
-> fallback range the directive authorised for a compact complete build.
+> fallback range the directive authorized for a compact complete build.
 
 ## Summary against the targets
 
@@ -168,7 +168,7 @@ Totals: 17 floors, 160 rooms, 36 small keys, 36 key doors, 82 chests, 163 enemie
 - Spell: Lightning - ancient tablet in the room of the miniboss (charged by `d05.mini`).
 - Miniboss: `d05_arc_sentinel`. Boss: `d05_living_engine`.
 - Small keys 5 / key doors 5; gateway (boss) doors 1; gateway key yes; map yes; compass yes; relic pedestals 1; rest points 1.
-- Chests 12, signs and inscriptions 2, enemies placed 21 of 6 kinds: Press Golem, Winder Jackal, Coil Warden, Relay Twin, Coil Beetle, Loose Spark.
+- Chests 12, signs and inscriptions 2, enemies placed 21 of 6 kinds: Press Golem, Winder Jackal, Coil Warden, Wire Twin, Coil Beetle, Loose Spark.
 
 ### D06 - Hollow Crypt (tier 3)
 
@@ -330,7 +330,7 @@ No main dungeon boss gives a heart or a fragment (checked above: fragments from 
 
 - Characters placed on maps: 117 (85 different names). 67 stand outdoors on the overworld, 42 indoors, 7 in the Shattered Veil. Cutscenes add more at run time.
 - Scripts (dialogue and cutscenes): 246 in 29 files under `src/content/scripts/`.
-- Character looks: 71. Carryable items: 33. Ending and credit texts: 1.
+- Character looks: 71. Carryable items: 31. Ending and credit texts: 1.
 - Enemy kinds defined: 95 (in 12 files under `src/content/enemies/`); 91 of them are placed on maps; 436 enemies placed in all.
 
 Defined but not placed on any map (bosses may still summon them): breach_drifter, breach_mite, breach_ram, d06_false_copy.
@@ -343,7 +343,7 @@ Defined but not placed on any map (bosses may still summon them): breach_drifter
 | `d02.json` | 6 | Brine Slime, Vase Octopus, Spout Carp, Harpoon Urchin, Fountain Bearer, Chandelier Jelly |
 | `d03.json` | 6 | Powder Tick, Lamp Mole, Spike Dancer, Cart Lurker, Ironback, Mine Lantern |
 | `d04.json` | 6 | Loose Kite, Weathercock, Tower Swift, Grumble Cloud, Storm Husk, Echo Horn |
-| `d05.json` | 6 | Relay Twin, Winder Jackal, Loose Spark, Coil Beetle, Coil Warden, Press Golem |
+| `d05.json` | 6 | Wire Twin, Winder Jackal, Loose Spark, Coil Beetle, Coil Warden, Press Golem |
 | `d06.json` | 6 | Candle Widow, Grave Stork, Bone Warden, Mirror Mourner, Shroud, False Image |
 | `d07.json` | 6 | Slag Pike, Flying Tongs, Marching Banner, Wall Guard, Mortar Toad, Drain Gargoyle |
 | `d08.json` | 6 | Torn Snag, Lamplighter, Shield Sentinel, Bell Child, Column Snake, Lost Doorway |
@@ -354,4 +354,4 @@ Defined but not placed on any map (bosses may still summon them): breach_drifter
 
 - Music tracks: 17 (title, field, town, cave, dungeon, d01, d02, d03, d04, d05, d06, d07, d08, boss, finalboss, veil, ending). 11 alternative names point at these. Maps ask for: cave, d01, d02, d03, d04, d05, d06, d07, d08, field, town, veil.
 - Sound effects: 110 (blip, charge, menu, move, tick, select, deny, error, swing, spin_1, spin_2, spin_3, spin_full, spin_lost, spin, hit, hurt, die, death, bite, shoot, enemy_shot, dodge, clang, slam, burst, burn, ignite, freeze, fall, emerge, splash, thunder, rumble, wind, step, push, lean, scrape, settle, stuck, stuck_heavy, sink, plate_down, plate_up, plate_light, rattle, rattle_big, barred, chime, crumble, ping, tink, whir, crackle, creak, hush, hum, door, open, shut, switch, unlock, bark, baa, honk, cluck, quack, mew, whine, ribbit, chirp, portal, item, chest, coin, heal, power, quest, relic, fanfare, magic, cast_flame, cast_frost, cast_telekinesis, cast_gale, cast_lightning, cast_revelation, cast_blink, cast_echo, echo_strike, echo_gone, echo_hurt, echo_broken, echo_lost, echo_streak, bell_a, bell_b, bell_chord, bell_far, bell_gate, knock, tag_click, hammer_stop, bell_hood, bell_tick, guard_slide, guard_turn, way_kept, shield_clang).
-- All of it is synthesised by the code in `src/platform/audio.ts` from the note data in `src/platform/audio/songs.ts`; there are no audio files.
+- All of it is synthesized by the code in `src/platform/audio.ts` from the note data in `src/platform/audio/songs.ts`; there are no audio files.

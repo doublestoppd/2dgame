@@ -39,7 +39,7 @@ npc('stillwater', 'sw_inn', 'tobin', {
     "I ate eels! For a week! And then I sold a guy a barrel of the lake. As ink. Don't tell Jo, she's on the breakwater, and she's in a mood already.",
   ] }, { when: 'restored.d02,!met.sw_inn_tobin,!ending_seen', id: 'late', says: [
     ['set', 'met.sw_inn_tobin'],
-    "Hey! Are you the one who went in the lake? Sit down, have a, Brisa! What have we got? He's not paying!",
+    "Hey! Are you the one who went in the lake? Sit down, have a, Brisa! Is there any soup left? He's not paying!",
     "@hero I can't stay.",
     "Then take it with you. Is it true there's a dining room down there? With the plates still on it? What kind of plates?",
   ] }],

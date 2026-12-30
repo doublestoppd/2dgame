@@ -1,4 +1,4 @@
-# Claude implementation prompt — Echoes of Aldermere
+# Implementation prompt — Echoes of Aldermere
 
 Attach `echoes_of_aldermere_design.md` alongside this prompt. If starting from an existing codebase, inspect it first; do not overwrite unrelated work. If starting from scratch, create a runnable project in the available workspace.
 

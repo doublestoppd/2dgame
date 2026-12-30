@@ -15,7 +15,7 @@ npc('leafhollow', 'lh_elder', 'thistlewane', {
     { when: 'restored.d01,!quest:q_lh_seed', run: R('q_lh_seed', 'offer') },
   ],
   meet: [{ when: '!restored.d01', says: [
-    "Is that somebody at the door? Oh! You're, come in, please, mind your head. Everybody does that.",
+    "Is that somebody at the door? Oh! You're, come in, please, watch your head. Everybody does that.",
     ['if', '!met.wb_elder_maren', 'trees'],
     '@hero Elder Maren sent me.',
     "Maren did? She's well? I owe her a letter. Then this must be the dog that took her slipper!",
@@ -137,7 +137,7 @@ quest('leafhollow', 'q_lh_seed', 'The Heartseed', 'Elder Thistlewane', {
 }, {
   offer: [
     ['if', 'met.lh_elder_thistlewane', 'known'],
-    say('Elder Thistlewane', "You're the one who, come in, please, mind your head. Everybody does that."),
+    say('Elder Thistlewane', "You're the one who, come in, please, watch your head. Everybody does that."),
     ['label', 'known'],
     say('Elder Thistlewane', "The trees are putting out leaves. Did we do anything? No. We sat in here."),
     say('Elder Thistlewane', "And we hid the Heartseed. You can grow a whole grove out of one of those, and we stuck it in a cave and ran home."),

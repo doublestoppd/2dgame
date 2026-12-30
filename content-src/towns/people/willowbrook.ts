@@ -236,7 +236,7 @@ npc('willowbrook', 'wb_boatshop', 'corwin', {
 });
 greet('willowbrook', 'town_wb_boatshop_corwin', [
   ['ending_seen', 'One of them wants a boat. They have no water! What do you need?'],
-  ['q.wb_boat.nail', "Mind the... no, it's dry. What do you need?"],
+  ['q.wb_boat.nail', "Watch the... no, it's dry. What do you need?"],
   [null, 'Buying, or just looking at her?'],
 ]);
 ring('willowbrook', 'town_wb_boatshop_corwin', 'bought.wb_boatshop.1', [

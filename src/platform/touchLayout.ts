@@ -429,7 +429,7 @@ export function deckMode(v: GameView): DeckMode {
 }
 
 const ACT: Record<string, [icon: string, caption: string]> = {
-  npc: ['talk', 'TALK'], dog: ['paw', 'PET'], sign: ['read', 'READ'], chest: ['chest', 'OPEN'], door: ['key', 'OPEN'], relic: ['gem', 'TAKE'],
+  npc: ['talk', 'TALK'], dog: ['paw', 'PET'], sign: ['look', 'LOOK'], chest: ['chest', 'OPEN'], door: ['key', 'OPEN'], relic: ['gem', 'TAKE'],
   obstacle: ['look', 'LOOK'], waystone: ['travel', 'TRAVEL'], wake: ['travel', 'WAKE'], fishing: ['fish', 'FISH'], rest: ['rest', 'REST'], tablet: ['hand', 'TOUCH'], boss: ['talk', 'TALK'], transition: ['enter', 'ENTER'],
 };
 

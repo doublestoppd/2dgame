@@ -72,7 +72,7 @@
     ["quest","q_rb_shadows","find"]
   ],
   "quest_rb_shadows_remind": [
-    ["say","Odalie","I've still only got this lamp. The good one's in the Whisper Vault, just south of here. Mind the, well, you'll see."]
+    ["say","Odalie","I've still only got this lamp. The good one's in the Whisper Vault, just south of here. Watch the, well, you'll see."]
   ],
   "quest_rb_shadows_turnin": [
     ["say","Odalie","Put it on the table. Not there, that's my supper. Now get him over by the wall."],

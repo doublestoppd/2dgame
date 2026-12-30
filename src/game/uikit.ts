@@ -205,7 +205,7 @@ export function fitText(text: string, maxWidth: number, opts?: TextOpts): string
 /** Items with a picture of their own in the art module (`icon:item_<id>`). */
 export const ITEM_ART: ReadonlySet<string> = new Set([
   'cork_vest', 'warm_pie', 'smoked_fish', 'ironwood', 'heartseed', 'letter_brakka', 'invite', 'starmetal', 'stove_plate',
-  'oswin_letter', 'reed_filter', 'frostcap', 'soul_lantern', 'glacier_shard', 'bait',
+  'oswin_letter', 'frostcap', 'soul_lantern', 'bait',
   'guard_coat', 'iron_hoops', 'soup_jar', 'oilskin_lantern', 'winter_jar', 'reeds', 'tonic_gold',
   'spyglass', 'acorn_whistle', 'cork_float', 'seal_boots', 'owl_feather', 'weathervane', 'oak_heart', 'farm_quilt', 'miner_helmet', 'glow_jar',
 ]);

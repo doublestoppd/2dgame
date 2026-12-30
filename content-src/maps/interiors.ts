@@ -101,7 +101,7 @@ const ROOMS: Record<string, Room> = {
         ['journal_5', 'relics>=8,!ending_seen', 'Nell asked if I was scared. I said no. She put in extra socks.'],
         ['journal_6r', 'ending.release', 'He slept by the door again. He used to sleep on my feet.'],
         ['journal_6u', 'ending.union', 'I called him {dog} all day. He came every time. He asked me who that was.'],
-      ] as const).map(([id, cond, text]): Ent => ['sign', { text: `Journal. ${text}`, cond }, id, 'table']),
+      ] as const).map(([id, cond, text]): Ent => ['sign', { text: `Journal: ${text}`, cond }, id, 'table']),
       // The dog's bowl; a second one with tea in it, since Nell knows what he drinks. In the end there is one again.
       d: states(['bowl_one', 'tin_bowl', '!quest:q_wb_dog=done|ending.release'], ['bowls_two', 'bowls_tea', 'quest:q_wb_dog=done,!ending.release']),
       l: states(['blanket_door', 'blanket_flat', 'ending.release']),

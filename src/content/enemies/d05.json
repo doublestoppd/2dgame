@@ -1,7 +1,7 @@
 {
   "_comment": "Buried Citadel (D05, tier 3): machines of the old power works that nobody has switched off. Copper and coil (Coil Beetle, Coil Warden) take every blow until Lightning has run through them.",
   "d05_sand_mite": {
-    "name": "Relay Twin", "body": "mite", "colors": ["#d8b878", "#7a5a2e", "#c8743a"], "hp": 15, "dmg": 1, "speed": 36, "ai": "erratic", "weak": ["lightning"], "crowns": 3, "tier": 3, "mat": "metal", "size": [10, 10], "view": "F", "voice": ["tell", "hit", "die"], "leave": {"thing": "insulators", "life": 1.8}, "life": {"play": ["rest", "look", "rest", "rest", "attack"], "beat": 0.6}, "bond": ["d05_sand_mite"], "place": {"like": "near", "dist": 18},
+    "name": "Wire Twin", "body": "mite", "colors": ["#d8b878", "#7a5a2e", "#c8743a"], "hp": 15, "dmg": 1, "speed": 36, "ai": "erratic", "weak": ["lightning"], "crowns": 3, "tier": 3, "mat": "metal", "size": [10, 10], "view": "F", "voice": ["tell", "hit", "die"], "leave": {"thing": "insulators", "life": 1.8}, "life": {"play": ["rest", "look", "rest", "rest", "attack"], "beat": 0.6}, "bond": ["d05_sand_mite"], "place": {"like": "near", "dist": 18},
     "poses": ["rest", "walk", "look", "wind", "attack", "attack2", "stamp", "stomp", "search", "grounded", "hurt"],
     "moves": [
       {"id": "stamp", "part": "area", "when": {"near": 26}, "tell": 0.55, "pose": "stamp", "act": "stomp", "open": 1.0, "dmg": 1, "shape": "disc", "r": 23, "after": "grounded"},

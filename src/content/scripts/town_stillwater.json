@@ -72,7 +72,7 @@
     ["label","meet1"],
     ["set","met.sw_inn_tobin.late"],
     ["set","met.sw_inn_tobin"],
-    ["say","Jasper","Hey! Are you the one who went in the lake? Sit down, have a, Brisa! What have we got? He's not paying!"],
+    ["say","Jasper","Hey! Are you the one who went in the lake? Sit down, have a, Brisa! Is there any soup left? He's not paying!"],
     ["say","{hero}","I can't stay."],
     ["say","Jasper","Then take it with you. Is it true there's a dining room down there? With the plates still on it? What kind of plates?"],
     ["end"],

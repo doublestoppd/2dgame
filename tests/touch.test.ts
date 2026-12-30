@@ -295,7 +295,7 @@ describe('deck buttons for a game state', () => {
 
   it('ACT names what it would do and pulses when there is something there', () => {
     expect(get({}, 'interact')).toMatchObject({ caption: 'ACT', icon: 'hand', pulse: false });
-    const want: Record<string, string> = { npc: 'TALK', sign: 'READ', chest: 'OPEN', door: 'OPEN', fishing: 'FISH', rest: 'REST', waystone: 'TRAVEL', wake: 'WAKE', relic: 'TAKE', dog: 'PET', obstacle: 'LOOK', transition: 'ENTER' };
+    const want: Record<string, string> = { npc: 'TALK', sign: 'LOOK', chest: 'OPEN', door: 'OPEN', fishing: 'FISH', rest: 'REST', waystone: 'TRAVEL', wake: 'WAKE', relic: 'TAKE', dog: 'PET', obstacle: 'LOOK', transition: 'ENTER' };
     for (const [facing, caption] of Object.entries(want)) expect(get({ facing }, 'interact'), facing).toMatchObject({ caption, pulse: true, action: 'interact' });
     expect(actFor('something_new')).toMatchObject({ caption: 'ACT', active: true });
   });
