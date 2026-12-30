@@ -288,6 +288,7 @@ What outdoors differs from a dungeon:
 - **Dungeon 2 comes after dungeon 1** (`after` in `dungeons.json`); every other
   pair is still free in its order.
 - **Creatures** belong to a screen and start afresh on every visit.
+- **Creatures made of moves**: every ordinary creature. Rows in `src/content/enemies`, rules and parts in `src/game/foes/` (its README is the manual), pictures and sounds in the `foes` folders of `src/platform/art` and `src/platform/audio`. They take turns, stand apart, and leave a swimmer in peace unless they swim or fly themselves.
 - **Gates** (`obstacle`) may be many tiles large; one spell clears the whole.
   The way is free at once; the picture goes tile by tile from where the hero
   stands (`spent` actors, drawn by `src/platform/gates.ts`) and leaves a mark

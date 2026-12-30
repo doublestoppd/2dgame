@@ -42,7 +42,7 @@ A row in `src/content/enemies/*.json` that has `moves` runs through this folder.
 
 ## Rules the engine keeps
 
-At least 0.35 s of warning, a quarter longer the first time. Nobody begins in the first 0.9 s, outside the picture, or at the door he came through. At most one to three attack at once, never two in the same moment. The aim stands still for the last 0.12 s; after a Blink it strikes where he was. Pushes stop before an edge. Whoever is called by a guardian (`a.ent === null`) knows only its first move and has less than a third of its hit points (never below 5). A blow of ten more than it has left ends anything. Nothing here takes `g.rand()` before he is near: what lives in one room must not change the luck of a fight in another.
+At least 0.35 s of warning, a quarter longer the first time. Nobody begins in the first 0.9 s, outside the picture, or at the door he came through. At most one to three attack at once, never two in the same moment. The aim stands still for the last 0.12 s; after a Blink it strikes where he was. Pushes stop before an edge. Whoever is called by a guardian (`a.ent === null`) knows only its first move and has less than a third of its hit points (never below 5). A blow of ten more than it has left ends anything. In a dungeon only the creatures of his own room run at all, so what lives in one room does not change the luck (`g.rand()`) of a fight in another. Within the room even a stroll before it has seen him takes `g.rand()`.
 
 Never the same move three times running if it knows another: it takes the other, or springs back to where the other fits. If he stands so close that nothing fits, it makes itself room, at most every three seconds. So a creature with one move for near and one for far is never stuck; one with a single move is.
 
@@ -51,6 +51,17 @@ Three blows without a pause and it leaps out of his reach and starts its next mo
 The first blow on one with `start: "mask"` only finds it out. Whatever he strikes at, whether it counts or not, comes for him and leaves his echo.
 
 A creature is white for the last two frames before it strikes and at no other time. A move with `dmg: 0` has a yellow mark, all others a red one.
+
+## Together, and in the water
+
+- Each asks for its turn; one that has asked for more than three seconds goes before the others (`asked` in `table.ts`, `mayStart` in `turns.ts`). After a wait like that it also walks straight at him, past the others, and makes way for nobody.
+- A move with `solo: true` is made alone: while it warns or strikes nobody else begins.
+- Whoever waits is pushed out of the others (`spread`) and goes round to a side of him that is still free (`sideOf`). Not those a guardian has called: their fights are measured without it.
+- Until it has shown two kinds of move it does not make the same one twice running, if another fits or it can make room for one (`tests/foes_fair.test.ts`; a second move that waits for a friend or for something he does is listed there).
+- Who swims can neither strike nor roll. Creatures on land leave him alone; those that swim or fly take turns, `SWIM_PAUSE` apart, and keep back between. His echo is fair game.
+- A flyer that finds itself over something solid comes out of it before anything else (`comeDown`).
+- `left(a, g)` in the code of a creature runs when he leaves the place or fells it far below nothing: give back there what it holds of his.
+- What a spell does to a creature with moves is brought up to the pace of his sword, which grows faster with the relics (`hitActor` in `game.ts`).
 
 ## How an attack lands
 

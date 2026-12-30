@@ -137,6 +137,9 @@ function d02(r: Run): void {
   // Great Cistern: door east. Sluice Works: shoot the crystal.
   r.unlock('r2_2_door_e');
   r.go(C(3, 2, 2, 3), 'right', 20);
+  // (Those who live here come between him and it: they go first.)
+  r.clear();
+  r.go(C(3, 2, 2, 3), 'right', 10);
   r.s.press('ranged');
   r.step(40);
   expect(r.g.flag('t.d02_sluice')).toBe(true);

@@ -34,7 +34,7 @@ const beads = (a: Actor): number => Math.max(1, Math.min(5, Math.ceil((a.hp / a.
 const base = roller('sand_ball', '#e0c48a', 'dune_off');
 const scarab: FoeCode = {
   ...base,
-  when: { ...base.when, kick: (a, g) => a.d.ball === true && (a.d.rode === true || target(a, g).dist < 40) },
+  when: { ...base.when, kick: (a, g) => a.d.ball === true && (a.d.rode === true || target(a, g).dist < 30) },
   moves: { ...base.moves, ride(a, g, m, dt) { a.d.rode = true; return base.moves!.ride!(a, g, m, dt); } },
 };
 

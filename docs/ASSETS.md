@@ -42,7 +42,8 @@ files for `http`.)
 | Seals, gulls, herons, hens that sit | One painter per animal, one picture per small act. | `src/platform/art/perched.ts` |
 | The sails of the windmill | Drawn anew at every angle, not a turned picture, so that they stay crisp and keep their length. One of the four is missing on purpose. | `src/platform/art/mill.ts` |
 | Washing, flags, ribbons, gears, the winding wheel, fires, embers | The moving part only, in as many pictures as it needs; the tile holds the still part (`<id>~still`). | `src/platform/art/stirring.ts` |
-| Ordinary enemies (77 kinds) | Generated from a body shape (blob, crawler, floater, plant, knight, bat, mite, wisp, golem, fish, serpent, eye, shade, beetle, spider, crystal, turret) and three colours given in the enemy table. | Shapes: `src/platform/art/creatures.ts`. Colours: `src/content/enemies/*.json`. |
+| Ordinary creatures | Each has a painter of its own with named poses (rest, warning, attack, hurt and more); so has everything they throw or leave. | Painters: `src/platform/art/foes/<place>.ts`, helpers in `kit.ts`. Which pose when: `poses` and `moves` in `src/content/enemies/*.json`. |
+| A few creatures without moves (echoes, copies, leftovers) | A body shape and three colors. | Shapes: `src/platform/art/creatures.ts`. Colors: `src/content/enemies/*.json`. |
 | Bosses and minibosses (23) | **ASCII sprites**: each picture is typed as rows of letters in the boss's own file, one letter per pixel, with a small colour key. | `src/game/bosses/*.ts` (look for `defineSprite`); the mechanism is `src/game/sprites.ts`. |
 | Objects, items, icons, hearts, projectiles, effects, the title emblem (62 sprites) | Painted by drawing routines. | `src/platform/art/objects.ts` |
 | World map and dungeon map | Drawn at run time from the map data and a short colour list stored with the overworld map. | `src/platform/render.ts`, `src/game/ui.ts` |

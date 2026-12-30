@@ -23,7 +23,7 @@ on EVERYTHING it works on, everywhere in the game. Things no spell works on neve
 - A cause and its effect are in one view and joined by something visible (wire, channel, groove, matching emblem). If they cannot be, the camera glances there.
 - Lines, wires and chains on the floor are one pixel wide and quiet: found by whoever looks for them, never the first thing in a room. Nothing is drawn over pits, water or lava; the line stops at the edge and goes on beyond (`hair` in src/platform/art/spellart.ts).
 - Doors show their lock: keyhole; crystal in the frame the same shape as the switch; barred while enemies live; a torch relief for torch doors, lit bit by bit.
-- Armored enemies wear the matching weakness: bark that is dry and straw-colored, a wet shell, a copper coat.
+- Armored enemies wear the matching weakness: the Husk Sentinel dry, straw-colored bark, the Fountain Bearer a curtain of water, the Ironback plates of iron.
 - What a coat of the last places looks like, and what gets through it besides the spell:
 
 | Creature | Its coat | The spell | Without it |
