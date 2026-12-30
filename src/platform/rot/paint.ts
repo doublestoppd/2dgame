@@ -67,10 +67,13 @@ const EDGE = ink('#94509e');
 const WATER = /^(water|shallows)$/;
 const DARK_GROUND = /^(ash|obsidian|marsh|d03_floor|d07_floor|d06_floor|cave_floor|void|hollow)/;
 
+/** Half a megabyte of numbers that are done with when a screen is finished: used again for the next (one is painted at a time). */
+const DESK = { z: new Float32Array(SN), way: new Float32Array(SN), rad: new Float32Array(SN), core: new Float32Array(SN), lift: new Uint8Array(SN), ill: new Float32Array(SN), far: new Float32Array(SN) };
 /** Paint the screen whose upper left pixel is (x0, y0). `open`: gateways that are not shut (bit n = gateway n). */
 export function* paintSheet(net: Net, open: number, x0: number, y0: number): Generator<void, Sheet> {
   const w = SW, h = SH, n = SN, { land, px, py, next, flow, sick, lie, dist, rise, who } = net, map = land.map, t = noise();
-  const z = new Float32Array(n), way = new Float32Array(n), rad = new Float32Array(n), core = new Float32Array(n).fill(9), lift = new Uint8Array(n), ill = new Float32Array(n), whose = new Uint8Array(n);
+  const { z, way, rad, core, lift, ill, far } = DESK, whose = new Uint8Array(n);
+  z.fill(0); way.fill(0); rad.fill(0); core.fill(9); lift.fill(0); ill.fill(0); far.fill(99);
   const cw = w / 16 + 4, ch = h / 16 + 4, bx0 = (x0 >> 4) - 2, by0 = (y0 >> 4) - 2;
   const kinds = new Uint8Array(cw * ch), tight = new Uint8Array(cw * ch);
   for (let j = 0; j < ch; j++) for (let i = 0; i < cw; i++) { const u = i + bx0, v = j + by0; kinds[j * cw + i] = u < 0 || v < 0 || u >= map.width || v >= map.height ? LIE.never : land.lie[v * map.width + u]!; }
@@ -158,7 +161,7 @@ export function* paintSheet(net: Net, open: number, x0: number, y0: number): Gen
   };
   for (let j = j0; j <= j1; j++) { draw(j); if ((j - j0) & 1) yield; }
   // How far each point of the ground is from the nearest arm (the sicker the wider): two sweeps. With it goes the order of dying.
-  const far = new Float32Array(n).fill(99), when = new Uint16Array(n);
+  const when = new Uint16Array(n);
   if (arms > 0) {
     const seeds = (): void => { for (let k = 0; k < n; k++) if (z[k]! > 0) { far[k] = (1 - ill[k]!) * 5 - rad[k]! * 0.6; when[k] = way[k]!; } };
     seeds();

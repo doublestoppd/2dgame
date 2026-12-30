@@ -531,7 +531,15 @@ export function renderGame(out: CanvasRenderingContext2D, g: Game, wallTime: num
   }
   effects.frame(g);
   rot.tend(g, preparePlates(g, rot.spare));
-  rot.holds(g);
+  const held = rot.holds(g);
+  // (Black till it is there: nothing under it need be drawn.)
+  if (rot.blind) {
+    out.fillStyle = '#000';
+    out.fillRect(0, 0, out.canvas.width, out.canvas.height);
+    worldKey = '';
+    effects.quality.rest();
+    return;
+  }
   const shake = g.feel.offset(g);
   const cx = g.cam.x + shake.x;
   const cy = g.cam.y + shake.y;
@@ -539,6 +547,8 @@ export function renderGame(out: CanvasRenderingContext2D, g: Game, wallTime: num
   // The simulation stands still behind menus and the game-over screen: the
   // world buffer is then reused as it is.
   const key = `${map.id}|${g.time}|${g.feel.tick}|${cx}|${cy}|${g.p.x}|${g.p.y}|${g.p.dead}|${g.actors.length}|${g.script.dark}|${g.mode}`;
+  // (The game stands still for a moment while something is painted: so does the picture, and the work is done sooner.)
+  if (held && key === worldKey) return effects.quality.rest();
   if (!g.cinema.covers(g) && (g.mode === 'play' || key !== worldKey)) {
     worldKey = key;
     paintWorld(worldCanvas, g, cx, cy);
@@ -564,8 +574,8 @@ export function renderGame(out: CanvasRenderingContext2D, g: Game, wallTime: num
   drawSkipPrompt(g, ui);
   // (When he has fallen, the words wait until that has been seen.)
   if (!effects.on || !heroFalls(g)) drawScreens(out, g, wallTime);
-  if (g.fade || rot.blind) {
-    const t = rot.blind || !g.fade ? 1 : g.fade.out ? g.fade.t : 1 - g.fade.t;
+  if (g.fade) {
+    const t = g.fade.out ? g.fade.t : 1 - g.fade.t;
     out.fillStyle = `rgba(0,0,0,${Math.min(1, Math.ceil(t * 8) / 8)})`;
     out.fillRect(0, 0, out.canvas.width, out.canvas.height);
   }

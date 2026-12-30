@@ -222,6 +222,12 @@ let acc = 0;
 /** Milliseconds a frame leaves over, on average. */
 let spare = 1.4;
 function frame(now: number): void {
+  // (Out of sight: nothing is stepped or drawn. Most browsers stop asking by themselves; some web views do not.)
+  if (document.hidden) {
+    last = now;
+    requestAnimationFrame(frame);
+    return;
+  }
   // Clamp long gaps (tab switch) so the simulation never jumps.
   const passed = Math.min(0.1, (now - last) / 1000);
   acc += passed;

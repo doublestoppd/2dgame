@@ -30,7 +30,7 @@ import { strainOf, type Strain } from './strains';
 import { grain, ink, noise, SH, SN, SW } from './tone';
 
 type Canvas = HTMLCanvasElement;
-interface Layer { cv: Canvas; ctx: CanvasRenderingContext2D; img: ImageData; px: Uint32Array }
+interface Layer { cv: Canvas; ctx: CanvasRenderingContext2D; own: { img: ImageData; px: Uint32Array } | null }
 /** One screen of it, ready to be laid down. */
 interface Panel {
   map: GameMap;
@@ -72,19 +72,29 @@ const SLICE = { ahead: 1.4, now: 4, dark: 11, held: 26 };
 const PATIENCE = { black: 2500, slide: 1200 };
 /** What stands for a while after the last flake: the new growth has a moment to itself. */
 const REST = 1.6;
-const KEEP = 20;
-
-/** Pictures of screens that were put away: they are used again, because making one is dear. */
+/** Screens kept: those in view and round them, and behind the doors at hand (15 at most), and one more. A screen is about 1.1 MB. */
+export const KEEP = 16;
+/** Pictures of screens that were put away, kept to be used again, because making one is dear: enough for two screens. */
+const SPARE = 14;
 const spare: Layer[] = [];
+/** One sheet of paper for all pictures that are laid down once and stay as they are. */
+let sheetOfAll: { img: ImageData; px: Uint32Array } | null = null;
+function paper(ctx: CanvasRenderingContext2D): { img: ImageData; px: Uint32Array } { const img = ctx.createImageData(SW, SH); return { img, px: new Uint32Array(img.data.buffer) }; }
+/** The pixels of a picture that is written again and again (the light, and whatever dies). The others do without. */
+const pixels = (l: Layer): { img: ImageData; px: Uint32Array } => (l.own ??= paper(l.ctx));
 const layer = (px?: Uint32Array): Layer => {
-  const old = spare.pop();
-  if (old) { if (px) old.px.set(px); else old.px.fill(0); old.ctx.globalCompositeOperation = 'source-over'; old.ctx.putImageData(old.img, 0, 0); return old; }
-  const cv = document.createElement('canvas');
-  cv.width = SW; cv.height = SH;
-  const ctx = cv.getContext('2d')!, img = ctx.createImageData(SW, SH), l = { cv, ctx, img, px: new Uint32Array(img.data.buffer) };
-  if (px) { l.px.set(px); ctx.putImageData(img, 0, 0); }
+  let l = spare.pop();
+  if (l) l.ctx.globalCompositeOperation = 'source-over';
+  else {
+    const cv = document.createElement('canvas');
+    cv.width = SW; cv.height = SH;
+    l = { cv, ctx: cv.getContext('2d')!, own: null };
+  }
+  if (px) { const all = (sheetOfAll ??= paper(l.ctx)); all.px.set(px); l.ctx.putImageData(all.img, 0, 0); }
+  else l.ctx.clearRect(0, 0, SW, SH);
   return l;
 };
+export const kept = (): { panels: number; spare: number } => ({ panels: (rot as unknown as { panels: Map<string, unknown> }).panels.size, spare: spare.length });
 
 /** The rift's own small creatures, as dark and as purple as what they stand on. */
 const DIM = new Set(['rift_mite', 'd01_rift_mite', 'veil_shade']);
@@ -232,7 +242,7 @@ class Rot {
 
   /** Forget all pictures (the layers are kept to be used again). */
   private clear(): void { for (const p of this.panels.values()) this.away(p); this.panels.clear(); this.job = null; }
-  private away(p: Panel): void { for (const l of [p.floor, p.high, p.crown, p.lit[0], p.lit[1], p.haze?.mask, p.haze?.now]) if (l && spare.length < 40) spare.push(l); }
+  private away(p: Panel): void { for (const l of [p.floor, p.high, p.crown, p.lit[0], p.lit[1], p.haze?.mask, p.haze?.now]) if (l && spare.length < SPARE) { l.own = null; spare.push(l); } }
   /** Begin again with this save: what is open, and what has yet to be seen to heal. */
   private wipe(g: Game): void { this.clear(); this.healed.clear(); this.grown.clear(); this.shut = -99; this.open = openGates(g.flags); this.owed = 0; this.owe(g); }
   /** The painted story of the land that heals is still to come, or runs, or its circle has not opened yet: he must see the real thing after it. */
@@ -252,6 +262,7 @@ class Rot {
   /** Is there something to paint for this screen, and not painted yet (or painted for other gateways)? */
   private wants(g: Game, map: GameMap, x: number, y: number): boolean {
     const mask = this.maskFor(g, map, x, y), p = this.panels.get(keyOf(map, x, y));
+    if (p) p.used = this.turn; // (who asks wants it: it is not put away next)
     return mask !== 0 && !p;
   }
 
@@ -367,7 +378,7 @@ class Rot {
       if (out) { const key = `${p.x},${p.y}`; this.healed.set(key, (this.healed.get(key) ?? 0) | mask); if (p.buds.length > 0) this.grown.set(keyOf(p.map, p.x, p.y), p.buds); }
       if ((p.mask & this.open) === 0) { this.away(p); this.panels.delete(keyOf(p.map, p.x, p.y)); return false; }
       // Another gateway's growth is on this screen as well: that stays as it is.
-      const left = (l: Layer | null, src: Uint32Array | null): void => { if (l && src) { wither(src, p.sheet, mask, p.run[1] + 1, p.x, p.y, l.px); l.ctx.putImageData(l.img, 0, 0); src.set(l.px); } };
+      const left = (l: Layer | null, src: Uint32Array | null): void => { if (l && src) { wither(src, p.sheet, mask, p.run[1] + 1, p.x, p.y, pixels(l).px); l.ctx.putImageData(pixels(l).img, 0, 0); src.set(pixels(l).px); l.own = null; } };
       left(p.floor, p.sheet.floor); left(p.high, p.sheet.high); left(p.crown, p.sheet.crown);
       p.sheet.beat = p.sheet.beat.map((b) => { const keep: number[] = []; for (let q = 0; q < b.length; q += 4) if (!((mask >> p.sheet.whose[b[q + 1]! * SW + b[q]!]!) & 1)) keep.push(b[q]!, b[q + 1]!, b[q + 2]!, b[q + 3]!); return Int16Array.from(keep); });
       p.nests = p.nests.filter((o) => !((mask >> o.who) & 1));
@@ -386,8 +397,8 @@ class Rot {
     if (i < 0) return true;
     p.shown[i] = step;
     const front = p.run[0] + (p.run[1] - p.run[0]) * Math.min(1, step / (15 * p.long)), [l, src] = layers[i]!;
-    wither(src!, p.sheet, mask, front, p.x, p.y, l!.px);
-    l!.ctx.putImageData(l!.img, 0, 0);
+    wither(src!, p.sheet, mask, front, p.x, p.y, pixels(l!).px);
+    l!.ctx.putImageData(pixels(l!).img, 0, 0);
     return true;
   }
   /** Where something will come up on this screen: on open ground that was sick, away from each other and from everything that matters. */
@@ -419,8 +430,8 @@ class Rot {
       const at = level > 2 ? (Math.floor(g.time * 11) * 2) % BEAT : (Math.floor(g.time * 5.5) * 4) % BEAT;
       if (p.step !== at) {
         p.step = at; this.wrote = this.turn;
-        const [lo, hi] = paintBeat(p.sheet, at, [p.lit[0].px, p.lit[1].px], p.was, g.save.settings.reduceFlash);
-        for (const [l, r] of [[p.lit[0], lo], [p.lit[1], hi]] as const) if (r[2] >= r[0]) l.ctx.putImageData(l.img, 0, 0, r[0], r[1], r[2] - r[0] + 1, r[3] - r[1] + 1);
+        const [lo, hi] = paintBeat(p.sheet, at, [pixels(p.lit[0]).px, pixels(p.lit[1]).px], p.was, g.save.settings.reduceFlash);
+        for (const [l, r] of [[p.lit[0], lo], [p.lit[1], hi]] as const) if (r[2] >= r[0]) l.ctx.putImageData(pixels(l).img, 0, 0, r[0], r[1], r[2] - r[0] + 1, r[3] - r[1] + 1);
       }
       ctx.drawImage(p.lit[0].cv, X, Y);
     }

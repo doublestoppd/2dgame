@@ -153,11 +153,11 @@ if (+o.bench) { await bench(+o.bench); await browser.close(); server.close(); pr
 if (o.pictures) { await pictures(o.pictures); await browser.close(); server.close(); process.exit(0); }
 
 /** Where the two screens join on open ground, from whichever side there is. */
-const wayInto = (page, into) => page.evaluate((s) => {
+function wayInto(page, into) { return page.evaluate((s) => {
       const X = (s.charCodeAt(0) - 65) * 10, Y = (+s.slice(1) - 1) * 9, M = g.map, ok = (x, y) => x >= 0 && y >= 0 && x < M.width && y < M.height && g.terrain(x, y) !== 1;
       for (const [key, line] of [['ArrowUp', (i) => [X + i, Y + 8, 0, 1]], ['ArrowDown', (i) => [X + i, Y, 0, -1]], ['ArrowRight', (i) => [X, Y + i, -1, 0]], ['ArrowLeft', (i) => [X + 9, Y + i, 1, 0]]]) for (const i of [4, 5, 3, 6, 2, 7, 1, 8]) { const [x, y, a, b] = line(i); if (a && i > 7) continue; if (ok(x, y) && ok(x + a, y + b) && ok(x + 2 * a, y + 2 * b)) return { key, x: x + a * 2, y: y + b * 2, a, b }; }
       return null;
-    }, into);
+    }, into); }
 const rows = [], edges = [];
 for (const slow of String(o.slow).split(',').map(Number)) {
   for (const p of PLACES.filter((q) => wanted(q.name))) {

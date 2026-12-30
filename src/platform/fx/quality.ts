@@ -18,7 +18,9 @@ export class Quality {
   private n = 0;
   private lastAt = 0;
   private good = 0;
-  private ups = 0;
+  /** The step bought back last, and the highest that may still be. */
+  private climbed = -1;
+  private top = 3;
   /** Average interval when the last step down for late pictures was made: if it did not help, we were not the cause. */
   private lateAt = 0;
   private blame = true;
@@ -36,12 +38,20 @@ export class Quality {
     this.spent += this.clock() - this.t0;
   }
 
+  /** A picture that was not drawn, or work that is not ours: this gap says nothing about the phone. */
+  rest(): void {
+    this.lastAt = this.clock();
+    this.spent = 0;
+  }
+
   /** Close one drawn frame; returns the level to use from now on. */
   frame(): number {
     const now = this.clock();
     const gap = now - this.lastAt;
     this.lastAt = now;
-    this.sum += this.last = this.spent;
+    this.last = this.spent;
+    // (One hitch is no sign of anything: it counts as a dear frame, not as fifty.)
+    this.sum += Math.min(this.spent, BUDGET * 5);
     this.spent = 0;
     // (Long gaps are a hidden tab or a loading map, not a slow phone.)
     if (gap < 200) this.late += gap;
@@ -59,21 +69,23 @@ export class Quality {
       }
       this.lateAt = 0;
     }
-    if (cost > BUDGET && this.level > 0) {
-      this.level--;
-      this.good = 0;
-    } else if (this.blame && wait > SLOW_FRAME && cost > 0.5 && this.level > 0) {
-      this.level--;
+    if (cost > BUDGET && this.level > 0) this.down();
+    else if (this.blame && wait > SLOW_FRAME && cost > 0.5 && this.level > 0) {
+      this.down();
       this.lateAt = wait;
-      this.good = 0;
-    } else if (cost < BUDGET * 0.35 && wait < SLOW_FRAME && this.level < 3) {
-      // Twenty calm windows (about 15 s) buy one step back, at most twice.
-      if (++this.good >= 20 && this.ups < 2) {
-        this.level++;
-        this.ups++;
+    } else if (cost < BUDGET * 0.35 && wait < SLOW_FRAME && this.level < this.top) {
+      // Twenty calm windows (about 15 s) buy one step back.
+      if (++this.good >= 20) {
+        this.climbed = ++this.level;
         this.good = 0;
       }
     } else this.good = 0;
     return this.level;
+  }
+  /** One step down. From a step that had been bought back: it was too much twice, and is not tried again. So the picture never goes back and forth. */
+  private down(): void {
+    if (this.climbed === this.level) this.top = this.level - 1;
+    this.level--;
+    this.good = 0;
   }
 }
