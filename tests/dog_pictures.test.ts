@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { HERO_LOOK, paintHumanoid } from '../src/platform/art/creatures';
 import { darken, K, Pix } from '../src/platform/art/draw';
-import { DOG_FOAM, DOG_FRAME, DOG_PAL, DOG_STEP } from '../src/platform/art/dog';
+import { DOG_FOAM, DOG_FRAME, DOG_HOLDS, DOG_PAL, DOG_STEP } from '../src/platform/art/dog';
 import { DOG_MOODS, dogFace, OSWIN_EYES } from '../src/platform/art/dogface';
 import { OBJECTS } from '../src/platform/art/objects';
 import { between, DOG_ROOM, dogView } from '../src/platform/dogview';
@@ -18,6 +18,9 @@ const draw = (id: string, f: number): Pix => { const s = OBJECTS[id]!, p = new P
 const frames = (id: string): number[] => Array.from({ length: OBJECTS[id]!.frames }, (_, f) => f);
 const lowest = (p: Pix): number => { for (let y = H - 1; y >= 0; y--) for (let x = 0; x < W; x++) if (FUR.has(p.get(x, y) ?? '')) return y; return -1; };
 const inAir = (id: string, f: number): boolean => id === 'dog:leap' || (id === 'dog:run' && [3, 4].includes(f % 8));
+
+/** What he holds has colors of its own, and only in the pictures in which he holds it. */
+const HOLDING: Record<string, readonly string[]> = { 'dog:fold': DOG_HOLDS.fold, 'dog:rope': DOG_HOLDS.rope, 'dog:ropetrot': DOG_HOLDS.rope, 'dog:tug': DOG_HOLDS.rope, 'dog:ball': DOG_HOLDS.ball, 'dog:balltrot': DOG_HOLDS.ball };
 
 describe('the dog', () => {
   it('is one size, and nothing of him is cut off at the edge', () => {
@@ -40,7 +43,7 @@ describe('the dog', () => {
   it('has one set of colours', () => {
     const own = new Set<string>([...Object.values(DOG_PAL), ...Object.values(DOG_PAL).map((c) => darken(c, 0.62))]);
     for (const id of [...SMALL, 'dog:face']) {
-      const more: readonly string[] = id === 'dog:swim' ? DOG_FOAM : id === 'dog:face' ? Object.values(OSWIN_EYES).flatMap((c) => [c, darken(c, 0.62)]) : [];
+      const more: readonly string[] = id === 'dog:swim' ? DOG_FOAM : id === 'dog:face' ? Object.values(OSWIN_EYES).flatMap((c) => [c, darken(c, 0.62)]) : (HOLDING[id] ?? []).flatMap((c) => [c, darken(c, 0.62)]);
       // (The shadow on the ground is no colour of his: it is translucent.)
       for (const f of frames(id)) for (const c of draw(id, f).d) if (c?.startsWith('#')) expect(own.has(c) || more.includes(c), `${id} ${f} ${c}`).toBe(true);
     }
@@ -87,6 +90,28 @@ describe('the dog', () => {
     look(join(__dirname, '../src/content'));
     expect(asked.size).toBeGreaterThan(8);
     for (const pose of asked) expect(OBJECTS[`dog:${pose}`], pose).toBeDefined();
+  });
+});
+
+describe('what he does in the story', () => {
+  it('two beats that differ, seen from every side, and what he holds is seen from the front and from both sides', () => {
+    for (const id of ['tremble', 'chin', 'fold', 'rope', 'tug', 'nap', 'wait', 'ball']) for (let v = 0; v < 4; v++) {
+      const a = draw(`dog:${id}`, v * 2), b = draw(`dog:${id}`, v * 2 + 1), own = HOLDING[`dog:${id}`];
+      if (v !== 1) expect(a.d.join(), `${id} ${v}`).not.toBe(b.d.join());
+      if (own && v !== 1) expect(a.d.filter((c) => own.includes(c ?? '')).length, `${id} ${v}`).toBeGreaterThan(6);
+    }
+  });
+  it('trembling, his head stays where it is: only the legs shake', () => {
+    for (let v = 0; v < 4; v++) expect(draw('dog:tremble', v * 2).d.slice(0, W * 14).join()).toBe(draw('dog:tremble', v * 2 + 1).d.slice(0, W * 14).join());
+  });
+  it('walking he keeps in his mouth what he had in it', () => {
+    const s = sim(openMap()), g = s.g, seen = new Set<string>();
+    g.script.poses.set('dog', { name: 'ball', rate: 4, at: g.time });
+    for (let i = 0; i < 200; i++) { s.step(1, { x: i < 100 ? 1 : 0, y: 0 }); seen.add(dogView(g)!.id); }
+    expect(seen).toContain('dog:balltrot'); expect(seen).toContain('dog:ball'); expect(seen).not.toContain('dog:trot'); expect(seen).not.toContain('dog:run');
+  });
+  it('gets down and up through the picture half way', () => {
+    for (const [a, b, half] of [['stand', 'nap', 'lying'], ['wait', 'stand', 'lying'], ['stand', 'chin', 'sitting'], ['stand', 'fold', 'bow'], ['ball', 'balltrot', ''], ['rope', 'tug', '']] as const) expect(between(a, b), `${a} ${b}`).toBe(half);
   });
 });
 

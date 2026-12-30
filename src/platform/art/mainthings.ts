@@ -7,7 +7,7 @@
 import { MAIN_THINGS } from '../../core/tileset';
 import { LOOKS } from '../../game/data';
 import { body, groundShadow, rim } from './creatures';
-import { DOG_PAL } from './dog';
+import { DOG_HOLDS, DOG_PAL } from './dog';
 import { K, Pix, darken, hash, lighten } from './draw';
 import { OBJECTS } from './objects';
 import { limb, piece, planks, OAK, TIMBER, STONE } from './south';
@@ -262,7 +262,7 @@ const stool: Paint = (p) => {
   piece(p, (q) => { q.ell(8, 3.4, 5.6, 2.2, '#c4a35c'); q.rect(4, 2, 5, 1, '#ead79c'); q.rect(5, 5, 7, 1, '#8a6c38'); }, INK);
   shade(p, 8, 6);
 };
-const ROPE = { k: '#3a2618', r: '#d9b684', R: '#fff0cc', d: '#9a7444' };
+const ROPE = { k: DOG_HOLDS.rope[3], r: DOG_HOLDS.rope[0], R: DOG_HOLDS.rope[1], d: DOG_HOLDS.rope[2] };
 /** A short thick post on the quay. 0 bare, 1 the rope laid round it once, 2 slid off, 3 twice round, 4 drawn tight. */
 const mooring: Paint = (p, f) => {
   piece(p, (q) => { q.rect(5, 3, 6, 12, TIMBER.base); q.rect(5, 3, 2, 12, TIMBER.light); q.rect(10, 3, 1, 12, TIMBER.dark); q.ell(8, 3, 4, 1.9, TIMBER.light); q.ell(7.6, 2.7, 2.6, 1, TIMBER.hi); }, INK);
