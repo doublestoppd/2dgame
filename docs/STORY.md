@@ -145,7 +145,7 @@ Ids are script names in `src/content/scripts/story.json`, `vest.json` and `veil.
 | `after_d04` | the tower's step | Brannoch, and the letter. |
 | `story_tier_2` | four stones | Memory 2: the stones were cut out of the light. |
 | Halvenne | the Citadel's doorstep, later her study | She asks what he did with the door. He looks away. |
-| `lab_notebook`, `quarrel` | Hollow Crypt | The other man, the other dog. "The next door, then." |
+| `lab_notebook`, `quarrel` | Hollow Crypt | The other man, the other dog. "Then do it at the next one!" |
 | `next_door` | the next gateway that is still open | He walks. "Stay!" |
 | `story_seven`, `seven_bell` | seven stones | Memory 3: the bucket. "Have I been doing that?" |
 | `last_door`, `last_bell` | the last gateway | Three strokes, far away. Then the stone. |

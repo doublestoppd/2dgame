@@ -120,7 +120,7 @@ Runs a mine. Says what is, how many, and what you do now. She owes people and ha
 - "Thirty-two people went down, and thirty-one came up. There's one man still in there."
 - "He knocks on the pipe, and I send somebody over every hour to knock back."
 - "If you call him, wait. It takes him a while to answer."
-- "Go home and lie down."
+- "Nobody goes past the second lamp without me."
 
 #### Slate
 Slow. He's still on the question from before, or on food. No worry in his voice at all, and he pulls his feet up when it bangs.
@@ -222,7 +222,7 @@ The samples are packed tighter than real talk should be, because one line has to
 | Inga, Bjarn, Torsten | too tired for whole sentences | "What day is it? I've lost track." |
 | **Sunwell** | Its water costs somebody else | |
 | Zafira | greedy, and she'd tell you so | "Fifteen. This one's torn, though. I'm taking that one out of your pay." |
-| Nadim | goats first, people after | "The goats won't drink the well water. They'd rather have a puddle." |
+| Nadim | goats first, people after | "The goats won't drink the well water. It comes up warm, and it tastes like metal." |
 | Idris, Azim | water going everywhere; sells through anything | "Then just have one. They won't keep in this heat anyway." |
 | Nerith | can't stop digging | "Please don't step there. There's an old wall under the sand." |
 | Dalia, Kesh | fed up with sand and roads | |
