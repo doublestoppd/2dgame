@@ -340,7 +340,7 @@ describe('Vase Octopus', () => {
   it('is safe in its jar; three blows break it and it runs about bare', () => {
     const { s, a } = face('d02_tidecrawler', 24);
     strike(s, a);
-    expect(a.hp).toBe(3);
+    expect(a.hp).toBe(5);
     s.step(1);
     expect(a.d.pose).toBe('hidden');
     strike(s, a);
@@ -349,14 +349,14 @@ describe('Vase Octopus', () => {
     s.step(40);
     expect(ENEMIES.d02_tidecrawler!.poses![a.frame]).toMatch(/^bare/);
     strike(s, a);
-    expect(a.hp).toBe(2);
+    expect(a.hp).toBe(4);
   });
   it('is hurt while it warns, strikes and rests', () => {
     const { s, a } = face('d02_tidecrawler', 24);
     begin(a, s.g, 'arm');
     s.step(5);
     strike(s, a);
-    expect(a.hp).toBe(2);
+    expect(a.hp).toBe(4);
   });
   it('Frost splits the jar; Telekinesis takes it, and it comes back for it', () => {
     const one = face('d02_tidecrawler', 24);

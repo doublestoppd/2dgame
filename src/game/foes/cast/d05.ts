@@ -5,12 +5,12 @@ import type { Actor } from '../../types';
 import { special } from '../answers';
 import type { FoeCode } from '../cast';
 import { fresh } from '../../harm';
-import { D, friends, mover, PARTS, strikeIn, target } from '../parts';
+import { aimX, aimY, D, friends, mover, PARTS, strikeIn, target } from '../parts';
 import { clearLine, disc, lane, type Shape } from '../shapes';
 import { swept } from '../spells';
 import { begin, frameOf, turn, walkTo } from '../table';
 import { lay, roll, type ThingDef } from '../things';
-import { heroX, heroY, inPicture, midX, midY } from '../turns';
+import { heroY, inPicture, midX, midY } from '../turns';
 
 const free = (a: Actor): boolean => a.state === 'idle' || a.state === 'notice';
 const flap = (a: Actor, g: Game, fps: number, ...p: string[]): string => p[Math.floor(g.time * fps + a.homeX * 0.13) % p.length]!;
@@ -61,8 +61,8 @@ export const CAST: Record<string, FoeCode> = {
         const d = Math.hypot(dx, dy);
         if (d < 34 || d > 92 || !clearLine(g, midX(a), midY(a), midX(o), midY(o))) return false;
         // (Only where he is near the wire, not somewhere beyond it.)
-        const k = ((heroX(g) - midX(a)) * dx + (heroY(g) - midY(a)) * dy) / (d * d);
-        return k > 0 && k < 1 && Math.abs((heroX(g) - midX(a)) * dy - (heroY(g) - midY(a)) * dx) / d < 34;
+        const k = ((aimX(a, g) - midX(a)) * dx + (aimY(a, g) - midY(a)) * dy) / (d * d);
+        return k > 0 && k < 1 && Math.abs((aimX(a, g) - midX(a)) * dy - (aimY(a, g) - midY(a)) * dx) / d < 34;
       },
     },
     // (Its partner has just fallen: a spark at its own head is all that is left of the wire.)
@@ -71,10 +71,10 @@ export const CAST: Record<string, FoeCode> = {
     idle(a, g, dt) {
       const o = twin(a, g);
       if (!o || D(a, 'cool') < -4) return false;
-      const x = heroX(g) - midX(o);
-      const y = heroY(g) - midY(o);
+      const x = aimX(a, g) - midX(o);
+      const y = aimY(a, g) - midY(o);
       const d = Math.hypot(x, y) || 1;
-      walkTo(a, g, dt, heroX(g) + (x / d) * 34, heroY(g) + (y / d) * 34, 38);
+      walkTo(a, g, dt, aimX(a, g) + (x / d) * 34, aimY(a, g) + (y / d) * 34, 38);
       const to = target(a, g);
       turn(a, to.ux, to.uy);
       return true;
@@ -97,7 +97,7 @@ export const CAST: Record<string, FoeCode> = {
           const dx = midX(o) - midX(a);
           const dy = midY(o) - midY(a);
           const d = Math.hypot(dx, dy) || 1;
-          const s = (heroX(g) - midX(a)) * -dy + (heroY(g) - midY(a)) * dx < 0 ? -1 : 1;
+          const s = (aimX(a, g) - midX(a)) * -dy + (aimY(a, g) - midY(a)) * dx < 0 ? -1 : 1;
           for (const b of [a, o]) g.move(b, (-dy / d) * s * 15 * dt, (dx / d) * s * 15 * dt, 'ground', b);
         }
         return PARTS.link!.run(a, g, m, dt) && a.t > 0.1;
@@ -169,7 +169,7 @@ export const CAST: Record<string, FoeCode> = {
   },
 
   d05_spark_wisp: {
-    when: { zigzag: (a, g) => { Object.assign(a.d, { ax: target(a, g).ux, ay: target(a, g).uy, tx: heroX(g), ty: heroY(g) }); return path(a, g).length === 3; } },
+    when: { zigzag: (a, g) => { Object.assign(a.d, { ax: target(a, g).ux, ay: target(a, g).uy, tx: aimX(a, g), ty: aimY(a, g) }); return path(a, g).length === 3; } },
     shapes: { zigzag: (a, g) => path(a, g) },
     now: { zigzag: (a, g, m) => { const l = path(a, g); const i = Math.floor(a.t / (m.time ?? 0.16)); return l.slice(Math.max(0, i - 1), i + 1); } },
     moves: {

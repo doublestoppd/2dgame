@@ -6,7 +6,7 @@ import type { Actor } from '../../types';
 import { special } from '../answers';
 import type { FoeCode } from '../cast';
 import { fresh } from '../../harm';
-import { D, friends, go, PARTS, strikeIn, target } from '../parts';
+import { aimX, aimY, D, friends, go, PARTS, strikeIn, target } from '../parts';
 import { disc, lane, landing, type Shape } from '../shapes';
 import { begin, frameOf, turn, walkTo } from '../table';
 import { leave, type ThingDef } from '../things';
@@ -79,7 +79,7 @@ export const CAST: Record<string, FoeCode> = {
       if (hit.spell || !free(a) || a.frozen > 0 || a.stun > 0) return false;
       if (hit.kind === 'ranged' || g.time < D(a, 'slipAt')) return false;
       const to = target(a, g);
-      const at = landing(a, g, heroX(g) + to.ux * 20, heroY(g) + to.uy * 20, 'ground');
+      const at = landing(a, g, aimX(a, g) + to.ux * 20, aimY(a, g) + to.uy * 20, 'ground');
       if (Math.hypot(at.x - midX(a), at.y - midY(a)) < 24) return false;
       special(a, 'slip', 0.32, 'walk');
       Object.assign(a.d, { sx: midX(a), sy: midY(a), ex: at.x, ey: at.y, under: true, slipAt: g.time + 3.2, cool: 0.5 });

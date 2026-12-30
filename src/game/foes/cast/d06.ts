@@ -3,7 +3,7 @@ import type { Game } from '../../game';
 import type { Actor, MoveDef } from '../../types';
 import { special } from '../answers';
 import type { FoeCode, Piece } from '../cast';
-import { D, friends, strikeIn, thump } from '../parts';
+import { aimX, aimY, D, friends, strikeIn, thump } from '../parts';
 import { disc, lane } from '../shapes';
 import { walkTo } from '../table';
 import { lay, type ThingDef } from '../things';
@@ -91,7 +91,8 @@ export const CAST: Record<string, FoeCode> = {
         a.d.z = HIGH;
         return true;
       }
-      walkTo(a, g, dt, heroX(g), heroY(g), 40);
+      // (Over him, or over his echo.)
+      walkTo(a, g, dt, aimX(a, g), aimY(a, g), 40);
       if (Math.floor(g.time * 5) !== Math.floor((g.time - dt) * 5)) g.pop(midX(a), midY(a) - 2, '~spark', '#ffe08a');
       return true;
     },
@@ -132,9 +133,9 @@ export const CAST: Record<string, FoeCode> = {
     // It strikes along a row only: beside him it is a danger, above or below him it is not.
     idle(a, g, dt) {
       if (D(a, 'cool') < -3) return false;
-      const s = midX(a) < heroX(g) ? -1 : 1;
-      if (Math.abs(midY(a) - heroY(g)) < 5 && Math.abs(midX(a) - heroX(g)) < 46) return false;
-      walkTo(a, g, dt, heroX(g) + s * 38, heroY(g), 40);
+      const s = midX(a) < aimX(a, g) ? -1 : 1;
+      if (Math.abs(midY(a) - aimY(a, g)) < 5 && Math.abs(midX(a) - aimX(a, g)) < 46) return false;
+      walkTo(a, g, dt, aimX(a, g) + s * 38, aimY(a, g), 40);
       return true;
     },
     pose: (a) => (a.stun > 0.8 && a.frozen <= 0 ? 'hurt' : undefined),
@@ -247,8 +248,8 @@ export const CAST: Record<string, FoeCode> = {
       if (a.d.many !== true) return;
       if (g.time > D(a, 'manyT')) return vanish(a, g);
       const k = Math.min(1, dt * 1.6);
-      a.d.cx = D(a, 'cx') + (heroX(g) - D(a, 'cx')) * k;
-      a.d.cy = D(a, 'cy') + (heroY(g) - D(a, 'cy')) * k;
+      a.d.cx = D(a, 'cx') + (aimX(a, g) - D(a, 'cx')) * k;
+      a.d.cy = D(a, 'cy') + (aimY(a, g) - D(a, 'cy')) * k;
       a.d.wide = Math.min(44, D(a, 'wide') + 70 * dt);
       if (a.state === 'idle') a.d.round = D(a, 'round') + dt * 0.95 * (D(a, 'way') || 1);
       if (Math.floor(g.time * 4) !== Math.floor((g.time - dt) * 4)) g.pop(midX(a), a.y + a.h, '~puff', '#b8b4c8');

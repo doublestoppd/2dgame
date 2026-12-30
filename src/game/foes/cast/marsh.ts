@@ -15,11 +15,11 @@ const MUD = '#8a7f62';
 function sink(a: Actor, g: Game): void {
   const to = target(a, g);
   const s = D(a, 'side') || 1;
-  let [x, y] = to.dist > 34 ? [to.ux, to.uy] : [-to.uy * s, to.ux * s];
+  let [x, y] = to.dist > 26 ? [to.ux, to.uy] : [-to.uy * s, to.ux * s];
   if (reach(a, g, x, y, 34, 'ground') < 16) [x, y] = [-x, -y];
   special(a, 'sink', 1.5);
   // (Up beside him, not under his feet.)
-  a.d.sinkFar = to.dist > 34 ? Math.min(48, to.dist - 20) : 48;
+  a.d.sinkFar = to.dist > 26 ? Math.min(48, to.dist - 20) : 48;
   Object.assign(a.d, { hx: x, hy: y, got2: 0, sinkAt: g.time + 5 });
   g.sfx.push('stuck');
 }

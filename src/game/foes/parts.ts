@@ -41,6 +41,10 @@ export function target(a: Actor, g: Game): { x: number; y: number; ux: number; u
   return { x: midX(a) + to.x * to.dist, y: midY(a) + to.y * to.dist, ux: to.x, uy: to.y, dist: to.dist };
 }
 
+/** The spot it means: his middle, or that of his echo. */
+export const aimX = (a: Actor, g: Game): number => midX(a) + aim(a, g).x * aim(a, g).dist;
+export const aimY = (a: Actor, g: Game): number => midY(a) + aim(a, g).y * aim(a, g).dist;
+
 /**
  * The one place where a creature's attack lands: on him and on his echo (`g.harm`). `way`: which way the blow goes for whoever stands there.
  * `once`: the memory of an attack that lasts (a.d; `fresh` when it begins). Push, slow and hold are for him alone. True: it got him.
@@ -181,7 +185,8 @@ export const PARTS: Record<string, Part> = {
           return true;
         }
       }
-      return D(a, 'left') <= 0.01 || a.t > 3;
+      // (Where there are no rooms, all that is far from him holds still: it ends its run before that, or it would hang there in the middle of it.)
+      return D(a, 'left') <= 0.01 || a.t > 3 || (g.rooms.length === 0 && (Math.abs(a.x - g.p.x) > 138 || Math.abs(a.y - g.p.y) > 118));
     },
   },
 
@@ -380,7 +385,7 @@ export const PARTS: Record<string, Part> = {
         a.d.st = 1;
         fresh(a.d);
       }
-      strikeIn(a, g, m, [areaOf(a, m)], a.d);
+      if (m.dmg > 0) strikeIn(a, g, m, [areaOf(a, m)], a.d);
       return a.t >= (m.time ?? 1.5);
     },
   },

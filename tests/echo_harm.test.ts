@@ -312,7 +312,8 @@ describe('what hurts it', () => {
           for (const p of at) if (meets(body(p.x, p.y, true)) !== meets(body(p.x, p.y, false))) wrong.add(a.state);
           if (!meets(body(g.p.x, g.p.y, false))) free.add(a.state);
         }
-        const its = !spared && e !== null && meets(body(e.x, e.y, true));
+        // (Creatures it has called strike too, with a memory of their own: not twice in one attack.)
+        const its = !spared && e !== null && once?.gotEcho !== true && meets(body(e.x, e.y, true));
         if (e) e.inv = 0;
         const hp = e?.hp ?? 0;
         own = true;

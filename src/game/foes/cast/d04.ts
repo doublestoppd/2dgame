@@ -3,7 +3,7 @@ import { FACE, type Game } from '../../game';
 import type { Actor } from '../../types';
 import { flee, special } from '../answers';
 import type { FoeCode } from '../cast';
-import { D, blow, friends, PARTS, target } from '../parts';
+import { aimX, aimY, D, blow, friends, PARTS, target } from '../parts';
 import { disc, reach, ring, touch, type Shape } from '../shapes';
 import { turn, walkTo } from '../table';
 import type { ThingDef } from '../things';
@@ -148,11 +148,11 @@ export const CAST: Record<string, FoeCode> = {
     },
     shapes: { hail: (a, _g, m) => [disc(midX(a), midY(a), m.r ?? 22)] },
     now: { hail: (a, _g, m): Shape[] => [disc(midX(a), midY(a), m.r ?? 22)] },
-    tell: { hail: (a, g, _m, dt) => { if (a.t < 0.45) walkTo(a, g, dt, heroX(g), heroY(g), 30); } },
+    tell: { hail: (a, g, _m, dt) => { if (a.t < 0.45) walkTo(a, g, dt, aimX(a, g), aimY(a, g), 30); } },
     moves: {
       // It goes after him while it falls, slower than he walks.
       hail(a, g, m, dt) {
-        walkTo(a, g, dt, heroX(g), heroY(g), m.speed ?? 24);
+        walkTo(a, g, dt, aimX(a, g), aimY(a, g), m.speed ?? 24);
         if (Math.floor(a.t * 9) !== Math.floor((a.t - dt) * 9)) g.pop(midX(a) + (g.rand() - 0.5) * 34, midY(a) + (g.rand() - 0.5) * 24, '~spark', '#bfe8ff');
         return PARTS.area!.run(a, g, m, dt);
       },

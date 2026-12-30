@@ -164,7 +164,7 @@ export const CAST: Record<string, FoeCode> = {
           fresh(a.d);
           g.sfx.push('foe_d08_wisp_ring');
         }
-        strikeIn(a, g, m, [bell(a, i)], a.d);
+        if (i >= 0) strikeIn(a, g, m, [bell(a, i)], a.d);
         return a.t >= 0.66;
       },
     },

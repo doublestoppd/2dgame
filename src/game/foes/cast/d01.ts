@@ -3,7 +3,7 @@ import type { Game } from '../../game';
 import type { Actor } from '../../types';
 import { flee, special } from '../answers';
 import type { FoeCode, Piece } from '../cast';
-import { D, target } from '../parts';
+import { aimX, D, target } from '../parts';
 import { swept } from '../spells';
 import { begin, frameOf } from '../table';
 import { leave, type ThingDef } from '../things';
@@ -22,7 +22,7 @@ function flower(a: Actor, g: Game): Neck {
   const x = midX(a);
   const y = midY(a);
   const [ax, ay] = [D(a, 'ax'), D(a, 'ay')];
-  const s = a.d.saw === true ? (heroX(g) < x ? -1 : 1) : Math.sin(g.time * 0.31 + a.homeX) < 0 ? -1 : 1;
+  const s = a.d.saw === true ? (aimX(a, g) < x ? -1 : 1) : Math.sin(g.time * 0.31 + a.homeX) < 0 ? -1 : 1;
   const sway = Math.sin(g.time * 1.7 + a.homeX);
   const rest: Neck = { x: x + s * 8 + sway * 3, y: y + 2, q: 'head', flip: s > 0, high: 17 + Math.sin(g.time * 2.3 + a.homeY) * 1.5 };
   const mix = (b: Neck, k: number): Neck => ({ x: rest.x + (b.x - rest.x) * k, y: rest.y + (b.y - rest.y) * k, high: rest.high + (b.high - rest.high) * k, q: b.q, flip: b.flip });

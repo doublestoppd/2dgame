@@ -4,7 +4,7 @@ import { FACE, type Game } from '../../game';
 import type { Actor } from '../../types';
 import { dropAhead, special } from '../answers';
 import type { FoeCode } from '../cast';
-import { D, friends, PARTS, strikeIn, target } from '../parts';
+import { aimX, aimY, D, friends, PARTS, strikeIn, target } from '../parts';
 import { disc, landing } from '../shapes';
 import { begin, turn, walkTo } from '../table';
 import { fetched, leave, type ThingDef } from '../things';
@@ -139,7 +139,7 @@ export const CAST: Record<string, FoeCode> = {
     tell: {
       fall(a, g) {
         // Over him and up; from here on the place stands still.
-        if (a.d.st === 0 || a.t < 0.02) { a.d.st = 1; const s = landing(a, g, heroX(g), heroY(g), 'fly'); Object.assign(a.d, { fx: midX(a), fy: midY(a), gx: s.x, gy: s.y }); }
+        if (a.d.st === 0 || a.t < 0.02) { a.d.st = 1; const s = landing(a, g, aimX(a, g), aimY(a, g), 'fly'); Object.assign(a.d, { fx: midX(a), fy: midY(a), gx: s.x, gy: s.y }); }
         a.d.lock = true;
         const k = Math.min(1, a.t / 0.3);
         a.x = D(a, 'fx') + (D(a, 'gx') - D(a, 'fx')) * k - a.w / 2;

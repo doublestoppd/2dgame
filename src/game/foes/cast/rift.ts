@@ -2,9 +2,9 @@
 import type { Actor } from '../../types';
 import { special } from '../answers';
 import type { FoeCode } from '../cast';
-import { D, friends, strikeIn } from '../parts';
+import { aimX, aimY, D, friends, strikeIn } from '../parts';
 import { landing, lane, reach, type Shape } from '../shapes';
-import { heroX, heroY, midX, midY } from '../turns';
+import { midX, midY } from '../turns';
 import { free, puffs } from './south';
 
 const VIOLET = '#c77dff';
@@ -25,7 +25,7 @@ export const CAST: Record<string, FoeCode> = {
         if (a.d.st === 0) {
           a.d.st = 1;
           const t = D(a, 'nth') * 2.1 + D(a, 'turn0');
-          const to = landing(a, g, heroX(g) + Math.cos(t) * 36, heroY(g) + Math.sin(t) * 36, 'ground');
+          const to = landing(a, g, aimX(a, g) + Math.cos(t) * 36, aimY(a, g) + Math.sin(t) * 36, 'ground');
           a.x = to.x - a.w / 2;
           a.y = to.y - a.h / 2;
           puffs(a, g, VIOLET, 4);
@@ -52,7 +52,7 @@ export const CAST: Record<string, FoeCode> = {
       snap(a, g) {
         // Its fore half goes and stands on the other side of him.
         const s = D(a, 'ax') < 0 ? -1 : 1;
-        const want = Math.min(92, Math.abs(heroX(g) - midX(a)) + 26);
+        const want = Math.min(92, Math.abs(aimX(a, g) - midX(a)) + 26);
         if (a.d.lock !== true && D(a, 'tell') - a.t > 0.3) a.d.span = Math.max(16, Math.min(want, reach(a, g, s, 0, want, 'fly')));
         a.d.apart = D(a, 'span') * Math.min(1, a.t / 0.28);
       },

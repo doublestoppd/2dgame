@@ -91,6 +91,8 @@ describe('Echo and ordinary creatures', () => {
       a.y = 10 * 16;
       a.state = 'idle';
       a.t = a.stun = 0;
+      // (Where a blow reaches it: not up on its thread.)
+      if (a.d.hang === true) Object.assign(a.d, { hang: false, air: false, z: 0 });
       g.hitActor(a, { dmg: 1, kx: 0, ky: 0, spell: null, kind: 'ranged' });
       // (A thief runs off with what it has; but for the echo it has no eyes either.)
       const runs = kind === 'sheaf_crow';

@@ -2,10 +2,10 @@
 import type { Actor } from '../../types';
 import { special } from '../answers';
 import type { FoeCode } from '../cast';
-import { D, friends, PARTS, thump } from '../parts';
+import { aimX, aimY, D, friends, PARTS, thump } from '../parts';
 import { turn, walkTo } from '../table';
 import { lay, leave, type ThingDef } from '../things';
-import { heroX, heroY, midX, midY } from '../turns';
+import { midX, midY } from '../turns';
 import { free, lying, puffs } from './south';
 
 const GRAY = '#99958b';
@@ -123,7 +123,7 @@ export const CAST: Record<string, FoeCode> = {
       drop(a, g) {
         a.d.form = '';
         if (a.t < 0.55) return;
-        if (a.d.lock !== true) Object.assign(a.d, { lock: true, tx: heroX(g), ty: heroY(g) });
+        if (a.d.lock !== true) Object.assign(a.d, { lock: true, tx: aimX(a, g), ty: aimY(a, g) });
       },
     },
     moves: {

@@ -5,7 +5,7 @@ import type { Actor } from '../../types';
 import { flee, special } from '../answers';
 import type { FoeCode } from '../cast';
 import { fresh } from '../../harm';
-import { D, friends, go, PARTS, strikeIn, target } from '../parts';
+import { aimX, aimY, D, friends, go, PARTS, strikeIn, target } from '../parts';
 import { disc, lane, meets, within, type Shape } from '../shapes';
 import { begin, walkTo } from '../table';
 import { leave, lob, type ThingDef } from '../things';
@@ -82,7 +82,7 @@ export const CAST: Record<string, FoeCode> = {
       lit(a, g, _m, dt) {
         const n = left(a);
         // It runs at him, and shakes on the spot for the last half second.
-        if (n > 0.55) walkTo(a, g, dt, heroX(g), heroY(g), 46);
+        if (n > 0.55) walkTo(a, g, dt, aimX(a, g), aimY(a, g), 46);
         if (a.t % 0.16 < 0.0167) g.pop(midX(a) - D(a, 'side') * 8, a.y - 8, 'spark', '#ffcf5a');
         const beat = n > 1 ? 0.3 : n > 0.5 ? 0.16 : 0.08;
         if (Math.floor(a.t / beat) !== Math.floor((a.t - dt) / beat)) g.sfx.push('tick');
@@ -177,7 +177,7 @@ export const CAST: Record<string, FoeCode> = {
   d03_gloom_bat: {
     when: {
       // Not into frozen ground, and nowhere where something stands that has to be moved.
-      up: (a, g) => D(a, 'hard') < g.time && !kept(g, heroX(g), heroY(g)),
+      up: (a, g) => D(a, 'hard') < g.time && !kept(g, aimX(a, g), aimY(a, g)),
     },
     always(a, g) {
       if (a.state === 'strike' && a.d.mv === 'pick') Object.assign(a.d, { empty: true, emptyT: g.time });
