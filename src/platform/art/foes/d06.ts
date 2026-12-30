@@ -8,7 +8,7 @@ const DUSK = tone('#4a4260');
 const RAG = tone('#5a5468');
 const LID = tone('#5a4238');
 const IRON = tone('#8a90a0');
-const CLOAK = tone('#6a6a90');
+const CLOAK = tone('#8a90bc');
 const GILT = tone('#c9a45a');
 const LINEN = tone('#d0d4dc');
 const NIGHT = '#3a3a52';
@@ -218,6 +218,9 @@ function mourner(p: Pix, q: string): () => void {
   p.poly([17, y + 2, 19, y + 3, 22, y + 11, 25 + s, 33, 21 + s, 30, 18 + s, 34, 18, y + 12], CLOAK.d);
   p.poly([9, y + 3, 12, y + 1, 9, y + 12, 7 + s, 28, 3 + s, 33, 6, y + 11], CLOAK.l);
   for (const x of [11, 14]) p.line(x, y + 14, x - 1 + s, 30, CLOAK.d);
+  // (A pale edge: its floor is as violet as it is.)
+  thin(p, [[10, y + 3], [7, y + 11], [6 + s, 27], [4 + s, 32]], CLOAK.ll, true);
+  thin(p, [[13, y], [10, y + 3]], CLOAK.ll, true);
   if (up) for (const e of [-1, 1]) {
     // Arms far too long.
     const X = (n: number): number => 14 + e * n;
