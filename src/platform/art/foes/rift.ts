@@ -10,6 +10,8 @@ const TEAL = '#6fe0cf';
 /** A tear with torn edges for a mouth, its middle at (8, y). */
 function snag(p: Pix, y: number, w: number, h: number, feet: number | null): void {
   p.poly([8, y - h, 8 + w * 0.6, y - 2, 8 + w, y - 1, 8 + w * 0.7, y + 1, 8 + w * 0.8, y + 3, 9, y + h, 7, y + h - 1, 8 - w * 0.7, y + 3, 8 - w, y, 8 - w * 0.6, y - 1, 8 - w * 0.6, y - 3], EDGE);
+  // Light falls out of it along the upper edge: it has to be told from the roots it hangs among.
+  p.map((x, v, c) => (c === EDGE && !p.get(x, v - 1) ? PALE : undefined));
   p.poly([8, y - h + 2, 8 + w * 0.6, y, 8 + w * 0.5, y + 2, 8, y + h - 2, 8 - w * 0.6, y + 2, 8 - w * 0.6, y - 1], DEEP);
   if (feet !== null) { p.px(4 - feet, y + 5, EDGE); p.px(3 - feet, y + 6, EDGE); p.px(12 + feet, y + 5, EDGE); p.px(13, y + 6, EDGE); }
 }
@@ -19,8 +21,8 @@ const eyes = (p: Pix, y: number, angry: boolean): void => {
 };
 const fangs = (p: Pix, y: number): void => { for (const x of [4, 6, 9, 11]) { p.px(x, y - 1, WHITE); p.px(x, y + 2, WHITE); } };
 function mite(p: Pix, q: string): () => void {
-  if (q === 'shut') { p.line(8, 1, 7, 11, EDGE); p.line(7, 11, 8, 12, DEEP); return () => { p.px(7, 6, WHITE); p.px(8, 3, PALE); }; }
-  if (q === 'zip') { p.line(8, 1, 6, 6, EDGE); p.line(6, 6, 8, 12, EDGE); p.line(9, 2, 10, 6, EDGE); p.line(10, 6, 8, 12, EDGE); p.rect(7, 4, 3, 5, DEEP); return () => { p.px(8, 6, WHITE); p.px(4, 4, PALE); p.px(12, 8, PALE); }; }
+  if (q === 'shut') { p.rect(7, 1, 2, 11, EDGE); p.line(8, 1, 7, 11, PALE); return () => { p.rect(7, 4, 1, 4, WHITE); }; }
+  if (q === 'zip') { p.line(8, 1, 6, 6, PALE); p.line(6, 6, 8, 12, PALE); p.line(9, 2, 10, 6, EDGE); p.line(10, 6, 8, 12, EDGE); p.rect(7, 4, 3, 5, DEEP); return () => { p.px(8, 6, WHITE); p.px(4, 4, PALE); p.px(12, 8, PALE); }; }
   const y = q === 'walk' ? 5 : q === 'hurt' ? 7 : 6;
   if (q === 'attack') snag(p, y, 7, 5, 0);
   else if (q === 'wind') snag(p, y, 3, 6, 0);
