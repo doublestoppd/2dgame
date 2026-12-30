@@ -51,7 +51,7 @@ Words the editor uses:
   treetops and arches.
 - **Terrain** is separate from the picture. It says what a square *does*: normal ground,
   wall, deep water (swim), shallow water, pit, lava, poison water, current, ice. With
-  **Show terrain colours** ticked each kind is tinted; the **Terrain** tab is the legend.
+  **Show terrain colors** ticked each kind is tinted; the **Terrain** tab is the legend.
 - **Things** are everything that is not a tile: where the hero appears, doors between
   maps, characters, chests, enemies, switches, rooms ... Each thing has an **Id** (a short
   name that must be unique on its map) and settings.
@@ -82,7 +82,7 @@ the middle.
 
 ### Step 2 - Find a room
 
-A dungeon floor is one big map divided into rooms. Each room is a grey outlined box (a
+A dungeon floor is one big map divided into rooms. Each room is a gray outlined box (a
 thing of the type **Room (camera + dungeon map)**) with its id in the corner, for example
 `r1_2`. In the game the camera stays inside the room the hero is in.
 
@@ -363,7 +363,7 @@ Two warnings for new maps:
 
 - **`npm run build:maps` rewrites `index.json` without your new map** (it only knows the
   maps it generates itself), even if the id is in `keep.json`. If someone runs it, put your
-  exported `index.json` back afterwards (or restore it with git).
+  exported `index.json` back afterward (or restore it with git).
 - Putting `overworld` into `keep.json` freezes the *whole* overworld: later changes to the
   overworld's generator will no longer reach the game. That is correct once you edit the
   overworld by hand - just be aware of it.
@@ -452,10 +452,10 @@ as soon as it opens.
 
 | Thing | What it is for |
 |---|---|
-| **Waystone** | Fast-travel stone. **Name** is shown in the travel list. The map needs a **Player spawn** with the id `at_<waystone id>` next to it - that is where travellers arrive. |
+| **Waystone** | Fast-travel stone. **Name** is shown in the travel list. The map needs a **Player spawn** with the id `at_<waystone id>` next to it - that is where travelers arrive. |
 | **Map marker** | A label on the world map: **Name**, **Icon** (`town`, `dungeon`, `cave`, `landmark`), **Dungeon id** for dungeon markers. |
 | **Fishing spot** | Interact to fish. **Fish table id**: `common`, `lake`, `marsh`, `north` or `lava` (see `src/content/fish/fish.json`). |
-| **Rest point (heal + checkpoint)** | A campfire. Resting refills the hearts; if the hero falls on this map afterwards, he returns here. |
+| **Rest point (heal + checkpoint)** | A campfire. Resting refills the hearts; if the hero falls on this map afterward, he returns here. |
 
 Two settings appear on many things:
 
@@ -616,7 +616,7 @@ Shortcuts do not fire while you are typing in a box - click the map first.
   reverted but not deleted in the editor.
 - The editor changes **maps**. Dialogue, quests, shop stock, ring effects, enemy strength
   and spell numbers are in the text files under `src/content/` and are edited there.
-  Boss behaviour, new enemy movement patterns and new kinds of things need programming.
+  Boss behavior, new enemy movement patterns and new kinds of things need programming.
 - The editor edits one map at a time; renaming a spawn does not rename the transitions
   that point at it (Problems → **Other maps** lists them so you can fix each one).
 - The editor is built for mouse and keyboard. On a tablet one finger uses the current

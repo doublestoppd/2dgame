@@ -4,12 +4,12 @@ The owner: "it's also not always clear visually what the player should use with 
 "this stuff needs to be very very very show not tell".
 
 ## One look per spell
-Every spell has ONE motif, ONE colour and ONE kind of movement. The same three appear in its icon, its projectile/effect, the pedestal it is found on, and
-on EVERYTHING it works on, everywhere in the game. Things no spell works on never use them. Shape and movement must carry it even without colour.
+Every spell has ONE motif, ONE color and ONE kind of movement. The same three appear in its icon, its projectile/effect, the pedestal it is found on, and
+on EVERYTHING it works on, everywhere in the game. Things no spell works on never use them. Shape and movement must carry it even without color.
 
-| Spell | Colour | What a thing it works on looks like at rest | What it does when hit |
+| Spell | Color | What a thing it works on looks like at rest | What it does when hit |
 |---|---|---|---|
-| Flame | orange | Dry, brittle, burnable: straw-coloured dead thorns with charred tips and a drifting ember. Unlit torch: black soot bowl with a thread of smoke | catches at one side, fire crawls across, ash stays |
+| Flame | orange | Dry, brittle, burnable: straw-colored dead thorns with charred tips and a drifting ember. Unlit torch: black soot bowl with a thread of smoke | catches at one side, fire crawls across, ash stays |
 | Frost | ice blue-white | Wet, fast or hot: racing water with white foam streaks, small ice floes caught at its edge; hissing steam; iron blades spinning in the floor (no water on them); a pump with water pouring off it | goes white and still, frost creeps over it, cracks show before it thaws |
 | Telekinesis | violet | Heavy dark iron-bound block hovering a hair above its own shadow, bobbing slowly, pebbles circling it | is lifted, trails pebbles, thumps down |
 | Gale | pale green | Loose and airy: fog that swirls, vanes that creak a little back and forth, ribbons, a slack sail on the raft | is blown the way the hero faces, streaks of wind |

@@ -2,7 +2,7 @@
 
 This is the reference for anyone (human or tool) adding content to Echoes of
 Aldermere. Content is DATA: maps in `public/maps/*.json` (generated from
-readable sources in `content-src/maps/*.ts`, editable afterwards in the
+readable sources in `content-src/maps/*.ts`, editable afterward in the
 editor) and tables in `src/content/<folder>/*.json`. Code lives in `src/`.
 
 ## Layout
@@ -131,7 +131,7 @@ start; the seal breaks when the boss falls; the touched stone goes into the wand
 the gateway shuts (flag `restored.d0N`, event `gateway`) and the ring leads out
 (src/game/bossend.ts). The gateway is a standing ring of stone in the wall behind the
 seal (`gateAt`, `gateside:`/`gatefront:` in `art/seal.ts`): open and violet until
-`shutGateway`, empty afterwards. In the same frame come the flag and the event
+`shutGateway`, empty afterward. In the same frame come the flag and the event
 (`kind` = dungeon id, `x`/`y` = where the seal hung); `gateShut(g, d)` asks for the
 state. `bossDefeated` says only that the guardian is down (the music goes by that).
 What the first two do to the land (`healed_d01`, `healed_d02`) plays outside, first
@@ -148,11 +148,11 @@ Boss code: one file `src/game/bosses/<id>.ts` calling `registerBoss(id, def)`
 (see `src/game/bossapi.ts`: `aim`, `ringShots`, `go`, `touch`). The engine
 does the health bar, music, defeat, rift closure and relic. The boss is an
 Actor: use `a.state`, `a.t` (seconds in state), `a.d` (scratch). Return
-`true` from `hit()` to cancel damage (armour); use `spell()` to react to the
+`true` from `hit()` to cancel damage (armor); use `spell()` to react to the
 required spell (e.g. set `a.d.open = g.time + 5`). Give every attack a
 visible wind-up (>= 0.4 s). Draw with ASCII sprites: `defineSprite('boss:<id>',
 palette, frame0, frame1...)` from `src/game/sprites.ts` (without a `draw()` hook the engine draws
-`a.sprite` frame `a.frame` centred on the hitbox). IMPORTANT: if a boss defines
+`a.sprite` frame `a.frame` centered on the hitbox). IMPORTANT: if a boss defines
 `draw()`, that hook REPLACES the default drawing - it must draw the body itself
 (`d.sprite(a.sprite, a.frame, x, y, { flash: a.flash > 0 })`) as well as any extras.
 Enemy sprites are generated from `body` + `colors` (see `EnemyDef` in
@@ -194,7 +194,7 @@ marks). An id that names a live actor (also `player` and `dog`) resolves to
 the tile under that actor now, not where the map placed it; a dead boss
 stays in the actor list, so `"@vaelkor:0:1"` is one tile below where he
 fell. `["save"]` writes the save at once (other saves wait for the scene
-to end). Dialogue: `["say", "Speaker", "Text with {hero} and {dog}."]` (`{way}` becomes which way the goal is from here, "north-east of here"); write
+to end). Dialogue: `["say", "Speaker", "Text with {hero} and {dog}."]` (`{way}` becomes which way the goal is from here, "northeast of here"); write
 normal case: it is drawn in a proportional upper/lower-case face and wrapped
 by measured width (`dialogPages` in `script.ts`), 3 lines per page, broken
 at sentence ends so a page never ends on a one-line orphan. A named
@@ -286,7 +286,7 @@ and the builder checks both against each other. How to write one:
 `npx tsx scripts/preview.ts <region|screen ids|all>`.
 
 What outdoors differs from a dungeon:
-- **Deep water** is a wall until `has_vest` (the cork vest, from Harbourmaster
+- **Deep water** is a wall until `has_vest` (the cork vest, from Harbormaster
   Jo after dungeon 1). `Game.canSwim`; it holds on every map. Fast water
   (`current`) throws a hero who leans on it back, with the vest too.
 - **Dungeon 2 comes after dungeon 1** (`after` in `dungeons.json`); every other
@@ -327,7 +327,7 @@ banners and menus are drawn over it on the finer grid. All UI code still
 works in 160x144 GAME pixels (halves are allowed) through `Draw`:
 `d.text(str, x, y, colour, { bold, size, align, outline, font: 'tiny' })`
 draws the hi-res face (`font: 'tiny'` = the old 3x5 capitals); measure with
-`measureText` / wrap with `wrapUiText` (`src/platform/pixelFont.ts`). Colours,
+`measureText` / wrap with `wrapUiText` (`src/platform/pixelFont.ts`). Colors,
 metrics, the framed `panel`, `plate`, `well` and the 16x16 hi-res `icon`s
 live in `uikit.ts` (`THEME`): use them rather than new literals. Menu rows
 and buttons register tap targets in `ui.hot` (>= 14 game px tall;
@@ -368,7 +368,7 @@ shows the same icon and cooldown.
 - **Boss bodies**: the hero is pushed out of a boss's core (`BOSS_BODY`, `Game.bossCore()` in `game.ts`). **`BossDef.body(a, g)`** returns false while the boss has nothing to bump into (under water, airborne, hidden). Contact damage is separate and unchanged.
 - **Door words**: a `cond` door says its own `text` (alias `message`) when it has one, otherwise only "It won't open." (`SHUT`). What opens it is on its picture: `doorSprite()` in `looks.ts` finds the device that sets its flag, on this floor or another.
 - **Looks** (`looks.ts`): the frame of every puzzle thing from its state: at rest, working, in its last two seconds (`WARN`), shivering from a wrong blow (`a.d.wob`). Pure, so tests can ask `lookOf(actor, game)`.
-- **Answers**: `answer()` in `behaviors.ts` is what a thing does when the wrong spell or the wand hits it (clank, steam, or a few motes in the colour of the spell it waits for). A plain wall does nothing.
+- **Answers**: `answer()` in `behaviors.ts` is what a thing does when the wrong spell or the wand hits it (clank, steam, or a few motes in the color of the spell it waits for). A plain wall does nothing.
 - **Wires** (`wires.ts`): drawn from each `conduit` to every door, patch or transition whose `cond` names its flag. Worked out on entering a map; `_floor2` tiles are followed where there are any.
 - **Chains** (`g.chains`, same code): drawn from each `mechanism` with a `flag` to every such door, so that the machine is seen to hold it shut. Frost runs along it. A door that waits for a machine and a coil carries both emblems, and each lights for itself.
 - **Cues** (`cues.ts`): when a flag opens something out of view in the same room the camera looks there (0.9 s, once per thing, never with enemies about; any action button cuts it short). In another room the edge of the screen glows on that side.
@@ -385,7 +385,7 @@ shows the same icon and cooldown.
 - **`bound`** entity (`for` = a chest with a `cond`): iron chains round the chest that waits. One breaks with every flag of its `cond`; no spell touches them, and a blow or a hand on them sends a glint to every keeper that still stands.
 - **Second waves**: an enemy with a `cond` stays out until that flag is set, then comes up out of the floor. Use it to show one creature, or one device, alone first. The flag must be set by something in the same room that is there from the start (`tests/teach_rest.test.ts`); a shutter does not open in between.
 - **Scuffs** (`g.scuffs`, `markScuffs`): worn tracks beside every light block, all the way where one straight push ends on a plate.
-- **Villagers** are a full tile wide; script `move` centres an actor by its own width.
+- **Villagers** are a full tile wide; script `move` centers an actor by its own width.
 - **Fishing**: `FISHING.baitWait`, `FISHING.handling` and `catchesPerMinute()` in `fishing.ts`.
 - **Draw order** is the pure `sceneOrder()` in `src/platform/order.ts` (by the bottom of the hitbox).
 - **Item icons**: `itemIcon()` / `ITEM_ART` in `uikit.ts` map an item id to `icon:item_<id>` (art in `src/platform/art/objects.ts`); unknown ids keep the parcel.

@@ -1,7 +1,7 @@
-# Assets, sources and licences
+# Assets, sources and licenses
 
 **Short version: the game ships no asset files and no third-party assets.** Every picture
-is drawn by program code when the game starts, every sound is synthesised by program code
+is drawn by program code when the game starts, every sound is synthesized by program code
 while it plays, and the font is a table of dots in the code. The only outside software is
 development tooling that is not part of the published game.
 
@@ -35,8 +35,8 @@ files for `http`.)
 | Category | How it is made | Files |
 |---|---|---|
 | Map tiles (2661 tile ids: ground, water, floors, dungeon themes, nature, structures, buildings, furniture, foreground; 2072 of them are single cells of larger pictures) | Painted pixel by pixel by small drawing routines, some with 2-frame animation. The list of tile ids and what terrain each implies is separate from the painting. | Ids: `src/core/tileset.ts`. Painters: see "The map outdoors" below; rooms and dungeons: `src/platform/art/tiles_dungeon.ts`, `tiles_buildings.ts`. |
-| The hero, townspeople, Sylvans, Cairnfolk, Veil folk, Oswin, Vaelkor (walking figures) | One drawing routine per species; each character is that routine plus a "look" (skin, hair, coat, legs, hat colours). | Routines: `src/platform/art/creatures.ts`. Looks: `src/content/looks/*.json`. |
-| The dog | One small mongrel in every picture: tan coat, cream muzzle, chest, paws and tail tip, red collar with a yellow tag; his right ear is tan and stands, his left ear is dark and hangs, and he is never mirrored. Small: 24 x 20 a frame, paws on row 18, four facings (trot and run of 8 frames, all poses of the scripts, and three pictures half way between poses). `dogview.ts` decides which picture shows and where, for him and for his reflection. `dog:face` (20 x 20) is his face beside his words, with seven moods. The large pictures take their head from `shots/d_dog.ts` and their colours from the same palette. | `src/platform/art/dog.ts`, `src/platform/art/dogface.ts`, `src/platform/dogview.ts`, `src/platform/art/shots/d_dog.ts` |
+| The hero, townspeople, Sylvans, Cairnfolk, Veil folk, Oswin, Vaelkor (walking figures) | One drawing routine per species; each character is that routine plus a "look" (skin, hair, coat, legs, hat colors). | Routines: `src/platform/art/creatures.ts`. Looks: `src/content/looks/*.json`. |
+| The dog | One small mongrel in every picture: tan coat, cream muzzle, chest, paws and tail tip, red collar with a yellow tag; his right ear is tan and stands, his left ear is dark and hangs, and he is never mirrored. Small: 24 x 20 a frame, paws on row 18, four facings (trot and run of 8 frames, all poses of the scripts, and three pictures half way between poses). `dogview.ts` decides which picture shows and where, for him and for his reflection. `dog:face` (20 x 20) is his face beside his words, with seven moods. The large pictures take their head from `shots/d_dog.ts` and their colors from the same palette. | `src/platform/art/dog.ts`, `src/platform/art/dogface.ts`, `src/platform/dogview.ts`, `src/platform/art/shots/d_dog.ts` |
 | Small animals, the thorns of the breach, the blanket | Painted by drawing routines, 2 to 5 frames each. | `src/platform/art/critters.ts` |
 | Sheep, hens, ducks | Painted from three sides (left is right turned over), 9 or more poses each: standing, four steps, eating, chewing, looking, a fright. | `src/platform/art/flock.ts`, `src/platform/art/fowl.ts` |
 | Seals, gulls, herons, hens that sit | One painter per animal, one picture per small act. | `src/platform/art/perched.ts` |
@@ -44,19 +44,19 @@ files for `http`.)
 | Washing, flags, ribbons, gears, the winding wheel, fires, embers | The moving part only, in as many pictures as it needs; the tile holds the still part (`<id>~still`). | `src/platform/art/stirring.ts` |
 | Ordinary creatures | Each has a painter of its own with named poses (rest, warning, attack, hurt and more); so has everything they throw or leave. | Painters: `src/platform/art/foes/<place>.ts`, helpers in `kit.ts`. Which pose when: `poses` and `moves` in `src/content/enemies/*.json`. |
 | A few creatures without moves (echoes, copies, leftovers) | A body shape and three colors. | Shapes: `src/platform/art/creatures.ts`. Colors: `src/content/enemies/*.json`. |
-| Bosses and minibosses (23) | **ASCII sprites**: each picture is typed as rows of letters in the boss's own file, one letter per pixel, with a small colour key. | `src/game/bosses/*.ts` (look for `defineSprite`); the mechanism is `src/game/sprites.ts`. |
+| Bosses and minibosses (23) | **ASCII sprites**: each picture is typed as rows of letters in the boss's own file, one letter per pixel, with a small color key. | `src/game/bosses/*.ts` (look for `defineSprite`); the mechanism is `src/game/sprites.ts`. |
 | The eight tablets of the dungeons and their signs | One stone per dungeon in its own material, asleep, charged and spent; the sign is a grid of cells that light up, dim and crack one by one. The scenes in which they give their spell are painted by code as well. | `src/platform/art/tablet.ts`, `src/platform/art/tabletsign.ts`, `src/platform/fx/tablet/` |
 | Objects, items, icons, hearts, projectiles, effects, the title emblem (62 sprites) | Painted by drawing routines. | `src/platform/art/objects.ts` |
-| World map and dungeon map | Drawn at run time from the map data and a short colour list stored with the overworld map. | `src/platform/render.ts`, `src/game/ui.ts` |
+| World map and dungeon map | Drawn at run time from the map data and a short color list stored with the overworld map. | `src/platform/render.ts`, `src/game/ui.ts` |
 | Menus, text boxes, HUD | Rectangles and the pixel font, drawn at run time. | `src/game/ui.ts`, `src/platform/render.ts` |
 
-Shared drawing helpers (pixel grid, outline, mirror, colour mixing): `src/platform/art/draw.ts`.
+Shared drawing helpers (pixel grid, outline, mirror, color mixing): `src/platform/art/draw.ts`.
 The piece that turns an id into a cached picture: `src/platform/art.ts`.
 
 ### The map outdoors
 
 A cell of the overworld is seldom one fixed picture. The renderer (`src/platform/renderer.ts`) asks these files, in
-`src/platform/art/`, what the cell looks like among its neighbours. Each result is painted once and kept.
+`src/platform/art/`, what the cell looks like among its neighbors. Each result is painted once and kept.
 
 | File | What it paints |
 |---|---|
@@ -75,12 +75,12 @@ A cell of the overworld is seldom one fixed picture. The renderer (`src/platform
 Rules for new pictures:
 
 - One light, from the top left. Shade falls to the lower right, shorter than the thing is high.
-- Each region keeps its colours; a new picture takes them from its region's file.
+- Each region keeps its colors; a new picture takes them from its region's file.
 - A closed dark line round things that stand; none round what lies flat on the ground.
 - One painter per id. The files are loaded in the order given in `src/platform/art.ts`; a second painter for the same id
   would silently replace the first.
 - Pictures larger than a cell are painted whole and cut: `<name>_<column><row>`.
-- Look at the result with `npx tsx scripts/preview.ts <screen ids>`, together with the neighbouring screens, and with
+- Look at the result with `npx tsx scripts/preview.ts <screen ids>`, together with the neighboring screens, and with
   `--after=restored.d01` for the changed world.
 
 ### The sickness of the open gateways
@@ -95,7 +95,7 @@ shut they die. It is a picture and nothing else, painted by `src/platform/rot/`:
 | `net.ts` | one net of roots for a whole map, thicker toward the gateway |
 | `paint.ts`, `broken.ts` | one screen of it in pixels, the slow beat in it, the dying |
 | `flora.ts`, `nests.ts` | sick trees and plants; pods and eyes |
-| `strains.ts` | what each dungeon makes of it: skin, growths, colours, haze, and the plants that come up afterwards |
+| `strains.ts` | what each dungeon makes of it: skin, growths, colors, haze, and the plants that come up afterward |
 | `index.ts` | when what is painted, the dying, haze and motes |
 
 Rules:
@@ -116,8 +116,8 @@ Rules:
 To look at all the art at once, run `npm run dev` and open `/artcheck.html` (a developer
 preview; it is not included in the published build).
 
-Colours: the design document lists a representative palette per region; the tile painters
-use colours in that spirit. They are plain colour codes in the files above.
+Colors: the design document lists a representative palette per region; the tile painters
+use colors in that spirit. They are plain color codes in the files above.
 
 ## Font
 
@@ -151,10 +151,10 @@ that the code generates for itself.
 
 These are listed under `devDependencies` in `package.json`. They are needed to build and
 test the project and are downloaded by `npm install`. **None of their code is part of the
-game that players load** - the game has no runtime dependencies. Versions and licences
+game that players load** - the game has no runtime dependencies. Versions and licenses
 were read from each package's own `package.json` in `node_modules/`.
 
-| Package | Installed version | Licence | Used for |
+| Package | Installed version | License | Used for |
 |---|---|---|---|
 | `vite` | 8.4.6 | MIT | development server and building the site into `dist/` |
 | `typescript` | 7.1.2 | Apache-2.0 | checking the code for type errors |
@@ -164,7 +164,7 @@ were read from each package's own `package.json` in `node_modules/`.
 
 These tools bring further packages of their own (115 entries in `package-lock.json` in
 total). Those were **not** audited one by one for this document; they are likewise
-development-only. If a full licence report is ever needed, a tool such as
+development-only. If a full license report is ever needed, a tool such as
 `npx license-checker` can produce one from `node_modules/`.
 
 The automatic publishing workflow uses GitHub's own actions (`actions/checkout`,
@@ -174,10 +174,10 @@ on GitHub's servers and add nothing to the game.
 Some development checks were run with Playwright (a browser automation tool) installed
 outside this project; it is not a dependency of the repository.
 
-## Licence of the game itself
+## License of the game itself
 
 The repository contains **no LICENSE file**, and `package.json` marks the project as
-`"private": true`. No licence has been chosen for the game's code, art, music or text, so
+`"private": true`. No license has been chosen for the game's code, art, music or text, so
 by default all rights remain with the owner. The title and the names in the game are
 working names that the design document says have not been cleared for commercial use.
 
