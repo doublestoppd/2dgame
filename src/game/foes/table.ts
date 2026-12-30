@@ -412,7 +412,11 @@ function takePlace(a: Actor, g: Game, dt: number, w: FoeWorld): void {
     const s = (n: number): number => (n < 0 ? -1 : 1);
     if (row ? Math.abs(dy) > 3 : Math.abs(dx) > 3) return walkTo(a, g, dt, row ? (Math.abs(dx) < 24 ? midX(a) + s(dx) * 12 : midX(a)) : to.x, row ? to.y : Math.abs(dy) < 24 ? midY(a) + s(dy) * 12 : midY(a), v);
     const d = row ? Math.abs(dx) : Math.abs(dy);
-    if (Math.abs(d - dist) < 8) return turn(a, -dx, -dy);
+    if (Math.abs(d - dist) < 8) {
+      // (In its place. Two of them do not stand in each other, though.)
+      walk(a, g, dt, 0, 0, v * 0.6);
+      return turn(a, -dx, -dy);
+    }
     return walkTo(a, g, dt, row ? to.x + s(dx) * dist : midX(a), row ? midY(a) : to.y + s(dy) * dist, v * (d < dist ? 0.7 : 1));
   }
   if (p.like === 'far' && !coming && to.dist < dist - 10) {

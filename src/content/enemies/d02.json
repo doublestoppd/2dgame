@@ -5,10 +5,10 @@
     "tier": 1, "mat": "slime", "size": [12, 10], "view": "S", "voice": ["tell", "hit", "die"], "leave": { "thing": "wet_patch", "life": 2.4 },
     "poses": ["rest", "blink", "walk", "aside", "rings", "rings2", "up", "clap", "slump", "ice", "hurt"],
     "life": { "play": ["rest", "rest", "rest", "rest", "rest", "rest", "rest", "blink", "rest", "rest", "rest", "rest", "aside", "aside"], "beat": 0.3, "walk": false },
-    "place": { "like": "near", "dist": 20 },
+    "place": { "like": "near", "dist": 14 },
     "moves": [
-      { "id": "rise", "part": "area", "when": { "near": 26 }, "tell": 0.75, "pose": "rings,rings2", "act": "clap", "after": "slump", "shape": "disc", "r": 19, "open": 1.3, "dmg": 1 },
-      { "id": "flow", "part": "step", "when": { "far": 46, "near": 110 }, "tell": 0.6, "pose": "aside", "act": "up", "after": "slump", "at": "behind", "time": 0.6, "r": 16, "open": 1.0, "dmg": 1, "again": 3 }
+      { "id": "rise", "part": "area", "when": { "near": 22 }, "tell": 0.75, "pose": "rings,rings2", "act": "clap", "after": "slump", "shape": "disc", "r": 19, "open": 1.3, "dmg": 1 },
+      { "id": "flow", "part": "step", "when": { "far": 34, "near": 110 }, "tell": 0.6, "pose": "aside", "act": "up", "after": "slump", "at": "behind", "time": 0.6, "r": 16, "open": 1.0, "dmg": 1, "again": 2.4 }
     ],
     "on": { "lightning": { "do": "stun", "time": 2 } }
   },
@@ -17,10 +17,10 @@
     "tier": 1, "mat": "hide", "size": [12, 12], "view": "F", "voice": ["tell", "hit", "die"], "leave": { "thing": "jar", "life": 4 },
     "poses": ["rest", "walk", "wind", "attack", "hidden", "peek", "drum", "roll", "roll2", "dizzy", "hurt", "bare", "bare2", "bare_wind", "bare_attack", "bare_hurt"],
     "life": { "play": ["hidden", "peek", "rest", "drum", "rest", "drum", "rest"], "beat": 0.35 },
-    "place": { "like": "near", "dist": 26 },
+    "place": { "like": "near", "dist": 22 },
     "moves": [
       { "id": "arm", "part": "area", "when": { "near": 32 }, "tell": 0.65, "pose": "wind", "act": "attack", "after": "rest", "shape": "wedge", "arc": 180, "r": 28, "open": 1.0, "dmg": 1 },
-      { "id": "ink", "part": "lay", "when": { "far": 36, "near": 66, "not": "naked" }, "tell": 0.65, "pose": "peek,hidden", "act": "attack", "after": "rest", "thing": "ink", "r": 16, "open": 1.0, "dmg": 0, "again": 4 },
+      { "id": "ink", "part": "lay", "when": { "far": 30, "near": 66, "not": "naked" }, "tell": 0.65, "pose": "peek,hidden", "act": "attack", "after": "rest", "thing": "ink", "r": 16, "open": 1.0, "dmg": 0, "again": 4 },
       { "id": "roll", "part": "dash", "when": { "near": 90, "far": 26, "not": "naked" }, "tell": 0.7, "pose": "roll,roll2", "act": "roll,roll2", "after": "dizzy", "far": 120, "speed": 130, "w": 14, "stick": 1.5, "open": 1.5, "dmg": 1, "again": 5 }
     ]
   },
@@ -44,7 +44,7 @@
     "place": { "like": "still" },
     "moves": [
       { "id": "spines", "part": "fan", "when": { "near": 80, "far": 20 }, "tell": 0.7, "pose": "wind", "act": "bald2", "after": "bald", "n": 3, "arc": 50, "r": 80, "speed": 55, "open": 1.8, "dmg": 1, "over": true },
-      { "id": "bristle", "part": "area", "when": { "near": 26 }, "tell": 0.6, "pose": "bristle", "act": "spikes", "after": "rest", "shape": "disc", "r": 20, "time": 0.3, "open": 1.2, "dmg": 1, "again": 2.5 }
+      { "id": "bristle", "part": "area", "when": { "near": 23 }, "tell": 0.6, "pose": "bristle", "act": "spikes", "after": "rest", "shape": "disc", "r": 20, "time": 0.3, "open": 1.2, "dmg": 1, "again": 2.5 }
     ]
   },
   "d02_shellback": {
@@ -65,7 +65,7 @@
     "life": { "play": ["rest", "rest", "walk", "walk"], "beat": 0.5 },
     "place": { "like": "near", "dist": 22 },
     "moves": [
-      { "id": "threads", "part": "area", "when": { "near": 30 }, "tell": 0.7, "pose": "wind", "act": "attack", "after": "rest", "shape": "disc", "r": 26, "time": 0.6, "open": 1.2, "dmg": 1 },
+      { "id": "threads", "part": "area", "when": { "near": 28 }, "tell": 0.7, "pose": "wind", "act": "attack", "after": "rest", "shape": "disc", "r": 26, "time": 0.6, "open": 1.2, "dmg": 1 },
       { "id": "blinks", "part": "area", "when": { "near": 46 }, "tell": 1.0, "pose": "dark,rest", "act": "attack", "after": "dark", "shape": "disc", "r": 40, "time": 0.8, "open": 1.6, "dmg": 1, "over": true, "again": 3 }
     ]
   }
