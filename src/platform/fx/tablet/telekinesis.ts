@@ -62,7 +62,15 @@ function takeFloor(ctx: CanvasRenderingContext2D, cx: number, cy: number): void 
 /** Cut one piece out of it: its picture, seen a little from above, and the hole it leaves. */
 function cut(o: Clod, cx: number, cy: number): void {
   const { d } = bare!, w = o.rx * 2 + 6, h = o.ry * 2 + 6, mx = w >> 1, my = h >> 1, left = Math.round(o.x - cx) - mx, top = Math.round(o.y - cy) - my;
-  const make = (H: number): CanvasRenderingContext2D => { const k = document.createElement('canvas'); k.width = w; k.height = H; return k.getContext('2d')!; };
+  // (Written as numbers and laid down once: a thousand squares of one pixel each held up the picture.)
+  const make = (H: number): { ctx: CanvasRenderingContext2D; img: ImageData; put: (x: number, y: number, r: number, g: number, b: number) => void; dot: (x: number, y: number, c: string) => void } => {
+    const k = document.createElement('canvas');
+    k.width = w;
+    k.height = H;
+    const ctx = k.getContext('2d')!, img = ctx.createImageData(w, H), a = img.data;
+    const put = (x: number, y: number, r: number, g: number, b: number): void => { if (y >= H) return; const i = (y * w + x) * 4; a[i] = r; a[i + 1] = g; a[i + 2] = b; a[i + 3] = 255; };
+    return { ctx, img, put, dot: (x, y, c) => { const n = parseInt(c.slice(1), 16); put(x, y, n >> 16, (n >> 8) & 255, n & 255); } };
+  };
   const pic = make(h + o.deep + 4), hole = make(h);
   for (let x = 0; x < w; x++) for (let y = 0; y < h; y++) {
     if (!within(o, x - mx, y - my)) continue;
@@ -70,22 +78,20 @@ function cut(o: Clod, cx: number, cy: number): void {
     // (Lit from the side of the stone: the far rim of it shines.)
     const rim = !within(o, x - mx, y - my - 1) || (!within(o, x - mx - 1, y - my) && y < my) || (!within(o, x - mx + 1, y - my) && y < my), up = rim ? 0.62 : 0.12 * (1 - y / h);
     const tone = (v: number, to: number): number => Math.round(v * 1.04 + (to - v) * up);
-    pic.fillStyle = `rgb(${tone(d[i]!, 240)},${tone(d[i + 1]!, 224)},${tone(d[i + 2]!, 255)})`;
-    pic.fillRect(x, y, 1, 1);
+    pic.put(x, y, tone(d[i]!, 240), tone(d[i + 1]!, 224), tone(d[i + 2]!, 255));
     // The hole: the near wall of it is not seen, the far one is; then only the dark, with a glow deep down.
     const far = !within(o, x - mx, y - my - 1) ? 0 : !within(o, x - mx, y - my - 2) ? 1 : !within(o, x - mx, y - my - 4) ? 2 : 3, deep = Math.hypot((x - mx) / o.rx, (y - my - 1) / o.ry);
-    hole.fillStyle = far === 0 ? V[1] : far === 1 ? '#8a5f78' : far === 2 ? '#543a58' : deep < 0.3 ? V[2] : deep < 0.55 ? ((x + y) % 2 ? V[2] : V[3]) : deep < 0.75 && (x + y) % 2 ? V[3] : '#23142e';
-    hole.fillRect(x, y, 1, 1);
+    hole.dot(x, y, far === 0 ? V[1] : far === 1 ? '#8a5f78' : far === 2 ? '#543a58' : deep < 0.3 ? V[2] : deep < 0.55 ? ((x + y) % 2 ? V[2] : V[3]) : deep < 0.75 && (x + y) % 2 ? V[3] : '#23142e');
     if (within(o, x - mx, y - my + 1)) continue;
     // Its broken side, as deep as it is thick, ragged below and lit from below.
     const edge = (x - mx) / o.rx, n = Math.max(2, Math.round(o.deep * (1 - edge * edge * 0.75) + hash(x >> 1, o.rx, 2) * 4 - 1.5));
     for (let k = 1; k <= n; k++) {
-      pic.fillStyle = k === n ? (x % 3 ? V[2] : V[1]) : k === n - 1 ? V[3] : k === 1 ? '#8a5c4c' : hash(x >> 1, k, 3) < 0.22 ? '#7a5046' : k < n * 0.5 ? '#5a3a34' : '#40292c';
-      pic.fillRect(x, y + k, 1, 1);
+      pic.dot(x, y + k, k === n ? (x % 3 ? V[2] : V[1]) : k === n - 1 ? V[3] : k === 1 ? '#8a5c4c' : hash(x >> 1, k, 3) < 0.22 ? '#7a5046' : k < n * 0.5 ? '#5a3a34' : '#40292c');
     }
   }
-  o.pic = pic.canvas;
-  o.hole = hole.canvas;
+  for (const c of [pic, hole]) c.ctx.putImageData(c.img, 0, 0);
+  o.pic = pic.ctx.canvas;
+  o.hole = hole.ctx.canvas;
 }
 
 /** Where a piece is right now: its middle on the floor, how high over it, and how far it is lit. */

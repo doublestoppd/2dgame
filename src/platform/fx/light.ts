@@ -96,14 +96,28 @@ function warm(color: string): number[] {
   return c.map((v) => (hi - lo < 0.15 ? 0.6 : v >= mid ? 0.25 + ((v - mid) / (hi - mid)) * 0.75 : ((v - mid) / (mid - lo)) * 0.55));
 }
 const GAINS = 8;
-/** One flat step of a pool for the overlay (0: all of them), at one of a few strengths. */
-const flat = (l: Light, band: number, gain: number): HTMLCanvasElement => {
-  const key = `${l.pool}|${l.r}|${l.color}|${band}|${gain}`;
+const GREY = pack([128, 128, 128]);
+/** The steps of a pool for the overlay, at one of a few strengths. */
+const shades = (color: string, gain: number): Shade[] => [0, 0.3, 0.64, 1].map((k) => (k === 0 ? null : warm(color).map((v) => Math.round(128 + 127 * v * (gain / GAINS) * k))));
+const warms = new Map<string, readonly number[]>();
+/** The same as numbers. */
+function warmed(color: string, gain: number): readonly number[] {
+  const key = color + gain;
+  let list = warms.get(key);
+  if (!list) {
+    if (warms.size > 300) warms.clear();
+    // (As a picture holds it: 0 to 255.)
+    warms.set(key, (list = shades(color, gain).map((p) => pack(p?.map((v) => Math.max(0, Math.min(255, v)))))));
+  }
+  return list;
+}
+/** A pool that stands alone, for the overlay. */
+const flat = (l: Light, gain: number): HTMLCanvasElement => {
+  const key = `${l.pool}|${l.r}|${l.color}|${gain}`;
   const known = stamps.get(key);
   if (known) return known;
-  const w = [0, 0.3, 0.64, 1].map((k) => (k === 0 ? null : warm(l.color).map((v) => Math.round(128 + 127 * v * (gain / GAINS) * k))));
   const m = steps(l.pool, l.r);
-  return painted(key, l.r * 2 + 1, w, (i) => (m[i]! < band ? 0 : band || m[i]!));
+  return painted(key, l.r * 2 + 1, shades(l.color, gain), (i) => m[i]!);
 };
 /** A cell of something that burns, and how far its light runs out over the ground beside it. */
 const RUN = 11;
@@ -133,6 +147,9 @@ function tone(color: string): number {
   if (t === undefined) tones.set(color, (t = parseInt(color.slice(1), 16)));
   return t;
 }
+
+/** The lights a picture was made of, six values each. */
+interface Made { of: string; n: number; v: unknown[] }
 
 export class LightMap {
   private canvas: CanvasRenderingContext2D | null = null;
@@ -176,26 +193,47 @@ export class LightMap {
     const bright = kind(ambient);
     if (bright < 2) {
       const c = (this.canvas ??= buffer());
-      fill(c, ambient, 0, 0, VIEW_W, VIEW_H);
-      if (bright === 0) {
+      // (Most of the time nothing about the light has changed since the last picture: the same map is laid over it.)
+      if (this.asBefore(this.dusk, ambient, cx, cy)) { /* as it is */ }
+      else if (bright === 0) {
+        fill(c, ambient, 0, 0, VIEW_W, VIEW_H);
         // (The strongest light on each pixel counts: lamps keep their colour where their pools meet.)
         c.globalCompositeOperation = 'lighten';
         for (let i = 0; i < this.n; i++) this.put(c, soft(this.list[i]!), this.list[i]!, cx, cy);
       } else {
         // A night out of doors: every pool replaces the blue, or the two would make grey.
-        for (let b = 1; b <= BANDS; b++) for (let i = 0; i < this.n; i++) {
+        const f = (this.night ??= new Field(c));
+        f.clear(pack(rgb(ambient).map((v) => Math.round(v * 255))));
+        for (let i = 0; i < this.n; i++) {
           const l = this.list[i]!;
-          const m = nightly(ambient, l, b);
-          if (m) this.put(c, m, l, cx, cy);
+          if (l.glow > 0 && this.near(l, cx, cy)) f.pool(l.pool, l.r, Math.round(l.x - cx), Math.round(l.y - cy), nightly(ambient, l.color));
         }
+        f.show();
       }
       ctx.globalCompositeOperation = 'multiply';
       ctx.drawImage(c.canvas, 0, 0);
     }
-    if (bright === 0) this.glowInTheDark(ctx, this.canvas!, cx, cy, strength);
+    if (bright === 0) this.glowInTheDark(ctx, (this.shine ??= buffer()), cx, cy, strength);
     else this.overlay(ctx, cx, cy, bright === 2 ? ambient : '#ffffff', bright === 2 ? strength : strength * 0.4);
     ctx.globalAlpha = 1;
     ctx.globalCompositeOperation = 'source-over';
+  }
+
+  private shine: CanvasRenderingContext2D | null = null;
+  /** What the light map of a night or a dark room was made of, and its glow. */
+  private dusk: Made = { of: '', n: 0, v: [] };
+  private gleam: Made = { of: '', n: 0, v: [] };
+  /** Light maps made (for tests). */
+  made = 0;
+  /** Are these the lights that `m` was made of? If not they are noted, and the caller has to make it again. */
+  private asBefore(m: Made, of: string, cx: number, cy: number): boolean {
+    let same = m.of === of && m.n === this.n, i = 0;
+    const v = m.v, put = (x: unknown): void => { if (v[i] !== x) { v[i] = x; same = false; } i++; };
+    m.of = of;
+    m.n = this.n;
+    for (let q = 0; q < this.n; q++) { const l = this.list[q]!; put(Math.round(l.x - cx)); put(Math.round(l.y - cy)); put(l.r); put(l.color); put(l.pool); put(l.glow); }
+    if (!same) this.made++;
+    return same;
   }
 
   private overlay(ctx: CanvasRenderingContext2D, cx: number, cy: number, ambient: string, strength: number): void {
@@ -228,7 +266,7 @@ export class LightMap {
           break;
         }
       }
-      if (alone) this.put(ctx, flat(l, 0, gain), l, cx, cy);
+      if (alone) this.put(ctx, flat(l, gain), l, cx, cy);
       else {
         met.push(l);
         sum = (sum * 16807 + Math.round(l.x - cx) * 7919 + Math.round(l.y - cy) * 104729 + l.r * 611953 + gain * 15485863 + tone(l.color)) % 2147483647;
@@ -240,16 +278,20 @@ export class LightMap {
     const joined = (this.joined ??= buffer());
     if (sum !== this.joinedKey) {
       this.joinedKey = sum;
-      this.join(joined, met, x0, y0, w, h, cx, cy, strength);
+      this.join(joined, met, cx, cy, strength);
     }
     ctx.drawImage(joined.canvas, x0, y0, w, h, x0, y0, w, h);
   }
   private seen: Light[] = [];
   private joined: CanvasRenderingContext2D | null = null;
   private joinedKey = -1;
-  private join(c: CanvasRenderingContext2D, met: readonly Light[], x0: number, y0: number, w: number, h: number, cx: number, cy: number, strength: number): void {
-    fill(c, '#808080', x0, y0, w, h);
-    for (let b = 1; b <= BANDS; b++) for (const l of met) this.put(c, flat(l, b, gainOf(l, strength)), l, cx, cy);
+  private night: Field | null = null;
+  private day: Field | null = null;
+  private join(c: CanvasRenderingContext2D, met: readonly Light[], cx: number, cy: number, strength: number): void {
+    const f = (this.day ??= new Field(c));
+    f.clear(GREY);
+    for (const l of met) f.pool(l.pool, l.r, Math.round(l.x - cx), Math.round(l.y - cy), warmed(l.color, gainOf(l, strength)));
+    f.show();
   }
 
   private bankPicture(cx: number, cy: number): HTMLCanvasElement {
@@ -272,15 +314,17 @@ export class LightMap {
   private glowInTheDark(ctx: CanvasRenderingContext2D, c: CanvasRenderingContext2D, cx: number, cy: number, strength: number): void {
     const [x0, y0, w, h] = this.bounds(this.list.slice(0, this.n), cx, cy);
     if (strength <= 0 || w <= 0 || h <= 0) return;
-    fill(c, '#000000', x0, y0, w, h);
-    c.globalCompositeOperation = 'lighten';
-    for (let i = 0; i < this.n; i++) {
-      const l = this.list[i]!;
-      if (l.glow <= 0) continue;
-      c.globalAlpha = Math.min(1, l.glow);
-      this.put(c, soft(l), l, cx, cy);
+    if (!this.asBefore(this.gleam, '', cx, cy)) {
+      fill(c, '#000000', 0, 0, VIEW_W, VIEW_H);
+      c.globalCompositeOperation = 'lighten';
+      for (let i = 0; i < this.n; i++) {
+        const l = this.list[i]!;
+        if (l.glow <= 0) continue;
+        c.globalAlpha = Math.min(1, l.glow);
+        this.put(c, soft(l), l, cx, cy);
+      }
+      c.globalAlpha = 1;
     }
-    c.globalAlpha = 1;
     ctx.globalCompositeOperation = 'screen';
     ctx.globalAlpha = Math.min(1, strength);
     ctx.drawImage(c.canvas, x0, y0, w, h, x0, y0, w, h);
@@ -311,19 +355,47 @@ export class LightMap {
   }
 }
 
-/** What is left of the night in one step of a pool: the colour of the lamp, a little less of it further out. */
-function nightly(ambient: string, l: Light, band: number): HTMLCanvasElement | null {
-  if (l.glow <= 0) return null;
-  const key = `night|${ambient}|${l.pool}|${l.r}|${l.color}|${band}`;
-  const known = stamps.get(key);
-  if (known) return known;
-  const m = steps(l.pool, l.r);
-  const a = rgb(ambient);
-  const w = rgb(l.color).map((v, i) => {
-    const full = 0.35 + 0.65 * v;
-    return Math.round(255 * (band === 3 ? full : full * [0, 0.68, 0.86][band]! + a[i]! * [0, 0.1, 0.04][band]!));
-  });
-  return painted(key, l.r * 2 + 1, [null, w], (i) => (m[i]! >= band ? 1 : 0));
+/** What is left of the night in each step of a pool, as one number a pixel: the colour of the lamp, a little less of it further out. */
+const nights = new Map<string, readonly number[]>();
+function nightly(ambient: string, color: string): readonly number[] {
+  const key = ambient + color;
+  let list = nights.get(key);
+  if (!list) {
+    if (nights.size > 300) nights.clear();
+    const a = rgb(ambient), c = rgb(color);
+    nights.set(key, (list = [0, 1, 2, 3].map((band) => band === 0 ? 0 : pack(c.map((v, i) => {
+      const full = 0.35 + 0.65 * v;
+      return Math.round(255 * (band === 3 ? full : full * [0, 0.68, 0.86][band]! + a[i]! * [0, 0.1, 0.04][band]!));
+    })))));
+  }
+  return list;
+}
+
+/** A light map written pixel by pixel: where pools meet the stronger step wins, and of two alike the later light. Pools that grow and shrink (every effect does) need no stamps of their own here. */
+class Field {
+  private img: ImageData;
+  private px: Uint32Array;
+  private best = new Uint8Array(VIEW_W * VIEW_H);
+  constructor(private c: CanvasRenderingContext2D) {
+    this.img = c.createImageData(VIEW_W, VIEW_H);
+    this.px = new Uint32Array(this.img.data.buffer);
+  }
+  clear(ground: number): void {
+    this.px.fill(ground);
+    this.best.fill(0);
+  }
+  /** `x`, `y`: the middle of the pool on the picture. `colors`: of its steps. */
+  pool(pool: Pool, r: number, x: number, y: number, colors: readonly number[]): void {
+    const m = steps(pool, r), size = r * 2 + 1, { px, best } = this;
+    const x0 = Math.max(0, x - r), x1 = Math.min(VIEW_W - 1, x + r), y1 = Math.min(VIEW_H - 1, y + r);
+    for (let v = Math.max(0, y - r); v <= y1; v++) for (let u = x0, i = (v - y + r) * size + x0 - x + r, k = v * VIEW_W + x0; u <= x1; u++, i++, k++) {
+      const s = m[i]!;
+      if (s > 0 && s >= best[k]!) { best[k] = s; px[k] = colors[s]!; }
+    }
+  }
+  show(): void {
+    this.c.putImageData(this.img, 0, 0);
+  }
 }
 
 /** A picture the size of the view to work in. */

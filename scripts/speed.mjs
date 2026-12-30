@@ -14,7 +14,7 @@ import { createRequire } from 'node:module';
 import { extname, resolve } from 'node:path';
 let pw;
 try { pw = createRequire(import.meta.url)('playwright'); } catch { pw = createRequire('/')('playwright'); }
-const o = { slow: '4,6', frames: 300, only: '', edges: 1, dist: resolve(import.meta.dirname, '../dist'), out: '', json: '', pictures: '', bench: 0, count: 0, without: '', lab: '', top: 30, compare: '', profile: '', ...Object.fromEntries(process.argv.slice(2).map((r) => { const i = r.indexOf('='); return [r.slice(0, i), r.slice(i + 1)]; })) };
+const o = { slow: '4,6', frames: 300, only: '', edges: 1, dist: resolve(import.meta.dirname, '../dist'), out: '', json: '', pictures: '', bench: 0, worst: 0, count: 0, without: '', lab: '', top: 30, compare: '', profile: '', ...Object.fromEntries(process.argv.slice(2).map((r) => { const i = r.indexOf('='); return [r.slice(0, i), r.slice(i + 1)]; })) };
 
 // What to look at: name, how to get there, what is shut already.
 const ALL = 'd01+d02+d03+d04+d05+d06+d07+d08';
@@ -234,9 +234,14 @@ async function bench(n) {
     if (p.menu) await page.evaluate((m) => g.ui.open(m), p.menu);
     if (p.gift) { await touchTablet(P); await page.keyboard.down('Enter'); await P.wait(4); await page.keyboard.up('Enter'); n = 260; }
     if (o.profile) { await cdp.send('Profiler.enable'); await cdp.send('Profiler.setSamplingInterval', { interval: 200 }); await cdp.send('Profiler.start'); }
-    const r = await page.evaluate((n) => { const t = []; for (let i = 0; i < n; i++) { const a = __T(); __tick(1); t.push(__T() - a); } return t; }, n), s = stats(r);
+    const slowest = [], r = await page.evaluate((n) => {
+      const t = [], make = document.createElement.bind(document); window.__made = [];
+      let k = 0; document.createElement = (x) => { const c = make(x); if (x === 'canvas') { k++; __made.push([t.length, new Error().stack.split('\n').slice(2, 7).map((l) => /at (?:new )?([\w$.]+)/.exec(l)?.[1] ?? '?').join(' < ')]); } return c; };
+      for (let i = 0; i < n; i++) { const a = __T(); __tick(1); t.push(__T() - a); } document.createElement = make; return t;
+    }, n), s = stats(r);
+    if (+o.worst) for (const [i, t] of r.map((t, i) => [i, t]).sort((a, b) => b[1] - a[1]).slice(0, +o.worst)) slowest.push(`  picture ${i}: ${t.toFixed(1)} ms, new canvases: ${(await page.evaluate((i) => __made.filter((m) => m[0] === i).map((m) => m[1]), i)).join('; ') || 'none'}`);
     if (o.profile) { const { profile } = await cdp.send('Profiler.stop'); mkdirSync(o.profile, { recursive: true }); writeFileSync(resolve(o.profile, `${p.name.replace(/\W+/g, '_')}.cpuprofile`), JSON.stringify(profile)); }
-    console.log(p.name.padEnd(32), `median ${s.med.toFixed(2)}  mean ${(r.reduce((a, v) => a + v, 0) / n).toFixed(2)}  95% ${s.p95.toFixed(2)}  worst ${s.max.toFixed(2)}`);
+    console.log(p.name.padEnd(32), `median ${s.med.toFixed(2)}  mean ${(r.reduce((a, v) => a + v, 0) / n).toFixed(2)}  95% ${s.p95.toFixed(2)}  worst ${s.max.toFixed(2)}`); if (slowest.length) console.log(slowest.join('\n'));
     await P.close();
   }
 }
