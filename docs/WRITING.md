@@ -1,403 +1,292 @@
-# Writing guide for Echoes of Aldermere
+# Writing guide
 
-Read this before changing any player-visible text. To read the whole game's
-text in one file, run:
+Read this before changing any text a player can see. Three other guides go with it: [PLAYER_KNOWLEDGE.md](PLAYER_KNOWLEDGE.md) (what the player can know at that
+moment; it wins where the two disagree), [STORY.md](STORY.md) (what is true, and when it comes out) and [VISUAL_LANGUAGE.md](VISUAL_LANGUAGE.md) (what is shown instead of said).
 
-    npx tsx scripts/dumptext.ts > textdump.txt
+To read the whole game:
 
-To read it the way a player meets it (scenes, people, signs and finds in play
-order, as a plain play script):
+    npx tsx scripts/dumptext.ts > textdump.txt     every text, by file and key
+    npx tsx scripts/playorder.ts <folder>          scenes, people and things in the order a player meets them
+    npx tsx scripts/dumptext.ts bare <folder>      all speech without names, shuffled, with a key
+    npx tsx scripts/wording.ts <file>              looks for the words of section 6 in any file of new lines
 
-    npx tsx scripts/playorder.ts <folder>
+Generated files are marked in the first one; change their source (section 7).
 
-The dump is grouped by source file and key. Generated files are marked in it;
-edit their source (see "Where text lives" at the end).
+## 1. How a line gets written
 
-Two short guides come first and win over this one where they disagree:
-docs/PLAYER_KNOWLEDGE.md (what the player can know, and how people talk) and
-docs/VISUAL_LANGUAGE.md (what is shown instead of said). This file holds the
-rules in brief, the cast, the names, the limits and where text lives.
+A stranger who has never heard of this game must understand it, care, and know where to go next. The owner has said three times that the text sounds as if no
+person had written it. This is what that was about, and what to do.
 
-## 1. Voice
+1. **Show it first.** If a look, a step, a sound or a changed place can say it, cut the line. Write only what is left.
+2. **Before writing, answer three things about the speaker:** what are their hands doing, what do they want in the next minute, and what do they think of this
+   fisherman? If the neighbor could say the line, it isn't theirs yet.
+3. **Let sentences run on** with "and", "so", "but", "because". A period where a talker would say "and" is the main reason a text sounds typed.
+4. **People answer each other**, and sometimes the wrong question. If information is needed, let somebody want it.
+5. **Finn isn't an interviewer.** He guesses, he's wrong, he argues, he changes the subject to the dog.
+6. **Directions are talk.** One name and one thing you'd see. The quest log has the address.
+7. **After a win most people talk about something else.** One person in a town mentions the change, one is still annoyed about something, one hasn't noticed.
+8. **Allow nothing lines.** "Morning." "Can't talk, sorry." About one in eight.
+9. **Plain is most of it.** "Did you eat?" Most lines should be as plain as that.
+10. **Themes are never said out loud**, and no villager says which ending is right.
 
-A stranger who has never heard of this game must understand it, care, and know
-where to go next. Read every exchange aloud, both parts. If a person would not
-say it, rewrite it.
+### Habits that are gone
 
-1. **Show it first.** If a look, a step, a sound or a changed place can say it,
-   cut the line. Write only what is left.
-2. **Write what a person would say in that moment**, with contractions, for
-   everybody (Oswin and Vaelkor too, a little less often). Short replies are
-   good. Vary the length. Tidy, complete statements of fact are not speech:
-   "It is green and whole." is wrong even though it is plain.
-3. **People answer each other.** A line replies to the line or the situation
-   before it. If information is needed, let somebody want it: the hero asks,
-   and the person answers.
-4. **Assume nothing.** The player knows only what was shown or said on every
-   route to this line. Towns and dungeons can come in several orders, and side
-   talk can be missed. A name is explained in the same breath: "Stonehaven,
-   the mining town up in the mountains", "Jasper, the trader at the inn".
-5. **People know what they would know.** Villagers saw a purple light, a black
-   lake, carts that move by themselves. They do not say gateway, Aetherstone,
-   guardian or Vaelkor unless they are a scholar or the hero has told them.
-   Nobody tells the hero what he obviously knows.
-6. **Nobody gives away a puzzle.** No villager, sign, log entry or item says
-   which spell to use, how to beat something, or what is inside a dungeon.
-   People may say where a place is and what is wrong there.
-7. **One goal, one place at a time.** Never two unknown places in one box.
-8. **Moods and small details.** Rushed, proud, bored, worried, deaf. One real
-   detail (a hat that stays on, a dish sent back empty) beats a fact. Gentle
-   humour comes out of who the person is. Not everybody needs a joke.
-9. **No mottoes, riddles or poetry.** Do not end a speech on a saying or a
-   quip. Themes are never stated out loud.
-10. **Keep the mystery.** Who built the gateways is learned at Aetherstones 1
-    to 2, the old disaster at 3 to 4, why Vaelkor came at 5 to 6, how to end it
-    at 7 to 8. Before that, hints that make the player wonder are welcome.
-    Vaelkor says little. He never explains himself early.
-11. **Narration is rare, short and literal**, in the present tense, and only
-    for what cannot be drawn.
-
-### Banned, with no exceptions in new text
-
-- Dramatic fragments and one-word sentences in a row.
-- Proverbs, mottoes, tidy closing lines.
-- "Not X, but Y." / "It isn't X. It's Y." / a question the speaker answers
-  himself / lists of three for rhythm ("Buy low, sell high, and never...").
-- Em dashes, en dashes, a hyphen used as a dash (" - ") and semicolons,
-  anywhere. Colons in dialogue (signposts and labels may use them). "..." for
-  mood: an ellipsis is allowed only where a speaker really trails off or is
-  interrupted, at most once in a scene.
-- ALL CAPS for emphasis ("It SANG", "THAT is an eel"). Exclamation marks on
-  every line: use them where a person would really raise their voice.
-- Stage directions in brackets as dialogue ("(She reads for a long time.)").
-  Use a narration line instead.
-- These words: echo(es) as a metaphor, whisper, ancient, tapestry, shimmer,
-  hum/hums/humming, dance, weave, mere, naught, 'tis, alas, behold, thee,
-  thou, "they say", "so they tell me", "mark my words", "little one", "tall
-  one", "hush", "friend" as a tic, "folk" as a suffix ("fire folk", "sand
-  folk"), "wand carrier", "green-sider", "child" as a form of address.
-  Names that already contain such a word (Whispering Tower, Windy Pit, Hall of
-  Echoes, Ancient Crossroads, Echo Wisp) stay as they are.
-
-Spelling is American: traveler, color, favorite, harbor, gray, synthesized.
-(The old text mixes "traveler" and "travellers".)
-
-## 2. Cast sheet
-
-"Label" is the speaker name shown on the dialogue box. Never change it.
-
-### Main story
-
-| Who | Who they are, what they care about, how they talk |
+| Habit | Instead |
 |---|---|
-| **{hero}** | A young fisherman from Willowbrook ("he"). Brief, practical, kind, and a person with feelings: he wants his dog back. He asks what the player is wondering. He has never travelled and never used magic. |
-| **{dog}** (before the Breach opens, and after the Release ending) | The hero's dog ("he"). Says only "Woof!". Narration about him is literal: he wags, he waits, he brings a stick. |
-| **Oswin** (label "Old man" until he gives his name, then "Oswin", shown with the dog's face once he is in the dog) | An old wizard and teacher whose soul is inside the dog. Polite, dry, a little formal. He says where to go next (one place, never how to get past what is there). He knows more about what he has done to the dog than he admits at first. His decline is shown in small exchanges with the hero: after 1 to 2 Aetherstones he is distracted like a dog; after 3 to 4 he forgets things; after 5 to 6 he has the dog's memories; after 7 to 8 he is afraid of forgetting who he is. A remark stands alone: one exchange, and the way to go comes the next time he is spoken to (flag t.dog_said), then the next remark. When a stage's remarks are used up, or a stone was left behind, he only says where to go. He tells the hero at the first gateway door why he stays outside (script first_door). If the hero has read the two-souls writing in the Hollow Crypt, he tells Oswin once, the next time they talk before the third story scene. In the Veil the hint follows veil.arrived, veil.gate_seen and veil.throne_seen, and never points back at the Breach. |
-| **{dog}** when he speaks (only after the Union ending) | While Oswin is in the dog the label is "Oswin", in side quests too (Nell's fish, Halvenne's letter, Odalie's lantern). Those three can also be finished after the ending, so each has a version for Release (nobody speaks) and Union. After the Union ending he is one new person, part wizard and part dog: a loyal, simple, kind friend. Short happy sentences about fishing, the lake, sticks and being with {hero}. Not a wit. No "academically", no jokes about calculating. |
-| **Vaelkor** | Lord of the people of the Shattered Veil. Serious, direct, tired, and short with words. Why he came is a discovery (rule 10), so early on he shows it (he puts his hand in the lake) and does not say it. He does not gloat or threaten for effect. After the ending he is rebuilding and speaks plainly and without warmth, but fairly. |
+| A talk that ends on a dry, short, clever line, or calls back to an earlier one | End on somebody doing something, on an order, on somebody still talking while the other walks off, on a question nobody answers. Cover the last sentence. If the line still works, cut it. One scene in ten may end strong. |
+| Everybody shares one dry sense of humor | About one joke for five people. Funny on purpose: Jasper, Hobb, Tavin, Old Bram. Funny without knowing it: the children, Wat, Dagny. Everybody else is just talking. |
+| Repeating the other one's words as an answer ("Eight?" "Eight.") | Answer the thing, or don't answer. |
+| Runs of sentences of three to six words | Join them. |
+| "I know.", "No.", "I don't know.", "All right." as a whole answer, again and again | Say what he does about it. |
+| Place names as a formula: name, the what in the where, west of the other | See 6 above. |
+| Neat confessions, neat anecdotes, an explanation right after a shock | It comes out in the wrong order, or later, or while doing something else. |
+| British or old-book turns ("Go on, then", "I'd say", "would you?", "Oh dear") | Section 5. |
+| "It", "one", "that", "them" with nothing to point at | Name the thing. |
+| "Not X, but Y." "It isn't X. It's Y." Lists of three for the rhythm | Say Y. |
+| Mottoes, proverbs, poetry, "they say" | Cut. |
+| Dashes of every length, and semicolons | A period or a comma. Colons only on signposts and labels. |
+| CAPITALS for stress, an exclamation mark on every line | Only where a person would really shout. |
 
-### Willowbrook (humans; a friendly fishing village; they know the hero by name)
+"..." only where somebody really trails off or is cut short (Oswin does, Halvenne never does).
 
-| Who | Notes |
-|---|---|
-| **Nell** (in the hero's house) | An older neighbour who looks after the house and the herbs. Motherly, practical, a little worried about {hero} and {dog}. Gives the "smoked lakefish" quest. |
-| **Elder Maren** | The village elder. Calm, kind, a little dry. She knows the other towns, one at a time, and says who to ask for there (Oswin gives the way to the dungeon). Has bad knees. |
-| **Hobb** (general store) | Cheerful shopkeeper and gossip. The only one who names what he sells, because he is the first. |
-| **Dell** (in Hobb's store) | A fisherman and a regular. Friendly, grumbles a little about small things. |
-| **Marta** (tackle shop) | An older fishing expert. Brisk but fond of {hero}. Her lines teach fishing: wait for the bite, then press the button. |
-| **Corwin** (boatyard) | A boat builder, proud of his work, plain spoken. |
-| **Pip** (boatyard) | A child who helps Corwin. Excited, asks questions. Gently funny. |
-| **Odette** | A neighbour who bakes. Warm, and wants everyone to eat. |
-| **Tam** | Odette's grandchild. Loves {dog}. Speaks like a small child: short, honest sentences. |
-| Outdoors: **Old Bram** (fisherman), **Tilly** (child), **Farmer Hazel**, **Robin**, **Greta** | One line at a time, about their own morning: trout, pumpkins, hens, bait. |
-| **Wat** (shepherd) | Counts his seven sheep and falls asleep at six. In the lane on the first morning, by the windmill afterwards. |
+## 2. How each person talks
 
-The game starts here, in the morning, before anything has happened. Lines
-without a condition in this town are heard then: ordinary, warm, no purple
-light, no wand, no danger, and nothing that needs leaving the village. After
-that the same people have seen the light, are worried, and notice the wand and
-the talking dog.
+Test: cover the names. If another person on this page could say the line, it's the wrong line. The label (the name on the box) of a person is never changed without
+its place in the story.
 
-### Leafhollow (Sylvans: small plant-like forest people; gentle and shy)
+**The quick way to hear them.** Finn's sentences are too short and about things. Oswin's are too long and about the wrong thing. Vaelkor's are complete. Brannoch tells what
+he said and what the other one said. Halvenne interrupts herself. Brakka counts. Slate answers the question from before. Nell gives orders. Jo shouts. Nim says "and then".
 
-| Who | Notes |
-|---|---|
-| **Elder Thistlewane** | Gentle and polite, speaks slowly and simply. Cares about the forest and the Heartseed. Says "I", not "we". |
-| **Burrlin** (shop, "Burrlin's Root Cellar") | A careful shopkeeper who worries about the winter stores. |
-| **Fernie** | A Sylvan child. Curious and easily amazed. |
-| **Old Mosswick** | Very old, remembers a lot, speaks plainly about what the sanctuary used to be. |
-| Outdoors: **Fennel**, **Sorrel**, **Clover**, **Old Yarrow** | A line each, which changes when the trouble is over. |
+### The ones the story hangs on
 
-### Stillwater (humans; a lake market town)
+#### Finn ({hero})
+Sixteen or so, lives alone, talks all day only to a dog. Names things: hook, net, bucket, boots, bank. Leaves off the front of a sentence ("Got one."). Starts over when the first try didn't work. Doesn't explain and doesn't comfort. When he's hurt he gets **loud and longer**, and he brings up something that happened. With Biscuit he's soft and quick: "Hey, buddy."
+**Never:** jokes on purpose, a clever answer, a polite question to keep the other one talking, big words for what he feels.
+- "I put that handle on! That's my spot!"
+- "It says they're closing it tomorrow. Closing what? The gateway?"
+- "You could've said! You told me it takes eight stones!"
+- "He asked me about it this morning. I talked to him."
+- "Hey! Hey, buddy! Come here!"
 
-| Who | Notes |
-|---|---|
-| **Brisa** (innkeeper, The Still Lantern Inn) | Busy, direct, kind underneath. Offers the fire to rest at. |
-| **Jasper** (trader at the inn; script key `tobin`) | A talkative travelling trader. The one mildly funny person in Stillwater. |
-| **Quill** (shop, "Quill's Lakeside Trade") | A businesslike shopkeeper. Polite, counts customers. |
-| **Old Garrow** | An old fisherman who has wanted to see a Mirror Carp all his life. Enthusiastic. |
-| **Lisbet** | Garrow's granddaughter. Cheerful organiser of the lantern festival. |
-| Outdoors: **Harbourmaster Jo**, **Pell**, **Nan**, **Rook** (child) | A line each, which changes when the trouble is over. |
+#### Oswin
+A teacher for forty years who can't answer shortly. He goes back to the beginning, corrects himself, explains the part nobody asked about, and gets excited about hinges and stairs. A question gets the answer to a nearby question. He's vain about what he knows and not about anything else.
+**The clue: when he lies or dodges, he's brief.** A clean short answer from Oswin is a false one: "It'd kill him, too." "Probably all eight." "That was just an echo." "They all opened the same night." "I said probably." "The crypt. By Reedbank." When he finally tells the truth it comes out long and in the wrong order. ("All right." and "Thank you." are brief, too: then he's ashamed.) Two plain exceptions, because there's nothing left to hide behind: "I was reaching for you" and "I don't want to die."
+**As he fades** he loses the noun, then the end of the sentence, then who the memory belongs to. He gets distracted by smells and ducks. He never gets poetic.
+**Never:** a wise saying, a summary, a dry one-word comeback, a neat confession.
+- "Twice around, and then under, and hold it with your foot. I read about that once! Do you want to see it again?"
+- "I always taught that they dug those up. There's a whole chapter, with a drawing of the shovel."
+- "Can you row? There's one at Stillwater, a whole sunken palace, and what's odd is that the roof's still on."
+- "I have a nice big desk, by the window, and the inkwell goes here, and the blue ball goes there."
+- "It's {way}, up above Emberstead, under that, oh, what's it called, the mountain with the smoke."
 
-### Stonehaven (Cairnfolk: stocky stone-skinned mountain people; calm, serious, honest)
+#### Vaelkor
+He learned this language from old books that guests left behind, and he's careful with it. Whole sentences, exact words, numbers. **No contractions, ever.** He asks for what he needs to know and says what he'll do. He's polite because he has no time for trouble. Once is enough: he doesn't repeat himself and doesn't raise his voice except to give an order that saves somebody.
+**Never:** a joke, a threat, a saying, a proverb, small talk, "well", "just", "you know", anything about food or home that isn't a count.
+- "How many people live here?"
+- "Half of them ate yesterday. The other half eats today."
+- "You had your arm up. I thought it was a weapon."
+- "It will be gone. The houses near it also."
+- "Has this been done before?"
 
-Cairnfolk talk like everyone else, contractions and all. They are just calm and
-use few words, and they are very fond of their carts.
+(Ysmere, Nim and the others over there talk like anybody. For the writers only: they come down from people of our side who were over there when the doors were shut. Nobody says so.)
 
-| Who | Notes |
-|---|---|
-| **Warden Brakka** (the hall) | The leader. Formal, fair, brief. Gives orders politely and pays what she owes. |
-| **Dorrum** (forge) | A smith. Gruff but decent. Talks about ore and work. |
-| **Kessa** (shop, "Kessa's Stoneworks") | A plain, honest shopkeeper. |
-| **Olm** (the hall) | The record carver. Thoughtful, exact, always about to carve something. |
-| Outdoors: **Granit**, **Slate**, **Pebble** (young), **Tessa** (a human trader) | A line each, which changes when the trouble is over. |
+#### Brannoch
+Old, warm, starts in the wrong place. Everything is a story with "I said" and "he says" in it, and a month, and whose chair. He forgets he was mad. He talks about people and furniture; Oswin talks about how things work. That's the difference between the two.
+**Never:** a clean fact by itself, an explanation of anything, a deep silence.
+- "I asked him could I hold it one time, this was in January, and he says no."
+- "I'm telling him about my knee, and he says, is it still the left one?"
+- "I went around for weeks thinking it was something I said."
+- "Tell him the chair's free."
+- "My sister had a dog. She talked to it, too."
 
-### Frostwick (humans; a snowy village; warm, homely people)
+#### Halvenne
+Fast, exact, angry for eleven years. Interrupts herself in the middle, gives orders with her hands full, asks three things and takes the last answer. She's after evidence: which hand, how warm, what list. Longest boxes in the game after Oswin's, but she always gets where she's going.
+**Never:** "..." , vagueness, kindness said out loud, a lecture.
+- "String! Watch the string, I spent two days on that."
+- "Put it on the, wait, that's his writing."
+- "Which hand? Hold on, pencil, pencil. What did it feel like?"
+- "That's their list of what was in there the day they shut it."
+- "Sit down, both of you, not there."
 
-| Who | Notes |
-|---|---|
-| **Hilde** (innkeeper, The Forty Stones Inn) | Motherly and welcoming. Offers the fire and soup. |
-| **Old Brannoch** (at the inn) | An old storyteller who knew Oswin. Friendly and a bit rambling, but each line still tells one clear thing. |
-| **Yorick** (shop, "Yorick's Winter Stores") | A jolly shopkeeper. |
-| **Sunniva** | A capable ice fisher and mother. Brisk and kind. |
-| **Eskil** (script key `mika`) | Sunniva's child. Honest and a little scared of the tower, then proud of a snowman. |
-| Outdoors: **Inga**, **Bjarn**, **Little Odda** (child), **Torsten** | A line each, which changes when the trouble is over. |
+#### Brakka
+Runs a mine. Says what is, how many, and what you do now. She owes people and hates it. Contractions yes, feelings no.
+**Never:** wit, a question that isn't about the job, thanks without a number.
+- "Don't lean on that."
+- "Thirty-two people went down. There's thirty-one here."
+- "He knocks on the pipe, and I send somebody over every hour to knock back."
+- "If you call him, wait. It takes him a while to answer."
+- "Go home and lie down."
 
-### Sunwell (humans; a desert market town; polite and hospitable)
+#### Slate
+Slow. He's still on the question from before, or on food. No worry in his voice at all, and he pulls his feet up when it bangs.
+**Never:** a complaint, a hurry, a feeling with a name.
+- "A blanket. Huh."
+- "I ate everybody's lunch, and then I started on the hardtack."
+- "I'll go when you go."
+- "There's some more by my foot, hang on."
+- "Is she mad?"
 
-| Who | Notes |
-|---|---|
-| **Zafira** (market stall) | A polite, sharp trader. Clear about prices and rewards. |
-| **Idris** (market) | A water carrier. Friendly, practical advice about the desert. |
-| **Sage Halvenne** | Oswin's former apprentice, now a scholar. Calm, clear, a little reserved. She explains the history plainly. Her feelings about Oswin show in one or two short lines only. |
-| **Nadim** | The well keeper. Cares about clean water and his goats. |
-| **Auntie Sefa** | An old woman who insists that guests sit down and have tea. Kindly bossy. Gently funny. |
-| Outdoors: **Azim** (seller), **Nerith** (digs up old things), **Dalia**, **Kesh** | A line each, which changes when the trouble is over. |
+#### Nell
+Food, chairs, dirt, shirts. Orders with a question in the middle that she doesn't wait for. Talks while she's doing something else. The more it matters, the more she gives orders. "Did you eat?" is hers alone.
+**Never:** "dear", a proverb, a tear, advice about life.
+- "Sit down, you're shaking. Did you eat?"
+- "Is he eating? What does he eat?"
+- "You and you, can you carry something? It's on my table."
+- "I'll look in the beans."
+- "Look at you, you're filthy."
 
-### Reedbank (humans; a marsh village on stilts; quiet, careful people)
+#### Jo
+Shouts over wind even when there isn't any. Asks. Ropes, knots, weather, Rook. Scared, so it comes out angry.
+**Never:** calm sentences, talk about her husband, anything subtle.
+- "Then put this on! Arms up! It's supposed to be tight!"
+- "I tied that boat myself! Two knots, and he undid both of them!"
+- "Rook! Where are your shoes?"
+- "What are you doing?"
+- "If it gets light and you're not back, I'm going in after you!"
 
-| Who | Notes |
-|---|---|
-| **Elder Wenna** | Old and practical. Worried about the fever and the marsh lights. Speaks quietly but clearly. |
-| **Sedge** (shop, "Sedge's Stilt Store") | A soft-spoken, generous shopkeeper. |
-| **Odalie** | The grave keeper. Serious and straightforward, not spooky. She tells {hero} plainly that two souls share the dog. |
-| **Little Rush** | A child, brave about the marsh lights. |
-| Outdoors: **Wick**, **Old Rill**, **Fen** (child), **Orla** | A line each, which changes when the trouble is over. |
+#### Nim
+Seven. "And then." Runs through the whole thing without a breath, gets loud at the wrong part (the shoe, not the ground). Asks what a thing does. Holds on to what's hers.
+**Never:** cute wisdom, being sad on purpose.
+- "I ring ours every night, and nobody ever rings back, and then you did!"
+- "And we all had to run, and Arlen lost his shoe!"
+- "What does it do?"
+- "No, it's mine! Vaelkor gave it to me!"
+- "He keeps bumping his nose."
 
-### Emberstead (humans; a forge town by the volcano; loud, hearty, hard-working)
+#### Ysmere
+Has argued with Vaelkor all her life and is still arguing when he's not there. "I told him." Reports the fight as if you'd been at it. Practical about spears and doors, short with strangers until they've sat down.
+**Never:** grief in full sentences, welcome speeches, history.
+- "It threw me back, and I only wanted a look."
+- "I said, and where are those people supposed to go? And now he eats by himself."
+- "Send them? No! I had one in my kitchen last week."
+- "So's my grandson, so watch where you point it."
+- "I've got soup, but it's gray."
 
-"Loud" means cheerful and direct, not capitals and "HA!".
+#### The dog after Union
+One person who likes what is in front of him and loses the thread because something moved. Books and sticks get the same weight. No wisdom, no remembering out loud.
+- "I read the whole thing! It was about taxes. Can we go outside?"
+- "Throw it again. I know I said that was the last one. Throw it again."
 
-| Who | Notes |
-|---|---|
-| **Forgemaster Dagny** | The master smith. Impatient, bossy, proud of her work, fair. |
-| **Bruno** (forge) | Dagny's helper. Simple and content. Gently funny. |
-| **Cinda** (shop, "Cinda's Cinder Goods") | A cheerful, eager seller. |
-| **Old Tavin** | A fearless old fisherman who loves the hot pools. Hearty. Funny. |
-| **Mira** | Tavin's daughter. Kind, feeds visitors, explains that her father is half deaf. |
-| Outdoors: **Smith Ulla**, **Garnet**, **Ashby**, **Bryn** (child) | A line each, which changes when the trouble is over. |
+(Before the crypt is behind them, and after Release, {dog} says only "Woof!".)
 
-### The Shattered Veil (Vaelkor's people; poor, tired, decent; not enemies)
+### Everybody else
 
-| Who | Notes |
-|---|---|
-| **Elder Ysmere** | The elder of those who stayed behind. Tired and honest. She did not want the war. |
-| **Keeper Arlen** | Keeps the lamps on the crossing. Plain and dutiful. He does not explain the citadel. |
-| **Senna** | A farmer. Practical, talks about her crops and soil. |
-| **Nim** | A child who has never seen a dog. Delighted. |
+The samples are packed tighter than real talk should be, because one line has to show a person. Don't copy the density.
 
-### Things that speak without a face
-
-- **Dungeon signs and logs** are written by people who were there. They say
-  "we". One short human moment each, never an instruction, and at most three or
-  four in a dungeon.
-- **Bosses do not speak.** Only Vaelkor does.
-- **The hero's journal** (signs in his house) is the hero's own plain notes.
-
-## 3. Glossary
-
-Use these spellings and capitals exactly. One term per thing.
-
-### World and story terms
-
-| Term | Use |
-|---|---|
-| Aldermere | The land where the game takes place. |
-| the Aetherians | Only in the scenes about them, and from Sage Halvenne, always explained. Everywhere else say "the people who built the gateways". Not "the old builders", "the makers", "the ancients". |
-| gateway | One of the eight old doorways to the other world, each inside a dungeon. Lower case. Villagers say what they see: "a purple light". Not "gate", "door", "seal", "wound", "rift", "light in the sky". ("gate" is only for ordinary gates inside dungeons: the inner gate, the lamp gate.) Gateways are **closed**, not "shut", "sealed" or "healed". |
-| the Breach | The one hole Vaelkor made himself, by the fishing spot east of Willowbrook. Always said with where it is. Not "scar", "tear", "seam", "crack". |
-| the Shattered Veil | Vaelkor's world. First called "his world". "the Veil" for short, later. |
-| the Nexus | The point in the Veil that holds its islands together. Only where a scene shows it and explains it. Capital N. Not "the Dimensional Nexus", "the knot". |
-| Aetherstone | What the hero gets for closing a gateway. Eight in all. Capital A. Not "relic", "seal", "stone" (in a tight UI label "stones" is allowed). |
-| guardian | The creature that keeps a gateway open (the dungeon's last boss). Never "boss" in player text. |
-| the wand | Oswin's wand, which the hero carries. |
-| spell | Never "art", "magic", "craft", "the old arts". Spell names are capitalised: Flame, Frost, Telekinesis, Gale, Lightning, Revelation, Blink, Echo. "Cast Flame", "the Flame spell". |
-| echo | The spell, capitalised: "cast Echo". The figure it leaves is "your echo" or "the echo". Never as a metaphor, and never in the name of a place that has nothing to do with it. |
-| rift, relay | Do not use. Say "the other side", "creatures from the other side", or what the thing looks like. |
-| waystone | Lower case. The hero **wakes** a waystone by touching it, then can **travel** between woken waystones. |
-| crowns | The money. Lower case. "30 crowns", "1 crown". |
-| heart, heart fragment | Health. "Four heart fragments make one new heart." Not "life", "wounds". |
-| Sylvans, Cairnfolk | The peoples of Leafhollow and Stonehaven. Use rarely. Never "leaf folk", "stone folk". |
-| fisherman | The hero's trade. Not "fisher". |
-| fishing spot | The place east of Willowbrook where the story starts and ends. |
-| dungeon | Used in system text ("this dungeon", "dungeon map"). Characters call each one by its name. |
-
-### Controls and system terms
-
-| Term | Use |
-|---|---|
-| Strike | The close wand attack. Verb: "strike". Not "swing", "hit". |
-| wand shot | The ranged attack. Not "bolt", "wand bolt", "fire a bolt". |
-| Cast spell | Verb: "cast". |
-| Dodge | Not "roll". |
-| Interact | The talk/read/open button. |
-| spell wheel | The spell picker. |
-| small key, gateway key, dungeon map, compass | Dungeon items. Lower case in sentences, Title Case as item-card titles ("Small Key"). "gateway key" opens the big door to the guardian. |
-| tonic | Red Tonic (restores three hearts), Golden Tonic (restores six hearts). |
-| ring | Up to two rings can be worn. Verb: "wear". Not "equip". |
-| quest | "New quest", "Quest updated", "Quest complete". |
-| save file | "Export save file", "Import save file". |
-
-### Places
-
-- Regions: Southern Lowlands, Central Plains, Ancient Woodlands, Great Lake,
-  Northern Highlands, Frozen North, Eastern Desert, Western Marshes, Volcanic
-  Wastes, Fractured Highlands.
-- Towns: Willowbrook, Leafhollow, Stillwater, Stonehaven, Frostwick, Sunwell,
-  Reedbank, Emberstead.
-- Waystones: one in each town, and Dark Lighthouse and Whale's Ribs (without
-  "The": the game says "The Dark Lighthouse waystone lights up.").
-- Other places with a name on a sign or the map: Ancient Crossroads, Sandstone
-  Pass, Ashen Crossing. Used only among ourselves: Fisherman's Crossing,
-  Elderwood, Summit Pass, Forgotten Causeway, Veil's Edge.
-- Dungeons (pairs open together, but the first pair has an order, with the cork
-  vest in between): Overgrown Sanctuary, then Sunken Palace;
-  Forgotten Mines and Whispering Tower; Buried Citadel and Hollow Crypt;
-  Shattered Fortress and Fractured Temple.
-- Dungeon floors: Forgotten Mines - Deep Lode; Whispering Tower - Engine
-  Floor; Whispering Tower - Storm Crown; Citadel Deep Works; Hollow Crypt -
-  Deep Halls; Shattered Fortress - Bastion / Ramparts / Titan's Keep;
-  Fractured Temple - Cloister / Inner Fracture. (The " - " in these map names
-  stays.) Room names: as in the dump, unchanged. Tests quote several.
-- Caves: Mossy Hollow, Rootmaw Burrow, Dripping Grotto, Gloomwing Roost, Windy
-  Pit, Cragback Den, Frostcap Grotto, Rimefang Lair, Glass Warren, Whisper
-  Vault, Sundered Gallery, Cinder Throne.
-- The Veil: The Shattered Veil (map), Vaelkor's Citadel, the Broken
-  Settlement, the Fields of Ruin, the crossing, the Nexus. Citadel halls: Hall
-  of Thorn and Tide, Hall of Weight and Wind, Hall of Storm and Sight, Hall
-  of Two Sides, Hall of Echoes, Throne of the Veil.
-- Buildings: Your House, Elder Maren's House, Hobb's General Store, Marta's
-  Tackle, Corwin's Boatyard, Odette's Cottage; Elder Thistlewane's Bower,
-  Burrlin's Root Cellar, Mosswick Burrow; The Still Lantern Inn, Quill's
-  Lakeside Trade, Old Garrow's House; Dorrum's Forge, Stonehaven Hall, Kessa's
-  Stoneworks; The Forty Stones Inn, Yorick's Winter Stores, Sunniva's Cabin;
-  Sunwell Market Hall (shop: Zafira's Market Stall), Sage Halvenne's Study,
-  Well Keeper House; Elder Wenna's Stilt House, Sedge's Stilt Store, Grave
-  Keeper's House; The Great Forge, Cinda's Cinder Goods, Old Tavin's House.
-
-### Where things are (checked against the map; use these in hints)
-
-| Place | Where |
-|---|---|
-| Fishing spot and the Breach | A short walk east of Willowbrook. |
-| Overgrown Sanctuary | Just north of Leafhollow (a little east). North-west of Willowbrook. The old text says "east of Leafhollow": wrong. |
-| Sunken Palace | In the lake, just south-west of Stillwater. North-east of Willowbrook. |
-| Forgotten Mines | East of Stonehaven (a little north). |
-| Whispering Tower | North of Frostwick. |
-| Buried Citadel | Just north-east of Sunwell. |
-| Hollow Crypt | Just south-east of Reedbank. |
-| Shattered Fortress | East of Emberstead. |
-| Fractured Temple | In the far east: from Stonehaven straight east, past the Forgotten Mines, to the edge of the map. From Willowbrook that is north-east. |
-| Leafhollow | North-west of Willowbrook, west of the Ancient Crossroads. |
-| Stillwater | North-east of Willowbrook, south-east of the Ancient Crossroads. |
-| Stonehaven | North of Stillwater, in the mountains. |
-| Frostwick | In the snow, north of the Ancient Crossroads and west of Stonehaven. |
-| Sunwell | In the desert, east of Stillwater. |
-| Reedbank | In the marsh, west of Willowbrook (a little north) and south of Leafhollow. |
-| Emberstead | By the volcano, far east of Willowbrook and south of Sunwell. |
-| Mossy Hollow (Heartseed) | West of Leafhollow. |
-| Rootmaw Burrow (Rootmaw) | Just south of Leafhollow. |
-| Dripping Grotto | South-west of Willowbrook. |
-| Gloomwing Roost (Gloomwing) | West of Stillwater. |
-| Windy Pit (starmetal ore) | North-west of Stonehaven, on the way to Frostwick. |
-| Cragback Den (Cragback) | North-east of Stonehaven, east of Summit Pass. |
-| Frostcap Grotto (Frostcap) | West of Frostwick. |
-| Rimefang Lair (Rimefang) | North-east of Frostwick. |
-| Glass Warren (Glass Scarab) | South-east of Sunwell. |
-| Whisper Vault (Soul Lantern) | South of Reedbank. |
-| Sundered Gallery | South of the Fractured Temple. |
-| Cinder Throne (Cinderlord) | South of Emberstead. |
-| In the Veil | The Nexus is north of the arrival point, the Fields of Ruin east, the Broken Settlement west. Vaelkor's Citadel is north of the Nexus. |
-
-Before you write any other direction, check it in the dump: overworld entries
-show tile position and map cell (letters run west to east, numbers north to
-south).
-
-### People
-
-All names are in the cast sheet. Titles are part of the name and are
-capitalised: Elder Maren, Elder Thistlewane, Elder Wenna, Elder Ysmere,
-Warden Brakka, Forgemaster Dagny, Sage Halvenne, Keeper Arlen, Old Garrow,
-Old Brannoch, Old Mosswick, Old Tavin, Auntie Sefa, Little Rush.
-Default names: hero Finn, dog Biscuit. In text always use {hero} and {dog}.
-
-### Items, rings, spells, fish, enemies
-
-- Items: Red Tonic, Golden Tonic, Fine Bait, Warm Pie, Smoked Lakefish,
-  Ironwood Plank, Heartseed, Innkeeper's Letter, Festival Invitation,
-  Starmetal Ore, Stove Plate, Sealed Letter, Reed Filter, Frostcap, Soul
-  Lantern, Glacier Shard. Also: Small Key, Gateway Key, Dungeon Map, Compass,
-  Heart Fragment, Aetherstone.
-- Rings: Ember Ring, Ring of Tides, Ring of Stability, Ring of Haste, Ring of
-  Vigor, Ring of Shadows, Nimble Ring, Ring of Protection, Angler's Ring,
-  Netmender's Ring, Ring of Fortune, Lodestar Ring, Lodestone Band, Ring of
-  Recovery, Hearthstone Ring, Cragback Ring, Farsight Ring, Glasswing Ring,
-  Marshward Ring, Feather Ring, Brook Ring, Strider's Band, Dusk Band,
-  Bulwark Band.
-- Fish: River Minnow, Brook Perch, Silver Trout, Golden Chub; Lake Bream, Blue
-  Roach, Whiskered Catfish, Mirror Carp; Mud Loach, Reed Eel, Bog Pike,
-  Lantern Gar; Snow Smelt, Ice Char, Frost Pike, Glacier Sturgeon; Ash Guppy,
-  Magma Snapper, Cinder Eel, Obsidian Koi.
-- Guardians: Hollow Bloom, Abyssal Maw, Crystal Colossus, Tempest Wyrm, Living
-  Engine, The Unseen, Severed Titan, Veilkeeper. Final: Vaelkor, Lord of the
-  Veil.
-- Mid-dungeon bosses: Rootbound Warden, Drowned Sentinel, Burrowing Horror,
-  Storm Sentinel, Arc Sentinel, Faceless Keeper, Rift Knight, Choirmaster.
-- Cave bosses: Rootmaw, Gloomwing, Cragback, Rimefang, Glass Scarab,
-  Cinderlord.
-- Enemy names: as in the dump (src/content/enemies). Leave them.
-
-### Name proposals (the lead decides)
-
-Rows marked APPLIED are done: use the new name everywhere. The others are
-proposals only. Outdoor villagers live in `content-src/overworld/towns.ts`;
-nothing in the town or quest scripts names them. Do not rename anything unless told to. Marta the tackle
-shopkeeper and Corwin the boatbuilder keep their names.
-
-| Was / now | Problem | Proposal |
+| Who | How they talk | Sample |
 |---|---|---|
-| Marta (outdoors in Willowbrook) | Same name as Marta in the tackle shop, who is indoors at the same time | APPLIED: Greta |
-| Tam (outdoors in Reedbank) | Same name as Tam, Odette's grandchild in Willowbrook | APPLIED: Fen |
-| Farmer Wenna (Willowbrook) | Same name as Elder Wenna of Reedbank | APPLIED: Farmer Hazel |
-| Elder Sedge (outdoors in Reedbank) | Same name as Sedge the shopkeeper, and Reedbank's elder is Wenna | APPLIED: Old Rill |
-| Elder Yarrow (outdoors in Leafhollow) | Leafhollow's elder is Thistlewane | APPLIED: Old Yarrow |
-| Forgemaster Ulla (outdoors in Emberstead) | The forgemaster is Dagny | APPLIED: Smith Ulla |
-| Forgemaster Valka (Emberstead) | Too close to Vaelkor | APPLIED: Dagny (script id em_forge_valka stays) |
-| Halvar (Frostwick) | Too close to Halvenne, who is in a quest from the same village | APPLIED: Torsten (script id stays) |
-| Moss (Leafhollow) | Old Mosswick lives in the same village | APPLIED: Clover (script id stays) |
-| Orra (the Veil) | Orla in Reedbank | APPLIED: Senna |
-| Corin (Willowbrook) | One letter from Corwin, and he talks about Corwin's boat shop | APPLIED: Robin |
-| Cinder (Emberstead) | One letter from Cinda the shopkeeper | APPLIED: Garnet |
-| Keeper Tovin (Veil) | Too close to Tobin (Stillwater) and Old Tavin (Emberstead) | APPLIED: Keeper Arlen (script and map). |
-| Tobin (trader at the Stillwater inn) | Still one vowel and one consonant from Old Tavin, who gives a quest and has a house named after him | APPLIED: Jasper. The script ids (`town_sw_inn_tobin`, `quest_wb_dog_tobin`) and the roster key keep the old word; only the shown name changed. |
-| Mika (Frostwick) | One letter from Mira, who has a part in Old Tavin's quest | APPLIED: Eskil. The script id (`town_fw_house1_mika`), the look and the roster key keep the old word; only the shown name changed. |
-| Well Keeper House | Grammar | Well Keeper's House |
-| "The Dimensional Crossing", "The Dimensional Nexus" (Veil signs) | Jargon, and the Nexus has three spellings | "The Crossing", "The Nexus" |
+| **Willowbrook** | They have known him since he was small. On the first morning nothing has happened yet: no light, no wand, no danger | |
+| Elder Maren | bad knees, sits and arranges people, writes to all the other elders and has never met one | "Come in or stay out, but I'm not getting up." |
+| Hobb | has the story before it happened and gets the numbers wrong | "You didn't hear this from me. Actually you did, everybody did, I've told everybody." |
+| Dell | complains, finishes nothing | "I'd be fishing if I had the hook." |
+| Marta | taught him to fish, no compliments, can't walk to the water anymore | "Forty steps. That's what I've got in me now, and the river's sixty." |
+| Corwin | talks to the boat more than to you | "He won't ask. So I'm building it, and then he'll have to be polite about it." |
+| Pip | nine, one long sentence, wants a tool | |
+| Odette | bakes because she's scared, half of it is said to Tam | "Tam, not that one, that one's for the, never mind." |
+| Tam, Tilly | five and four, facts about the dog | "He did a sneeze! On me!" |
+| Robin | twelve, bored | |
+| Wat | tired, everything takes him a minute, always counting | "Don't tell me! I almost had it!" |
+| Old Bram | on the bank since before light, has caught more than you | |
+| Farmer Hazel | loud, busy, blames objects | |
+| Greta | talks at chickens, notices you second | |
+| **Leafhollow** | Nineteen small people who live long and are ashamed of having hidden | |
+| Elder Thistlewane | apologizes for asking, asks anyway | |
+| Burrlin | counts, worries, keeps a list | "I count it every night, and everybody watches me count it." |
+| Fernie | asks about size | "How many of me tall is a mountain?" |
+| Old Mosswick | forgets who's alive | "My grandmother had a pear tree up there. Is it still up there?" |
+| Fennel, Sorrel, Clover | shy; always eating; saw something and nobody believes her | "I had berries for you. It was a long walk back, though." |
+| Old Yarrow | can't keep a secret, believes he can | |
+| **Stillwater** | Black water, nine years without lanterns | |
+| Brisa | polite to customers, furious on paper | "They owe me for thirty-one barrels, but they're nice people." |
+| Jasper | a talker, everything has a price. May be witty | |
+| Quill | exact, counts change twice | "That's thirty. You gave me thirty-two. Here." |
+| Old Garrow | hasn't stopped talking about one fish | "How long was it? Show me with your hands. Don't lie." |
+| Lisbet | took on too much, hands full of glue | "I said I'd do sixty. I don't know why I said sixty." |
+| Rook | eight, measures fish, gets louder | "It was as big as the boat! It was, Mom!" |
+| Pell, Nan | close to giving up; wants to get to her sister | "It's yesterday's. I'm not going to lie to you, it's Tuesday's." |
+| **Stonehaven** | Slow, literal, owe money, shut a man in | |
+| Dorrum | embarrassed by kindness, talks about metal | |
+| Kessa, Olm | writes debts down; carves, wants spellings | "He said Friday. I wrote down Friday." |
+| Granit | literal, off work, doesn't know what to do with himself | "If Brakka comes, I'm not outside." |
+| Pebble | sixty and a kid | "I'm not old! I'm the youngest one here!" |
+| Tessa | a wasted trip, sore feet | "Three days. And they tell me at the gate." |
+| **Frostwick** | Nobody has slept since the first night | |
+| Hilde | runs the kitchen anyway, short-tempered | |
+| Yorick | jolly from being alone in a shop | "A customer! Stay a minute. You don't even have to buy something." |
+| Sunniva | stiff hands, no fuss | "I can't close this hand past here. See?" |
+| Eskil | scared, pretending | "I'm not under the bed because of the noise." |
+| Inga, Bjarn, Torsten | too tired for whole sentences | "What day is it? No, really." |
+| **Sunwell** | Its water costs somebody else | |
+| Zafira | greedy, and she'd tell you so | "Three carts. You know what a cart costs?" |
+| Nadim | goats first, people after | "She drinks out of puddles, and she won't drink that." |
+| Idris, Azim | water going everywhere; sells through anything | "Figs! They're rolling, but they're figs!" |
+| Nerith | can't stop digging | "Actually, could you just stand still?" |
+| Dalia, Kesh | fed up with sand and roads | |
+| Auntie Sefa | doesn't take no | "You're not leaving. You haven't touched your tea." |
+| **Reedbank** | Boards up its walkways, children are sick | |
+| Elder Wenna | hasn't sat down, whispers because people sleep | "Shh. I just got him down. What do you need?" |
+| Sedge | gives stuff away, bad at business | "Just take it. Bring the basket back if you think of it." |
+| Odalie | digs graves, blunt, not spooky | |
+| Wick, Orla, Old Rill | watch their feet | "Not that board. I haven't done that board." |
+| Little Rush, Fen | kids with creatures | "He's my frog. He just doesn't stay." |
+| **Emberstead** | Gets ready for a war | |
+| Forgemaster Dagny | half her mind on the metal, thinks of her fire | "I came all the way down here, and Bruno's alone with the fire." |
+| Bruno, Cinda | happy at work; sweeping | "I did this shelf an hour ago." |
+| Old Tavin, Mira | shouts, mishears, may be funny; his tired daughter | |
+| Smith Ulla, Ashby, Garnet | loud over hammers | "Say again? Other ear." |
+| Bryn | wants a sword | "I made a sword but it's a spoon." |
+| **The other side** | They talk like anybody. Poor, tired, not enemies | |
+| Keeper Arlen | a night watchman | "Stay in the middle. The left side's loose, I haven't gotten to it yet." |
+| Senna | a farmer, dirt and nothing else | "It came up about this much. That's good, for here." |
 
-Quest titles are not ids, so the quest writer may simplify a title, keeping it
-under about 28 letters (it must fit "Quest complete: <title>" in the toast).
+What each of them wants and how it changes with the story is in their file, `content-src/towns/people/<town>.ts`.
 
-## 4. Conventions
+## 3. Things, not signs
+
+What happened in a place is told by a **thing** somebody left: a glove that is too narrow, a chair in front of a switch, a hat on a lamp, a coat with a square cut out of it.
+
+- The player sees it first. Touching it gives at most **two short lines** (94 letters), about what is there and never what it means. If the picture is enough, touching gives nothing.
+- It is Finn who looks: "My hand won't go in this glove. It's too narrow." No room gets two texts.
+- **Not one noun and a period.** "Rope." is a label. "The rope's worn thin." is a look.
+- In the maps: `thing(id, tile, text?, { cond, script, w, h })` in `content-src/lib/things.ts`. It checks the length when the maps are built.
+- Signposts carry names and ways and nothing else: "Frostwick". "North: Frostwick. East: Ancient Crossroads."
+- Blocked ways, locked doors and rooms have no instructions. Touching them gives what he sees: "It won't open." Never a spell's name (tests/no_solution).
+- A paper somebody wrote is a `letter` step in a script, or the field `letter` of an item: one page, at most 13 lines.
+
+## 4. Other texts
+
+### Dialogue
+- One speech is normally one box. No scene has more than fourteen boxes: then control goes back to the player, and the rest comes on a later screen.
+- A line must be true before and after the ruin of the town is finished, or carry a condition. After the ending `is:finale` still holds, so a line for it needs an `ending_seen` line above it.
+- A shopkeeper doesn't recite the stock: the shop window shows it. The prompt stays "<Name>: What will it be?" with "Buy" and "Talk". A line about something that is sold once needs a
+  second line for when it is gone (`bought.<shop>.<stock index>` just above it).
+- Somebody who has just been given something doesn't talk as if weeks had passed. Use a flag that begins with `t.` for the minute after.
+- Lines about prices and amounts match the tables. A shop price in dialogue only where a test ties the two together.
+
+### The goal, and Oswin on the way
+Where, never how. The quest log has the exact way ("just east of Stonehaven, a town in the mountains north of Stillwater"). Oswin gives the name, the town, the direction from where they stand ({way}) and
+then he is off on something else. No two of his goal lines are built alike.
+
+### Quests
+- Each open stage of the log can be read cold a week later: who asked, what they want, where that is, what to do next. The "done" stage is one plain sentence.
+- The trouble comes first, the favor comes out of it. Something can be **seen** afterward, and the giver has a new line.
+- They must not all be the same story (gruff person, unspoken fondness, small object, dry last line). One ends badly, one ends in nothing, in one somebody is simply greedy and stays that way.
+- People say why they give this object, or complain about the price, or just hand it over. The card says what it does.
+- Rewards and counts match the script.
+
+### Items, rings, spells, keepsakes
+- Items: what it is and who it's for. "A pie from Odette for Elder Maren in Willowbrook."
+- Rings: second person, present tense, what it does. "You walk faster." Small and large versions of an effect use "a little" and "much". Verb: "wear".
+- Spells: what it is, in a few words. Not what to use it on.
+- Keepsakes: what lay there, and one thing somebody did with it. "The string's been chewed."
+
+### Messages and menus
+- Finding things: "You found a small key! It opens one locked door in here." The one place where an exclamation mark is normal.
+- Refusals: one plain sentence. "You don't have enough crowns." An error says what the player can do about it. What only a developer understands goes to the console.
+- Rows, buttons and titles are shown in sentence case ("Save and quit to title"). In `src/game/ui.ts` they are typed in capitals, because they are keys, and `nice()` turns them. Text with small letters in it is left alone.
+- When he runs out of hearts: "You went down."
+- Digits for prices and counts shown as data ("30 crowns", "3/8"), words inside sentences ("four heart fragments").
+- The test menu isn't for players: it shows only with `?debug` in the address and in a playtest from the editor.
 
 ### Limits (measured)
 
@@ -417,223 +306,126 @@ Characters the font can draw in town and quest text: letters, digits, space
 and . , ! ? ' - : ( ) / + { }. No quotation marks, no accented letters. (The
 generator stops with an error on anything else.)
 
-Placeholders: {hero} and {dog} work in script lines (say and choice) and in
+Placeholders: {hero}, {dog} and {way} (the direction of the goal, from where he stands) work in script lines
+(say and choice); {hero} and {dog} also in
 the ending and credits text only. They do not work in quest text, item text,
 signs or one-line NPC texts: write "your dog" there.
 
-### Dialogue
+## 5. American English
 
-- One speech is normally one box. Start a new "say" for a new idea.
-- A first meeting can open with one short greeting or one line about the
-  speaker's job, then the useful part.
-- State-dependent lines (after a gateway closes): show the change through one
-  small thing in this person's day. Most people do not thank the hero.
-- In a town with trouble, the first person met says what the place is and what
-  can be seen to be wrong. Somebody who would really know tells the way when
-  the hero asks. In `gen.ts` that is `meet`, an exchange heard once; the lines
-  after it are the short version. A text that starts with "@hero " is said by
-  the hero.
-- Trouble is told as something that can be seen ("the lake turned black"), so
-  it stays true whether or not the way in is open yet.
-- After the ending is:finale still holds, so a line for it needs an
-  ending_seen line above it.
-- A shopkeeper does not recite the stock: the shop window shows it. "Talk" is
-  about the day, the trouble or the person. The choice prompt stays
-  "<Name>: What will it be?" with "Buy" and "Talk".
-- Only Hobb names goods, because his is the first shop of the game. A line that names a one-off needs a second line without it for when it
-  is sold (put a `bought.<shop>.<stock index>` line just above it).
-- Somebody who has just been given something does not talk as if weeks had
-  passed. Use a flag that begins with `t.` for the minute after a turn-in, or a
-  later condition for the result (Corwin's boat floats at tiers>=2).
-- Whoever hands over a ring says whose it was. The card says what it does.
-- One joke shape, one person. Counting things belongs to Burrlin and Fernie. Not
-  everybody ends on a short dry sentence, and not everybody points at "the big
-  building at the north end".
-- Finn arrives knowing what he has been told. He says why he has come; he does
-  not ask for it again.
-- Nobody opens with "Welcome to <town>": the name is already on the screen.
+Spelling: color, neighbor, traveler, gray, harbor, armor, license, synthesized, center, plow, toward, afterward, northeast (one word).
 
-### Hints (Oswin, elders, journal)
+| Not | But |
+|---|---|
+| round the house, all round it | around |
+| Mum, post, posted, queue, washing | Mom, mail, mailed, line, laundry (a washing line on the picture is a clothesline) |
+| have you got, have you a, I've not | do you have, I haven't |
+| shall, shan't, needn't, mustn't | will, won't, don't have to, can't |
+| fetch | get (the dog may fetch) |
+| cross with him, clever of you, lovely, dear, quite | mad at him, or say what it is |
+| Mind the step. Mind your head. | Watch the step. Watch your head. |
+| at the weekend, half six, a fortnight | on the weekend, six thirty, two weeks |
+| I should have liked, I'd rather you, would you mind | I wish, don't, can you |
+| any more (time) | anymore |
+| anyone gone to look? as well, ever so, a bit of | too, really, some |
 
-Where, never how. **The quest log has the exact way** ("just east of Stonehaven,
-a town in the mountains north of Stillwater"), and the road signs help. People
-do not read the log aloud. Oswin gives the exact name of the place, the town it
-is by, and one loose thing he would really say ("Up in the mountains, and it's
-uphill all the way. Four legs do help."). He gets a little worse at it as the
-story goes on. Tests check that he gives no bearing from a town and that the log
-does. When two gateways are open he names one; the other comes when the first
-is closed. Never tell a neighbour where the next village is.
-Other people who talk about the trouble add something of their own: Elder Maren names who to see in each town, and a
-villager says what it has done to the town. One person in a town may
-say which way the gateway lies (the elder or the shopkeeper). A second person
-in the same room or street says something else: Idris in the Sunwell market
-talks about his spilled water because Zafira beside him gives the direction.
-An outdoor villager who points the way names the road to leave by, which
-nobody indoors does. The journal is the hero's own voice: it records what
-happened and how he feels about it, and leaves place names and directions to
-Oswin.
-Lines about prices and effects must match the tables (shops, fish, items in
-the dump). Do not quote a shop price in dialogue unless a test ties the line
-to the table: Marta used to quote a bait price that was two tunings old. Fine
-Bait brings sooner bites and better fish, and only the rarest lake fish is
-worth more than a river fish.
-When the guardian is beaten but the Aetherstone was left behind, say so:
-"We left the stone behind, and the wand needs it. It's in the ..."
+Torch, lift and biscuit are right only where an American would say them: a torch here burns, somebody lifts something, and Biscuit is the dog. tests/american reads every text.
+No slang that dates: no "okay, cool", no "dude".
 
-### Signs
+## 6. Words and names
 
-- Town sign: the name and at most one plain fact. "Willowbrook. A fishing
-  village."
-- Signposts: "North: Frostwick. East: Ancient Crossroads." Keep the existing
-  format and facts.
-- Cave sign: the cave's name, and at most one short human line. No warning that
-  gives away what is inside.
-- Blocked paths, locked doors and dungeon rooms have no instruction signs. The
-  obstacle shows what it is (docs/VISUAL_LANGUAGE.md). Touching it gives what
-  the hero sees and nothing more: "It won't open." Never a spell's name.
-- Dungeon signs: at most three or four in a dungeon, all of them story by a
-  person who was there, or a plain place name.
-- No sign in the Hollow Crypt may contain "lightning", "blink" or "echo", and
-  how to mend the other world (all eight stones, the wand, the Nexus) is
-  written in the Fractured Temple only, never in the Shattered Fortress.
+The table of every made-up word, who explains it and what is gone for good is in [PLAYER_KNOWLEDGE.md](PLAYER_KNOWLEDGE.md), part 0. tests/banned_words reads every text for them, for whisper, hum, hush and ancient in
+speech, for dashes and semicolons, and for "not X, but Y".
 
-### Items, rings, spells
+| Word | Use |
+|---|---|
+| gateway | One of the eight old doorways, each inside a ruin. Lower case. It **shuts**. Townspeople say what they see: "a purple light". |
+| the stone | What holds a gateway open. In the log "4 of 8 stones". |
+| the hole at your fishing spot | The Breach. That name is on the map only. |
+| the other side | Vaelkor's world. "The Veil" is what Oswin's books call it, and the name on the map. The big light there is "the light". |
+| ruin | What people call the eight. Each has its name. "Dungeon" is for the interface ("Dungeon map"). |
+| the wand | Finn carries it. It strikes, shoots and casts: Strike, Wand shot, Cast. |
+| spell | Names with a capital: Flame, Frost, Telekinesis, Gale, Lightning, Revelation, Blink, Echo. |
+| waystone | Lower case. It **lights up** when touched, then you can **travel** to any other one you've lit. |
+| crowns | The money. Lower case. |
+| heart, heart fragment | "Four heart fragments make one new heart." |
+| small key, gateway key, map, compass | Lower case in sentences. The gateway key opens "the big door". |
 
-- Description = what it does, first, in one sentence. Then, only if needed,
-  one short fact. "Restores three hearts." "You swim much faster."
-- Quest items: what it is and who it is for. "A pie from Odette for Elder
-  Maren."
-- Spells: what it is, in a few words ("Flame. It burns."). Not what to use it
-  on.
-- Rings: second person, present tense. "You walk faster." Small and large
-  versions of the same effect use "a little" and "much".
+### Places
 
-### Quests
+- Regions (`src/content/regions.json`): Willowbrook and the south, The Elderwood, The Crossroads, The Lake, The Mountains, The Snowfields, The Desert and the Ash, The Marsh, The Veil's Edge.
+- Towns: Willowbrook, Leafhollow, Stillwater, Stonehaven, Frostwick, Sunwell, Reedbank, Emberstead.
+- Ruins, in pairs that open together (the first pair has an order, with the cork vest in between): Overgrown Sanctuary, then Sunken Palace. Forgotten Mines, Whispering Tower. Buried Citadel, Hollow Crypt. Shattered Fortress, Fractured Temple.
+- Caves: Mossy Hollow, Rootmaw Burrow, Dripping Grotto, Gloomwing Roost, Windy Pit, Cragback Den, Frostcap Grotto, Rimefang Lair, Glass Warren, Whisper Vault, Sundered Gallery, Cinder Throne.
+- On the other side: the settlement, the old fields, the light, the citadel.
+- Floors and rooms of the ruins and the houses: as in the dump. Tests quote several.
 
-- Title: short and literal (see proposals).
-- Each open stage can be read cold a week later: who asked, what they want,
-  where that is, what to do next. "Dorrum, the smith in Stonehaven, lost a lump
-  of starmetal ore in the Windy Pit, the cave north-west of town. Find it and
-  bring it to his forge."
-- A quest starts only when it can be done: Corwin's plank waits until the hero
-  can leave Willowbrook.
-- The "done" stage is one plain sentence saying what happened, and may name
-  the reward. No joke, no epilogue.
-- The giver's offer says who they are, what they want, who to see and where
-  that is, and the reward when they promise one. Let the hero ask the obvious
-  question. The reminder sounds like the same person a day later and still
-  gives the name and the place. Never how to win a fight.
-- Rewards, prices and counts in the text must match the script (the dump shows
-  every give and take under the lines).
-- Quests of the same kind should not end the same way. The three rare-fish
-  quests differ in what the giver does with the news: Old Garrow asks what
-  the fish looked like, Sunniva sends word for the village to set its nets,
-  and Old Tavin wins an argument with Mira.
+### Where things are (checked against the map; use these in hints)
 
-### System messages, toasts, menus
+| Place | Where |
+|---|---|
+| Fishing spot and the hole (the Breach) | A short walk east of Willowbrook. |
+| Overgrown Sanctuary | Just north of Leafhollow (a little east). Northwest of Willowbrook. |
+| Sunken Palace | In the lake, just southwest of Stillwater. Northeast of Willowbrook. |
+| Forgotten Mines | East of Stonehaven (a little north). |
+| Whispering Tower | North of Frostwick. |
+| Buried Citadel | Just northeast of Sunwell. |
+| Hollow Crypt | Just southeast of Reedbank. |
+| Shattered Fortress | East of Emberstead. |
+| Fractured Temple | In the far east: from Stonehaven straight east, past the Forgotten Mines, to the edge of the map. From Willowbrook that is northeast. |
+| Leafhollow | Northwest of Willowbrook, west of the Ancient Crossroads. |
+| Stillwater | Northeast of Willowbrook, southeast of the Ancient Crossroads. |
+| Stonehaven | North of Stillwater, in the mountains. |
+| Frostwick | In the snow, north of the Ancient Crossroads and west of Stonehaven. |
+| Sunwell | In the desert, east of Stillwater. |
+| Reedbank | In the marsh, west of Willowbrook (a little north) and south of Leafhollow. |
+| Emberstead | By the volcano, far east of Willowbrook and south of Sunwell. |
+| Mossy Hollow (Heartseed) | West of Leafhollow. |
+| Rootmaw Burrow (Rootmaw) | Just south of Leafhollow. |
+| Dripping Grotto | Southwest of Willowbrook. |
+| Gloomwing Roost (Gloomwing) | West of Stillwater. |
+| Windy Pit (starmetal ore) | Northwest of Stonehaven, on the way to Frostwick. |
+| Cragback Den (Cragback) | Northeast of Stonehaven, east of Summit Pass. |
+| Frostcap Grotto (Frostcap) | West of Frostwick. |
+| Rimefang Lair (Rimefang) | Northeast of Frostwick. |
+| Glass Warren (Glass Scarab) | Southeast of Sunwell. |
+| Whisper Vault (Soul Lantern) | South of Reedbank. |
+| Sundered Gallery | South of the Fractured Temple. |
+| Cinder Throne (Cinderlord) | South of Emberstead. |
+| On the other side | From where he arrives: the big light is north, the old fields east, the settlement west. The citadel is north past the light. |
 
-- Finding things: "You found a small key! It opens one locked door in this
-  dungeon." This is the one place an exclamation mark is normal.
-- Refusals and notices: one plain sentence. "You do not have enough crowns."
-  "Your hearts are already full." "You can only wear two rings."
-- Menu rows, buttons and titles: sentence case ("Save and quit to title",
-  "Items and rings"). Many of these are typed in capitals in src/game/ui.ts
-  and converted for display by nice(); that function lower-cases names, so
-  type new text in sentence case instead. Some capital strings are also
-  lookup keys (PAUSE_ICONS, TITLE_ICONS) or are matched by tests
-  (/TWO RINGS/, /NOT ENOUGH/, /NOT A SAVE/, /TOO EARLY/i, /GOT AWAY/i): change
-  the key or the test's quoted wording together with the text.
-- Buttons are verbs or short nouns: Continue, New game, Back, Buy, Leave,
-  Stay, Resume.
-- Numbers: digits for prices, counts and amounts shown as data ("30 crowns",
-  "3/8"); words for small numbers inside sentences ("four heart fragments",
-  "all eight gateways"). No "%" in descriptions.
-- Fishing prompts: "Wait for a bite.", "Press Interact now!", "Too early. The
-  fish swam away.", "You caught a Silver Trout! You sold it for 12 crowns."
-  (the catch is sold at once; there is no fishmonger in the game).
-- Debug and testing menu text is not for players. Leave it.
+Before you write any other direction, check it in the dump: overworld entries
+show tile position and map cell (letters run west to east, numbers north to
+south).
 
-## 5. Before and after
+### People, items, rings, fish
 
-The left column is plain and still wrong: it states facts at the player.
+Titles are part of a name: Elder Maren, Elder Thistlewane, Elder Wenna, Elder Ysmere, Warden Brakka, Forgemaster Dagny, Sage Halvenne, Keeper Arlen, Old Garrow, Old Brannoch, Auntie Sefa, Little Rush. The hero is
+called Finn and the dog Biscuit unless the player says otherwise; in text always {hero} and {dog}. Some ids keep an older name (`tobin` is Jasper, `mika` is Eskil, `em_forge_valka` is Dagny).
 
-1. Elder Thistlewane, first meeting
-   - Before: A gateway has opened in the Overgrown Sanctuary, just north of here. Monsters come out of it and the trees are dying.
-   - After: "A visitor! Come in, come in. Mind your head." / {hero}: "I've come about the purple light." / "Oh. It's in the old sanctuary. Creatures come out of it, and every tree they touch turns black." / {hero}: "We're going to close it." / "You are? With only a dog? Then leave by the east road, and turn north. You'll know it by the trees."
-2. Hilde, after the tower
-   - Before: The wind from the Whispering Tower has stopped, and I slept all night. Sit by the fire and rest.
-   - After: Listen. Nothing! I slept till noon. Sit down by the fire, there's soup.
-3. Dorrum, before the mines are safe
-   - Before: The mines are shut, so I have no ore. I cannot work until it is gone.
-   - After: I'm not touching that starmetal until I've got plain iron to practise on. And there won't be any while the mines are shut.
-4. Warden Brakka, quest offer
-   - Before: Its shell stops every blow. Wait until it slams the ground. It is tired after that, so strike it then.
-   - After: A beast has moved into a cave north-east of town. We call it the Cragback. It's hurt three of my miners.
-5. Old Brannoch, quest offer
-   - Before: I know that wand. It belonged to Oswin. He stayed here one winter, years ago.
-   - After: "I know that wand! Where did you get it?" / {hero}: "From Oswin. He gave it to me." / {dog} goes and sits under the table.
-6. Nadim, quest log
-   - Before: Ask Sedge at the Reedbank shop for a reed filter, then bring it to Nadim in Sunwell.
-   - After: Sunwell's well tastes bad. Ask Sedge at the shop in Reedbank, the marsh village west of Willowbrook, for a reed filter. Then bring it to Nadim, the well keeper in Sunwell.
+The lists of items, rings, spells, fish and keepsakes are in `src/content/`. The two rings of the lodestone: **Lodestone Ring** and **Magnet Band** (their ids are the other way around).
 
-## 6. The story, plainly
-
-Long ago the Aetherians built eight gateways in Aldermere to visit another
-world. They also took power from that world to run their towers, mines and
-machines, and this broke it: its sky cracked and its land fell apart into
-drifting islands. Ashamed, the Aetherians closed each gateway with an
-Aetherstone, told no one, and left the people of the other world, now called
-the Shattered Veil, to live on what was left. Centuries later the Veil is
-still falling apart, and its lord, Vaelkor, opens the Breach by a fishing spot
-east of Willowbrook, where {hero}, a young fisherman, has gone fishing with
-{dog} on an ordinary morning.
-Vaelkor reopens the eight gateways so his people can come through and take
-Aldermere as a new home. The wizard Oswin tries to stop him and is killed.
-Afraid to die and sure he is needed, Oswin puts his soul into {dog}, and
-{hero} takes his wand. {hero} hears of the open gateways one at a time in the telling,
-Overgrown Sanctuary first, then Sunken Palace (it lies in the lake, and the cork vest that lets {hero} swim
-comes in between). Each later pair can be done in either order: Forgotten Mines and
-Whispering Tower; Buried Citadel and Hollow Crypt; Shattered Fortress and
-Fractured Temple. In each dungeon {hero} finds a spell (Flame, Frost,
-Telekinesis, Gale, Lightning, Revelation, Blink, Echo, in that order), beats
-the guardian that keeps the gateway open, and takes the Aetherstone, which
-makes the wand stronger. After each pair the stones light up and show
-more of the past: first that the gateways were built for exploring, then that the
-Aetherians broke the other world and hid it, then that Vaelkor's people are
-ordinary people who are running out of land, and last that the eight stones
-together in the wand can steady the Nexus, the point that holds the Veil
-together. Meanwhile Oswin and the dog are slowly merging: he gets distracted
-like a dog, then forgets things, then has the dog's memories. In the Hollow
-Crypt a hidden record says two souls in one body become one new soul. With
-all eight gateways closed, {hero} goes through the Breach, crosses the Veil,
-meets its people, passes the citadel's four halls (each needs two spells) and
-fights Vaelkor. Vaelkor loses but is not killed. {hero} uses the wand on the
-Nexus. The Veil is not repaired, but it stops falling apart, so its people
-can rebuild, and Vaelkor ends the war. Back at the fishing spot Oswin asks
-{hero} to choose. **Release:** the wand lifts Oswin's soul out, Oswin dies
-peacefully, and {dog} is an ordinary dog again who cannot talk. **Union:**
-the two stay together and become one new person who keeps the name {dog},
-can talk, and has both the wizard's and the dog's memories. In both endings
-the Veil is steady, {hero} goes back to fishing, and neither choice is
-treated as the right one.
+A new name needs a different first letter or a different length from everybody else in its town and in the story.
 
 ## 7. Where text lives
 
 | Text | Edit here | Then |
 |---|---|---|
-| Main story, Oswin's talk and hints, endings scenes | src/content/scripts/story.json, veil.json, d01.json to d08.json | |
-| Ending texts and credits | src/content/text/story.json | Tests expect the credits to contain "ECHOES OF ALDERMERE", "drawn in code" and "synthesised". |
-| Indoor townspeople, side quests, quest log text | content-src/towns/people/<town>.ts | npx tsx content-src/towns/gen.ts (rewrites town_*.json, quest_*.json, quests.json, looks/towns.json, roster.ts). Never hand-edit those. |
-| Outdoor townspeople: where they stand, and one line that is true in every state | content-src/overworld/towns.ts | npm run build:maps |
-| Outdoor townspeople: what they say as things change | outside(...) in content-src/towns/people/<town>.ts | npx tsx content-src/towns/gen.ts |
-| Overworld signs, signposts, sealed-way texts | content-src/maps/overworld.ts | npm run build:maps |
-| Dungeon, cave, interior and Veil signs, door texts, room names | content-src/maps/*.ts | npm run build:maps |
-| Items, rings, spells, fish, shops, enemies | src/content/<folder>/*.json | |
-| Pick-up messages, waystone, rest, door and obstacle messages | src/game/game.ts, src/game/behaviors.ts | |
-| Menus, help pages, fishing prompts, name entry | src/game/ui.ts | |
-| Item-card titles, toasts | src/platform/hud.ts, src/game/script.ts | |
-| Boss names and callouts | src/game/bosses/*.ts | |
-| Touch button names | src/platform/touch.ts | |
+| Main story, Oswin's talk, endings | `src/content/scripts/story.json`, `vest.json`, `veil.json` | |
+| What is said inside filmed scenes | `src/content/scenes/*.ts` | |
+| Credits | `src/content/text/story.json` | The credits show nothing else. |
+| Goals | `src/game/goals.ts` | |
+| Townspeople, side quests, quest log | `content-src/towns/people/<town>.ts` | `npx tsx content-src/towns/gen.ts` (rewrites `town_*.json`, `quest_*.json`, `quests.json`, `looks/towns.json`, `roster.ts`: never edit those) |
+| Outdoor townspeople: where they stand, one line that is always true | `content-src/overworld/towns.ts` | `npm run build:maps` |
+| Things, signposts and shut ways of the open world | `content-src/world/` | `npm run build:maps` |
+| Ruins, caves, houses, the other side: things, doors, room names | `content-src/maps/*.ts` | `npm run build:maps` |
+| Hints (only for who asks) | `src/content/hints/hints.json` | |
+| Items, rings, spells, fish, shops, keepsakes, enemies | `src/content/` | |
+| Pick-up messages, waystones, fires, doors, obstacles | `src/game/game.ts`, `src/game/behaviors.ts` | |
+| Menus, help pages, fishing, naming | `src/game/ui.ts`, prompts in `src/game/tips.ts` | |
+| Card titles, notices | `src/platform/hud.ts`, `src/game/script.ts` | |
+| Names over health bars, what is called out in the last fight | `src/game/bosses/*.ts` | |
+| Touch buttons | `src/platform/touch.ts`, `touchLayout.ts` | |
 
-Tests quote some wording (search tests/ for the words before changing a line).
-Update the quoted words together with the text, and never loosen the check.
+Tests quote some wording: search `tests/` for the words before changing a line. Change the quoted words together with the text, and never loosen the check. A text that still has to be
+written for its place is listed in `tests/unwritten.ts` and `tests/unwritten_words.ts`; both are empty when nothing is owed.

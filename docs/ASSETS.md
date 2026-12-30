@@ -67,16 +67,18 @@ A cell of the overworld is seldom one fixed picture. The renderer (`src/platform
 | `props.ts` | small things, several looks each, matched to the ground they lie on |
 | `openings.ts`, `fronts.ts` | cave mouths and boarded doors; the fronts of the dungeons |
 | `growth.ts`, `scars.ts` | hedges, bracken and driftwood that a spell removes; the stains and cracks a gateway leaves in the ground |
-| `echoart.ts` | the echo and the ring round it, bells, the statue on its rail, the shield, the lines of the bells |
+| `echoart.ts` | the echo and the ring around it, bells, the statue on its rail, the shield, the lines of the bells |
 | `landmarks.ts`, `outdoors.ts`, `overworld.ts` and one or two files per region | the large pictures and the things made for one place |
 | `places.ts`, `placesdungeon.ts`, `placestown.ts` | what a place shows of its story: painted whole, cut into the tiles `<id>_<column><row>`. The cells of each are in `src/core/placepics.ts`; `placePic(id)` says which tile goes on which layer. States are pictures of the same cells, so a `patch` can put one in the place of the other |
+| `mainthings.ts` | what the story leaves lying about and people carry: buckets, bowls, benches, the bells, the things in the ruins |
+| `../letter.ts` | a sheet of paper with a letter on it (the words are the script's or the item's) |
 | `tiles.ts` | the plain tile of each id: the start for the files above, and what the editor's palette shows |
 
 Rules for new pictures:
 
 - One light, from the top left. Shade falls to the lower right, shorter than the thing is high.
 - Each region keeps its colors; a new picture takes them from its region's file.
-- A closed dark line round things that stand; none round what lies flat on the ground.
+- A closed dark line around things that stand; none around what lies flat on the ground.
 - One painter per id. The files are loaded in the order given in `src/platform/art.ts`; a second painter for the same id
   would silently replace the first.
 - Pictures larger than a cell are painted whole and cut: `<name>_<column><row>`.
@@ -144,8 +146,7 @@ that the code generates for itself.
   `public/maps/`. The overworld follows the region grid in the design document.
 - Story, dialogue, names of characters, quests, items and rings: written for this project;
   stored in `src/content/`. Names fixed by the design document (Aldermere, Oswin, Vaelkor,
-  the dungeon and town names, the Sylvans, Cairnfolk and Aetherians) come from the owner's
-  design.
+  the names of the dungeons and towns) come from the owner's design.
 
 ## Outside software (development tools only)
 

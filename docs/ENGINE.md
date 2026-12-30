@@ -382,7 +382,7 @@ shows the same icon and cooldown.
 - **Touch** (`feel()` in `behaviors.ts`): whoever leans on a solid thing or puts a hand to it gets an answer in that frame. `touch(a, g)` of a behavior returns its sound (empty = nothing to feel); the event `feel` draws the rest (`fx/effects/touch.ts`). Leaning on a locked door with the key in hand opens it (`leanOn` in `player.ts`), and the use button takes the one chest, crystal or sign he touches with his shoulder.
 - **Puddles** (`_` in dungeon rows): a floor tile of its theme (`d03_pond`) he can stand in and a block cannot rest in.
 - **Backs of doors** (`fromBehind` in `looks.ts`): seen from the side that has nothing to open it, a `cond` door shows plain braces (`door:back`) instead of its emblem.
-- **`bound`** entity (`for` = a chest with a `cond`): iron chains round the chest that waits. One breaks with every flag of its `cond`; no spell touches them, and a blow or a hand on them sends a glint to every keeper that still stands.
+- **`bound`** entity (`for` = a chest with a `cond`): iron chains around the chest that waits. One breaks with every flag of its `cond`; no spell touches them, and a blow or a hand on them sends a glint to every keeper that still stands.
 - **Second waves**: an enemy with a `cond` stays out until that flag is set, then comes up out of the floor. Use it to show one creature, or one device, alone first. The flag must be set by something in the same room that is there from the start (`tests/teach_rest.test.ts`); a shutter does not open in between.
 - **Scuffs** (`g.scuffs`, `markScuffs`): worn tracks beside every light block, all the way where one straight push ends on a plate.
 - **Villagers** are a full tile wide; script `move` centers an actor by its own width.
