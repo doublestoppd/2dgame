@@ -248,7 +248,8 @@ export function gather(fx: Fx, g: Game): void {
       case 'relic': if (a.d.shown === true && a.d.seal === 'off') L.add(x, y, 30 + (beat % 4 < 2 ? 2 : 0), '#a8f4dc', 1); break;
       case 'tablet': {
         // It fills with light, and lights the room for as long as it waits.
-        const k = filled(a, g) * (a.state === 'gift' ? hushSign : 1);
+        // (Once the spell is in the wand, there is no light left in the stone.)
+        const k = filled(a, g) * (a.state !== 'gift' ? 1 : Number(a.d.empty ?? -1) >= Number(a.d.gift) ? 0 : hushSign);
         const s = signAt(a);
         if (k > 0) L.add(s.x, s.y + 6, 16 + Math.floor(k * 4) * 8 + (k === 1 && !fx.calm && Math.floor(fx.now / 38) % 2 ? 4 : 0), SIGN_LIGHT[spellOf(a)], 0.9);
         break;

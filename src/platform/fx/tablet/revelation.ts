@@ -1,5 +1,295 @@
-// The gift of Revelation. (Its times and sounds: src/game/gifts/revelation.ts)
-import { PLAIN } from './plain';
-import { cinematic } from './stage';
+// The gift of Revelation. Without a word it has to say: it was here all the time; now you see it.
+//
+//   0      wake    the carved eye opens, a living one; it looks to one side, to the other, and finds him
+//   out    blink   the lids of a great eye close over the whole picture ...
+//   show           ... and open again: this is how it sees. No colour is left, and nothing moves
+//   sweep          a ring goes out from the stone, and whatever is hidden answers as it passes: writing on every wall,
+//                  steps on the floor, the sleepers under their lids, his own heart; and those who made the stone,
+//                  still at their work
+//   turn           they stop, and look at him; one lifts a hand
+//   fold    fold   everything that was seen comes loose and goes into the wand; the lids close
+//   into           and open on the old colours: only he and a cracked stone, and it is his
 
-cinematic('revelation', PLAIN);
+import { VIEW_H, VIEW_W } from '../../../core/config';
+import { hash, type Pix } from '../../art/draw';
+import { SIGN } from '../../art/tabletsign';
+import { setHush } from '../ambience';
+import { paint, type Point } from '../core';
+import { buffer } from '../light';
+import { RAMPS, ramp } from '../palette';
+import type { Spray } from '../particles';
+import { defineFx, fxImage } from '../sprites';
+import { cinematic, type Stage } from './stage';
+import { foldIn, given } from './tools';
+
+const W = '#ffffff', L = '#ffd4e8', M = '#ff9cc8', D = '#b04a80', E = '#42183a';
+const INK: Record<string, string> = { W, L, M, D, E, G: '#fff2b8' };
+const PINK = ramp('#ffe3f0', '#ffb8d8', '#e88fba', '#c2648f');
+const LIGHT = '#ffd0e6';
+/** The world as the eye sees it: one grey for everything, and how dark it lies. */
+const GREY = '#69637e', DIM = '#6e6a76';
+
+// ------------------------------------------------------------- pictures
+const rows = (p: Pix, r: readonly string[], x = 0, y = 0): void => { for (let j = 0; j < r.length; j++) for (let i = 0; i < r[j]!.length; i++) { const c = INK[r[j]![i]!]; if (c) p.px(x + i, y + j, c); } };
+/** Below its belt a figure of light thins out. */
+const thin = (p: Pix, from: number): void => { for (let y = from; y < p.h; y++) for (let x = 0; x < p.w; x++) if (hash(x, y >> 1, 3) < (y - from) * 0.13) p.px(x, y, null); };
+
+/** A mason of long ago: a round cap with a band, a long beard, a belt. From the front. */
+const HEM = ['..DDDLLLMMMDDD..', '....DLLMLMMD....', '....DLLMLMMD....', '...DLLLMLLMMD...', '...DLLMLLLMMD...', '...DLLMLLMMMD...', '...DLLMLLMMMD...'];
+const FRONT = [
+  '................', '.....DDDDDD.....', '....DLLLLMMD....', '...DLLLLLMMMD...', '...DGGGGGGGGD...', '...DLEEEEEEMD...', '...DLEWEEWEMD...', '...DLEEEEEEMD...', '...DLWWEEWWMD...', '....DWWWWWWD....',
+  '...DMWWWWWWMD...', '..DLLMWWWWMMMD..', '..DLMLWWWWLMMD..', '.DLLDLMWWMLDMMD.', '.DLMDLLWWLMDMMD.', '.DLMDGGGGGGDMMD.', '.DWLDLLLMMMDMWD.', ...HEM,
+];
+/** One hand lifted. */
+const WAVE = [
+  '................', '.....DDDDDD.....', '....DLLLLMMD....', '...DLLLLLMMMD...', '...DGGGGGGGGD.W.', '...DLEEEEEEMDWWW', '...DLEWEEWEMDWWD', '...DLEEEEEEMDLD.', '...DLWWEEWWMDLD.', '....DWWWWWWDLLD.',
+  '...DMWWWWWWMLLD.', '..DLLMWWWWMLLD..', '..DLMLWWWWLDD...', '.DLLDLMWWMLD....', '.DLMDLLWWLMD....', '.DLMDGGGGGGD....', '.DWLDLLLMMMD....', '..DDDLLLMMMD....', ...HEM.slice(1),
+];
+/** At work, from the side: the chisel held to the stone, the hammer up; and down. */
+const LEGS = ['........DGGGGGGGD...', '........DLLLLMMMD...', '........DLLLLMMMD...', '.......DLLLLLMMMD...', '.......DLLLLLMMMMD..', '......DLLLLLLMMMMD..', '......DLLLLLLMMMMD..'];
+const UP = [
+  '.MMMM...............', '.WWWW....DDDDDD.....', '.MMMM...DLLLLMMD....', '...GG..DLLLLLMMMD...', '....GG.DGGGGGGGGD...', '.....GGWEEEELMMMD...', '......WWDEWELLMMD...', '......WWDEEEELMMD...', '.......DWWEEELMMD...', '........DWWWWLMMD...',
+  '.......DWWWWLLMMMD..', 'GG....DLWWWLLLLMMD..', '..GGWWLLLLLLLMLMMD..', '....WWLLLLLLMMLMMD..', '......DDDDLLLLLMMD..', ...LEGS,
+];
+const DOWN = [
+  '....................', '.........DDDDDD.....', '........DLLLLMMD....', '.......DLLLLLMMMD...', '.......DGGGGGGGGD...', '.......WEEEELMMMD...', '........DEWELLMMD...', '..MMMM..DEEEELMMD...', '..WWWW.DWWEEELMMD...', '..MMMMGGDWWWWLMMD...',
+  '......WWWWWWLLMMMD..', 'GG....WWWWWLLLLMMD..', '..GGWWLLLLLLLMLMMD..', '....WWLLLLLLMMLMMD..', '......DDDDLLLLLMMD..', ...LEGS,
+];
+const maker = (p: Pix, f: number): void => { rows(p, [UP, DOWN, FRONT, WAVE][f]!, f > 1 ? 2 : 0, f > 1 ? 0 : 2); thin(p, 18); };
+defineFx('gift:maker', 20, 24, 4, maker);
+defineFx('gift:maker_r', 20, 24, 4, (p, f) => { maker(p, f); p.mirror(); });
+/** One who carries the light for them. 0: he looks up at the work, 1: at whoever has come. */
+defineFx('gift:bearer', 22, 26, 2, (p, f) => {
+  rows(p, FRONT, 0, 2);
+  // (Turned away: nothing but the cap and his back.)
+  if (f === 0) { p.rect(5, 7, 4, 9, L); p.rect(9, 7, 2, 9, M); p.rect(5, 11, 6, 1, D); }
+  p.rect(15, 13, 3, 1, L); p.rect(18, 2, 1, 24, D); p.rect(17, 2, 3, 1, L); p.rect(16, 3, 5, 6, '#fff2b8'); p.rect(17, 4, 3, 4, W); p.rect(16, 9, 5, 1, M); p.px(18, 1, L);
+  thin(p, 19);
+});
+/** The way up to the crown of the stone. */
+defineFx('gift:ladder', 9, 40, 1, (p) => { for (let y = 0; y < 40; y++) { p.px(1, y, M); p.px(7, y, M); if (y % 5 === 2) p.rect(2, y, 5, 1, L); } });
+/** Somebody lies in every coffin. */
+defineFx('gift:sleeper', 10, 13, 1, (p) => rows(p, ['...WWWW...', '..WWWWWW..', '..WEWWEW..', '..WWWWWW..', '...WEEW...', '....WW....', '.LLWWWWLL.', '.L.LWWL.L.', '.LLWLLWLL.', '...LWWL...', '....WW....', '...L..L...', '...L..L...']));
+/** What is written on the walls: an eye, a hand, a star, water, a gate, a bird, the moon, somebody. (The second eight: white, as they are found.) */
+const LETTERS = ['.WWW.W.W.WWW.WW.W.W.WWW..', 'W.W.WW.W.WWWWWW.WWW..WWW.', '..W..W.W.W.WWW.W.W.W..W..', '.W.W.W.W.W......W.W.W.W.W', 'WWWWWW...WW.W.WW.W.WW.W.W', 'W...WWW.WW.WWW..WWW...W..', '.WWW.WW...W....WW....WWW.', '..W...WWW.W.W.W..W...W.W.'];
+defineFx('gift:letter', 5, 5, LETTERS.length * 2, (p, f) => { for (let i = 0; i < 25; i++) if (LETTERS[f % 8]![i] === 'W') p.px(i % 5, (i / 5) | 0, f > 7 ? W : i < 10 ? '#c2648f' : '#94487a'); });
+defineFx('gift:heart', 7, 6, 2, (p, f) => rows(p, f === 0 ? ['.......', '.WM.MM.', '.MMMMM.', '..MMM..', '...M...'] : ['WWM.MMD', 'WMMMMMD', 'MMMMMMD', '.MMMMD.', '..MMD..', '...D...']));
+/** The eye of the stone, alive: how far open, and where it looks. */
+const LOOKS: readonly (readonly [number, number, number])[] = [[0.12, 0, 0], [0.5, 0, 0], [1, 0, 0], [1, -5, 0], [1, 5, 0], [1.08, 0, 2], [0.55, 0, 1], [0.1, 0, 0]];
+defineFx('gift:eye', SIGN.w, SIGN.h, LOOKS.length, (p, f) => {
+  const [open, lx, ly] = LOOKS[f]!;
+  for (let x = -12; x <= 12; x++) {
+    const h = Math.round(Math.max(0, open * 6.4 * Math.pow(1 - (x / 12.8) ** 2, 0.8)));
+    p.rect(13 + x, 12 - h - 1, 1, h * 2 + 3, M);
+    p.rect(13 + x, 12 - h, 1, h * 2 + 1, '#fff8fb');
+    if (h > 1) p.px(13 + x, 12 - h, L);
+  }
+  if (open < 0.4) return;
+  const ball = p.d.map((c) => c === '#fff8fb' || c === L);
+  for (const [r, c] of [[4.6, D], [3.6, M], [2.3, E]] as const) for (let y = 0; y < SIGN.h; y++) for (let x = 0; x < SIGN.w; x++) if (Math.hypot(x - 13 - lx, y - 12 - ly) < r && ball[y * SIGN.w + x]) p.px(x, y, c);
+  p.rect(11 + lx, 10 + ly, 2, 2, W);
+});
+/** One step of somebody long gone. */
+defineFx('gift:step', 6, 2, 2, (p, f) => { p.rect(f ? 2 : 0, 0, 4, 2, L); p.px(f ? 5 : 0, f ? 1 : 0, M); p.rect(f ? 0 : 5, 0, 1, 2, M); });
+
+// ------------------------------------------------------ what was here all the time
+/** One hidden thing: a picture of its own, where it is, and the frame it answers in. */
+interface Seen { id: string; frame: number; p: Point; at: number }
+let letters: Seen[] = [], steps: Seen[] = [], sleepers: Seen[] = [], figures: (Seen & { kind: 'high' | 'low' | 'light' })[] = [];
+/** Dots that everything breaks up into: from where, and how late. */
+let crumbs: { p: Point; late: number; side: number }[] = [];
+/** The writing is laid onto one sheet, letter by letter, and drawn in one go. */
+let sheet: CanvasRenderingContext2D | null = null;
+let laid = 0;
+
+const FAR = 150, LIFE = 44;
+/** The same ring as that of the spell, so that things answer exactly as it passes. */
+const passes = (s: Stage, p: Point): number => s.at('sweep') + Math.round((1 - Math.sqrt(1 - Math.min(0.99, Math.hypot(p.x - s.sign.x, (p.y - s.sign.y) / 0.92) / FAR))) * LIFE);
+
+function find(s: Stage): void {
+  const { g, sign, foot } = s, r = g.room ?? { x: g.cam.x, y: g.cam.y, w: VIEW_W, h: VIEW_H };
+  const seen = (id: string, frame: number, x: number, y: number): Seen => ({ id, frame, p: { x, y }, at: passes(s, { x, y }) });
+  letters = [];
+  const write = (x: number, y: number): void => {
+    // (Only on what is wall all round, and not across the stone or a lamp.)
+    if (Math.abs(x - sign.x) < 28 && y < foot.y) return;
+    for (const [dx, dy] of [[-3, -3], [3, -3], [-3, 3], [3, 3]] as const) if (s.ground(x + dx, y + dy) !== 1) return;
+    if (s.things.some((o) => Math.abs(o.x - x) < (o.actor ? 14 : 7) && Math.abs(o.y - y) < 14)) return;
+    const n = Math.floor(hash(x, y, 9) * 9);
+    // (Now and then there is a gap between two words.)
+    if (n < LETTERS.length) letters.push(seen('gift:letter', n, x, y));
+  };
+  for (let x = r.x + 20; x < r.x + r.w - 16; x += 7) { write(x, r.y + 10); write(x, r.y + r.h - 9); }
+  for (let y = r.y + 5; y < r.y + r.h - 2; y += 8) for (const x of [r.x + 4, r.x + 11, r.x + r.w - 11, r.x + r.w - 5]) write(x, y);
+  letters.sort((p, q) => p.at - q.at);
+  steps = [];
+  // From the doors to the stone: somebody came in on each side.
+  for (const side of [-1, 1]) {
+    const from = side < 0 ? r.x + 21 : r.x + r.w - 21, many = Math.floor((Math.abs(sign.x - from) - 24) / 8);
+    for (let i = 0; i <= many; i++) {
+      const x = from - side * i * 8, y = s.hero.y - 6 + (i % 2 ? 3 : -2);
+      if (s.ground(x, y) === 0) steps.push({ ...seen('gift:step', side < 0 ? 1 : 0, x, y), at: s.at('sweep') + 26 + i * 6 });
+    }
+  }
+  sleepers = s.all(/sarcophagus/).map((o) => seen('gift:sleeper', 0, o.x, o.y - 1));
+  figures = [];
+  const stand = (kind: 'high' | 'low' | 'light', x: number, y: number): void => { if (kind === 'high' || s.ground(x, y + 11) === 0) figures.push({ ...seen('', 0, x, y), kind }); };
+  stand('high', sign.x - 33, foot.y - 27);
+  stand('low', sign.x + 34, foot.y - 2);
+  stand('light', sign.x - 50, foot.y + 4);
+  crumbs = [];
+  const loose = (list: readonly Seen[], n: number, wide: number, high: number): void => list.forEach((o, j) => {
+    for (let i = 0; i < n; i++) crumbs.push({ p: { x: o.p.x + (hash(i, j, 1) - 0.5) * wide, y: o.p.y + (hash(i, j, 2) - 0.5) * high }, late: hash(i, j, 3), side: hash(i, j, 4) - 0.5 });
+  });
+  loose(figures, 9, 10, 16);
+  loose(sleepers, 5, 6, 10);
+  loose(letters.filter((_, i) => i % 4 === 0), 1, 2, 2);
+  loose(steps.filter((_, i) => i % 3 === 0), 1, 2, 2);
+}
+
+// --------------------------------------------------------------- how it is seen
+/** The frame in which the world was last seen without its colours. (It is painted before everything that shines.) */
+let greyAt = -9;
+paint('over', (ctx, _cx, _cy, fx) => {
+  if (fx.now - greyAt > 1 || fx.now < greyAt) return;
+  ctx.globalCompositeOperation = 'color';
+  ctx.fillStyle = GREY;
+  ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+  ctx.globalCompositeOperation = 'source-over';
+});
+const ease = (k: number): number => k * k * (3 - 2 * k);
+/** How far the great lids are open, 0 to 1. */
+function lids(s: Stage): number {
+  const shut = s.at('shut'), show = s.at('show');
+  if (s.t < s.at('out') || s.t > shut + 36) return 1;
+  if (s.t < show) return 1 - ease(Math.min(1, s.part('out', 'show') * 1.15));
+  if (s.t < shut - 24) return ease(Math.min(1, (s.t - show) / 30));
+  return s.t <= shut ? 1 - ease(Math.min(1, (s.t - shut + 24) / 20)) : ease((s.t - shut) / 36);
+}
+/** Is the world between the two blinks? */
+const inside = (s: Stage): boolean => s.t >= s.at('show') && s.t < s.at('shut');
+const LID = '#120c1a';
+function drawLids(ctx: CanvasRenderingContext2D, s: Stage, open: number, cy: number): void {
+  if (open >= 1) return;
+  const mx = VIEW_W / 2, my = Math.max(56, Math.min(88, s.hero.y - 16 - cy)), tall = open * 176;
+  // Two columns at a time; the upper lid comes down farther than the lower comes up.
+  for (let x = 0; x < VIEW_W; x += 2) {
+    const h = tall * Math.pow(1 - ((x + 1 - mx) / 96) ** 2, 0.75), a = Math.round(my - h + (1 - open) * 10), b = Math.round(my + h * 0.86 + (1 - open) * 10);
+    ctx.fillStyle = LID;
+    if (a > 0) ctx.fillRect(x, 0, 2, a);
+    if (b < VIEW_H) ctx.fillRect(x, b, 2, VIEW_H - b);
+    ctx.fillStyle = D;
+    if (a > 1) ctx.fillRect(x, a - 2, 2, 2);
+    if (b < VIEW_H) ctx.fillRect(x, b, 2, 1);
+    ctx.fillStyle = L;
+    if (a > 0) ctx.fillRect(x, a, 2, 1);
+  }
+  // Lashes.
+  ctx.fillStyle = D;
+  for (let i = -6; i <= 6; i++) {
+    const x = mx + i * 12, h = tall * Math.pow(1 - ((x - mx) / 96) ** 2, 0.75), b = my + h * 0.86 + (1 - open) * 10, a = my - h + (1 - open) * 10;
+    for (let k = 1; k < 8 - Math.abs(i) * 0.5; k++) {
+      ctx.fillRect(Math.round(x + i * k * 0.16), Math.round(b + k), 1, 1);
+      ctx.fillRect(Math.round(x + i * k * 0.16), Math.round(a - 2 - k), k < 4 ? 2 : 1, 1);
+    }
+  }
+}
+
+const RISE: Spray = { ramp: RAMPS.revelation, shape: 'cross', speed: [2, 10], up: [8, 20], grav: -6, drag: 0.3, life: [18, 34], size: [3, 1], jitter: 6, layer: 'over' };
+/** Which of its pictures a figure shows. */
+function doing(s: Stage, kind: 'high' | 'low' | 'light'): number {
+  const turned = s.t - s.at('turn') - (kind === 'high' ? 8 : kind === 'light' ? 4 : 0);
+  if (kind === 'light') return turned > 0 ? 1 : 0;
+  if (turned > 0) return kind === 'low' && turned > 14 ? 3 : 2;
+  return (s.t + (kind === 'high' ? 14 : 0)) % 28 < 18 ? 0 : 1;
+}
+const strikes = (s: Stage, kind: 'high' | 'low' | 'light'): boolean => kind !== 'light' && s.t < s.at('turn') && (s.t + (kind === 'high' ? 14 : 0)) % 28 === 18;
+
+cinematic('revelation', {
+  dusk: '#9a90ac',
+  begin(s) {
+    find(s);
+    sheet ??= buffer();
+    sheet.clearRect(0, 0, VIEW_W, VIEW_H);
+    laid = 0;
+  },
+  step(s, fx) {
+    const { sign, hero, tip } = s;
+    if (inside(s)) greyAt = fx.now;
+    if (s.hit('out')) {
+      fx.ring(sign.x, sign.y, 8, 60, 22, PINK, { thick: 3, flat: 0.92, layer: 'over' });
+      fx.light(sign.x, sign.y + 8, 72, 72, LIGHT, s.at('show') - s.at('out'));
+    }
+    if (s.hit('show')) setHush(DIM, 0.5, true);
+    // ---- and everything answers
+    if (s.hit('sweep')) {
+      fx.ring(sign.x, sign.y, 6, FAR, LIFE, PINK, { thick: 5, flat: 0.92, layer: 'over' });
+      fx.ring(sign.x, sign.y, 6, FAR, LIFE, RAMPS.revelation, { thick: 2, flat: 0.92, layer: 'over' });
+      fx.light(hero.x, hero.y - 6, 32, 32, LIGHT, s.at('fold') - s.at('sweep') + 6);
+    }
+    if (inside(s) && s.t < s.at('fold')) {
+      for (const o of [...sleepers, ...figures]) if (s.was < o.at && s.t >= o.at) {
+        fx.play('glint', o.p.x + 5, o.p.y - 9, { every: 2, layer: 'over' });
+        fx.spray(RISE, 3, o.p.x, o.p.y);
+        fx.light(o.p.x, o.p.y, 26, 26, LIGHT, s.at('fold') - s.t);
+      }
+      for (const o of figures) if (strikes(s, o.kind) && s.t > o.at + 8) {
+        const x = o.p.x + (o.kind === 'high' ? 9 : -9);
+        fx.play('gleam', x, o.p.y - 1, { every: 3, layer: 'over' });
+        fx.spray({ ...RISE, shape: 'dot', speed: [12, 40], up: [0, 20], grav: 90, size: [1, 1], jitter: 0 }, 2, x, o.p.y);
+      }
+      if (s.every(9) && letters.length > 0) { const o = letters[Math.floor(fx.rr(0, letters.length))]!; if (s.t > o.at) fx.play('gleam', o.p.x, o.p.y, { every: 3, layer: 'over' }); }
+    }
+    // ---- it all goes into the wand
+    if (s.hit('fold')) fx.light(tip.x, tip.y, 44, 44, LIGHT, s.at('into') - s.at('fold'));
+    if (s.during('fold', 'into')) foldIn(s, fx, 40);
+    // The lids are shut: here the old colours come back.
+    if (s.hit('shut')) setHush(null, 1, true);
+    if (s.hit('into')) {
+      given(s, fx, { flash: false, light: '#ffe8f2' });
+      for (let i = 0; i < 7; i++) fx.later(6 + i * 5, () => fx.spray(RISE, 1, hero.x + fx.rr(-30, 30), hero.y + fx.rr(-22, 10)));
+    }
+  },
+  over(ctx, s, cx, cy) {
+    const { fx } = s, out = s.at('out'), fold = s.at('fold'), shut = s.at('shut');
+    // ---- the eye in the stone
+    if (s.t < shut) {
+      const k = s.t / out, look = s.t >= fold + 14 ? 7 : s.t >= fold ? 6 : k < 0.1 ? 0 : k < 0.18 ? 1 : k < 0.32 ? 2 : k < 0.52 ? 3 : k < 0.74 ? 4 : 5;
+      const x0 = Math.round(s.corner.x + SIGN.x - cx), y0 = Math.round(s.corner.y + SIGN.y - cy);
+      if (s.t < fold + 14) for (const c of s.signs.cells) if (c.y < 5 || c.y > 18) { ctx.fillStyle = s.t % 40 < 20 || s.calm ? M : L; ctx.fillRect(x0 + c.x, y0 + c.y, 1, 1); }
+      fx.cell(ctx, 'gift:eye', look, s.corner.x + SIGN.x + SIGN.w / 2, s.corner.y + SIGN.y + SIGN.h / 2, 0, 0, cx, cy);
+    }
+    if (inside(s)) {
+      // ---- the writing
+      while (laid < letters.length && letters[laid]!.at <= s.t) {
+        const o = letters[laid++]!, img = fxImage(o.id, o.frame);
+        if (img) sheet!.drawImage(img, Math.round(o.p.x - cx - 2), Math.round(o.p.y - cy - 2));
+      }
+      const gone = s.part('fold', 'shut');
+      if (gone < 0.6) {
+        ctx.drawImage(sheet!.canvas, 0, 0);
+        // (Each is white in the moment it is found.)
+        for (let i = laid - 1; i >= 0 && s.t - letters[i]!.at < 9; i--) { const img = fxImage('gift:letter', letters[i]!.frame + 8); if (img) ctx.drawImage(img, Math.round(letters[i]!.p.x - cx - 2), Math.round(letters[i]!.p.y - cy - 2)); }
+      }
+      const fade = (o: Seen): number => (s.t >= fold ? Math.floor(gone * 7) : s.calm ? 0 : Math.max(0, 4 - ((s.t - o.at) >> 1)));
+      for (const o of steps) if (s.t >= o.at) fx.cell(ctx, o.id, o.frame, o.p.x, o.p.y, 0, fade(o), cx, cy);
+      for (const o of sleepers) if (s.t >= o.at) fx.cell(ctx, o.id, 0, o.p.x, o.p.y, 0, fade(o), cx, cy);
+      for (const o of figures) {
+        if (s.t < o.at) continue;
+        const n = doing(s, o.kind);
+        if (o.kind === 'high') fx.cell(ctx, 'gift:ladder', 0, o.p.x - 1, o.p.y + 18, 0, fade(o), cx, cy);
+        fx.cell(ctx, o.kind === 'light' ? 'gift:bearer' : o.kind === 'high' ? 'gift:maker_r' : 'gift:maker', n, o.p.x, o.p.y - (s.t >= fold ? Math.round(gone * 8) : 0), 0, fade(o), cx, cy);
+      }
+      // ---- and in himself
+      if (s.t > s.at('sweep') + 14 && s.t < fold) fx.cell(ctx, 'gift:heart', s.t % 44 < 8 || (s.t % 44 > 13 && s.t % 44 < 20) ? 1 : 0, s.hero.x, s.hero.y - 5, 0, 0, cx, cy);
+      if (s.t >= fold) for (const c of crumbs) {
+        const k = (s.t - fold) / (shut - fold) * 1.5 - c.late * 0.5;
+        if (k < 0 || k >= 1) continue;
+        const q = k * k, bow = Math.sin(k * Math.PI) * c.side * 40;
+        ctx.fillStyle = k < 0.4 ? L : W;
+        ctx.fillRect(Math.round(c.p.x + (s.tip.x - c.p.x) * q + bow * 0.5 - cx), Math.round(c.p.y + (s.tip.y - c.p.y) * q - Math.abs(bow) * 0.6 - cy), k < 0.7 ? 2 : 1, k < 0.7 ? 2 : 1);
+      }
+    }
+    drawLids(ctx, s, lids(s), cy);
+  },
+});

@@ -21,10 +21,10 @@ export function foldIn(s: Stage, fx: Fx, from = 34): void {
   if (s.every(9)) fx.ring(s.tip.x, s.tip.y, 24, 4, 13, s.ramp, { thick: 1, flat: 1, layer: 'over' });
 }
 
-/** The spell is in the wand. */
-export function given(s: Stage, fx: Fx): void {
-  const colour = SIGN_LIGHT[s.spell];
-  fx.flash(colour, 0.3, 8);
+/** The spell is in the wand. (`flash` false: where the picture is dark just then, and a flash would only be mud. `light`: another light than the stone's own.) */
+export function given(s: Stage, fx: Fx, o: { flash?: boolean; light?: string } = {}): void {
+  const colour = o.light ?? SIGN_LIGHT[s.spell];
+  if (o.flash !== false) fx.flash(colour, 0.3, 8);
   fx.jolt(0, -1, 2);
   fx.play('find:glint', s.tip.x, s.tip.y, { every: 4, layer: 'over' });
   fx.ring(s.tip.x, s.tip.y, 3, 26, 16, s.ramp, { thick: 3, flat: 1, layer: 'over' });
@@ -36,3 +36,6 @@ export function given(s: Stage, fx: Fx): void {
   }
   fx.heroMove(18, (t) => ({ y: t < 7 ? -1 : 0, white: t < 4 && !fx.calm }));
 }
+
+/** The stone is empty from this frame on: what a gift paints over the sign ends here, and the cracks show. */
+export const spent = (s: Stage): boolean => s.tablet.state === 'spent' || Number(s.tablet.d.empty ?? -1) >= Number(s.tablet.d.gift);
