@@ -531,7 +531,7 @@ export function drawSkipPrompt(g: Game, d: Draw): void {
 export function drawDialog(g: Game, d: Draw): void {
   const dl = g.script.dialog;
   const now = d.time;
-  cardLeaves(d, g, now);
+  cardLeaves(g);
   if (!dl || hushed(g)) return;
   if (dl.letter) return drawLetter(d, dl);
   const page = dl.pages[dl.page] ?? [];
@@ -579,7 +579,7 @@ export function drawDialog(g: Game, d: Draw): void {
     plate(d, cx - 18 - sw, box.y - 21 - sw, 36 + sw * 2, 36 + sw * 2, T.plate);
     d.rect(cx - 16, box.y - 20, 32, 0.5, T.trim);
     d.rect(cx - 16, box.y + 13.5, 32, 0.5, T.trimDim);
-    if (!cardHeart(d, g, dl.item!, cx, box.y - 3, age, now)) d.sprite(c.icon, 0, cx - 16, box.y - 19 + bob, { scale: 2, flash: g.events !== null && !g.save.settings.reduceFlash && cardWhite(dl.item!, age) });
+    if (!cardHeart(d, g, dl.item!, cx, box.y - 3, age, now)) d.sprite(c.icon, 0, cx - 16, box.y - 19 + bob, { scale: 2, flash: g.events !== null && !g.save.settings.reduceFlash && cardWhite(g, dl.item!, age) });
     if (cardTitled(age)) centerText(d, fitText(c.title, box.w - 16, { bold: true }), cx, box.y + 18, T.gold, { bold: true });
   }
   if (named) {

@@ -49,6 +49,8 @@ export class Rewards {
   hush: { until: number; dialog: Dialog | null } = { until: -1, dialog: null };
   flyers: Flyer[] = [];
   hold: Hold | null = null;
+  /** What somebody has just handed him in a scene: a letter from a friend does not come white-hot like treasure. */
+  gift = '';
   /** Arrivals the interface has not shown yet. */
   arrived: { slot: Slot; n: number }[] = [];
   constructor(readonly g: Game) {}
