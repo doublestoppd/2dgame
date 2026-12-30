@@ -46,11 +46,11 @@ describe('signs that stay true', () => {
     for (const [dx, dy] of NEXT) expect(findPath(s.g, [crystal.x + dx, crystal.y + dy]), `cell ${dx},${dy} beside the crystal`).toBeNull();
   });
 
-  it('the last logs of the Shattered Fortress and the Fractured Temple end on a fact', () => {
-    const d07 = signsOf('d07_').find((t) => t.startsWith('We offered to go.'));
-    const d08 = signsOf('d08_').find((t) => t.startsWith("The council wouldn't let me"));
-    expect(d07).toBe("We offered to go. The council said no. They had the gateways closed tonight instead, with everybody still on the other side.");
-    expect(d08).toBe("The council wouldn't let me take the wand. The gateways are closed now. I sat here all night, and nobody sang.");
+  it('the last things of the Shattered Fortress and the Fractured Temple say what he sees and nothing more', () => {
+    const d07 = signsOf('d07_').find((t) => t.startsWith('Somebody crossed out'));
+    const d08 = signsOf('d08_').find((t) => t.startsWith("There's stone dust"));
+    expect(d07).toBe('Somebody crossed out all eight names.');
+    expect(d08).toBe("There's stone dust on everything, even the bag.");
     for (const t of [d07!, d08!]) expect(t).not.toMatch(/\b(hope|should|must|not enough|better than)\b/i);
   });
 });
@@ -182,8 +182,15 @@ describe('names that do not clash', () => {
     for (const n of ['Tam', 'Elder Sedge', 'Cinder']) expect(names).not.toContain(n);
     expect(new Set(names).size).toBe(names.length);
     expect(ent(map('veil'), 'keeper').props.name).toBe('Keeper Arlen');
-    // No outdoor villager shares a name with anyone indoors or in the Veil.
-    const others = [...maps.values()].filter((o) => o.id !== 'overworld').flatMap((o) => o.entities.filter((e) => e.type === 'npc').map((e) => String(e.props.name)));
-    for (const n of names) expect(others, n).not.toContain(n);
+    // No outdoor villager shares a name with anyone indoors or in the Veil, unless it is the same person: the same looks,
+    // and never in both places at once (Slate waits in the mine until the hero gets him out).
+    const out = map('overworld').entities.filter((e) => e.type === 'npc');
+    const others = [...maps.values()].filter((o) => o.id !== 'overworld').flatMap((o) => o.entities.filter((e) => e.type === 'npc'));
+    for (const a of out) for (const b of others) if (a.props.name === b.props.name) {
+      expect(b.props.look, String(a.props.name)).toBe(a.props.look);
+      // (The land takes its half of the condition with the people of Stonehaven; from then on both are looked at.)
+      if (a.props.cond !== undefined) expect(String(b.props.cond ?? ''), String(a.props.name)).toBe(`!${String(a.props.cond)}`);
+      else expect(b.props.cond, String(a.props.name)).toBeTruthy();
+    }
   });
 });
