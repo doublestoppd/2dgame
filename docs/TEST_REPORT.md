@@ -296,7 +296,7 @@ Full run at the end: **113 test files, 1853 tests, all passing**. Type check and
 | What | How |
 |---|---|
 | The rules of Echo: one at a time, what ends it, what it holds, whom it draws, the strike in the same tick | `echo`, `lure`, `lure_creatures`, `lure_guardians`, `bells`, `stoneguard` |
-| Echo's health: how much, what hurts it (ways of attacking, every guardian, machines, poison), how it breaks, nobody left out | `echo_harm`; with one half-heart: `d08`, `d08_fights` (and one heart against all three guardians of Echo), `echo_world` |
+| Echo's health: how much, what hurts it (ways of attacking, every guardian, machines, poison), how it breaks, nobody left out, attacks that last strike each of them once, the wait shown on the spell button | `echo_harm`; with one half-heart: `d08`, `d08_fights` (and one heart against all three guardians of Echo), `echo_world` |
 | The Fractured Temple: every state of every room searched, with and without Echo and Blink; no trap, no lost key, keys in any order, also if the echo breaks in any of these states | `d08_solver` (independent of the game code) |
 | The same temple from door to relic with real inputs, both optional rooms, coming back later | `d08`, `e2e*` |
 | Choirmaster and Veilkeeper won by a scripted player with 3 hearts; every warning at least 0.6 s | `d08_fights` |
