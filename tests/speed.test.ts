@@ -97,6 +97,20 @@ describe('plates of tiles', () => {
     expect(work.rows).toBe(rows);
   });
 
+  it('are painted ahead in small bites: one cell, and not a row of ten, when there is no time', () => {
+    const { g } = at(5, 6);
+    lay(world, g.cam.x, g.cam.y);
+    for (let i = 0; i < 40; i++) {
+      const rows = work.rows, looks = work.looks;
+      let now = 0;
+      const real = performance.now;
+      performance.now = () => now++; // (every look at the clock is a millisecond later)
+      try { preparePlates(g, 1.5); } finally { performance.now = real; }
+      expect(work.looks - looks).toBeLessThanOrEqual(2);
+      expect(work.rows - rows).toBeLessThanOrEqual(1);
+    }
+  });
+
   it('are not painted ahead while the picture slides', () => {
     const { g } = at(5, 5);
     g.slide = {} as never;

@@ -530,7 +530,7 @@ export function renderGame(out: CanvasRenderingContext2D, g: Game, wallTime: num
     worldCanvas.height = VIEW_H;
   }
   effects.frame(g);
-  rot.tend(g, rot.first(g) ? 0 : preparePlates(g, rot.spare));
+  rot.tend(g, rot.first(g) ? 0 : preparePlates(g, Math.min(4, rot.spare)));
   const held = rot.holds(g);
   // (Black till it is there: nothing under it need be drawn.)
   if (rot.blind) {

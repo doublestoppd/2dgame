@@ -5,7 +5,7 @@
 // next step only the cells in which something moves are laid anew, from a list
 // that was written when the plate was painted.
 //
-// A plate is painted a row of cells at a time, so that the screens round the
+// A plate is painted cell by cell and a row at a time, so that the screens round the
 // hero can be made in the time a frame leaves over (see ahead.ts).
 
 import { TILE, VIEW_H, VIEW_W } from '../core/config';
@@ -33,8 +33,8 @@ interface Screen { map: GameMap; x: number; y: number; plates: Plate[]; used: nu
 const screens = new Map<GameMap, Map<number, Screen>>();
 let count = 0, turn = 0;
 const spare: Plate[] = [];
-/** What has been done (for tests and for measuring): rows of cells painted from the map, and single cells laid anew for a step of their tiles. */
-export const work = { rows: 0, cells: 0 };
+/** What has been done (for tests and for measuring): rows of cells painted from the map, single cells laid anew for a step of their tiles, and cells looked up ahead. */
+export const work = { rows: 0, cells: 0, looks: 0 };
 export const platesKept = (): { screens: number; spare: number } => ({ screens: count, spare: spare.length });
 export function forgetPlates(): void { screens.clear(); spare.length = 0; count = 0; }
 
@@ -147,12 +147,22 @@ export function plateReady(map: GameMap, x: number, y: number): boolean {
   for (const p of s.plates) if (p.rows < ROWS) return false;
   return true;
 }
-/** Paint the screen at (x, y), a row of cells at a time. */
+/** A pen that leaves no mark. */
+const dry = { fillStyle: '', fillRect: (): void => undefined, drawImage: (): void => undefined } as unknown as CanvasRenderingContext2D;
+/** Paint the screen at (x, y): the pictures of its cells one after the other (each may take a millisecond and more on a slow phone), then the row they make up, which is quickly laid. */
 export function* platesAhead(map: GameMap, x: number, y: number, time: () => number): Generator<void, void> {
   const s = screenAt(map, x, y);
   for (let l = 0; l < LAYERS.length; l++) while (s.plates[l]!.rows < ROWS) {
     s.used = turn;
-    paintRow(s, l, time());
+    const row = s.plates[l]!.rows;
+    for (let i = 0; i < PLATE_W; i += TILE) {
+      drawLayer(dry, map, LAYERS[l]!, { originX: x + i, originY: y + row * TILE, scale: 1, width: TILE - 1, height: TILE - 1 }, time(), true);
+      pace.n = 1; pace.fast = false;
+      work.looks++;
+      yield;
+    }
+    // (Drawn in the meantime, because he is there already?)
+    if (s.plates[l]!.rows === row) paintRow(s, l, time());
     // (Thrown out in the meantime: nobody would see it.)
     if (screens.get(map)?.get((y / PLATE_H) * 4096 + x / PLATE_W) !== s) return;
     yield;
