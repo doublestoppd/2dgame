@@ -301,10 +301,10 @@ export default defineRegion({
         // From the first stone on the village keeps watch here, and one sees where they walk. Now and then it is Bram's turn.
         ...([[2, 5], [3, 5], [2, 4]] as const).map(([x, y], i) => ['mark', `worn_${i + 1}`, x, y, { tile: 'path_worn', cond: 'restored.d01' }] as const),
         ['npc', 'bram', 2, 6, person('npc_1', { pose: 'sit', facing: 'right', cond: BRAMS_WATCH })],
-        // The last evening. (Where they are when the talk is over: Slate has carried his crate up to the light by then.)
+        // The last evening. (Where they are when the talk is over: Slate has carried his crate up to the light by then, and Jo has moved away from the dog.)
         ['rest', 'fire', 3, 6, { cond: EVENING }],
         ['npc', 'maren', 2, 6, person('wb_elder.maren', { pose: 'sit', facing: 'right', cond: EVENING })],
-        ['npc', 'jo', 3, 4, person('npc_10', { facing: 'down', cond: EVENING })],
+        ['npc', 'jo', 1, 7, person('npc_10', { facing: 'right', cond: EVENING })],
         ['npc', 'nell', 3, 7, person('wb_home.nell', { facing: 'up', cond: EVENING })],
         ['npc', 'dagny', 4, 7, person('em_forge.valka', { facing: 'left', cond: EVENING })],
         ['mark', 'crate', 5, 7, { tile: 'ore_crate', cond: EVENING }],

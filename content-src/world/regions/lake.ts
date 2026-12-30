@@ -360,7 +360,7 @@ export default defineRegion({
         spread('bench', [7, 6]),
       ],
       // Where the boat is tied up: with a landsman's knot first, and then with one that holds.
-      things: [[4, 6, thing('k8_post', 'mooring_post', '', { cond: '!rook_home' })], [4, 6, thing('k8_rope', 'mooring_tied', '', { cond: 'rook_home' })]],
+      things: [[5, 5, thing('k8_post', 'mooring_post', '', { cond: '!rook_home' })], [5, 5, thing('k8_rope', 'mooring_tied', '', { cond: 'rook_home' })]],
       add: [
         ...lanterns([1, 3], [2, 4], [3, 6], [1, 7]),
         guest('thistlewane', 4, 4, 'lh_elder.thistlewane', 'q_lh_seed'), guest('granit', 6, 5, 'npc_14', 'q_sh_warden'),

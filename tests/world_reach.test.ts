@@ -72,7 +72,7 @@ describe('the breakwater at Stillwater', () => {
     const g = s.g;
     g.setFlag('restored.d01');
     const bowl = map.entities.find((e) => e.id === 'beacon_stillwater')!;
-    s.place(bowl.x, bowl.y + 2);
+    s.place(bowl.x, bowl.y + 1); // (the mooring post stands one further down)
     s.step(30);
     const boat = g.actor('rook_boat')!;
     expect(boat.off).toBe(true);
@@ -82,11 +82,11 @@ describe('the breakwater at Stillwater', () => {
     expect(boat.off).toBe(false);
     // It starts outside the picture and drifts in along open water, ending where it lies for the rescue.
     expect(boat.x + boat.w).toBeLessThan((bowl.x - 5) * TILE);
-    expect(readScene(s).join(' ')).toMatch(/muuum.*can you swim.*neither can he.*cork vest/s);
+    expect(readScene(s).join(' ')).toMatch(/mooom.*can you swim.*put this on.*cork vest.*two knots/s);
     expect([Math.round(boat.x - boat.homeX), Math.round(boat.y - boat.homeY)].every((d) => Math.abs(d) <= 6)).toBe(true);
     expect(g.canSwim).toBe(true);
     // The scene leaves everybody on their feet and does not play twice.
-    expect(tileOf(g)).toEqual([bowl.x, bowl.y + 2]);
+    expect(tileOf(g)).toEqual([bowl.x, bowl.y + 1]);
     s.step(60);
     expect(g.script.active).toBe(false);
   });

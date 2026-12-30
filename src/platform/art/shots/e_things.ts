@@ -94,6 +94,23 @@ function beam(p: Sheet): void {
   });
 }
 
+/** Finn's hand, in from the lower right: one finger on the crack of the fourth sky. */
+function pointing(p: Sheet): void {
+  const S = RAMPS.skin, T = RAMPS.shirt;
+  piece(p, (s) => { s.poly([92, 122, 116, 106, 186, 150, 186, 170, 122, 170], T[1]!); s.inside((q) => { q.poly([92, 122, 116, 106, 186, 150, 186, 156, 116, 114, 97, 127], T[2]!); q.stroke([104, 134, 120, 126, 132, 117], [1.6, 2, 1.4], T[0]!); q.stroke([136, 152, 150, 140], [1.6, 1.2], T[0]!); }); }, INK);
+  piece(p, (s) => {
+    s.poly([54, 104, 64, 95, 84, 94, 104, 106, 114, 116, 104, 130, 86, 132, 68, 126, 56, 116], S[2]!);
+    s.stroke([62, 105, 46, 103, 30, 102], [11, 9.4, 7], S[2]!);
+    s.inside((q) => {
+      q.stroke([66, 99, 46, 99.6, 30, 99.4], [4, 3, 2], S[3]!); q.poly([64, 95, 84, 94, 104, 106, 112, 114, 86, 101, 66, 100], S[3]!);
+      // The other three are bent in under it.
+      for (const [x, y] of [[60, 113], [65, 120], [74, 125]] as const) { q.ell(x, y, 7, 4.4, S[2]!); q.stroke([x - 6, y + 3.6, x + 5, y + 4.4], [1.4, 1.2], S[0]!); q.stroke([x - 5, y - 2.4, x + 3, y - 2.6], [1.4, 1], S[3]!); }
+      q.stroke([48, 107.4, 60, 109.6], [1.6, 1.6], S[1]!); q.poly([86, 132, 104, 130, 114, 116, 106, 118, 94, 126, 78, 127], S[1]!);
+      q.rect(27, 99, 4, 3, S[3]!);
+    });
+  }, INK);
+}
+
 // ---------------------------------------------------------------- the fish
 const FX = 88, FY = 78;
 function pailFromAbove(p: Sheet): void {
@@ -219,8 +236,9 @@ export const SHOTS: readonly Shot[] = [
   ], states: { step: {} } },
   { id: 'beam', size: [W, H], ground: '#120c0a', layers: [
     { name: 'wood', by: [], paint: (p) => { beam(p); clean(p, 0); }, push: [-6, 0] },
+    { name: 'hand', by: ['finger'], paint: (p, _f, look) => { if (look.finger === 'sky') pointing(p); }, push: [-6, 0], move: (e) => { const k = 1 - between(e.t, 0.1, 0.8); return [Math.round(k * 70), Math.round(k * 40)]; } },
     { name: 'lamp', live: (b, e) => { if (!e.calm) b.rect(0, 0, 160, 144, '#140a04', 0.06 + 0.05 * Math.sin(e.loop * 6) * Math.sin(e.loop * 2.1)); } },
-  ], states: { cuts: {} } },
+  ], states: { cuts: {}, sky: { finger: 'sky' } } },
   { id: 'fish_in_bucket', size: [W, H], ground: '#171029', layers: [
     { name: 'pail', by: [], paint: pailFromAbove },
     { name: 'light', live: (b, e) => { for (let i = 0; i < 9; i++) { const t = e.loop * 0.5 + i * 0.7, r = 14 + hash(i, 1, 3) * 24, x = 80 + Math.cos(t * 0.6 + i * 2.2) * r, y = 74 + Math.sin(t * 0.6 + i * 2.2) * r * 0.86; b.rect(x - 3, y, 6 + (i % 3) * 2, 1, i % 2 ? '#58b4dc' : '#4a9cc6'); } b.rect(58, 48, 14, 1, '#d6f4fb'); b.rect(55, 50, 6, 1, '#a9dcec'); b.rect(76, 46, 4, 1, '#d6f4fb'); } },

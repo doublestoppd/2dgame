@@ -1,11 +1,11 @@
 {
-  "_comment": "The breakwater south of Stillwater (screen K8): Rook drifts off, the beacon is lit, Jo puts the cork vest on the hero. What the two say before and after it is in content-src/towns/gen.ts.",
+  "_comment": "The breakwater south of Stillwater (screen K8): Rook drifts off, the beacon is lit, Jo puts the cork vest on the hero. The mooring post stands at (5,5); what the two say before and after is in content-src/towns/people/stillwater.ts.",
   "vest_scene": [
     ["move","rook_boat","@beacon_stillwater:-8:2",0,9000],
     ["fx","light","@beacon_stillwater",0,"#ffd27a"],
     ["wait",0.8],
     ["go","dog","@beacon_stillwater:-1:2",0,70],
-    ["move","player","@beacon_stillwater:0:2",0,56],
+    ["move","player","@beacon_stillwater:0:1",0,56],
     ["face","player","left"],
     ["face","npc_10","left"],
     ["say","Rook","Mom! Mooom!"],
@@ -14,7 +14,8 @@
     ["sfx","slam"],
     ["puff","splash","@rook_boat",8],
     ["wait",0.5],
-    ["move","npc_10","@beacon_stillwater:1:2",0,80],
+    ["go","npc_10","@beacon_stillwater:1:1",0,80],
+    ["arrive"],
     ["face","npc_10","left"],
     ["wait",0.3],
     ["say","Harbormaster Jo","You, with the dog! Can you swim?"],
@@ -41,6 +42,7 @@
   ],
   "vest_home": [
     ["sfx","splash"],
+    ["remove","k8_rope_00"],
     ["prop","post","prop:mooring:0","@beacon_stillwater:0:2",0],
     ["pose","player","stand"],
     ["go","player","@beacon_stillwater:-1:1",0,60],

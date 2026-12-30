@@ -32,6 +32,7 @@
 //   ["prop", id, sprite, tx, ty]        put a thing on the stage (a sprite id, or "orb" for a ball of light)
 //   ["fly", id, tx, ty, speed?]         move a prop through the air to a spot (waits)
 //   ["caption", text, seconds]          a few words over the picture, without a box
+//   ["box", "top"|"foot"]             where the text box goes from here on (else it looks where the hero, the speaker and the dog are)
 //   ["calm"]                            no enemies near the hero until the map is entered again (scenes out in the world)
 //   ["lesson", spell]                 the wand casts a new spell once by itself (src/game/lesson.ts); Interact or Pause cuts it short
 //   ["bossend", what]                the end of a dungeon: seal, stone, gateway, ring (src/game/bossend.ts)
@@ -541,6 +542,9 @@ export class ScriptRunner {
           this.mover = m;
           return;
         }
+        case 'box':
+          this.onTop = a === 'top';
+          break;
         case 'calm':
           // Whatever was prowling about here has gone off somewhere (it is back the next time he comes by).
           for (const o of g.actors) if (o.type === 'enemy' && Math.hypot(o.x - g.p.x, o.y - g.p.y) < 130) o.dead = true;
