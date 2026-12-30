@@ -208,7 +208,7 @@ export const CAST: Record<string, FoeCode> = {
     moves: {
       topple(a, g, m) {
         if (a.d.st === 0) {
-          Object.assign(a.d, { st: 1, got: false });
+          Object.assign(a.d, { st: 1, got: false, gotEcho: false });
           let n = 0;
           for (let o = above(a, g); o;) {
             const next = above(o, g);
@@ -223,7 +223,7 @@ export const CAST: Record<string, FoeCode> = {
           a.d.many = n;
           g.sfx.push('swing');
         }
-        if (a.d.got !== true && strikeIn(a, g, m, fallen(a, m))) a.d.got = true;
+        strikeIn(a, g, m, fallen(a, m), a.d);
         return a.t >= 0.24 + D(a, 'many') * 0.09;
       },
     },

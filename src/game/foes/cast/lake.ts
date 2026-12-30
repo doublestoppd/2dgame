@@ -4,8 +4,8 @@ import type { Game } from '../../game';
 import type { Actor } from '../../types';
 import { special } from '../answers';
 import type { FoeCode } from '../cast';
-import { D, friends, PARTS, strikeIn, target, thump } from '../parts';
-import { disc, lane, landing, touching } from '../shapes';
+import { D, friends, blow, PARTS, target, thump } from '../parts';
+import { disc, lane, landing, meets, touch } from '../shapes';
 import { turn } from '../table';
 import type { ThingDef } from '../things';
 import { heroX, heroY, midX, midY } from '../turns';
@@ -41,7 +41,7 @@ export const CAST: Record<string, FoeCode> = {
     moves: {
       leap(a, g, m) {
         if (a.d.st === 0) {
-          Object.assign(a.d, { st: 1, x0: midX(a), y0: midY(a), got: false });
+          Object.assign(a.d, { st: 1, x0: midX(a), y0: midY(a), got: false, gotEcho: false });
           turn(a, D(a, 'lx') - midX(a), 0);
           g.sfx.push('splash');
           g.pop(midX(a), midY(a), '~puff', '#e8f6fa');
@@ -50,7 +50,7 @@ export const CAST: Record<string, FoeCode> = {
         a.x = D(a, 'x0') + (D(a, 'lx') - D(a, 'x0')) * k - a.w / 2;
         a.y = D(a, 'y0') + (D(a, 'ly') - D(a, 'y0')) * k - a.h / 2;
         a.d.z = Math.sin(k * Math.PI) * 11;
-        if (a.d.got !== true && touching(a, g, 2) && strikeIn(a, g, m, [disc(midX(a), midY(a), 12)])) a.d.got = true;
+        blow(a, g, m, (b) => touch(a, 2)(b) && meets(g, disc(midX(a), midY(a), 12))(b), (b) => { const [x, y] = [b.cx - midX(a), b.cy - midY(a)]; const d = Math.hypot(x, y) || 1; return { x: x / d, y: y / d }; }, a.d);
         if (k < 1) return false;
         a.d.z = 0;
         if (a.d.dry === true) {

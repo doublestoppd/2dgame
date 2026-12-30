@@ -5,6 +5,7 @@ import type { Game } from '../../game';
 import type { Actor } from '../../types';
 import { special } from '../answers';
 import type { FoeCode } from '../cast';
+import { fresh } from '../../harm';
 import { D, friends, go, PARTS, strikeIn, target } from '../parts';
 import { disc, lane, landing, type Shape } from '../shapes';
 import { begin, frameOf, turn, walkTo } from '../table';
@@ -311,10 +312,10 @@ export const CAST: Record<string, FoeCode> = {
       blinks(a, g, m) {
         if (a.d.st === 0) {
           a.d.st = 1;
-          a.d.got = false;
+          fresh(a.d);
           g.sfx.push('crackle');
         }
-        if (a.d.got !== true && strikeIn(a, g, m, waters(g, midX(a), midY(a)))) a.d.got = true;
+        strikeIn(a, g, m, waters(g, midX(a), midY(a)), a.d);
         return a.t >= (m.time ?? 0.8);
       },
     },

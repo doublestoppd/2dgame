@@ -5,10 +5,11 @@
 
 import { TERRAIN } from '../../core/mapFormat';
 import type { Game } from '../game';
+import { fresh, inBox, type Meets } from '../harm';
 import type { Actor, Behavior } from '../types';
 import { untouched } from './answers';
 import { thingOf } from './cast';
-import { clearLine, disc, heroIn, touching, type Shape } from './shapes';
+import { clearLine, disc, heroIn, meets as within, type Shape } from './shapes';
 import { heroX, heroY, midX, midY, shoveHero, slowHero } from './turns';
 
 export interface ThingDef {
@@ -98,9 +99,10 @@ export function thingShape(t: Actor): Shape | null {
 
 /** What it does to him: the move that threw it says how hard (t.d.dmg, t.d.r), else the thing itself. */
 const harm = (t: Actor, def: ThingDef): number => Number(t.d.dmg ?? def.dmg ?? 0);
-function hurtHim(g: Game, t: Actor, def: ThingDef, x: number, y: number): void {
-  if (harm(t, def) > 0) g.hurt(harm(t, def), x, y);
-  if (def.push) {
+/** Him and his echo, whoever is there; the push is for him alone. */
+function hurtHim(g: Game, t: Actor, def: ThingDef, x: number, y: number, hits: Meets, once?: Actor['d']): void {
+  const rolls = g.p.dodgeT > 0;
+  if (g.harm(harm(t, def), { x, y }, hits, once) && def.push && !rolls) {
     const d = Math.hypot(heroX(g) - x, heroY(g) - y) || 1;
     shoveHero(g, (heroX(g) - x) / d, (heroY(g) - y) / d, def.push);
   }
@@ -130,7 +132,7 @@ export const FOETHING: Behavior = {
       t.d.z = Math.sin(k * Math.PI) * Number(t.d.high);
       if (k >= 1) {
         const spot = thingShape(t);
-        if (spot && (def.r || harm(t, def) > 0) && heroIn(g, spot)) hurtHim(g, t, def, midX(t), midY(t));
+        if (spot && (def.r || harm(t, def) > 0)) hurtHim(g, t, def, midX(t), midY(t), within(g, spot));
         if (def.sfx) g.sfx.push(def.sfx);
         for (let i = 0; i < 4; i++) g.pop(midX(t), midY(t), '~puff', '#c9bca1');
         rest(t);
@@ -145,10 +147,7 @@ export const FOETHING: Behavior = {
       const r = g.move(t, vx * dt, vy * dt, 'fly', t);
       t.d.left = Number(t.d.left) - n;
       const mine = t.d.mine === true;
-      if (!mine && (harm(t, def) > 0 || def.push) && t.d.done !== true && touching(t, g)) {
-        t.d.done = true;
-        hurtHim(g, t, def, midX(t) - Math.sign(vx) * 8, midY(t) - Math.sign(vy) * 8);
-      }
+      if (!mine && (harm(t, def) > 0 || def.push)) hurtHim(g, t, def, midX(t) - Math.sign(vx) * 8, midY(t) - Math.sign(vy) * 8, inBox(t.x, t.y, t.w, t.h), t.d);
       const foe = mine ? meets(t, g) : null;
       if (foe) {
         // A blow like any other: a coat or a shield turns it, unless it is the creature's own piece.
@@ -167,7 +166,7 @@ export const FOETHING: Behavior = {
         const home = t.d.back === true && !mine ? g.actor(String(t.d.by)) : undefined;
         if (home && !home.dead && t.d.home !== true) {
           t.d.home = true;
-          t.d.done = false;
+          fresh(t.d);
           t.d.left = 400;
         } else if (t.d.home !== true || foe) rest(t);
       }
@@ -191,9 +190,11 @@ export const FOETHING: Behavior = {
         t.remove = true;
         return;
       }
-      if (def.lie && t.d.mine !== true && heroIn(g, disc(midX(t), midY(t), def.lie.r)) && g.p.dodgeT <= 0) {
-        if (def.lie.slow) slowHero(g, def.lie.slow);
-        if (def.lie.dmg && t.t > 0.1) g.hurt(def.lie.dmg, midX(t), midY(t));
+      if (def.lie && t.d.mine !== true) {
+        const s = disc(midX(t), midY(t), def.lie.r);
+        if (def.lie.slow && g.p.dodgeT <= 0 && heroIn(g, s)) slowHero(g, def.lie.slow);
+        // (Whoever rolls over it is not burnt.)
+        if (def.lie.dmg && t.t > 0.1) g.harm(def.lie.dmg, { x: midX(t), y: midY(t) }, (b) => (b.echo || g.p.dodgeT <= 0) && within(g, s)(b));
       }
       if (def.goes === 'roll') g.move(t, Math.sign(Number(t.d.dx ?? 1)) * 22 * dt * Math.max(0, 1 - t.t), 0, 'fly', t);
       else if (def.goes === 'run') g.move(t, Number(t.d.dx ?? 1) * 60 * dt, Number(t.d.dy ?? 0) * 60 * dt, 'fly', t);
@@ -228,7 +229,7 @@ export const FOETHING: Behavior = {
 export function fetched(t: Actor): Actor {
   t.state = 'lie';
   t.t = 0;
-  Object.assign(t.d, { vx: 0, vy: 0, z: 0, back: false, home: false, mine: true, shone: true, done: true });
+  Object.assign(t.d, { vx: 0, vy: 0, z: 0, back: false, home: false, mine: true, shone: true, got: true, gotEcho: true });
   return t;
 }
 /** Loose and small enough for Telekinesis to fetch. */

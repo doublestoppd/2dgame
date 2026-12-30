@@ -3,6 +3,7 @@ import type { Actor } from '../../types';
 import type { Game } from '../../game';
 import { special } from '../answers';
 import type { FoeCode } from '../cast';
+import { fresh } from '../../harm';
 import { D, friends, PARTS, strikeIn, target } from '../parts';
 import { ring, type Shape } from '../shapes';
 import { begin, turn } from '../table';
@@ -73,9 +74,9 @@ export const CAST: Record<string, FoeCode> = {
     now: { round: (a) => [band(a)] },
     moves: {
       round(a, g, m, dt) {
-        if (a.d.st === 0) Object.assign(a.d, { st: 1, got: false });
+        if (a.d.st === 0) Object.assign(a.d, { st: 1, got: false, gotEcho: false });
         onRing(a, g, a, 0, dt);
-        if (a.d.got !== true && strikeIn(a, g, m, [band(a)])) a.d.got = true;
+        strikeIn(a, g, m, [band(a)], a.d);
         return a.t >= ROUND;
       },
     },
@@ -94,10 +95,10 @@ export const CAST: Record<string, FoeCode> = {
     moves: {
       draw(a, g, m) {
         if (a.d.st === 0) {
-          Object.assign(a.d, { st: 1, got: false });
+          Object.assign(a.d, { st: 1, got: false, gotEcho: false });
           g.sfx.push('swing');
         }
-        if (a.d.got !== true && strikeIn(a, g, m, [circle(a, m)])) a.d.got = true;
+        strikeIn(a, g, m, [circle(a, m)], a.d);
         return a.t >= (m.time ?? 0.4);
       },
     },
@@ -145,7 +146,8 @@ export const CAST: Record<string, FoeCode> = {
         const s = ropeOf(a, m);
         if (a.d.st === 0) {
           a.d.st = 1;
-          a.d.got = strikeIn(a, g, m, [s]);
+          fresh(a.d);
+          strikeIn(a, g, m, [s], a.d);
           a.d.left = Math.min(s.r, Math.max(0, target(a, g).dist - 15));
           g.sfx.push('swing');
           for (let i = 1; i < 7; i++) g.pop(s.x + (s.ax * s.r * i) / 7, s.y + (s.ay * s.r * i) / 7, '~spark', '#c08a48');

@@ -13,7 +13,7 @@ import { rides, seekSeat } from './bonds';
 import { codeOf, type Piece } from './cast';
 import { notices } from './life';
 import { D, friends, go, mover, partOf, penOf, runner, say, stepOf, target } from './parts';
-import { clearLine, landing, reach, type Shape } from './shapes';
+import { clearLine, landing, reach, touch, type Shape } from './shapes';
 import { heroX, heroY, inPicture, LATE, LEAST_TELL, living, mayStart, midX, midY, tellTime, TIERS, worldOf, type FoeWorld } from './turns';
 import { thingShape } from './things';
 
@@ -514,7 +514,7 @@ export function foeUpdate(a: Actor, g: Game, dt: number): void {
   a.d.tele = a.state === 'windup';
   dress(a, g, def, Math.hypot(a.x - x, a.y - y) > 0.05);
   // Thorns and fire hurt whoever walks into them.
-  if (def.thorns && a.d.hid !== true && a.d.air !== true && a.d.form !== 'bare' && (a.state === 'idle' || a.state === 'windup') && a.x < g.p.x + 10 && a.x + a.w > g.p.x && a.y < g.p.y + 8 && a.y + a.h > g.p.y) g.hurt(1, midX(a), midY(a));
+  if (def.thorns && a.d.hid !== true && a.d.air !== true && a.d.form !== 'bare' && (a.state === 'idle' || a.state === 'windup')) g.harm(1, { x: midX(a), y: midY(a) }, touch(a));
 }
 function warn(a: Actor, g: Game, dt: number, w: FoeWorld): void {
   const m = moveOf(a) ?? a.def!.moves![0]!;

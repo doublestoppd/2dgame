@@ -6,14 +6,13 @@ import { PLAYER, TILE, UI_SCALE, VIEW_H, VIEW_W } from '../core/config';
 import type { Facing } from '../core/movement';
 import { BOSSES } from '../game/bossapi';
 import { PLUNGE } from '../game/shield';
+import { ECHO_HURT, echoWear } from '../game/echo';
 import { spinning } from '../game/spin';
 import { BEHAVIORS, sawAt, WITHER } from '../game/behaviors';
 import { FACE, type Game } from '../game/game';
 import { DOOR_LIT, doorLamps, flagLeft, fromBehind, lookOf, LIGHT, patchWarns, shiver, WARN, WOBBLE } from '../game/looks';
 import { breachSize, openingActive } from '../game/opening';
-import { dogPicture } from '../game/dog';
-import { leapHeight } from '../game/dogwalk';
-import { growlBeat, poseBeat } from '../game/script';
+import { poseBeat } from '../game/script';
 import { defineSprite } from '../game/sprites';
 import type { Actor, Draw } from '../game/types';
 import { THEME as T } from '../game/uikit';
@@ -24,7 +23,6 @@ import { drawMarks } from './foemarks';
 import { mirrored, piecesOf } from '../game/foes/table';
 import { effects } from './fx/hooks';
 import { drawShots, rim } from './fx/danger';
-import { drawDigger } from './fx/rewards/finds';
 import { heroFalls } from './fx/combat/hero';
 import { penFor } from './fx/combat/pen';
 import { OBJECTS } from './art/objects';
@@ -32,6 +30,7 @@ import { drawWandLight } from './art/seal';
 import { wandFresh } from '../game/bossend';
 import { spellFrame, spellHitFrame } from './art/spellanim';
 import { clearBanner, drawBanner, drawCaption, drawDialog, drawGoalNote, drawHud, drawScreens, drawTip, drawSkipPrompt, drawToast, makeUiDraw, resetBanner, stepBanner } from './hud';
+import { dogView } from './dogview';
 import { digOn, drawBarrier, drawRemains } from './gates';
 import { filmBackdrop, filmFrame, filmWords } from './art/shots/view';
 import { sceneOrder, type Standing } from './order';
@@ -335,6 +334,7 @@ function drawPlayer(g: Game, d: WorldDraw): void {
   }
   const pose = posed(g, 'player', 'hero', p.facing);
   if (pose) return d.sprite(pose.id, pose.frame, x, y);
+  const eyes = p.castT > 0 || p.attackT > 0 || p.push ? p.facing : glance(g);
   const frame = DIR[p.facing] * 2 + (p.moving ? Math.floor(p.anim / PLAYER.animFrameTime) % 2 : 0);
   if (p.swim) {
     // Head and shoulders above the water: the pose carries its own ripples and paddling arms.
@@ -351,13 +351,22 @@ function drawPlayer(g: Game, d: WorldDraw): void {
     // (Seen from the front the stone begins a little lower than his feet: he bends down to it.)
     d.sprite('hero:push', DIR[p.facing] * 2 + (Math.floor(p.push.t * 7) % 2), x, y + (p.facing === 'down' ? 3 : 0), effects.hero(g));
   } else if (p.castT > 0 || p.attackT > 0 || spinning(p)) d.sprite('hero:cast', DIR[p.facing] * 2 + (Math.floor(g.time * 14) % 2), x, y);
-  else d.sprite('hum:hero', frame, x, y, effects.hero(g));
-  if (!p.swim && p.dodgeT <= 0) drawWandLight(d, g.relics, p.facing, p.castT > 0 || p.attackT > 0, frame % 2, x, y, g.time, wandFresh(g));
+  else d.sprite('hum:hero', eyes !== p.facing ? DIR[eyes] * 2 : frame, x, y, effects.hero(g));
+  if (!p.swim && p.dodgeT <= 0) drawWandLight(d, g.relics, eyes, p.castT > 0 || p.attackT > 0, frame % 2, x, y, g.time, wandFresh(g));
   if (!p.swim && p.dodgeT <= 0 && waterAt(g, x + 8, y + 13) === 1) d.wade(x + 1, y + 16, 14, 3, p.moving);
   if (p.attackT > 0 && !effects.on) {
     const f = FACE[p.facing];
     d.sprite(`slash:${p.facing}`, p.attackT > 0.09 ? 0 : 1, x + f.x * 12, y + 2 + f.y * 12);
   }
+}
+
+/** Where his eyes go: round to the place where his echo has just broken. (Only while he stands about, and only in the picture: a step or a blow goes where he faced.) */
+function glance(g: Game): Facing {
+  const b = g.echoBroke;
+  const p = g.p;
+  if (b === null || g.time - b.at < 0.08 || g.time - b.at > 0.7 || p.moving) return p.facing;
+  const [dx, dy] = [b.x - p.x - 5, b.y - p.y - 4];
+  return Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 'left' : 'right') : dy < 0 ? 'up' : 'down';
 }
 
 /** Seconds in which the echo steps out of him and back to its place, and how far (pixels). */
@@ -372,12 +381,20 @@ function drawEcho(g: Game, d: WorldDraw): void {
   // It steps out of him to the side, in full view, and back to where he left it: somebody else stands there now.
   const k = e.t / PEEL.time;
   const side = k < 1 ? Math.round(Math.sin(Math.min(1, k * 1.15) * Math.PI) * PEEL.far) * (e.facing === 'left' ? -1 : 1) : 0;
-  d.sprite('echo:pool', 0, x + side, y + 11);
+  const wear = echoWear(e);
+  const as = (id: string): string => (wear > 0 ? `${id}:${wear}` : id);
+  // Struck it shivers the way the blow went, and flickers until something can hurt it again. The less it has left, the fainter the light at its feet.
+  const since = e.inv > 0 ? ECHO_HURT.pause - e.inv : 9;
+  const jolt = since < 0.24 ? Math.round(Math.cos(since * 52) * (since < 0.12 ? 3 : 1.6)) : 0;
+  const [jx, jy] = [Math.round(e.hitX * jolt), Math.round(e.hitY * jolt)];
+  const faint = since < 9 && since > 0.1 && Math.floor(since * 15) % 2 === 1;
+  const look = { flash: since < 0.07, alpha: faint ? (g.save.settings.reduceFlash ? 0.7 : 0.35) : 1 };
+  d.sprite('echo:pool', 0, x + side, y + 11, { alpha: 1 - wear * 0.25 });
   // While he still stands in it the light goes all round him.
   const over = Math.abs(g.p.x - e.x) < 7 && Math.abs(g.p.y - e.y) < 9;
   if (over && k > 0.8 && (g.save.settings.reduceFlash || Math.floor(e.t * 5) % 3 !== 2)) d.sprite('echo:halo', DIR[g.p.facing] * 2, x - 2, y - 2);
   if (e.swing > 0) {
-    d.sprite('echo:cast', dir + (Math.floor(g.time * 14) % 2), x - 1, y - 1);
+    d.sprite(as('echo:cast'), dir + (Math.floor(g.time * 14) % 2), x - 1 + jx, y - 1 + jy, look);
     if (!effects.on) {
       const f = FACE[e.facing];
       d.sprite(`slash:${e.facing}`, e.swing > 0.09 ? 0 : 1, x + f.x * 12, y + 2 + f.y * 12);
@@ -385,53 +402,23 @@ function drawEcho(g: Game, d: WorldDraw): void {
     return;
   }
   const breath = !g.save.settings.reduceFlash && e.t % 1 > 0.5 ? 1 : 0;
-  d.sprite('echo:hero', dir + breath, x - 1 + side, y - 1);
+  // (The next blow is its last: every other moment it gives a shiver.)
+  const shiver = wear === 3 && !g.save.settings.reduceFlash && e.t % 0.9 < 0.1 ? (e.t % 0.9 < 0.05 ? 1 : -1) : 0;
+  d.sprite(as('echo:hero'), dir + breath, x - 1 + side + jx + shiver, y - 1 + jy, look);
 }
 
 function drawDog(g: Game, d: WorldDraw): void {
-  dogBody(g, d);
-  const dog = g.dog;
-  if (dog && !dog.leap && waterAt(g, dog.x + 5, dog.y + 6) === 1) d.wade(dog.px - 2, dog.py + 8, 14, 3, dog.moving);
-}
-function dogBody(g: Game, d: WorldDraw): void {
-  const dog = g.dog;
-  if (!dog) return;
-  // (The pixel his legs have settled on, see endStep in dogwalk.ts.)
-  const x = (Math.abs(dog.px - dog.x) < 3 ? dog.px : Math.round(dog.x)) - 3;
-  const y = (Math.abs(dog.py - dog.y) < 3 ? dog.py : Math.round(dog.y)) - 8;
-  const dir = DIR[dog.facing];
-  if (dog.leap) {
-    d.rect(x + 4, y + 14, 8, 2, '#1f1a24', 0.35);
-    return d.sprite('dog:run', dir * 4 + 2, x, y - leapHeight(dog));
-  }
-  // (Nobody holds a pose on the run.)
-  const pose = dog.moving ? null : posed(g, 'dog', 'dog', dog.facing);
-  if (!pose && effects.on && drawDigger(g, d.sprite, d.rect)) return;
-  if (pose) return d.sprite(pose.id, pose.frame, x, y);
-  if (g.terrainAtPx(dog.x + 6, dog.y + 4) === TERRAIN.deep) {
-    // Paddling: only his head and back show, with a ring of ripples.
-    d.sprite('fishing', Math.floor(g.time * 3) % 2, x, y + 5, { alpha: 0.6 });
-    d.sprite('dog:swim', dir * 2 + (Math.floor(g.time * (dog.moving ? 5 : 2)) % 2), x, y + 3);
-    return;
-  }
-  // By the ground he has covered, so his feet never slide.
-  const shows = dogPicture(dog);
-  if (shows === 'run' || shows === 'trot') return d.sprite(`dog:${shows}`, dir * 4 + (Math.floor(dog.stride / (shows === 'run' ? 9 : 6)) % 4), x, y);
-  const a = dog.act;
-  const beat = (rate: number): number => dir * 2 + (Math.floor((a ? a.t : dog.idle) * rate) % 2);
-  switch (shows) {
-    case 'growl': return d.sprite('dog:growl', dir * 2 + growlBeat(a?.t ?? 0), x, y);
-    case 'bark': return d.sprite('dog:bark', beat(6), x, y);
-    case 'sniff': return a?.name === 'dig' ? d.sprite('dog:sniff', beat(11), x, y - (Math.floor(a.t * 11) % 2)) : d.sprite('dog:sniff', beat(5), x, y);
-    case 'shake': return d.sprite('dog:shake', beat(18), x, y);
-    case 'lie': return d.sprite('dog:lie', beat(0.7), x, y);
-    case 'paw': return d.sprite('dog:paw', beat(9), x, y);
-  }
-  if (a?.name === 'wag') return d.sprite('dog:wag', beat(7), x, y);
-  // Sitting he beats the ground with his tail now and then; standing he hardly moves it.
-  // (Not while people talk: what he feels then, the scene says.)
-  const now = !g.script.active && dog.idle % 3 > 2.2;
-  d.sprite(`dog:${shows}`, dir * 2 + (now ? Math.floor(dog.idle * 6) % 2 : 0), x, y);
+  const dog = g.dog, v = dogView(g);
+  if (!dog || !v) return;
+  if (v.how === 'leap') d.rect(v.x + 5, dog.py + 6, 14, 2, '#1f1a24', 0.35);
+  d.sprite(v.id, v.frame, v.x, v.y);
+  if (v.how !== 'land' || waterAt(g, dog.x + 5, dog.y + 6) !== 1) return;
+  // (Only as far as the water goes: he is longer than he is wide, and the bank stays dry.)
+  const long = dog.facing === 'left' || dog.facing === 'right';
+  let x0 = v.x + (long ? 1 : 3), x1 = x0 + (long ? 22 : 18);
+  while (x0 < x1 && waterAt(g, x0, dog.y + 6) !== 1) x0++;
+  while (x1 > x0 && waterAt(g, x1 - 1, dog.y + 6) !== 1) x1--;
+  if (x1 - x0 > 7) d.wade(x0, dog.py + 8, x1 - x0, 3, dog.moving);
 }
 
 // ------------------------------------------------------------- dark rooms

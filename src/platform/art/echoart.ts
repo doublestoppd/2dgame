@@ -2,6 +2,7 @@
 // hero, and the things his echo works on.
 //
 //   echo:hero, echo:cast   the hero in light (18 x 18, 8 frames as hum:hero, one pixel larger all round)
+//   echo:hero:1 .. 3       the same with less and less light in it: it drains from the hat down (echo:cast too)
 //   echo:halo              the light round the two of them while he still stands in it (20 x 20)
 //   bell                   0 rest, 1-2 swings, 3-4 hums along, 5 under its hood, 6 a glint
 //   hand                   0-1 open, 2 struck, 3 pulled back
@@ -41,6 +42,31 @@ export function echoed(src: Pix, out: Pix): void {
     const dark = l < 0.17 ? BLUE : l > 0.62 ? WHITE : l > 0.36 ? COAT : l > 0.24 ? LEGS : DEEP;
     const warm = l > 0.8 ? WHITE : l > 0.55 ? IVORY : l > 0.4 ? IVORYD : l > 0.17 ? IVORYD : BLUE;
     out.px(x + 1, y + 1, b >= r - 6 ? dark : warm);
+  }
+}
+
+/** Up to which row (of 18) the light has drained out of an echo that is worn so far: hat, chest, all but the boots. */
+const DRY = [0, 7, 10, 14];
+/** Pale glass where the light has gone: his lines, with gaps in them, and a haze that still tells hat and face from coat. */
+const [GLASS, HAZE] = ['#6f8cd8', ['rgba(255,255,255,0.55)', 'rgba(111,140,216,0.42)']] as const;
+/** The light runs out of an echo from the top: above a broken edge only its outline is left, and that has gaps. */
+export function drained(p: Pix, wear: number): void {
+  const edge = (x: number): number => DRY[wear]! + [0, 1, 2, 1, -1, 0, 1, -1, -2, -1, 0, 2, 1, 0, -1, 1, 0, 1][x]!;
+  const was = Array.from({ length: 18 }, (_, y) => Array.from({ length: 18 }, (_v, x) => p.get(x, y)));
+  for (let y = 0; y < 18; y++) for (let x = 0; x < 18; x++) {
+    const c = was[y]![x];
+    if (!c) continue;
+    if (y < edge(x)) {
+      const line = c === BLUE && (!was[y - 1]?.[x] || !was[y + 1]?.[x] || !was[y]![x - 1] || !was[y]![x + 1]);
+      if (!line) p.px(x, y, c === BLUE || c === DEEP ? GLASS : HAZE[c === WHITE || c === IVORY || c === IVORYD ? 0 : 1]);
+      else if ((x * 5 + y * 3) % 11 < wear) p.px(x, y, null);
+      else p.px(x, y, GLASS);
+    } else if (y === edge(x) && c !== BLUE) p.px(x, y, WHITE);
+  }
+  // Cracks of light run on down from the edge.
+  for (const [x0, way] of [[6, 1], [12, -1]].slice(0, wear) as [number, number][]) for (let k = 1; k < 5; k++) {
+    const [x, y] = [x0 + (k >> 1) * way, edge(x0) + k];
+    if (was[y]?.[x] && was[y]![x] !== BLUE) p.px(x, y, BLUE);
   }
 }
 

@@ -33,9 +33,10 @@ export const RAMPS = {
   shirt: ['#294556', '#315a6b', '#3d7a8c', '#7ba2a7'],
   trousers: ['#2a2123', '#352926', '#4a3b2a', '#776a58'],
   straw: ['#7e7260', '#a79a7a', '#e6d5a1', '#f0e2ba'],
-  tan: ['#815f46', '#ae8056', '#d9a066', '#e6be91'],
-  cream: ['#918475', '#c5b499', '#f6e3bc', '#fbedce'],
-  ear: ['#50352d', '#674432', '#8a5a3a', '#a78164'],
+  // The dog: his coat, his cream muzzle and paws, his one dark ear (the colours of ../dog.ts, and a light or a dark more).
+  tan: ['#7d5440', '#aa7550', '#d6995f', '#e9bf90'],
+  cream: ['#a0846a', '#cfae84', '#f6e3bc', '#fff2d4'],
+  ear: ['#3e221f', '#522f26', '#754530', '#96644a'],
   beard: ['#8f8d94', '#bebdc0', '#e8e8e8', '#f4efe4'],
   robe: ['#292d56', '#31386b', '#3d4a8c', '#777ea5'],
   gold: ['#a38b58', '#e0c070', '#f0dba8'],

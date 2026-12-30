@@ -895,8 +895,10 @@ function d08(r: Run): void {
   // Under the Blade: Frost stops the saw for as long as it takes to leave an echo there; key 6.
   r.castAt('frost', C(1, 0, 3, 6), 'up', 30);
   leave(C(1, 0, 3, 4), 'up');
-  r.go(C(1, 0, 3, 6), 'up', 60 * 8);
-  expect(g.echo, 'the saw does it no harm').not.toBeNull();
+  r.go(C(1, 0, 1, 1), 'up', 5);
+  // The saw runs again and cuts the echo to pieces: the way he has gone stays open.
+  r.go(C(1, 0, 3, 6), 'up', 60 * 16);
+  expect(g.echo).toBeNull();
   expect(shut('f3_gate_blade')).toBe(false);
   r.chest('f3_key_b');
   r.unlock('r2_1_door_n');

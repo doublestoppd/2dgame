@@ -81,7 +81,7 @@ and the behaviour in `src/game/spells.ts`.
 | Lightning | 1.5 s | 4 damage, 6 tiles; powers conduits and arcs at half strength to up to two more enemies nearby. |
 | Revelation | 8 s | Lasts 6 s; hidden things exist only while it is active. |
 | Blink | 1.2 s | Jumps up to 3 tiles to the farthest free spot; crosses gaps, never walls, doors or spell obstacles. |
-| Echo | 1.0 s | He leaves an echo of himself where he stands. It strikes when he strikes (the plain strike only), holds plates down, and creatures go for it. There is one, with no timer: a new cast or leaving the screen ends it. A way he has walked through while it stood stays open for good. It replaced Rift (two versions of every map), which nobody could read from the picture. |
+| Echo | 1.0 s | He leaves an echo of himself where he stands. It strikes when he strikes (the plain strike only), holds plates down, and creatures go for it. There is one, with no timer: a new cast or leaving the screen ends it. It has half of the health he has at the cast and is hurt by what hurts him; broken, it keeps him waiting 2 s. A way he has walked through while it stood stays open for good. It replaced Rift (two versions of every map), which nobody could read from the picture. |
 
 Other choices: a failed cast costs only 0.3 s; the Glasswing Ring shortens cooldowns (capped
 at half); the spell wheel pauses the game and shows unlearned spells as locked; pressing the
@@ -292,7 +292,7 @@ browser smoke run (see `docs/TEST_REPORT.md`).
 | Veilkeeper (its old fight, with Rift) | Health 56; blows during a wind-up had no limit, so a shift was worth up to 13. Won in 16 to 21 s. | Health 72, and it braces (GUARD) once a shift has cost it 8, then slips: 9 shifts. Won in 25 to 27 s, 1 to 5 hearts of 6 lost. (With the limit alone: 18 and 25 s. 80 health was tried: the scripted 3-heart player lost 1 fight of 5.) | `SHIFT_CAP` and `hp` in `src/game/bosses/d08_veilkeeper.ts`. |
 | Veilkeeper (with Echo) | 72 health, 12 a time, open for 1.2 to 3 s. The scripted player won, but the fight dragged and it wedged itself into corners. | 60 health, 10 a time (still two openings to a stage), open for 1.6 to 3.4 s, and it draws off toward the middle of the hall. | `KEEPER` and `shut` in `src/game/bosses/d08_veilkeeper.ts`. |
 | Vaelkor's hands | 8 tiles apart: never both in the picture | 6 tiles apart. His aiming line starts at the hero and swings over to the echo before the walls rise. | `HANDS`, `lines` in `src/game/bosses/vaelkor.ts`. |
-| Rootmaw and an echo | It cannot walk: one echo at its side beat it while the hero stood off | Its bite puts out the echo beside it | `biteWind` in `src/game/bosses/opt_rootmaw.ts`. |
+| Rootmaw and an echo | It cannot walk: one echo at its side beat it while the hero stood off | Its bite hurts the echo beside it like him (it has health now): two minutes beside a ten-heart echo cost it 8 of 14 | `biteWind` in `src/game/bosses/opt_rootmaw.ts`. |
 | Cinderlord's touch | 1 heart about once a second: 6 hearts gone in 5.5 s for a hero held in a corner | Half a heart; his fire still costs 1. The same corner now takes 10.5 s from the first hit to the last. | `src/game/bosses/opt_cinderlord.ts`. |
 
 ## After the first-time players

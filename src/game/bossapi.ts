@@ -3,9 +3,10 @@
 // of type "boss"; the engine handles its health bar, room lock, defeat,
 // rift closure and relic. The boss file only describes how it fights.
 
-import { PLAYER, VIEW_H, VIEW_W } from '../core/config';
+import { VIEW_H, VIEW_W } from '../core/config';
 import { mark } from './echo';
 import type { Game } from './game';
+import { inBox } from './harm';
 import type { Actor, BossDef } from './types';
 
 export const BOSSES: Record<string, BossDef> = {};
@@ -16,7 +17,7 @@ export function registerBoss(id: string, def: BossDef): void {
 
 /**
  * Unit vector from the actor's centre to the one it goes for (the hero, or his echo), plus distance.
- * For moving and aiming only: what decides whether the hero is hurt asks `aimHero` (echo.ts).
+ * For moving and aiming only: what hurts calls `touch` or `g.harm` (harm.ts), which ask for both of them.
  */
 export function aim(a: Actor, g: Game): { x: number; y: number; dist: number } {
   const to = mark(a, g);
@@ -48,12 +49,7 @@ export function go(a: Actor, state: string): void {
   a.t = 0;
 }
 
-/** Hurt the player if they overlap a rectangle. */
+/** Hurt whoever overlaps a rectangle: the hero and his echo. True when it met the hero. */
 export function touch(g: Game, x: number, y: number, w: number, h: number, dmg: number): boolean {
-  const p = g.p;
-  if (p.x < x + w && p.x + PLAYER.hitboxW > x && p.y < y + h && p.y + PLAYER.hitboxH > y) {
-    g.hurt(dmg, x + w / 2, y + h / 2);
-    return true;
-  }
-  return false;
+  return g.harm(dmg, { x: x + w / 2, y: y + h / 2 }, inBox(x, y, w, h));
 }

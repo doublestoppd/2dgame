@@ -43,14 +43,20 @@ function dog(p: Sheet, f: number): void {
     s.stroke(o(116, 103, 130, 112, 146, 114), [1, 1.5, 1], RAMPS.collar[2]);
     s.ell(X + 121, Y + 121, 5, 5, '#a8842f'); s.ell(X + 120.5, Y + 120.5, 4.2, 4.2, '#f6d76a'); s.rect(X + 118, Y + 118, 2, 2, '#fff8e0');
   }, INK);
+  // His other ear, the tan one, stands up on the far side.
+  piece(p, (s) => {
+    s.poly(o(112, 48, 110, 34, 111, 20, 113, 13, 116, 11.6, 120, 14, 129, 25, 137, 38, 130, 50), TAN[2]);
+    s.poly(o(117, 46, 114.6, 33, 115, 20.6, 121, 25, 129, 37, 126, 48), TAN[1]); s.poly(o(119, 46, 117.4, 34, 117.6, 27, 122, 31, 127, 40, 126, 48), TAN[0]);
+    s.stroke(o(112.6, 42, 111.8, 30, 113, 17), [1.4, 2, 1.4], TAN[3]);
+  }, INK);
   piece(p, (s) => {
     s.blob(o(66, 74, 72, 69, 84, 65, 97, 61, 105, 54, 111, 44, 123, 36, 140, 33, 158, 38, 168, 54, 168, 84, 154, 104, 132, 110, 110, 107, 92, 102, 79, 96, 72, 89, 68, 82), TAN[2]);
     // Big light from the upper left: top of the muzzle, brow, crown.
     area(s, o(100, 58, 112, 42, 126, 34, 146, 34, 140, 44, 122, 48, 112, 60, 104, 66), () => TAN[3]);
     area(s, o(118, 86, 132, 74, 172, 60, 172, 116, 104, 116, 108, 98), (x, y) => (dots(x, y, (y - 84 - (150 - x) * 0.2) / 9) ? TAN[1] : undefined));
-    // The cream muzzle, running up between the eyes.
-    area(s, o(58, 72, 76, 62, 94, 58, 107, 50, 112, 44, 111, 56, 107, 66, 112, 78, 114, 92, 106, 106, 86, 106, 60, 96), () => CREAM[2]);
-    area(s, o(72, 68, 86, 63, 98, 59, 106, 54, 104, 62, 92, 68, 80, 73), () => CREAM[3]);
+    // The cream muzzle ends below the eye; the forehead is tan down to it.
+    area(s, o(56, 74, 70, 62, 84, 59, 93, 62, 98, 69, 104, 78, 110, 88, 110, 98, 102, 107, 84, 107, 60, 96), () => CREAM[2]);
+    area(s, o(72, 68, 82, 63, 91, 62.6, 95, 67, 90, 70, 80, 73), () => CREAM[3]);
     area(s, o(74, 88, 86, 95, 102, 96, 116, 88, 118, 108, 80, 108, 66, 92), () => CREAM[1]);
     area(s, o(84, 99, 100, 101, 114, 97, 116, 110, 84, 108), () => CREAM[0]);
     // Short hair: strokes that lie back along the head.
@@ -65,7 +71,7 @@ function dog(p: Sheet, f: number): void {
       }
     });
     // Tuft on the crown.
-    s.stroke(o(133, 40, 129, 32, 121, 28), [12, 7, 0.8], TAN[2]); s.stroke(o(147, 40, 150, 30, 156, 25), [12, 7, 0.8], TAN[1]); s.stroke(o(140, 40, 140, 29, 135, 20), [13, 8, 0.8], TAN[3]); s.stroke(o(141, 38, 143, 30, 140, 24), [4, 4, 0.6], TAN[2]);
+    s.stroke(o(149, 41, 152, 33, 157, 29), [11, 7, 0.8], TAN[1]); s.stroke(o(142, 41, 142, 31, 138, 24), [12, 8, 0.8], TAN[3]); s.stroke(o(143, 39, 145, 32, 142, 27), [4, 4, 0.6], TAN[2]);
     // Mouth, a shade under it, whisker roots.
     s.curve(o(76, 84, 79, 90, 88, 94, 99, 94, 109, 88, 112, 83), EAR[1]);
     s.curve(o(80, 92, 88, 95, 98, 95), EAR[0]);
@@ -80,7 +86,7 @@ function dog(p: Sheet, f: number): void {
       s.curve([ex - 9, ey + 2, ex - 4, ey - 6 + f * 3, ex + 4, ey - 6 + f * 3, ex + 9, ey + 2], '#2a1f26');
     } else { s.stroke([ex - 8, ey, ex - 3, ey + 4, ex + 3, ey + 4, ex + 8, ey], [1, 2, 2, 1], '#2a1f26'); s.curve([ex - 6, ey - 3, ex - 1, ey - 5, ex + 5, ey - 4], TAN[1]); }
     // The light spot over it, which makes a dog look as though he understood.
-    s.blob(o(108, 51, 113, 46, 120, 47, 121, 51, 114, 53), f === 0 ? CREAM[2] : TAN[3]);
+    s.blob(o(108, 51, 113, 46, 120, 47, 121, 51, 114, 53), TAN[3]);
   });
   // The nose.
   piece(p, (s) => {
@@ -168,7 +174,7 @@ export const NOSE: Shot = {
     { name: 'dog', paint: dog, frames: 3, frame: (e) => (touch(e.look) >= 2 ? stage(e.since('touch') > 1e5 ? 9 : e.since('touch'), 0.5, 0.7) : e.t % 3.7 > 3.55 ? 2 : 0), push: [-3, 0],
       move: (e) => [18 - near(e) * 17 - nudge(e) * 3, 6 - near(e) * 4 - nudge(e) * 3 + breath(e)] },
     // The hand's shadow on his muzzle.
-    { name: 'shade', paint: (p) => p.blob(o(80, 68, 88, 64, 97, 61, 104, 58, 106, 64, 101, 71, 93, 78, 85, 76), CREAM[1]), show: (e) => near(e) > 0.9, push: [-3, 0], move: (e) => [1 - nudge(e) * 3, 2 - nudge(e) * 3 + breath(e)] },
+    { name: 'shade', paint: (p) => { p.blob(o(80, 68, 88, 64, 97, 61, 104, 58, 106, 64, 101, 71, 93, 78, 85, 76), TAN[1]); area(p, o(56, 74, 70, 62, 84, 59, 93, 62, 98, 69, 104, 78, 110, 88, 70, 100), () => CREAM[1]); }, show: (e) => near(e) > 0.9, push: [-3, 0], move: (e) => [1 - nudge(e) * 3, 2 - nudge(e) * 3 + breath(e)] },
     { name: 'hand', paint: hand, frames: 4, frame: (e) => (touch(e.look) === 0 ? 0 : touch(e.look) === 1 ? (nudge(e) > 0.5 ? 1 : near(e) > 0.5 ? 3 : 0) : 2), push: [2, 1],
       move: (e) => [-9 * (1 - between(e.t, 0, 1.4)) + near(e) * 2 - settle(e) * 2, -4 + settle(e) * 3 - 7 * (1 - between(e.t, 0, 1.4)) + near(e) * 3 - nudge(e) * 3 + (!e.calm && touch(e.look) === 0 ? Math.floor(e.t * 8) % 2 : 0)] },
     { name: 'blades', paint: blades, frames: 3, fps: 2, order: [0, 1, 2, 1], push: [6, 0] },

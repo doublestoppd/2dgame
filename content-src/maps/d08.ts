@@ -7,11 +7,11 @@
 //   F2  The One Across   lure: what follows you has to be left behind
 //       Two Bells        hands: one strike, two bells
 //       Hold and Ring    one spot is weight and hand
-//       The Ferry        (optional) hands sent where he cannot go (Gale)
+//       The Ferry        (optional) hands sent where he cannot go (Gale, Frost)
 //       Two Minds        (optional) two watchers, one for the echo, one for him
 //   F3  The Counterweight  the echo takes the place of a stone (Telekinesis)
 //       The Bearer         a living shield drawn out of the line (Lightning)
-//       Under the Blade    weight where nobody can stay (Frost)
+//       Under the Blade    weight where nobody can stay for long (Frost)
 //       The Last Choir     lure and hand up there, weight and hand down here
 //       The Silent Room    (optional) hands at something unseen (Revelation)
 //
@@ -379,8 +379,11 @@ function f2(): GameMap {
         px: { s: book("One light, the Nexus, holds the other side together, and it's going out. A wand with all eight Aetherstones could mend it.", 'lore_4') },
       },
       {
-        // Optional (Echo + Gale): the blades over the gap let nobody across who
-        // can be hurt. The echo stands on the raft, the wind takes it over.
+        // Optional (Echo + Gale + Frost): the echo stands on the raft, the wind
+        // takes it over, through the blades. They bite once on the way (2): the
+        // echo of a hero with more than two hearts gets through, torn; a weaker
+        // one breaks before his eyes and the raft comes back. With the blades
+        // stopped by Frost any echo gets there: 6 s are three crossings.
         at: [3, 1], name: 'The Ferry', doors: { s: 'cond:d08.f2_ferry' },
         rows: [
           '..Rooooa',
@@ -500,8 +503,11 @@ function f3(): GameMap {
       },
       {
         // Echo + Frost. A saw runs up and down its stream, right over the plate.
-        // It can be stopped for as long as it takes to step there and leave an
-        // echo, but nobody of flesh can stay. The way round its two ends is free.
+        // It can be stopped for as long as it takes to step there, leave an echo
+        // and go through the gate (4 of its 6 s at a walk), and the way he has gone
+        // stays open. When it runs again it cuts the echo to pieces, a heart a
+        // second: whoever dawdled sees it break and the gate fall, and starts
+        // over. The way round its two ends is free.
         at: [1, 0], name: 'Under the Blade',
         rows: [
           '#k######',

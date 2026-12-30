@@ -7,7 +7,8 @@ import { getTileId, TERRAIN } from '../core/mapFormat';
 import { aim, BOSSES, inView } from './bossapi';
 import { BELL } from './bells';
 import { ENEMIES, KEEPSAKES, specIcon } from './data';
-import { aimHero, echoPresses, isKept, keepWay, mark, rideRaft, striker } from './echo';
+import { echoPresses, isKept, keepWay, mark, rideRaft, striker } from './echo';
+import { inBox, inCircle } from './harm';
 import { cues } from './fx/events';
 import { materialOf } from './fx/materials';
 import { dogFits } from './dogwalk';
@@ -948,7 +949,7 @@ BEHAVIORS.mechanism = {
     a.frame = a.frozen > 0 ? 3 : on ? 1 + (Math.floor(g.time * 8) % 2) : 0;
     const saw = str(a, 'kind') === 'saw';
     if (saw && on) a.d.way = Number(a.d.way ?? 0) + SAW_SPEED * dt;
-    if (on && overlap((saw ? sawAt(a) : a.x) + 2, a.y + 2, (saw ? TILE : a.w) - 4, a.h - 4, g.p.x, g.p.y, PLAYER.hitboxW, PLAYER.hitboxH)) g.hurt(num(a, 'damage', 2), saw ? sawAt(a) + TILE / 2 : a.x + a.w / 2, a.y + a.h / 2);
+    if (on) g.harm(num(a, 'damage', 2), { x: saw ? sawAt(a) + TILE / 2 : a.x + a.w / 2, y: a.y + a.h / 2 }, inBox((saw ? sawAt(a) : a.x) + 2, a.y + 2, (saw ? TILE : a.w) - 4, a.h - 4));
   },
   spell(a, g, spell) {
     if (spell === 'frost') {
@@ -1383,7 +1384,7 @@ BEHAVIORS.enemy = {
             g.shake = Math.max(g.shake, 0.25);
             g.sfx.push('slam');
             for (let i = 0; i < 10; i++) g.pop(cx, cy, 'puff', '#c9bca1');
-            if (aimHero(a, g).dist < 26) g.hurt(def.slam ?? def.dmg, cx, cy);
+            g.harm(def.slam ?? def.dmg, { x: cx, y: cy }, inCircle(cx, cy, 26));
             set('rest');
           }
         } else if (a.state === 'rest') {
@@ -1396,7 +1397,7 @@ BEHAVIORS.enemy = {
     if (!def.poses) a.frame = Math.floor(g.time * 5) % 2;
     a.d.tele = a.state === 'windup';
     const untouchable = a.d.hid || (def.ghost && g.revealT <= 0 && def.ai !== 'chase');
-    if (!untouchable && onPlayer(a, g)) g.hurt(def.dmg, cx, cy);
+    if (!untouchable) g.harm(def.dmg, { x: cx, y: cy }, inBox(a.x, a.y, a.w, a.h));
   },
 };
 

@@ -3,7 +3,8 @@ import type { Actor } from '../../types';
 import type { Game } from '../../game';
 import { special } from '../answers';
 import type { FoeCode } from '../cast';
-import { D, land, mover, PARTS, say, strikeIn, target } from '../parts';
+import { fresh } from '../../harm';
+import { blow, D, mover, PARTS, say, strikeIn, target } from '../parts';
 import { disc, landing, lane, reach, ring, type Shape } from '../shapes';
 import { stroll, turn, walkTo } from '../table';
 import { fetched, lay, leave, type ThingDef } from '../things';
@@ -65,7 +66,7 @@ export const CAST: Record<string, FoeCode> = {
     now: { meet: (a) => [disc(midX(a), midY(a), 7), disc(D(a, 'lx'), D(a, 'ly'), 7)] },
     moves: {
       meet(a, g, m, dt) {
-        if (a.d.st === 0) Object.assign(a.d, { st: 1, got: false, cx: (midX(a) + D(a, 'ox')) / 2, cy: (midY(a) + D(a, 'oy')) / 2 });
+        if (a.d.st === 0) Object.assign(a.d, { st: 1, got: false, gotEcho: false, cx: (midX(a) + D(a, 'ox')) / 2, cy: (midY(a) + D(a, 'oy')) / 2 });
         const v = 170 * dt;
         const dx = D(a, 'cx') - midX(a);
         const dy = D(a, 'cy') - midY(a);
@@ -73,7 +74,7 @@ export const CAST: Record<string, FoeCode> = {
         const r = d > 0.5 ? g.move(a, (dx / d) * Math.min(d, v), (dy / d) * Math.min(d, v), mover(a), a) : { hitX: false, hitY: false };
         a.d.lx = 2 * D(a, 'cx') - midX(a);
         a.d.ly = 2 * D(a, 'cy') - midY(a);
-        if (a.d.got !== true && strikeIn(a, g, m, [disc(midX(a), midY(a), 7), disc(D(a, 'lx'), D(a, 'ly'), 7)])) a.d.got = true;
+        strikeIn(a, g, m, [disc(midX(a), midY(a), 7), disc(D(a, 'lx'), D(a, 'ly'), 7)], a.d);
         if (d > v && !(r.hitX || r.hitY) && a.t < 0.6) {
           lower(a, g);
           return false;
@@ -160,10 +161,10 @@ export const CAST: Record<string, FoeCode> = {
         const i = rung(a);
         if (i >= 0 && a.d.st === i) {
           a.d.st = i + 1;
-          a.d.got = false;
+          fresh(a.d);
           g.sfx.push('foe_d08_wisp_ring');
         }
-        if (i >= 0 && a.d.got !== true && strikeIn(a, g, m, [bell(a, i)])) a.d.got = true;
+        strikeIn(a, g, m, [bell(a, i)], a.d);
         return a.t >= 0.66;
       },
     },
@@ -260,10 +261,13 @@ export const CAST: Record<string, FoeCode> = {
       draught(a, g, m, dt) {
         const over = PARTS.force!.run(a, g, { ...m, dmg: 0 }, dt);
         // Drawn in as far as the sill: the door shuts on his nose.
-        const to = target(a, g);
-        if (Math.hypot(heroX(g) - midX(a), heroY(g) - midY(a)) < 19 && a.t > 0.1) {
-          land(a, g, m, to.ux, to.uy);
-          shoveHero(g, to.ux, to.uy, 26);
+        const away = (b: { cx: number; cy: number }): { x: number; y: number; d: number } => { const [x, y] = [b.cx - midX(a), b.cy - midY(a)]; const d = Math.hypot(x, y) || 1; return { x: x / d, y: y / d, d }; };
+        // (Whichever of them it is: him, or his echo.)
+        let met = false;
+        if (a.t > 0.1) blow(a, g, m, (b) => away(b).d < 19 && (met = true), away);
+        if (met) {
+          const his = away({ cx: heroX(g), cy: heroY(g) });
+          if (his.d < 19) shoveHero(g, his.x, his.y, 26);
           g.sfx.push('slam');
           return true;
         }

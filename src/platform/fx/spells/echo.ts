@@ -1,6 +1,6 @@
 // Echo: he leaves himself standing there. It steps out of him to one side,
 // and back to its place; it strikes when he strikes, a breath later for the
-// ear; it closes from the feet up and is a thin line, then nothing. Blue
+// ear; it closes from the feet up and is a thin line, then nothing. Hurt, it splinters; broken, it bursts. Blue
 // and ivory, and never a flash. The figure itself: render.ts, drawEcho.
 //
 // Also what it works on: bells, and ways that stay open.
@@ -14,7 +14,11 @@ import { on, type Fx } from '../core';
 import { RAMPS } from '../palette';
 import type { Spray } from '../particles';
 import { defineFx, turnOf } from '../sprites';
+import { defineImpact } from '../effects/strike';
 import { legsOf, onLeg } from './lightning';
+import { dye, shatter } from './tools';
+
+defineImpact('echo', '#ffffff', '#ffe9b0', '#27407e');
 
 const [IVORY, BLUE] = ['#ffe9b0', '#27407e'];
 const LIGHT = '#ffe9b0';
@@ -78,9 +82,44 @@ function close(fx: Fx, e: FxEvent, life: number): void {
   });
 }
 
+/** Splinters of it, light first. */
+const SPLINTER: Spray = { ramp: RAMPS.echo, shape: 'chip', speed: [30, 80], spread: 0.9, up: [20, 60], z: [6, 14], grav: 300, drag: 0.1, life: [16, 30], size: [2.4, 1], bounce: 0.3 };
+on('echo_hurt', (e, fx) => {
+  fx.play('impact:echo', e.x - e.dx * 9, e.y - 2 - e.dy * 9, { every: 2, turn: turnOf(e.dx, e.dy), layer: 'over' });
+  fx.spray(SPLINTER, 4 + Math.round(e.power * 2), e.x, e.y + 4, e.dx, e.dy);
+  fx.light(e.x, e.y, 24, 4, LIGHT, 10);
+  fx.sound('echo_hurt');
+});
+
+/** It goes to pieces: a held breath in white, then the figure bursts, a cracked ring on the floor, and the last light runs home to him. */
+function broken(e: FxEvent, fx: Fx): void {
+  const f = DIR[e.dy > 0 ? 'down' : e.dy < 0 ? 'up' : e.dx < 0 ? 'left' : 'right']!;
+  const x = Math.round(e.x - PLAYER.hitboxW / 2) - PLAYER.hitboxOffsetX - 1;
+  const y = Math.round(e.y - PLAYER.hitboxH / 2) - PLAYER.hitboxOffsetY - 1;
+  const hold = fx.calm ? 0 : 4;
+  if (hold > 0) fx.act(hold, null, (ctx, cx, cy, t) => ctx.drawImage(dye('echo:hero:1', f, false, t < 2 ? ['#ffffff'] : ['#ffffff', IVORY!]), x - Math.round(cx) + (t % 2 ? 1 : -1), y - Math.round(cy)), 'mid');
+  shatter(fx, dye('echo:hero', f, false, ['#ffffff', IVORY!, '#a9c0f2', '#6f8cd8', BLUE!]), x, y, 0, 0, { cut: [4, 5], along: 0, around: 46, up: [40, 120], grav: 380, life: 40, delay: hold });
+  fx.later(hold, () => {
+    fx.ring(e.x, e.y + 5, 3, 26, 18, RAMPS.echo, { thick: 2, flat: 0.5, layer: 'floor' });
+    fx.spray(SPLINTER, 10, e.x, e.y + 4);
+    fx.light(e.x, e.y, 34, 4, LIGHT, 20);
+  });
+  // What is left of its light comes back to him, and he feels it.
+  const n = Math.max(8, Math.min(20, Math.round(Math.hypot(fx.heroX - e.x, fx.heroY - e.y) / 7)));
+  fx.act(n + 10, (t) => {
+    if (t < 10) return;
+    const k = (t - 9) / n;
+    fx.spray(RUN, 1, e.x + (fx.heroX - e.x) * k, e.y + (fx.heroY - e.y) * k);
+    if (t === n + 9) fx.play('chime', fx.heroX, fx.heroY - 12, { every: 3, layer: 'over', at: () => ({ x: fx.heroX, y: fx.heroY - 12 }) });
+  });
+  fx.sound('echo_broken');
+  fx.later(n + 9, () => fx.sound('echo_lost'));
+}
+
 on('echo_gone', (e, fx) => {
   // (Copies of the Choirmaster are another figure: combat/choir.ts.)
   if (e.kind === 'copy') return;
+  if (e.kind === 'broken') return broken(e, fx);
   if (e.kind === 'recast') {
     // It runs back to him: a streak of motes, six frames.
     close(fx, e, 8);

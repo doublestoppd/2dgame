@@ -3,8 +3,8 @@ import { FACE, type Game } from '../../game';
 import type { Actor } from '../../types';
 import { flee, special } from '../answers';
 import type { FoeCode } from '../cast';
-import { D, friends, land, PARTS, target } from '../parts';
-import { disc, reach, ring, touching, type Shape } from '../shapes';
+import { D, blow, friends, PARTS, target } from '../parts';
+import { disc, reach, ring, touch, type Shape } from '../shapes';
 import { turn, walkTo } from '../table';
 import type { ThingDef } from '../things';
 import { heroX, heroY, midX, midY } from '../turns';
@@ -38,7 +38,7 @@ export const CAST: Record<string, FoeCode> = {
       loop(a, g, m, dt) {
         if (a.d.st === 0) {
           const c = circle({ ...a, state: 'windup' } as Actor);
-          Object.assign(a.d, { st: 1, cx: c.x, cy: c.y, cr: c.r, from: Math.atan2(midY(a) - c.y, midX(a) - c.x), got: false });
+          Object.assign(a.d, { st: 1, cx: c.x, cy: c.y, cr: c.r, from: Math.atan2(midY(a) - c.y, midX(a) - c.x), got: false, gotEcho: false });
         }
         const r = D(a, 'cr');
         const k = Math.min(1, (a.t * (m.speed ?? 150)) / (r * Math.PI * 2));
@@ -49,10 +49,7 @@ export const CAST: Record<string, FoeCode> = {
         const v = Math.min(n, 230 * dt);
         g.move(a, (x / n) * v, (y / n) * v, 'fly', a);
         a.d.z = Math.sin(k * Math.PI * 2) ** 2 * 3;
-        if (a.d.got !== true && touching(a, g)) {
-          land(a, g, m, x / n, y / n);
-          a.d.got = g.p.dodgeT <= 0;
-        }
+        blow(a, g, m, touch(a), () => ({ x: x / n, y: y / n }), a.d);
         if (k < 1) return false;
         a.d.z = 0;
         return true;

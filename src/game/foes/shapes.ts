@@ -4,6 +4,7 @@
 import { PLAYER } from '../../core/config';
 import { TERRAIN } from '../../core/mapFormat';
 import type { Game } from '../game';
+import { inBox, type Body, type Meets } from '../harm';
 import type { Actor } from '../types';
 import { heroX, heroY } from './turns';
 
@@ -39,6 +40,9 @@ export function within(s: Shape, dx: number, dy: number, pad = 0): boolean {
 
 /** Half of what of him counts: his middle and a little round it. Whoever stands beside the red is safe. */
 export const HERO_PAD = 3;
+/** For `g.harm`: is he, or his echo, in this shape, with nothing solid between? */
+export const meets = (g: Game, s: Shape) => (b: Spot): boolean => within(s, b.cx - s.x, b.cy - s.y, HERO_PAD) && clearLine(g, s.x, s.y, b.cx, b.cy);
+export type Spot = Pick<Body, 'cx' | 'cy'>;
 export const heroIn = (g: Game, s: Shape): boolean => within(s, heroX(g) - s.x, heroY(g) - s.y, HERO_PAD);
 
 /** Nothing solid between two points? */
@@ -84,4 +88,6 @@ export function landing(a: Actor, g: Game, x: number, y: number, mover: 'ground'
   }
   return { x: cx, y: cy };
 }
+/** For `g.harm`: whoever touches its body. */
+export const touch = (a: Actor, pad = 0): Meets => inBox(a.x - pad, a.y - pad, a.w + pad * 2, a.h + pad * 2);
 export const touching = (a: Actor, g: Game, pad = 0): boolean => a.x - pad < g.p.x + PLAYER.hitboxW && a.x + a.w + pad > g.p.x && a.y - pad < g.p.y + PLAYER.hitboxH && a.y + a.h + pad > g.p.y;

@@ -92,7 +92,8 @@ Every event has `x, y`, a direction `dx, dy` (0, 0 = none), `power` (1 = ordinar
 | fizzle / blink | a blink with nowhere to go / a blink (`tx, ty`) | spell id |
 | shoot / shotend | a shot, of the hero or a foe | shot kind |
 | reveal / revealend | Revelation begins, ends | `revelation` |
-| echo_cast / echo_strike / echo_gone | his echo stands; strikes with him (`actor`, `tx, ty` when both met the same thing); is gone (`tx, ty` = the hero) | way it faces; way it faces; why: `recast`, `left`, `ground`, `gate`, `stare`, `spent`; `copy` (one of the Choirmaster's) |
+| echo_hurt | something has hurt his echo (`dx, dy` = the way of the blow, `power` = half-hearts) | how worn it is now, `0` to `3` |
+| echo_cast / echo_strike / echo_gone | his echo stands; strikes with him (`actor`, `tx, ty` when both met the same thing); is gone (`tx, ty` = the hero) | way it faces; way it faces; why: `recast`, `left`, `ground`, `gate`, `broken`, `spent`; `copy` (one of the Choirmaster's) |
 | guard_look | a statue on a rail turns to another (`kind` echo or hero, `tx`/`ty` = whom it watches now) | the statue |
 | echo_pair | he and his echo have broken a guard in one strike (`actor` = whose) | the guardian |
 | bell | a bell was struck | `one`, `chord`, `hood`, `tick` |

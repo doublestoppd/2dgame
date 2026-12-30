@@ -338,9 +338,10 @@ describe('D08 Fractured Temple', () => {
     }
   });
 
-  it('Under the Blade with real inputs and real cooldowns: stop the saw, step on, leave an echo, walk through; and a slow player only loses time', () => {
+  it.each([['three hearts', 6, false], ['half a heart', 1, false], ['half a heart, and he dawdles', 1, true], ['ten hearts, and he dawdles', 20, true]] as const)('Under the Blade with real inputs and real cooldowns (%s): stop the saw, step on, leave an echo, walk through; and a slow player only loses time', (_, health, dawdles) => {
     const s = start('d08_f3', 'f3_down');
     const g = s.g;
+    g.save.hp = health;
     learnt(s);
     s.place(...T(1, 0, 3, 6));
     g.p.facing = 'up';
@@ -368,12 +369,24 @@ describe('D08 Fractured Temple', () => {
     expect(walkUntil(s, 'up', cellIs(s, T(1, 0, 3, 2)))).toBe(true);
     // Comfortable: well under the 6 s the saw stands still.
     expect(g.time - t0).toBeLessThan(3);
-    s.step(8 * 60);
-    expect(saw.frozen).toBe(0);
-    expect(g.echo, 'steel goes through an echo').not.toBeNull();
-    expect(gate.solid).toBe(false);
+    if (dawdles) {
+      // He stands about until it runs again: it cuts the echo to pieces, the gate falls, and he begins anew.
+      for (let i = 0; i < 20 * 60 && g.echo; i++) s.step(1);
+      expect(saw.frozen).toBe(0);
+      expect(g.echo, 'steel breaks an echo').toBeNull();
+      s.step(90);
+      expect(gate.solid).toBe(true);
+      expect(g.p.dead).toBe(false);
+      return;
+    }
     expect(walkUntil(s, 'left', cellIs(s, T(1, 0, 1, 2)))).toBe(true);
     expect(walkUntil(s, 'up', cellIs(s, T(1, 0, 1, 1)))).toBe(true);
+    // Through the gate at an ordinary walk with a second and a half to spare, and it is his from now on.
+    expect(g.time - t0).toBeLessThan(4.5);
+    expect(saw.frozen).toBeGreaterThan(1.5);
+    s.step(8 * 60);
+    expect(g.echo).toBeNull();
+    expect(gate.solid).toBe(false);
     take(s, 'up');
     expect(keys(s)).toBe(1);
     expect(g.save.hp).toBe(hp);
@@ -861,6 +874,47 @@ describe('D08 Fractured Temple', () => {
     expect(keys(s)).toBe(0);
   });
 
+  it('The Ferry for a hero with one half heart: the blades break his echo and the raft comes back; stopped by Frost they let it through', () => {
+    const s = start('d08_f2', 'f2_down');
+    const g = s.g;
+    learnt(s);
+    const raft = actor(s, 'f2_raft');
+    const blades = actor(s, 'f2_ferry_blades');
+    const spell = (id: string): void => {
+      g.save.spell = id;
+      for (let i = 0; i < 400 && (g.p.cd[id] ?? 0) > 0; i++) s.step(1);
+      s.press('spell');
+    };
+    for (const frost of [false, true]) {
+      goto(s, T(3, 1, 1, 0), 'right');
+      g.p.inv = 0;
+      g.save.hp = 1;
+      expect(walkUntil(s, 'right', cellIs(s, T(3, 1, 2, 0)))).toBe(true);
+      s.step(6, WALK.right);
+      spell('echo');
+      expect(g.echo!.hp).toBe(1);
+      expect(walkUntil(s, 'left', cellIs(s, T(3, 1, 1, 0)))).toBe(true);
+      // (Both feet off the raft, or the wind would take him along.)
+      s.step(6, WALK.left);
+      s.step(2, WALK.right);
+      if (frost) {
+        spell('frost');
+        s.step(20);
+        expect(blades.frozen).toBeGreaterThan(5);
+      }
+      spell('gale');
+      s.step(90);
+      expect(cellIs(s, T(3, 1, 1, 0))()).toBe(true);
+      expect(g.echo !== null).toBe(frost);
+      expect(Math.floor((raft.x + 8) / TILE)).toBe(T(3, 1, frost ? 6 : 2, 0)[0]);
+    }
+    goto(s, T(3, 1, 1, 4), 'down', 5);
+    g.save.hp = 1;
+    s.press('melee');
+    s.step(60);
+    expect(g.flag('d08.f2_ferry')).toBe(true);
+  });
+
   it('optional fragment: the ferry carries the echo to the far bell, and two statues follow two leaders', () => {
     const s = start('d08_f2', 'f2_down');
     const g = s.g;
@@ -871,11 +925,14 @@ describe('D08 Fractured Temple', () => {
     cast(s, 'echo', 'right');
     expect(g.echo?.raft).not.toBeNull();
     expect(walkUntil(s, 'left', cellIs(s, T(3, 1, 1, 0)))).toBe(true);
+    // (Both feet off the raft, or the wind would take him along.)
+    s.step(6, WALK.left);
     s.step(2, WALK.right);
     cast(s, 'gale', 'right');
     s.step(90);
-    // Through the blades and to the other side, unharmed.
+    // Through the blades and to the other side: they have bitten once.
     expect(g.echo).not.toBeNull();
+    expect(g.echo!.hp).toBe(g.echo!.maxHp - 2);
     expect(Math.floor((g.echo!.x + 5) / TILE)).toBe(T(3, 1, 6, 0)[0]);
     strike(s, T(3, 1, 1, 4), 'down');
     s.step(60);

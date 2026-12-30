@@ -12,6 +12,7 @@
 import { aim, go, registerBoss, touch } from '../bossapi';
 import { mark } from '../echo';
 import type { Game } from '../game';
+import { inCircle } from '../harm';
 import { defineSprite } from '../sprites';
 import type { Actor } from '../types';
 
@@ -113,7 +114,7 @@ registerBoss(ID, {
             const x = Number(a.d[`ex${i}`]);
             const y = Number(a.d[`ey${i}`]);
             for (let n = 0; n < 8; n++) g.pop(x, y, 'flame', n % 2 ? '#f1a64e' : '#e4572e');
-            if (Math.hypot(g.p.x + 5 - x, g.p.y + 4 - y) < BURST_R) g.hurt(2, x, y);
+            g.harm(2, { x, y }, inCircle(x, y, BURST_R));
           }
           g.shake = Math.max(g.shake, 0.3);
           g.sfx.push('burst');

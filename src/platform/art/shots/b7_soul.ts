@@ -99,6 +99,8 @@ function lying(p: Sheet, f: number): void {
   p.lay(t);
 }
 
+/** So much lower than where he was first drawn, so that he has the short neck of a dog that sits. */
+const LOW = 10;
 /** The dog, from the side, looking down into the light. f 0 curious, 1 ears up, lit; 2 the light is in him; 3 eyes shut; 4 eyes shut, lit by what has left him; 5, 6 it has just gone in: his eye still dark, then a dim ring; 7 (evening) awake, brown, looking after it. */
 function dog(p: Sheet, drawing: number, k: Look): void {
   const f = drawing === 5 || drawing === 6 ? 2 : drawing === 7 ? 0 : drawing, glow = drawing === 2 ? 2 : drawing === 6 ? 1 : 0;
@@ -107,23 +109,31 @@ function dog(p: Sheet, drawing: number, k: Look): void {
   const dark = k.release === true ? '#2a1a26' : '#060a18';
   // Drawn level, as in b6, then made smaller and turned nose down.
   const a = -0.36, z = 0.62, ca = Math.cos(a) * z, sa = Math.sin(a) * z;
-  const T = (...pts: number[]): number[] => { const out: number[] = []; for (let i = 0; i < pts.length; i += 2) { const x = pts[i]! - 66, y = pts[i + 1]! - 76; out.push(100 + x * ca - y * sa + X, 58 + x * sa + y * ca + Y); } return out; };
+  const T = (...pts: number[]): number[] => { const out: number[] = []; for (let i = 0; i < pts.length; i += 2) { const x = pts[i]! - 66, y = pts[i + 1]! - 76; out.push(100 + x * ca - y * sa + X, 58 + LOW + x * sa + y * ca + Y); } return out; };
   const t = new Sheet(W, H);
   piece(t, (q) => {
-    // Neck, chest and the slope of the back, going off to the right.
-    q.blob(o(118, 44, 134, 28, 152, 24, 180, 34, 184, 120, 126, 120, 122, 96, 117, 76, 116, 58), tn[2]!);
-    area(q, o(134, 40, 186, 26, 186, 124, 146, 124, 140, 80), () => tn[1]); area(q, o(154, 40, 190, 40, 190, 124, 162, 124), () => tn[0]);
-    q.blob(o(115, 72, 126, 74, 134, 90, 136, 124, 122, 124, 119, 98), cr[1]!); area(q, o(112, 70, 122, 74, 126, 96, 126, 124, 116, 124), () => cr[2]);
-    q.stroke(o(116, 62, 124, 69, 137, 68, 150, 58), [6, 7, 7, 6], rd[1]!); q.stroke(o(117, 64, 125, 71, 138, 70.5, 151, 60), [2, 2, 2, 2], rd[0]!);
-    q.ell(X + 121, Y + 73, 3.4, 3.4, graded('#a8842f', gradeOf(k))); q.ell(X + 120.6, Y + 72.6, 2.6, 2.6, graded('#f6d76a', gradeOf(k)));
+    // A short neck, the chest swelling forward under the collar, the shoulder, and the back going off to the right.
+    q.blob(o(120, 54, 136, 38, 154, 36, 190, 58, 192, 160, 104, 160, 102, 124, 101, 108, 104, 95, 111, 86, 117, 78, 118, 66), tn[2]!);
+    area(q, o(136, 50, 190, 40, 196, 160, 150, 160, 141, 128, 139, 104, 134, 90), () => tn[1]); area(q, o(158, 60, 196, 50, 196, 160, 168, 160, 158, 100), () => tn[0]);
+    // The shoulder catches the light once more.
+    area(q, o(126, 100, 134, 90, 146, 90, 152, 100, 148, 116, 132, 122, 125, 112), () => tn[2]);
+    q.blob(o(113, 86, 122, 84, 127, 96, 126, 112, 122, 160, 98, 160, 99, 112, 103, 96), cr[1]!); area(q, o(108, 86, 116, 86, 119, 98, 116, 118, 113, 160, 92, 160, 96, 104), () => cr[2]);
+    q.stroke(o(113, 73, 122, 80.5, 137, 79.5, 152, 68), [6, 7, 7, 6], rd[1]!); q.stroke(o(114, 75.4, 123, 83, 138, 82, 153, 70), [2, 2, 2, 2], rd[0]!);
+    q.ell(X + 118, Y + 85, 3.4, 3.4, graded('#a8842f', gradeOf(k))); q.ell(X + 117.6, Y + 84.6, 2.6, 2.6, graded('#f6d76a', gradeOf(k)));
+  }, dark);
+  // His other ear, the tan one, stands up on the far side; it stretches when he listens.
+  const st = f === 1 || f === 2 ? 4 : 0;
+  piece(t, (q) => {
+    q.poly(T(112, 50, 108, 32, 108 - st, 16 - st, 109 - st, 7 - st, 112 - st, 5 - st, 117 - st, 8 - st, 130, 22, 140, 38, 130, 52), tn[2]!);
+    q.poly(T(117, 48, 113.6, 32, 113 - st, 15 - st, 121, 22, 131, 38, 126, 50), tn[1]!); q.poly(T(119, 48, 117, 34, 117 - st * 0.6, 24 - st * 0.6, 122, 30, 127, 42, 126, 50), tn[0]!);
   }, dark);
   piece(t, (q) => {
     q.blob(T(66, 74, 72, 69, 84, 65, 97, 61, 105, 54, 111, 44, 123, 36, 140, 33, 158, 38, 168, 54, 168, 84, 154, 104, 132, 110, 110, 107, 92, 102, 79, 96, 72, 89, 68, 82), tn[2]!);
     area(q, T(100, 58, 112, 42, 126, 34, 146, 34, 140, 44, 122, 48, 112, 60, 104, 66), () => tn[3]);
     area(q, T(120, 88, 134, 76, 176, 58, 176, 118, 106, 118, 110, 98), () => tn[1]);
-    area(q, T(58, 72, 76, 62, 94, 58, 107, 50, 112, 44, 111, 56, 107, 66, 112, 78, 114, 92, 106, 108, 86, 108, 60, 96), () => cr[2]);
+    area(q, T(56, 74, 70, 62, 84, 58, 93, 61, 99, 68, 105, 77, 111, 88, 111, 100, 102, 109, 84, 109, 60, 96), () => cr[2]);
     area(q, T(74, 88, 86, 95, 102, 96, 116, 88, 118, 110, 80, 110, 66, 92), () => cr[1]);
-    q.stroke(T(130, 40, 124, 28, 112, 22), [8, 5, 0.6], tn[2]!); q.stroke(T(140, 38, 138, 24, 130, 14), [8, 5, 0.6], tn[3]!); q.stroke(T(148, 40, 152, 28, 150, 18), [8, 5, 0.6], tn[1]!);
+    q.stroke(T(142, 40, 143, 28, 138, 20), [8, 5, 0.6], tn[3]!); q.stroke(T(151, 40, 156, 30, 155, 23), [8, 5, 0.6], tn[1]!);
     q.curve(T(76, 85, 80, 90, 90, 93, 101, 95, 110, 95), er[0]!);
   }, dark);
   piece(t, (q) => { q.blob(T(62, 74, 67, 68, 76, 66, 84, 70, 84, 77, 78, 83, 70, 85, 64, 81), graded('#2a1f26', gradeOf(k))); area(q, T(66, 71, 72, 68, 79, 68, 74, 73), () => mix(graded('#7c6f78', gradeOf(k)), S[3], f === 1 ? 0.6 : 0.1)); }, dark);
@@ -145,7 +155,7 @@ function dog(p: Sheet, drawing: number, k: Look): void {
     area(q, u ? o(144, 14, 164, 24, 166, 56, 148, 58, 150, 38) : o(146, 22, 162, 36, 164, 70, 148, 72, 149, 48), () => er[1]);
     for (let i = 0; i < 7; i++) { const x = 137 + i * 3; q.curve(u ? o(x, 24 + i, x + 3, 36, x + 2, 48 - Math.abs(i - 3)) : o(x, 30 + i * 2, x + 3, 46, x + 3, 60 - Math.abs(i - 3)), i % 2 ? er[1]! : i < 3 ? er[3]! : er[0]!); }
   }, dark);
-  t.lay(ear, 0, glow === 2 ? -4 : 0);
+  t.lay(ear, 0, LOW + (glow === 2 ? -4 : 0));
   if (f === 1) lightFrom(t, X + 78, Y + 58, 86, S[4], S[3]);
   // Once it is in him it goes on shining a little, on his nose and his breast.
   if (f === 2) lightFrom(t, X + 90, Y + 60, 70, S[3], S[2], 0.5);
@@ -163,6 +173,9 @@ function near(p: Sheet, f: number, k: Look): void {
   lit((q) => { q.blob(o(123, 114, 124, 103, 130, 95, 143, 92, 157, 95, 164, 104, 165, 114), d); });
   p.stroke(o(124, 109, 144, 112, 165, 109), [4, 4, 4], m);
   lit((q) => { q.blob(o(102, 116, 122, 112, 144, 113.4, 168, 112, 188, 116, 166, 121, 144, 122.4, 120, 121), d); });
+  // In the evening nobody lies before him: he sits in the grass up to his elbows.
+  if (ev) p.blob(o(84, 150, 90, 130, 98, 119, 110, 115, 130, 116, 134, 150), d);
+  if (ev) for (let i = 0; i < 17; i++) { const x = 88 + i * 2.6, h = 25 + hash(i, 5, 12) * 9; p.stroke([x, H + 2, x + 1, H - h * 0.55, x + (hash(i, 6, 12) - 0.5) * 9, H - h], [9, 6, 0.5], i % 4 === 1 ? m : d); }
   for (let i = 0; i < 40; i++) { const x = hash(i, 1, 12) * W, h = 10 + hash(i, 2, 12) * 16; p.stroke([x, H + 2, x + 1, H - h * 0.6, x + (hash(i, 3, 12) - 0.5) * 12, H - h], [7, 6, 0.5], hash(i, 4, 12) > 0.35 ? d : m); }
 }
 

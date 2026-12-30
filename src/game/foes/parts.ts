@@ -10,11 +10,12 @@ import { TILE } from '../../core/config';
 import { TERRAIN } from '../../core/mapFormat';
 import { aim } from '../bossapi';
 import type { Game } from '../game';
+import { fresh, type Meets, type Struck } from '../harm';
 import { inDoorway, ranIn } from '../shield';
 import type { Actor, MoveDef } from '../types';
 import { codeOf, type Step } from './cast';
 import { lay, lob, roll } from './things';
-import { clearLine, disc, heroIn, landing, lane, ring, touching, wedge, type Shape } from './shapes';
+import { clearLine, disc, HERO_PAD, heroIn, landing, lane, meets, ring, touch, wedge, within, type Shape, type Spot } from './shapes';
 import { gripHero, heroX, heroY, midX, midY, pushHero, shoveHero, slowHero, TIERS } from './turns';
 
 export const mover = (a: Actor): 'fly' | 'swim' | 'ground' => (a.def?.flying ? 'fly' : a.def?.swims ? 'swim' : 'ground');
@@ -40,30 +41,33 @@ export function target(a: Actor, g: Game): { x: number; y: number; ux: number; u
   return { x: midX(a) + to.x * to.dist, y: midY(a) + to.y * to.dist, ux: to.x, uy: to.y, dist: to.dist };
 }
 
-/** What an attack does to him where it lands. True: it got him. */
-export function land(a: Actor, g: Game, m: MoveDef, ux: number, uy: number): boolean {
+/**
+ * The one place where a creature's attack lands: on him and on his echo (`g.harm`). `way`: which way the blow goes for whoever stands there.
+ * `once`: the memory of an attack that lasts (a.d; `fresh` when it begins). Push, slow and hold are for him alone. True: it got him.
+ */
+export function blow(a: Actor, g: Game, m: MoveDef, hits: Meets, way: (b: Spot) => { x: number; y: number }, once?: Struck): boolean {
   const p = g.p;
   const open = p.inv <= 0 && p.grace <= 0 && p.dodgeT <= 0 && !p.dead && p.fallT <= 0;
-  if (m.dmg > 0) g.hurt(m.dmg, heroX(g) - ux * 8, heroY(g) - uy * 8);
-  if (!open || g.cheats.invincible) return false;
-  if (m.push) shoveHero(g, ux, uy, m.push);
+  const to = way({ cx: heroX(g), cy: heroY(g) });
+  const his = g.harm(m.dmg, (b) => { const w = way(b); return { x: b.cx - w.x * 8, y: b.cy - w.y * 8 }; }, hits, once);
+  if (!his || !open || g.cheats.invincible) return false;
+  if (m.push) shoveHero(g, to.x, to.y, m.push);
   if (m.slow) slowHero(g, m.slow);
   if (m.hold) gripHero(g, a, m.hold);
   if (m.dmg === 0) g.pop(heroX(g), heroY(g) - 6, '~puff', '#c9bca1');
   return true;
 }
-/** Hits him if he stands in one of these shapes with nothing solid between. */
-export function strikeIn(a: Actor, g: Game, m: MoveDef, list: readonly Shape[]): boolean {
-  for (const s of list) {
-    if (!heroIn(g, s) || !clearLine(g, s.x, s.y, heroX(g), heroY(g))) continue;
-    let ux = s.k === 'lane' ? s.ax : heroX(g) - s.x;
-    let uy = s.k === 'lane' ? s.ay : heroY(g) - s.y;
-    const d = Math.hypot(ux, uy) || 1;
-    ux /= d;
-    uy /= d;
-    return land(a, g, m, ux, uy);
-  }
-  return false;
+/** Hits whoever stands in one of these shapes with nothing solid between. */
+export function strikeIn(a: Actor, g: Game, m: MoveDef, list: readonly Shape[], once?: Struck): boolean {
+  const hit = (b: Spot): Shape | undefined => list.find((s) => meets(g, s)(b));
+  return blow(a, g, m, (b) => hit(b) !== undefined, (b) => {
+    const s = hit(b);
+    if (!s) return { x: 0, y: 0 };
+    if (s.k === 'lane') return { x: s.ax, y: s.ay };
+    const [x, y] = [b.cx - s.x, b.cy - s.y];
+    const d = Math.hypot(x, y) || 1;
+    return { x: x / d, y: y / d };
+  }, once);
 }
 /** A thump: dust, a shake for the heavy ones. */
 export function thump(a: Actor, g: Game, x: number, y: number, power = 1): void {
@@ -134,7 +138,7 @@ export const PARTS: Record<string, Part> = {
         a.d.st = 1;
         a.d.left = m.far ?? 40;
         a.d.walls = m.bounce ?? 0;
-        a.d.got = false;
+        fresh(a.d);
       }
       const v = m.speed ?? 120;
       const n = Math.min(v * dt, D(a, 'left'));
@@ -148,10 +152,7 @@ export const PARTS: Record<string, Part> = {
         [a.x, a.y] = [x, y];
         return true;
       }
-      if (a.d.got !== true && touching(a, g)) {
-        const got = land(a, g, m, D(a, 'ax'), D(a, 'ay'));
-        if (got || g.p.dodgeT <= 0) a.d.got = true;
-      }
+      blow(a, g, m, touch(a), () => ({ x: D(a, 'ax'), y: D(a, 'ay') }), a.d);
       if (m.crash) for (const o of g.actors) {
         if (o === a || o.team !== 'enemy' || o.type !== 'enemy' || o.dead || o.off || o.d.hid === true || o.d.air === true || o.inv > 0 || o.x >= a.x + a.w || o.x + o.w <= a.x || o.y >= a.y + a.h || o.y + o.h <= a.y) continue;
         const both = o.state === 'strike' && o.props.kind === a.props.kind;
@@ -192,7 +193,7 @@ export const PARTS: Record<string, Part> = {
         a.d.st = 1;
         a.d.x0 = midX(a);
         a.d.y0 = midY(a);
-        a.d.got = false;
+        fresh(a.d);
         // (From a back it jumps down from there.)
         a.d.z1 = D(a, 'z0');
         a.d.z0 = 0;
@@ -204,10 +205,7 @@ export const PARTS: Record<string, Part> = {
         const bow = Math.cos(k * Math.PI) * 0.5 * D(a, 'side');
         const r = g.move(a, (D(a, 'ax') - D(a, 'ay') * bow) * v * dt, (D(a, 'ay') + D(a, 'ax') * bow) * v * dt, mover(a), a);
         a.d.z = 5 * Math.cos(k * Math.PI) ** 2;
-        if (a.d.got !== true && touching(a, g)) {
-          land(a, g, m, D(a, 'ax'), D(a, 'ay'));
-          a.d.got = g.p.dodgeT <= 0;
-        }
+        blow(a, g, m, touch(a), () => ({ x: D(a, 'ax'), y: D(a, 'ay') }), a.d);
         if (k < 1 && !(r.hitX && r.hitY)) return false;
         a.d.z = 0;
         return true;
@@ -231,12 +229,12 @@ export const PARTS: Record<string, Part> = {
     run(a, g, m) {
       if (a.d.st === 0) {
         a.d.st = 1;
-        a.d.got = false;
+        fresh(a.d);
         const s = areaOf(a, m);
         if (m.thing) lay(g, m.thing, s.k === 'disc' ? s.x : s.x + s.ax * s.r * 0.6, s.k === 'disc' ? s.y : s.y + s.ay * s.r * 0.6);
         if (a.w >= 14 && s.k === 'disc') thump(a, g, s.x, s.y, 1.5);
       }
-      if (a.d.got !== true && strikeIn(a, g, m, [areaOf(a, m)])) a.d.got = true;
+      strikeIn(a, g, m, [areaOf(a, m)], a.d);
       return a.t >= (m.time ?? 0.18);
     },
   },
@@ -248,7 +246,7 @@ export const PARTS: Record<string, Part> = {
     run(a, g, m) {
       if (a.d.st === 0) {
         a.d.st = 1;
-        a.d.got = false;
+        fresh(a.d);
         // The gap is behind its back the first time, then a third further round each time.
         const n = D(a, 'turned');
         a.d.turned = n + 1;
@@ -256,7 +254,7 @@ export const PARTS: Record<string, Part> = {
         a.d.gx = Math.cos(ang);
         a.d.gy = Math.sin(ang);
       }
-      if (a.d.got !== true && strikeIn(a, g, m, PARTS.ring!.now!(a, g, m))) a.d.got = true;
+      strikeIn(a, g, m, PARTS.ring!.now!(a, g, m), a.d);
       return (m.r ?? 12) + a.t * (m.speed ?? 50) >= (m.far ?? 60);
     },
   },
@@ -268,7 +266,7 @@ export const PARTS: Record<string, Part> = {
     run(a, g, m) {
       const n = m.n ?? 5;
       const gap = m.time ?? 0.1;
-      if (a.d.st === 0) a.d.got = false;
+      if (a.d.st === 0) fresh(a.d);
       if (D(a, 'st') < n && a.t >= D(a, 'st') * gap) {
         const i = D(a, 'st') + 1;
         a.d.st = i;
@@ -278,7 +276,7 @@ export const PARTS: Record<string, Part> = {
         else {
           if (m.thing) lay(g, m.thing, x, y);
           for (let k = 0; k < 2; k++) g.pop(x, y, '~puff', '#c9bca1');
-          if (a.d.got !== true && strikeIn(a, g, m, [disc(x, y, m.r ?? 8)])) a.d.got = true;
+          strikeIn(a, g, m, [disc(x, y, m.r ?? 8)], a.d);
         }
       }
       return D(a, 'st') >= n && a.t >= n * gap + 0.1;
@@ -351,16 +349,17 @@ export const PARTS: Record<string, Part> = {
     run(a, g, m, dt) {
       if (a.d.st === 0) {
         a.d.st = 1;
-        a.d.got = false;
+        fresh(a.d);
         g.sfx.push('wind');
       }
       const s = areaOf(a, m);
+      if (m.dmg > 0) blow(a, g, { ...m, push: 0 }, (b) => within(s, b.cx - s.x, b.cy - s.y, HERO_PAD) && clearLine(g, midX(a), midY(a), b.cx, b.cy), () => ({ x: s.ax, y: s.ay }), a.d);
       if (heroIn(g, s) && clearLine(g, midX(a), midY(a), heroX(g), heroY(g))) {
-        if (m.dmg > 0 && a.d.got !== true && land(a, g, { ...m, push: 0 }, s.ax, s.ay)) a.d.got = true;
         const v = m.push ?? 40;
-        const to = target(a, g);
-        const [ux, uy] = m.shape === 'lane' ? [s.ax, s.ay] : [to.ux, to.uy];
-        if (v > 0 || to.dist > a.w / 2 + 10) pushHero(g, ux * v * dt, uy * v * dt);
+        const [dx, dy] = [heroX(g) - midX(a), heroY(g) - midY(a)];
+        const d = Math.hypot(dx, dy) || 1;
+        const [ux, uy] = m.shape === 'lane' ? [s.ax, s.ay] : [dx / d, dy / d];
+        if (v > 0 || d > a.w / 2 + 10) pushHero(g, ux * v * dt, uy * v * dt);
       }
       if ((m.push ?? 40) > 0) for (const shot of g.shots) {
         if (shot.team === 'player' && Math.hypot(shot.x - midX(a), shot.y - midY(a)) < (m.r ?? 40) && !shot.spell) {
@@ -379,9 +378,9 @@ export const PARTS: Record<string, Part> = {
     run(a, g, m) {
       if (a.d.st === 0) {
         a.d.st = 1;
-        a.d.got = false;
+        fresh(a.d);
       }
-      if (m.dmg > 0 && a.d.got !== true && strikeIn(a, g, m, [areaOf(a, m)])) a.d.got = true;
+      strikeIn(a, g, m, [areaOf(a, m)], a.d);
       return a.t >= (m.time ?? 1.5);
     },
   },
@@ -416,12 +415,12 @@ export const PARTS: Record<string, Part> = {
     run(a, g, m) {
       if (a.d.st === 0) {
         a.d.st = 1;
-        a.d.got = false;
+        fresh(a.d);
         g.sfx.push('crackle');
       }
       const s = wire(a, g, m);
       if (s.length === 0) return true;
-      if (a.d.got !== true && strikeIn(a, g, m, s)) a.d.got = true;
+      strikeIn(a, g, m, s, a.d);
       return a.t >= (m.time ?? 1.4);
     },
   },

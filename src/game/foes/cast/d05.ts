@@ -4,6 +4,7 @@ import type { Game } from '../../game';
 import type { Actor } from '../../types';
 import { special } from '../answers';
 import type { FoeCode } from '../cast';
+import { fresh } from '../../harm';
 import { D, friends, mover, PARTS, strikeIn, target } from '../parts';
 import { clearLine, disc, lane, type Shape } from '../shapes';
 import { swept } from '../spells';
@@ -175,7 +176,7 @@ export const CAST: Record<string, FoeCode> = {
       zigzag(a, g, m) {
         if (a.d.st === 0) {
           a.d.st = 1;
-          a.d.got = false;
+          fresh(a.d);
           g.sfx.push('crackle');
         }
         const l = path(a, g);
@@ -185,7 +186,7 @@ export const CAST: Record<string, FoeCode> = {
           const k = (a.t % (m.time ?? 0.16)) / (m.time ?? 0.16);
           g.pop(s.x + s.ax * s.r * k, s.y + s.ay * s.r * k, 'spark', '#ffe066');
         }
-        if (a.d.got !== true && strikeIn(a, g, m, l.slice(Math.max(0, i - 1), i + 1))) a.d.got = true;
+        strikeIn(a, g, m, l.slice(Math.max(0, i - 1), i + 1), a.d);
         return a.t >= 3 * (m.time ?? 0.16) + 0.12;
       },
       // Where it stood the floor goes on burning.

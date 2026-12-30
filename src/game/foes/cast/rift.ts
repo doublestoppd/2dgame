@@ -63,8 +63,8 @@ export const CAST: Record<string, FoeCode> = {
     now: { snap: (a, _g, m) => [seam(a, m)] },
     moves: {
       snap(a, g, m, dt) {
-        if (a.d.st === 0) Object.assign(a.d, { st: 1, got: false });
-        if (a.d.got !== true && strikeIn(a, g, m, [seam(a, m)])) a.d.got = true;
+        if (a.d.st === 0) Object.assign(a.d, { st: 1, got: false, gotEcho: false });
+        strikeIn(a, g, m, [seam(a, m)], a.d);
         const k = Math.min(1, a.t / 0.2);
         const s = D(a, 'ax') < 0 ? -1 : 1;
         const n = ((D(a, 'span') / 2) * dt) / 0.2;

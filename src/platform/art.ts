@@ -5,7 +5,7 @@
 // Id families:
 //   <tile id>            every id in src/core/tileset.ts (16x16, `frames` wide)
 //   hum:<lookId>         8 frames: down0 down1 up0 up1 left0 left1 right0 right1
-//   dog                  as humanoids + frame 8 = sitting
+//   dog, dog:<pose>      24x20, see art/dog.ts
 //   en:<enemyId>         with a painter in art/foes: one frame per named picture, its own size;
 //                        else 2 frames, 16x16 or 24x24 (see art/creatures.ts bodies)
 //   thing:<name>         what creatures throw and lay (art/foes)
@@ -16,7 +16,7 @@
 import { TILE_BY_ID } from '../core/tileset';
 import { ENEMIES, LOOKS } from '../game/data';
 import { ASCII_SPRITES } from '../game/sprites';
-import { HERO_LOOK, paintDog, paintEnemy, paintHeroPose, paintHumanoid } from './art/creatures';
+import { HERO_LOOK, paintEnemy, paintHeroPose, paintHumanoid } from './art/creatures';
 import { Pix, type SpriteDef } from './art/draw';
 import { foeSprite } from './art/foes';
 import { OBJECTS } from './art/objects';
@@ -40,7 +40,7 @@ import './art/props';
 import './art/lake';
 import './art/peaks';
 import './art/northern';
-import { echoed, haloed } from './art/echoart';
+import { drained, echoed, haloed } from './art/echoart';
 import { TILE_PAINTERS } from './art/tiles';
 import { dungeonFrames } from './art/tiles_dungeon';
 import { BUILDING_FRAMES } from './art/tiles_buildings';
@@ -77,9 +77,6 @@ function resolve(id: string): SpriteDef | null {
   if (tile) return { w: 16, h: 16, frames: TILE_BY_ID.get(id)?.frames ?? dungeonFrames(id) ?? BUILDING_FRAMES[id] ?? 1, paint: tile };
   const obj = foeSprite(id) ?? OBJECTS[id];
   if (obj) return obj;
-  if (id === 'dog') return { w: 16, h: 16, frames: 9, paint: paintDog };
-  // The dog in the water: his body without the lowest rows.
-  if (id === 'dog:swim') return { w: 16, h: 16, frames: 8, paint: (p, f) => { paintDog(p, f); p.rect(0, 12, 16, 4, null); } };
   if (id.startsWith('hum:')) {
     const key = id.slice(4);
     const look = LOOKS[key] ?? (key === 'hero' ? HERO_LOOK : {});
@@ -92,15 +89,19 @@ function resolve(id: string): SpriteDef | null {
     return { w: 16, h: 16, frames: 8, paint: (p, f) => paintHeroPose(p, look, pose, f) };
   }
   // echo:hero, echo:cast: his echo. (Every second frame of echo:hero is a breath, not a step.)
-  if (id === 'echo:hero' || id === 'echo:cast' || id === 'echo:halo') {
+  // (`:1` to `:3`: worn, see drained.)
+  if (id === 'echo:halo' || /^echo:(hero|cast)(:[123])?$/.test(id)) {
+    const wear = Number(id.split(':')[2] ?? 0);
+    const cast = id.startsWith('echo:cast');
     const look = LOOKS.hero ?? HERO_LOOK;
     if (id === 'echo:halo') return { w: 20, h: 20, frames: 8, paint: (out, f) => { const p = new Pix(16, 16); paintHumanoid(p, look, f & ~1); haloed(p, out); } };
     return { w: 18, h: 18, frames: 8, paint: (out, f) => {
       const p = new Pix(16, 16);
-      if (id === 'echo:cast') paintHeroPose(p, look, 'cast', f);
+      if (cast) paintHeroPose(p, look, 'cast', f);
       else paintHumanoid(p, look, f & ~1);
-      if (id === 'echo:hero' && f & 1) for (let y = 0; y < 9; y++) for (let x = 0; x < 16; x++) p.px(x, y, p.get(x, y + 1));
+      if (!cast && f & 1) for (let y = 0; y < 9; y++) for (let x = 0; x < 16; x++) p.px(x, y, p.get(x, y + 1));
       echoed(p, out);
+      if (wear > 0) drained(out, wear);
     } };
   }
   if (id.startsWith('en:')) {

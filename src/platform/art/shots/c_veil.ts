@@ -147,9 +147,9 @@ function spur(p: Sheet, _f: number, look: Look): void {
 }
 /** The colour of this place over them, and one line of its light on their upper edges. */
 const dusk = (s: Sheet): void => { s.tint('#443052', 0.38); s.rim('#c9b8e4', -1, -1, 1); };
-/** A straw hat and a dog, from behind, looking at it. The wind comes from the right. */
+/** A straw hat and a dog (his dark ear on the left, blown out; the tan one stands), from behind, looking at it. The wind comes from the right. */
 function two(p: Sheet, f: number): void {
-  const st = ['#7e7260', '#c0ae88', '#f0e2ba'] as const, sh = ['#1d3542', '#315a6b', '#5f94a4'] as const, tan = ['#5e4638', '#a57a54', '#d9a066'] as const, ear = '#5a3a30';
+  const st = ['#7e7260', '#c0ae88', '#f0e2ba'] as const, sh = ['#1d3542', '#315a6b', '#5f94a4'] as const, tan = ['#5e4638', '#aa7550', '#d6995f'] as const, ear = '#5f3a2a';
   cut(p, (s) => {
     s.rect(8, 23, 3, 5, '#2a2123'); s.rect(13, 23, 3, 5, '#2a2123');
     s.poly([7, 12, 16, 12, 18, 23, 6, 23], sh[1]); s.poly([7, 12, 9, 12, 9, 23, 6, 23], sh[2]); s.poly([14, 12, 16, 12, 18, 23, 15, 23], sh[0]); s.rect(5, 14, 2, 7, sh[2]); s.rect(17, 14, 2, 7, sh[0]);
@@ -158,10 +158,11 @@ function two(p: Sheet, f: number): void {
     dusk(s);
   });
   cut(p, (s) => {
-    // He sits: a round back, a round head, two ears hanging and lifted, a tail with a cream tip.
+    // He sits: a round back, a round head, one ear lifted by the wind, one standing, a tail with a cream tip.
     s.blob([26, 28, 25, 21, 28, 16, 33, 16, 36, 21, 36, 28], tan[1]); s.blob([26, 28, 25.4, 21, 28, 17, 30, 17, 28, 28], tan[2]); s.stroke([35, 27, 39, 26, 42 + f, 22 - f * 2], [3, 3, 2], tan[1]); s.ell(42 + f, 21.6 - f * 2, 1.6, 1.6, '#f6e3bc');
+    s.poly([31, 11, 33.4, 5.4, 35, 3, 36.4, 4.4, 36.4, 9, 35.2, 13], tan[2]); s.stroke([34, 10, 35.4, 6], [1.2, 0.8], tan[1]);
     s.ell(30.6, 12.4, 4.8, 4.6, tan[1]); s.ell(29.4, 11.2, 3, 2.8, tan[2]); s.rect(27, 16, 8, 2, '#c4493e');
-    s.stroke([27, 10, 24 - f, 13 - f * 2, 22 - f, 16 - f * 3], [3, 4, 3], ear); s.stroke([34, 10, 36, 13, 35.4, 17], [3, 3.6, 3], ear);
+    s.stroke([27, 10, 24 - f, 13 - f * 2, 22 - f, 16 - f * 3], [3, 4, 3], ear);
     dusk(s);
   });
 }

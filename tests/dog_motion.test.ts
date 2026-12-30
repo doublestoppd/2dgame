@@ -10,6 +10,7 @@ import { inPicture } from '../src/game/dogwalk';
 import { Game } from '../src/game/game';
 import { dogWay, openingStage } from '../src/game/opening';
 import { OBJECTS } from '../src/platform/art/objects';
+import { DOG_FRAME } from '../src/platform/art/dog';
 import { Pix } from '../src/platform/art/draw';
 import { drive, openMap, shippedMaps, sim, walkTo, type Sim } from './helpers';
 import { playOpening, watchScene } from './opening_play';
@@ -499,27 +500,28 @@ describe('the pictures of the dog', () => {
     const cream = '#f6e3bc';
     for (const id of ['dog:sit', 'dog:wag', 'dog:paw', 'dog:paws', 'dog:away', 'dog:low', 'dog:growl', 'dog:sniff']) {
       for (const f of [2, 3]) {
-        const p = new Pix(16, 16);
+        const p = new Pix(DOG_FRAME.w, DOG_FRAME.h);
         OBJECTS[id]!.paint(p, f);
         let belly = 0;
-        for (let y = 10; y < 13; y++) for (let x = 6; x < 10; x++) if (p.get(x, y) === cream) belly++;
+        for (let y = 14; y < 17; y++) for (let x = 10; x < 14; x++) if (p.get(x, y) === cream) belly++;
         expect(belly, `${id} ${f}`).toBe(0);
       }
     }
   });
 
   const frame = (id: string, f: number): string => {
-    const p = new Pix(16, 16);
+    const p = new Pix(DOG_FRAME.w, DOG_FRAME.h);
     OBJECTS[id]!.paint(p, f);
     return p.d.map((c) => c ?? '.').join();
   };
-  it('has four different steps to a trot and to a run, for every way he can face', () => {
+  const size = { w: DOG_FRAME.w, h: DOG_FRAME.h };
+  it('has different steps to a trot and to a run, for every way he can face', () => {
     for (const id of ['dog:trot', 'dog:run']) {
-      expect(OBJECTS[id]).toMatchObject({ w: 16, h: 16, frames: 16 });
-      for (let k = 0; k < 4; k++) expect(new Set([0, 1, 2, 3].map((f) => frame(id, k * 4 + f))).size, `${id} ${k}`).toBe(4);
+      expect(OBJECTS[id]).toMatchObject({ ...size, frames: 32 });
+      for (let k = 0; k < 4; k++) expect(new Set([0, 1, 2, 3, 4, 5, 6, 7].map((f) => frame(id, k * 8 + f))).size, `${id} ${k}`).toBeGreaterThanOrEqual(k < 2 ? 4 : 8);
     }
     for (const id of ['dog:sit', 'dog:lie', 'dog:wag', 'dog:shake']) {
-      expect(OBJECTS[id]).toMatchObject({ w: 16, h: 16, frames: 8 });
+      expect(OBJECTS[id]).toMatchObject({ ...size, frames: 8 });
       for (let k = 0; k < 4; k++) expect(frame(id, k * 2), `${id} ${k}`).not.toBe(frame(id, k * 2 + 1));
     }
   });

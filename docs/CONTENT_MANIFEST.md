@@ -45,7 +45,7 @@ A new game starts on map `overworld` at spawn `start`.
 
 - Size: 160 x 108 tiles = 16 x 12 screens (one screen is 10 x 9 tiles). 167 of them can be entered; the rest is blank.
 - Regions on the planning grid (`REGION_GRID` in `content-src/lib/places.ts`): 8 - Willowbrook and the south (1, 22 cells), The Elderwood (2, 22 cells), The Crossroads (3, 19 cells), The Lake (4, 15 cells), The Mountains (5, 19 cells), The Snowfields (6, 20 cells), The Desert and the Ash (7, 26 cells), The Marsh (8, 24 cells).
-- Things placed: 215 enemies, 37 characters, 12 signs, 14 chests, 31 loose items, 38 spell obstacles, 11 rest points, 48 doors and entrances, 46 map markers.
+- Things placed: 231 enemies, 37 characters, 12 signs, 14 chests, 31 loose items, 38 spell obstacles, 11 rest points, 48 doors and entrances, 46 map markers.
 
 ### Settlements
 
@@ -119,16 +119,16 @@ Fish tables: common (4 kinds), lake (4 kinds), marsh (4 kinds), north (4 kinds),
 
 | Dungeon | Tier | Floors | Rooms | Compact range | Draft rooms | Rooms met? | Small keys | Key doors | Chests | Enemies | Enemy kinds | Signs |
 | --- | ---: | ---: | ---: | --- | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| D01 Overgrown Sanctuary | 1 | 1 | 17 | 10-16 | 20 | yes (compact) | 3 | 3 | 9 | 16 | 6 | 3 |
-| D02 Sunken Palace | 1 | 1 | 14 | 10-16 | 20 | yes (compact) | 3 | 3 | 8 | 17 | 6 | 4 |
-| D03 Forgotten Mines | 2 | 2 | 17 | 12-20 | 26 | yes (compact) | 4 | 4 | 8 | 17 | 6 | 4 |
-| D04 Whispering Tower | 2 | 3 | 18 | 12-20 | 26 | yes (compact) | 4 | 4 | 12 | 17 | 6 | 4 |
-| D05 Buried Citadel | 3 | 2 | 22 | 14-24 | 32 | yes (compact) | 5 | 5 | 13 | 19 | 6 | 4 |
-| D06 Hollow Crypt | 3 | 2 | 20 | 14-24 | 32 | yes (compact) | 5 | 5 | 12 | 20 | 5 | 4 |
+| D01 Overgrown Sanctuary | 1 | 1 | 17 | 10-16 | 20 | yes (compact) | 3 | 3 | 9 | 18 | 6 | 3 |
+| D02 Sunken Palace | 1 | 1 | 14 | 10-16 | 20 | yes (compact) | 3 | 3 | 8 | 18 | 6 | 4 |
+| D03 Forgotten Mines | 2 | 2 | 17 | 12-20 | 26 | yes (compact) | 4 | 4 | 8 | 18 | 6 | 4 |
+| D04 Whispering Tower | 2 | 3 | 18 | 12-20 | 26 | yes (compact) | 4 | 4 | 12 | 19 | 6 | 4 |
+| D05 Buried Citadel | 3 | 2 | 22 | 14-24 | 32 | yes (compact) | 5 | 5 | 13 | 21 | 6 | 4 |
+| D06 Hollow Crypt | 3 | 2 | 20 | 14-24 | 32 | yes (compact) | 5 | 5 | 12 | 21 | 5 | 4 |
 | D07 Shattered Fortress | 4 | 3 | 25 | 16-30 | 40 | yes (compact) | 6 | 6 | 13 | 26 | 6 | 4 |
 | D08 Fractured Temple | 4 | 3 | 27 | 16-30 | 40 | yes (compact) | 6 | 6 | 11 | 22 | 6 | 4 |
 
-Totals: 17 floors, 160 rooms, 36 small keys, 36 key doors, 86 chests, 154 enemies placed.
+Totals: 17 floors, 160 rooms, 36 small keys, 36 key doors, 86 chests, 163 enemies placed.
 
 ### D01 - Overgrown Sanctuary (tier 1)
 
@@ -136,7 +136,7 @@ Totals: 17 floors, 160 rooms, 36 small keys, 36 key doors, 86 chests, 154 enemie
 - Spell: Flame - dropped by the miniboss (d01_warden).
 - Miniboss: `d01_warden`. Boss: `d01_hollow_bloom`.
 - Small keys 3 / key doors 3; gateway (boss) doors 1; gateway key yes; map yes; compass yes; relic pedestals 1; rest points 1.
-- Chests 9, signs and inscriptions 3, enemies placed 16 of 6 kinds: Husk Sentinel, Mossling, Rift Mite, Pod Drummer, Thorncrawler, Snapvine.
+- Chests 9, signs and inscriptions 3, enemies placed 18 of 6 kinds: Husk Sentinel, Mossling, Snag, Pod Drummer, Thorncrawler, Snapvine.
 
 ### D02 - Sunken Palace (tier 1)
 
@@ -144,7 +144,7 @@ Totals: 17 floors, 160 rooms, 36 small keys, 36 key doors, 86 chests, 154 enemie
 - Spell: Frost - dropped by the miniboss (d02_sentinel).
 - Miniboss: `d02_sentinel`. Boss: `d02_abyssal_maw`.
 - Small keys 3 / key doors 3; gateway (boss) doors 1; gateway key yes; map yes; compass yes; relic pedestals 1; rest points 1.
-- Chests 8, signs and inscriptions 4, enemies placed 17 of 6 kinds: Drift Jelly, Brine Slime, Shellback, Snapjaw, Reef Spitter, Vase Octopus.
+- Chests 8, signs and inscriptions 4, enemies placed 18 of 6 kinds: Chandelier Jelly, Brine Slime, Fountain Bearer, Spout Carp, Harpoon Urchin, Vase Octopus.
 
 ### D03 - Forgotten Mines (tier 2)
 
@@ -152,7 +152,7 @@ Totals: 17 floors, 160 rooms, 36 small keys, 36 key doors, 86 chests, 154 enemie
 - Spell: Telekinesis - dropped by the miniboss (d03_burrower).
 - Miniboss: `d03_burrower`. Boss: `d03_crystal_colossus`.
 - Small keys 4 / key doors 4; gateway (boss) doors 1; gateway key yes; map yes; compass yes; relic pedestals 1; rest points 1.
-- Chests 8, signs and inscriptions 4, enemies placed 17 of 6 kinds: Drift Eye, Gloom Bat, Ore Beetle, Plateback, Shardling, Tunnel Mite.
+- Chests 8, signs and inscriptions 4, enemies placed 18 of 6 kinds: Mine Lantern, Lamp Mole, Cart Lurker, Ironback, Spike Dancer, Powder Tick.
 
 ### D04 - Whispering Tower (tier 2)
 
@@ -160,7 +160,7 @@ Totals: 17 floors, 160 rooms, 36 small keys, 36 key doors, 86 chests, 154 enemie
 - Spell: Gale - big chest past the miniboss.
 - Miniboss: `d04_storm_sentinel`. Boss: `d04_tempest_wyrm`.
 - Small keys 4 / key doors 4; gateway (boss) doors 1; gateway key yes; map yes; compass yes; relic pedestals 1; rest points 1.
-- Chests 12, signs and inscriptions 4, enemies placed 17 of 6 kinds: Storm Eye, Gust Mite, Hailer, Rime Crawler, Squall Bat, Storm Husk.
+- Chests 12, signs and inscriptions 4, enemies placed 19 of 6 kinds: Echo Horn, Loose Kite, Grumble Cloud, Weathercock, Tower Swift, Storm Husk.
 
 ### D05 - Buried Citadel (tier 3)
 
@@ -168,7 +168,7 @@ Totals: 17 floors, 160 rooms, 36 small keys, 36 key doors, 86 chests, 154 enemie
 - Spell: Lightning - big chest past the miniboss.
 - Miniboss: `d05_arc_sentinel`. Boss: `d05_living_engine`.
 - Small keys 5 / key doors 5; gateway (boss) doors 1; gateway key yes; map yes; compass yes; relic pedestals 1; rest points 1.
-- Chests 13, signs and inscriptions 4, enemies placed 19 of 6 kinds: Sandstone Golem, Dune Skitter, Coil Warden, Static Mite, Copper Shellback, Spark Wisp.
+- Chests 13, signs and inscriptions 4, enemies placed 21 of 6 kinds: Press Golem, Winder Jackal, Coil Warden, Relay Twin, Coil Beetle, Loose Spark.
 
 ### D06 - Hollow Crypt (tier 3)
 
@@ -176,7 +176,7 @@ Totals: 17 floors, 160 rooms, 36 small keys, 36 key doors, 86 chests, 154 enemie
 - Spell: Revelation - big chest past the miniboss.
 - Miniboss: `d06_faceless_keeper`. Boss: `d06_the_unseen`.
 - Small keys 5 / key doors 5; gateway (boss) doors 1; gateway key yes; map yes; compass yes; relic pedestals 1; rest points 1.
-- Chests 12, signs and inscriptions 4, enemies placed 20 of 5 kinds: Bone Warden, Crypt Eye, Grave Mite, Mist Veil, Wraith.
+- Chests 12, signs and inscriptions 4, enemies placed 21 of 5 kinds: Bone Warden, Candle Widow, Grave Stork, Shroud, Mirror Mourner.
 
 ### D07 - Shattered Fortress (tier 4)
 
@@ -331,20 +331,20 @@ No main dungeon boss gives a heart or a fragment (checked above: fragments from 
 - Characters placed on maps: 83 (83 different names). 37 stand outdoors on the overworld, 41 indoors, 5 in the Shattered Veil. Cutscenes add more at run time.
 - Scripts (dialogue and cutscenes): 209 in 27 files under `src/content/scripts/`.
 - Character looks: 63. Carryable items: 27. Ending and credit texts: 3.
-- Enemy kinds defined: 81 (in 12 files under `src/content/enemies/`); 75 of them are placed on maps; 418 enemies placed in all.
+- Enemy kinds defined: 95 (in 12 files under `src/content/enemies/`); 91 of them are placed on maps; 443 enemies placed in all.
 
-Defined but not placed on any map (bosses may still summon them): breach_drifter, breach_mite, breach_ram, d06_false_copy, ledge_ram, spore_puff.
+Defined but not placed on any map (bosses may still summon them): breach_drifter, breach_mite, breach_ram, d06_false_copy.
 
 | Enemy file | Kinds | Names |
 | --- | ---: | --- |
-| `caves.json` | 11 | Moss Slime, Tunnel Beetle, Roost Bat, Spore Puff, Rock Crab, Rime Bat, Ice Mite, Singing Shard, Sand Lurker, Gloom Shade, Cinder Imp |
-| `common.json` | 12 | Meadow Slime, Bog Slime, Field Beetle, Dusk Bat, Lake Snapper, Sand Skitter, Frost Wisp, Ember Crawler, Highland Golem, Rift Mite, Veil Shade, Ledge Ram |
-| `d01.json` | 6 | Mossling, Thorncrawler, Pod Drummer, Snapvine, Rift Mite, Husk Sentinel |
-| `d02.json` | 6 | Brine Slime, Vase Octopus, Snapjaw, Reef Spitter, Shellback, Drift Jelly |
-| `d03.json` | 6 | Tunnel Mite, Gloom Bat, Shardling, Ore Beetle, Plateback, Drift Eye |
-| `d04.json` | 6 | Gust Mite, Rime Crawler, Squall Bat, Hailer, Storm Husk, Storm Eye |
-| `d05.json` | 6 | Static Mite, Dune Skitter, Spark Wisp, Copper Shellback, Coil Warden, Sandstone Golem |
-| `d06.json` | 6 | Grave Mite, Bone Warden, Crypt Eye, Wraith, Mist Veil, False Image |
+| `caves.json` | 9 | Mushroom Slime, Grub Train, Whistler Bat, Rock Crab, Icicle Bat, Singing Geode, Funnel Jaw, Gloom Twin, Coal Juggler |
+| `common.json` | 28 | Meadow Slime, Bog Lantern, Hay Roller, Bark Moth, Reed Pike, Dune Roller, Drift Hare, Ember Crawler, Wayside Cairn, Snag, Split Stag, Ledge Ram, Bucket Crab, Clockhead, Runaway Turnip, Sheaf Crow, Bramble Hog, Stump Toad, Twig Strider, Net Skimmer, Stone Dropper, Post Owl, Floe Tusker, Jar Cobra, Glass Ticks, Crucible Snail, Stilt Croaker, Gnat Cloud |
+| `d01.json` | 6 | Mossling, Thorncrawler, Pod Drummer, Snapvine, Snag, Husk Sentinel |
+| `d02.json` | 6 | Brine Slime, Vase Octopus, Spout Carp, Harpoon Urchin, Fountain Bearer, Chandelier Jelly |
+| `d03.json` | 6 | Powder Tick, Lamp Mole, Spike Dancer, Cart Lurker, Ironback, Mine Lantern |
+| `d04.json` | 6 | Loose Kite, Weathercock, Tower Swift, Grumble Cloud, Storm Husk, Echo Horn |
+| `d05.json` | 6 | Relay Twin, Winder Jackal, Loose Spark, Coil Beetle, Coil Warden, Press Golem |
+| `d06.json` | 6 | Candle Widow, Grave Stork, Bone Warden, Mirror Mourner, Shroud, False Image |
 | `d07.json` | 6 | Slag Pike, Flying Tongs, Marching Banner, Wall Guard, Mortar Toad, Drain Gargoyle |
 | `d08.json` | 6 | Torn Snag, Lamplighter, Shield Sentinel, Bell Child, Column Snake, Lost Doorway |
 | `opening.json` | 3 | Breach Mite, Breach Drifter, Breach Ram |
@@ -353,5 +353,5 @@ Defined but not placed on any map (bosses may still summon them): breach_drifter
 ## Music and sound
 
 - Music tracks: 17 (title, field, town, cave, dungeon, d01, d02, d03, d04, d05, d06, d07, d08, boss, finalboss, veil, ending). 11 alternative names point at these. Maps ask for: cave, d01, d02, d03, d04, d05, d06, d07, d08, field, town, veil.
-- Sound effects: 100 (blip, charge, menu, move, tick, select, deny, error, swing, spin_1, spin_2, spin_3, spin_full, spin_lost, spin, hit, hurt, die, death, bite, shoot, enemy_shot, dodge, clang, slam, burst, burn, ignite, freeze, fall, emerge, splash, thunder, rumble, wind, step, push, lean, scrape, settle, stuck, stuck_heavy, sink, plate_down, plate_up, plate_light, rattle, rattle_big, barred, chime, tink, whir, crackle, creak, hush, hum, door, open, shut, switch, unlock, bark, baa, honk, cluck, quack, mew, whine, ribbit, chirp, portal, item, chest, coin, heal, power, quest, relic, fanfare, magic, cast_flame, cast_frost, cast_telekinesis, cast_gale, cast_lightning, cast_revelation, cast_blink, cast_echo, echo_strike, echo_gone, echo_streak, bell_a, bell_b, bell_chord, bell_hood, bell_tick, guard_slide, guard_turn, way_kept, shield_clang).
+- Sound effects: 103 (blip, charge, menu, move, tick, select, deny, error, swing, spin_1, spin_2, spin_3, spin_full, spin_lost, spin, hit, hurt, die, death, bite, shoot, enemy_shot, dodge, clang, slam, burst, burn, ignite, freeze, fall, emerge, splash, thunder, rumble, wind, step, push, lean, scrape, settle, stuck, stuck_heavy, sink, plate_down, plate_up, plate_light, rattle, rattle_big, barred, chime, tink, whir, crackle, creak, hush, hum, door, open, shut, switch, unlock, bark, baa, honk, cluck, quack, mew, whine, ribbit, chirp, portal, item, chest, coin, heal, power, quest, relic, fanfare, magic, cast_flame, cast_frost, cast_telekinesis, cast_gale, cast_lightning, cast_revelation, cast_blink, cast_echo, echo_strike, echo_gone, echo_hurt, echo_broken, echo_lost, echo_streak, bell_a, bell_b, bell_chord, bell_hood, bell_tick, guard_slide, guard_turn, way_kept, shield_clang).
 - All of it is synthesised by the code in `src/platform/audio.ts` from the note data in `src/platform/audio/songs.ts`; there are no audio files.

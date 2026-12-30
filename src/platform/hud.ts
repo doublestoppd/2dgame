@@ -8,6 +8,7 @@ import { ITEMS, KEEPSAKES, specIcon, RINGS, SPELLS } from '../game/data';
 import type { Game } from '../game/game';
 import { maxHp } from '../game/save';
 import { currentTip, type Device } from '../game/tips';
+import { spellWait } from '../game/spells';
 import { SPIN } from '../game/spin';
 import type { Actor, Draw } from '../game/types';
 import { BACK_HINT, backHintBox, centerText, dialogLayout, fitText, icon, itemIcon, NAME_PLATE_RISE, panel, plate, THEME as T, well } from '../game/uikit';
@@ -15,6 +16,7 @@ import { drawSprite } from './art';
 import { drawFishingWater } from './fx/rewards/fishing';
 import { bump, cardAge, cardHeart, cardLeaves, cardRays, cardSwell, cardTitled, cardWhite, counting, drawHeart, drawShards, drawSlot, hop, hushed, shownHearts, shownKeys, shownSpell, spending, unfold, watchHearts } from './fx/rewards/hud';
 import { newPlace, placeBanner } from './place';
+import { dogFace } from './art/dogface';
 import { drawText, drawTextOutlined, drawUiText, measureText, textWidth, UI_LINE } from './pixelFont';
 
 const S = UI_SCALE;
@@ -111,7 +113,7 @@ const hud = {
   hp: -1, lostFrom: 0, hurtAt: -9,
   crowns: -1, crownAt: -9, keys: '',
   boss: null as Actor | null, bossHp: 0, bossDim: 0,
-  cd: 0, readyAt: -9,
+  cd: 0, cdOf: '', readyAt: -9,
 };
 
 /**
@@ -188,16 +190,20 @@ export function drawHud(g: Game, d: Draw): void {
   s.spell = shownSpell(g, s.spell, !deckShowsSpell);
   if (s.spell && g.flags.has('has_wand') && slot) {
     const cd = g.p.cd[s.spell] ?? 0;
-    const total = SPELLS[s.spell]?.cooldown ?? 1;
-    if (hud.cd > 0 && cd <= 0) hud.readyAt = now;
+    const broke = s.spell === 'echo' && g.echoBroke !== null ? g.time - g.echoBroke.at : 9;
+    // (The whole slot jumps, its frame and its shade with it.)
+    const sx = EDGE + (broke < 0.3 && !calm ? Math.round(Math.sin(broke * 60) * 1.6) : 0);
+    // (Ready again: this spell, not another one that he has turned to.)
+    if (hud.cd > 0 && cd <= 0 && hud.cdOf === s.spell) hud.readyAt = now;
     hud.cd = cd;
+    hud.cdOf = s.spell;
     const ready = now - hud.readyAt < 0.3;
-    plate(d, EDGE, sy, 18, 18, ready ? T.teal : T.ink);
-    plate(d, EDGE + 0.5, sy + 0.5, 17, 17, T.panel);
-    d.rect(EDGE + 2, sy + 1, 14, 0.5, ready ? T.teal : T.trimDim);
-    drawSlot(d, g, s.spell, EDGE + 1, sy + 1, now, cd > 0 ? -1 : now - hud.readyAt);
+    plate(d, sx, sy, 18, 18, broke < 0.3 ? T.text : ready ? T.teal : T.ink);
+    plate(d, sx + 0.5, sy + 0.5, 17, 17, T.panel);
+    d.rect(sx + 2, sy + 1, 14, 0.5, ready ? T.teal : T.trimDim);
+    drawSlot(d, g, s.spell, sx + 1, sy + 1, now, cd > 0 ? -1 : now - hud.readyAt);
     if (cd > 0) {
-      const frac = Math.min(1, cd / total);
+      const frac = spellWait(g, s.spell);
       for (let py = 0; py < 16; py++) {
         let run = 0;
         for (let pxl = 0; pxl <= 16; pxl++) {
@@ -205,7 +211,7 @@ export function drawHud(g: Game, d: Draw): void {
           const covered = pxl < 16 && (a < 0 ? a + Math.PI * 2 : a) / (Math.PI * 2) >= 1 - frac;
           if (covered) run++;
           else if (run > 0) {
-            d.rect(EDGE + 1 + pxl - run, sy + 1 + py, run, 1, T.ink, 0.72);
+            d.rect(sx + 1 + pxl - run, sy + 1 + py, run, 1, T.ink, 0.72);
             run = 0;
           }
         }
@@ -456,9 +462,8 @@ export function drawCaption(ctx: CanvasRenderingContext2D, g: Game, d: Draw): vo
 }
 
 // ------------------------------------------------------------- dialogue
-interface Face { id: string; frame: number; crop: readonly [number, number, number, number] }
+interface Face { id: string; frame: number; crop?: readonly [number, number, number, number] }
 const HUMAN_FACE = [3, 1, 10, 10] as const;
-const DOG_FACE = [3, 2, 10, 10] as const;
 
 const STORY_FACES: Readonly<Record<string, string>> = { vaelkor: 'vaelkor' };
 
@@ -472,7 +477,7 @@ function faceOf(g: Game, speaker: string): Face | null {
   // Story characters who are not a townsperson on this map (Vaelkor is a boss in his throne room).
   const look = STORY_FACES[key];
   if (look) return { id: `hum:${look}`, frame: 0, crop: HUMAN_FACE };
-  if (speaker === g.save.dog || speaker === 'Oswin') return { id: 'dog', frame: 0, crop: DOG_FACE };
+  if (speaker === g.save.dog || speaker === 'Oswin') return { id: 'dog:face', frame: dogFace(speaker === 'Oswin', g.script.poses.get('dog')?.name, g.cinema.id === 'ending_union' || g.flag('ending.union')) };
   return null;
 }
 
@@ -574,7 +579,7 @@ export function drawDialog(g: Game, d: Draw): void {
     const p = L.portrait;
     well(d, p.x, p.y, p.size, p.size);
     const f = faceOf(g, dl.speaker);
-    if (f) d.sprite(f.id, f.frame, p.x + 1, p.y + 1, { scale: 2, crop: f.crop });
+    if (f) d.sprite(f.id, f.frame, p.x + 1, p.y + 1, f.crop && { scale: 2, crop: f.crop });
     else centerText(d, dl.speaker.slice(0, 1).toUpperCase(), p.x + p.size / 2 + 0.5, p.y + 7, T.dim, { bold: true, size: 2 });
   }
   let left = Math.floor(dl.shown);

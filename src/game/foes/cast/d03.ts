@@ -4,8 +4,9 @@ import { FACE, type Game } from '../../game';
 import type { Actor } from '../../types';
 import { flee, special } from '../answers';
 import type { FoeCode } from '../cast';
+import { fresh } from '../../harm';
 import { D, friends, go, PARTS, strikeIn, target } from '../parts';
-import { disc, heroIn, lane, clearLine, within, type Shape } from '../shapes';
+import { disc, lane, meets, within, type Shape } from '../shapes';
 import { begin, walkTo } from '../table';
 import { leave, lob, type ThingDef } from '../things';
 import { heroX, heroY, midX, midY } from '../turns';
@@ -33,7 +34,7 @@ function bang(g: Game, x: number, y: number, by: Actor | null): void {
       o.stun = Math.max(o.stun, 0.8);
     } else if (o.type === 'foething' && o.props.thing === 'keg' && !o.remove && d > 0.5 && d < BANG + 6 && !(Number(o.d.fuse) > 0)) light(o, 0.25);
   }
-  if (heroIn(g, disc(x, y, BANG)) && clearLine(g, x, y, heroX(g), heroY(g))) g.hurt(1, x, y);
+  g.harm(1, { x, y }, meets(g, disc(x, y, BANG)));
 }
 /** Its wick burns, `s` seconds long. */
 const light = (t: Actor, s: number): void => { t.d.fuse = t.d.burns = s; };
@@ -335,7 +336,7 @@ export const CAST: Record<string, FoeCode> = {
       beam(a, g, m) {
         if (a.d.st === 0) {
           a.d.st = 1;
-          a.d.got = false;
+          fresh(a.d);
           a.d.burnt = '';
           g.sfx.push('hum');
         }
@@ -346,7 +347,7 @@ export const CAST: Record<string, FoeCode> = {
             a.d.burnt = `${String(a.d.burnt)}|${o.id}|`;
             g.damage(o, 5);
           }
-        } else if (a.d.got !== true && strikeIn(a, g, m, [s])) a.d.got = true;
+        } else strikeIn(a, g, m, [s], a.d);
         return a.t >= (m.time ?? 1.2);
       },
     },
@@ -430,7 +431,7 @@ export const THINGS: Record<string, ThingDef> = {
     hit(t, g, spell) {
       if (spell !== 'gale' || t.state !== 'roll' || t.d.mine === true) return false;
       const f = FACE[g.p.facing];
-      Object.assign(t.d, { home: true, done: true, slam: true, dmg: 0, left: 400, vx: f.x * 210, vy: f.y * 210 });
+      Object.assign(t.d, { home: true, got: true, gotEcho: true, slam: true, dmg: 0, left: 400, vx: f.x * 210, vy: f.y * 210 });
       return true;
     },
   },

@@ -14,7 +14,7 @@ const CALM = 0.34;
 const INK = '#1a1428', RIM = '#ffd68a', RIM2 = '#f1a64e';
 /** Against the sun: everything a good deal darker and redder than by day. */
 const back = (r: Ramp, k = 0.42): string[] => r.map((c) => mix(mix(c, '#c4693e', 0.2), '#2a1c3a', k));
-const STRAW = back(RAMPS.straw, 0.34), SHIRT = back(['#1c3040', ...RAMPS.shirt], 0.38), HAIR = back(RAMPS.hair, 0.35), ROBE = back(['#1c2042', ...RAMPS.robe], 0.16), TAN = back([mix(RAMPS.tan[0], '#2a1c3a', 0.4), ...RAMPS.tan], 0.3), EAR = back(RAMPS.ear, 0.35), CREAM = back(RAMPS.cream, 0.28), SKIN = back(RAMPS.skin, 0.3);
+const STRAW = back(RAMPS.straw, 0.34), SHIRT = back(['#1c3040', ...RAMPS.shirt], 0.38), HAIR = back(RAMPS.hair, 0.35), ROBE = back(['#1c2042', ...RAMPS.robe], 0.16), TAN = back([mix(RAMPS.tan[0], '#2a1c3a', 0.4), ...RAMPS.tan], 0.3), EAR = back(RAMPS.ear, 0.2), CREAM = back(RAMPS.cream, 0.28), SKIN = back(RAMPS.skin, 0.3);
 
 /** Where the rod ends and where the float sits, on the screen. */
 const TIP = [93, 66] as const, FLOAT = [91, 92] as const;
@@ -92,25 +92,26 @@ function sleeper(p: Sheet, f: number): void {
   piece(p, (s) => { s.blob([98, 131, 102, 127, 112, 126, 122, 125, 126, 130, 126, 138, 98, 138].map(o), T[1]!); s.rim(T[2]!, 0, -1, 2); }, INK);
   piece(p, (s) => { s.stroke([92, 126, 99, 129.4, 111, 129.6].map(o), [7, 6, 5.4], TAN[2]!); s.inside((q) => q.blob([105, 124, 117, 124, 117, 135, 105, 135].map(o), CREAM[2]!)); s.rim(TAN[1]!, 0, 1, 1, (x) => x > 104 + X); }, INK);
 }
-/** His head, from the side, asleep. */
+/** His head, from the side, asleep: his right side, so the tan ear is the near one, laid back; of the dark one there is a fold over the brow. */
 function sleepyHead(p: Sheet): void {
   const at = (s: Sheet) => pen(s, 99 + X, 118.4 + Y, 1.14, 0.05);
-  for (const [x, h] of [[2.4, 2], [5.4, 3.2]] as const) piece(p, (s) => at(s).stroke([x, -5, x - 0.2, -8, x - 2, -7.6 - h], [3.4, 2.6, 0.6], TAN[3]!), INK);
+  piece(p, (s) => { at(s).stroke([-8.6, -3, -10, 2, -8.4, 8], [3.6, 3.8, 3.4], back(RAMPS.collar, 0.12)[1]!); s.rim(back(RAMPS.collar, 0.12)[0]!, 1, 0, 1); }, INK);
+  piece(p, (s) => { at(s).blob([0, -5, 2.4, -9.6, 7, -11, 11.6, -9, 14, -4.6, 12.6, -1.4, 9, -2, 5, -4], EAR[2]!); s.inside((q) => at(q).blob([7, -5, 10, -7, 15, -6, 14, 0, 8, -1], EAR[1]!)); s.rim(RIM2, 0, -1, 1); }, INK);
   piece(p, (s) => {
     const c = at(s);
     c.blob([-9.6, 2, -8, -4.6, -2, -8.4, 4, -8, 8, -4.4, 10.6, -2, 14.6, -1.4, 17, 1.4, 16.4, 5.6, 12.6, 7.6, 4, 8, -5, 8], TAN[3]!);
-    s.inside((q) => { const d = at(q); d.blob([-10, 3, -2, 5, 5, 2, 8, 8, 0, 11, -10, 10], TAN[2]!); d.blob([9, -2.6, 18, -3, 19, 9, 8, 9.6, 4.6, 6.6, 5.4, 2.4], CREAM[3]!); d.blob([7, 6.4, 13, 5.6, 18, 3.6, 18, 10, 6, 10], CREAM[1]!); d.stroke([4, -8, 7.4, -3.4, 10, 0], [1.6, 2.4, 3], CREAM[3]!); });
+    s.inside((q) => { const d = at(q); d.blob([-10, 3, -2, 5, 5, 2, 8, 8, 0, 11, -10, 10], TAN[2]!); d.blob([10, -2.6, 18, -3, 19, 9, 8, 9.6, 5, 6.6, 6.4, 2.4], CREAM[3]!); d.blob([7, 6.4, 13, 5.6, 18, 3.6, 18, 10, 6, 10], CREAM[1]!); });
     s.rim(RIM, 0, -1, 1);
   }, INK);
   const c = at(p);
   c.blob([13.6, -1.6, 16.4, -1.4, 17.8, 0.6, 17, 2.8, 14.8, 2.6, 13.2, 0.6], '#1a1420'); c.dot(15, -1, '#b09890', 2, 1);
   c.curve([16, 4.2, 13, 5, 9.6, 4.2], '#5a3438');
-  c.stroke([2.4, -1.4, 4.6, 0, 7, -1], [1, 1.5, 1], '#1f1220');
-  // The ear, fallen back over his cheek.
+  c.stroke([2.8, -1.4, 5, 0, 7.4, -1], [1, 1.5, 1], '#1f1220');
+  // The ear that stands when he is awake: a pointed one, fallen back along his neck.
   piece(p, (s) => {
-    const d = at(s); d.blob([-2.4, -6.6, 0, -3.4, 0, 3, -1.6, 7.6, -5, 9.4, -8, 7, -8.4, 1.6, -6.8, -4, -4.6, -7], EAR[1]!);
-    s.inside((q) => { const e = at(q); e.blob([-6.2, -4, -3.4, -6, -2, -2, -3, 3.6, -5.4, 6, -7, 2.4], EAR[2]!); });
-    s.rim(RIM2, 0, -1, 1, (_x, y) => y > 115 + Y);
+    const d = at(s); d.poly([1.4, -6.4, -3.4, -8, -9, -7, -14, -3.4, -17, 1, -16.6, 2.8, -12, 3, -6, 2.4, -1.6, 0.4, 1, -3], TAN[3]!);
+    s.inside((q) => { const e = at(q); e.poly([-1.4, -4.6, -5, -5.4, -10, -3.8, -14.4, 1, -9.6, 0.8, -5, 0, -2.4, -1.4], TAN[1]!); e.poly([-2.4, -3.4, -5.6, -3.8, -10, -1.6, -12, 0.4, -8, -0.4, -4.4, -1.4], TAN[0]!); });
+    s.rim(RIM, 0, -1, 1);
   }, INK);
 }
 
@@ -213,8 +214,8 @@ export const SHOTS: readonly Shot[] = [{
     { name: 'fisher', paint: (p, f) => fisher(p, f), frames: 2, by: [], push: [front, 0], frame: (e) => stage((e.loop / 4) % 1, 0.5) },
     { name: 'fist', paint: (p) => fist(p), by: [], push: [front, 0] },
     { name: 'sleeper', paint: sleeper, frames: 4, by: [], push: [front, 0], frame: (e) => stage((e.loop / 3.2) % 1, 0.45) + ((e.t % 13) > 8.6 && (e.t % 13) < 9.5 ? 2 : 0) },
-    { name: 'arms', paint: arms, frames: 2, frame: (e) => stage((e.loop / 3.2) % 1, 0.45), by: [], push: [front, 0] },
     { name: 'dozing', paint: (p) => sleepyHead(p), by: [], push: [front, 0] },
+    { name: 'arms', paint: arms, frames: 2, frame: (e) => stage((e.loop / 3.2) % 1, 0.45), by: [], push: [front, 0] },
     {
       name: 'sedge', by: [], frames: 3, fps: 1.6, order: [0, 1, 2, 1], push: [front, 0],
       paint: (p, f) => {

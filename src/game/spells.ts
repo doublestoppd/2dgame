@@ -240,9 +240,15 @@ export function castSpell(g: Game, id: string): void {
     g.emit('fizzle', c.x + f.x * 9, c.y + f.y * 9, { kind: id, dx: f.x, dy: f.y, tx: far.x, ty: far.y, who: 'hero' });
     return;
   }
-  p.cd[id] = def.cooldown * (1 - Math.min(0.5, g.ring('focus')));
+  p.cd[id] = p.cdFull[id] = def.cooldown * (1 - Math.min(0.5, g.ring('focus')));
   p.castT = id === 'echo' ? ECHO_POSE : 0.2;
   noise(g, c.x, c.y, 60);
   g.sfx.push(`spell_${id}`);
   g.emit('cast', c.x, c.y, { kind: id, dx: f.x, dy: f.y, tx: far.x, ty: far.y, path, who: 'hero', power: 1 + g.relics * 0.1 });
+}
+
+/** How much of a spell's wait is left, 1 to 0: the shade on its button. Each spell by its own measure, whichever was shown before. */
+export function spellWait(g: Game, id: string): number {
+  const left = g.p.cd[id] ?? 0;
+  return left > 0 ? Math.min(1, left / (g.p.cdFull[id] ?? SPELLS[id]?.cooldown ?? left)) : 0;
 }

@@ -16,6 +16,8 @@ import { TERRAIN, type GameMap } from '../src/core/mapFormat';
 import { acquireSpell, hasSpell } from '../src/core/progression';
 import { CHOIR, copiesOf } from '../src/game/bosses/d08_choirmaster';
 import { KEEPER, keeperStage, lidDown, looks } from '../src/game/bosses/d08_veilkeeper';
+import { VAELKOR, vaelkorOpen, vaelkorPhase } from '../src/game/bosses/vaelkor';
+import { strikeBox } from '../src/game/echo';
 import { FACE, type Game } from '../src/game/game';
 import type { Actor, Hit } from '../src/game/types';
 import { shippedMaps, sim, type Sim } from './helpers';
@@ -320,6 +322,155 @@ const keeperBrain: Brain = (g, a) => {
   return { move: rings.length === 0 ? steer(g, r.x + r.w / 2, r.y + r.h / 2, 0, threat) : steer(g, m.x, m.y, 50, threat) };
 };
 
+// ------------------------------------------------------------- the last fight
+/** Vaelkor's last stage: an echo at one hand, he himself at the other, and strike. */
+const handsBrain: Brain = (g, a) => {
+  const m = middle(a);
+  const h = him(g);
+  const threat: Threat = (x, y) => {
+    let c = 0;
+    const px = x + PLAYER.hitboxW / 2;
+    const py = y + PLAYER.hitboxH / 2;
+    if (Math.abs(px - m.x) < 15 && Math.abs(py - m.y) < 15) c += 60;
+    const kind = String(a.d.kind ?? '');
+    if (((a.state === 'tele' && a.t > 0.3 && kind === 'cross') || a.state === 'beam') && (Math.abs(px - m.x) < 12 || Math.abs(py - m.y) < 11)) c += 80;
+    if (((a.state === 'tele' && kind === 'cage') || a.state === 'cage') && a.d.cgEcho !== true && Math.abs(px - Number(a.d.cgx)) < 47 && Math.abs(py - Number(a.d.cgy)) < 47) c += 40;
+    return c;
+  };
+  if (vaelkorOpen(a, g)) return strikeAt(g, a) ?? { move: steer(g, m.x, m.y, 15, threat) };
+  // His walls rise round him: out, the shortest way there is, before they stand.
+  if (((a.state === 'tele' && a.d.kind === 'cage') || a.state === 'cage') && a.d.cgEcho !== true) {
+    const dx = h.x - Number(a.d.cgx);
+    const dy = h.y - Number(a.d.cgy);
+    if (Math.abs(dx) < 50 && Math.abs(dy) < 50) {
+      const ways = Object.values(FACES).filter((v) => !g.blocked(g.p.x + v.x * 30, g.p.y + v.y * 30, PLAYER.hitboxW, PLAYER.hitboxH, 'player'));
+      const cost = (v: Move): number => 50 - (dx * v.x + dy * v.y) + (Math.hypot(h.x + v.x * 30 - m.x, h.y + v.y * 30 - m.y) < 24 ? 60 : 0);
+      ways.sort((v, w) => cost(v) - cost(w));
+      if (ways[0]) return { move: ways[0] };
+    }
+  }
+  const hs = ['vk_hand_a', 'vk_hand_b'].map((id) => g.actor(id));
+  const [p, q] = hs;
+  if (!p || !q || p.remove || q.remove) return { move: steer(g, m.x, m.y, 60, threat) };
+  const e = g.echo;
+  const at = e ? strikeBox(middle({ ...e, w: PLAYER.hitboxW, h: PLAYER.hitboxH }), FACE[e.facing]) : null;
+  const held = at ? hs.find((o) => overlaps(at.x + 1, at.y + 1, at.w - 2, at.h - 2, o!.x, o!.y, o!.w, o!.h)) : undefined;
+  if (held) {
+    const other = held === p ? q : p;
+    if (swingHits(g, other, FACE[g.p.facing])) return (g.p.cd.melee ?? 0) > 0 ? { move: { x: 0, y: 0 } } : { move: { x: 0, y: 0 }, button: 'melee' };
+    const f = Object.values(FACES).find((v) => swingHits(g, other, v));
+    return { move: f ?? steer(g, middle(other).x, middle(other).y + 14, 0, threat) };
+  }
+  // The nearer hand first. (There he waits until the wand is ready.)
+  const near = far(middle(p), h) < far(middle(q), h) ? p : q;
+  if (swingHits(g, near, FACE[g.p.facing])) return (g.p.cd.echo ?? 0) > 0 ? { move: steer(g, middle(near).x, middle(near).y + 14, 0, threat) } : { move: { x: 0, y: 0 }, button: 'spell' };
+  const f = Object.values(FACES).find((v) => swingHits(g, near, v));
+  return { move: f ?? steer(g, middle(near).x, middle(near).y + 14, 0, threat) };
+};
+
+/** Every echo he leaves is that of a hero on his last half heart: it breaks at the first touch. */
+const frail = (brain: Brain): Brain => (g, a) => {
+  if (g.echo && g.echo.maxHp !== 1) g.echo.hp = g.echo.maxHp = 1;
+  return brain(g, a);
+};
+const count = (g: Game): { broken: number } => {
+  const out = { broken: 0 };
+  const emit = g.emit.bind(g);
+  g.emit = (name, x, y, more) => { if (name === 'echo_gone' && more?.kind === 'broken') out.broken++; emit(name, x, y, more); };
+  return out;
+};
+
+describe('the fights built on Echo, for a hero whose echo has one half heart', () => {
+  /** Vaelkor at the beginning of his last stage. */
+  function last(seed: number): ReturnType<typeof boot> {
+    const w = boot('vaelkor', ['echo'], 0, 70);
+    const { s, g, a } = w;
+    s.skipText();
+    for (let i = 0; i < 400 && a.state === 'sleep'; i++) { g.p.inv = 9; s.step(1); }
+    g.save.spell = 'echo';
+    for (let i = 0; i < seed; i++) g.rand();
+    a.d.ph = 3;
+    a.state = 'idle';
+    a.d.open = g.time + 5;
+    a.hp = VAELKOR.hp - 3 * VAELKOR.phaseHp + 1;
+    a.inv = 0;
+    g.hitActor(a, { dmg: 4, kx: 0, ky: 0, spell: null, kind: 'melee' });
+    expect(vaelkorPhase(a)).toBe(4);
+    g.p.inv = 0;
+    return w;
+  }
+  it('Veilkeeper: won with three hearts and nothing but such echoes, in at least six of eight runs', () => {
+    const lines: string[] = [];
+    let won = 0;
+    for (let seed = 0; seed < 8; seed++) {
+      const { s, g, a } = boot('d08_veilkeeper', ['echo']);
+      g.save.spell = 'echo';
+      for (let i = 0; i < seed; i++) g.rand();
+      const n = count(g);
+      const r = fight(s, a, frail(keeperBrain), 240);
+      lines.push(`${r.won ? 'won' : 'LOST'} in ${(r.frames / 60).toFixed(1)} s, hp left ${r.hpLeft}/6, echoes ${r.casts}, broken ${n.broken}`);
+      if (r.won) won++;
+      // (It really is so: they do break.)
+      expect(n.broken).toBeGreaterThan(0);
+    }
+    expect(won, lines.join(' | ')).toBeGreaterThanOrEqual(6);
+    console.log(`[frail] Veilkeeper: ${lines.join(' | ')}`);
+  });
+  it('Vaelkor, last stage: won with three hearts and nothing but such echoes, without Blink, in at least six of eight runs', () => {
+    const lines: string[] = [];
+    let won = 0;
+    for (let seed = 0; seed < 8; seed++) {
+      const { s, g, a } = last(seed);
+      const n = count(g);
+      const r = fight(s, a, frail(handsBrain), 240);
+      lines.push(`${r.won ? 'won' : 'LOST'} in ${(r.frames / 60).toFixed(1)} s, hp left ${r.hpLeft}/6, echoes ${r.casts}, broken ${n.broken}`);
+      if (r.won) won++;
+      // (It really is so: they do break.)
+      expect(n.broken).toBeGreaterThan(0);
+    }
+    expect(won, lines.join(' | ')).toBeGreaterThanOrEqual(6);
+    console.log(`[frail] Vaelkor: ${lines.join(' | ')}`);
+  });
+  it('Vaelkor walls in an echo with one half heart: they do not nibble it away, it breaks when they meet, and he is open', () => {
+    const { s, g, a } = last(0);
+    for (let i = 0; i < 400 && a.state !== 'idle'; i++) { g.p.inv = 9; s.step(1); }
+    g.shots = [];
+    g.save.hp = 1;
+    s.place(Math.floor(a.homeX / 16) - 4, Math.floor(a.homeY / 16) + 10);
+    g.p.cd = {};
+    s.press('spell');
+    expect(g.echo!.hp).toBe(1);
+    g.p.x += 90;
+    a.d.atk = 0;
+    a.d.wise = false;
+    a.d.lock = 0;
+    a.d.left = 0;
+    a.t = 0;
+    let shutAt = 0;
+    for (let i = 0; i < 600 && g.echo; i++) { g.p.inv = 9; g.shots = []; s.step(1); if (a.state === 'cage') shutAt = a.t; }
+    expect(shutAt).toBeGreaterThan(1.5);
+    expect(vaelkorOpen(a, g)).toBe(true);
+  });
+  // (With an echo that nothing can hurt these same two players won 7 and 6 of twelve, with one that breaks 6 and 5.)
+  it('one heart, real damage, the echoes that go with it: a player of no great skill wins each of them a third of the time', () => {
+    for (const [name, make, brain] of [['Veilkeeper', () => boot('d08_veilkeeper', ['echo']), keeperBrain], ['Vaelkor, last stage', () => last(0), handsBrain]] as const) {
+      let won = 0;
+      const lines: string[] = [];
+      for (let seed = 0; seed < 12; seed++) {
+        const { s, g, a } = make();
+        g.save.spell = 'echo';
+        g.save.hp = 2;
+        for (let i = 0; i < seed; i++) g.rand();
+        const r = fight(s, a, brain, 240);
+        if (r.won) won++;
+        lines.push(`${r.won ? 'won' : 'lost'} ${(r.frames / 60).toFixed(0)}s (${a.hp})`);
+      }
+      console.log(`[one heart] ${name}: ${won}/12 ${lines.join(' | ')}`);
+      expect(won, name).toBeGreaterThanOrEqual(4);
+    }
+  });
+});
+
 describe('D08 fights: the Choirmaster', () => {
   const ID = 'd08_choirmaster';
 
@@ -433,6 +584,21 @@ describe('D08 fights: the Choirmaster', () => {
       expect(g.flags.has('d08.miniboss')).toBe(true);
     }
     console.log(`[d08 fights] Choirmaster: ${lines.join(' | ')}`);
+  });
+
+  it('one heart, real damage: the same player wins a third of the time (he has no echo yet, so its health is nothing to him)', () => {
+    let won = 0;
+    const lines: string[] = [];
+    for (let seed = 0; seed < 12; seed++) {
+      const { s, g, a } = boot(ID, []);
+      g.save.hp = 2;
+      for (let i = 0; i < seed; i++) g.rand();
+      const r = fight(s, a, choirBrain, 180);
+      if (r.won) won++;
+      lines.push(`${r.won ? 'won' : 'lost'} ${(r.frames / 60).toFixed(0)}s (${a.hp})`);
+    }
+    console.log(`[one heart] Choirmaster: ${won}/12 ${lines.join(' | ')}`);
+    expect(won).toBeGreaterThanOrEqual(4);
   });
 });
 
