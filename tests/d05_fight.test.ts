@@ -17,7 +17,8 @@ import { insideBoss, shippedMaps, sim, type Sim } from './helpers';
 
 const maps = shippedMaps();
 type Dir = 'up' | 'down' | 'left' | 'right';
-interface Zone { x: number; y: number; w: number; h: number; }
+/** `in`: seconds until it strikes there (else: from 0.2 s from now on). */
+interface Zone { x: number; y: number; w: number; h: number; in?: number; }
 const ALL_SPELLS = ['flame', 'frost', 'telekinesis', 'gale', 'lightning', 'revelation', 'blink', 'echo'];
 const MOVES = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]] as const;
 const cell = (cx: number, cy: number, c: number, r: number): [number, number] => [cx * 10 + 1 + c, cy * 9 + 1 + r];
@@ -57,7 +58,7 @@ function steer(s: Sim, goal: { x: number; y: number }, zones: Zone[], bodies: Ac
         if (sh.team !== 'enemy' || sh.life < t) continue;
         if (hits(x - 2, y - 2, PLAYER.hitboxW + 4, PLAYER.hitboxH + 4, sh.x + sh.vx * t - sh.r, sh.y + sh.vy * t - sh.r, sh.r * 2, sh.r * 2)) firstHit = f;
       }
-      if (f >= 12) for (const z of zones) if (hits(x, y, PLAYER.hitboxW, PLAYER.hitboxH, z.x - 3, z.y - 3, z.w + 6, z.h + 6)) firstHit = firstHit || f;
+      for (const z of zones) if ((z.in === undefined ? f >= 12 : t > z.in - 0.05 && t < z.in + 0.3) && hits(x, y, PLAYER.hitboxW, PLAYER.hitboxH, z.x - 3, z.y - 3, z.w + 6, z.h + 6)) firstHit = firstHit || f;
       for (const b of bodies) if (hits(x, y, PLAYER.hitboxW, PLAYER.hitboxH, b.x - 5, b.y - 5, b.w + 10, b.h + 10)) firstHit = firstHit || f;
     }
     const cost = (firstHit > 0 ? 5000 - firstHit * 100 : 0) + dist + (mx === 0 && my === 0 ? 0 : 0.5);
@@ -180,7 +181,9 @@ function fightEngine(delayFrames: number, relics: number): FightLog {
     if (boss.state === 'purge') zones.push({ x: boss.x - 14, y: boss.y - 14, w: boss.w + 28, h: boss.h + 28 });
     const mites = g.actors.filter((a) => a.type === 'enemy' && !a.dead && !a.off && a.room === boss.room);
     // What the relay it called has marked on the floor.
-    for (const m of mites) for (const { shape } of marksOf(m, g)) zones.push({ x: shape.x - shape.r, y: shape.y - shape.r, w: shape.r * 2, h: shape.r * 2 });
+    for (const m of mites) for (const { shape } of marksOf(m, g)) zones.push({ x: shape.x - shape.r, y: shape.y - shape.r, w: shape.r * 2, h: shape.r * 2, in: Number(m.d.tell) - m.t });
+    // (And while it comes down, 0.18 s, it still hurts there.)
+    for (const m of mites) if (m.state === 'strike') zones.push({ x: m.x + m.w / 2 - 23, y: m.y + m.h / 2 - 23, w: 46, h: 46, in: 0 });
     let goal = { x: c.x, y: c.y };
     let want: Action | null = null;
     let face: Dir | null = null;

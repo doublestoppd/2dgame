@@ -71,6 +71,7 @@ defineSprite(
 
 const litCount = (g: Game): number => D05_CORE_FLAGS.filter((f) => g.flag(f)).length;
 const needFor = (a: Actor): number => Number(a.d.phase) + 1;
+const relays = (a: Actor, g: Game): number => g.actors.filter((o) => o.type === 'enemy' && !o.dead && !o.remove && o.room === a.room).length;
 const clearCore = (g: Game): void => {
   for (const f of D05_CORE_FLAGS) g.setFlag(f, false);
 };
@@ -122,7 +123,8 @@ registerBoss('d05_living_engine', {
           go(a, 'overload');
           break;
         }
-        const gap = phase === 1 ? 2.2 : phase === 2 ? 1.8 : 1.5;
+        // (The relay it has sent out draws on the same current: until that one has fallen it charges more slowly.)
+        const gap = phase === 1 ? 2.2 : phase === 2 ? 1.8 : relays(a, g) > 0 ? 3 : 1.5;
         if (a.t > gap) {
           const cycle = Number(a.d.cycle);
           a.d.cycle = cycle + 1;
@@ -162,8 +164,11 @@ registerBoss('d05_living_engine', {
       case 'ring':
         if (a.t > 0.7) {
           ringShots(g, cx, cy + 6, 10, 56, { dmg: 1, kind: 'bolt', life: 2.6, offset: Number(a.d.cycle) * 0.3 });
-          const mites = g.actors.filter((o) => o.type === 'enemy' && !o.dead && !o.remove && o.room === a.room).length;
-          if (mites < 2) g.spawn('enemy', cx - 6, a.y + a.h + 6, { kind: 'd05_sand_mite' });
+          // (One at a time: he has bolts to read and coils to wake as well.)
+          if (relays(a, g) < 1) {
+            const m = g.spawn('enemy', cx - 6, a.y + a.h + 6, { kind: 'd05_sand_mite' });
+            m.hp = m.maxHp = 4;
+          }
           g.sfx.push('burst');
           go(a, 'idle');
         }
