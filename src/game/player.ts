@@ -342,7 +342,8 @@ export function updatePlayer(g: Game, dt: number): void {
     if (g.first !== null) return;
     // The best candidate first; one with nothing to say (an opened chest) passes the press on to the next.
     // Somebody or something a little off to the side still comes before the dog, who is always there.
-    const near = g.dog && dogAhead(g, g.dog) ? [...g.facingActors(), ...g.facingActors(10)] : g.facingActors();
+    // (Not a thing to be read: many of the places where he waits have one, and it says the same tomorrow.)
+    const near = g.dog && dogAhead(g, g.dog) ? [...g.facingActors(), ...g.facingActors(10).filter((a) => a.type !== 'sign')] : g.facingActors();
     for (const a of near) {
       if (!BEHAVIORS[a.type]?.interact?.(a, g)) continue;
       turnTo(g, a);

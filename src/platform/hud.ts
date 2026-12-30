@@ -485,7 +485,8 @@ function faceOf(g: Game, speaker: string): Face | null {
   const key = speaker.toLowerCase();
   const first = key.split(' ').pop() ?? key;
   const a = g.actors.find((n) => n.type === 'npc' && !n.remove && n.sprite.startsWith('hum:') && (String(n.props.name ?? '').toLowerCase() === key || n.id.toLowerCase() === key || n.id.toLowerCase() === first));
-  if (a) return { id: a.sprite, frame: 0, crop: HUMAN_FACE };
+  // (With something in his hands he has a wider picture, "hum:who:what"; the face is cut from the plain one.)
+  if (a) return { id: a.sprite.split(':').slice(0, 2).join(':'), frame: 0, crop: HUMAN_FACE };
   // Story characters who are not a townsperson on this map (Vaelkor is a boss in his throne room).
   // (He takes his crown off when he has lost, and never puts it on again.)
   const look = key === 'vaelkor' && (g.cinema.id === 'veil_fall' || g.flag('veil.stabilised')) ? 'vaelkor_bare' : STORY_FACES[key];

@@ -21,7 +21,7 @@ import { Cues } from './cues';
 import { fell, grazed, pushEvent, shrugged, struck, stung, watch, type FxEvent, type FxName } from './fx/events';
 import { Feel, FEEL } from './fx/feel';
 import { keyName } from './tips';
-import { dogInScene, newDog, placeDog, updateDog, type DogState } from './dog';
+import { dogAhead, dogInScene, newDog, placeDog, updateDog, type DogState } from './dog';
 import { flyOn, standsInTheWay } from './critters';
 import { foeFell, foeHurt, slips, untouched } from './foes/answers';
 import { codeOf } from './foes/cast';
@@ -1667,8 +1667,8 @@ export class Game {
       // Something wholly to one side (not ahead at all) comes after anything that is ahead.
       found.push({ a, score: across * 3 + along + (along === 0 && across > 0 ? 100 : 0) });
     }
-    // Nothing ahead, but he stands right against one thing that wants a hand, and looks past it: he means that.
-    if (found.length === 0) {
+    // Nothing ahead, but he stands right against one thing that wants a hand, and looks past it: he means that. (Unless it is the dog he looks at.)
+    if (found.length === 0 && !(this.dog && dogAhead(this, this.dog))) {
       const by = this.actors.filter((a) => BESIDE.has(a.type) && a.solid && !a.off && !a.remove && !a.dead && !(a.type === 'chest' && a.frame === 1) && overlap(p.x - 3, p.y - 3, PLAYER.hitboxW + 6, PLAYER.hitboxH + 6, a.x, a.y, a.w, a.h));
       if (by.length === 1) return by;
     }
