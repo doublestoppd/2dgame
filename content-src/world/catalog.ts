@@ -61,7 +61,7 @@ for (const t of TOWNS) {
 }
 // Rook sits by his boat, then is out on the reef; he is back on the quay once the hero has brought him home, or once the lake is clean (he got tired of waiting).
 Object.assign(T.get('npc_13')!.props, { wander: false, cond: '!restored.d01|rook_home|restored.d02' });
-add('npc_burner', 'npc', { name: 'Charcoal Burner', look: 'villager2', text: 'Mind the smoke. It goes wherever you stand.' });
+add('npc_burner', 'npc', { name: 'Charcoal Burner', look: 'villager2', text: 'You seen a dog around here? Brown, one ear up. No, not that one, that one came with you.' });
 
 for (const w of WAYSTONES) {
   add(w.id, 'waystone', { name: w.name });

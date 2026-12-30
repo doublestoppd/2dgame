@@ -6,6 +6,7 @@
 // The far north-east (O1 to P5): violet grass and white paving over the void.
 // What is broken there is broken clean through, and hangs where it was.
 
+import { thing, type Thing } from '../../lib/things';
 import { defineRegion, type Screen } from '../compose';
 import type { Legend } from '../legend';
 import { boat, cave, fill, gateway, houses, landmark, spread, type Stamp } from '../stamps';
@@ -41,6 +42,8 @@ const MARSH: Legend = {
   y: 'root_floor',
   '^': { g: 'shallows', t: 0 }, // steps into the wash (a picture)
 };
+/** At night they rope off the ends of the boards, where the lights are. Nobody has to since the crypt is quiet. */
+const rope = (id: string, x: number, y: number, w: 2 | 3): readonly [number, number, Thing] => [x, y, thing(id, `walkrope${w}`, '', { cond: '!restored.d06' })];
 const FAR: Legend = {
   '.': 'veil_grass',
   c: 'd08_floor',
@@ -180,6 +183,7 @@ export default defineRegion({
       ],
       stamps: [house(0, 0, 6, 4, 'shop', { sign: 'shop' }), spread('market_crate_fish', [2, 4]), spread('fishing_net', [4, 5])],
       put: [['ws:reedbank', 5, 4], ['sign_reedbank', 1, 4], ['poi_reedbank', 6, 5], ['npc_26', 3, 6], ['fishing_6', 2, 7]],
+      things: [rope('b9_rope', 7, 7, 3)],
     }),
 
     // Seven graves, a light for each, and nobody in a hurry.
@@ -199,6 +203,7 @@ export default defineRegion({
       ],
       stamps: [house(1, 0, 4, 4, 'elder', { roof: 'roof_stone', doorAt: 1 }), over('lantern_wall', [4, 3]), spread('flower_white', [6, 1]), spread('bench', [4, 4])],
       put: [['npc_27', 1, 4], ['npc_28', 8, 4]],
+      things: [rope('c9_rope', 8, 7, 2)],
     }),
 
     // Whole boards lead across. The dark ones lead to the purse, all but the last step. Orla gets round to them in the end.
@@ -217,11 +222,13 @@ export default defineRegion({
       ],
       stamps: [house(4, 0, 4, 4, 'house1'), pic('mending', 6, 0, ['^^', '^^']), spread('crate', [8, 4]), spread('purse_lost', [6, 7]), over('purse_front', [6, 7])],
       put: [['npc_29', 3, 4]],
+      things: [rope('d9_rope', 8, 7, 2)],
       foes: [['stilt_croaker', 3, 5]],
       add: [
         ['pickup', 'purse', 6, 7, { item: 'crowns:15' }],
         ['patch', 'mended_1', 5, 7, { cond: 'restored.d03', terrain: 0, tile: 'dock_floor' }],
         ['patch', 'mended_2', 7, 7, { cond: 'restored.d05', terrain: 0, tile: 'dock_floor' }],
+        ['patch', 'mended_3', 3, 7, { cond: 'restored.d06', terrain: 0, tile: 'dock_floor' }],
       ],
     }),
 
@@ -452,6 +459,8 @@ export default defineRegion({
         'xxxrrrxxxx',
       ],
       stamps: [spread('pot', [6, 3]), pic('roofbits', 3, 8, ['###'])],
+      // Another of his camps. (He is known by his candles.)
+      things: [[3, 2, thing('p3_candle', 'sillcandle')]],
       put: [['rest_9', 4, 4], ['dig_25', 5, 5]],
     }),
 

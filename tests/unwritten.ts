@@ -20,3 +20,6 @@ export const UNPLACED: readonly Owed[] = [
 
 /** Where the dog turns his head away today. When the scenes of the main story are written there are five left (tests/flags.test.ts), and this list is empty. */
 export const AWAY_LEFT: readonly string[] = ['first_door', 'news_d05', 'news_d06', 'nudge_1', 'opening_5', 'opening_7', 'story_tier_4'];
+
+/** People of the last evening who are at the lake and, until their houses know it, at home as well: `person()` in content-src/world/people.ts says when they are out. */
+export const STILL_AT_HOME: Readonly<Record<string, string>> = { Maren: 'part 4', Nell: 'part 4', Dagny: 'part 4' };

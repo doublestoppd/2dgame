@@ -2,7 +2,9 @@
 // North half: gold dunes, red gullies, white walls, glass. South half: black
 // crust, slag, lava light. N8 is the seam between them.
 
-import { defineRegion } from '../compose';
+import { thing } from '../../lib/things';
+import { defineRegion, type Screen } from '../compose';
+import { person, speaks } from '../people';
 import { cave, front, gateway, houses, spread, type Stamp, landmark } from '../stamps';
 
 const sunwell = houses('sunwell');
@@ -22,6 +24,17 @@ const flat = (id: string, x: number, y: number, w: number, h: number): Stamp => 
 const burrow = (...at: readonly (readonly [number, number])[]): Stamp => (p) => at.forEach(([x, y]) => {
   p.object(x, y, 'cave_shut');
 });
+
+/** Halvenne is out here, not at home, from the day the Citadel lets him in until it is dark. */
+const CAMP = 'tier:3,is:wand,!dungeon:d05';
+/** The cart lies in the sand until somebody comes for the silk. (At the very end she has walked.) */
+const WRECK = '!quest:q_su_scarab=done,!ending_seen';
+const UNWRECKED = 'quest:q_su_scarab=done|ending_seen';
+
+/** Everybody is to have a sword: one rack more along the street from `stones` on. After the Fortress there are nails in them. */
+const racks = (id: string, x: number, y: number, stones: number): NonNullable<Screen['things']> => [
+  [x, y, thing(`${id}_swords`, 'swordrack', '', { cond: `!restored.d07,relics>=${stones}` })], [x, y, thing(`${id}_nails`, 'nailrack', '', { cond: 'restored.d07' })],
+];
 
 export default defineRegion({
   region: 7,
@@ -155,10 +168,20 @@ export default defineRegion({
       stamps: [
         sunwell(0, 0, 6, 4, 'market', { sign: 'shop' }), landmark('gatetower', 6, 1, ['#', '#', '#']), landmark('gatetower', 9, 1, ['#', '#', '#']), spread('awning_gate_0', [7, 2]), spread('awning_gate_1', [8, 2]), spread('flags_sand', [0, 6], [7, 1]), spread('cliff_sand', [6, 0]),
         spread('awning_red', [0, 3], [2, 3], [4, 3]), spread('awning_blue', [1, 3], [5, 3]),
-        spread('banner_town', [6, 2], [9, 2]), spread('stall', [2, 6], [5, 6]), spread('market_crate_fruit', [6, 6]), spread('rug', [3, 6], [4, 6]),
+        spread('banner_town', [6, 2], [9, 2]), spread('stall', [2, 6]), spread('rug', [3, 6], [4, 6]),
         spread('trough', [7, 7]), spread('hay_bale', [8, 7]), spread('pot', [6, 7]),
       ],
       put: [['npc_22', 2, 7], ['sign_sunwell', 1, 7], ['poi_sunwell', 3, 4]],
+      // The stall that nobody kept is hers in the end, straight across from the door of the market hall.
+      things: [
+        [5, 6, thing('n7_stall', 'stall', '', { cond: WRECK })], [6, 6, thing('n7_fruit', 'market_crate_fruit', '', { cond: WRECK })],
+        [5, 5, thing('n7_silk', 'silkstall', '', { cond: UNWRECKED })],
+      ],
+      add: [
+        ['npc', 'ilse', 7, 6, speaks('Ilse', 'ilse', "I quit. This one's mine. It's the same silk, I just don't charge you for looking at it.", 'quest:q_su_scarab=done')],
+        ['npc', 'ilse_walked', 7, 6, speaks('Ilse', 'ilse', "I walked. It took two days. You don't want to know what's in my shoes.", '!quest:q_su_scarab=done,ending_seen')],
+        ['npc', 'nan', 5, 7, person('npc_12', { cond: 'quest:q_su_scarab=done' })],
+      ],
     },
 
     // The only blue in sight, and everybody turned to it.
@@ -173,14 +196,23 @@ export default defineRegion({
         '==========',
         '===wDDw===',
         '===wDDw==.',
-        'A..====..A',
+        'A..====...',
         '####===###',
       ],
       stamps: [
         sunwell(0, 0, 5, 4, 'sage', { chimney: false }), sunwell(6, 0, 4, 4, 'house1', { window: null, doorAt: 1 }), spread('window_stone', [8, 2]), spread('flower_box', [8, 2]),
-        spread('bench', [1, 7]), spread('banner_town', [4, 2]), landmark('alley', 5, 0, ['#', '#', '#', '#']), flat('basin', 3, 5, 4, 2),
+        spread('banner_town', [4, 2]), landmark('alley', 5, 0, ['#', '#', '#', '#']), flat('basin', 3, 5, 4, 2),
       ],
-      put: [['ws:sunwell', 2, 6], ['npc_23', 7, 5], ['npc_24', 7, 7], ['npc_25', 8, 7]],
+      put: [['ws:sunwell', 2, 6], ['npc_23', 7, 5], ['npc_24', 1, 7], ['npc_25', 3, 7]],
+      // The town's water comes through the sand from somewhere, warm, and the pipe rattles. When the Citadel is dark it does not come.
+      things: [
+        [7, 6, thing('o7_pump', 'townwell_pump', 'The pump shakes. The water comes up warm.', { cond: '!restored.d05' })],
+        [9, 7, thing('o7_pipe', 'wellpipe_end', 'An old copper pipe. It rattles.', { cond: '!restored.d05' })], [9, 7, thing('o7_jar', 'pot', '', { cond: 'restored.d05' })],
+        [7, 6, thing('o7_dry', 'townwell_dry', 'Dry.', { cond: 'restored.d05,!quest:q_su_well' })],
+        [7, 6, thing('o7_dug', 'townwell_dug', "It's a deep hole, and the sand keeps running back in.", { cond: 'restored.d05,quest:q_su_well,!quest:q_su_well=done' })],
+        [7, 6, thing('o7_reeds', 'townwell_reeds', '', { cond: 'restored.d05,quest:q_su_well=done' })],
+      ],
+      terrain: [[9, 7, 1]],
     },
 
     // Copper comes up out of the dune and goes to a door that is dead.
@@ -200,8 +232,15 @@ export default defineRegion({
         landmark('shrine', 5, 0, ['#####', '##o##', '##o##', '.#o#.']), wire([[7, 4], [6, 4], [5, 4], [4, 4], [4, 5], [3, 5], [3, 6], [2, 6]], [[7, 3]]),
         spread('floor_sand_drift', [2, 5], [5, 5]), spread('flags_sand', [1, 5], [0, 6]),
       ],
-      add: [['conduit', 'coil', 2, 6, { flag: 'gone.overworld.nook_07', run: '1,0 1,-1 2,-1 2,-2 5,-2 5,-4' }]],
+      add: [
+        ['conduit', 'coil', 2, 6, { flag: 'gone.overworld.nook_07', run: '1,0 1,-1 2,-1 2,-2 5,-2 5,-4' }],
+        ['npc', 'halvenne', 3, 5, person('su_sage.halvenne', { cond: CAMP })],
+        ['trigger', 'letter', 1, 0, { script: 'halvenne_letter', once: 'seen.halvenne_letter', cond: `${CAMP},quest:q_fw_apprentice=deliver` }, 3, 2],
+        ['trigger', 'camp', 1, 0, { script: 'halvenne_camp', once: 'seen.halvenne_camp', cond: `${CAMP},seen.halvenne_letter` }, 3, 2],
+      ],
       put: [['frag_07', 7, 1], ['nook_07', 7, 2]],
+      // One screen before the Citadel, with everything she has rubbed off a stone in eleven years.
+      things: [[1, 2, thing('p7_shade', 'sunshade', '', { cond: CAMP })], [7, 5, thing('p7_string', 'rubbing_string', '', { cond: CAMP })]],
     },
 
     // Thieves left a rope in it, and somebody put the door back wrong.
@@ -281,7 +320,10 @@ export default defineRegion({
       ],
       stamps: [cave('cave_09', 3, 2), burrow([1, 2], [5, 2], [3, 6], [5, 6]), landmark('deadteam', 8, 5, ['#', '#', '#'])],
       put: [['dig_18', 7, 7]],
-      foes: [['glass_tick', 5, 3], ['jar_cobra', 3, 7]],
+      foes: [['jar_cobra', 3, 7]],
+      // The third cart. She walked out of it by herself, and she is not leaving the silk. (Later it is mended, and nobody drives it.)
+      things: [[4, 3, thing('p8_cart', 'cart_over', '', { cond: WRECK })], [4, 3, thing('p8_mended', 'cart_mended', '', { cond: UNWRECKED })]],
+      add: [['npc', 'ilse', 7, 4, speaks('Ilse', 'ilse', "You're the first one by in nine days. Do you want any silk? It's got some sand in it.", WRECK)]],
     },
 
     // --------------------------------------------------------------- the ash
@@ -383,6 +425,7 @@ export default defineRegion({
       ],
       stamps: [ember(0, 0, 5, 4, 'shop', { sign: 'shop' }), spread('woodpile', [5, 1]), spread('ore_pile', [5, 0]), one('rodrest', [3, 6]), spread('stool', [5, 6]), one('firepail', [6, 6]), one('gloverack', [1, 7]), spread('ember_bloom', [7, 6]), spread('flags_loose', [0, 4], [0, 6], [8, 1], [4, 6])],
       put: [['fishing_10', 4, 7], ['legend_lava', 6, 7], ['sign_emberstead', 6, 3], ['poi_emberstead', 4, 4], ['npc_31', 6, 5]],
+      things: racks('m10', 3, 3, 4),
       terrain: [[6, 7, 3]], // the great shadow's mark needs a footing; rock, fire and cliff shut it in
     },
 
@@ -403,6 +446,7 @@ export default defineRegion({
       ],
       stamps: [ember(0, 0, 7, 4, 'forge', { sign: 'smith' }), spread('forge_fire', [1, 3], [5, 3]), spread('anvil', [2, 7]), spread('weapon_rack', [7, 7]), spread('floor_scorch', [1, 4], [5, 4])],
       put: [['ws:emberstead', 6, 6], ['npc_30', 4, 5], ['npc_33', 2, 6]],
+      things: racks('n10', 5, 3, 1),
     },
 
     // A house that leans on the slag, and wire drying in the heat.
@@ -426,6 +470,7 @@ export default defineRegion({
         landmark('wirerack', 5, 3, ['#o#']), spread('ore_pile', [6, 4]),
       ],
       put: [['npc_32', 5, 5]],
+      things: racks('o10', 3, 3, 6),
     },
 
     // Its walls are gone. The gate is still shut.

@@ -9,10 +9,15 @@
 // tiles for a build that does not hold them; it stands in the way just the same.
 
 import { TILE_BY_ID } from '../../../src/core/tileset';
+import { thing } from '../../lib/things';
 import { defineRegion } from '../compose';
+import { person } from '../people';
 import { cave, gateway, houses, spread, type Stamp } from '../stamps';
 
 const house = houses('frostwick');
+/** From the day the tower lets him in until it is quiet. (Then he is not at the inn.) */
+const NETS = 'quest:q_fw_ice=done';
+const TOWER_OPEN = 'tier:2,is:wand,!dungeon:d04';
 type At = readonly [number, number];
 const has = (tile: string): boolean => TILE_BY_ID.has(tile);
 const art = (tile: string, standIn: string): string => (has(tile) ? tile : standIn);
@@ -295,6 +300,13 @@ export default defineRegion({
         spread(art('ice_saw', 'ice_shard'), [6, 4]),
       ],
       put: [['fishing_8', 2, 5], ['legend_north', 4, 6]],
+      // One pike was in there, so now they have all got their nets out. The rack stays empty.
+      things: [[3, 3, thing('f2_nets', 'netpoles', '', { cond: NETS })], [5, 6, thing('f2_rack', 'fishrack_empty', '', { cond: NETS })]],
+      add: [
+        ['npc', 'torsten', 3, 6, person('npc_21', { cond: NETS, facing: 'up' })],
+        ['npc', 'sunniva', 3, 5, person('fw_house1.sunniva', { cond: NETS, facing: 'left' })],
+        ['mark', 'soup', 6, 5, { tile: 'pot', cond: `${NETS},ending_seen` }],
+      ],
     },
 
     // Two lanes through the trunks, a wide one and a narrow one, round one tree that is dead.
@@ -333,6 +345,12 @@ export default defineRegion({
         lies('towerl', 3, 0, 6, 7, ['00', '40', '50', '51', '53']),
         spread('fallen_log', [7, 4], [8, 4]),
         bent(1, 2), bent(7, 2), bent(5, 8),
+      ],
+      // The old man has come up to have a look at the tower, with a chair. Nobody gets past without a word.
+      add: [
+        ['mark', 'chair', 2, 3, { tile: 'folding_chair', cond: TOWER_OPEN }],
+        ['npc', 'brannoch', 2, 3, person('fw_inn.brannoch', { pose: 'sit', cond: TOWER_OPEN })],
+        ['trigger', 'brannoch_wand', 4, 1, { script: 'brannoch_wand', once: 'seen.brannoch_wand', cond: TOWER_OPEN }, 3, 1],
       ],
     },
 
@@ -424,7 +442,7 @@ export default defineRegion({
         // The spring that falls over the edge on G4, and beside it the store of the ice cutters.
         pic('icespring', 4, 7, ['#']), pic('icestore', 5, 7, ['####', '####']),
       ],
-      put: [['sign_frostwick', 4, 6], ['poi_frostwick', 5, 5], ['npc_19', 5, 5], ['npc_21', 6, 6]],
+      put: [['sign_frostwick', 4, 6], ['poi_frostwick', 5, 5], ['npc_19', 5, 5], ['npc_21', 6, 6, { props: { cond: '!quest:q_fw_ice=done' } }]],
     },
 
     // The only bare earth in the north is round this fire.

@@ -3,10 +3,19 @@
 // High ground nobody reaches is rock too, seen from above (1 rock, 2 snow, 3 sand):
 // that is what makes these walls look like a mountain, and nobody takes it for a way.
 
+import { thing } from '../../lib/things';
 import { defineRegion } from '../compose';
+import { butNotThen, person, speaks } from '../people';
 import { cave, fill, front, gateway, houses, spread, landmark } from '../stamps';
 
 const house = houses('stonehaven');
+
+const ARN = {
+  hurt: "We were hitting that gate with the big hammer, and the roof came down. I can't close this hand anymore. See?",
+  tries: "I can swing it. It's the tongs. I need the other hand for the tongs.",
+  leads: "She needed somebody who can lead a mule with one hand. It's fine. It pays about the same.",
+  last: "The mule walks when I walk, and then I stand around while he eats. That's the job.",
+};
 
 export default defineRegion({
   region: 5,
@@ -121,6 +130,8 @@ export default defineRegion({
         spread('floor_crack', [5, 4]), spread('floor_crack2', [4, 5]), spread('bones', [8, 4]), spread('pebbles', [2, 6], [4, 4], [1, 8]),
       ],
       foes: [['stone_golem', 5, 6]],
+      // Not up here, it says, and one walks round it. When the ram is gone somebody takes it down.
+      things: [[1, 5, thing('m2_rope', 'ragrope2', '', { cond: '!quest:q_sh_warden=done' })]],
     },
 
     // The rails run on, the ground does not.
@@ -286,8 +297,13 @@ export default defineRegion({
         spread('minecart_track_v', [3, 4], [3, 5], [3, 6], [3, 7], [3, 8]), spread('ore_pile', [1, 4]), spread('anvil', [1, 5]), spread('cart', [3, 5]),
         spread('pebbles', [4, 5], [2, 6]), spread('floor_rubble', [4, 6], [2, 8]),
       ],
-      put: [['gate_tele_j4', 3, 6], ['npc_15', 5, 5]],
-      add: [['patch', 'ramp', 3, 7, { cond: 'gone.overworld.gate_tele_j4', terrain: 0, tile: 'cliff_stairs' }]],
+      put: [['gate_tele_j4', 3, 6], ['npc_15', 5, 5, { props: { cond: butNotThen('seen.slate_tag') } }]],
+      add: [
+        // Dorrum's helper, one of the three the roof came down on. When the new hammer is made he tries it, and then it is somebody else's.
+        ['npc', 'arn', 7, 5, speaks('Arn', 'arn', ARN.hurt, '!quest:q_sh_ore=done')],
+        ['npc', 'arn_anvil', 2, 5, speaks('Arn', 'arn', ARN.tries, 'quest:q_sh_ore=done,!relics>=5', { facing: 'left' })],
+        ['patch', 'ramp', 3, 7, { cond: 'gone.overworld.gate_tele_j4', terrain: 0, tile: 'cliff_stairs' }],
+      ],
     },
 
     // The hall, and the two who look down from above its door.
@@ -330,10 +346,25 @@ export default defineRegion({
       ],
       stamps: [
         house(2, 0, 5, 4, 'shop', { sign: 'shop' }),
-        spread('awning_blue', [3, 3], [5, 3]), spread('market_crate_fruit', [6, 4]), spread('stone_wall', [1, 3]), spread('cart', [2, 6]),
+        spread('awning_blue', [3, 3]), spread('stone_wall', [1, 3]), spread('cart', [2, 6]),
         spread('sack', [1, 7]), spread('slate_stack', [7, 7]),
       ],
-      put: [['ws:stonehaven', 8, 3], ['npc_16', 3, 5], ['npc_17', 5, 6]],
+      put: [['ws:stonehaven', 8, 3], ['npc_16', 3, 5], ['npc_17', 7, 6]],
+      // The board where whoever goes down the mine takes a tag. One hook is empty, and she sits beside it until it is not.
+      // (Both scenes hang on it; the second one sets its flag itself, at its end: until then she is there.)
+      things: [
+        [5, 2, thing('l4_tags', 'tag_board', 'Thirty-two hooks. One of them is empty.', { cond: '!seen.slate_tag' })],
+        [5, 2, thing('l4_tags_full', 'tag_board_full', "There's a tag on every hook.", { cond: 'seen.slate_tag' })],
+      ],
+      add: [
+        ['mark', 'crate', 5, 5, { tile: 'ore_crate' }], ['patch', 'crate_body', 5, 5, { cond: 'relics>=0', terrain: 1, tile: '' }],
+        ['npc', 'brakka', 5, 5, person('sh_hall.brakka', { pose: 'sit', cond: '!seen.slate_tag' })],
+        ['trigger', 'brakka_board', 3, 4, { script: 'brakka_board', once: 'seen.brakka_board', cond: 'is:wand,!dungeon:d03' }, 5, 4],
+        ['trigger', 'slate_tag', 2, 4, { script: 'slate_tag', cond: 'dungeon:d03,!seen.slate_tag' }, 7, 4],
+        // Later on he leads Tessa's mule.
+        ['npc', 'arn', 3, 7, speaks('Arn', 'arn', ARN.leads, 'quest:q_sh_ore=done,relics>=5,!ending_seen')],
+        ['npc', 'arn_last', 3, 7, speaks('Arn', 'arn', ARN.last, 'quest:q_sh_ore=done,ending_seen')],
+      ],
     },
 
     // The pit head. The wheel has stopped.
@@ -356,6 +387,8 @@ export default defineRegion({
       put: [
         ['d03_rift_1', 8, 4], ['d03_rift_2', 7, 6], ['d03_rift_3', 8, 6],
       ],
+      // Somebody down there knocks, so that they know.
+      add: [['trigger', 'knocks', 1, 3, { script: 'pit_knocks', cond: 'is:wand,!dungeon:d03' }, 7, 4]],
     },
 
     // The old bridge stands folded at the edge; its copper runs to a coil that something has grown over.

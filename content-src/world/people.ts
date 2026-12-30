@@ -1,0 +1,26 @@
+// People who are not always at home. Whoever lives in a house has his name, look and lines from the roster of the towns
+// (content-src/towns); whoever has a place out of doors has them from the catalog. Here only: where he is, and when.
+// The other half, that he is not at home meanwhile, is the same condition turned round, in the towns.
+
+import type { Props } from '../lib/builder';
+import { ROSTER } from '../towns/roster';
+import { CATALOG } from './catalog';
+
+/** The last evening: from the talk at the hole until the light is mended. Everybody of it is at the lake, and nowhere else. */
+export const EVENING = 'seen.evening,!veil.stabilised';
+/** When something is so, but not on that evening. */
+export const butNotThen = (cond = ''): string => {
+  const c = cond === '' ? '' : `${cond},`;
+  return `${c}!seen.evening|${c}veil.stabilised`;
+};
+
+/** `who`: a person of the catalog ("npc_10") or of a house ("wb_elder.maren"). `pose`: sits, or holds something (src/platform/art/carried.ts). */
+export function person(who: string, more: Props = {}): Props {
+  const [house = '', name = ''] = who.split('.');
+  const p = name === '' ? CATALOG.get(who)?.props : ROSTER[house]?.[name];
+  if (!p) throw new Error(`nobody is called "${who}"`);
+  const { wander: _w, cond: _c, ...rest } = p as Props;
+  return { ...rest, ...more };
+}
+/** Somebody who has no script yet: one line. */
+export const speaks = (name: string, look: string, text: string, cond: string, more: Props = {}): Props => ({ name, look, text, cond, ...more });
