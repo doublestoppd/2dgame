@@ -144,7 +144,7 @@ export function breakEcho(g: Game): void {
   if (!e) return;
   g.echoBroke = { ...mid(e), at: g.time };
   dropEcho(g, 'broken');
-  g.p.cd.echo = Math.max(g.p.cd.echo ?? 0, ECHO_HURT.wait);
+  g.p.cd.echo = g.p.cdFull.echo = Math.max(g.p.cd.echo ?? 0, ECHO_HURT.wait);
 }
 
 /** How worn it looks: 0 whole, 1 hurt, 2 half gone or worse, 3 the next blow breaks it. */

@@ -34,7 +34,7 @@ import { usedControl, watchControls } from './tips';
 import type { Actor, Fx, Hit, Room, ScriptStep, Shot } from './types';
 import { UI } from './ui';
 import { buildLines, buildWires, watchWires, type Wire } from './wires';
-import { harm, shotMeets, type Body, type Meets } from './harm';
+import { harm, shotMeets, type Body, type Meets, type Struck } from './harm';
 import { angerAt, dropEcho, isKept, keepWay, updateEcho, type Echo } from './echo';
 import { moveGuards } from './stoneguard';
 
@@ -1046,12 +1046,14 @@ export class Game {
   }
 
   /** Something hurts whoever stands in it: the hero and his echo (see harm.ts). True when it met the hero. */
-  harm(dmg: number, from: { x: number; y: number } | ((b: Body) => { x: number; y: number }), meets: Meets): boolean {
-    return harm(this, dmg, from, meets);
+  harm(dmg: number, from: { x: number; y: number } | ((b: Body) => { x: number; y: number }), meets: Meets, once?: Struck): boolean {
+    return harm(this, dmg, from, meets, once);
   }
 
   /** Damage the hero himself (half-hearts), with knockback away from a point. What hurts by where one stands calls `harm`. */
   hurt(dmg: number, fromX: number, fromY: number): void {
+    // (A blow without force, one that only pushes, is no wound: no pause after it, no cry.)
+    if (dmg <= 0) return;
     const p = this.p;
     grazed(this, fromX, fromY);
     if (p.inv > 0 || p.grace > 0 || p.dead || p.fallT > 0 || this.script.active || this.mode !== 'play' || this.fade || this.cheats.invincible) return;

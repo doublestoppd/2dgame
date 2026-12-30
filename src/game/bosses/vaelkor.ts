@@ -572,15 +572,13 @@ registerBoss('vaelkor', {
         const s = cageSize(a.t);
         const x = n(a, 'cgx');
         const y = n(a, 'cgy');
-        // One cage costs one heart at most: walls that have bitten once are spent.
+        // One cage costs one heart at most: once they have bitten him they are spent for him, not for his echo.
         // (Meant for the echo they do not nibble at it: they break it when they meet, below.)
-        const wall = (wx: number, wy: number, w: number, h: number): boolean => g.harm(CAGE_DMG, { x: wx + w / 2, y: wy + h / 2 }, (b) => !(b.echo && a.d.cgEcho === true) && inBox(wx, wy, w, h)(b));
-        if (g.save.hp >= n(a, 'cgIn')) {
-          wall(x - s, y - s, s * 2, 5);
-          wall(x - s, y + s - 5, s * 2, 5);
-          wall(x - s, y - s, 5, s * 2);
-          wall(x + s - 5, y - s, 5, s * 2);
-        }
+        const wall = (wx: number, wy: number, w: number, h: number): boolean => g.harm(CAGE_DMG, { x: wx + w / 2, y: wy + h / 2 }, (b) => (b.echo ? a.d.cgEcho !== true : g.save.hp >= n(a, 'cgIn')) && inBox(wx, wy, w, h)(b));
+        wall(x - s, y - s, s * 2, 5);
+        wall(x - s, y + s - 5, s * 2, 5);
+        wall(x - s, y - s, 5, s * 2);
+        wall(x + s - 5, y - s, 5, s * 2);
         if (a.t >= CAGE_TIME) {
           const p = pmid(g);
           const escaped = Math.abs(p.x - x) > 14 || Math.abs(p.y - y) > 14;

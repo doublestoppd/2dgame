@@ -82,6 +82,9 @@ Vaelkor that were meant for it. How worn it looks: `echoWear`, 0 to 3; there is 
 `g.harm(half-hearts, from, shape)`, which asks for the hero and his echo alike: `inBox(x, y, w, h)`,
 `inCircle(x, y, r)`, or a function `(b) => boolean` over the body `b` (`x, y, w, h`, its middle `cx, cy`, and
 `b.echo`). Guardians have `touch(g, x, y, w, h, dmg)` for a box. Both answer true when they met the hero.
+An attack that lasts (a ring, a dash, a line of blows) and hurts once gives its memory as a fourth argument,
+`g.harm(1, from, shape, a.d)`, after `fresh(a.d)` at its start: `d.got` is the mark for him, `d.gotEcho` the one for
+his echo, so that whoever is met second is not spared. A blow of 0 (a push, a hold) hurts nobody and only answers.
 Shots (`g.shoot`) are seen to by the engine and stop at whichever they meet. `mark(a, g)` and `aim(a, g)` say
 whom a creature goes for; they never decide who is hurt. `tests/echo_harm.test.ts` reads the sources and
 fails when anybody else calls `g.hurt`.

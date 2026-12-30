@@ -7,6 +7,9 @@
 //   g.harm(dmg, from, inBox(x, y, w, h))     a body, a blade, a wall, a beam
 //   g.harm(dmg, from, inCircle(x, y, r))     a slam, a blast, a falling stone
 //   g.harm(dmg, from, (b) => ...)            any other shape (b.echo: it is asked about the echo)
+//   g.harm(dmg, from, shape, a.d)            an attack that lasts (a ring, a dash) and hurts each of them once
+//
+// A blow of 0 only asks who stands there: it hurts nobody (a push, a hold).
 //
 // `from` is where it comes from (he is thrown away from there). Shots are seen
 // to by the engine. `Game.hurt` alone is for what only he can do: fall, wade.
@@ -26,12 +29,24 @@ export const inBox = (x: number, y: number, w: number, h: number): Meets => (b) 
 /** By the middle of the body, as slams and blasts are measured. */
 export const inCircle = (x: number, y: number, r: number): Meets => (b) => Math.hypot(b.cx - x, b.cy - y) < r;
 
-/** Hurt everybody it meets: him and his echo. True when it met him. */
-export function harm(g: Game, dmg: number, from: Spot | ((b: Body) => Spot), meets: Meets): boolean {
+/** Whom an attack that lasts has struck already. One mark for each: he may be struck long before his echo. */
+export type Struck = Record<string, number | string | boolean>;
+/** The attack begins anew. */
+export function fresh(d: Struck): void {
+  d.got = d.gotEcho = false;
+}
+
+/**
+ * Hurt everybody it meets: him and his echo. True when it met him.
+ * With `once` (the attack's own memory) nobody is struck twice before `fresh`. Him it has not struck while he rolls.
+ */
+export function harm(g: Game, dmg: number, from: Spot | ((b: Body) => Spot), meets: Meets, once?: Struck): boolean {
   const at = (b: Body): Spot => (typeof from === 'function' ? from(b) : from);
   // (Both are asked before anybody is thrown about.)
   const [h, e] = [body(g.p), g.echo ? body(g.echo, true) : null];
-  const [his, its] = [meets(h), e !== null && meets(e)];
+  const [his, its] = [once?.got !== true && meets(h), e !== null && once?.gotEcho !== true && meets(e)];
+  if (once && his && g.p.dodgeT <= 0) once.got = true;
+  if (once && its) once.gotEcho = true;
   if (his) g.hurt(dmg, at(h).x, at(h).y);
   if (its && g.echo) hurtEcho(g, dmg, at(e!).x, at(e!).y);
   return his;

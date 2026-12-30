@@ -8,6 +8,7 @@ import { ITEMS, KEEPSAKES, specIcon, RINGS, SPELLS } from '../game/data';
 import type { Game } from '../game/game';
 import { maxHp } from '../game/save';
 import { currentTip, type Device } from '../game/tips';
+import { spellWait } from '../game/spells';
 import { SPIN } from '../game/spin';
 import type { Actor, Draw } from '../game/types';
 import { BACK_HINT, backHintBox, centerText, dialogLayout, fitText, icon, itemIcon, NAME_PLATE_RISE, panel, plate, THEME as T, well } from '../game/uikit';
@@ -112,7 +113,7 @@ const hud = {
   hp: -1, lostFrom: 0, hurtAt: -9,
   crowns: -1, crownAt: -9, keys: '',
   boss: null as Actor | null, bossHp: 0, bossDim: 0,
-  cd: 0, cdTotal: 1, readyAt: -9,
+  cd: 0, cdOf: '', readyAt: -9,
 };
 
 /**
@@ -189,21 +190,20 @@ export function drawHud(g: Game, d: Draw): void {
   s.spell = shownSpell(g, s.spell, !deckShowsSpell);
   if (s.spell && g.flags.has('has_wand') && slot) {
     const cd = g.p.cd[s.spell] ?? 0;
-    // (A broken echo keeps him waiting longer than a cast.)
-    if (cd > hud.cd) hud.cdTotal = Math.max(cd, SPELLS[s.spell]?.cooldown ?? 1);
-    const total = hud.cdTotal;
     const broke = s.spell === 'echo' && g.echoBroke !== null ? g.time - g.echoBroke.at : 9;
     // (The whole slot jumps, its frame and its shade with it.)
     const sx = EDGE + (broke < 0.3 && !calm ? Math.round(Math.sin(broke * 60) * 1.6) : 0);
-    if (hud.cd > 0 && cd <= 0) hud.readyAt = now;
+    // (Ready again: this spell, not another one that he has turned to.)
+    if (hud.cd > 0 && cd <= 0 && hud.cdOf === s.spell) hud.readyAt = now;
     hud.cd = cd;
+    hud.cdOf = s.spell;
     const ready = now - hud.readyAt < 0.3;
     plate(d, sx, sy, 18, 18, broke < 0.3 ? T.text : ready ? T.teal : T.ink);
     plate(d, sx + 0.5, sy + 0.5, 17, 17, T.panel);
     d.rect(sx + 2, sy + 1, 14, 0.5, ready ? T.teal : T.trimDim);
     drawSlot(d, g, s.spell, sx + 1, sy + 1, now, cd > 0 ? -1 : now - hud.readyAt);
     if (cd > 0) {
-      const frac = Math.min(1, cd / total);
+      const frac = spellWait(g, s.spell);
       for (let py = 0; py < 16; py++) {
         let run = 0;
         for (let pxl = 0; pxl <= 16; pxl++) {
