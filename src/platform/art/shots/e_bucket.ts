@@ -146,15 +146,15 @@ function green(p: Sheet, f: number): void {
   s.poly([7, 7, 1, 3 + b, 2, 7 + b, 1, 11 + b], '#2f5a58'); s.blob([5, 7, 10, 4, 17, 3, 23, 6, 25, 7.6, 22, 10, 15, 11, 9, 9.6], '#5d9a86'); s.inside((q) => { q.stroke([10, 9.4, 16, 10, 23, 8], [1.6, 2.4, 1], '#f2fbf6'); q.stroke([10, 5, 16, 4.4, 21, 6], [1, 1.4, 0.6], '#a9cf9a'); }); s.rect(21, 6, 1, 2, INK); s.outline('#1c3c3a'); p.lay(s);
 }
 const fishAt = (e: Env): readonly [number, number] => {
-  // Out with the water, down, a turn as if there were still a wall; then there is none.
-  const a = between(e.t, L.tip + 0.35, L.out), b = between(e.t, L.out + 0.15, L.far), c = between(e.t, L.far, L.far + 1.4);
-  return [70 - 14 * a - 30 * b + 118 * c, CUT - 6 + 26 * a + 18 * b - 14 * c + Math.sin(e.loop * 2) * 1.2];
+  // Out with the water, down, a turn as if there were still a wall; then there is none, and he is gone.
+  const a = between(e.t, L.tip + 0.35, L.out), b = between(e.t, L.out + 0.15, L.far), c = between(e.t, L.far, L.far + 1.9);
+  return [70 - 14 * a - 30 * b + 140 * c, CUT - 6 + 26 * a + 18 * b - 14 * c + Math.sin(e.loop * 2) * 1.2];
 };
 const LET_GO: Shot = {
   id: 'e4_let_go', size: [W, H], ground: GOLD[0]!, layers: [
     { name: 'over', by: [], paint: over, frames: 3, fps: 2.4 },
     { name: 'water', by: [], paint: (p, f) => deep(p, GOLD, f, true), frames: 3, fps: 2, order: [0, 1, 2, 1], mask: () => box(0, CUT, 160, 90) },
-    ...([[-34, 30, 104, 3.5], [186, 116, 88, 3.9]] as const).map(([from, to, y, when], i): Layer => ({ name: `green${i}`, size: [28, 14], at: [0, 0], by: [], frames: 4, fps: 5, paint: (p, f) => { const s = new Sheet(p.w, p.h); green(s, f); p.lay(s, 0, 0, i === 1); }, move: (e) => [from + (to - from) * between(e.t, when, when + 1.5), y + Math.sin(e.loop * 1.7 + i * 2) * 1.4], show: (e) => e.t > when })),
+    ...([[-34, 30, 104, 3.5], [186, 104, 118, 3.9]] as const).map(([from, to, y, when], i): Layer => ({ name: `green${i}`, size: [28, 14], at: [0, 0], by: [], frames: 4, fps: 5, paint: (p, f) => { const s = new Sheet(p.w, p.h); green(s, f); p.lay(s, 0, 0, i === 1); }, move: (e) => [from + (to - from) * between(e.t, when, when + 1.5) + (i ? -7 : 7) * Math.max(0, e.t - when - 1.1), y + Math.sin(e.loop * 1.7 + i * 2) * 1.4], show: (e) => e.t > when })),
     { name: 'hand', size: [60, 112], at: [70, -20], by: [], frames: 2, frame: (e) => (e.t > L.out && e.t < L.out + 0.6 ? 1 : 0), paint: (p, f) => { const s = new Sheet(60, 82); small(s, f); p.lay(s, 0, 30); for (let y = 0; y < 31; y++) for (let x = 0; x < 60; x++) p.px(x, y, s.get(x, 2) ?? null); }, move: (e) => [Math.round(10 * between(e.t, L.out, L.far)), Math.round(-22 + 22 * between(e.t, 0.1, 0.9))] },
     { name: 'pour', live: (b, e) => { const t = e.t - L.tip - 0.2; if (t < 0 || t > 1.5) return; const w = 9 * Math.min(1, t * 4) * Math.min(1, (1.5 - t) * 3); for (let y = 45; y < CUT + 10; y++) b.rect(66 - (y - 45) * 0.24 - w / 2, y, w, 1, (y + Math.floor(e.loop * 14)) % 5 < 2 ? B.waterHi : B.water); b.motes(12, 3, 0.8, (k, d) => ({ x: 58 + d(1) * 14, y: CUT + 4 + d(2) * 14 + k * 8 - k * k * 14, color: '#f2fbf6', size: d(3) < 0.4 ? 2 : 1 })); } },
     {

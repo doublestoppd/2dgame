@@ -156,6 +156,11 @@ const beam: Paint = (p) => {
   // the sky, five times: an arch, and the crack in it that grows
   for (let k = 0; k < 5; k++) { const x = 29 + k * 4, y = 3; p.rect(x, y, 2, 1, '#4a2c1c'); p.px(x - 1, y + 1, '#4a2c1c'); p.px(x + 2, y + 1, '#4a2c1c'); for (let j = 0; j <= k + (k > 1 ? 1 : 0); j++) p.px(x + (j % 2), y + 1 + j, '#c02c1c'); }
 };
+/** A board in the floor of the same place, with two lines cut into it. */
+const cutBoard: Paint = (p) => {
+  piece(p, (q) => { q.rect(1, 3, 14, 9, '#a87b4c'); q.rect(1, 3, 14, 1, '#d2a870'); q.rect(1, 11, 14, 1, '#6e4a2c'); q.rect(1, 7, 14, 1, '#8f6640'); }, INK);
+  for (const [x, y, w] of [[2, 5, 3], [6, 5, 2], [9, 5, 4], [2, 9, 4], [7, 9, 3], [11, 9, 2]] as const) { p.rect(x, y, w, 1, '#3e2418'); p.px(x, y - 1, '#3e2418'); if (w > 2) p.px(x + 2, y + 1, '#3e2418'); }
+};
 const pails: Paint = (p) => {
   // nine in a row, every lid up, every one empty
   for (let i = 0; i < 9; i++) {
@@ -365,7 +370,7 @@ const PAINT: Record<string, Paint> = {
   pull_h: (p, f) => chain(p, 0, 8, 15, 8, f), pull_v: (p, f) => chain(p, 8, 0, 8, 15, f),
   pull_se: (p, f) => { chain(p, 8, 8, 8, 15, f); chain(p, 8, 8, 15, 8, f); wheel(p, 9, 9, f); }, pull_sw: (p, f) => { chain(p, 8, 8, 8, 15, f); chain(p, 0, 8, 8, 8, f); wheel(p, 7, 9, f); },
   pull_end: (p, f) => { chain(p, 0, 8, 8, 8, f); p.rect(7, 4, 7, 9, K); p.rect(8, 5, 5, 7, '#8a7a4e'); p.rect(8, 5, 5, 1, '#d8bf7c'); p.rect(9, 7, 3, 3, K); },
-  tag_board: board(false), tag_board_full: board(true), tally_beam: beam, lunch_pails: pails,
+  tag_board: board(false), tag_board_full: board(true), tally_beam: beam, lunch_pails: pails, cut_board: cutBoard,
   lab_chair: labChair, bowl_spoon: spoon, tin_bowl: tin, bowls_tea: tea,
   folding_chair: chair, blanket_flat: flat, blanket_half: half, blanket_folded: folded, candle_camp: camp,
   sunshade, rubbing_string: rubString, watch_stool: stool, cowbell_post: cowbell, mooring_post: (p) => mooring(p, 0), mooring_tied: (p) => mooring(p, 4),

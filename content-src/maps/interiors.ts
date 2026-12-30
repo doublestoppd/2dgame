@@ -103,9 +103,11 @@ const ROOMS: Record<string, Room> = {
         ['journal_6u', 'ending.union', 'I called him {dog} all day. He came every time. He asked me who that was.'],
       ] as const).map(([id, cond, text]): Ent => ['sign', { text: `Journal: ${text}`, cond }, id, 'table']),
       // The dog's bowl; a second one with tea in it, since Nell knows what he drinks. In the end there is one again.
-      d: states(['bowl_one', 'tin_bowl', '!quest:q_wb_dog=done|ending.release'], ['bowls_two', 'bowls_tea', 'quest:q_wb_dog=done,!ending.release']),
+      d: states(['bowl_one', 'tin_bowl', '!quest:q_wb_dog=done|wb_dog.hushed|ending.release'], ['bowls_two', 'bowls_tea', 'quest:q_wb_dog=done,!wb_dog.hushed,!ending.release']),
       l: states(['blanket_door', 'blanket_flat', 'ending.release']),
     },
+    // Whoever sleeps in the dog folds the blanket every morning, and lays it on the end of the bed.
+    things: over(1, 1, ['fold', 'blanket_folded', 'relics>=1,!ending_seen']),
     when: { nell: HOME.map((c) => `${c},!t.nell_out`).join('|') },
   },
   wb_elder: {
@@ -653,6 +655,8 @@ const ROOMS: Record<string, Room> = {
       '............',
     ],
     npcs: ['halvenne'],
+    // What she took off the handle of the wand while he slept.
+    things: over(6, 1, ['handle_rubs', 'rubbing_string', 'ending_seen']),
     when: { halvenne: '!tier:3|dungeon:d05' },
   },
   su_house1: {

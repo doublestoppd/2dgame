@@ -221,6 +221,8 @@ export class ScriptRunner {
   private onTop: boolean | null = null;
   /** People walk about in what runs now, or the picture itself goes somewhere: a scene, not only somebody saying something. The hearts and the counters keep out of it (render.ts). */
   staged = false;
+  /** The thing whose words are being read. */
+  about: { x: number; y: number; w: number; h: number } | null = null;
   /** Seconds left in which a second Pause skips the scene (the HUD shows the prompt while above 0). */
   skipAsk = 0;
   private stack: { steps: ScriptStep[]; pc: number }[] = [];
@@ -283,6 +285,7 @@ export class ScriptRunner {
       return;
     }
     this.active = this.staged = false;
+    this.about = null;
     this.dialog = null;
     this.onTop = null;
     this.camTarget = null;
@@ -314,6 +317,8 @@ export class ScriptRunner {
     const who = g.actors.find((a) => a.type === 'npc' && !a.off && !a.remove && (String(a.props.name ?? '').toLowerCase() === name || a.id.toLowerCase() === name));
     if (who) people.push(at(who, who.w, who.h));
     if (g.dog && Math.hypot(g.dog.x - g.p.x, g.dog.y - g.p.y) < 3 * TILE) people.push(at(g.dog, 12, 12));
+    // (What is written on a big thing is read with the thing in sight.)
+    if (this.about && name === '') { const o = this.about; for (let y = 0; y < o.h; y += TILE) people.push({ x: o.x - g.cam.x, y: o.y + y - g.cam.y, w: o.w, h: TILE }); }
     this.onTop = dialogOnTop(people.filter((p) => p.x + p.w > 0 && p.y + p.h > 0 && p.x < VIEW_W && p.y < VIEW_H));
     return this.onTop;
   }
@@ -451,6 +456,8 @@ export class ScriptRunner {
           const id = String(a);
           const was = g.save.quests[id];
           g.save.quests[id] = String(b);
+          // (Who is where, and what lies about, can hang on it.)
+          if (was !== String(b)) g.flagVer++;
           if (was !== String(b) && !this.skipping) {
             g.sfx.push('quest');
             if (this.toasts.length < 4) this.toasts.push(`${b === 'done' ? 'Quest complete' : was ? 'Quest updated' : 'New quest'}: ${QUESTS[id]?.name ?? id}`);

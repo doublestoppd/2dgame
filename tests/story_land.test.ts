@@ -103,8 +103,16 @@ describe('people who are not where they were', () => {
   it('the night of the lanterns: whoever he has helped is there, at most six and the one who made them, until he leaves the town', () => {
     const all = ['q_sw_festival', 'q_wb_boat', 'q_lh_seed', 'q_sh_warden', 'q_sh_stove', 'q_fw_ice', 'q_su_well'];
     const guests = (g: Game): number => land.entities.filter((e) => e.type === 'npc' && /^k[78]_/.test(e.id) && !/_(jo|garrow)$/.test(e.id) && g.cond(e.props.cond)).length;
-    expect(guests(day(8, all, ['ending_seen']))).toBe(7);
-    expect(guests(day(8, ['q_sw_festival', 'q_wb_boat'], ['ending_seen']))).toBe(2);
+    const homes = (g: Game): string[] => ['Thistlewane', 'Corwin', 'Granit', 'Hilde', 'Nadim', 'Lisbet', 'Torsten', 'Harbormaster Jo'].flatMap((name) => {
+      const n = [...MAPS.values()].flatMap((m) => m.entities).filter((e) => e.type === 'npc' && String(e.props.name ?? '').endsWith(name) && g.cond(e.props.cond) && !/^k7_/.test(e.id)).length;
+      return n > 1 ? [`${name} ${n}`] : [];
+    });
+    // Before he has set foot on the quay only those are there whom he sees as it begins; the ones on the dock are still at home.
+    expect(guests(day(8, all, ['ending_seen']))).toBe(3);
+    expect(homes(day(8, all, ['ending_seen']))).toEqual([]);
+    expect(guests(day(8, all, ['ending_seen', 'seen.lantern_night']))).toBe(7);
+    expect(homes(day(8, all, ['ending_seen', 'seen.lantern_night']))).toEqual([]);
+    expect(guests(day(8, ['q_sw_festival', 'q_wb_boat'], ['ending_seen', 'seen.lantern_night']))).toBe(2);
     expect(guests(day(8, all, ['ending_seen', 'seen.lantern_night', 'seen.lanterns_out']))).toBe(0);
     expect(guests(day(8, all))).toBe(0);
   });

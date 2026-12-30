@@ -121,6 +121,7 @@ BEHAVIORS.sign = {
     if (a.props.bare !== true && a.ent && getTileId(g.map, 'objects', a.ent.x, a.ent.y) === null) a.sprite = 'sign_post';
   },
   interact(a, g) {
+    g.script.about = a;
     g.say('', str(a, 'text'));
     return true;
   },

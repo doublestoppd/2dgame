@@ -152,6 +152,9 @@ export function quest(town: string, id: string, name: string, giver: string, sta
 }
 export const say = (who: string, text: string): Step => ['say', who, text];
 
+/** `when`, but not on the last evening: whoever sits at the lake then has other things to talk about, and what one brings can wait. */
+export const notThatEvening = (when: string): string => when.split('|').flatMap((c) => [`${c},!seen.evening`, `${c},veil.stabilised`]).join('|');
+
 // Standard hook sets.
 export const giver = (q: string, extra = ''): Hook[] => [{ when: `!quest:${q}${extra ? `,${extra}` : ''}`, run: `quest_${q.slice(2)}_offer` }];
 export const R = (q: string, part: string): string => `quest_${q.slice(2)}_${part}`;

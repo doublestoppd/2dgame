@@ -1,7 +1,7 @@
 // EMBERSTEAD - a town of smiths under a mountain that smokes. They're making swords for a war that nobody has declared,
 // and when the Fortress is quiet they make hinges. Everybody is loud, because of the hammers. Old Tavin may be funny.
 
-import { look, quest, R, say, skinsFrom } from '../kit';
+import { look, notThatEvening, quest, R, say, skinsFrom } from '../kit';
 import { outdoors, person } from './east';
 
 skinsFrom(36);
@@ -11,7 +11,7 @@ const EVENING = 'seen.evening,!veil.stabilised';
 // ---------------------------------------------------------------- people
 person('emberstead', 'em_forge', 'valka', {
   name: 'Forgemaster Dagny', look: look('human', '#7a3d3d', '#e4572e'),
-  hooks: [{ when: 'item:guard_coat,!quest:q_em_quench=done', run: R('q_em_quench', 'turnin') }],
+  hooks: [{ when: notThatEvening('item:guard_coat,!quest:q_em_quench=done'), run: R('q_em_quench', 'turnin') }],
   once: [
     { id: 'swords', when: '!restored.d07', says: [
       "What? Talk louder! Did you want a sword?",

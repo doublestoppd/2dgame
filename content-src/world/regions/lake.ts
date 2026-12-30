@@ -40,8 +40,10 @@ const CARP = 'quest:q_sw_catch=done';
 const LANTERNS = 'ending_seen,quest:q_sw_festival=done';
 /** The first night of it: from the time he walks onto the quay until he leaves the town. */
 const NIGHT = `${LANTERNS},!seen.lanterns_out`;
+/** On the dock west of the quay the others come only once it has begun: until then they are at home, and nobody is in two places. */
+const BEGUN = `${NIGHT},seen.lantern_night`;
 /** They all come who have him to thank for something, each for his own thing. */
-const guest = (name: string, x: number, y: number, who: string, quest: string, more: Props = {}): NonNullable<Screen['add']>[number] => ['npc', name, x, y, person(who, { cond: `${NIGHT},quest:${quest}=done`, ...more })];
+const guest = (name: string, x: number, y: number, who: string, quest: string, night = NIGHT, more: Props = {}): NonNullable<Screen['add']>[number] => ['npc', name, x, y, person(who, { cond: `${night},quest:${quest}=done`, ...more })];
 
 /** The lantern festival: lights on the water round the harbor, once the story is over. */
 const lanterns = (...at: readonly (readonly [number, number])[]): NonNullable<Screen['add']> =>
@@ -363,8 +365,8 @@ export default defineRegion({
       things: [[5, 5, thing('k8_post', 'mooring_post', '', { cond: '!rook_home' })], [5, 5, thing('k8_rope', 'mooring_tied', '', { cond: 'rook_home' })]],
       add: [
         ...lanterns([1, 3], [2, 4], [3, 6], [1, 7]),
-        guest('thistlewane', 4, 4, 'lh_elder.thistlewane', 'q_lh_seed'), guest('granit', 6, 5, 'npc_14', 'q_sh_warden'),
-        guest('hilde', 6, 6, 'fw_inn.hilde', 'q_sh_stove'), guest('nadim', 4, 5, 'su_house1.nadim', 'q_su_well'),
+        guest('thistlewane', 4, 4, 'lh_elder.thistlewane', 'q_lh_seed', BEGUN), guest('granit', 6, 5, 'npc_14', 'q_sh_warden', BEGUN),
+        guest('hilde', 6, 6, 'fw_inn.hilde', 'q_sh_stove', BEGUN), guest('nadim', 4, 5, 'su_house1.nadim', 'q_su_well', BEGUN),
       ],
       put: [
         ['beacon_stillwater', 5, 3],

@@ -162,13 +162,25 @@ function drawStatus(g: Game, a: Actor, d: Draw, cx: number, top: number): void {
   }
 }
 
+/** Pictures on a wall that begin right under the hearts, or end under the counters: there is no other place for them beside the door. */
+const WALL_PICTURE = /^(tally_beam|choirmural|walkermural|crossednames)_/;
+/** He stands before one of them and looks up at it, with nothing alive in the room: then it is seen whole. */
+export function overPicture(g: Game): boolean {
+  if (g.p.moving || g.p.facing !== 'up' || g.dungeonId === '') return false;
+  const x0 = Math.floor(g.cam.x / TILE), y0 = Math.floor(g.cam.y / TILE), foot = Math.floor(g.p.y / TILE);
+  if (foot - y0 > 4) return false;
+  let seen = false;
+  for (let y = y0; y < y0 + 2 && !seen; y++) for (const x of [0, 1, 2, 7, 8, 9]) for (const layer of ['foreground', 'objects'] as const) if (WALL_PICTURE.test(getTileId(g.map, layer, x0 + x, y) ?? '')) seen = true;
+  return seen && !g.actors.some((a) => (a.type === 'enemy' || a.type === 'boss') && !a.off && !a.dead && !a.remove && a.room === (g.room?.id ?? null));
+}
+
 /**
  * Do the hearts and the counters show? In a talk they do. A scene has the picture to itself, or they would blink in and out
  * with every line, over whatever it is about; only where he gets something, or is asked for something, does it matter what he has.
  */
 export function hudShown(g: Game): boolean {
   const { active, dialog: d, staged } = g.script;
-  if (g.cinema.bare) return false;
+  if (g.cinema.bare || overPicture(g)) return false;
   if (!active) return true;
   return d !== null && !d.top && !openingActive(g) && (!staged || d.speaker === '' || d.options !== null);
 }
@@ -346,6 +358,9 @@ function drawThing(a: Actor, d: Draw): void {
   d.sprite(a.sprite, a.frame, a.x + a.w / 2 - n.w / 2, a.layer === 'floor' ? a.y + a.h / 2 - n.h / 2 : a.y + a.h - n.h - z);
 }
 
+/** Jo has tied it on him, and he keeps it on until the boy is home. (Indoors and under the ground he has it with him.) */
+export const wearsVest = (g: Game): boolean => g.canSwim && g.flag('vest_scene') && !g.flag('rook_home') && g.map.id === 'overworld';
+
 function drawPlayer(g: Game, d: WorldDraw): void {
   const p = g.p;
   if (p.hidden || p.dead || effects.heroGone(g)) return;
@@ -387,7 +402,7 @@ function drawPlayer(g: Game, d: WorldDraw): void {
     // (Seen from the front the stone begins a little lower than his feet: he bends down to it.)
     d.sprite('hero:push', DIR[p.facing] * 2 + (Math.floor(p.push.t * 7) % 2), x, y + (p.facing === 'down' ? 3 : 0), effects.hero(g));
   } else if (p.castT > 0 || p.attackT > 0 || spinning(p)) d.sprite('hero:cast', DIR[p.facing] * 2 + (Math.floor(g.time * 14) % 2), x, y);
-  else d.sprite('hum:hero', eyes !== p.facing ? DIR[eyes] * 2 : frame, x, y, effects.hero(g));
+  else d.sprite(wearsVest(g) ? 'hero:vest' : 'hum:hero', eyes !== p.facing ? DIR[eyes] * 2 : frame, x, y, effects.hero(g));
   if (!p.swim && p.dodgeT <= 0) drawWandLight(d, g.relics, eyes, p.castT > 0 || p.attackT > 0, frame % 2, x, y, g.time, wandFresh(g));
   if (!p.swim && p.dodgeT <= 0 && waterAt(g, x + 8, y + 13) === 1) d.wade(x + 1, y + 16, 14, 3, p.moving);
   if (p.attackT > 0 && !effects.on) {

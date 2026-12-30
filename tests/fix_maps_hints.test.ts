@@ -93,7 +93,8 @@ describe('no hint signs', () => {
         expect(m.entities.filter((e) => e !== s && e.type !== 'room' && cells.some(([x, y]) => e.x === x && e.y === y))).toEqual([]);
       }
     }
-    expect(seen).toBe(25);
+    // (Four headstones of the crypt no longer say that they cannot be read.)
+    expect(seen).toBe(21);
   });
 });
 

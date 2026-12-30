@@ -350,6 +350,8 @@ export default defineRegion({
       // The old man has come up to have a look at the tower, with a chair. Nobody gets past without a word.
       add: [
         ['mark', 'chair', 2, 3, { tile: 'folding_chair', cond: TOWER_OPEN }],
+        // (And with another one, which is Oswin's.)
+        ['mark', 'free_chair', 1, 3, { tile: 'folding_chair', cond: TOWER_OPEN }],
         ['npc', 'brannoch', 2, 3, person('fw_inn.brannoch', { pose: 'sit', cond: TOWER_OPEN })],
         ['trigger', 'brannoch_wand', 4, 1, { script: 'brannoch_wand', once: 'seen.brannoch_wand', cond: TOWER_OPEN }, 3, 1],
       ],

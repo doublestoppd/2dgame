@@ -70,8 +70,9 @@
     {"id":"nell","type":"npc","x":1,"y":5,"w":1,"h":1,"props":{"cond":"!seen.evening,!t.nell_out|veil.stabilised,!t.nell_out","facing":"down","look":"wb_home_nell","name":"Nell","script":"town_wb_home_nell","wander":false}},
     {"id":"exit","type":"transition","x":5,"y":8,"w":1,"h":1,"props":{"targetMap":"overworld","targetSpawn":"out_wb_home"}},
     {"id":"door","type":"spawn","x":5,"y":7,"w":1,"h":1,"props":{"facing":"up"}},
-    {"id":"bowl_one_00","type":"mark","x":2,"y":6,"w":1,"h":1,"props":{"cond":"!quest:q_wb_dog=done|ending.release","tile":"tin_bowl"}},
-    {"id":"bowls_two_00","type":"mark","x":2,"y":6,"w":1,"h":1,"props":{"cond":"quest:q_wb_dog=done,!ending.release","tile":"bowls_tea"}},
+    {"id":"fold_00","type":"mark","x":1,"y":1,"w":1,"h":1,"props":{"cond":"relics>=1,!ending_seen","tile":"blanket_folded"}},
+    {"id":"bowl_one_00","type":"mark","x":2,"y":6,"w":1,"h":1,"props":{"cond":"!quest:q_wb_dog=done|wb_dog.hushed|ending.release","tile":"tin_bowl"}},
+    {"id":"bowls_two_00","type":"mark","x":2,"y":6,"w":1,"h":1,"props":{"cond":"quest:q_wb_dog=done,!wb_dog.hushed,!ending.release","tile":"bowls_tea"}},
     {"id":"blanket_door_00","type":"mark","x":3,"y":7,"w":1,"h":1,"props":{"cond":"ending.release","tile":"blanket_flat_00"}},
     {"id":"blanket_door_10","type":"mark","x":4,"y":7,"w":1,"h":1,"props":{"cond":"ending.release","tile":"blanket_flat_10"}}
   ]

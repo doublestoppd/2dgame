@@ -115,7 +115,7 @@ describe('debug tools', () => {
     expect(told()).toEqual(['seen.lab', 'seen.next_door', 'seen.quarrel', 'seen.story_seven']);
   });
 
-  it('the Debug screen is only there for testers: with ?debug in the address, or in the editor\'s playtest', () => {
+  it('the Debug screen is in the pause menu for everybody: in the game as it ships, with ?debug in the address, and in the editor\'s playtest', () => {
     const there = (playtest: boolean, search: string): boolean => {
       vi.stubGlobal('location', { search });
       const w = fresh();
@@ -123,10 +123,10 @@ describe('debug tools', () => {
       w.press('pause');
       w.step(2);
       expect(w.g.ui.screen).toBe('pause');
-      return w.g.ui.rows.some((r) => r.label === 'DEBUG');
+      return w.g.ui.rows.filter((r) => r.label === 'DEBUG').length === 1;
     };
-    expect(there(false, '')).toBe(false);
-    expect(there(false, '?touch=1')).toBe(false);
+    expect(there(false, '')).toBe(true);
+    expect(there(false, '?touch=1')).toBe(true);
     expect(there(false, '?debug')).toBe(true);
     expect(there(true, '')).toBe(true);
   });

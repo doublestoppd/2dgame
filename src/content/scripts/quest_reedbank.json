@@ -88,6 +88,7 @@
     ["goto","pay"],
     ["label","late"],
     ["say","Odalie","They've run together here. And here. I can't get a line between them anymore."],
+    ["if","seen.quarrel,!seen.next_door","pay"],
     ["say","Oswin","That's my sleeve, isn't it? There, on the left?"],
     ["say","{hero}","That's his ear."],
     ["goto","pay"],

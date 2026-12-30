@@ -378,7 +378,7 @@ function vaelkor(p: Pix, L: Look, dir: Dir, step: number): void {
 }
 
 // ---------------------------------------------------------------- hero-only poses
-export const HERO_POSES = ['swim', 'swimvest', 'roll', 'cast'] as const;
+export const HERO_POSES = ['swim', 'swimvest', 'vest', 'roll', 'cast'] as const;
 
 /** Extra poses for the player's look, 8 frames each in the humanoid order (facing * 2 + flicker). */
 export function paintHeroPose(p: Pix, look: Look, pose: string, frame: number): void {
@@ -405,6 +405,15 @@ export function paintHeroPose(p: Pix, look: Look, pose: string, frame: number): 
     for (let x = 3; x < 13; x++) if ((x + step) % 4 !== 0) p.px(x, 12, x > 4 && x < 11 ? foam : wave);
     for (let x = 1; x < 15; x++) if ((x + step * 2) % 5 < 3) p.px(x, 13 + (x < 4 || x > 11 ? -1 : 0) + (x > 5 && x < 10 ? 1 : 0), wave);
     p.px(step ? 0 : 15, 11, foam); p.px(step ? 14 : 1, 10, foam);
+    return;
+  }
+  if (pose === 'vest') {
+    // on his feet, with the vest over his shirt: the red strap, and under it the corks in rows
+    body(p, look, dir, step);
+    for (let y = 9; y < 13; y++) for (let x = dir === 'side' ? 6 : 5; x < (dir === 'side' ? 10 : 11); x++) if (p.get(x, y)) p.px(x, y, y === 9 || y === 12 ? '#c4493e' : (x + y) % 2 ? '#e6c48c' : '#b8844a');
+    if (d === 3) p.mirror();
+    rim(p);
+    groundShadow(p, 8, 5);
     return;
   }
   if (pose === 'roll') {

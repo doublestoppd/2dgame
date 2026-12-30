@@ -2,7 +2,7 @@
 // The lines without a condition are heard on the first morning, before the
 // hero has the wand: nothing has happened yet.
 
-import { giver, R, look, looks, npc, outside, quest, say, skinsFrom, type Step } from '../kit';
+import { giver, look, looks, notThatEvening, npc, outside, quest, R, say, skinsFrom, type Step } from '../kit';
 import { before, greet, ring, under } from './more';
 
 skinsFrom(0);
@@ -16,8 +16,8 @@ const EVENING = 'seen.evening,!veil.stabilised';
 npc('willowbrook', 'wb_home', 'nell', {
   name: 'Nell', look: look('human', '#a04a5a', '#8a8a8a'),
   hooks: [
-    { when: 'quest:q_wb_dog=fetch,item:smoked_fish', run: R('q_wb_dog', 'turnin') },
-    { when: 'quest:q_wb_dog=fetch', run: R('q_wb_dog', 'remind') },
+    { when: notThatEvening('quest:q_wb_dog=fetch,item:smoked_fish'), run: R('q_wb_dog', 'turnin') },
+    { when: notThatEvening('quest:q_wb_dog=fetch'), run: R('q_wb_dog', 'remind') },
     { when: 'is:wand,!quest:q_wb_dog,!seen.evening|is:wand,!quest:q_wb_dog,ending_seen', run: R('q_wb_dog', 'offer') },
   ],
   meet: [{
@@ -36,7 +36,7 @@ npc('willowbrook', 'wb_home', 'nell', {
       ['move', 'nell', 5, 7, 90], ['sfx', 'door'], ['set', 't.nell_out'],
     ],
   }, {
-    when: 'quest:q_wb_dog=done,!ending_seen,!seen.evening', id: 'tea', says: [
+    when: 'quest:q_wb_dog=done,!wb_dog.hushed,!ending_seen,!seen.evening', id: 'tea', says: [
       "That wasn't {dog} who said thank you.",
       '@hero No.',
       'Well? Are you going to tell me who it was?',
@@ -74,8 +74,8 @@ before('willowbrook', 'town_wb_home_nell', 'item:farm_quilt', [
 npc('willowbrook', 'wb_elder', 'maren', {
   name: 'Elder Maren', look: look('human', '#6a4a7a', '#d8d8d8'),
   hooks: [
-    { when: 'quest:q_wb_pie=deliver,item:warm_pie', run: R('q_wb_pie', 'turnin') },
-    { when: 'quest:q_sw_festival=invite,!q.sw_festival.maren', run: R('q_sw_festival', 'maren') },
+    { when: notThatEvening('quest:q_wb_pie=deliver,item:warm_pie'), run: R('q_wb_pie', 'turnin') },
+    { when: notThatEvening('quest:q_sw_festival=invite,!q.sw_festival.maren'), run: R('q_sw_festival', 'maren') },
   ],
   meet: [{ when: 'is:wand,!dungeon:d01,!dungeon:d02', first: true, says: [
     '{hero}! Come in or stay out, but shut the door. We all saw that light. What was it?',
@@ -102,7 +102,7 @@ npc('willowbrook', 'wb_elder', 'maren', {
     "@hero It was hot. The guy with the crown opened all of them, and there's another one out in the lake at Stillwater.",
     "That's northeast of here. That's Jo's lake, she's the harbormaster. You'll have to yell.",
   ] }, {
-    when: 'ending_seen,quest:q_sw_festival=done', id: 'lanterns', says: [
+    when: 'ending_seen,quest:q_sw_festival=done,seen.lantern_night', id: 'lanterns', says: [
       "I danced till two, and now I can't get my shoe on. And I finally met Thistlewane! He only comes up to my elbow.",
       '@hero Was he nice?',
       'He was very nice. He cried when they lit the lanterns.',
@@ -500,9 +500,16 @@ quest('willowbrook', 'q_wb_dog', 'A Fish for the Dog', 'Nell', {
     say('Nell', "There! That's my boy! There's nothing wrong with him."),
     ['if', 'ending.release', 'plain'],
     ['if', 'ending.union', 'union'],
+    // (In the days when the two of them do not talk he does not talk here, either.)
+    ['if', COLD, 'hush'],
     say('Oswin', "Thank you! That's applewood, isn't it? My landlady used to smoke them over applewood."),
     say('Nell', 'I need to sit down.'),
     ['face', 'player', 'down'], ['wait', 0.6],
+    ['goto', 'thanks'],
+    ['label', 'hush'],
+    ['set', 'wb_dog.hushed'],
+    ['wait', 0.8],
+    ['label', 'thanks'],
     say('Nell', "Here, {hero}, take this. It's one of those heart fragments, like Hobb has. It was in with the beans."),
     ['goto', 'pay'],
     ['label', 'union'],

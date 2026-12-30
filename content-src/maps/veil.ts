@@ -106,7 +106,7 @@ function veil(): GameMap {
   // The bell she rings every night, with a loop in the rope for somebody her size. And her chalk line along the edge.
   putThing(b, 6, 17, thing('thing_v_bell', 'ropebell', '', { script: 'ring_rope_bell' }));
   putThing(b, 11, 24, thing('thing_v_line', 'chalkedge', "There's a chalk line here, and half of it's gone."));
-  putThing(b, 11, 23, thing('thing_v_line_n', 'chalkedge'));
+  for (const y of [21, 22, 23]) putThing(b, 11, y, thing(`thing_v_line_${y}`, 'chalkedge'));
   b.ent('keepsake', 6, 25, { kind: 'door_bell' }, 'keep_28');
 
   // ---- The old fields (east): furrows, and what lives in the cracks.

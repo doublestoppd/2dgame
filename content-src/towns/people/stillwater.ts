@@ -1,6 +1,6 @@
 // STILLWATER - lake market town: black water, no guests, and nine years without lanterns
 
-import { giver, R, look, npc, outside, quest, say, skinsFrom, type Step } from '../kit';
+import { giver, look, notThatEvening, npc, outside, quest, R, say, skinsFrom, type Step } from '../kit';
 import { before, greet, ring } from './more';
 
 skinsFrom(13);
@@ -106,7 +106,8 @@ npc('stillwater', 'sw_house1', 'lisbet', {
 });
 
 outside('stillwater', 'jo', 'Harbormaster Jo', [
-  ['ending_seen', "I lit the first one! My hands were shaking so bad I burned my thumb! Look at that! Rook, get down from there!"],
+  ['ending_seen,quest:q_sw_festival=done', "I lit the first one! My hands were shaking so bad I burned my thumb! Look at that! Rook, get down from there!"],
+  ['ending_seen', 'Nets are full! They went out at sunrise and they had to come back for more baskets! Watch that rope!'],
   [`${EVENING},veil.arrived`, "You're back already? What happened? Did they throw you out?"],
   [EVENING, "How long are you going to be in there?", "@hero I've never done it before, Jo."],
   ['is:finale', "The wind's all wrong tonight! It's blowing toward that light, from every side! Tie down anything you own!"],
@@ -125,9 +126,9 @@ before('stillwater', 'town_stillwater_jo', 'rook_home,restored.d02,!relics>=8,!e
   say('{hero}', "The guy with the crown. He opened all of those lights."),
   say('Harbormaster Jo', "Well, if he comes near my harbor again, he's going in!"),
 ], 'met.jo_crown');
-before('stillwater', 'town_stillwater_jo', 'quest:q_sw_festival=ask', [['run', R('q_sw_festival', 'jo')]]);
-before('stillwater', 'town_stillwater_jo', LATER, [['run', R('q_sw_festival', 'jo2')]]);
-before('stillwater', 'town_stillwater_jo', 'item:spyglass,rook_home', [
+before('stillwater', 'town_stillwater_jo', notThatEvening('quest:q_sw_festival=ask'), [['run', R('q_sw_festival', 'jo')]]);
+before('stillwater', 'town_stillwater_jo', notThatEvening(LATER), [['run', R('q_sw_festival', 'jo2')]]);
+before('stillwater', 'town_stillwater_jo', notThatEvening('item:spyglass,rook_home'), [
   say('Harbormaster Jo', "Hey! That's a ship's glass! Let me see that! You could see clear across the lake with that! Here, take it back, before I keep it!"),
 ], 'met.spyglass');
 

@@ -442,6 +442,8 @@ function floor2(): GameMap {
   const [bx, by] = at(1, 2, 1, -1);
   putThing(b, bx, by, thing('thing_d03_beam', 'tally_beam'));
   b.ent('sign', bx, by, { text: 'Hessa cut her name in down here, too.', bare: true, cond: 'dungeon:d03' }, 'beam_name', 3, 1);
+  // The last thing she wrote is low down, on a board in the floor by his foot.
+  putThing(b, ...at(1, 2, 2, 2), thing('thing_d03_board', 'cut_board'));
   // (He is in the picture before he says a word: not from the first step through the door, but wherever he comes in.)
   b.ent('trigger', ...at(1, 2, 1, 0), { script: 'slate_rest', once: 'seen.slate_rest', cond: '!dungeon:d03' }, 'rest_words', 6, 7);
   // The stone hangs at the west wall, in the picture from the boss door.

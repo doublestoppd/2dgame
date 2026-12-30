@@ -48,9 +48,9 @@ describe('signs that stay true', () => {
   });
 
   it('the last things of the Shattered Fortress and the Fractured Temple say what he sees and nothing more', () => {
-    const d07 = signsOf('d07_').find((t) => t.startsWith('Somebody crossed out'));
+    const d07 = signsOf('d07_').find((t) => t.startsWith("There's eight names"));
     const d08 = signsOf('d08_').find((t) => t.startsWith("There's stone dust"));
-    expect(d07).toBe('Somebody crossed out all eight names.');
+    expect(d07).toBe("There's eight names here, and they're all crossed out.");
     expect(d08).toBe("There's stone dust on everything, even the bag.");
     for (const t of [d07!, d08!]) expect(t).not.toMatch(/\b(hope|should|must|not enough|better than)\b/i);
   });

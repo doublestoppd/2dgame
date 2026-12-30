@@ -497,7 +497,7 @@ export default defineRegion({
         'cxxxcccxxx',
       ],
       stamps: [gateway('d08', 1, 2), pic('tornroof', 1, 0, ['#######', 'xxxxxxx']), pic('corner', 9, 1, ['#', '#', '#'])],
-      put: [['d08_rift_1', 8, 4], ['d08_rift_2', 8, 5], ['d08_rift_3', 8, 7], ['next_door_d08', 3, 6, { w: 3, h: 2 }], ['last_door_d08', 3, 6, { w: 3, h: 2 }]],
+      put: [['d08_rift_1', 8, 4], ['d08_rift_2', 8, 5], ['d08_rift_3', 8, 7], ['next_door_d08', 3, 6, { w: 3, h: 1 }], ['last_door_d08', 3, 6, { w: 3, h: 1 }]],
     }),
 
     // A colonnade in two halves. The wire still runs from the dead coil to the bars.

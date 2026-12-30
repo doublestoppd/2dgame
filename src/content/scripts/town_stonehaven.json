@@ -219,7 +219,7 @@
     ["end"]
   ],
   "town_stonehaven_slate": [
-    ["if","quest:q_su_well=fetch,!su_well.brace","h0"],
+    ["if","quest:q_su_well=fetch,!su_well.brace,!seen.evening|quest:q_su_well=fetch,!su_well.brace,veil.stabilised","h0"],
     ["if","seen.evening,!veil.stabilised","c0"],
     ["if","ending_seen","c1"],
     ["if","relics>=6","c2"],

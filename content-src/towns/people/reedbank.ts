@@ -98,6 +98,7 @@ scene('reedbank', 'fen_in_bed', [
 outside('reedbank', 'wick', 'Wick', [
   ['ending_seen', "I've been helping Orla over there. I held the boards, and she did the nails."],
   ['restored.d06', "It's dark out there again. I took Fen out to look at them, you know. The lights. I thought he'd get a kick out of it. Don't tell Wenna, okay?"],
+  ['quest:q_rb_remedy=done', "Watch the edge. Fen's all better! Wenna finally let me in, and he told me about his frogs the whole time."],
   [null, "Watch the edge. Have you been to see Wenna? She's got Fen in bed, and she won't let me in. How does he look?"],
 ]);
 outside('reedbank', 'rill', 'Old Rill', [
@@ -189,6 +190,8 @@ quest('reedbank', 'q_rb_shadows', 'Two Shadows', 'Odalie', {
     ['goto', 'pay'],
     ['label', 'late'],
     say('Odalie', "They've run together here. And here. I can't get a line between them anymore."),
+    // (Not a word from him while the two of them do not talk.)
+    ['if', 'seen.quarrel,!seen.next_door', 'pay'],
     say('Oswin', "That's my sleeve, isn't it? There, on the left?"),
     say('{hero}', "That's his ear."),
     ['goto', 'pay'],

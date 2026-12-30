@@ -1,7 +1,7 @@
 // STONEHAVEN - cairnfolk: slow, literal, and they owe money. They shut a man in, and they know it.
 // Brakka and Slate have no wit at all. The one who is funny here is Pebble, and he doesn't know it.
 
-import { look, quest, R, say, scene, skinsFrom } from '../kit';
+import { look, notThatEvening, quest, R, say, scene, skinsFrom } from '../kit';
 import { markStones, outdoors, person, stoneLater } from './east';
 
 skinsFrom(18);
@@ -134,7 +134,7 @@ outdoors('stonehaven', 'granit', {
 });
 outdoors('stonehaven', 'slate', {
   name: 'Slate',
-  hooks: [{ when: 'quest:q_su_well=fetch,!su_well.brace', run: 'quest_su_well_slate' }],
+  hooks: [{ when: notThatEvening('quest:q_su_well=fetch,!su_well.brace'), run: 'quest_su_well_slate' }],
   lines: [
     [EVENING, "Something jumped. Over there. It was a while ago."],
     ['ending_seen', "I went back down. They put more lamps in. It's a lot better now."],

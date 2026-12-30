@@ -144,6 +144,7 @@
   "town_reedbank_wick": [
     ["if","ending_seen","c0"],
     ["if","restored.d06","c1"],
+    ["if","quest:q_rb_remedy=done","c2"],
     ["say","Wick","Watch the edge. Have you been to see Wenna? She's got Fen in bed, and she won't let me in. How does he look?"],
     ["end"],
     ["label","c0"],
@@ -151,6 +152,9 @@
     ["end"],
     ["label","c1"],
     ["say","Wick","It's dark out there again. I took Fen out to look at them, you know. The lights. I thought he'd get a kick out of it. Don't tell Wenna, okay?"],
+    ["end"],
+    ["label","c2"],
+    ["say","Wick","Watch the edge. Fen's all better! Wenna finally let me in, and he told me about his frogs the whole time."],
     ["end"]
   ],
   "town_reedbank_rill": [

@@ -38,7 +38,10 @@
     ["say","Ilse","Is it all eleven bolts? Is any of it torn?"],
     ["say","{hero}","One of them's kind of torn."],
     ["say","Ilse","She's going to see that. Okay. You take those, and I'll get these, and don't put them down anywhere, she'll say it's dirty."],
-    ["quest","q_su_scarab","silk"]
+    ["fade","out"],
+    ["wait",0.3],
+    ["quest","q_su_scarab","silk"],
+    ["fade","in"]
   ],
   "quest_su_scarab_turnin": [
     ["if","ending_seen,quest:q_su_scarab=hunt","late"],

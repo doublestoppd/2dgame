@@ -1085,9 +1085,6 @@
     ["music","overworld"]
   ],
   "next_door": [
-    ["if","!dungeon:d08","room"],
-    ["move","player","@player:0:-1",0,60],
-    ["label","room"],
     ["face","player","down"],
     ["go","dog","@player:0:2",0,80],
     ["arrive"],
