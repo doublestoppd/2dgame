@@ -299,17 +299,24 @@ describe('Hollow Crypt (d06)', () => {
     expect(g.revealT).toBeGreaterThan(0);
     expect(g.save.hp).toBe(6);
 
-    // --- Soul Laboratory: hidden inscription (story flag) and the false wall (ring).
+    // --- Soul Laboratory: the false wall (ring), and the notebook on the chair.
     g.revealT = 0.01;
     r.s.step(2);
     r.go(at(0, 0, 1, 5), 'up');
     expect(r.actor('lab_false').solid).toBe(true);
-    expect(g.flags.has('d06.lore_merge')).toBe(false);
-    r.cast('revelation');
-    r.s.step(3);
+    // (He cannot leave without a look at the chair: the door sends him back to it.)
+    expect(g.flag('seen.lab')).toBe(false);
+    r.go(at(0, 0, 4, 6), 'down');
+    r.walk('down', 1);
+    r.s.step(5);
     expect(g.script.active).toBe(true);
     r.s.skipText();
-    expect(g.flags.has('d06.lore_merge')).toBe(true);
+    expect(g.flag('seen.lab')).toBe(true);
+    expect(r.tile()).toEqual(at(0, 0, 2, 2));
+    r.go(at(0, 0, 3, 1), 'right');
+    r.cast('revelation');
+    r.s.step(3);
+    expect(g.script.active).toBe(false);
     expect(g.flags.has('gone.d06_f2.lab_false')).toBe(true);
     r.go(at(0, 0, 5, 1), 'right');
     r.use();
@@ -886,31 +893,35 @@ describe('Hollow Crypt (d06) puzzles by hand', () => {
     expect(r.tile()).toEqual(at(1, 0, 7, 2));
     expect(g.save.hp).toBe(6);
   });
-  it('Soul Laboratory: the merging-souls inscription counts from any side it is read', () => {
-    for (const [pos, dir] of [[at(0, 0, 1, 3), 'down'], [at(0, 0, 0, 4), 'right'], [at(0, 0, 2, 4), 'left'], [at(0, 0, 1, 5), 'up']] as const) {
+  it('Soul Laboratory: the notebook is read from the chair or at the door, once, and never keeps him in', () => {
+    // He goes to the chair by himself.
+    const a = start(F2, 'f2_up');
+    a.go(at(0, 0, 2, 2), 'up');
+    a.s.press('interact');
+    expect(a.g.script.active).toBe(true);
+    a.s.skipText();
+    expect(a.g.flag('seen.lab')).toBe(true);
+    // Now the door lets him by.
+    a.go(at(0, 0, 4, 6), 'down');
+    a.walk('down', 2);
+    expect(a.g.script.active).toBe(false);
+    expect(a.tile()[1]).toBeGreaterThanOrEqual(at(0, 0, 4, 7)[1]);
+    // He makes for the door, from wherever he stands: he turns around.
+    for (const pos of [[4, 6], [3, 6], [5, 5]] as const) {
       const r = start(F2, 'f2_up');
-      const g = r.g;
-      g.grant('spell:revelation');
-      r.go(pos as [number, number], dir);
-      r.s.step(30);
-      expect(g.script.active).toBe(false);
-      expect(g.flags.has('d06.lore_merge')).toBe(false);
-      // Unseen, the sign is not there at all.
-      const signs = g.actors.filter((a) => a.type === 'sign' && a.props.hidden === true);
-      expect(signs.length).toBe(1);
-      expect(signs[0]!.off).toBe(true);
-      r.cast('revelation');
-      r.s.step(3);
-      expect(g.script.active).toBe(true);
+      r.go(at(0, 0, pos[0], pos[1]), 'down');
+      r.go(at(0, 0, 4, 6), 'down');
+      r.walk('down', 1);
+      r.s.step(5);
+      expect(r.g.script.active).toBe(true);
       r.s.skipText();
-      r.s.step(2);
-      expect(signs[0]!.off).toBe(false);
-      expect(g.flags.has('d06.lore_merge')).toBe(true);
-      // Once only.
-      g.p.cd.revelation = 0;
-      r.cast('revelation');
-      r.s.step(10);
-      expect(g.script.active).toBe(false);
+      expect(r.g.flag('seen.lab')).toBe(true);
+      expect(r.tile()).toEqual(at(0, 0, 2, 2));
+      // A second look is free, and the way out as well.
+      r.go(at(0, 0, 4, 6), 'down');
+      r.walk('down', 2);
+      expect(r.g.script.active).toBe(false);
+      expect(r.tile()[1]).toBeGreaterThanOrEqual(at(0, 0, 4, 7)[1]);
     }
   });
 });

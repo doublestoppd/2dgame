@@ -31,6 +31,7 @@ import type { GameMap } from '../../src/core/mapFormat';
 import { buildFloor, CELL_H, CELL_W, type Legend } from '../lib/dungeon';
 import { bossEnd } from '../lib/bossend';
 import { tablet } from '../lib/tablet';
+import { putThing, thing } from '../lib/things';
 import { dressDungeon } from '../lib/decor';
 
 const en = (kind: string): [string, { kind: string }] => ['enemy', { kind }];
@@ -47,7 +48,8 @@ const COMMON: Legend = {
   F: ['obstacle', { kind: 'barrier', weak: 'revelation' }],
   K: ['chest', { item: 'key' }],
 };
-const sign = (text: string, extra: Record<string, boolean> = {}): [string, Record<string, string | boolean>] => ['sign', { text, ...extra }];
+/** A grave of the Hall of Names: every other one has its name in the letters of the other world. */
+const grave = (n: number): Legend[string] => ['thing', thing(`thing_d06_grave_${n}`, n % 2 ? 'grave_a' : 'grave_b', 'I can only read every other one.')];
 /** Map tile of an interior cell (ix, iy) of the room at grid cell (cx, cy). */
 const at = (cx: number, cy: number, ix: number, iy: number): [number, number] => [cx * CELL_W + 1 + ix, cy * CELL_H + 1 + iy];
 
@@ -66,18 +68,18 @@ function floor1(): GameMap {
         rows: [
           'l......l',
           '.##..##.',
-          '..S.....',
+          '........',
           '........',
           '.##..##.',
           '........',
           '........',
         ],
-        legend: { ...COMMON, S: sign("Here lies the body of Ansel, our friend. We sent his soul through the gateway to look at the other world. It didn't come back.") },
+        legend: { ...COMMON },
       },
       {
         at: [0, 2], name: 'Outer Graves',
         rows: [
-          '........',
+          '.......p',
           '.t.t.t..',
           '...m....',
           '........',
@@ -85,7 +87,7 @@ function floor1(): GameMap {
           '.t.t.t..',
           'K.......',
         ],
-        legend: { ...COMMON, K: ['chest', { item: 'key', id: 'k1' }] },
+        legend: { ...COMMON, K: ['chest', { item: 'key', id: 'k1' }], p: ['keepsake', { id: 'keep_32', kind: 'family_picture' }] },
       },
       {
         // The gate is declared on this side so it is on screen from the puzzle.
@@ -128,15 +130,15 @@ function floor1(): GameMap {
       {
         at: [1, 1], name: 'Hall of Names', doors: { w: 'key', n: 'key', e: 'open' },
         rows: [
-          'e..,,...',
-          '.#.,,.#.',
+          'e12,,34.',
           '...,,...',
-          ',,,,,,,,',
           '...,,m..',
-          '.#.,,.#.',
+          ',,,,,,,,',
+          '.65,,87.',
+          '...,,...',
           '...,,...',
         ],
-        legend: { ...COMMON, },
+        legend: { ...COMMON, ...Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8].map((n) => [n, grave(n)])) },
       },
       {
         at: [0, 1], name: "Embalmers' Hall", dark: true, doors: { n: 'cond:t.torch_r0_1' },
@@ -310,21 +312,20 @@ function floor2(): GameMap {
       {
         at: [0, 0], name: 'Soul Laboratory', doors: { s: 'open' },
         rows: [
-          '....####',
-          '.S..F.G#',
+          '.D..####',
+          '....F.G#',
           '....####',
           '........',
-          '.h....v.',
+          '......v.',
           '........',
-          '.T..,...',
+          '....,...',
         ],
         legend: {
           ...COMMON,
           F: ['obstacle', { kind: 'barrier', weak: 'revelation', id: 'lab_false' }],
           G: ['chest', { item: 'ring:shadows', id: 'ring_chest' }],
-          S: sign("Ansel's soul came back tonight! It had nowhere to go, so it went into my dog. He sat on my foot and asked me for soup."),
-          T: sign("Day 40. He still comes when I call him. I can't tell any more whether it's Ansel who's coming, or the dog."),
-          h: sign("Day 60. Two souls in one body don't stay two. He isn't quite Ansel now, and he isn't quite my dog. He's happy, though.", { hidden: true }),
+          // His chair with the notebook on it, and the basket of the dog pushed right up against it.
+          D: ['thing', thing('lab_desk', 'lab_chair', '', { script: 'lab_notebook' })],
         },
       },
       {
@@ -383,7 +384,7 @@ function floor2(): GameMap {
         rows: [
           '....,...',
           '........',
-          '..z.....',
+          '..zN....',
           '........',
           '........',
           'l......l',
@@ -392,6 +393,7 @@ function floor2(): GameMap {
         legend: {
           ...COMMON,
           z: ['rest', { id: 'vigil_rest' }],
+          N: ['thing', thing('thing_d06_bowl', 'namebowl', 'This bowl says Patch. Somebody scratched Ansel in under it.')],
         },
       },
       {
@@ -422,9 +424,9 @@ function floor2(): GameMap {
   b.ent('patch', ...at(2, 1, 6, 4), { ...bridge, tile: 'bridge_v' }, 'reliq_bridge', 1, 1);
   // Footprints that stop at the edge.
   b.ent('mark', ...at(2, 1, 6, 5), { sprite: 'hidden:steps' });
-  // Soul Laboratory: reading the hidden inscription is remembered for the story outside.
-  // The zone rings the hidden sign, so it counts from whichever side the words are read.
-  b.ent('trigger', ...at(0, 0, 0, 3), { script: 'd06_lore_merge', cond: 'is:revealed', once: 'd06.lore_merge' }, 'lore_merge', 3, 3);
+  // Soul Laboratory: a bowl with a spoon in it by the basket. Nobody gets out by the south door without a look at the chair.
+  putThing(b, ...at(0, 0, 0, 1), thing('thing_d06_lab', 'bowl_spoon'));
+  b.ent('trigger', ...at(0, 0, 4, 7), { script: 'lab_door', cond: '!seen.lab' }, 'lab_door');
   // The stone hangs on the west wall below the boss door, clear of the name of the guardian at the top and its bar at the
   // foot of the picture. Both stand between the spots where The Unseen and its false images appear (d06_the_unseen.ts:
   // anchors), so no warning is ever drawn over them.
