@@ -295,7 +295,7 @@ function floor1(): GameMap {
     if (e.id === 'r2_0_door_e') e.props.text = "It won't open.";
     if (e.id === 'r1_2_door_w') e.props.text = "It won't open.";
   }
-  tablet(b, { spell: 'lightning', boss: 'arc_sentinel', flag: 'd05.mini', room: [1, 0], at: [6, 1] });
+  tablet(b, { spell: 'lightning', boss: 'arc_sentinel', flag: 'd05.mini', room: [1, 0], at: [4, 1] });
   return dressDungeon(b.done(), 'd05');
 }
 

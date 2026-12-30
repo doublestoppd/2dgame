@@ -6,6 +6,7 @@ import { VIEW_H, VIEW_W } from '../../../core/config';
 import { SIGN_LIGHT } from '../ambience';
 import { always, on, line } from '../core';
 import { inkOf, RAMPS, stuff } from '../palette';
+import { CARD_X, CARD_Y, onScreen, rewards } from '../rewards/state';
 import type { Spray } from '../particles';
 import { signOfSpell, SIGN } from '../../art/tabletsign';
 import { cornerOf } from '../../../game/tablet';
@@ -120,6 +121,14 @@ always((fx, g) => {
 on('tabletdull', (e, fx) => {
   fx.spray(GRIT, 4, e.x, e.y);
   fx.spray({ ...DUST, z: [2, 10] }, 2, e.x, e.y);
+});
+
+/** The scene is over, he still holds the wand up: out of its tip comes the picture of the spell, and goes into its card. */
+on('tabletgive', (e, fx, g) => {
+  const x = fx.heroX, y = fx.heroY - 20, p = onScreen(g, x, y), r = RAMPS[e.kind as keyof typeof RAMPS];
+  fx.play('find:glint', x, y, { every: 3, layer: 'over' });
+  fx.ring(x, y, 3, 14, 10, r, { thick: 2, flat: 1, layer: 'over' });
+  rewards(g).fly({ sprite: `icon:spell_${e.kind}`, x0: p.x, y0: p.y, x1: CARD_X, y1: CARD_Y, scale0: 0.4, scale1: 2, life: Math.round(TABLET.hand * 60) - 1, to: 'card', bow: 16 });
 });
 
 /** Empty. It cracks, a corner comes down, and what was behind the light is only stone. */

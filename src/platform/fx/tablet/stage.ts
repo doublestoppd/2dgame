@@ -158,8 +158,10 @@ on('tabletgift', (e, fx, g) => {
     return undefined;
   });
   // The wand he holds up: bare wood until the spell is in it, and from then on its tip shines in its colour.
-  fx.act(life * 3, () => (over() ? false : undefined), (ctx, cx, cy) => {
-    if (s.t < s.at('fold') || s.t >= s.at('end')) return;
+  // (Also after the scene, for as long as he holds it: the spell goes from there to its card.)
+  const holds = (): boolean => g.script.poses.get('player')?.name === 'hold';
+  fx.act(3600, () => (over() && !(s.t >= s.at('into') && holds() && tabletHere(g) === a) ? false : undefined), (ctx, cx, cy) => {
+    if (s.t < s.at('fold') || !holds()) return;
     const x = Math.round(s.tip.x - cx), y = Math.round(s.tip.y - cy), full = s.t >= s.at('into');
     for (let i = 1; i < 6; i++) {
       ctx.fillStyle = '#4a2f26';

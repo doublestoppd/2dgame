@@ -608,7 +608,7 @@ export function renderGame(out: CanvasRenderingContext2D, g: Game, wallTime: num
   else clearBanner();
   // The HUD goes over the banner, so a long call-out never hides hearts or timers.
   // (The scenes of the opening have the picture to themselves, or the hearts would blink in and out with every line.)
-  if (!g.cinema.bare && (!g.script.active || (g.script.dialog && !g.script.dialog.top && !openingActive(g)))) drawHud(g, ui);
+  if (!g.cinema.bare && (!g.script.active || (g.script.dialog && !g.script.dialog.top && !openingActive(g)))) drawHud(g, ui, out);
   if (!g.cinema.bare) effects.overlay(out, g, wallTime);
   if (g.mode === 'play' && !g.script.active) {
     drawToast(out, g, ui);

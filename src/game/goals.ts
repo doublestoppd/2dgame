@@ -9,7 +9,7 @@ import { hasSpell, isDungeonComplete, isTierUnlocked } from '../core/progression
 import { DUNGEONS } from './data';
 import type { Game } from './game';
 import { openingStage } from './opening';
-import { tabletOf } from './tablet';
+import { inPicture, tabletHere, tabletOf } from './tablet';
 
 export interface Goal {
   id: string;
@@ -245,9 +245,17 @@ export class GoalWatch {
     this.t = 0.4;
     const goal = mainGoal(g);
     if (goal.id === this.last) return;
+    // (The spell of the tablet is in the wand: what he was after before is still the same, and no news.)
+    const known = goal.id === /^(?:touch|tablet)\.(\w+)$/.exec(this.last)?.[1];
     this.last = goal.id;
-    // The first fight speaks for itself, and so does a stone that hangs there free and calls, or a tablet that glows.
-    this.title = goal.id === 'op.fight' || /^(pick|touch)\./.test(goal.id) ? '' : goal.title;
+    if (known) {
+      this.title = this.note = '';
+      this.hold = 0;
+      return;
+    }
+    // The first fight speaks for itself, and so does a stone that hangs there free and calls, or a tablet that glows where he sees it.
+    const stone = goal.id.startsWith('touch.') ? tabletHere(g) : undefined;
+    this.title = goal.id === 'op.fight' || goal.id.startsWith('pick.') || (stone && inPicture(stone, g)) ? '' : goal.title;
     // (The way out is a ring of light. Only whoever does not walk to it is told.)
     this.hold = goal.id === 'out' ? 7 : 0;
     this.note = this.hold > 0 ? '' : this.title;

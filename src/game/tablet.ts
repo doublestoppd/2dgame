@@ -18,7 +18,6 @@ import { hasSpell } from '../core/progression';
 import { BREATH, FILL, REST, TABLET_H, TABLET_W } from '../platform/art/tabletsign';
 import { look } from './bossend';
 import './cinema/sound_tablet';
-import { FEEL } from './fx/feel';
 import type { Game } from './game';
 import { pathTo } from './lesson';
 import { GIFTS, type GiftId } from './tabletgift';
@@ -32,10 +31,12 @@ export const TABLET = {
   speed: 110, least: 0.5, most: 1.3,
   /** Up into the sign, line by line; then it wakes. */
   climb: 1.6, wake: 0.7,
-  /** The camera's way to it, if it stands outside the picture. */
-  look: 0.5,
+  /** If it stands outside the picture: the camera's way to it (and back), and how long it stays. No longer: he has things to do. */
+  look: 0.4, stay: 0.8,
   /** The hero steps to his place before it. */
   walk: 84,
+  /** The spell goes from the tip of the wand to its card. */
+  hand: 0.42,
   /** Its hum, and how far it carries (pixels). */
   hum: 2.4, heard: 100,
 } as const;
@@ -102,13 +103,26 @@ function charge(a: Actor, g: Game): void {
   const way = Math.max(TABLET.least, Math.min(TABLET.most, Math.hypot(f.x - Number(a.d.fx), f.y - Number(a.d.fy)) / TABLET.speed));
   a.d.run = TABLET.gather + way;
   a.d.step = 0;
+  a.d.seen = 0;
   go(a, g, 'charging');
   g.sfx.push('tablet_leave');
   g.emit('tabletcharge', Number(a.d.fx), Number(a.d.fy), { kind: spellOf(a), who: 'thing', actor: a, power: 2, tx: f.x, ty: f.y });
-  // Where he can see it he goes on playing. Only when it stands outside the picture the camera leans over for a moment.
-  const s = signAt(a);
-  const sx = s.x - g.cam.x, sy = s.y - g.cam.y;
-  if (sx < 20 || sx > VIEW_W - 20 || sy < 12 || sy > VIEW_H - 24) g.run([['wait', TABLET.gather], ['tablet', 'look'], ['wait', way], ['tablet', 'tick'], ['wait', TABLET.climb], ['tablet', 'tick'], ['wait', TABLET.wake], ['tablet', 'back']]);
+}
+/** Is the sign in the picture, or most of it? */
+export function inPicture(a: Actor, g: Game): boolean {
+  const s = signAt(a), sx = s.x - g.cam.x, sy = s.y - g.cam.y;
+  return sx > 4 && sx < VIEW_W - 4 && sy > 4 && sy < VIEW_H - 4;
+}
+/**
+ * Where he can see it he goes on playing all the while. Only when it stands outside the picture the camera leans over, once,
+ * for the moment in which the light reaches the foot and begins to climb. (Not when he has left the room already: from
+ * there it cannot be seen, and he would only stand still.)
+ */
+function lean(a: Actor, g: Game): void {
+  if (a.d.seen !== 0 || since(a, g) < Number(a.d.run) - TABLET.look) return;
+  if (a.room !== (g.room?.id ?? null) || g.slide || g.script.active || g.p.dead || g.p.fallT > 0) return;
+  a.d.seen = 1;
+  if (!inPicture(a, g)) g.run([['tablet', 'look'], ['tablet', 'tick'], ['wait', TABLET.stay], ['tablet', 'back']]);
 }
 /** What falls due while it charges. */
 function tick(a: Actor, g: Game): void {
@@ -124,6 +138,10 @@ function tick(a: Actor, g: Game): void {
   const s = signAt(a);
   g.sfx.push(`tablet_wake_${spellOf(a)}`);
   g.emit('tabletwake', s.x, s.y, { kind: spellOf(a), who: 'thing', actor: a, power: 2 });
+  // (He is here and does not see it: the edge of the picture shines on that side.)
+  if (a.room !== (g.room?.id ?? null) || inPicture(a, g)) return;
+  const dx = s.x - g.cam.x - VIEW_W / 2, dy = s.y - g.cam.y - VIEW_H / 2, side = Math.abs(dx) / VIEW_W > Math.abs(dy) / VIEW_H;
+  g.cues.glow = { x: side ? Math.sign(dx) : 0, y: side ? 0 : Math.sign(dy), at: g.time };
 }
 
 export const TABLETS: Behavior = {
@@ -159,6 +177,7 @@ export const TABLETS: Behavior = {
       return;
     }
     tick(a, g);
+    if (a.state === 'charging') lean(a, g);
     if (a.state !== 'charged') return;
     a.d.hum = Number(a.d.hum ?? 0) - dt;
     if (Number(a.d.hum) > 0 || a.room !== (g.room?.id ?? null) || Math.hypot(heroX(g) - a.x - a.w / 2, heroY(g) - a.y - a.h) > TABLET.heard) return;
@@ -193,7 +212,7 @@ function takeGift(a: Actor, g: Game): void {
     ...(t.marks?.still === undefined ? [] : [[t.marks.still, [['pose', 'player', 'raise', 0]]] as [number, ScriptStep[]]]),
     [t.fold, [['pose', 'player', 'hold', 0]]],
     [t.into, [['tablet', 'into'], ['pose', 'player', 'hold', 6]]],
-    [t.end, [['pose', 'player'], ['tablet', 'give']]],
+    [t.end, [['tablet', 'give']]],
     ...t.sounds.map(([s, id]) => [s, [['sfx', id]]] as [number, ScriptStep[]]),
     ...(t.room ?? []).map(([s], i) => [s, [['tablet', `room${i}`]]] as [number, ScriptStep[]]),
   ];
@@ -224,8 +243,6 @@ export function tabletStep(g: Game, what: string, skip: boolean): ScriptStep[] |
       g.slide = { fx: g.cam.x, fy: g.cam.y, t: 0, time: TABLET.look };
       return TABLET.look;
     case 'tick':
-      // (Skipped: it has charged all the same.)
-      if (skip) a.d.at = -99;
       tick(a, g);
       return 0;
     case 'open':
@@ -238,13 +255,14 @@ export function tabletStep(g: Game, what: string, skip: boolean): ScriptStep[] |
       a.d.empty = g.time;
       if (!skip) g.emit('tabletspent', s.x, s.y, { kind: id, who: 'thing', mat: 'stone', actor: a, power: 2 });
       return 0;
-    // The usual words and the usual lesson.
+    // The usual words and the usual lesson. (He still holds the wand up: from its tip the picture of the spell goes to its card.)
     case 'give': {
       const text = g.grant(`spell:${id}`);
       go(a, g, 'spent');
       if (skip) a.d.at = -99;
       g.requestSave();
-      return [['wait', FEEL.spellFound], ['say', '', text ?? ''], ['lesson', id]];
+      if (!skip) g.emit('tabletgive', heroX(g), heroY(g), { kind: id, who: 'thing', actor: a, power: 2 });
+      return [['wait', TABLET.hand], ['say', '', text ?? ''], ['pose', 'player'], ['lesson', id]];
     }
     default: {
       const n = /^room(\d+)$/.exec(what);

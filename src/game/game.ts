@@ -1023,7 +1023,8 @@ export class Game {
       this.run([...(far ? [['pan', `@${a.id}`, 0, 0.7] as ScriptStep] : []), ['wait', FEEL.bossDown.hush], ...(SCRIPTS[`boss_down_${d}`] ?? [['bossend', 'unseal']])]);
     } else if (typeof a.props.drop === 'string' && a.props.drop !== '') {
       const text = this.grant(a.props.drop, `got.${this.map.id}.${a.id}`);
-      if (text) this.announce(a.props.drop, text, FEEL.bossDown.find);
+      // (Coins jump out and fly to the purse: they need no card.)
+      if (text && !a.props.drop.startsWith('crowns')) this.announce(a.props.drop, text, FEEL.bossDown.find);
     }
   }
 
