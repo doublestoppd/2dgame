@@ -460,7 +460,7 @@ export default function d01(): GameMap {
   b.set('objects', ...at(0, 1, 3, 3), 'pillar_base');
 
   // A sign entity is an invisible body: give each one its post.
-  for (const e of b.map.entities) if (e.type === 'sign') b.set('objects', e.x, e.y, 'sign_post');
+  for (const e of b.map.entities) if (e.type === 'sign' && e.props.bare !== true) b.set('objects', e.x, e.y, 'sign_post');
 
   // The stone hangs at the east wall behind the flower: in the picture from the boss door.
   // The tablet leans on a spur of the east wall, in the lower half, where he comes in.

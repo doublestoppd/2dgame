@@ -52,7 +52,7 @@ const at = (cx: number, cy: number, c: number, r: number): [number, number] => [
 
 /** A sign entity has no sprite of its own: stand a sign post tile under each. */
 function signPosts(b: MapBuilder): void {
-  for (const e of b.map.entities) if (e.type === 'sign') b.set('objects', e.x, e.y, 'sign_post');
+  for (const e of b.map.entities) if (e.type === 'sign' && e.props.bare !== true) b.set('objects', e.x, e.y, 'sign_post');
 }
 
 function doorText(b: MapBuilder, id: string, text: string): void {

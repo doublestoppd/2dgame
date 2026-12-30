@@ -44,7 +44,7 @@ export const ENTITY_TYPES: readonly EntityTypeDef[] = [
     fields: [f('targetMap', 'Target map', 'mapRef', '', { required: true }), f('targetSpawn', 'Target spawn', 'spawnRef', '', { required: true }), f('cond', 'Usable when', 'cond'), f('lockedText', 'Text when locked', 'text')],
   },
   { type: 'room', label: 'Room (camera + dungeon map)', sized: true, color: '#8888aa', group: 'core', fields: [f('name', 'Name', 'string'), f('dark', 'Dark', 'bool', false)] },
-  { type: 'sign', label: 'Sign / inscription', sized: false, color: '#f5e663', group: 'story', fields: [f('text', 'Text', 'text', 'Placeholder text.'), cond, hidden] },
+  { type: 'sign', label: 'Sign / inscription', sized: true, color: '#f5e663', group: 'story', fields: [f('text', 'Text', 'text', 'Placeholder text.'), f('bare', 'No signpost (a thing with its own picture)', 'bool', false), f('flat', 'He can walk over it', 'bool', false), cond, hidden] },
   {
     type: 'npc', label: 'Character', sized: false, color: '#7bd389', group: 'story',
     fields: [f('name', 'Name', 'string'), f('look', 'Look id', 'string', 'villager'), f('script', 'Script id', 'string'), f('text', 'Simple text', 'text'), f('facing', 'Facing', 'facing', 'down'), f('wander', 'Wanders', 'bool', false), f('counts', 'Counts sheep', 'bool', false), cond],
@@ -116,7 +116,7 @@ export const ENTITY_TYPES: readonly EntityTypeDef[] = [
   { type: 'boss', label: 'Boss / miniboss', sized: false, color: '#ff0054', group: 'combat', fields: [f('boss', 'Boss id', 'string', '', { required: true }), f('dungeon', 'Dungeon id (main boss only)', 'string'), f('flag', 'Flag when defeated', 'string', '', { required: true }), f('drop', 'Reward', 'item')] },
   {
     type: 'mark', label: 'Mark on the floor (only to look at)', sized: false, color: '#4fe0f0', group: 'puzzle',
-    fields: [f('sprite', 'Look', 'enum', 'blink:mark', { options: ['blink:mark', 'hidden:steps', 'hidden:steps:right', 'hidden:steps:left', 'mark:ash'] }), f('far', 'Lights up second', 'bool', false), cond],
+    fields: [f('sprite', 'Look', 'enum', 'blink:mark', { options: ['blink:mark', 'hidden:steps', 'hidden:steps:right', 'hidden:steps:left', 'mark:ash'] }), f('tile', 'Or the picture of a tile', 'string'), f('over', 'In front of whoever walks there', 'bool', false), f('far', 'Lights up second', 'bool', false), cond],
   },
   {
     type: 'bound', label: 'Chains round a chest (one breaks with every flag it waits for)', sized: false, color: '#a8a6b4', group: 'puzzle',

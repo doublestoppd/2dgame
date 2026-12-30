@@ -53,7 +53,7 @@ function doorText(b: MapBuilder, id: string, text: string): void {
 
 /** A sign entity is an invisible body: give each one its post to be read from. */
 function signPosts(b: MapBuilder): void {
-  for (const e of b.map.entities) if (e.type === 'sign') b.set('objects', e.x, e.y, 'sign_post');
+  for (const e of b.map.entities) if (e.type === 'sign' && e.props.bare !== true) b.set('objects', e.x, e.y, 'sign_post');
 }
 
 const foe = (kind: string): [string, { kind: string }] => ['enemy', { kind }];

@@ -55,6 +55,8 @@ interface WorldDraw extends Draw {
   tint(id: string, frame: number, x: number, y: number, color: string, alpha: number, flip: boolean): void;
   /** Water over the lowest `depth` rows of what was just drawn on (x, y - depth .. y), and the ripple around it. */
   wade(x: number, y: number, w: number, depth: number, moving: boolean): void;
+  /** The picture of a tile. */
+  tile(id: string, x: number, y: number): void;
 }
 
 function makeDraw(ctx: CanvasRenderingContext2D, ox: number, oy: number, time: number): WorldDraw {
@@ -62,6 +64,7 @@ function makeDraw(ctx: CanvasRenderingContext2D, ox: number, oy: number, time: n
     time,
     tint: (id, frame, x, y, color, alpha, flip) => drawSprite(ctx, id, frame, Math.round(x - ox), Math.round(y - oy), { tint: color, alpha, flip }),
     sprite: (id, frame, x, y, opts) => drawSprite(ctx, id, frame, Math.round(x - ox), Math.round(y - oy), opts),
+    tile: (id, x, y) => drawTile(ctx, id, Math.floor(time * 2), Math.round(x - ox), Math.round(y - oy), TILE),
     rect: (x, y, w, h, color, alpha) => {
       if (alpha !== undefined) ctx.globalAlpha = alpha;
       ctx.fillStyle = color;
@@ -181,6 +184,7 @@ function drawActor(g: Game, a: Actor, d: WorldDraw, behind?: string | null): voi
   const stone = a.type === 'critter' ? stoneOf(a) : null;
   if (stone) d.rect(stone.x - 1, stone.y - 1, 3, 2, '#5e5a58');
   if (a.sprite === '' || (a.d.hid && a.d.show !== true)) return;
+  if (a.sprite === 'tile') return d.tile(String(a.props.tile), a.x, a.y);
   if (a.sprite.startsWith('orb:')) return drawOrb(d, a.x + a.w / 2, a.y + a.h / 2, a.sprite.slice(4), g.time);
   const pose = a.type === 'npc' ? posed(g, a.id, a.sprite, a.facing) : null;
   if (pose) return d.sprite(pose.id, pose.frame, a.x + a.w / 2 - 8, a.y + a.h - 16);

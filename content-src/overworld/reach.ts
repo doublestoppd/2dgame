@@ -95,7 +95,7 @@ export function moves(map: ReachMap, spells: ReadonlySet<string>): { stand: (i: 
       if (!spells.has(String(e.props.weak ?? 'flame'))) for (let y = e.y; y < e.y + e.h; y++) for (let x = e.x; x < e.x + e.w; x++) block[y * W + x] = 2;
     } else if (e.type === 'door' && e.props.lock === 'cond') {
       if (!condPossible(e.props.cond, spells, need)) block[e.y * W + e.x] = 2;
-    } else if (SOLID_TYPES.has(e.type)) block[e.y * W + e.x] = 1;
+    } else if (SOLID_TYPES.has(e.type) && e.props.flat !== true) block[e.y * W + e.x] = 1;
   }
   const stand = (i: number): boolean => {
     const k = terr[i]!;

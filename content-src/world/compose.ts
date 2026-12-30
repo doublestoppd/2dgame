@@ -10,6 +10,7 @@ import { TERRAIN, type GameMap } from '../../src/core/mapFormat';
 import { SCREEN_H, SCREEN_W, screenOrigin } from '../../src/core/world';
 import { TILE_BY_ID, tileTerrain } from '../../src/core/tileset';
 import { hash, MapBuilder, type Props } from '../lib/builder';
+import { layThing, type Thing } from '../lib/things';
 import { REGION_GRID, SETTLEMENTS, WAYSTONES } from '../lib/places';
 import atlasFile from './atlas.json';
 import { CATALOG, SIGHTS } from './catalog';
@@ -51,6 +52,8 @@ export interface Screen {
   foes?: readonly (readonly [kind: string, x: number, y: number])[];
   /** Anything else, with its own name: [type, name, x, y, props, w, h]. The id becomes `<screen>_<name>`, e.g. `j4_ramp`. */
   add?: readonly (readonly [type: string, name: string, x: number, y: number, props?: Props, w?: number, h?: number])[];
+  /** Things to look at (content-src/lib/things.ts), upper left cell first. Their ids are their own. */
+  things?: readonly (readonly [x: number, y: number, t: Thing])[];
   /** Force a terrain kind: [x, y, kind]. */
   terrain?: readonly (readonly [number, number, number])[];
   /** No tufts and pebbles strewn by the builder. */
@@ -255,6 +258,7 @@ export function composeWorld(regions: readonly Region[]): World {
       drop('enemy', `${id.toLowerCase()}_${kind}_${count[kind]}`, x, y, { kind });
     }
     for (const [type, name, x, y, props, w, h] of s.add ?? []) drop(type, `${id.toLowerCase()}_${name}`, x, y, props ?? {}, w, h);
+    for (const [x, y, t] of s.things ?? []) layThing({ tile: (layer, cx, cy, tile) => (layer === 'foreground' ? pen.over : pen.object)(cx, cy, tile), ent: (type, cx, cy, props, eid, w, h) => drop(type, eid, cx, cy, props, w, h) }, x, y, t);
     (LIFE[id] ?? []).forEach(([kind, x, y], i) => drop('critter', `${id.toLowerCase()}_life_${i + 1}`, x, y, { kind }));
     for (const [x, y, kind] of s.terrain ?? []) pen.terrain(x, y, kind);
     if (s.plain) for (let y = 0; y < SCREEN_H; y++) for (let x = 0; x < SCREEN_W; x++) quiet[at(o.x + x, o.y + y)] = 1;
@@ -314,7 +318,7 @@ export function composeWorld(regions: readonly Region[]): World {
           for (const e of here(cx, cy)) {
             const gate = e.id.startsWith('gate_') || a.gates.some((g) => g.id === e.id);
             if (e.type === 'enemy' && !e.props.dimensional) say(id, `${e.id} stands at (${cx}, ${cy}), where the hero arrives from ${other}`);
-            else if (SOLID.has(e.type) && !gate) say(id, `${e.id} blocks (${cx}, ${cy}), where the hero arrives from ${other}`);
+            else if (SOLID.has(e.type) && e.props.flat !== true && !gate) say(id, `${e.id} blocks (${cx}, ${cy}), where the hero arrives from ${other}`);
           }
         }
       }
@@ -332,7 +336,7 @@ export function composeWorld(regions: readonly Region[]): World {
       if (e.type === 'enemy' && k === TERRAIN.solid) say(id, `${e.id} at ${local} is inside ${tile ?? G[at(e.x, e.y)]}`);
       if (e.type === 'fishing' && ![TERRAIN.deep, TERRAIN.shallow, TERRAIN.current, TERRAIN.lava].some((q) => q === k)) say(id, `${e.id} at ${local} is not on water`);
       if (e.type === 'patch' && !/_scar_|_ray_/.test(e.id) && Number(e.props.terrain) === 0 && k === TERRAIN.floor) say(id, `${e.id} at ${local} covers floor that is there anyway`, true);
-      if (!SOLID.has(e.type)) continue;
+      if (!SOLID.has(e.type) || e.props.flat === true) continue;
       for (let y = e.y; y < e.y + e.h; y++) for (let x = e.x; x < e.x + e.w; x++) {
         const was = bodies.get(at(x, y));
         // (Two people may share a place when their conditions never hold together.)
@@ -410,7 +414,7 @@ export function composeWorld(regions: readonly Region[]): World {
 
   // ---- what nobody draws by hand
   for (const e of placed) for (let y = e.y; y < e.y + e.h; y++) for (let x = e.x; x < e.x + e.w; x++) quiet[at(x, y)] = 1;
-  for (const e of placed) if (e.type === 'sign' && O[at(e.x, e.y)] === null) O[at(e.x, e.y)] = 'sign_post';
+  for (const e of placed) if (e.type === 'sign' && e.props.bare !== true && O[at(e.x, e.y)] === null) O[at(e.x, e.y)] = 'sign_post';
   // A tree grows into the cell above it only where that is empty, rock or another tree, never over a flower, a
   // stone or a person, and never over the border of its screen. Where there is no room it is a short one.
   const seen = new Uint8Array(W * H);

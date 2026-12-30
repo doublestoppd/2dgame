@@ -112,11 +112,13 @@ export function feel(a: Actor, g: Game): boolean {
 // ------------------------------------------------------------------ story
 BEHAVIORS.sign = {
   init(a, g) {
-    a.solid = true;
+    // (`flat`: what is written there lies on the ground, or its picture stands in the way by itself.)
+    a.solid = a.props.flat !== true;
     // A sign placed on bare floor still needs to be seen: draw a post
     // unless the map already has an object tile (plaque, statue...) there.
     // (A hidden one is not drawn until it is revealed, but it needs a post too.)
-    if (a.ent && getTileId(g.map, 'objects', a.ent.x, a.ent.y) === null) a.sprite = 'sign_post';
+    // (`bare`: its picture is a thing of its own, content-src/lib/things.ts.)
+    if (a.props.bare !== true && a.ent && getTileId(g.map, 'objects', a.ent.x, a.ent.y) === null) a.sprite = 'sign_post';
   },
   interact(a, g) {
     g.say('', str(a, 'text'));
@@ -857,8 +859,9 @@ BEHAVIORS.obstacle = {
 /** A mark on the floor: the twin marks of a gap, footprints that stop, ash. Only ever something to look at. */
 BEHAVIORS.mark = {
   init(a) {
-    a.layer = 'floor';
-    a.sprite = str(a, 'sprite') || 'blink:mark';
+    a.layer = a.props.over === true ? 'over' : 'floor';
+    // (`tile`: the picture of a tile, painted over what is there: render.ts)
+    a.sprite = str(a, 'tile') !== '' ? 'tile' : str(a, 'sprite') || 'blink:mark';
   },
 };
 
