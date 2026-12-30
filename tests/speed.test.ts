@@ -124,6 +124,21 @@ describe('a whole picture', () => {
     expect(canvases - before).toBeLessThan(40);
   }, 60000);
 
+  it('works out the corruption in view before it paints the screens round it', () => {
+    const s = at(4, 3);
+    rot.tend(s.g);
+    expect(rot.first(s.g)).toBe(true);
+    const rows = work.rows;
+    let n = 0;
+    while (rot.first(s.g) && n++ < 3000) {
+      turnPlates();
+      renderGame(out, s.g, n / 60);
+    }
+    expect(rot.first(s.g)).toBe(false);
+    // (The screen in view is painted when it is drawn, 27 rows, and none of those round it.)
+    expect(work.rows - rows).toBeLessThanOrEqual(27);
+  }, 60000);
+
   it('keeps the corruption within its store on a long way', () => {
     const s = at(4, 3);
     for (let x = 1; x < 9; x++) for (let y = 1; y < 5; y++) {

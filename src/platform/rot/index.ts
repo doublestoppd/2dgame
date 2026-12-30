@@ -166,6 +166,15 @@ class Rot {
     return this.held;
   }
 
+  /** Is a screen in view still to be worked out (behind a film, too)? Then no other work ahead comes before it. */
+  first(g: Game): boolean {
+    if (!this.on || !g.map || this.map !== g.map || !infected(g.map)) return false;
+    if (!this.nets.has(g.map)) return true;
+    const v = this.near(g);
+    for (let i = 0; i < v.length; i += 2) if (this.wants(g, g.map, v[i]!, v[i + 1]!)) return true;
+    return false;
+  }
+
   /** Once per drawn frame, before the world is painted. `took`: milliseconds of the time to spare that are gone already. */
   tend(g: Game, took = 0): void {
     const t0 = performance.now() - took;
