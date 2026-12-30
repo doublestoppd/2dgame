@@ -65,6 +65,13 @@ export const ENTITY_TYPES: readonly EntityTypeDef[] = [
     type: 'relic', label: 'Aetherstone in its seal', sized: false, color: '#ff66cc', group: 'items',
     fields: [f('dungeon', 'Dungeon id', 'string', '', { required: true }), f('wall', 'Wall it hangs at', 'enum', 'n', { options: ['n', 'e', 'w', 's'] })],
   },
+  {
+    type: 'tablet', label: 'Ancient tablet that gives a spell (3 x 2)', sized: true, color: '#9ad0c0', group: 'items',
+    fields: [
+      f('spell', 'Spell', 'enum', 'flame', { options: ['flame', 'frost', 'telekinesis', 'gale', 'lightning', 'revelation', 'blink', 'echo'] }),
+      f('flag', 'Flag that charges it (its miniboss is down)', 'string', '', { required: true }), f('boss', 'The miniboss (entity id): the light comes out of it', 'string'),
+    ],
+  },
   { type: 'wayring', label: 'Ring that leads out (2 x 2)', sized: true, color: '#8ff0d0', group: 'items', fields: [f('dungeon', 'Dungeon id', 'string', '', { required: true })] },
   {
     type: 'door', label: 'Door', sized: false, color: '#b08968', group: 'puzzle',

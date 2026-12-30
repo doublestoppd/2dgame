@@ -364,7 +364,7 @@ function dressRoom(c: Ctx, room: MapEntity, base: DungeonStyle, index: number): 
   const ents = m.entities.filter((e) => !INVISIBLE.has(e.type) && inside(e));
   const boss = ents.find((e) => e.type === 'boss');
   const hasRelic = ents.some((e) => e.type === 'relic');
-  const spell = ents.some((e) => String(e.props.drop ?? e.props.item ?? '').startsWith('spell:'));
+  const spell = ents.some((e) => e.type === 'tablet');
   const grand = boss !== undefined && (hasRelic || w > 10 || h > 9) && !spell;
   const puzzle = ents.some((e) => e.type === 'block');
   const cx = x0 + Math.floor(w / 2) - 1, cy = y0 + Math.floor(h / 2) - 1;

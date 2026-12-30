@@ -4,12 +4,13 @@
 // real water, or a real gap), so what he sees is what the spell does.
 //
 // Where a map has a `lesson` entity for the spell, he walks to that spot and
-// faces what the map has put there. Where a spell drops from a beaten creature
-// the example rises out of the floor two steps ahead of him.
+// faces what the map has put there. Without one (before most of the tablets
+// that give the spells) the example rises out of the floor two steps ahead of him.
 
 import { PLAYER, TILE } from '../core/config';
 import { cellIndex, TERRAIN, type MapEntity } from '../core/mapFormat';
 import type { Facing } from '../core/movement';
+import { SPELLS } from './data';
 import { dropEcho } from './echo';
 import { FACE, type Game } from './game';
 import { plainStrike } from './player';
@@ -33,6 +34,7 @@ const RAISE = 0.7;
 const WATCH: Record<string, number> = { frost: 2.4, revelation: 2.4, echo: 2.6, telekinesis: 1.5, blink: 1 };
 /** The example's flag. Temporary, and only ever set here. */
 export const LESSON_FLAG = 't.lesson';
+const COIL_FLAG = 't.lesson_coil';
 
 const spot = (tx: number, ty: number): { x: number; y: number } => ({ x: tx * TILE + (TILE - PLAYER.hitboxW) / 2, y: ty * TILE + TILE - PLAYER.hitboxH - 2 });
 const under = (g: Game): [number, number] => [Math.floor((g.p.x + PLAYER.hitboxW / 2) / TILE), Math.floor((g.p.y + PLAYER.hitboxH / 2) / TILE)];
@@ -46,7 +48,7 @@ function free(g: Game, tx: number, ty: number): boolean {
   return !g.actors.some((a) => !a.off && !a.dead && !a.remove && a.x < x + TILE && a.x + a.w > x && a.y < y + TILE && a.y + a.h > y);
 }
 
-function pathTo(g: Game, goal: readonly [number, number]): [number, number][] | null {
+export function pathTo(g: Game, goal: readonly [number, number]): [number, number][] | null {
   const start = under(g);
   const id = (x: number, y: number): string => `${x},${y}`;
   const from = new Map<string, [number, number] | null>([[id(...start), null]]);
@@ -87,6 +89,15 @@ function raiseExample(g: Game, l: Lesson): void {
   else if (l.spell === 'gale') add('obstacle', 2, { kind: 'fog', weak: 'gale', respawn: true });
   else if (l.spell === 'telekinesis') add('block', 3, { heavy: true });
   else if (l.spell === 'frost') for (const n of [2, 3]) add('patch', n, { cond: LESSON_FLAG, terrain: TERRAIN.current, tile: 'current' }, true);
+  // The coil stands behind a gap no hand reaches over.
+  else if (l.spell === 'lightning') {
+    add('patch', 2, { cond: LESSON_FLAG, terrain: TERRAIN.pit, tile: 'pit' }, true);
+    add('conduit', 3, { flag: COIL_FLAG, timer: 0 });
+  // A gap, and what lies across it unseen.
+  } else if (l.spell === 'revelation') for (const n of [2, 3]) {
+    add('patch', n, { cond: LESSON_FLAG, terrain: TERRAIN.pit, tile: 'pit' }, true);
+    add('patch', n, { cond: 'is:revealed', terrain: TERRAIN.floor, tile: f.x !== 0 ? 'bridge' : 'bridge_v' }, true);
+  } else if (l.spell === 'blink') for (const n of [1, 2]) add('patch', n, { cond: LESSON_FLAG, terrain: TERRAIN.pit, tile: 'pit' }, true);
   // (Echo needs nothing but the floor: it steps out of him, and he walks on.)
   g.update0();
 }
@@ -106,7 +117,7 @@ export function beginLesson(g: Game, spell: string): Lesson | null {
     l.dir = f === 'up' || f === 'left' || f === 'right' ? f : 'down';
     return l;
   }
-  if (!['flame', 'frost', 'telekinesis', 'gale', 'echo'].includes(spell)) return null;
+  if (!SPELLS[spell]) return null;
   // The nearest spot with three free steps ahead of it. (Sideways reads best: up and down, the hero covers part of it.)
   const spots: [number, number][] = [];
   for (let y = -5; y <= 5; y++) for (let x = -5; x <= 5; x++) spots.push([tx + x, ty + y]);
@@ -227,6 +238,7 @@ export function endLesson(g: Game, l: Lesson): void {
     for (let i = 0; i < 5; i++) g.pop(a.x + 8, a.y + 8, 'puff', '#c9bca1');
   }
   g.setFlag(LESSON_FLAG, false);
+  g.setFlag(COIL_FLAG, false);
   g.actors = g.actors.filter((a) => !a.remove);
   g.update0();
 }

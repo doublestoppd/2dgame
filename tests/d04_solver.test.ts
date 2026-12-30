@@ -33,7 +33,7 @@ import { TERRAIN } from '../src/core/mapFormat';
 import { evalCond } from '../src/game/cond';
 import enemies from '../src/content/enemies/d04.json';
 import scripts from '../src/content/scripts/d04.json';
-import { shippedMaps } from './helpers';
+import { shippedMaps, tabletFoot } from './helpers';
 
 const maps = shippedMaps();
 const FLOORS = ['d04_f1', 'd04_f2', 'd04_f3'] as const;
@@ -47,7 +47,7 @@ const BOSS_NEEDS: Record<string, { spell?: string }> = {
   d04_storm_sentinel: {},
   d04_tempest_wyrm: { spell: SPELL },
 };
-const SOLID_TYPES = new Set(['chest', 'sign', 'conduit', 'turbine', 'rest', 'torch', 'switch', 'npc', 'waystone', 'bell']);
+const SOLID_TYPES = new Set(['tablet', 'chest', 'sign', 'conduit', 'turbine', 'rest', 'torch', 'switch', 'npc', 'waystone', 'bell']);
 const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]] as const;
 const SAILS = new Set<number>([TERRAIN.pit, TERRAIN.deep, TERRAIN.current, TERRAIN.lava, TERRAIN.poison]);
 type EnemyInfo = { armor?: string; ghost?: boolean; shot?: unknown };
@@ -98,7 +98,8 @@ const isToggle = (e: MapEntity): boolean => e.type === 'switch' && String(e.prop
 const TOGGLE_FLAGS = new Set(ENTS.flatMap((list) => list.filter(isToggle).map((e) => String(e.props.flag))));
 const keyDoorsAll = FLOORS.flatMap((_, f) => ENTS[f]!.filter((e) => e.type === 'door' && (e.props.lock ?? 'key') === 'key').map((e) => ek(f, e)));
 const keyChestsAll = FLOORS.flatMap((_, f) => ENTS[f]!.filter((e) => (e.type === 'chest' || e.type === 'pickup') && e.props.item === 'key').map((e) => ek(f, e)));
-const chestsAll = FLOORS.flatMap((_, f) => ENTS[f]!.filter((e) => e.type === 'chest' || e.type === 'pickup').map((e) => ek(f, e)));
+/** (The tablet counts as one of them.) */
+const chestsAll = FLOORS.flatMap((_, f) => ENTS[f]!.filter((e) => e.type === 'chest' || e.type === 'pickup' || e.type === 'tablet').map((e) => ek(f, e)));
 /** Entities by cell, so cell queries do not scan the map. */
 const INDEX = FLOORS.map((_, f) => {
   const idx = new Map<number, MapEntity[]>();
@@ -373,6 +374,7 @@ class View {
           if (got && item === `spell:${SPELL}` && this.sv.canLearn && !this.st.facts.has(item)) gains.add(item);
           if (got && item === 'bosskey' && !this.st.facts.has('bosskey')) gains.add('bosskey');
         }
+        if (e.type === 'tablet' && this.sv.canLearn && this.st.facts.has(String(e.props.flag)) && !this.st.facts.has(`spell:${String(e.props.spell)}`) && tabletFoot(e).some(([x, y]) => region.has(ck(x, y)))) gains.add(`spell:${String(e.props.spell)}`);
         if (e.type === 'boss') {
           const need = BOSS_NEEDS[String(e.props.boss)];
           expect(need, `unknown boss ${String(e.props.boss)}`).toBeDefined();
@@ -392,6 +394,7 @@ class View {
         node.chests.add(ek(f, e));
         if (e.props.item === 'key') node.keyChests.add(ek(f, e));
       }
+      if (e.type === 'tablet' && this.present(e, cfg, temp) && this.st.facts.has(String(e.props.flag)) && tabletFoot(e).some(([x, y]) => region.has(ck(x, y)))) node.chests.add(ek(f, e));
       if (e.type === 'door' && (e.props.lock ?? 'key') === 'key' && near) node.keyDoors.add(ek(f, e));
       if (e.type === 'relic' && e.props.dungeon === DUNGEON && on && this.st.facts.has(`${DUNGEON}.boss`)) node.relic = true;
       if (e.type === 'boss' && e.props.dungeon === DUNGEON) {
@@ -617,11 +620,11 @@ describe('d04 static solver', () => {
     expect(none.maxFacts.has('d04.boss')).toBe(false);
   });
 
-  it('(a) the miniboss and the Gale chest are reachable without Gale, Telekinesis or later spells', () => {
+  it('(a) the miniboss and the tablet of Gale are reachable without Gale, Telekinesis or later spells', () => {
     for (const owned of [[], EARLIER]) {
       const ex = explore(new Solver(owned, false), false);
       expect(ex.maxFacts.has('d04.sentinel'), 'miniboss can be fought and beaten').toBe(true);
-      expect(ex.everChests.has('d04_f2/d04_spell'), 'spell chest').toBe(true);
+      expect(ex.everChests.has('d04_f2/tablet'), 'tablet').toBe(true);
       // ... and without the spell nothing past the Vault opens.
       for (const f of ['d04.vault_fan', 'd04.windlock', 'd04.dock_bridge', 'd04.echo_bridge', 'd04.rime_gate', 'd04.boss', 'bosskey']) expect(ex.maxFacts.has(f), f).toBe(false);
       expect([...ex.everCells].some((c) => c.startsWith('2:')), 'floor 3 without the spell').toBe(false);
@@ -677,7 +680,7 @@ describe('d04 static solver', () => {
       expect(ex.traps.slice(0, 10), owned.join('+')).toEqual([]);
       expect(ex.nodes).toBeGreaterThan(200);
     }
-    // Also before the spell is learned (a player who never opens the big chest).
+    // Also before the spell is learned (a player who never touches the tablet).
     expect(explore(new Solver(EARLIER, false), true).traps).toEqual([]);
   });
 
@@ -729,8 +732,8 @@ describe('d04 static solver', () => {
     for (const blk of blocks) delete blk.props.heavy;
     expect(d.everChests.has('d04_f1/d04_map'), 'sibling requirement detected').toBe(false);
     expect(e.everChests.has('d04_f1/d04_map')).toBe(true);
-    // 5. A hidden spell chest would need a later spell.
-    const chest = ent(1, 'd04_spell');
+    // 5. A hidden tablet would need a later spell.
+    const chest = ent(1, 'tablet');
     chest.props.hidden = true;
     const h = explore(new Solver(EARLIER, true), false, true);
     delete chest.props.hidden;

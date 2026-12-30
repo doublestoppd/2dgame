@@ -39,6 +39,7 @@ import { describe, expect, it } from 'vitest';
 import { parseMap, TERRAIN, type GameMap, type MapEntity } from '../src/core/mapFormat';
 import { evalCond } from '../src/game/cond';
 import { ENEMIES } from '../src/game/data';
+import { tabletFoot } from './helpers';
 
 const FLOORS = ['d08_f1', 'd08_f2', 'd08_f3'] as const;
 const EARLIER = ['flame', 'frost', 'telekinesis', 'gale', 'lightning', 'revelation'];
@@ -50,7 +51,7 @@ const DX = [0, 1, 0, -1]; // up, right, down, left
 const DY = [-1, 0, 1, 0];
 const NONE = 255;
 
-const SOLID_TYPES = new Set(['chest', 'sign', 'conduit', 'rest', 'bell']);
+const SOLID_TYPES = new Set(['tablet', 'chest', 'sign', 'conduit', 'rest', 'bell']);
 const KNOWN_TYPES = new Set([...SOLID_TYPES, 'room', 'spawn', 'enemy', 'boss', 'relic', 'patch', 'plate', 'block', 'door', 'transition', 'mechanism', 'raft', 'stoneguard', 'lesson', 'wayring']);
 
 interface Way { id: string; cells: number[]; cond: string; terrain: number; /** kept.* bit, or -1 */ kept: number; door: boolean }
@@ -81,6 +82,8 @@ interface Room {
   spawns: Map<string, number>;
   needs: string[];
   boss: 'mini' | 'main' | '';
+  /** The cells before the tablet. */
+  tablet?: number[];
   relic: number;
   /** Does an echo change anything here? */
   live: boolean;
@@ -156,7 +159,12 @@ function buildRoom(map: GameMap, r: MapEntity): Room {
         if (def.ghost) room.needs.push('revelation');
         break;
       }
-      case 'boss': room.boss = str(e, 'dungeon') !== '' ? 'main' : str(e, 'drop') === `spell:${THIS}` ? 'mini' : ''; break;
+      case 'boss': room.boss = str(e, 'dungeon') !== '' ? 'main' : str(e, 'flag') === 'd08.miniboss' ? 'mini' : ''; break;
+      case 'tablet':
+        if (str(e, 'spell') !== THIS || str(e, 'flag') !== 'd08.miniboss') throw new Error(`${map.id}: ${e.id} is not modelled`);
+        for (const c of area(e)) room.solid.add(c);
+        room.tablet = tabletFoot(e).map(([x, y]) => (y - y0) * W + (x - x0));
+        break;
       case 'relic': room.relic = at(e); break;
       default:
     }
@@ -467,6 +475,7 @@ function explore(R: Room, ins: number[], o: Opts, home = -1): Result {
       for (const q of R.keyDoors) if (q.cell === c) mark(`${q.lock}door:${q.key}`);
     }
     if (R.boss === 'mini') mark('miniboss');
+    if (R.tablet?.includes(s.h)) mark('tablet');
     if (R.boss === 'main') mark('boss_room');
     if (R.relic >= 0 && sp.has(THIS) && Math.abs((s.h % W) - (R.relic % W)) + Math.abs(Math.floor(s.h / W) - Math.floor(R.relic / W)) <= 1) mark('relic');
     for (const [n, plain] of expand(s)) {
@@ -501,7 +510,7 @@ function explore(R: Room, ins: number[], o: Opts, home = -1): Result {
 
 // ---------------------------------------------------------- whole dungeon
 interface Reach { facts: Set<string>; ins: Map<string, number[]>; /** First doorway of each room: the way back. */ home: Map<string, number>; echo: boolean }
-/** Everything reachable with a FIXED set of open key doors. With `acquire` the Choirmaster hands over Echo. */
+/** Everything reachable with a FIXED set of open key doors. With `acquire` the tablet in the Choirmaster's room gives Echo. */
 function reach(spells: Set<string>, open: Set<string>, acquire: boolean, loose: boolean): Reach {
   const first = [...ROOMS.values()].find((r) => r.spawns.has('entrance'))!;
   const ins = new Map<string, number[]>([[first.key, [first.spawns.get('entrance')!]]]);
@@ -515,7 +524,7 @@ function reach(spells: Set<string>, open: Set<string>, acquire: boolean, loose: 
       const R = ROOMS.get(key)!;
       const r = explore(R, cells, { spells: echo ? new Set([...spells, THIS]) : spells, open, loose });
       for (const f of r.facts) facts.add(f);
-      if (acquire && !echo && r.facts.has('miniboss')) echo = grew = true;
+      if (acquire && !echo && r.facts.has('miniboss') && r.facts.has('tablet')) echo = grew = true;
       for (const p of R.portals) {
         if (!r.portals.has(p.cell)) continue;
         const to = beyond(R, p);
@@ -599,6 +608,7 @@ describe('D08 static solver', () => {
     expect(allDoors('boss').length).toBe(1);
     for (const item of ['bosskey', 'map', 'compass', 'fragment', 'ring:protection']) expect(allChests().filter((c) => c.item === item).length, item).toBe(1);
     expect([...ROOMS.values()].filter((r) => r.boss === 'mini').map((r) => r.key)).toEqual(['d08_f1:r2_0']);
+    expect([...ROOMS.values()].filter((r) => r.tablet).map((r) => r.key)).toEqual(['d08_f1:r2_0']);
     expect([...ROOMS.values()].filter((r) => r.boss === 'main').map((r) => r.key)).toEqual(['d08_f3:r3_1']);
     // Five sets of bells, four watching statues, and every one of them in a room of its own kind.
     expect([...ROOMS.values()].flatMap((r) => r.sets).length).toBe(5);
@@ -609,6 +619,7 @@ describe('D08 static solver', () => {
     for (const spells of [set(...EARLIER), set(...EARLIER, SIBLING)]) {
       const r = greedy(spells, false, true);
       expect(r.facts.has('miniboss')).toBe(true);
+      expect(r.facts.has('tablet')).toBe(true);
       expect(r.floors).toEqual(new Set(['d08_f1']));
       expect(r.open.size).toBe(2);
       for (const f of [chestOf('bosskey'), 'boss_room', 'relic']) expect(r.facts.has(f), f).toBe(false);

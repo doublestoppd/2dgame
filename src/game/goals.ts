@@ -9,6 +9,7 @@ import { hasSpell, isDungeonComplete, isTierUnlocked } from '../core/progression
 import { DUNGEONS } from './data';
 import type { Game } from './game';
 import { openingStage } from './opening';
+import { inPicture, tabletHere, tabletOf } from './tablet';
 
 export interface Goal {
   id: string;
@@ -136,6 +137,16 @@ function gatewayGoal(g: Game): Goal | null {
   // (Still in there with it: the stone is a few steps away.)
   if (left && p.id === g.dungeonId) return { id: `pick.${p.id}`, title: 'Touch the stone', text: `The stone that holds the gateway open hangs free in ${p.name}. The wand needs it.`, target: '' };
   if (left) return { id: `left.${p.id}`, title: 'Go back for the stone', text: `The stone that holds the gateway open is still in ${p.name}, ${p.where}. The wand needs it.`, target: p.target };
+  // The miniboss is down, and the spell is still in the stone in its room: whoever walked past it is sent back.
+  const tablet = tabletOf(g, p.id);
+  if (tablet?.state === 'waiting') {
+    const where = tablet.name === '' ? 'where you had the fight' : `in the ${tablet.name.replace(/^The /, '')}`;
+    if (g.dungeonId === p.id) {
+      const here = g.map.id === tablet.map && g.room?.id === tablet.room;
+      return { id: `${here ? 'touch' : 'tablet'}.${p.id}`, title: here ? 'Touch the glowing tablet' : 'Go back to the glowing tablet', text: `The big stone tablet ${where} has lit up. Touch it.`, target: '' };
+    }
+    return { id: `tablet.${p.id}`, title: 'Go back to the glowing tablet', text: `The big stone tablet has lit up in ${p.name}, ${p.where}. Touch it.`, target: p.target };
+  }
   // (The very first one also says what the hero is looking for in there.)
   const first = p.id === 'd01' && g.relics === 0;
   return { id: p.id, title: p.title, text: first ? `Take the stone that holds it open. It is in ${p.name}, an old ruin ${p.where}.` : `It is in ${p.name}, ${p.where}.`, target: p.target };
@@ -234,9 +245,17 @@ export class GoalWatch {
     this.t = 0.4;
     const goal = mainGoal(g);
     if (goal.id === this.last) return;
+    // (The spell of the tablet is in the wand: what he was after before is still the same, and no news.)
+    const known = goal.id === /^(?:touch|tablet)\.(\w+)$/.exec(this.last)?.[1];
     this.last = goal.id;
-    // The first fight speaks for itself, and so does a stone that hangs there free and calls.
-    this.title = goal.id === 'op.fight' || goal.id.startsWith('pick.') ? '' : goal.title;
+    if (known) {
+      this.title = this.note = '';
+      this.hold = 0;
+      return;
+    }
+    // The first fight speaks for itself, and so does a stone that hangs there free and calls, or a tablet that glows where he sees it.
+    const stone = goal.id.startsWith('touch.') ? tabletHere(g) : undefined;
+    this.title = goal.id === 'op.fight' || goal.id.startsWith('pick.') || (stone && inPicture(stone, g)) ? '' : goal.title;
     // (The way out is a ring of light. Only whoever does not walk to it is told.)
     this.hold = goal.id === 'out' ? 7 : 0;
     this.note = this.hold > 0 ? '' : this.title;

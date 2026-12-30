@@ -9,7 +9,7 @@ import { collectRelic, defeatBoss, hasSpell, isDungeonComplete } from '../src/co
 import '../src/game/bosses/d06_faceless_keeper';
 import '../src/game/bosses/d06_the_unseen';
 import type { Actor, Hit } from '../src/game/types';
-import { shippedMaps, sim, type Sim } from './helpers';
+import { shippedMaps, sim, takeTablet, type Sim } from './helpers';
 
 const maps = shippedMaps();
 const F1 = 'd06_f1';
@@ -111,8 +111,10 @@ describe('Hollow Crypt (d06)', () => {
     expect(doors).toBe(5);
     expect(keys).toBe(doors);
     const items = ents.filter((e) => e.type === 'chest').map((e) => String(e.props.item));
-    for (const need of ['map', 'compass', 'bosskey', 'spell:revelation', 'fragment', 'ring:shadows']) expect(items).toContain(need);
-    for (const e of ents.filter((o) => o.type === 'chest' && ['key', 'map', 'compass', 'bosskey', 'spell:revelation'].includes(String(o.props.item)))) {
+    for (const need of ['map', 'compass', 'bosskey', 'fragment', 'ring:shadows']) expect(items).toContain(need);
+    expect(ents.filter((e) => e.type === 'tablet').map((e) => e.props.spell)).toEqual(['revelation']);
+    expect(items.some((i) => i.startsWith('spell:'))).toBe(false);
+    for (const e of ents.filter((o) => o.type === 'chest' && ['key', 'map', 'compass', 'bosskey'].includes(String(o.props.item)))) {
       expect(e.props.hidden, e.id).not.toBe(true);
     }
     expect(ents.filter((e) => e.type === 'door' && e.props.lock === 'boss').length).toBe(1);
@@ -234,10 +236,9 @@ describe('Hollow Crypt (d06)', () => {
     expect(g.save.crowns).toBe(40);
     expect(r.actor('r2_0_door_e').solid).toBe(false);
 
-    // --- Seeing Shrine: the spell, then the first hidden walkway.
-    r.go(at(3, 0, 3, 2), 'up');
+    // --- The tablet, then the Seeing Shrine: the first hidden walkway.
     expect(hasSpell(g.save.progress, 'revelation')).toBe(false);
-    r.use();
+    takeTablet(r.s, 'revelation');
     expect(hasSpell(g.save.progress, 'revelation')).toBe(true);
     r.go(at(3, 0, 4, 3), 'down');
     const plank = at(3, 0, 4, 4);
@@ -463,7 +464,7 @@ describe('Hollow Crypt (d06)', () => {
     g.enterMap(F1, 'entrance');
     r.s.step(5);
     expect(g.actor('keeper')).toBeUndefined();
-    expect(r.actor('spell_chest').frame).toBe(1);
+    expect(r.actor('tablet').state).toBe('spent');
     r.go(at(0, 2, 1, 6), 'left');
     r.use();
     expect(r.keys()).toBe(0);

@@ -42,7 +42,7 @@ import { Game } from '../src/game/game';
 import { meleeDamage } from '../src/game/player';
 import { maxHp } from '../src/game/save';
 import type { Actor } from '../src/game/types';
-import { DIR_VEC, drive, face, findPath, interactWith, readScene, selectSpell, shippedMaps, tileFree, tileOf, walkTo, type Dir, type Sim } from './helpers';
+import { takeTablet, tabletSpot, DIR_VEC, drive, face, findPath, interactWith, readScene, selectSpell, shippedMaps, tileFree, tileOf, walkTo, type Dir, type Sim } from './helpers';
 import { playOpening } from './opening_play';
 
 export const MAPS = shippedMaps();
@@ -568,6 +568,20 @@ export class Run {
     this.use(t, dir);
     expect(a.frame, `chest ${id} opened`).toBe(1);
     expect(this.g.flag(`got.${this.g.map.id}.${id}`)).toBe(true);
+  }
+
+  /** The miniboss is down: wait for the light to climb into the tablet, find a way to it on foot, touch it, watch, and have the spell. */
+  tablet(spell: string): void {
+    const g = this.g;
+    this.read();
+    expect(this.has(spell), `${spell} is still in the stone`).toBe(false);
+    const a = this.actor('tablet');
+    for (let i = 0; i < 60 * 12 && (a.state !== 'charged' || g.script.active); i++) this.step(1);
+    expect(a.state).toBe('charged');
+    expect(findPath(g, tabletSpot(g)), 'a way to the tablet').not.toBeNull();
+    takeTablet(this.s, spell);
+    expect(a.state).toBe('spent');
+    expect(this.has(spell)).toBe(true);
   }
 
   /** Open a key door or the boss door with the interact button; a small key is spent on a key door. */

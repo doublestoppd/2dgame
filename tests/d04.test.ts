@@ -11,7 +11,7 @@ import '../src/game/bosses/d04_storm_sentinel';
 import '../src/game/bosses/d04_tempest_wyrm';
 import { ENEMIES, SCRIPTS } from '../src/game/data';
 import type { Actor, Hit } from '../src/game/types';
-import { shippedMaps, sim, type Sim } from './helpers';
+import { shippedMaps, sim, takeTablet, type Sim } from './helpers';
 
 const FLOORS = ['d04_f1', 'd04_f2', 'd04_f3'] as const;
 const maps = shippedMaps();
@@ -208,7 +208,9 @@ describe('d04 Whispering Tower', () => {
     expect(doors.filter((l) => l === 'key').length).toBe(4);
     expect(items.filter((i) => i === 'key').length).toBe(4);
     expect(doors.filter((l) => l === 'boss').length).toBe(1);
-    for (const want of ['bosskey', 'map', 'compass', 'spell:gale', 'fragment', 'ring:haste']) expect(items.filter((i) => i === want).length).toBe(1);
+    for (const want of ['bosskey', 'map', 'compass', 'fragment', 'ring:haste']) expect(items.filter((i) => i === want).length).toBe(1);
+    expect(all.filter((e) => e.type === 'tablet').map((e) => e.props.spell)).toEqual(['gale']);
+    expect(items.some((i) => i.startsWith('spell:'))).toBe(false);
     expect(all.filter((e) => e.type === 'rest').length).toBe(1);
     expect(all.filter((e) => e.type === 'relic' && e.props.dungeon === 'd04').length).toBe(1);
     expect(all.filter((e) => e.type === 'sign').length).toBeGreaterThanOrEqual(3);
@@ -326,7 +328,7 @@ describe('d04 Whispering Tower', () => {
     w.step(5);
     expect(actor(w, 'r1_1_door_e').solid).toBe(false);
     expect(hasSpell(g.save.progress, 'gale')).toBe(false);
-    use(w, 'd04_spell', 'down');
+    takeTablet(w, 'gale');
     expect(hasSpell(g.save.progress, 'gale')).toBe(true);
     // Teaching room: one gust clears the fog bank and turns the fan behind it.
     expect(actor(w, 'r2_1_door_s').solid).toBe(true);
@@ -551,7 +553,7 @@ describe('d04 Whispering Tower', () => {
     g.enterMap('d04_f2', 'f2_down');
     w.step(5);
     expect(g.actor('d04_miniboss')).toBeUndefined();
-    expect(actor(w, 'd04_spell').frame).toBe(1);
+    expect(actor(w, 'tablet').state).toBe('spent');
     use(w, 'd04_key2', 'right');
     use(w, 'd04_key4', 'right');
     expect(keys(w)).toBe(0);

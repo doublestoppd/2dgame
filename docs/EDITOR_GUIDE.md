@@ -446,6 +446,7 @@ as soon as it opens.
 |---|---|
 | **Enemy** | **Enemy id** from `src/content/enemies/` (the box suggests ids). **Flag when defeated (permanent)**: never comes back. **Leaves after restoration of**: a dungeon id; the enemy is gone once that dungeon's rift is closed (used for invaders in the overworld). |
 | **Boss / miniboss** | **Boss id** = a boss program in `src/game/bosses/`. **Dungeon id (main boss only)**: set only for the boss whose defeat closes the dungeon. **Flag when defeated** (required). **Reward**: an item given on defeat (minibosses, optional bosses). New bosses need programming; existing ones can be placed. |
+| **Ancient tablet** | The big stone in a miniboss's room that gives a **Spell**, 3 x 2 cells, against a wall. **Flag that charges it** = the **Flag when defeated** of the miniboss; **The miniboss** = its entity id (the light comes out of it). Keep two free cells in front of it. |
 
 ### World
 

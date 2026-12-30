@@ -20,7 +20,7 @@
 //   Key C: Spore Garden chest           (needs no key door: Hall -> Cellar -> Garden)
 //   Key B: Thorn Gallery chest          (behind door 1, appears when its 3 thorncrawlers fall)
 //   Door 1: Great Hall west  -> Thorn Gallery (key B, compass, Drowned Roots)
-//   Door 2: Great Hall north -> Lantern Walk  (miniboss, Flame, boss door)
+//   Door 2: Great Hall north -> Lantern Walk  (miniboss, tablet: Flame, boss door)
 //   Door 3: Thorn Gallery north -> Root Maze  (boss key wing, needs Flame inside)
 //   Before door 1 is open only doors 1 and 2 can be reached and two keys (A, C)
 //   are free, so both can always be opened. Door 3 lies behind door 1, in the
@@ -39,7 +39,7 @@
 //
 // CRITICAL PATH: Root Gate -> Fallen Stone (block) -> Rain Court (block, plate) -> Vestibule (switch) -> Great Hall (key A) ->
 //   door 2 -> Lantern Walk (wand shot at the far crystal: bridge) -> Warden's
-//   Court (miniboss, drops Flame) -> Kindling Cell (safe lesson: roots + lamp)
+//   Court (miniboss; its tablet gives Flame) -> Kindling Cell (safe lesson: roots + lamp)
 //   -> roots shortcut down to the Spore Garden (key C) -> door 1 -> Thorn
 //   Gallery (key B) -> door 3 -> Root Maze (burn a way, optional switch opens
 //   a shortcut to the Lantern Walk) -> Twin Braziers (roots + block + plate +
@@ -58,6 +58,7 @@
 import type { GameMap } from '../../src/core/mapFormat';
 import { buildFloor, CELL_H, CELL_W } from '../lib/dungeon';
 import { bossEnd } from '../lib/bossend';
+import { tablet } from '../lib/tablet';
 import { dressDungeon } from '../lib/decor';
 
 const ROOTS = { kind: 'roots', weak: 'flame' };
@@ -242,18 +243,22 @@ export default function d01(): GameMap {
           '........',
           '........',
           '........',
+          '.....###',
+          '........',
           '........',
           '........',
           '.....W..',
           '........',
-          '........',
-          '........',
-          '.#....#.',
-          '........',
+          '.T......',
+          '.......t',
         ],
         legend: {
-          // In the lower half, in plain view of the hero coming in by the west door.
-          W: ['boss', { boss: 'd01_warden', flag: 'd01.warden', drop: 'spell:flame', id: 'warden' }],
+          // In the lower half, in plain view of the hero coming in by the west door, and before the tablet it has drunk dry.
+          W: ['boss', { boss: 'd01_warden', flag: 'd01.warden', id: 'warden' }],
+          // Two cold lamps. They catch from the tablet, and burn from then on. (The eastern one stands in the corner: with the
+          // tablet above it, one cell further in would make a pocket in which the Warden pins him.)
+          T: ['torch', { flag: 'd01.court', id: 'court_lamp_w' }],
+          t: ['torch', { flag: 'd01.court', id: 'court_lamp_e' }],
         },
       },
       // ------------------------------------------------ Flame lesson (safe)
@@ -458,6 +463,8 @@ export default function d01(): GameMap {
   for (const e of b.map.entities) if (e.type === 'sign') b.set('objects', e.x, e.y, 'sign_post');
 
   // The stone hangs at the east wall behind the flower: in the picture from the boss door.
+  // The tablet leans on a spur of the east wall, in the lower half, where he comes in.
+  tablet(b, { spell: 'flame', boss: 'warden', flag: 'd01.warden', room: [3, 1], at: [6, 10] });
   bossEnd(b, { dungeon: 'd01', room: [1, 0], stone: [18, 12], wall: 'e', ring: [12, 12] });
   return dressDungeon(b.done(), 'd01');
 }

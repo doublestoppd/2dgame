@@ -92,6 +92,12 @@ export function giveSpell(g: Game, spell: string): void {
   if (!g.save.spell) g.save.spell = spell;
 }
 
+function takeSpell(g: Game, spell: string): void {
+  const p = g.save.progress;
+  g.save.progress = { ...p, spells: p.spells.filter((s) => s !== spell) };
+  if (g.save.spell === spell) g.save.spell = g.save.progress.spells[0] ?? null;
+}
+
 function arrive(g: Game, map: string, spawn: string): boolean {
   if (!g.maps.has(map)) return false;
   dropOpening(g);
@@ -155,6 +161,8 @@ export function gotoBoss(g: Game, spot: BossSpot): boolean {
       // The whole of it once more: the stone back in its seal, the gateway open, the ring dead, the dog's news unsaid.
       reopenDungeon(g, def.id);
     }
+    // The miniboss once more, and its tablet asleep: the spell goes back into the stone.
+    if (spot.kind === 'miniboss') takeSpell(g, def.spell);
   }
   if (spot.flag !== '') g.setFlag(spot.flag, false);
   if (!arrive(g, spot.map, 'entrance') && !arrive(g, spot.map, 'door')) return false;

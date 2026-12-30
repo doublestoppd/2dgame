@@ -20,7 +20,7 @@ import { VAELKOR, vaelkorOpen, vaelkorPhase } from '../src/game/bosses/vaelkor';
 import { strikeBox } from '../src/game/echo';
 import { FACE, type Game } from '../src/game/game';
 import type { Actor, Hit } from '../src/game/types';
-import { shippedMaps, sim, type Sim } from './helpers';
+import { shippedMaps, sim, takeTablet, type Sim } from './helpers';
 
 const OTHER_SPELLS = ['flame', 'frost', 'telekinesis', 'gale', 'lightning', 'revelation', 'blink'];
 
@@ -568,7 +568,7 @@ describe('D08 fights: the Choirmaster', () => {
     expect(t / 60).toBeLessThan(CHOIR.spent[0] + CHOIR.daze + 0.2);
   });
 
-  it('a scripted player with 3 hearts and only the wand wins within 3 minutes, and has Echo then', () => {
+  it('a scripted player with 3 hearts and only the wand wins within 3 minutes, and the tablet has Echo for him then', () => {
     const lines: string[] = [];
     // Several random streams, so the result does not hang on one lucky sequence.
     for (let seed = 0; seed < 5; seed++) {
@@ -580,7 +580,8 @@ describe('D08 fights: the Choirmaster', () => {
       expect(r.won, `seed ${seed}`).toBe(true);
       expect(r.worstHit).toBeLessThanOrEqual(2);
       s.skipText();
-      expect(hasSpell(g.save.progress, 'echo')).toBe(true);
+      expect(hasSpell(g.save.progress, 'echo')).toBe(false);
+      takeTablet(s, 'echo');
       expect(g.flags.has('d08.miniboss')).toBe(true);
     }
     console.log(`[d08 fights] Choirmaster: ${lines.join(' | ')}`);

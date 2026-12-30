@@ -116,6 +116,8 @@ Every event has `x, y`, a direction `dx, dy` (0, 0 = none), `power` (1 = ordinar
 | crowns / choose | purse changes; another spell in hand | amount with sign; spell id |
 | sealed / unseal | the seal of a stone throws the hero back or a shot rings off it (power under 1); it breaks | dungeon |
 | relic | the wand takes the stone in (`tx, ty` = the stone) | dungeon |
+| tabletcharge / tabletwake / tabletdull | the light leaves the fallen miniboss (`tx, ty` = the foot of the tablet); its sign is full; a hand on a cold one (`actor` = the tablet) | spell id |
+| tabletgift / tabletspent / tabletgive | a tablet is touched and gives its spell (`x, y` = the sign, `tx, ty` = the hero; the scenes: `tablet/README.md`); it cracks; the spell goes from the wand to its card | spell id |
 | gateway | a gateway is shut for good: this frame, where its seal hung | dungeon |
 | wayring / wayout / wayin | the ring in the floor wakes; the hero is lifted out; he is set down at the front door | dungeon |
 | breach / waystone | the breach grows; a waystone wakes | stage; |

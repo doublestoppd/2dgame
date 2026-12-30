@@ -284,13 +284,15 @@ describe('Telekinesis on a block', () => {
 });
 
 describe('bosses in rooms larger than the screen', () => {
+  // (Where the tablet stands in the corner, the first free cell below it.)
   const corners = (w: Sim, a: Actor): [number, number][] => {
     const r = w.g.rooms.find((o) => o.id === a.room)!;
     const x0 = r.x / TILE;
     const y0 = r.y / TILE;
     const x1 = x0 + r.w / TILE - 1;
     const y1 = y0 + r.h / TILE - 1;
-    return [[x0 + 2, y0 + 2], [x1 - 2, y0 + 2], [x0 + 2, y1 - 2], [x1 - 2, y1 - 2]];
+    const at = (x: number, y: number): [number, number] => (w.g.actors.some((o) => o.type === 'tablet' && x * TILE >= o.x && x * TILE < o.x + o.w && y * TILE >= o.y && y * TILE < o.y + o.h) ? at(x, y + 1) : [x, y]);
+    return [at(x0 + 2, y0 + 2), at(x1 - 2, y0 + 2), at(x0 + 2, y1 - 2), at(x1 - 2, y1 - 2)];
   };
   const WINDUPS: Record<string, string[]> = {
     d01_warden: ['slamWind', 'chargeWind'],

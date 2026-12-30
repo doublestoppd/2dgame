@@ -297,6 +297,7 @@ export function entitySpriteId(e: MapEntity, map?: GameMap): string | null {
     case 'chest': return e.props.big === true ? 'bigchest' : 'chest';
     case 'pickup': return specIcon(s('item', 'fragment'));
     case 'relic': return 'aetherstone';
+    case 'tablet': return `tablet:${s('spell', 'flame')}`;
     case 'wayring': return 'wayring';
     case 'door': return `door:${s('lock', 'key')}`;
     case 'switch': return 'switch';

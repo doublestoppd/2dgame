@@ -8,7 +8,7 @@ import type { GameMap } from '../src/core/mapFormat';
 import { hasSpell, isDungeonComplete } from '../src/core/progression';
 import '../src/game/bosses';
 import type { Actor, Hit } from '../src/game/types';
-import { shippedMaps, sim, type Sim } from './helpers';
+import { shippedMaps, sim, takeTablet, type Sim } from './helpers';
 
 const maps = shippedMaps();
 const F1 = 'd03_f1';
@@ -97,7 +97,8 @@ describe('D03 Forgotten Mines', () => {
     expect(all.filter((e) => e.type === 'sign').length).toBeGreaterThanOrEqual(3);
     expect(all.filter((e) => e.type === 'rest').length).toBe(1);
     expect(all.some((e) => e.type === 'relic' && e.props.dungeon === 'd03')).toBe(true);
-    expect(all.some((e) => e.type === 'boss' && e.props.drop === 'spell:telekinesis' && !e.props.dungeon)).toBe(true);
+    expect(all.some((e) => e.type === 'tablet' && e.props.spell === 'telekinesis')).toBe(true);
+    expect(all.some((e) => String(e.props.drop ?? '').startsWith('spell:'))).toBe(false);
     expect(f1.entities.some((e) => e.id === 'entrance' && e.type === 'spawn')).toBe(true);
     // Nothing here may lean on the sibling spell or a later one.
     for (const e of all) {
@@ -214,6 +215,8 @@ describe('D03 Forgotten Mines', () => {
     s.skipText();
     s.step(5);
     expect(g.flags.has('d03.burrower')).toBe(true);
+    expect(hasSpell(g.save.progress, 'telekinesis')).toBe(false);
+    takeTablet(s, 'telekinesis');
     expect(hasSpell(g.save.progress, 'telekinesis')).toBe(true);
     expect(t.actor('r0_0_door_s0').solid).toBe(false);
 

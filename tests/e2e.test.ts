@@ -48,7 +48,7 @@ describe('end to end: atlas order, with five saves on the way', () => {
       expect(g.flag('d05.mini')).toBe(true);
       expect(g.actor('arc_sentinel')).toBeUndefined();
       expect(run.has('lightning')).toBe(true);
-      expect(run.actor('chest_spell').frame).toBe(1);
+      expect(run.actor('tablet').state).toBe('spent');
       expect(g.boss).toBeNull();
       points.push('miniboss');
     };

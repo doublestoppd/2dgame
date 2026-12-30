@@ -8,6 +8,7 @@ import { TILE, VIEW_H, VIEW_W } from '../core/config';
 import type { GameMap } from '../core/mapFormat';
 import { regionAt } from '../core/world';
 import { isDungeonComplete, isRelicAvailable } from '../core/progression';
+import { SPELL_INK } from '../platform/art/spellart';
 import { measureText, UI_LINE, wrapUiText } from '../platform/pixelFont';
 import { dungeonName, HINTS, ITEMS, KEEPSAKES, QUESTS, REGIONS, RINGS, SHOPS, SPELL_ORDER, SPELLS, TEXT } from './data';
 import { bossSpots, completeDungeon, giveAllRings, giveAllSpells, gotoBoss, gotoDungeon, gotoPlace, places, wakeAllWaystones } from './debug';
@@ -18,6 +19,7 @@ import type { Game } from './game';
 import { goalSpot, mainGoal } from './goals';
 import { openingActive, openingCatch, skipOpening } from './opening';
 import { FOG_H, FOG_W, loadSave, maxHp, NAME_MAX, type SaveData, type Settings } from './save';
+import { tabletOf } from './tablet';
 import { keyName, type Device } from './tips';
 import type { Draw } from './types';
 import { centerText, dialogLayout, fitText, icon, itemIcon, panel, placeMapNames, type Box, plate, rightText, THEME as T, well } from './uikit';
@@ -98,6 +100,9 @@ const FOOT_W = PW - 12;
 
 /** The hint for the room the hero is in, if it has one. */
 export function hintFor(g: Game): readonly string[] | null {
+  // A spell that waits in its stone comes before everything else: most of what is left here needs it.
+  const t = g.dungeonId === '' ? null : tabletOf(g, g.dungeonId);
+  if (t?.state === 'waiting') return HINTS.tablet![t.map === g.map.id && t.room === g.room?.id ? 'here' : 'away']!.map((s) => s.replace('{room}', t.name.replace(/^The /, '')));
   return HINTS[g.map?.id ?? '']?.[g.room?.id ?? '0'] ?? null;
 }
 
@@ -567,7 +572,7 @@ export class UI {
           this.title = 'DEBUG: BOSSES';
           const tag = { boss: 'BOSS', miniboss: 'MINI', final: 'FINAL', optional: 'OPT' } as const;
           for (const b of bossSpots(g)) {
-            const info = b.kind === 'boss' ? 'EARLIER TIERS FINISHED, THIS DUNGEON\'S SPELL GRANTED' : b.kind === 'miniboss' ? 'EARLIER TIERS FINISHED (NOT THIS DUNGEON\'S SPELL)' : b.kind === 'final' ? 'ALL EIGHT DUNGEONS FINISHED' : 'OPTIONAL BOSS: NOTHING ELSE IS GRANTED';
+            const info = b.kind === 'boss' ? 'EARLIER TIERS FINISHED, THIS DUNGEON\'S SPELL GRANTED' : b.kind === 'miniboss' ? 'EARLIER TIERS FINISHED, THE SPELL BACK IN ITS TABLET' : b.kind === 'final' ? 'ALL EIGHT DUNGEONS FINISHED' : 'OPTIONAL BOSS: NOTHING ELSE IS GRANTED';
             items.push({ label: b.name, right: tag[b.kind], kind: 'tag', icon: 'skull', info, act: () => jump(gotoBoss(g, b)) });
           }
           items.push({ label: 'BACK', icon: 'back', act: go('debug') });
@@ -1878,6 +1883,20 @@ export class UI {
         if (a.type === 'boss' && typeof a.props.dungeon === 'string' && a.props.dungeon !== '' && !a.dead) plate(d, x - 1.5, y - 1.5, 3, 3, T.bad);
       }
     }
+    // The tablet that has filled with light and waits: a stone with its colour in it.
+    for (const e of floor.entities) {
+      if (e.type !== 'tablet' || tabletOf(g, dn)?.state !== 'waiting') continue;
+      const x = snap(ox + (e.x + e.w / 2) * TILE * sc);
+      const y = snap(oy + (e.y + e.h / 2) * TILE * sc);
+      const [, own, high] = SPELL_INK[String(e.props.spell) as keyof typeof SPELL_INK] ?? ['#8a6a2a', T.gold, '#ffffff'];
+      // (A round head on a broad foot, in its own colour; only its brightness breathes.)
+      const stone = (grow: number, c: string): void => { d.rect(x - 1.5 - grow, y - 4 - grow, 3 + grow * 2, 1, c); d.rect(x - 2.5 - grow, y - 3 - grow, 5 + grow * 2, 5 + grow * 2, c); d.rect(x - 3.5 - grow, y + 1.5 - grow, 7 + grow * 2, 1.5 + grow * 2, c); };
+      stone(1.5, T.ink);
+      stone(0.5, high);
+      stone(0, own);
+      const breath = g.save.settings.reduceFlash ? 0.5 : 0.5 + 0.5 * Math.sin(d.time * 4);
+      d.rect(x - 1, y - 2.5, 2, 3.5, high, 0.35 + 0.65 * breath);
+    }
     // Doors that are still shut, in the rooms he has seen: gold wants a small key, red the big one, blue something else.
     const known = (x: number, y: number): boolean => floor.entities.some((r) => r.type === 'room' && x >= r.x && y >= r.y && x < r.x + r.w && y < r.y + r.h && g.flags.has(`vis.${floor.id}.${r.id}`));
     for (const e of floor.entities) {
@@ -1892,7 +1911,7 @@ export class UI {
     // What you carry here, as lit or unlit tokens, and how the rift stands.
     const pr = g.save.progress;
     const ty = ay + ah + 3;
-    centerText(d, isDungeonComplete(pr, dn) ? 'The gateway is closed.' : isRelicAvailable(pr, dn) ? 'The guardian is gone. Take the Aetherstone.' : 'The gateway is still open.', VIEW_W / 2, ty, T.blue);
+    centerText(d, isDungeonComplete(pr, dn) ? 'The gateway is closed.' : isRelicAvailable(pr, dn) ? 'The guardian is gone. Take the Aetherstone.' : tabletOf(g, dn)?.state === 'waiting' ? 'The tablet is glowing.' : 'The gateway is still open.', VIEW_W / 2, ty, T.blue);
     const tokens: [string, string, boolean][] = [['icon:key', `Keys ${g.save.keys[dn] ?? 0}`, (g.save.keys[dn] ?? 0) > 0], ['icon:bosskey', 'Gateway key', g.flags.has(`bosskey.${dn}`)], ['icon:map', 'Map', hasMap], ['icon:compass', 'Compass', compass]];
     // A token is named only once it is held, so the row reads as a checklist.
     const widths = tokens.map(([, name, on]) => (on ? 10 + measureText(name) : 14));

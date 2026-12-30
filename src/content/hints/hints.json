@@ -1,5 +1,9 @@
 {
-  "_comment": "Optional help for the Hint row of the pause menu. map id -> room id (the id of the room entity; \"0\" on a map without rooms) -> [nudge, plain answer]. The nudge points at something to notice and never names a spell. Nothing here is shown unless the player asks. tests/hints.test.ts checks that every room with a puzzle, a gate or a boss has an entry.",
+  "_comment": "Optional help for the Hint row of the pause menu. map id -> room id (the id of the room entity; \"0\" on a map without rooms) -> [nudge, plain answer]. The nudge points at something to notice and never names a spell. \"tablet\" stands in for the whole dungeon while a tablet waits with its spell. Nothing here is shown unless the player asks. tests/hints.test.ts checks that every room with a puzzle, a gate or a boss has an entry.",
+  "tablet": {
+    "here": ["That big stone has never been this bright.", "Touch the tablet."],
+    "away": ["Something lit up when you won that fight.", "Go back to the {room} and touch the big stone tablet."]
+  },
   "d01_f1": {
     "r3_5": ["The stone in the passage isn't part of the wall.", "Walk against it and keep walking. It slides along to the end, and the way north is free."],
     "r3_4": ["The door shuts again when you step off the plate.", "Go round through the puddle and push the stone west, onto the plate. It holds the door open for you."],

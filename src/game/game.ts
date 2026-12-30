@@ -1033,7 +1033,8 @@ export class Game {
       this.run([...(far ? [['pan', `@${a.id}`, 0, 0.7] as ScriptStep] : []), ['wait', FEEL.bossDown.hush], ...(SCRIPTS[`boss_down_${d}`] ?? [['bossend', 'unseal']])]);
     } else if (typeof a.props.drop === 'string' && a.props.drop !== '') {
       const text = this.grant(a.props.drop, `got.${this.map.id}.${a.id}`);
-      if (text) this.announce(a.props.drop, text, FEEL.bossDown.find);
+      // (Coins jump out and fly to the purse: they need no card.)
+      if (text && !a.props.drop.startsWith('crowns')) this.announce(a.props.drop, text, FEEL.bossDown.find);
     }
   }
 
@@ -1322,7 +1323,7 @@ export class Game {
   stage(dt: number): void {
     this.timedWorld(dt);
     for (const a of this.actors) {
-      if (a.off || a.remove || a.dead || a.team === 'enemy' || a.type === 'npc' || a.type === 'pickup' || a.type === 'drop' || a.type === 'relic' || a.type === 'wayring' || (this.room && a.room !== this.room.id)) continue;
+      if (a.off || a.remove || a.dead || a.team === 'enemy' || a.type === 'npc' || a.type === 'pickup' || a.type === 'drop' || a.type === 'relic' || a.type === 'wayring' || a.type === 'tablet' || (this.room && a.room !== this.room.id)) continue;
       a.t += dt;
       BEHAVIORS[a.type]?.update?.(a, this, dt);
     }
@@ -1660,7 +1661,8 @@ export class Game {
       if (a.off || a.remove || (a.dead && a.type !== 'boss') || !BEHAVIORS[a.type]?.interact) continue;
       // An open door is only a doorway: whatever stands behind it gets the press (and the touch deck's label).
       if ((a.type === 'door' || a.type === 'doorback') && !a.solid) continue;
-      if (!overlap(cx - reach, cy - reach, reach * 2, reach * 2, a.x, a.y, a.w, a.h)) continue;
+      // (The lowest step of a tablet ends short of its cells: whoever stands in the cell before it still reaches it.)
+      if (!overlap(cx - reach, cy - reach, reach * 2, reach * 2, a.x, a.y, a.w, a.h + (a.type === 'tablet' ? 6 : 0))) continue;
       // From the hero's centre to the nearest point of the actor, split along and across his facing.
       // Something off to one side counts three times as far as something straight ahead.
       const nx = Math.max(a.x, Math.min(hx, a.x + a.w)) - hx;

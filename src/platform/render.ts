@@ -176,7 +176,7 @@ function drawActor(g: Game, a: Actor, d: WorldDraw, behind?: string | null): voi
     t.y = y;
     return;
   }
-  if (a.type === 'relic' || a.type === 'wayring' || (a.d.fell !== undefined && b?.draw && a.type !== 'boss')) return b!.draw!(a, g, penFor(g, a, d));
+  if (a.type === 'relic' || a.type === 'wayring' || a.type === 'tablet' || (a.d.fell !== undefined && b?.draw && a.type !== 'boss')) return b!.draw!(a, g, penFor(g, a, d));
   const stone = a.type === 'critter' ? stoneOf(a) : null;
   if (stone) d.rect(stone.x - 1, stone.y - 1, 3, 2, '#5e5a58');
   if (a.sprite === '' || (a.d.hid && a.d.show !== true)) return;
@@ -333,7 +333,7 @@ function drawPlayer(g: Game, d: WorldDraw): void {
     return;
   }
   const pose = posed(g, 'player', 'hero', p.facing);
-  if (pose) return d.sprite(pose.id, pose.frame, x, y);
+  if (pose) return d.sprite(pose.id, pose.frame, x, y, effects.hero(g));
   const eyes = p.castT > 0 || p.attackT > 0 || p.push ? p.facing : glance(g);
   const frame = DIR[p.facing] * 2 + (p.moving ? Math.floor(p.anim / PLAYER.animFrameTime) % 2 : 0);
   if (p.swim) {
@@ -642,7 +642,7 @@ export function renderGame(out: CanvasRenderingContext2D, g: Game, wallTime: num
   else clearBanner();
   // The HUD goes over the banner, so a long call-out never hides hearts or timers.
   // (The scenes of the opening have the picture to themselves, or the hearts would blink in and out with every line.)
-  if (!g.cinema.bare && (!g.script.active || (g.script.dialog && !g.script.dialog.top && !openingActive(g)))) drawHud(g, ui);
+  if (!g.cinema.bare && (!g.script.active || (g.script.dialog && !g.script.dialog.top && !openingActive(g)))) drawHud(g, ui, out);
   if (!g.cinema.bare) effects.overlay(out, g, wallTime);
   if (g.mode === 'play' && !g.script.active) {
     drawToast(out, g, ui);

@@ -15,7 +15,7 @@ import { DUNGEONS, ENEMIES, SCRIPTS } from '../src/game/data';
 import { ASCII_SPRITES } from '../src/game/sprites';
 import type { Actor, Hit } from '../src/game/types';
 import { wrapText } from '../src/platform/pixelFont';
-import { shippedMaps, sim, type Sim } from './helpers';
+import { shippedMaps, sim, takeTablet, type Sim } from './helpers';
 
 const FLOORS = ['d08_f1', 'd08_f2', 'd08_f3'] as const;
 const EARLIER = ['flame', 'frost', 'telekinesis', 'gale', 'lightning', 'revelation'];
@@ -187,7 +187,8 @@ describe('D08 Fractured Temple', () => {
     expect(all.filter((e) => e.type === 'sign').length).toBeGreaterThanOrEqual(4);
     expect(all.filter((e) => e.type === 'rest').length).toBe(1);
     expect(all.filter((e) => e.type === 'boss' && e.props.dungeon === 'd08' && e.props.flag === 'd08.boss').length).toBe(1);
-    expect(all.filter((e) => e.type === 'boss' && !e.props.dungeon && e.props.drop === 'spell:echo').length).toBe(1);
+    expect(all.filter((e) => e.type === 'tablet' && e.props.spell === 'echo').length).toBe(1);
+    expect(all.some((e) => String(e.props.drop ?? '').startsWith('spell:'))).toBe(false);
     expect(all.filter((e) => e.type === 'relic' && e.props.dungeon === 'd08').length).toBe(1);
     expect(all.filter((e) => e.type === 'door' && e.props.lock === 'boss').length).toBe(1);
     expect(all.filter((e) => e.type === 'lesson' && e.props.spell === 'echo').length).toBe(1);
@@ -585,6 +586,8 @@ describe('D08 Fractured Temple', () => {
     expect(master.dead).toBe(true);
     s.skipText(4000);
     expect(g.flags.has('d08.miniboss')).toBe(true);
+    expect(hasSpell(g.save.progress, 'echo')).toBe(false);
+    takeTablet(s, 'echo');
     expect(hasSpell(g.save.progress, 'echo')).toBe(true);
 
     // Hall of Answers again: now somebody stays on the plate. He walks out, and the way stays open for good.

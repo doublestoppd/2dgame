@@ -30,6 +30,7 @@
 import type { GameMap } from '../../src/core/mapFormat';
 import { buildFloor, CELL_H, CELL_W, type Legend } from '../lib/dungeon';
 import { bossEnd } from '../lib/bossend';
+import { tablet } from '../lib/tablet';
 import { dressDungeon } from '../lib/decor';
 
 const en = (kind: string): [string, { kind: string }] => ['enemy', { kind }];
@@ -188,7 +189,7 @@ function floor1(): GameMap {
         at: [2, 0], name: "Keeper's Chamber", doors: { e: 'shutter' },
         rows: [
           '........',
-          '.#....#.',
+          '........',
           '........',
           '.....Z..',
           '........',
@@ -201,8 +202,8 @@ function floor1(): GameMap {
         at: [3, 0], name: 'Seeing Shrine', doors: { s: 'open' },
         rows: [
           'l......l',
-          '...Z....',
-          '...s....',
+          '........',
+          '........',
           '....,...',
           'oooooooo',
           'oooooooo',
@@ -210,9 +211,6 @@ function floor1(): GameMap {
         ],
         legend: {
           ...COMMON,
-          Z: ['chest', { item: 'spell:revelation', big: true, id: 'spell_chest' }],
-          // The new spell lights the walkway for a moment; crossing it is the hero's.
-          s: ['lesson', { spell: 'revelation', facing: 'down' }],
         },
       },
       {
@@ -262,6 +260,7 @@ function floor1(): GameMap {
   // Seeing Shrine: the first hidden walkway (straight, two cells, between the floor marks).
   b.ent('patch', ...at(3, 0, 4, 4), { cond: 'is:revealed', terrain: 0, tile: 'bridge_v' }, 'shrine_bridge', 1, 2);
   b.ent('mark', ...at(3, 0, 4, 3), { sprite: 'hidden:steps' });
+  tablet(b, { spell: 'revelation', boss: 'keeper', flag: 'd06.keeper', room: [2, 0], at: [4, 1] });
   return dressDungeon(b.done(), 'd06');
 }
 

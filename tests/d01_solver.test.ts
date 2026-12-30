@@ -29,7 +29,7 @@ import { getTileId } from '../src/core/mapFormat';
 import { evalCond } from '../src/game/cond';
 import { wrapText } from '../src/platform/pixelFont';
 import enemies from '../src/content/enemies/d01.json';
-import { shippedMaps } from './helpers';
+import { shippedMaps, tabletFoot } from './helpers';
 
 const maps = shippedMaps();
 const FLOOR = 'd01_f1';
@@ -42,9 +42,9 @@ const BOSS_NEEDS: Record<string, { spell?: string }> = {
   d01_warden: {},
   d01_hollow_bloom: { spell: SPELL },
 };
-/** Flag of the miniboss that drops the spell. */
+/** Flag of the miniboss that wakes the tablet with the spell. */
 const SPELL_FLAG = 'd01.warden';
-const SOLID_TYPES = new Set(['chest', 'sign', 'conduit', 'turbine', 'rest', 'torch', 'switch', 'npc', 'waystone']);
+const SOLID_TYPES = new Set(['tablet', 'chest', 'sign', 'conduit', 'turbine', 'rest', 'torch', 'switch', 'npc', 'waystone']);
 const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]] as const;
 type EnemyInfo = { armor?: string; ghost?: boolean };
 const ENEMY = enemies as unknown as Record<string, EnemyInfo>;
@@ -118,7 +118,7 @@ class Solver {
     if (hit) return hit;
     const s = new Set(this.owned);
     this.spellMemo.set(st, s);
-    if (this.canLearn && st.facts.has(SPELL_FLAG)) s.add(SPELL);
+    if (this.canLearn && st.facts.has(`spell:${SPELL}`)) s.add(SPELL);
     return s;
   }
 
@@ -302,6 +302,8 @@ class Solver {
           if ((e.type === 'chest' ? near : cells.has(ck(e.x, e.y))) && !st.facts.has('bosskey')) gains.add('bosskey');
         }
         if (e.type === 'enemy' && flag !== '' && roomReached(e) && this.beatable(e, sp)) produce(flag);
+        // The tablet: once the miniboss is down, whoever stands before it can take the spell.
+        if (e.type === 'tablet' && st.facts.has(String(e.props.flag)) && !st.facts.has(`spell:${String(e.props.spell)}`) && tabletFoot(e).some(([x, y]) => cells.has(ck(x, y)))) gains.add(`spell:${String(e.props.spell)}`);
         if (e.type === 'boss') {
           expect(BOSS_NEEDS[String(e.props.boss)], `unknown boss ${String(e.props.boss)}`).toBeDefined();
           if (roomReached(e) && this.beatable(e, sp)) produce(flag);
@@ -454,10 +456,13 @@ describe('d01 static solver', () => {
     expect(map.entities.filter((e) => e.type === 'door' && e.props.lock === 'boss').length).toBe(1);
     for (const e of map.entities) if (e.type === 'enemy') expect(Object.keys(ENEMY), `enemy kind ${String(e.props.kind)}`).toContain(String(e.props.kind));
     for (const e of map.entities) if (e.type === 'boss') expect(Object.keys(BOSS_NEEDS)).toContain(String(e.props.boss));
-    // The Warden really is what hands out the spell.
+    // The Warden hands out nothing; its fall wakes the tablet, which stands in the same room.
     const warden = map.entities.find((e) => e.type === 'boss' && e.props.boss === 'd01_warden')!;
     expect(warden.props.flag).toBe(SPELL_FLAG);
-    expect(warden.props.drop).toBe(`spell:${SPELL}`);
+    expect(warden.props.drop).toBeUndefined();
+    const tablet = map.entities.filter((e) => e.type === 'tablet');
+    expect(tablet.map((e) => [e.props.spell, e.props.flag, e.props.boss])).toEqual([[SPELL, SPELL_FLAG, warden.id]]);
+    expect(roomOf(tablet[0]!.x, tablet[0]!.y)).toBe(roomOf(warden.x, warden.y));
     expect(warden.props.dungeon).toBeUndefined();
     // The relic lies inside the boss room, a dead end behind the boss door.
     const relic = map.entities.find((e) => e.type === 'relic')!;
@@ -467,9 +472,10 @@ describe('d01 static solver', () => {
     expect(none.maxFacts.has('d01.boss')).toBe(false);
   });
 
-  it('(a) the Warden (who drops Flame) can be reached and beaten with no spell at all', () => {
+  it('(a) the Warden can be beaten, and the tablet of Flame touched, with no spell at all', () => {
     const ex = explore(new Solver([], false), false);
     expect(ex.maxFacts.has(SPELL_FLAG), 'miniboss can be fought and beaten').toBe(true);
+    expect(ex.maxFacts.has(`spell:${SPELL}`), 'the tablet can be touched').toBe(true);
     // All three keys and doors work without the spell too.
     expect(ex.stuck).toEqual([]);
     for (const t of ex.terminals) expect(t.st.doors.size).toBe(keyDoorsAll.length);
@@ -623,7 +629,7 @@ describe('d01 rooms, read one by one', () => {
   });
 
   it('nothing solid stands in a doorway or right inside one', () => {
-    const body = new Set(['chest', 'sign', 'torch', 'switch', 'rest', 'block', 'obstacle', 'boss', 'relic', 'enemy', 'plate']);
+    const body = new Set(['chest', 'sign', 'torch', 'switch', 'rest', 'block', 'obstacle', 'boss', 'relic', 'enemy', 'plate', 'tablet']);
     for (const d of map.entities.filter((e) => e.type === 'door')) {
       for (const [dx, dy] of [[0, 0], ...DIRS]) {
         const x = d.x + dx;

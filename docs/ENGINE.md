@@ -117,9 +117,13 @@ Prefix your own permanent flags with your area id (`d03.lift_on`).
 Each dungeon `d0N`: floors are maps `d0N_f1`, `d0N_f2`...; `d0N_f1` has spawn
 `entrance` and an exit transition to `overworld` / `from_d0N`. It must contain:
 small keys + `key` doors, `bosskey` + `boss` door, `map`, `compass`, a
-miniboss (boss entity WITHOUT `dungeon`, with `flag` and usually
-`drop: 'spell:<id>'`, or guarding the spell chest), the spell chest
-(`item: 'spell:<id>'`, big), the main boss (boss entity with `dungeon: 'd0N'`
+miniboss (boss entity WITHOUT `dungeon`, with `flag`), in its room the
+`tablet` that gives the spell (set with `tablet()`, content-src/lib/tablet.ts:
+asleep until the miniboss's flag is set, then it waits, glowing, until it is
+touched; src/game/tablet.ts. Only if the sign is outside the picture does the camera
+lean over to it, for 1.6 s, and never once he is in another room. The gift is a
+script of 3 to 5 s, then the event `tabletgive` and the spell's card; the scenes:
+src/platform/fx/tablet/README.md), the main boss (boss entity with `dungeon: 'd0N'`
 and `flag: 'd0N.boss'`) that cannot be beaten without that spell, and a
 `relic` entity (`dungeon: 'd0N'`, `wall`) and a `wayring` in the boss room, both
 set with `bossEnd()` (content-src/lib/bossend.ts). The stone hangs sealed from the

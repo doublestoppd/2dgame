@@ -34,7 +34,7 @@ const BOSS: Record<string, Material> = {
 };
 const OBJECT: Record<string, Material> = {
   chest: 'wood', door: 'wood', switch: 'crystal', plate: 'stone', block: 'stone', torch: 'metal', turbine: 'metal', conduit: 'metal', mechanism: 'metal', raft: 'wood', waystone: 'stone', sign: 'wood',
-  doorback: 'wood', rest: 'wood', relic: 'crystal', npc: 'none', boat: 'wood', bell: 'metal', stoneguard: 'stone',
+  doorback: 'wood', rest: 'wood', relic: 'crystal', tablet: 'stone', npc: 'none', boat: 'wood', bell: 'metal', stoneguard: 'stone',
 };
 const OBSTACLE: Record<string, Material> = { roots: 'plant', ice: 'ice', fog: 'none', rubble: 'rock', web: 'cloth', barrier: 'crystal', brush: 'leaves', torrent: 'current' };
 

@@ -47,7 +47,7 @@ import type { GameMap, MapEntity } from '../src/core/mapFormat';
 import { TERRAIN } from '../src/core/mapFormat';
 import { evalCond } from '../src/game/cond';
 import enemies from '../src/content/enemies/d03.json';
-import { shippedMaps } from './helpers';
+import { shippedMaps, tabletFoot } from './helpers';
 
 const maps = shippedMaps();
 const FLOOR_IDS = ['d03_f1', 'd03_f2'];
@@ -58,7 +58,7 @@ const EARLIER = ['flame', 'frost'];
 const LATER = ['lightning', 'revelation', 'blink', 'echo'];
 /** What it takes to beat each boss, beyond standing in its room. */
 const BOSS_NEEDS: Record<string, string | null> = { d03_burrower: null, d03_crystal_colossus: SPELL };
-const SOLID_TYPES = new Set(['chest', 'sign', 'torch', 'switch', 'rest', 'npc', 'waystone', 'conduit', 'turbine']);
+const SOLID_TYPES = new Set(['tablet', 'chest', 'sign', 'torch', 'switch', 'rest', 'npc', 'waystone', 'conduit', 'turbine']);
 const KNOWN_TYPES = new Set([...SOLID_TYPES, 'room', 'spawn', 'transition', 'pickup', 'relic', 'wayring', 'door', 'plate', 'block', 'obstacle', 'patch', 'enemy', 'boss']);
 const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]] as const;
 const W = 30;
@@ -391,6 +391,7 @@ class Solver {
         if (item === 'bosskey' && !st.facts.has('bosskey')) gains.add('bosskey');
         if (item === `spell:${SPELL}` && this.canLearn && !st.facts.has(item)) gains.add(item);
       }
+      if (e.type === 'tablet' && this.canLearn && st.facts.has(String(e.props.flag)) && !st.facts.has(`spell:${String(e.props.spell)}`) && tabletFoot(e).some(([x, y]) => region[y * W + x] === 1)) gains.add(`spell:${String(e.props.spell)}`);
       if (e.type === 'door' && (e.props.lock ?? 'key') === 'key' && near(e)) out.keyDoors.add(uid(f, e));
       if (e.type === 'relic' && e.props.dungeon === DUNGEON && on && st.facts.has(`${DUNGEON}.boss`)) out.relic = true;
       if (e.type === 'boss') {
@@ -589,10 +590,9 @@ const FLOOR_TEXT = floors.map((f) => JSON.stringify(f.ents));
 const withFact = (sv: Solver, st: DState, gains: Iterable<string>): DState => {
   const facts = new Set(st.facts);
   for (const g of gains) {
+    // (The miniboss hands over nothing: the spell is taken from the tablet its fall has woken.)
+    if (g.startsWith('spell:') && !sv.canLearn) continue;
     facts.add(g);
-    // The miniboss drops the spell where it falls.
-    const drop = ALL.find(({ e }) => e.type === 'boss' && e.props.flag === g && typeof e.props.drop === 'string');
-    if (drop && sv.canLearn) facts.add(String(drop.e.props.drop));
   }
   return mkState(st.doors, facts);
 };

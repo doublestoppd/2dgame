@@ -45,6 +45,7 @@ files for `http`.)
 | Ordinary creatures | Each has a painter of its own with named poses (rest, warning, attack, hurt and more); so has everything they throw or leave. | Painters: `src/platform/art/foes/<place>.ts`, helpers in `kit.ts`. Which pose when: `poses` and `moves` in `src/content/enemies/*.json`. |
 | A few creatures without moves (echoes, copies, leftovers) | A body shape and three colors. | Shapes: `src/platform/art/creatures.ts`. Colors: `src/content/enemies/*.json`. |
 | Bosses and minibosses (23) | **ASCII sprites**: each picture is typed as rows of letters in the boss's own file, one letter per pixel, with a small colour key. | `src/game/bosses/*.ts` (look for `defineSprite`); the mechanism is `src/game/sprites.ts`. |
+| The eight tablets of the dungeons and their signs | One stone per dungeon in its own material, asleep, charged and spent; the sign is a grid of cells that light up, dim and crack one by one. The scenes in which they give their spell are painted by code as well. | `src/platform/art/tablet.ts`, `src/platform/art/tabletsign.ts`, `src/platform/fx/tablet/` |
 | Objects, items, icons, hearts, projectiles, effects, the title emblem (62 sprites) | Painted by drawing routines. | `src/platform/art/objects.ts` |
 | World map and dungeon map | Drawn at run time from the map data and a short colour list stored with the overworld map. | `src/platform/render.ts`, `src/game/ui.ts` |
 | Menus, text boxes, HUD | Rectangles and the pixel font, drawn at run time. | `src/game/ui.ts`, `src/platform/render.ts` |

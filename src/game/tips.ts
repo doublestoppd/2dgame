@@ -9,6 +9,7 @@
 import { SPELLS } from './data';
 import type { Game } from './game';
 import { FIRST_FOES, FOE_ID } from './opening';
+import { tabletOf } from './tablet';
 import type { Actor } from './types';
 
 export type TipId = 'move' | 'talk' | 'fish' | 'strike' | 'shot' | 'dodge' | 'cast' | 'wheel' | 'spin';
@@ -28,8 +29,8 @@ const KEYS: Record<TipId, Record<Device, string>> = {
 };
 export const WORDS: Record<TipId, string> = { move: 'Walk', talk: 'Talk', fish: 'Fish', strike: 'Strike', shot: 'Wand shot', dodge: 'Dodge', cast: 'Cast', wheel: 'Choose a spell', spin: 'then let go' };
 /** The touch deck renames its ACT button after what is in front of the hero. */
-const TOUCH_ACT: Record<string, string> = { npc: 'TALK', dog: 'PET', sign: 'READ', chest: 'OPEN', waystone: 'WAKE', rest: 'REST', fishing: 'FISH', door: 'OPEN' };
-const USE_WORDS: Record<string, string> = { npc: 'Talk', dog: 'Talk', sign: 'Look', chest: 'Open', waystone: 'Touch', rest: 'Rest' };
+const TOUCH_ACT: Record<string, string> = { npc: 'TALK', dog: 'PET', sign: 'READ', chest: 'OPEN', waystone: 'WAKE', rest: 'REST', fishing: 'FISH', door: 'OPEN', tablet: 'TOUCH' };
+const USE_WORDS: Record<string, string> = { npc: 'Talk', dog: 'Talk', sign: 'Look', chest: 'Open', waystone: 'Touch', rest: 'Rest', tablet: 'Touch' };
 
 /** (On the touch deck the buttons say what they do, so there the prompt is "Tap" and the button: `text` is empty.) */
 export interface Tip { id: TipId; key: string; text: string; verb?: string }
@@ -47,6 +48,8 @@ const didUse = (g: Game, type: string): boolean => g.flags.has(`tip.use.${type}`
 /** The hero has used something with the interact button: that prompt is done, the ones for other things are not. */
 export function usedThing(g: Game, type: string): void {
   usedControl(g, type === 'fishing' ? 'fish' : 'talk');
+  // (A cold tablet has not taught him anything yet.)
+  if (type === 'tablet' && tabletOf(g, g.dungeonId)?.state !== 'waiting') return;
   if (g.flags.has('tips') && !didUse(g, type)) g.setFlag(`tip.use.${type}`);
 }
 
@@ -110,7 +113,7 @@ function tipNow(g: Game): Tip | null {
   if (!has(g, 'move')) return tip('move');
   const a = g.facingActors()[0];
   if (a?.type === 'fishing' && !has(g, 'fish')) return tip('fish');
-  if (a && !didUse(g, a.type) && USE_WORDS[a.type] && !(a.type === 'chest' && a.frame === 1)) return tip('talk', USE_WORDS[a.type], dev === 'touch' ? (TOUCH_ACT[a.type] ?? 'ACT') : KEYS.talk[dev]);
+  if (a && !didUse(g, a.type) && USE_WORDS[a.type] && !(a.type === 'chest' && a.frame === 1) && !(a.type === 'tablet' && a.state !== 'charged')) return tip('talk', USE_WORDS[a.type], dev === 'touch' ? (TOUCH_ACT[a.type] ?? 'ACT') : KEYS.talk[dev]);
   return null;
 }
 

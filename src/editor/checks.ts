@@ -52,6 +52,11 @@ export function editorChecks(map: GameMap, tables: ContentTables = {}): EditorIs
     if (e.type === 'door' && str(p.lock) === 'cond' && str(p.cond) === '') {
       add('error', 'door_no_cond', `Door "${e.id}" is set to open on a condition, but the "Open when" box is empty, so it would always be open.`, e);
     }
+    if (e.type === 'tablet') {
+      const by = map.entities.find((o) => o.type === 'boss' && o.id === str(p.boss));
+      if (str(p.flag) === '') add('error', 'tablet_no_flag', `Tablet "${e.id}" has no flag, so it would never wake up. Use the "Flag when defeated" of its miniboss.`, e);
+      else if (!by || str(by.props.flag) !== str(p.flag)) add('warning', 'tablet_no_boss', `Tablet "${e.id}" waits for the flag "${str(p.flag)}", but the boss "${str(p.boss)}" on this map does not set it. The light has no body to come out of.`, e);
+    }
     if (e.type === 'chest') {
       if (str(p.item) === '') add('error', 'empty_chest', `Chest "${e.id}" is empty. Choose what it contains (for example crowns:10).`, e);
       if (chestIds.has(e.id)) add('error', 'duplicate_chest', `Two chests share the id "${e.id}". Opening one would also empty the other - give each chest its own id.`, e);

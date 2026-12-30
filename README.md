@@ -155,7 +155,7 @@ Stonehaven; **Telekinesis**) and the Whispering Tower (frozen north past Frostwi
 Hollow Crypt (marshes near Reedbank; **Revelation**). Tier 4 is the Shattered Fortress
 (volcanic wastes east of Emberstead; **Blink**) and the Fractured Temple (far north-east,
 past Veil's Edge; **Echo**). Every dungeon works the same way: explore, find small keys for
-locked doors, the map and the compass, beat the miniboss, get the dungeon's spell, use it
+locked doors, the map and the compass, beat the miniboss, touch the stone tablet in its room to get the dungeon's spell, use it
 to reach the gateway key, and beat the boss - which can only be hurt with that dungeon's
 spell. Spells have no mana, only a short cooldown, and they also open roads in the
 overworld: Flame burns roots, Frost freezes strong currents, Telekinesis clears rockfalls,
@@ -337,4 +337,4 @@ block loading the map files from a `file://` address; it needs a web server
 
 ## Debug menu
 
-Pause the game and choose **Debug** for testing tools: jump to any dungeon entrance (earlier tiers are marked finished so you arrive with the right spells), jump straight to any boss or miniboss (a main boss also grants that dungeon's spell; the final boss grants all eight; a beaten boss is revived for a rematch), jump to any waystone or the Veil, and switch on invincibility, one-hit kills, no cooldowns or walking through walls. It can also heal, add hearts, crowns, rings, all spells, dungeon keys, wake every waystone and finish all dungeons. The switches reset when the page reloads, but everything else changes your current save like normal play does, so export your save first (Pause, Settings, Export save file) if you want to keep it clean.
+Pause the game and choose **Debug** for testing tools: jump to any dungeon entrance (earlier tiers are marked finished so you arrive with the right spells), jump straight to any boss or miniboss (a main boss also grants that dungeon's spell; a miniboss puts it back into its tablet; the final boss grants all eight; a beaten boss is revived for a rematch), jump to any waystone or the Veil, and switch on invincibility, one-hit kills, no cooldowns or walking through walls. It can also heal, add hearts, crowns, rings, all spells, dungeon keys, wake every waystone and finish all dungeons. The switches reset when the page reloads, but everything else changes your current save like normal play does, so export your save first (Pause, Settings, Export save file) if you want to keep it clean.

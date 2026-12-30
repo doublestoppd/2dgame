@@ -12,7 +12,7 @@
 //                 (heart fragment). North (key door) = Broken Stair up to 2F.
 //   2F Ramparts : Landing (hub). Counterweight Vault (Telekinesis, key 3),
 //                 Drill Yard (fight). Key door -> Knight's Hall (miniboss Rift
-//                 Knight) -> Thin Place (BLINK chest + safe 1-tile gap) ->
+//                 Knight; its tablet gives BLINK) -> Thin Place (safe 1-tile gap) ->
 //                 Broken Bridge (2-tile gaps, key 4) -> Magma Span (barrier,
 //                 lava gaps, Lightning-powered vanishing platform, key 5) ->
 //                 key door -> Upper Landing (stairs to 3F). Second key door ->
@@ -48,6 +48,7 @@ import type { GameMap } from '../../src/core/mapFormat';
 import type { Props } from '../lib/builder';
 import { buildFloor, type Legend } from '../lib/dungeon';
 import { bossEnd } from '../lib/bossend';
+import { tablet } from '../lib/tablet';
 import { dressDungeon } from '../lib/decor';
 
 const en = (kind: string): [string, Props] => ['enemy', { kind }];
@@ -274,7 +275,7 @@ function floor2(): GameMap {
         at: [1, 1], name: "Knight's Hall", doors: { w: 'shutter' },
         rows: [
           '........',
-          '.P....P.',
+          '........',
           '........',
           '....K...',
           '........',
@@ -284,21 +285,18 @@ function floor2(): GameMap {
         legend: lg({ K: ['boss', { boss: 'd07_rift_knight', flag: 'd07.knight', id: 'rift_knight' }] }),
       },
       {
-        // Safe teaching room: the spell, then one 1-tile gap, nothing hostile.
+        // Safe room to try the spell: one 1-tile gap, nothing hostile.
         at: [0, 1], name: 'Thin Place', doors: { n: 'open' },
         rows: [
           '........',
           '....,...',
           'oooooooo',
           '....,...',
-          '...q....',
-          '...soo..',
+          '........',
+          '........',
           '........',
         ],
         legend: lg({
-          // The new spell carries the hero over this gap by itself. The one across the room is his.
-          s: ['lesson', { spell: 'blink', facing: 'right' }],
-          q: chest('spell:blink', 'f2_blink', { big: true }),
         }),
       },
       {
@@ -375,6 +373,7 @@ function floor2(): GameMap {
   // The bridge stands only while a coil has power, and so do the marks on it.
   b.gaps([[18, 4, 25, 4]]);
   for (const x of [21, 22]) b.ent('mark', x, 4, { sprite: 'blink:mark', far: true, cond: 't.f2_pa|t.f2_pb' });
+  tablet(b, { spell: 'blink', boss: 'rift_knight', flag: 'd07.knight', room: [1, 1], at: [4, 1] });
   return dressDungeon(b.done(), 'd07');
 }
 

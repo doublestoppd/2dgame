@@ -5,7 +5,6 @@
 //   lunge   a straight trident charge along that line
 //   recover its trident is stuck: the guard is DOWN - strike now
 //   cast    (below half health) still open, then a ring of brine bolts
-// It drops Frost (set on the map entity).
 
 import { TILE } from '../../core/config';
 import { aim, go, registerBoss, ringShots, touch } from '../bossapi';

@@ -1,7 +1,7 @@
 // Hollow Crypt (d06): an independent static solver over the BUILT map json.
 // It flood-fills both floors (following the stairs), tracking keys, key doors,
 // the gateway key, flags and spells, and proves:
-//   (a) the miniboss and the spell chest are reachable without Revelation,
+//   (a) the miniboss and the tablet are reachable without Revelation,
 //       without Lightning (sibling) and without any later spell;
 //   (b) the boss door and the relic are reachable with the guaranteed spells
 //       plus Revelation;
@@ -16,7 +16,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { GameMap, MapEntity } from '../src/core/mapFormat';
-import { shippedMaps } from './helpers';
+import { shippedMaps, tabletFoot } from './helpers';
 
 const maps = shippedMaps();
 const FLOORS = ['d06_f1', 'd06_f2'];
@@ -31,7 +31,7 @@ const LATER = ['blink', 'echo'];
 /** What it takes to beat each boss (null: nothing special). */
 const BOSS_NEEDS: Record<string, string | null> = { d06_faceless_keeper: null, d06_the_unseen: THIS };
 
-const SOLID_TYPES = new Set(['sign', 'chest', 'torch', 'switch', 'turbine', 'conduit', 'npc', 'waystone', 'rest', 'bell']);
+const SOLID_TYPES = new Set(['tablet', 'sign', 'chest', 'torch', 'switch', 'turbine', 'conduit', 'npc', 'waystone', 'rest', 'bell']);
 const DIRS: readonly (readonly [number, number])[] = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 
 interface Floor {
@@ -258,6 +258,11 @@ function solve(o: Opts): Result {
         if (item === 'key') keys++;
         if (item === 'bosskey') bosskey = true;
         if (item.startsWith('spell:') && o.learn) spells.add(item.slice(6));
+      } else if (e.type === 'tablet') {
+        if (items.has(id) || !flags.has(str(e, 'flag')) || !tabletFoot(e).some(([x, y]) => cells.has(node(f, x, y)))) continue;
+        items.set(id, `spell:${str(e, 'spell')}`);
+        changed = true;
+        if (o.learn) spells.add(str(e, 'spell'));
       } else if (e.type === 'switch') {
         if (touched(f, e, 5)) set(str(e, 'flag'));
       } else if (e.type === 'plate') {
@@ -364,12 +369,12 @@ describe('Hollow Crypt (d06) static solver', () => {
     for (const id of FLOORS) for (const k of floors.get(id)!.map.collision) expect([0, 1, 4]).toContain(k);
   });
 
-  it('(a) miniboss and spell chest are reachable without Revelation, Lightning or later spells', () => {
+  it('(a) miniboss and tablet are reachable without Revelation, Lightning or later spells', () => {
     const r = solve({ spells: BASE, learn: false, opened: null });
     expect(reaches(r, 'keeper')).toBe(true);
     expect(r.bossSeen.has('d06_faceless_keeper')).toBe(true);
     expect(r.flags.has('d06.keeper')).toBe(true);
-    expect(r.items.get('d06_f1/spell_chest')).toBe('spell:revelation');
+    expect(r.items.get('d06_f1/tablet')).toBe('spell:revelation');
     // Without the spell the second floor's far side, the boss and the relic stay out of reach.
     expect(r.spells.has(THIS)).toBe(false);
     expect(r.relic).toBe(false);
@@ -390,7 +395,7 @@ describe('Hollow Crypt (d06) static solver', () => {
     expect(r.flags.has('d06.boss')).toBe(true);
     expect(r.relic).toBe(true);
     expect(r.opened.size).toBe(keyDoors.length);
-    // The boss cannot be reached, let alone beaten, if the spell chest is ignored.
+    // The boss cannot be reached, let alone beaten, if the tablet is ignored.
     const skip = solve({ spells: BASE, learn: false, opened: null });
     expect(skip.flags.has('d06.boss')).toBe(false);
   });
@@ -551,7 +556,12 @@ describe('Hollow Crypt (d06) static solver', () => {
     }
     // Exactly one of each required treasure.
     const items = chests.map(({ e }) => str(e, 'item'));
-    for (const one of ['map', 'compass', 'bosskey', 'fragment', 'ring:shadows', 'spell:revelation']) expect(items.filter((i) => i === one).length, one).toBe(1);
+    for (const one of ['map', 'compass', 'bosskey', 'fragment', 'ring:shadows']) expect(items.filter((i) => i === one).length, one).toBe(1);
+    // The spell is in no chest and on no creature: in the one tablet, in the room of the miniboss.
+    expect(ents.some(({ e }) => /^spell:/.test(`${str(e, 'item')}`) || /^spell:/.test(str(e, 'drop')))).toBe(false);
+    const stone = ents.filter(({ e }) => e.type === 'tablet'), foe = ents.find(({ e }) => e.type === 'boss' && !e.props.dungeon)!;
+    expect(stone.map(({ e }) => [e.props.spell, e.props.flag, e.props.boss])).toEqual([[THIS, foe.e.props.flag, foe.e.id]]);
+    expect(roomOf(stone[0]!.f, stone[0]!.e.x, stone[0]!.e.y)).toBe(roomOf(foe.f, foe.e.x, foe.e.y));
     expect(items.filter((i) => i === 'key').length).toBe(5);
     expect(items.some((i) => /lightning|blink|rift|echo/.test(i))).toBe(false);
     expect(ents.filter(({ e }) => e.type === 'relic' && e.props.dungeon === 'd06').length).toBe(1);
@@ -572,7 +582,7 @@ describe('Hollow Crypt (d06) static solver', () => {
     const doorsOfBossRoom = main.f.map.entities.filter((e) => e.type === 'door' && e.x >= bossRoom.x - 1 && e.x <= bossRoom.x + bossRoom.w && e.y >= bossRoom.y - 1 && e.y <= bossRoom.y + bossRoom.h);
     expect(doorsOfBossRoom.map((e) => e.props.lock)).toEqual(['boss']);
     // Key items are never hidden or gated on a spell the player may lack.
-    for (const { e } of chests) if (['key', 'map', 'compass', 'bosskey', 'spell:revelation'].includes(str(e, 'item'))) expect(e.props.hidden, e.id).not.toBe(true);
+    for (const { e } of chests) if (['key', 'map', 'compass', 'bosskey'].includes(str(e, 'item'))) expect(e.props.hidden, e.id).not.toBe(true);
 
     // Enemy table: 4-6 kinds, tier 3 numbers, every kind used on the maps exists, at least two relate to the spell.
     const kinds = Object.entries(ENEMIES).filter(([k, v]) => !k.startsWith('_') && typeof v === 'object') as [string, { ghost?: boolean; armor?: string; hp: number; dmg: number }][];

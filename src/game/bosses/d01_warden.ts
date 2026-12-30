@@ -105,6 +105,60 @@ function keepInRoom(a: Actor, g: Game): boolean {
   return moved;
 }
 
+/** How near it comes to him by walking straight at him, sliding along whatever it brushes. */
+function straight(a: Actor, g: Game): number {
+  const o = { x: a.x, y: a.y, w: a.w, h: a.h };
+  for (let i = 0; ; i++) {
+    const dx = g.p.x + 5 - o.x - o.w / 2, dy = g.p.y + 4 - o.y - o.h / 2, n = Math.hypot(dx, dy);
+    if (n < 14 || i > 90) return n;
+    const x = o.x, y = o.y;
+    g.move(o, (dx / n) * 4, (dy / n) * 4, 'ground', a);
+    if (Math.hypot(o.x - x, o.y - y) < 1) return n;
+  }
+}
+/** Grid of its way round things, in pixels, and how long it keeps to a way before it looks again. */
+const STEP = 8;
+const LOOK_AGAIN = 0.2;
+/**
+ * The wall behind the tablet juts into the court. With something of that kind between them the Warden goes round it, and
+ * starts nothing until it is through; walking straight at him it stuck there, and whoever stood behind was safe.
+ * Gives the direction to go. Null: nothing in the way, or no nearer place that its body fits.
+ */
+function way(a: Actor, g: Game, dt: number): { x: number; y: number } | null {
+  a.d.look = Number(a.d.look ?? 0) - dt;
+  const there = Math.hypot(Number(a.d.wx) - a.x, Number(a.d.wy) - a.y) < 1;
+  if (Number(a.d.look) <= 0 || there) {
+    a.d.look = LOOK_AGAIN;
+    a.d.round = false;
+    const near = straight(a, g);
+    if (near < 14) return null;
+    // Every place it can get to, nearest first; the best is the one closest to him.
+    const spots: { x: number; y: number; from: number }[] = [{ x: 0, y: 0, from: -1 }];
+    const seen = new Set(['0,0']);
+    const far = (i: number): number => Math.hypot(cx(a) + spots[i]!.x * STEP - g.p.x - 5, cy(a) + spots[i]!.y * STEP - g.p.y - 4);
+    let best = 0;
+    for (let i = 0; i < spots.length && spots.length < 900; i++) {
+      if (far(i) < far(best) - 2) best = i;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+        const x = spots[i]!.x + dx, y = spots[i]!.y + dy, id = `${x},${y}`;
+        if (seen.has(id) || g.blocked(a.x + x * STEP, a.y + y * STEP, a.w, a.h, 'ground', a)) continue;
+        seen.add(id);
+        spots.push({ x, y, from: i });
+      }
+    }
+    if (best === 0 || far(best) > near - 10) return null;
+    while (spots[best]!.from > 0) best = spots[best]!.from;
+    a.d.wx = a.x + spots[best]!.x * STEP;
+    a.d.wy = a.y + spots[best]!.y * STEP;
+    a.d.round = true;
+  }
+  if (a.d.round !== true) return null;
+  const dx = Number(a.d.wx) - a.x;
+  const dy = Number(a.d.wy) - a.y;
+  const n = Math.max(1, Math.hypot(dx, dy));
+  return { x: dx / n, y: dy / n };
+}
+
 function slam(a: Actor, g: Game): void {
   g.shake = Math.max(g.shake, 0.3);
   g.sfx.push('slam');
@@ -135,10 +189,11 @@ registerBoss(ID, {
         // and never sooner than 0.4 s after it has come back on screen.
         const unseen = Math.abs(cy(a) - (g.p.y + 4)) > SEEN_DY;
         const pace = unseen ? STALK_SPEED : WALK_SPEED;
-        g.move(a, to.x * pace * dt, to.y * pace * dt, 'ground', a);
+        const by = way(a, g, dt);
+        g.move(a, (by ?? to).x * pace * dt, (by ?? to).y * pace * dt, 'ground', a);
         a.frame = Math.floor(g.time * (unseen ? 8 : 4)) % 2;
         const wait = fast ? 0.9 : 1.4;
-        if (unseen) a.t = Math.min(a.t, wait - 0.4);
+        if (unseen || by) a.t = Math.min(a.t, wait - 0.4);
         if (a.t < wait) break;
         const wantSlam = to.dist < 44 || (a.d.last === 'charge' && to.dist < 64);
         if (wantSlam) {

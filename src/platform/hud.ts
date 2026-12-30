@@ -111,7 +111,7 @@ export function heartStrips(hearts: number): { x: number; y: number; w: number; 
 /** What the HUD showed last frame, so that changes can be animated. */
 const hud = {
   hp: -1, lostFrom: 0, hurtAt: -9,
-  crowns: -1, crownAt: -9, keys: '',
+  crowns: -1, crownAt: -9, keys: '', keyAt: -9,
   boss: null as Actor | null, bossHp: 0, bossDim: 0,
   cd: 0, cdOf: '', readyAt: -9,
 };
@@ -126,7 +126,7 @@ export function setDeckShowsSpell(on: boolean): void {
   deckShowsSpell = on;
 }
 
-export function drawHud(g: Game, d: Draw): void {
+export function drawHud(g: Game, d: Draw, ctx?: CanvasRenderingContext2D): void {
   // (Hearts, keys and the spell in hand are counted when they have got there: fx/rewards.)
   const s = { ...g.save, ...shownHearts(g, g.save.hp, maxHp(g.save) / 2) };
   const now = d.time;
@@ -169,19 +169,27 @@ export function drawHud(g: Game, d: Draw): void {
     hud.crownAt = now;
     bump('crowns', now, diff);
   }
+  // (A tablet that has not given its spell yet stands under the counters: they step back, unless something is being counted.)
+  const back = g.actors.some((a) => a.type === 'tablet' && a.state !== 'spent' && a.room === g.room?.id && a.x + a.w - g.cam.x > VIEW_W - 26 && a.x - g.cam.x < VIEW_W && a.y - g.cam.y < 40 && a.y + a.h - g.cam.y > 0);
   const counter = (sprite: string, value: string, y: number, hot: boolean): void => {
+    const quiet = back && ctx && now - (sprite === 'crown' ? hud.crownAt : hud.keyAt) > 1.2;
+    if (quiet) { ctx.save(); ctx.globalAlpha *= 0.3; }
     const which = sprite === 'crown' ? 'crowns' : 'keys';
     const h = hop(g, which, now);
     const w = measureText(value, { bold: true });
     plate(d, VIEW_W - EDGE - w - 11.5, y - 1, w + 13, 9.5, T.ink, STRIP_ALPHA);
     d.sprite(sprite, 0, VIEW_W - EDGE - w - 10, y - h);
     d.text(value, VIEW_W - EDGE, y + 2 - h / 2, spending(g, which, now) ?? (hot ? T.gold : T.text), { bold: true, outline: true, align: 'right' });
+    if (quiet) ctx.restore();
   };
   counter('crown', String(hud.crowns), EDGE, now - hud.crownAt < 0.25);
   // (A key found or used: its counter hops as well.)
   const have = shownKeys(g, s.keys[g.dungeonId] ?? 0);
   const keys = g.dungeonId ? `${g.dungeonId}:${have}` : '';
-  if (keys !== hud.keys && keys.split(':')[0] === hud.keys.split(':')[0]) bump('keys', now, have - Number(hud.keys.split(':')[1]));
+  if (keys !== hud.keys && keys.split(':')[0] === hud.keys.split(':')[0]) {
+    bump('keys', now, have - Number(hud.keys.split(':')[1]));
+    hud.keyAt = now;
+  }
   hud.keys = keys;
   if (g.dungeonId) counter('keyicon', String(have), EDGE + 9, false);
   // ---- readied spell with a clockwise cooldown sweep
@@ -291,9 +299,9 @@ function bannerY(g: Game, x: number, w: number): number {
   const boss = g.boss && !g.boss.dead && !g.boss.off ? g.boss : null;
   const onBoss = (y: number): boolean => boss !== null && hits(y, boss.x - g.cam.x - 8, boss.y - g.cam.y - 16, boss.w + 16, boss.h + 24);
   const onHero = (y: number): boolean => hits(y, g.p.x - g.cam.x - 4, g.p.y - g.cam.y - 12, 18, 22);
-  // (Nor over the stone in its seal: it is what he has come for.)
-  const stone = g.actors.find((a) => a.type === 'relic' && a.d.gone !== true && a.room === g.room?.id);
-  const onStone = (y: number): boolean => stone !== undefined && hits(y, stone.x - g.cam.x - 14, stone.y - g.cam.y - 22, 44, 44);
+  // (Nor over the stone in its seal, or the tablet that fills with light: they are what he has come for.)
+  const stone = g.actors.find((a) => ((a.type === 'relic' && a.d.gone !== true) || a.type === 'tablet') && a.room === g.room?.id);
+  const onStone = (y: number): boolean => stone !== undefined && hits(y, stone.x - g.cam.x - (stone.w > 16 ? 0 : 14), stone.y - g.cam.y - 22, stone.w > 16 ? stone.w : 44, 44);
   if (banner.text === shown.text && !onBoss(banner.y) && !onHero(banner.y) && !onStone(banner.y)) return banner.y;
   const rowsToTry = [top, VIEW_H - 40, top + 16, 56, 76];
   const y = rowsToTry.find((r) => !onBoss(r) && !onHero(r) && !onStone(r)) ?? rowsToTry.find((r) => !onBoss(r) && !onHero(r)) ?? rowsToTry.find((r) => !onBoss(r)) ?? top;
@@ -411,6 +419,9 @@ export function drawGoalNote(ctx: CanvasRenderingContext2D, g: Game, d: Draw): v
   if (hides(g.p, 14, 12) || (adrift && hides(adrift, 16, adrift.h))) y += 40;
   // (He walked into a place while it was up: the name of the place keeps its spot.)
   else if (banner.text !== '') y += BANNER_H + 5;
+  // (Never across an ancient tablet, neither while it calls nor when he wants to see what became of it.)
+  const slab = g.actors.find((a) => a.type === 'tablet' && a.room === g.room?.id);
+  if (slab && slab.x - g.cam.x < x + w && slab.x + slab.w - g.cam.x > x && hides(slab, 20, slab.h)) y = VIEW_H - 40;
   const k = Math.min(1, t / 0.2, (GOAL_TIME - t) / 0.35);
   const prev = ctx.globalAlpha;
   ctx.globalAlpha = prev * k;

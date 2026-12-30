@@ -8,6 +8,8 @@ import { echoWear } from '../../game/echo';
 import { regionOf, type RegionId } from '../../game/fx/regions';
 import type { Game } from '../../game/game';
 import { lookOf } from '../../game/looks';
+import { filled, signAt, spellOf } from '../../game/tablet';
+import type { GiftId } from '../../game/tabletgift';
 import { breachSize, openingActive } from '../../game/opening';
 import { lineLit } from '../../game/wires';
 import { mix } from '../art/draw';
@@ -58,6 +60,18 @@ let sky = '#ffffff';
 export function setSky(tint: string): void {
   sky = tint;
 }
+/**
+ * A tablet gives its spell: the room steps back into the dusk for as long as it lasts (null: over). `sign`: how much of
+ * the stone's own light is left, 0 to 1. `cut`: at once, not step by step (the room seen by a stroke of lightning).
+ */
+let hush: string | null = null;
+let hushSign = 1;
+let hushCut = false;
+export function setHush(tint: string | null, sign = 1, cut = false): void {
+  hush = tint;
+  hushSign = tint === null ? 1 : sign;
+  hushCut = cut;
+}
 /** Seconds of play from one morning to the next; the last part of it is evening. */
 const DAY = 1500;
 const EVENING = 1140;
@@ -93,11 +107,13 @@ export function airOf(g: Game): Air {
   const a = AIR[id];
   const inside = INDOORS.has(id);
   const m = inside ? MOODS.day : MOODS[mood];
-  const to = times(times(a.tint, m.tint), inside ? '#ffffff' : sky);
+  // (Whoever leaves the map in the middle of it does not take the dusk along.)
+  if (ease.map !== g.map) setHush(null);
+  const to = times(times(a.tint, m.tint), inside ? (hush ?? '#ffffff') : sky);
   const glow = a.glow + m.glow;
   // From one light to the next in six quiet steps; at once where the picture changes anyway.
   if (to !== ease.to || ease.map !== g.map) {
-    const cut = ease.map !== g.map;
+    const cut = ease.map !== g.map || (inside && hushCut);
     ease.from = cut ? to : now.tint;
     ease.glow0 = cut ? glow : now.glow;
     ease.to = to;
@@ -131,6 +147,8 @@ const SHOT_LIGHT: Record<string, Shine> = {
 };
 const BODY_LIGHT: Record<string, number> = { wisp: 18, crystal: 14 };
 const FIRE = '#ffab5a';
+/** The light of a charged tablet. */
+export const SIGN_LIGHT: Record<GiftId, string> = { flame: '#ff9a4a', frost: '#9ad8f4', telekinesis: '#b488f0', gale: '#a0ecb8', lightning: '#ffe066', revelation: '#ffa8d0', blink: '#5ae0f0', echo: '#ffe0a0' };
 
 interface Lit { x: number; y: number; s: Shine }
 interface Cells { x: number; y: number; color: string }
@@ -229,6 +247,14 @@ export function gather(fx: Fx, g: Game): void {
       case 'rest': L.add(x, y, 38 + ((beat + n) % 3 === 0 ? 2 : 0), FIRE, 0.8); break;
       case 'waystone': if (a.frame === 1) L.add(x, y, 24, '#8ecbf4', 0.6); break;
       case 'relic': if (a.d.shown === true && a.d.seal === 'off') L.add(x, y, 30 + (beat % 4 < 2 ? 2 : 0), '#a8f4dc', 1); break;
+      case 'tablet': {
+        // It fills with light, and lights the room for as long as it waits.
+        // (Once the spell is in the wand, there is no light left in the stone.)
+        const k = filled(a, g) * (a.state !== 'gift' ? 1 : Number(a.d.empty ?? -1) >= Number(a.d.gift) ? 0 : hushSign);
+        const s = signAt(a);
+        if (k > 0) L.add(s.x, s.y + 6, 16 + Math.floor(k * 4) * 8 + (k === 1 && !fx.calm && Math.floor(fx.now / 38) % 2 ? 4 : 0), SIGN_LIGHT[spellOf(a)], 0.9);
+        break;
+      }
       case 'conduit': if (a.frame > 0) L.add(x, y, 20 + ((beat + n) % 2) * 2, '#ffe066', 0.7); break;
       case 'switch': L.add(x, y, 14, a.frame > 0 ? '#ffd25a' : '#7fd6ea', 0.5); break;
       case 'enemy': {

@@ -35,7 +35,7 @@ on EVERYTHING it works on, everywhere in the game. Things no spell works on neve
 | Hourglass Walker | glass and brass on the side it looks | Echo | from behind, or while it turns over |
 
 ## Learning a spell without a sentence
-The hero lifts the spell from its pedestal; the wand flares and casts it once BY ITSELF at an example standing in front of it, slowly, while the player watches.
+The hero touches the glowing tablet and the spell goes into his wand (a short scene in the room that shows what it is: `src/platform/fx/tablet/README.md`); then the wand flares and casts it once BY ITSELF at an example standing in front of it, slowly, while the player watches.
 Then the way out of that room is blocked by the same kind of thing. The card shows only the icon, the name and the button.
 
 ## Story

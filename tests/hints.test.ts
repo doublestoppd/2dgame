@@ -34,7 +34,10 @@ describe('hints', () => {
   });
 
   it('names only rooms that exist', () => {
+    // ("tablet" is no map: it stands in for a dungeon whose spell waits in its stone; src/game/ui.ts, hintFor.)
+    expect(Object.keys(HINTS.tablet!)).toEqual(['here', 'away']);
     for (const [id, rooms] of Object.entries(HINTS)) {
+      if (id === 'tablet') continue;
       const m = maps.get(id);
       expect(m, id).toBeDefined();
       const ids = roomsOf(m!).map((r) => r.id);

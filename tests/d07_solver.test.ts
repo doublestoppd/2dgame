@@ -2,7 +2,7 @@
 // json, plus adversarial checks of both bosses with a scripted hero.
 // The solver flood-fills all three floors (following the stairs), tracking
 // keys, key doors, the gateway key, flags and spells, and proves:
-//   (a) the miniboss and the spell chest are reachable without Blink, without
+//   (a) the miniboss and the tablet are reachable without Blink, without
 //       Echo (sibling) and with nothing but the guaranteed earlier spells;
 //   (b) the boss door and the relic are reachable with those plus Blink;
 //   (c) every order of opening key doors ends with every door open;
@@ -20,7 +20,7 @@ import { isRelicAvailable } from '../src/core/progression';
 import '../src/game/bosses/d07_rift_knight';
 import '../src/game/bosses/d07_severed_titan';
 import type { Actor, Hit } from '../src/game/types';
-import { shippedMaps, sim, type Sim } from './helpers';
+import { shippedMaps, sim, tabletFoot, type Sim } from './helpers';
 
 const maps = shippedMaps();
 const FLOORS = ['d07_f1', 'd07_f2', 'd07_f3'];
@@ -36,7 +36,7 @@ const SIBLING = 'echo';
 /** What it takes to beat each boss (null: nothing special). */
 const BOSS_NEEDS: Record<string, string | null> = { d07_rift_knight: null, d07_severed_titan: THIS };
 
-const SOLID_TYPES = new Set(['sign', 'chest', 'torch', 'switch', 'turbine', 'conduit', 'npc', 'waystone', 'rest']);
+const SOLID_TYPES = new Set(['tablet', 'sign', 'chest', 'torch', 'switch', 'turbine', 'conduit', 'npc', 'waystone', 'rest']);
 const DIRS: readonly (readonly [number, number])[] = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 
 interface Floor {
@@ -264,6 +264,11 @@ function solve(o: Opts): Result {
         if (item === 'key') keys++;
         if (item === 'bosskey') bosskey = true;
         if (item.startsWith('spell:') && o.learn) spells.add(item.slice(6));
+      } else if (e.type === 'tablet') {
+        if (items.has(id) || !flags.has(str(e, 'flag')) || !tabletFoot(e).some(([x, y]) => cells.has(node(f, x, y)))) continue;
+        items.set(id, `spell:${str(e, 'spell')}`);
+        changed = true;
+        if (o.learn) spells.add(str(e, 'spell'));
       } else if (e.type === 'switch') {
         if (touched(f, e, 5)) set(str(e, 'flag'));
       } else if (e.type === 'plate') {
@@ -370,12 +375,12 @@ describe('Shattered Fortress (d07) static solver', () => {
     }
   });
 
-  it('(a) miniboss and spell chest are reachable without Blink, Echo or anything later', () => {
+  it('(a) miniboss and tablet are reachable without Blink, Echo or anything later', () => {
     const r = solve({ spells: BASE, learn: false, opened: null });
     expect(reaches(r, 'rift_knight')).toBe(true);
     expect(r.bossSeen.has('d07_rift_knight')).toBe(true);
     expect(r.flags.has('d07.knight')).toBe(true);
-    expect(r.items.get('d07_f2/f2_blink')).toBe('spell:blink');
+    expect(r.items.get('d07_f2/tablet')).toBe('spell:blink');
     expect(r.spells.has(THIS)).toBe(false);
     expect(r.spells.has(SIBLING)).toBe(false);
     // Without the spell: no third floor, no gateway key, no boss, no relic, and only keys 1-3.
@@ -386,18 +391,18 @@ describe('Shattered Fortress (d07) static solver', () => {
     expect(r.keys).toBe(3);
     expect(r.items.has('d07_f1/f1_fragment')).toBe(false);
     expect(r.items.has('d07_f2/f2_ring')).toBe(false);
-    // The miniboss really guards the chest: with the knight unbeatable, no spell.
+    // The miniboss really guards the tablet: with the knight unbeatable, no spell.
     const saved = BOSS_NEEDS.d07_rift_knight;
     BOSS_NEEDS.d07_rift_knight = 'never';
     const blocked = solve({ spells: BASE, learn: true, opened: null });
     BOSS_NEEDS.d07_rift_knight = saved ?? null;
-    expect(blocked.items.has('d07_f2/f2_blink')).toBe(false);
+    expect(blocked.items.has('d07_f2/tablet')).toBe(false);
     expect(blocked.spells.has(THIS)).toBe(false);
     // No single earlier spell is indispensable before Blink: even without Telekinesis (key 3 stays in
     // its vault) the two keys of 1F open the stair door and the Knight's Hall if the east wing is skipped.
     for (const drop of BASE) {
       const less = solve({ spells: BASE.filter((s) => s !== drop), learn: false, opened: null });
-      expect(less.items.has('d07_f2/f2_blink'), `without ${drop}`).toBe(true);
+      expect(less.items.has('d07_f2/tablet'), `without ${drop}`).toBe(true);
     }
     // ... and with all of them, key 3 is free before any door of 2F is opened.
     const f1Doors = new Set(keyDoors.filter((d) => d.startsWith('d07_f1/')));
@@ -440,7 +445,7 @@ describe('Shattered Fortress (d07) static solver', () => {
         if (opened.size === keyDoors.length) {
           ends++;
           expect(r.relic, trail.join(' > ')).toBe(true);
-          expect(r.items.size, trail.join(' > ')).toBe(chests.length);
+          expect(r.items.size, trail.join(' > ')).toBe(chests.length + 1); // (and the tablet)
           return;
         }
         // Not finished: there must be a door in reach AND a key in hand.
@@ -490,7 +495,7 @@ describe('Shattered Fortress (d07) static solver', () => {
     };
     // More than one patch: islands, ledges and platforms are each proven on their own.
     expect(prove(full.cells, spells, full.opened, steady, true, '')).toBeGreaterThan(10);
-    // The same before Blink is learned (the hero has not opened the chest yet).
+    // The same before Blink is learned (the hero has not touched the tablet yet).
     const early = solve({ spells: had, learn: false, opened: null });
     const earlySteady = new Set([...early.flags].filter((f) => !TIMED.has(f)));
     expect(prove(early.cells, had, early.opened, earlySteady, false, ' before Blink')).toBeGreaterThanOrEqual(1);
@@ -543,7 +548,12 @@ describe('Shattered Fortress (d07) static solver', () => {
 
     // Exactly one of each required treasure.
     const items = chests.map(({ e }) => str(e, 'item'));
-    for (const one of ['map', 'compass', 'bosskey', 'fragment', 'ring:nimble', 'spell:blink']) expect(items.filter((i) => i === one).length, one).toBe(1);
+    for (const one of ['map', 'compass', 'bosskey', 'fragment', 'ring:nimble']) expect(items.filter((i) => i === one).length, one).toBe(1);
+    // The spell is in no chest and on no creature: in the one tablet, in the room of the miniboss.
+    expect(ents.some(({ e }) => /^spell:/.test(`${str(e, 'item')}`) || /^spell:/.test(str(e, 'drop')))).toBe(false);
+    const stone = ents.filter(({ e }) => e.type === 'tablet'), foe = ents.find(({ e }) => e.type === 'boss' && !e.props.dungeon)!;
+    expect(stone.map(({ e }) => [e.props.spell, e.props.flag, e.props.boss])).toEqual([[THIS, foe.e.props.flag, foe.e.id]]);
+    expect(roomOf(stone[0]!.f, stone[0]!.e.x, stone[0]!.e.y)).toBe(roomOf(foe.f, foe.e.x, foe.e.y));
     expect(items.filter((i) => i === 'key').length).toBe(6);
     expect(items.some((i) => /rift|echo/.test(i))).toBe(false);
     expect(ents.filter(({ e }) => e.type === 'pickup').length).toBe(0);
@@ -582,11 +592,10 @@ describe('Shattered Fortress (d07) static solver', () => {
     const bossDoor = ents.find(({ e }) => e.type === 'door' && e.props.lock === 'boss')!;
     expect(roomOf(rest.f, rest.e.x, rest.e.y)).toBe(roomOf(bossDoor.f, bossDoor.e.x, bossDoor.e.y));
     // Key items are never hidden or gated on a spell the player may lack.
-    for (const { e } of chests) if (['key', 'map', 'compass', 'bosskey', 'spell:blink'].includes(str(e, 'item'))) {
+    for (const { e } of chests) if (['key', 'map', 'compass', 'bosskey'].includes(str(e, 'item'))) {
       expect(e.props.hidden, e.id).not.toBe(true);
       expect(String(e.props.cond ?? ''), e.id).toBe('');
     }
-    expect(find('f2_blink').e.props.big).toBe(true);
     expect(find('f3_bosskey').e.props.big).toBe(true);
 
     // Enemy table: 4-6 kinds, tier 4 numbers, every kind used on the maps exists, some relate to the spell.
