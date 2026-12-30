@@ -52,6 +52,17 @@ The first blow on one with `start: "mask"` only finds it out. Whatever he strike
 
 A creature is white for the last two frames before it strikes and at no other time. A move with `dmg: 0` has a yellow mark, all others a red one.
 
+## How an attack lands
+
+Everything that hurts asks for him and for his echo in one place, `g.harm`: never look only at `g.p`, and never hurt him another way.
+
+- `strikeIn(a, g, m, shapes, once?)` for shapes, `blow(a, g, m, hits, way, once?)` for anything else (`hits` = `touch(a)`, `meets(g, shape)`; `way` = where it pushes). Both do the push, the slowness and the grip of the move as well, but those only to him.
+- A blow that lasts more than one frame gets `a.d` as `once`, and `fresh(a.d)` in its first frame: he and the echo are struck once each.
+- A thing or a bang without a move calls `g.harm(dmg, from, meets(g, disc(...)), t.d)` itself.
+- Aim with `aimX(a, g)`, `aimY(a, g)`, `target(a, g)`: that is the echo when it has gone for the echo. `heroX`, `heroY` only for what is about him alone.
+
+`tests/foes_echo.test.ts` plays every creature that hurts against both.
+
 ## Openings
 
 | what | how | who asks |
