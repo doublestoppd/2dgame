@@ -222,12 +222,18 @@ function ball(p: Pix, x: number, y: number, r: number): void {
   p.ball(x, y, r, r, HARE.b, BLUE, '#ffffff');
   if (r > 4) { p.px(x + 1, y, BLUE); p.px(x - 2, y + 2, BLUE); }
 }
+/** Brown paper, string, a red seal. */
+function parcel(p: Pix, x: number, y: number): void {
+  p.rect(x, y, 10, 8, '#c08a54'); p.rect(x, y, 10, 1, '#e0b47c'); p.rect(x, y, 1, 8, '#e0b47c'); p.rect(x + 7, y + 1, 3, 7, '#8f6038');
+  p.rect(x + 4, y, 1, 8, '#f4ead0'); p.rect(x, y + 3, 10, 1, '#f4ead0'); p.rect(x + 4, y + 3, 2, 2, '#b8424a');
+}
 export const FOES: FoePainter[] = [
   { id: 'frost_wisp', w: 22, h: 22, shadow: 7, poses: ['rest', 'walk', 'hidden', 'hidden2', 'wall_rest', 'wall_wind', 'wall_wind2', 'wall_kick', 'wind', 'wind2', 'kick', 'push', 'push2', 'dig', 'duck', 'wet', 'hurt'], paint: hare },
-  { id: 'post_owl', w: 28, h: 24, shadow: 5, poses: ['rest', 'walk', 'hidden', 'turned', 'wind', 'wind2', 'attack', 'attack2', 'dazzled', 'hurt'], paint: owl },
+  { id: 'post_owl', w: 28, h: 24, shadow: 5, poses: ['rest', 'walk', 'hidden', 'turned', 'wind', 'wind2', 'attack', 'attack2', 'dazzled', 'hurt', 'parcel'], noShadow: ['parcel'], paint: (p, q) => (q === 'parcel' ? parcel(p, 9, 14) : owl(p, q)) },
   { id: 'floe_tusker', w: 34, h: 23, shadow: 13, poses: ['rest', 'walk', 'sleep', 'sleep2', 'wind', 'wind2', 'attack', 'stuck', 'roll', 'roll2', 'hurt', 'front', 'front_walk', 'front_wind', 'front_attack', 'front_stuck', 'back', 'back_walk'], paint: tusker },
 ];
 export const THINGS: ThingPainter[] = [
+  { id: 'owl_parcel', w: 14, h: 12, frames: 1, paint: (p) => parcel(p, 2, 2) },
   // On its side, eyes shut; it slides, and lies still.
   { id: 'tusk_slid', w: 34, h: 23, frames: 2, paint: (p, f) => { const post = tusker(p, 'roll'); return () => { post(); if (f === 0) { p.rect(30, 21, 4, 1, '#ffffff'); p.rect(26, 22, 5, 1, '#ffffff'); p.px(33, 19, '#ffffff'); } }; } },
   { id: 'snowball', w: 9, h: 9, frames: 1, paint: (p) => ball(p, 4.5, 4.5, 3) },

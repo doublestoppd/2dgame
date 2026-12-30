@@ -21,7 +21,7 @@
     "poses": ["rest", "walk", "half", "open", "leaf", "gape", "shut", "burn", "hurt"],
     "moves": [
       {"id": "shut", "part": "dash", "when": {"near": 42}, "tell": 0.5, "pose": "gape", "act": "gape", "open": 1.2, "dmg": 1, "far": 48, "speed": 125, "w": 18, "after": "shut"},
-      {"id": "pages", "part": "shoot", "when": {"near": 104, "far": 30}, "tell": 0.5, "pose": "leaf", "act": "leaf,half", "open": 1.1, "dmg": 1, "n": 3, "step": 0.3, "after": "half"}
+      {"id": "pages", "part": "shoot", "when": {"near": 104, "far": 30}, "tell": 0.5, "pose": "leaf", "act": "leaf,half", "open": 1.1, "dmg": 1, "step": 0.55, "after": "half"}
     ]
   },
   "veil_shardling": {

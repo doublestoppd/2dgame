@@ -45,7 +45,7 @@ A new game starts on map `overworld` at spawn `start`.
 
 - Size: 160 x 108 tiles = 16 x 12 screens (one screen is 10 x 9 tiles). 167 of them can be entered; the rest is blank.
 - Regions on the planning grid (`REGION_GRID` in `content-src/lib/places.ts`): 8 - Willowbrook and the south (1, 22 cells), The Elderwood (2, 22 cells), The Crossroads (3, 19 cells), The Lake (4, 15 cells), The Mountains (5, 19 cells), The Snowfields (6, 20 cells), The Desert and the Ash (7, 26 cells), The Marsh (8, 24 cells).
-- Things placed: 231 enemies, 37 characters, 12 signs, 14 chests, 31 loose items, 38 spell obstacles, 11 rest points, 48 doors and entrances, 46 map markers.
+- Things placed: 230 enemies, 37 characters, 12 signs, 14 chests, 31 loose items, 38 spell obstacles, 11 rest points, 48 doors and entrances, 46 map markers.
 
 ### Settlements
 
@@ -331,7 +331,7 @@ No main dungeon boss gives a heart or a fragment (checked above: fragments from 
 - Characters placed on maps: 83 (83 different names). 37 stand outdoors on the overworld, 41 indoors, 5 in the Shattered Veil. Cutscenes add more at run time.
 - Scripts (dialogue and cutscenes): 209 in 27 files under `src/content/scripts/`.
 - Character looks: 63. Carryable items: 27. Ending and credit texts: 3.
-- Enemy kinds defined: 95 (in 12 files under `src/content/enemies/`); 91 of them are placed on maps; 443 enemies placed in all.
+- Enemy kinds defined: 95 (in 12 files under `src/content/enemies/`); 91 of them are placed on maps; 442 enemies placed in all.
 
 Defined but not placed on any map (bosses may still summon them): breach_drifter, breach_mite, breach_ram, d06_false_copy.
 

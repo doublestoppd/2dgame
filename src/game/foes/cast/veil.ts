@@ -4,7 +4,7 @@ import type { Game } from '../../game';
 import { special } from '../answers';
 import type { FoeCode } from '../cast';
 import { fresh } from '../../harm';
-import { D, friends, PARTS, strikeIn, target } from '../parts';
+import { D, fire, friends, PARTS, strikeIn, target } from '../parts';
 import { ring, type Shape } from '../shapes';
 import { begin, turn } from '../table';
 import type { ThingDef } from '../things';
@@ -120,6 +120,22 @@ export const CAST: Record<string, FoeCode> = {
   },
 
   veil_wisp: {
+    moves: {
+      // Two breaths. The first leaves him the middle, the second takes it: he stands still, then he steps aside.
+      pages(a, g, m) {
+        const n = D(a, 'st');
+        if (n < 2 && a.t >= n * (m.step ?? 0.5)) {
+          a.d.st = n + 1;
+          const to = n === 0 ? { x: D(a, 'ax'), y: D(a, 'ay') } : { x: target(a, g).ux, y: target(a, g).uy };
+          for (const deg of n === 0 ? [-54, -19, 19, 54] : [-37, 0, 37]) {
+            const t = Math.atan2(to.y, to.x) + (deg * Math.PI) / 180;
+            fire(a, g, m, Math.cos(t), Math.sin(t));
+          }
+          g.sfx.push('enemy_shot');
+        }
+        return D(a, 'st') >= 2 && a.t >= (m.step ?? 0.5) + 0.15;
+      },
+    },
     pose(a, g) {
       if (a.state !== 'idle' || a.flash > 0 || a.stun > 0 || a.d.saw !== true) return undefined;
       if (D(a, 'soft') > g.time) return 'burn';

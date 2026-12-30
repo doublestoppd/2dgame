@@ -111,7 +111,7 @@ const areaOf = (a: Actor, m: MoveDef): Shape => {
   return disc(x, y, r);
 };
 const shotSpeed = (a: Actor, m: MoveDef): number => m.speed ?? a.def?.shot?.speed ?? TIERS[a.def?.tier ?? 0]!.shot;
-function fire(a: Actor, g: Game, m: MoveDef, ax: number, ay: number): void {
+export function fire(a: Actor, g: Game, m: MoveDef, ax: number, ay: number): void {
   const s = shotSpeed(a, m);
   g.shoot({ x: midX(a) + ax * 6, y: midY(a) + ay * 6, vx: ax * s, vy: ay * s, dmg: Math.max(1, m.dmg), kind: m.kind ?? a.def?.shot?.kind ?? 'orb', reflect: a.def?.shot?.reflect ?? true, life: m.time ?? 2.2 });
 }

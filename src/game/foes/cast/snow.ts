@@ -122,7 +122,11 @@ export const CAST: Record<string, FoeCode> = {
   },
 
   post_owl: {
+    // Every other one is on its round, with a parcel in its claws.
+    init(a) { a.d.parcel = a.ent !== null && Math.floor(a.homeX / 16) % 2 === 0; },
+    pieces: (a) => (a.d.parcel === true && a.d.mask !== true ? [{ q: 'parcel', x: midX(a), y: a.y + a.h + 5 - D(a, 'z'), over: true }] : []),
     when: {
+      parcel: (a, g) => a.d.parcel === true && (!heLooks(a, g) || living(g) <= 1 || D(a, 'seenT') > 2.5),
       swoop: (a, g) => !heLooks(a, g) || living(g) <= 1 || D(a, 'melted') > g.time || D(a, 'seenT') > 5 || a.ent === null,
       stare: (a, g) => a.ent !== null && D(a, 'melted') < g.time && other(a, g) !== undefined,
     },
@@ -134,6 +138,8 @@ export const CAST: Record<string, FoeCode> = {
     },
     moves: {
       swoop(a, g, m, dt) { a.d.seenT = 0; return PARTS.dash!.run(a, g, m, dt); },
+      // Return to sender: down it comes, on where he stood.
+      parcel(a, g, m, dt) { a.d.seenT = 0; a.d.parcel = false; return PARTS.lob!.run(a, g, m, dt); },
       stare(a, g) {
         const o = other(a, g);
         if (a.d.st === 0 && o) {
@@ -202,6 +208,7 @@ const cold = (t: Actor, g: Game, spell: string | null): boolean => {
 
 export const THINGS: Record<string, ThingDef> = {
   snowball: { w: 7, h: 7, life: 1, struck: 'kick', back: 1, bursts: true, own: true, lie: { r: 10, slow: 0.5 }, hit: cold },
+  owl_parcel: { w: 12, h: 10, life: 2.2, sfx: 'hit', struck: 'kick', back: 2, own: true },
   // It grows as it goes.
   big_snow: { w: 14, h: 13, life: 0.5, struck: 'kick', back: 3, bursts: true, own: true, push: 18, update: (t) => { t.frame = Math.min(5, Math.floor(t.t * 5)); if (t.state === 'lie') t.remove = true; }, hit: cold },
   hare_run: { w: 12, h: 8, life: 1.2, fps: 9, goes: 'run' },

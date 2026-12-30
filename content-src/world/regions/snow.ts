@@ -183,7 +183,7 @@ export default defineRegion({
         pic('digcabin', 2, 3, ['###^###', '#^....#', '#^....#', 'o##^###']), over('wisp_00', [7, 2]),
       ],
       put: [['keep_13', 3, 4]],
-      foes: [['post_owl', 6, 2], ['post_owl', 8, 2], ['post_owl', 3, 5]],
+      foes: [['post_owl', 8, 2], ['post_owl', 3, 5]],
     },
 
     // It does not end at the top of the picture.

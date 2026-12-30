@@ -171,10 +171,11 @@
   },
   "post_owl": {
     "name": "Post Owl", "body": "bat", "colors": ["#e8e4dc", "#6a5a52", "#f0a040"], "hp": 8, "dmg": 1, "speed": 40, "ai": "erratic", "sight": 100, "crowns": 4, "flying": true, "tier": 2, "mat": "fur", "size": [12, 12], "view": "F", "voice": ["tell", "hit", "die", "call"], "bond": ["post_owl"], "life": {"start": "mask", "wake": 34}, "place": {"like": "near", "dist": 56}, "leave": {"thing": "snow_cap", "life": 2},
-    "poses": ["rest", "walk", "hidden", "turned", "wind", "wind2", "attack", "attack2", "dazzled", "hurt"],
+    "poses": ["rest", "walk", "hidden", "turned", "wind", "wind2", "attack", "attack2", "dazzled", "hurt", "parcel"],
     "moves": [
       {"id": "swoop", "part": "dash", "when": {"near": 92}, "tell": 0.6, "pose": "wind,wind2", "act": "attack,attack2", "open": 1.0, "dmg": 1, "after": "rest", "far": 82, "speed": 140, "w": 14},
-      {"id": "stare", "part": "friend", "when": {"looks": true, "friend": 170}, "tell": 0.5, "pose": "turned", "act": "turned", "open": 0.8, "dmg": 0, "after": "hidden", "again": 4}
+      {"id": "stare", "part": "friend", "when": {"looks": true, "friend": 170}, "tell": 0.5, "pose": "turned", "act": "turned", "open": 0.8, "dmg": 0, "after": "hidden", "again": 4},
+      {"id": "parcel", "part": "lob", "when": {"near": 104, "far": 24}, "tell": 0.7, "pose": "wind", "act": "attack2", "open": 1, "dmg": 1, "after": "rest", "thing": "owl_parcel", "way": "spot", "r": 12, "air": 0.5, "high": 26, "over": true}
     ]
   },
   "floe_tusker": {

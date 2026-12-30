@@ -135,7 +135,7 @@ export function mayStart(a: Actor, g: Game, w: FoeWorld): boolean {
     if (o === a || !here(o, g)) continue;
     all++;
     // One that has asked for its turn for long goes first.
-    if (o.state === 'idle' && g.time - Number(o.d.asked ?? -9) < 0.1 && g.time - Number(o.d.askedFrom) > 3 && Number(o.d.askedFrom) < Number(a.d.askedFrom)) return false;
+    if (o.state === 'idle' && g.time - Number(o.d.asked ?? -9) < 0.1 && g.time - Number(o.d.askedFrom) > 3 && a.ent !== null && Number(o.d.askedFrom) < Number(a.d.askedFrom)) return false;
     if (o.d.tele === true || (o.def?.moves && o.state === 'strike')) {
       busy++;
       if (o.def?.moves?.find((m) => m.id === o.d.mv)?.solo) return false;

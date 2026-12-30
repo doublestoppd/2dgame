@@ -11,6 +11,9 @@ export type Standing = Actor | 'hero' | 'dog' | 'echo';
 /** Where the dog's feet are, below its position. */
 export const DOG_FEET = 8;
 
+/** What lies flat on the floor (the wall a guard has let fall) lies under everybody who stands about there. */
+const foot = (a: Actor): number => a.y + a.h - (a.d.lies === true ? 40 : 0);
+
 /**
  * Sort `main` (the actors of the main layer that are on screen) in place by
  * their feet and weave the hero and the dog in. On a tie the hero is in front
@@ -18,7 +21,7 @@ export const DOG_FEET = 8;
  */
 export function sceneOrder(g: Game, main: Actor[], out: Standing[] = []): Standing[] {
   out.length = 0;
-  main.sort((p, q) => p.y + p.h - (q.y + q.h));
+  main.sort((p, q) => foot(p) - foot(q));
   const heroY = g.p.y + PLAYER.hitboxH;
   // In a boss fight the dog never covers the hero, whose place the player must be able to read.
   // Nor does he when the two pictures lie over each other: the player looks at the hero.
@@ -27,7 +30,7 @@ export function sceneOrder(g: Game, main: Actor[], out: Standing[] = []): Standi
   let heroDone = false;
   let dogDone = g.dog === null;
   for (const a of main) {
-    const y = a.y + a.h;
+    const y = foot(a);
     if (!dogDone && dogY < y && (heroDone || dogY < heroY)) {
       out.push('dog');
       dogDone = true;

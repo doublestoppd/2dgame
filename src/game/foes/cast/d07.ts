@@ -175,7 +175,8 @@ export const CAST: Record<string, FoeCode> = {
   d07_bastion_guard: {
     always(a, g) {
       // His wall lies flat, and he behind it has nothing on: that is the moment. (For the picture; what counts is `open`.)
-      if (a.d.mv === 'drop' && (a.state === 'strike' || a.state === 'rest')) a.d.bare = Math.max(D(a, 'bare'), g.time + 0.02);
+      a.d.lies = a.d.mv === 'drop' && (a.state === 'strike' || a.state === 'rest');
+      if (a.d.lies) a.d.bare = Math.max(D(a, 'bare'), g.time + 0.02);
     },
     // (Stunned or frozen while it lies there: it still lies there.)
     open: (a) => a.d.mv === 'drop' && (a.state === 'strike' || a.state === 'rest'),

@@ -391,7 +391,7 @@ export function stroll(a: Actor, g: Game, dt: number, speed: number, far = 40): 
  * the two are wide and a little more. (Not while it warns or strikes: its mark would no longer be true.)
  */
 function spread(a: Actor, g: Game, dt: number): void {
-  if ((a.state !== 'idle' && a.state !== 'rest' && a.state !== 'notice') || a.def!.speed <= 0 || a.d.on || a.d.met !== true || a.d.hid === true || a.d.air === true || a.d.beached === true) return;
+  if (a.ent === null || (a.state !== 'idle' && a.state !== 'rest' && a.state !== 'notice') || a.def!.speed <= 0 || a.d.on || a.d.met !== true || a.d.hid === true || a.d.air === true || a.d.beached === true) return;
   // (Who has waited long pushes through, and the others make way.)
   if (a.state === 'idle' && D(a, 'cool') < -3) return;
   let [px, py] = [0, 0];
@@ -517,8 +517,8 @@ function takePlace(a: Actor, g: Game, dt: number, w: FoeWorld): void {
   if (D(a, 'blindT') > 1 || (D(a, 'cool') < -3 && to.dist > 22)) return walkTo(a, g, dt, to.x, to.y, v);
   const want = coming ? 24 : dist;
   if (to.dist > want + 6) {
-    // (Who has waited long goes straight at him.)
-    const side = to.dist < want + 60 && D(a, 'cool') > -2 ? sideOf(a, g, to, want) : to;
+    // (Who has waited long goes straight at him, and so does what a guardian calls.)
+    const side = a.ent !== null && to.dist < want + 60 && D(a, 'cool') > -2 ? sideOf(a, g, to, want) : to;
     return walkTo(a, g, dt, side.x, side.y, v);
   }
   // There: round him, slowly, one way and then the other.

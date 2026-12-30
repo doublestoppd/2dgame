@@ -45,6 +45,8 @@ export function unmask(a: Actor, g: Game, hit: Hit): boolean {
 /** Back along (ux, uy) by up to `far` pixels, or past him to the side: in short hops. False: no room. */
 export function back(a: Actor, g: Game, ux: number, uy: number, far: number, time: number): boolean {
   const m = mover(a);
+  // (It stands exactly where he does: any way will do.)
+  if (Math.hypot(ux, uy) < 0.5) [ux, uy] = [-(D(a, 'side') || 1), 0];
   const s = (D(a, 'side') || 1) * 0.7071;
   let best = 0;
   for (const [x, y] of [[ux, uy], [(ux - uy) * s, (uy + ux) * s], [(ux + uy) * s, (uy - ux) * s], [-uy, ux], [uy, -ux]] as const) {
