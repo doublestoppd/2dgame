@@ -1,14 +1,15 @@
 // The Great Lake: the pike under the planks, and the spider that fishes for him.
 import { TERRAIN } from '../../../core/mapFormat';
+import { mark } from '../../echo';
 import type { Game } from '../../game';
 import type { Actor } from '../../types';
 import { special } from '../answers';
 import type { FoeCode } from '../cast';
-import { D, friends, blow, PARTS, target, thump } from '../parts';
+import { aimX, aimY, D, friends, blow, PARTS, target, thump } from '../parts';
 import { disc, lane, landing, meets, touch } from '../shapes';
 import { turn } from '../table';
 import type { ThingDef } from '../things';
-import { heroX, heroY, midX, midY } from '../turns';
+import { midX, midY } from '../turns';
 import { free } from './south';
 
 const wet = (g: Game, x: number, y: number): boolean => { const k = g.terrainAtPx(x, y); return k === TERRAIN.deep || k === TERRAIN.shallow; };
@@ -29,7 +30,7 @@ function beyond(a: Actor, g: Game, x: number, y: number): { x: number; y: number
 
 export const CAST: Record<string, FoeCode> = {
   snapper: {
-    when: { leap: (a, g) => !g.p.swim && g.p.dodgeT <= 0 && !wet(g, heroX(g), heroY(g)) && wet(g, midX(a), midY(a)) },
+    when: { leap: (a, g) => (mark(a, g).echo || (!g.p.swim && g.p.dodgeT <= 0)) && !wet(g, aimX(a, g), aimY(a, g)) && wet(g, midX(a), midY(a)) },
     tell: {
       leap(a, g) {
         const s = beyond(a, g, D(a, 'tx'), D(a, 'ty'));
