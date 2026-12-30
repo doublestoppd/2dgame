@@ -34,6 +34,8 @@ export interface Host {
   openEditor(): void;
   /** Write the save right now (used before leaving to the title screen). */
   saveNow?(): void;
+  /** A new game has begun: it takes the place of the stored one at once, and nothing of that one is kept. */
+  beginSave?(): void;
   /** Store the settings on their own (they must hold even before a game is saved). */
   saveSettings?(s: Settings): void;
   /** Editor playtest only: start the playtest again (replaces Save and quit in the pause menu). */
@@ -770,6 +772,7 @@ export class UI {
         this.screen = 'none';
         g.newGame(this.names[0]!, this.names[1]!);
         g.save.settings = settings;
+        this.host?.beginSave?.();
       }
     }
   }
@@ -1391,7 +1394,7 @@ export class UI {
     d.rect(0, 118, 58, 1, '#1a1210', 0.6);
     if (people) {
       d.sprite('hum:hero', 0, 16, 99);
-      d.sprite('dog', Math.floor(t * 0.5) % 4 === 3 ? 0 : 8, 34, 100);
+      d.sprite('dog:sit', t % 5 > 3.8 ? Math.floor(t * 6) % 2 : 0, 30, 96);
     }
     // Fireflies over the reeds.
     for (let i = 0; i < 5; i++) {
@@ -1446,7 +1449,8 @@ export class UI {
     centerText(d, dogStep ? 'What is your dog\'s name?' : 'What is your name?', VIEW_W / 2, 8, T.gold, { bold: true });
     // Who is being named, and one slot per allowed letter so the limit is visible.
     well(d, 9, 17, 22, 22);
-    d.sprite(dogStep ? 'dog' : 'hum:hero', 0, 10, 18, { scale: 2, crop: dogStep ? [3, 2, 10, 10] : [3, 1, 10, 10] });
+    if (dogStep) d.sprite('dog:face', 0, 10, 18);
+    else d.sprite('hum:hero', 0, 10, 18, { scale: 2, crop: [3, 1, 10, 10] });
     const cur = this.names[this.nameStep]!;
     for (let i = 0; i < NAME_MAX; i++) {
       const x = 36 + i * 14.5;

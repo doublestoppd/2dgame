@@ -16,7 +16,7 @@ const STRAW: Ramp = ['#8a6f50', '#bf9f6a', '#ead39a', '#fff0c4'];
 const SHIRT: Ramp = ['#284a58', '#36697a', '#4a8a96', '#86b4b0'];
 const HAIR: Ramp = ['#4a2c22', '#6e4428', '#966540'];
 const TROUSERS: Ramp = ['#33262a', '#50402f', '#6e5a42', '#937a5a'];
-const DOG: DogRamps = { tan: ['#8a5f42', '#b98656', '#e2aa6c', '#f6cd94'], cream: ['#a88f78', '#d8bf9c', '#fbe8c2', '#fff6de'], ear: ['#4f3029', '#6e4634', '#935f3e', '#bb8a60'] };
+const DOG: DogRamps = { tan: ['#865a44', '#b57c54', '#e0a268', '#f4c898'], cream: ['#a88f78', '#d8b890', '#fbe8c2', '#fff6de'], ear: ['#462823', '#5c362a', '#7f4c34', '#a46f4e'] };
 /** A pen in screen pixels. */
 const scr = (s: Sheet): Pen => pen(s, X, Y, 1);
 

@@ -3,6 +3,7 @@
 
 import type { Look } from '../../../game/cinema/types';
 import { oswin, at } from './cast';
+import { DAY, dogBust, dogHead } from './d_dog';
 import { along, hash, INK, mix, noise, RAMPS, Sheet, type Ramp } from './kit';
 import { circle, type Env, type Layer, type Shot } from './shot';
 import { cut } from './c_props';
@@ -79,40 +80,13 @@ function wet(p: Sheet): void {
     return rimmed ? dim(c, 0.4) : low > 40 ? dim(c, 0.36) : low > 27 ? dim(c, 0.18) : undefined;
   });
 }
-const KD = 1.5;
-/** The dog of the model sheet, his ears apart from him so that one can stand up. f 0: both eyes blue; 1: one; 2: and he is sure of it. */
+/** The dog, as he sees himself. f 0: both eyes blue; 1: one; 2: and he is sure of it, and his dark ear lifts. */
 function dogIn(p: Sheet, f: number): void {
   under(p);
-  const t = new Sheet(W, H), ox = CX + X - 32 * KD, oy = CY + Y - 31 * KD, s = at(t, ox, oy, KD);
-  const u = (x: number): number => ox + x * KD, v = (y: number): number => oy + y * KD, q = (pts: number[]): number[] => pts.map((n, i) => (i % 2 ? v(n) : u(n)));
-  const [tD0, tD, tan, tL] = RAMPS.tan, [, cD, c] = RAMPS.cream, line = '#5a3a30';
-  // Chest, collar, tag.
-  s.P([12, 66, 17, 46, 47, 46, 52, 66], tan); s.P([43, 48, 47, 46, 52, 66, 43, 66], tD); s.E(32, 64, 9.4, 12, c);
-  s.P([17, 47, 47, 47, 48.6, 52, 32, 55.4, 15.4, 52], '#c4493e'); s.P([38, 49, 47, 47.6, 48.6, 52, 36, 55], '#903835'); s.P([17, 47, 38, 47, 38, 48.4, 16.4, 48.4], '#d67d6f');
-  s.E(32, 56, 3.2, 3.4, '#f6d76a'); s.E(31, 55, 1.2, 1.2, '#fff8e0');
-  // Three locks on the crown; the head in four flat planes.
-  t.stroke(q([29, 10, 27, 6, 24, 4]), [6, 4, 0.8], tan); t.stroke(q([32, 10, 32, 5, 33, 1.6]), [6, 4, 0.8], tan); t.stroke(q([35, 10, 37.6, 6.6, 41, 5.6]), [6, 4, 0.8], tan);
-  s.E(32, 26, 19, 18, tan); t.blob(q([16, 21, 19, 12, 27, 8.6, 35, 9.6, 37, 15, 31, 20, 27, 24, 19, 26]), tL!); t.blob(q([44, 13, 50, 20, 51, 29, 47.6, 38, 42, 43, 45, 32, 46, 22]), tD);
-  s.E(32, 39.4, 13.6, 9.6, cD); s.E(31.4, 38, 13, 9.2, c); t.blob(q([28, 33, 30, 25, 32, 19, 34, 25, 36, 33]), c);
-  // Ears: hung from high up, wider at the bottom and round there; one light, one shade.
-  const E = RAMPS.ear, hung = [20, 9, 23.4, 13, 18, 22, 18, 33, 15.4, 41, 10, 43.6, 5, 40, 4, 31, 7, 19, 12.6, 11], up = [20, 9, 23.4, 13, 18.4, 20, 14, 28, 7, 32, 0.6, 30, -0.6, 23, 4, 14, 12, 8.6];
-  const over = (pts: number[]): number[] => pts.map((n, i) => (i % 2 ? n : 64 - n));
-  t.blob(q(hung), E[2]); t.stroke(q([15.6, 13.6, 10.6, 21, 8.8, 31]), [1.6, 3.6, 1.4], E[3]); t.blob(q([17.6, 27, 18, 33, 15.4, 41, 10, 43.6, 7, 42, 13, 38, 15.6, 32]), E[1]);
-  t.blob(q(over(f === 2 ? up : hung)), E[1]); if (f === 2) t.blob(q(over([14, 28, 7, 32, 0.6, 30, 0, 27, 6, 27.6, 13, 24])), E[0]); else t.blob(q(over([8, 24, 4.6, 31, 5, 40, 10, 43.6, 14, 42, 9, 38, 8, 31])), E[0]);
-  // Eyes as on the sheet, only larger. The one on the left of the picture stays blue.
-  for (const [ex, blue] of [[24, true], [40, f === 0]] as const) {
-    const x = u(ex), y = v(27.4);
-    if (blue) { t.ell(x, y, 4.6, 5.4, INK); t.ell(x, y + 0.2, 3.7, 4.5, '#5b8fe0'); t.ell(x, y + 1.4, 3, 2.8, '#8ab4ff'); t.ell(x, y, 1.8, 2.6, '#0c0f1c'); }
-    else { t.ell(x, y, 4.6, 5.4, INK); t.ell(x, y + 2, 2.6, 2, '#4a2c20'); }
-    t.rect(x - 2, y - 3, 2, 2, '#ffffff');
-    // A little upper lid, lower at the outside: he does not know what to make of it.
-    const o = ex < 32 ? -1 : 1; t.stroke([x + o * 5.6, y - 3.4, x + o * 1, y - 6, x - o * 4.6, y - 5.6], [1.2, 2, 1.2], f === 2 ? tan : tD);
-  }
-  t.stroke(q(f === 2 ? [20.6, 19.6, 24, 18, 27, 19] : [20, 21, 24, 18.6, 27.4, 18]), [1.6, 3, 1.6], tD); t.stroke(q(f === 2 ? [37, 18, 40, 16.6, 43.4, 18.4] : [36.6, 18, 40, 18.6, 44, 21]), [1.6, 3, 1.6], tD0);
-  s.E(32, 34, 5, 3.5, '#2a1f26'); s.E(30.2, 32.7, 1.6, 0.8, '#7c6f78');
-  t.stroke(q([32, 37, 32, 41.6]), [1.4, 1.4], line);
-  t.curve(q(f === 2 ? [25, 41, 28, 42.4, 32, 42.2, 36, 42.4, 39, 41] : [26, 43.4, 28.6, 42.6, 32, 42, 35.4, 42.6, 38, 43.4]), line);
-  t.outline(INK);
+  const t = new Sheet(W, H), at = [CX + X - 2, CY + Y, 1.3, 0] as const;
+  dogBust(t, ...at, DAY, INK);
+  // The eye on the left of the picture, his right one, stays blue.
+  dogHead(t, ...at, DAY, { left: 'blue', right: f === 0 ? 'blue' : 'brown', unsure: f < 2, ears: f === 2 ? [0.6, 1] : [0, 0] }, INK);
   p.lay(t);
   wet(p);
 }

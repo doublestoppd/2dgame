@@ -146,17 +146,19 @@ function us(p: Sheet): void {
     s.blob([92.6, 105, 92.8, 100, 95.4, 96.6, 100, 95.6, 104.6, 96.6, 107.2, 100, 107.4, 105, 100, 106].map(o), '#262030'); s.rect(93 + X, 102 + Y, 15, 2, '#0d0b12');
     s.rim(line, 0, -1, 1, (x) => x > 104 + X); lit(s, 95, 107);
   }, ink);
-  // The dog, sitting: a narrow neck, wide haunches, two ears that hang clear of it, a tail along the ground.
+  // The dog, sitting: a narrow neck, wide haunches, a tail along the ground; one ear hangs clear of his head, the other stands.
   piece(p, (s) => {
     s.stroke([129, 138.6, 137, 139.4, 142, 137, 143, 133].map(o), [3.6, 3.6, 3, 1.2], fill);
     s.blob([121, 119, 127, 119, 128.6, 125, 132.6, 131, 134, 137, 132, 141.4, 116, 141.4, 114, 137, 115.4, 131, 119.4, 125].map(o), '#19131d');
     lit(s, 122, 141);
   }, ink);
   piece(p, (s) => s.rect(120 + X, 121 + Y, 8, 2, '#8c343c'), null);
+  // (From behind the ear that stands is on the right.)
+  piece(p, (s) => { s.poly([125, 111, 126.6, 105, 130, 98.4, 131.6, 97.6, 132.8, 99, 132.4, 106, 130.6, 115].map(o), '#19131d'); lit(s, 97, 112); }, ink);
   piece(p, (s) => {
     for (const [x, d] of [[121.6, -1.4], [126.4, 1.4], [124, 0.2]] as const) s.stroke([x, 110, x + d * 0.4, 107, x + d, 104.4 - (d === 0.2 ? 1.8 : 0)].map(o), [3.4, 2.4, 0.8], '#19131d');
     s.blob([118, 114, 119, 110, 124, 108, 129, 110, 130, 114, 128.6, 119, 126, 121.4, 122, 121.4, 119.4, 119].map(o), '#19131d');
-    for (const m of [-1, 1]) s.blob([124 + m * 4, 108.6, 124 + m * 8, 108.4, 124 + m * 11.4, 112.6, 124 + m * 12.6, 119, 124 + m * 10.4, 122.6, 124 + m * 8.4, 120.4, 124 + m * 7.6, 115].map(o), '#0f0a12');
+    s.blob([121, 108.4, 116.4, 107.6, 112, 111.4, 110, 118, 111, 123.4, 113.6, 124.6, 116, 121, 117.4, 115].map(o), '#0f0a12');
     lit(s, 108, 122);
   }, ink);
 }

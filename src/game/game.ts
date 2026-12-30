@@ -209,8 +209,11 @@ export class Game {
     this.save = newSave(hero, dog, this.opts.startMap, this.opts.startSpawn);
     this.flags = new Set();
     this.mode = 'play';
+    this.temp.clear();
+    this.cheats = { invincible: false, oneHit: false, noclip: false, noCooldown: false };
     this.breach = { to: 'rest', at: -99 };
     this.goals.reset();
+    this.nudge = newNudge();
     this.walked = 0;
     if (!this.opts.playtest) {
       // A new game shows the control prompts; the editor's playtest never does.
@@ -1584,7 +1587,7 @@ export class Game {
     }
   }
 
-  private camTarget(): { x: number; y: number } {
+  camTarget(): { x: number; y: number } {
     const px = Math.round(this.p.x) + PLAYER.hitboxW / 2;
     const py = Math.round(this.p.y) + PLAYER.hitboxH / 2 - 4;
     const r = this.room;

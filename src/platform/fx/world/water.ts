@@ -5,11 +5,11 @@
 import { PLAYER, TILE } from '../../../core/config';
 import { cellIndex, getTileId, inBounds, TERRAIN } from '../../../core/mapFormat';
 import type { Facing } from '../../../core/movement';
-import { dogSprite } from '../../../game/dog';
 import type { Game } from '../../../game/game';
 import { drawSprite, spriteSize } from '../../art';
 import { isTree } from '../../art/trees';
 import { isFallTile } from '../../art/water';
+import { dogView } from '../../dogview';
 import { drawLayer } from '../../renderer';
 import { always, on, paint, type Fx } from '../core';
 import { RAMPS, ramp, stuff } from '../palette';
@@ -257,7 +257,9 @@ paint('floor', (ctx, cx, cy, fx, g) => {
   }
   const p = g.p;
   if (!p.hidden && !p.dead && !p.swim && !p.hop && p.fallT <= 0 && !isWet(g.terrainAtPx(p.x + 5, p.y + 6))) mirror(ctx, g, fx, p.dodgeT > 0 ? 'hero:roll' : 'hum:hero', DIR[p.facing] * 2 + (p.moving ? Math.floor(p.anim / PLAYER.animFrameTime) % 2 : 0), false, p.x - PLAYER.hitboxOffsetX, p.y - PLAYER.hitboxOffsetY + 16, cx, cy);
-  if (g.dog && !isWet(g.terrainAtPx(g.dog.x + 6, g.dog.y + 4))) mirror(ctx, g, fx, ...dogSprite(g.dog), false, g.dog.px - 3, g.dog.py + 8, cx, cy);
+  const him = isWet(g.terrainAtPx((g.dog?.x ?? 0) + 6, (g.dog?.y ?? 0) + 4)) ? null : dogView(g);
+  // (In the air his picture is as far below the ground as he is above it.)
+  if (him) mirror(ctx, g, fx, him.id, him.frame, false, him.x, g.dog!.py * 2 + 16 - him.y - spriteSize(him.id).h, cx, cy);
   if (fx.level < 2) return;
   for (const a of nearby(g)) {
     if (a.type !== 'npc' || a.off || a.remove || a.sprite === '' || !fx.seen(a.x, a.y, 8)) continue;

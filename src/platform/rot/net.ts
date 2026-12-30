@@ -143,13 +143,22 @@ export function* growNet(land: Land): Generator<void, Net> {
   const free = new Map<number, number>();
   if (!wild) land.ill.forEach((s, r) => { if (s < 1) return; let all = 0, open = 0; for (let c = 0; c < W * H; c++) if (land.room[c] === r && map.collision[c] !== 1) { all++; if (cell[c] === LIE.open) open++; } free.set(r, Math.min(7, Math.max(1.35, (0.86 / Math.max(0.1, open / Math.max(1, all))) ** 4))); });
   const more = (k: number): number => (wild ? 1 + over[k]! * 3 : (free.get(roomOf(k % w, (k / w) | 0)) ?? 1));
+  // Steps from the first village and the first shore: few roots end near them, the more the further on.
+  const steps = new Float32Array(W * H);
+  if (wild) {
+    for (let c = 0; c < steps.length; c++) steps[c] = land.home[c] ? 0 : 99;
+    for (let c = 0; c < steps.length; c++) steps[c] = Math.min(steps[c]!, c % W > 0 ? steps[c - 1]! + 1 : 99, c >= W ? steps[c - W]! + 1 : 99);
+    for (let c = steps.length - 1; c >= 0; c--) steps[c] = Math.min(steps[c]!, c % W < W - 1 ? steps[c + 1]! + 1 : 99, c + W < steps.length ? steps[c + W]! + 1 : 99);
+  }
+  const calm = (c: number): number => (wild ? Math.max(0, Math.min(1, (steps[c]! - 4) / 16)) ** 1.6 : 1);
+  yield;
   // tips: the sicker the land the more of them; each sends its thread all the way home
   const thread = (o: number): void => {
     const k = order[o]!, i = k % w, j = (k / w) | 0, s = sick[k]!, l = lie[k]!;
     // up a wall that faces us it climbs gladly, into the mass of one only here and there
     const below = at(i >> 1, (j >> 1) + 1), face = l === LIE.climb && (below === LIE.open || (wild && at(i >> 1, (j >> 1) + 2) === LIE.open));
     const want = l === LIE.under || l === LIE.pass || l === LIE.skip || l === LIE.mouth ? 0 : l === LIE.climb ? (lone(i >> 1, j >> 1) ? 0 : face ? 0.36 : 0.05) * s * (wild && dist[k]! < 120 ? strainOf(who[k]!).grip : 1) : rise[k] ? (wild ? 0.4 : 0.3) * s * s + 0.05 * s : (0.34 * s * s + 0.03 * s) * bare;
-    if (hash(i, j, seed + 5) < want * more(k) && (wild || dist[k]! - cut[k]! > (!wild && more(k) > 1.5 ? 14 : rise[k] ? 30 : 58))) flow[k]! += 1;
+    if (hash(i, j, seed + 5) < want * more(k) * calm((j >> 1) * W + (i >> 1)) && (wild || dist[k]! - cut[k]! > (!wild && more(k) > 1.5 ? 14 : rise[k] ? 30 : 58))) flow[k]! += 1;
     if (flow[k]! > 0 && next[k]! >= 0) { flow[next[k]!]! += flow[k]!; kids[next[k]!]!++; }
   };
   for (let o = order.length - 1; o >= 0; o--) { thread(o); if (o % 1500 === 0) yield; }
@@ -193,12 +202,9 @@ export function* growNet(land: Land): Generator<void, Net> {
     const spread = (y: number, by: number, give: (c: number, q: number) => void): void => { for (let x = by > 0 ? 0 : W - 1; x >= 0 && x < W; x += by) { const c = y * W + x; if (x - by >= 0 && x - by < W) give(c, c - by); if (y - by >= 0 && y - by < H) give(c, c - by * W); } };
     for (let y = 0; y < H; y++) { spread(y, 1, from); if ((y & 15) === 15) yield; }
     for (let y = H - 1; y >= 0; y--) { spread(y, -1, from); if ((y & 15) === 0) yield; }
-    // (Near the first village and the first shore it is thin: a tenth more with each step away.)
-    const step = (c: number, q: number): void => { off[c] = Math.min(off[c]!, off[q]! + 0.1); };
-    for (let c = 0; c < off.length; c++) off[c] = land.home[c] ? 0 : 9;
+    // (Near the first village and the first shore it is thin: a little more with each step away, all of it only two screens on.)
+    for (let c = 0; c < off.length; c++) off[c] = Math.min(9, steps[c]! * 0.055);
     yield;
-    for (let y = 0; y < H; y++) { spread(y, 1, step); if ((y & 15) === 15) yield; }
-    for (let y = H - 1; y >= 0; y--) { spread(y, -1, step); if ((y & 15) === 0) yield; }
     for (let c = 0; c < ill.length; c++) ill[c] = land.clean[c] ? 0 : Math.min(ill[c]!, off[c]!);
   }
   yield;

@@ -12,18 +12,15 @@ import { BEHAVIORS, sawAt, WITHER } from '../game/behaviors';
 import { FACE, type Game } from '../game/game';
 import { DOOR_LIT, doorLamps, flagLeft, fromBehind, lookOf, LIGHT, patchWarns, shiver, WARN, WOBBLE } from '../game/looks';
 import { breachSize, openingActive } from '../game/opening';
-import { dogPicture } from '../game/dog';
-import { leapHeight } from '../game/dogwalk';
-import { growlBeat, poseBeat } from '../game/script';
+import { poseBeat } from '../game/script';
 import { defineSprite } from '../game/sprites';
 import type { Actor, Draw } from '../game/types';
 import { THEME as T } from '../game/uikit';
-import { covered, lineLit, lineWarns, type Wire, wireLive } from '../game/wires';
+import { covered, lineLit, lineWarns, type Wire, type WireCell, wireLive } from '../game/wires';
 import { GLOW_TIME } from '../game/cues';
 import { drawSprite, spriteSize } from './art';
 import { effects } from './fx/hooks';
 import { drawShots, rim } from './fx/danger';
-import { drawDigger } from './fx/rewards/finds';
 import { heroFalls } from './fx/combat/hero';
 import { penFor } from './fx/combat/pen';
 import { OBJECTS } from './art/objects';
@@ -31,6 +28,7 @@ import { drawWandLight } from './art/seal';
 import { wandFresh } from '../game/bossend';
 import { spellFrame, spellHitFrame } from './art/spellanim';
 import { clearBanner, drawBanner, drawCaption, drawDialog, drawGoalNote, drawHud, drawScreens, drawTip, drawSkipPrompt, drawToast, makeUiDraw, resetBanner, stepBanner } from './hud';
+import { dogView } from './dogview';
 import { digOn, drawBarrier, drawRemains } from './gates';
 import { filmBackdrop, filmFrame, filmWords } from './art/shots/view';
 import { sceneOrder, type Standing } from './order';
@@ -376,49 +374,17 @@ function drawEcho(g: Game, d: WorldDraw): void {
 }
 
 function drawDog(g: Game, d: WorldDraw): void {
-  dogBody(g, d);
-  const dog = g.dog;
-  if (dog && !dog.leap && waterAt(g, dog.x + 5, dog.y + 6) === 1) d.wade(dog.px - 2, dog.py + 8, 14, 3, dog.moving);
-}
-function dogBody(g: Game, d: WorldDraw): void {
-  const dog = g.dog;
-  if (!dog) return;
-  // (The pixel his legs have settled on, see endStep in dogwalk.ts.)
-  const x = (Math.abs(dog.px - dog.x) < 3 ? dog.px : Math.round(dog.x)) - 3;
-  const y = (Math.abs(dog.py - dog.y) < 3 ? dog.py : Math.round(dog.y)) - 8;
-  const dir = DIR[dog.facing];
-  if (dog.leap) {
-    d.rect(x + 4, y + 14, 8, 2, '#1f1a24', 0.35);
-    return d.sprite('dog:run', dir * 4 + 2, x, y - leapHeight(dog));
-  }
-  // (Nobody holds a pose on the run.)
-  const pose = dog.moving ? null : posed(g, 'dog', 'dog', dog.facing);
-  if (!pose && effects.on && drawDigger(g, d.sprite, d.rect)) return;
-  if (pose) return d.sprite(pose.id, pose.frame, x, y);
-  if (g.terrainAtPx(dog.x + 6, dog.y + 4) === TERRAIN.deep) {
-    // Paddling: only his head and back show, with a ring of ripples.
-    d.sprite('fishing', Math.floor(g.time * 3) % 2, x, y + 5, { alpha: 0.6 });
-    d.sprite('dog:swim', dir * 2 + (Math.floor(g.time * (dog.moving ? 5 : 2)) % 2), x, y + 3);
-    return;
-  }
-  // By the ground he has covered, so his feet never slide.
-  const shows = dogPicture(dog);
-  if (shows === 'run' || shows === 'trot') return d.sprite(`dog:${shows}`, dir * 4 + (Math.floor(dog.stride / (shows === 'run' ? 9 : 6)) % 4), x, y);
-  const a = dog.act;
-  const beat = (rate: number): number => dir * 2 + (Math.floor((a ? a.t : dog.idle) * rate) % 2);
-  switch (shows) {
-    case 'growl': return d.sprite('dog:growl', dir * 2 + growlBeat(a?.t ?? 0), x, y);
-    case 'bark': return d.sprite('dog:bark', beat(6), x, y);
-    case 'sniff': return a?.name === 'dig' ? d.sprite('dog:sniff', beat(11), x, y - (Math.floor(a.t * 11) % 2)) : d.sprite('dog:sniff', beat(5), x, y);
-    case 'shake': return d.sprite('dog:shake', beat(18), x, y);
-    case 'lie': return d.sprite('dog:lie', beat(0.7), x, y);
-    case 'paw': return d.sprite('dog:paw', beat(9), x, y);
-  }
-  if (a?.name === 'wag') return d.sprite('dog:wag', beat(7), x, y);
-  // Sitting he beats the ground with his tail now and then; standing he hardly moves it.
-  // (Not while people talk: what he feels then, the scene says.)
-  const now = !g.script.active && dog.idle % 3 > 2.2;
-  d.sprite(`dog:${shows}`, dir * 2 + (now ? Math.floor(dog.idle * 6) % 2 : 0), x, y);
+  const dog = g.dog, v = dogView(g);
+  if (!dog || !v) return;
+  if (v.how === 'leap') d.rect(v.x + 5, dog.py + 6, 14, 2, '#1f1a24', 0.35);
+  d.sprite(v.id, v.frame, v.x, v.y);
+  if (v.how !== 'land' || waterAt(g, dog.x + 5, dog.y + 6) !== 1) return;
+  // (Only as far as the water goes: he is longer than he is wide, and the bank stays dry.)
+  const long = dog.facing === 'left' || dog.facing === 'right';
+  let x0 = v.x + (long ? 1 : 3), x1 = x0 + (long ? 22 : 18);
+  while (x0 < x1 && waterAt(g, x0, dog.y + 6) !== 1) x0++;
+  while (x1 > x0 && waterAt(g, x1 - 1, dog.y + 6) !== 1) x1--;
+  if (x1 - x0 > 7) d.wade(x0, dog.py + 8, x1 - x0, 3, dog.moving);
 }
 
 // ------------------------------------------------------------- dark rooms
@@ -623,6 +589,7 @@ export function renderGame(out: CanvasRenderingContext2D, g: Game, wallTime: num
   }
   effects.frame(g);
   rot.tend(g);
+  rot.holds(g);
   const shake = g.feel.offset(g);
   const cx = g.cam.x + shake.x;
   const cy = g.cam.y + shake.y;
@@ -655,8 +622,8 @@ export function renderGame(out: CanvasRenderingContext2D, g: Game, wallTime: num
   drawSkipPrompt(g, ui);
   // (When he has fallen, the words wait until that has been seen.)
   if (!effects.on || !heroFalls(g)) drawScreens(out, g, wallTime);
-  if (g.fade) {
-    const t = g.fade.out ? g.fade.t : 1 - g.fade.t;
+  if (g.fade || rot.blind) {
+    const t = rot.blind || !g.fade ? 1 : g.fade.out ? g.fade.t : 1 - g.fade.t;
     out.fillStyle = `rgba(0,0,0,${Math.min(1, Math.ceil(t * 8) / 8)})`;
     out.fillRect(0, 0, out.canvas.width, out.canvas.height);
   }
@@ -738,19 +705,19 @@ function drawWires(g: Game, d: Draw): void {
   const seen = (x: number, y: number): boolean => x * TILE >= g.cam.x - TILE && x * TILE <= g.cam.x + VIEW_W && y * TILE >= g.cam.y - TILE && y * TILE <= g.cam.y + VIEW_H;
   // What blocks have worn into the floor.
   for (const s of g.scuffs) if (seen(s.x, s.y)) d.sprite(`scuff:${s.dx !== 0 ? 'h' : 'v'}`, s.whole ? 0 : s.dx + s.dy > 0 ? 1 : 2, s.x * TILE, s.y * TILE);
-  // Over a pit, lava or water everything runs on a rail.
-  for (const w of [...g.lines, ...g.wires]) for (const c of w.cells) if (c.over && !covered(g, c) && seen(c.x, c.y)) d.sprite(`rail:${c.mask}`, 0, c.x * TILE, c.y * TILE);
+  // Over a pit, lava or water there is nothing to cut a line into: it stops at the edge and goes on beyond.
+  const shown = (c: WireCell): boolean => !c.over && !covered(g, c) && seen(c.x, c.y);
   // The lines of plates, crystals, torches and wheels: a groove, or full of light.
   // (The dark ones first: where two plates share a groove, one light is enough to fill it.)
   const dim = Math.floor(g.time * 7) % 2 === 0;
   // (Too little weight on a plate: its light stutters a little way out, and dies.)
   const spark = (w: Wire, n: number): boolean => w.at === -1 && w.coil.type === 'plate' && g.time - Number(w.coil.d.lightAt ?? -9) < LIGHT.spark && n <= LIGHT.cells && Math.floor(g.time * 14) % 2 === 0;
-  for (const lit of [false, true]) for (const w of g.lines) for (const c of w.cells) if ((lineLit(g, w, c) || spark(w, c.n)) === lit && !covered(g, c) && seen(c.x, c.y)) d.sprite(`${w.coil.type === 'plate' ? 'line' : `line_${w.coil.type}`}:${c.mask}`, lit && !(dim && lineWarns(w)) ? 1 + ((Math.floor(g.time * 8) + 64 - (c.n % 4)) % 4) : 0, c.x * TILE, c.y * TILE);
+  for (const lit of [false, true]) for (const w of g.lines) for (const c of w.cells) if ((lineLit(g, w, c) || spark(w, c.n)) === lit && shown(c)) d.sprite(`${w.coil.type === 'plate' ? 'line' : `line_${w.coil.type}`}:${c.mask}`, lit && !(dim && lineWarns(w)) ? 1 + ((Math.floor(g.time * 8) + 64 - (c.n % 4)) % 4) : 0, c.x * TILE, c.y * TILE);
   for (const [kind, w] of [...g.chains.map((c) => ['chain', c] as const), ...g.wires.map((c) => ['wire', c] as const)]) {
     const on = w.at !== -1;
     const left = on ? flagLeft(g, w.flag) : 0;
     for (const c of w.cells) {
-      if (c.x * TILE < g.cam.x - TILE || c.x * TILE > g.cam.x + VIEW_W || c.y * TILE < g.cam.y - TILE || c.y * TILE > g.cam.y + VIEW_H || (kind === 'wire' && covered(g, c))) continue;
+      if (c.x * TILE < g.cam.x - TILE || c.x * TILE > g.cam.x + VIEW_W || c.y * TILE < g.cam.y - TILE || c.y * TILE > g.cam.y + VIEW_H || (kind === 'wire' && (c.over || covered(g, c)))) continue;
       const live = wireLive(g, w, c);
       const id = `${kind}:${c.mask}`;
       d.sprite(id, live ? spellFrame(id, g.time, left < WARN ? 'warn' : 'on') : spellFrame(id, g.time), c.x * TILE, c.y * TILE);
@@ -768,7 +735,7 @@ function sailOf(raft: Actor): Actor {
   s.d = raft.d;
   return s;
 }
-/** The wheel of a saw stands up out of its stream: among the standing things, wherever it is just now. */
+/** The blade of a saw stands up out of its track: among the standing things, wherever it is just now. */
 function wheelOf(m: Actor): Actor {
   let s = sails.get(m);
   if (!s) sails.set(m, (s = { ...m, type: 'wheel', w: TILE }));
@@ -781,10 +748,10 @@ function drawWheel(g: Game, s: Actor, d: Draw): void {
   const still = s.frozen > 0;
   d.rect(s.x + 2, s.y + 11, 12, 2, '#1f1a24', 0.35);
   d.sprite('saw', still ? spellFrame('saw', g.time, s.frozen < WARN ? 'warn' : 'on') : spellFrame('saw', g.time), s.x, y);
-  // Foam where its teeth go through the water.
+  // Sparks where its teeth graze the slot.
   if (still) return;
   const n = Math.floor(g.time * 12);
-  for (let i = 0; i < 6; i++) d.rect(s.x + 2 + i * 2, s.y + 9 + ((i + n) % 2), 1, 2, (i + n) % 3 ? '#ffffff' : '#a9dcef');
+  for (let i = 0; i < 3; i++) if ((i + n) % 3) d.rect(s.x + 3 + ((i * 5 + n * 3) % 10), s.y + 10 - ((i + n) % 2), 1, 1, i ? '#ffd27a' : '#ffffff');
 }
 function drawSail(g: Game, s: Actor, d: Draw): void {
   const vx = Number(s.d.vx ?? 0);
