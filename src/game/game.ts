@@ -388,7 +388,7 @@ export class Game {
           s.items[id] = 1;
           this.flags.add('has_vest');
         }
-        text = `You got ${ITEMS[id]?.heal ? 'a ' : ITEMS[id] && ITEMS[id].price === undefined ? 'the ' : ''}${ITEMS[id]?.name ?? id}. ${ITEMS[id]?.desc ?? ''}`;
+        text = `You got ${ITEMS[id]?.heal ? 'a ' : ITEMS[id] && ITEMS[id].price === undefined && !ITEMS[id].name.startsWith('Oswin') ? 'the ' : ''}${ITEMS[id]?.name ?? id}. ${ITEMS[id]?.desc ?? ''}`;
         break;
       case 'keepsake':
         if (!s.keepsakes.includes(id)) s.keepsakes.push(id);
