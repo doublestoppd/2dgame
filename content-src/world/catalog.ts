@@ -15,7 +15,7 @@ export interface Thing { type: string; props: Props }
 
 const T = new Map<string, Thing>();
 const add = (id: string, type: string, props: Props = {}): void => {
-  if (T.has(id)) throw new Error(`catalogue: "${id}" twice`);
+  if (T.has(id)) throw new Error(`catalog: "${id}" twice`);
   T.set(id, { type, props });
 };
 const spawn = (id: string, facing = 'down'): void => add(id, 'spawn', { facing });
@@ -32,8 +32,9 @@ for (const id of CAVE_IDS) {
   add(`poi_${id}`, 'poi', { name: CAVE_NAMES[id]!, icon: 'cave' });
 }
 /** Creatures of the rift around a gateway, and which of them are shades. (The sick land itself is painted by src/platform/rot.) */
-const SHADES: Record<string, readonly number[]> = { d01: [4], d02: [5], d03: [3], d04: [3], d05: [2, 4], d06: [3], d07: [3], d08: [3] };
-const RIFTS: Record<string, number> = { d01: 4 };
+const SHADES: Record<string, readonly number[]> = { d01: [4], d02: [5], d03: [3], d04: [2], d05: [2], d06: [3], d07: [3], d08: [3] };
+// (Below the tower and on the last screen before the Citadel somebody is camping: nothing creeps about there.)
+const RIFTS: Record<string, number> = { d01: 4, d04: 2, d05: 3 };
 for (const d of DUNGEON_SITES) {
   // The Sunken Palace lies under deep water: whoever stands at its door has the vest. (And the first stone has to be in
   // the wand: it would be lying forgotten in the woods for the rest of the game otherwise.)
@@ -45,19 +46,10 @@ for (const d of DUNGEON_SITES) {
 }
 
 // ---- towns and people
-const TAGLINE: Record<string, string> = {
-  willowbrook: 'Willowbrook. A fishing village.',
-  leafhollow: 'Leafhollow. A village in the woods.',
-  stillwater: 'Stillwater. A market town on the Great Lake.',
-  stonehaven: 'Stonehaven. A mining town.',
-  frostwick: 'Frostwick. A village in the snow.',
-  sunwell: 'Sunwell. A market town in the desert.',
-  reedbank: 'Reedbank. A village in the marsh. Please stay on the boardwalks.',
-  emberstead: 'Emberstead. A forge town by the volcano.',
-};
 for (const s of SETTLEMENTS) {
   add(`poi_${s.id}`, 'poi', { name: s.name, icon: 'town' });
-  add(`sign_${s.id}`, 'sign', { text: TAGLINE[s.id]! });
+  // The posts say where one is. (On the boards of the marsh there is one rule that matters.)
+  add(`sign_${s.id}`, 'sign', { text: s.id === 'reedbank' ? 'Reedbank. Stay on the boards.' : s.name });
 }
 let folk = 0;
 for (const t of TOWNS) {
@@ -69,7 +61,7 @@ for (const t of TOWNS) {
 }
 // Rook sits by his boat, then is out on the reef; he is back on the quay once the hero has brought him home, or once the lake is clean (he got tired of waiting).
 Object.assign(T.get('npc_13')!.props, { wander: false, cond: '!restored.d01|rook_home|restored.d02' });
-add('npc_burner', 'npc', { name: 'Charcoal Burner', look: 'villager2', text: 'Mind the smoke. It goes wherever you stand.' });
+add('npc_burner', 'npc', { name: 'Charcoal Burner', look: 'villager2', text: 'You seen a dog around here? Brown, one ear up. No, not that one, that one came with you.' });
 
 for (const w of WAYSTONES) {
   add(w.id, 'waystone', { name: w.name });
@@ -77,12 +69,12 @@ for (const w of WAYSTONES) {
 }
 add('poi_crossroads', 'poi', { name: 'Ancient Crossroads', icon: 'landmark' });
 add('landmark_mill', 'poi', { name: 'The Windmill', icon: 'landmark', mark: 'mill' });
-add('landmark_lighthouse', 'poi', { name: 'The Dark Lighthouse', icon: 'landmark', mark: 'tower' });
+add('landmark_lighthouse', 'poi', { name: 'The Lighthouse', icon: 'landmark', mark: 'tower' });
 /** Great things that stand on the map once their screen has been seen (or with the spyglass): [screen, x, y, name, sign on the map]. */
 export const SIGHTS: readonly (readonly [string, number, number, string, string])[] = [
   ['E12', 1, 5, 'The Wreck', 'ship'], ['D1', 2, 4, 'The Ship in the Ice', 'ship'], ['E1', 8, 4, "The Whale's Ribs", 'bones'], ['M6', 4, 2, 'The Gully Skull', 'bones'],
   ['B4', 4, 4, 'The Nest Tree', 'tree'], ['F4', 5, 4, 'The Split Oak', 'tree'], ['O11', 5, 4, 'The Glass Tree', 'tree'], ['L4', 2, 4, 'The Two Faces', 'stone'], ['M5', 4, 7, 'The Sleeper', 'stone'],
-  ['B10', 5, 4, 'The Sunk Church', 'tower'], ['K8', 5, 4, 'The Dead Beacon', 'tower'], ['M12', 5, 4, 'The Dead Crane', 'tower'], ['O1', 4, 3, 'The Stair to Nothing', 'tower'], ['N12', 5, 4, 'The Cinder Throne', 'stone'],
+  ['B10', 5, 4, 'The Sunk Church', 'tower'], ['K8', 5, 4, 'The Beacon', 'tower'], ['M12', 5, 4, 'The Dead Crane', 'tower'], ['O1', 4, 3, 'The Broken Stair', 'tower'], ['N12', 5, 4, 'The Lava Chair', 'stone'],
 ];
 add('sign_hollow_bank', 'sign', { text: 'West, then south: the Mossy Hollow.' });
 add('post_gate_2', 'sign', { text: 'Ancient Crossroads. North: Frostwick. East: Stillwater, Stonehaven. South: Willowbrook. West: Leafhollow.' });
@@ -98,12 +90,23 @@ spawn('from_veil');
 // (The stranger on the bridge, and where Continue starts after he has gone: src/game/opening.ts.)
 add('old_man', 'npc', { name: 'Old man', look: 'oswin', script: 'opening_3', facing: 'right', cond: 'op.on,!op.caught' });
 spawn('opening_road', 'right');
-add('to_veil', 'transition', { targetMap: 'veil', targetSpawn: 'entrance', cond: 'is:finale', lockedText: "The light pushes you back. The wand isn't strong enough yet." });
+add('to_veil', 'transition', { targetMap: 'veil', targetSpawn: 'entrance', cond: 'is:finale', lockedText: "You can't get in." });
 add('poi_breach', 'poi', { name: 'The Breach', icon: 'landmark', cond: 'has_wand' });
 // (One crack under it, where it stands. It is not there until the opening tears it open.)
 add('breach_scar_1', 'patch', { cond: 'breach_open|has_wand', terrain: 0, tile: 'rift_crack' });
 // The dog stays outside, and says why at the first door they come to.
 add('door_scene_d01', 'trigger', { script: 'first_door', cond: 'is:wand,!dungeon:d01', once: 'seen.first_door' });
+// After the quarrel he keeps the dog out of the next one himself, and at the last of the eight there is a word more. (Not
+// for somebody who has only just come out of there, or continues on the step: `armed`.)
+for (const d of DUNGEON_SITES) {
+  const open = `tier:${d.tier},is:wand,!dungeon:${d.id}`;
+  if (d.tier >= 3) add(`next_door_${d.id}`, 'trigger', { script: 'next_door', once: 'seen.next_door', armed: true, cond: `${open},seen.quarrel` });
+  if (d.tier === 4) add(`last_door_${d.id}`, 'trigger', { script: 'last_door', once: 'seen.last_door', armed: true, cond: `${open},relics>=7` });
+}
+// With all eight: on the bank first, then down at the water. Whoever comes to the water another way finds the ball there, afterward.
+add('ball_bank', 'trigger', { script: 'ball', once: 'seen.ball', cond: 'relics>=8' });
+add('ball_shore', 'trigger', { script: 'ball', once: 'seen.ball', cond: 'relics>=8,seen.evening' });
+add('evening_shore', 'trigger', { script: 'evening', once: 'seen.evening', cond: 'relics>=8' });
 
 // ---- the vest
 add('beacon_stillwater', 'torch', { flag: 'beacon_stillwater', look: 'beacon' });
@@ -132,7 +135,7 @@ for (const s of Object.values(atlas.screens)) {
     else if (look === 'blink') add(id, 'mark');
     else if (look === 'echo') add(id, ...ECHO[id]!);
     else if (look === 'light') add(id, 'conduit', { flag: id });
-    else throw new Error(`catalogue: no idea what "${id}" is`);
+    else throw new Error(`catalog: no idea what "${id}" is`);
   }
 }
 for (const id of ['patch_1', 'patch_2']) add(id, 'patch', { cond: 'is:revealed', terrain: 0, tile: 'bridge_v' });

@@ -197,7 +197,7 @@
     {"id":"elder_home","type":"npc","x":5,"y":18,"w":1,"h":1,"props":{"cond":"veil.stabilised","look":"veil_elder","name":"Elder Ysmere","script":"veil_elder"}},
     {"id":"child_home","type":"npc","x":9,"y":21,"w":1,"h":1,"props":{"cond":"veil.stabilised","look":"veil_child_bucket","name":"Nim","script":"veil_child","wander":true}},
     {"id":"farmer","type":"npc","x":8,"y":24,"w":1,"h":1,"props":{"facing":"down","look":"veil_farmer","name":"Senna","script":"veil_farmer"}},
-    {"id":"vaelkor_builder","type":"npc","x":9,"y":18,"w":1,"h":1,"props":{"cond":"ending_seen","look":"vaelkor","name":"Vaelkor","script":"veil_vaelkor_after"}},
+    {"id":"vaelkor_builder","type":"npc","x":9,"y":18,"w":1,"h":1,"props":{"cond":"ending_seen","look":"vaelkor_bare","name":"Vaelkor","script":"veil_vaelkor_after"}},
     {"id":"settlement_cache","type":"chest","x":4,"y":23,"w":1,"h":1,"props":{"hidden":true,"item":"crowns:60"}},
     {"id":"thing_v_bell","type":"critter","x":6,"y":18,"w":2,"h":1,"props":{"kind":"spot","script":"ring_rope_bell"}},
     {"id":"thing_v_line","type":"sign","x":11,"y":24,"w":1,"h":1,"props":{"bare":true,"flat":true,"text":"Somebody's been marking the edge."}},

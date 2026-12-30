@@ -210,7 +210,7 @@ export const CARRIERS: Record<string, readonly string[]> = {
   vaelkor: ['bucket', 'buckets'], veil_child: ['fishbucket', 'bucket'], fisher: ['lantern'], villager: ['ladder'], wb_home_nell: ['basket'], cairn: ['crate'], cairn_smith: ['crate'], veil_guard: ['spear', 'basket'],
 };
 /** Who sits (on a chair, a stool or a crate that stands in his own cell). */
-export const SITTERS = ['sh_hall_brakka', 'cairn', 'cairn_smith', 'fw_inn_brannoch', 'wb_elder_maren', 'elder', 'su_sage_halvenne', 'wb_home_nell', 'fisher', 'em_forge_valka', 'hero'] as const;
+export const SITTERS = ['sh_hall_brakka', 'cairn', 'cairn_smith', 'fw_inn_brannoch', 'wb_elder_maren', 'elder', 'su_sage_halvenne', 'wb_home_nell', 'fisher', 'em_forge_valka', 'sw_house1_garrow', 'hero'] as const;
 const SEAT = 3;
 function sitting(p: Pix, L: Look, f: number): void {
   const d = Math.floor(f / 2) % 4, dir: Dir = d === 0 ? 'down' : d === 1 ? 'up' : 'side', s = new Pix(16, 16), cairn = L.species === 'cairn';

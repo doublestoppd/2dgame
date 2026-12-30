@@ -44,11 +44,11 @@ D3: {
 
 Only `map` is required. Coordinates are local: x 0-9, y 0-8. The order is map, top, stamps, put.
 
-- `put` takes ids from the catalogue (`catalog.ts`). Texts, names, locks and contents are already there: you
+- `put` takes ids from the catalog (`catalog.ts`). Texts, names, locks and contents are already there: you
   only say where. `atlas.json` lists the ids each screen must hold (`ents`); one that is missing, or that
   belongs elsewhere, is an error. `['ws:leafhollow', 4, 3]` places a waystone and its arrival mark below it.
   Houses, gateways and caves bring their door, arrival mark and marker with their stamp.
-- `add` is for anything the catalogue does not know: `[type, name, x, y, props, w, h]`. The id becomes
+- `add` is for anything the catalog does not know: `[type, name, x, y, props, w, h]`. The id becomes
   `<screen>_<name>`, for example `j4_ramp`. Types and their fields: `src/core/entityTypes.ts`.
 - Animals are never tiles: `add: [['critter', 'ewe', 4, 5, { kind: 'ewe' }]]`. The kinds are `ewe`, `hen`, `hen_white`,
   `mallard`, `mallard_hen` and those in `src/core/perchers.ts`, which stay on their spot. Keep them off the place where the
@@ -86,7 +86,7 @@ Do not draw these: soft edges between grounds, shores and foam, cliff tops, face
 roof edges, shade under walls, and variants of each tile. So a cliff is just a block of `#`: at least two tiles thick
 where it should look high.
 
-- **Rock, water, paving** are drawn from the whole neighbourhood, across the screen border too. One rock can touch another
+- **Rock, water, paving** are drawn from the whole neighborhood, across the screen border too. One rock can touch another
   or end at a border without a seam; do not put a row of boulders in front of it to hide one.
 - **Trees** choose kind, height and side step by themselves, and step aside for a find or a small plant next to them. Leave a
   long row uneven all the same: two equal files behind one another still read as a hedge.
@@ -139,7 +139,7 @@ A gate must be readable without a word: the thing in the way shows what removes 
 - 25 to 45 walkable tiles. A frame of solid things, then the way through, then one thing that breaks the pattern.
 - Vary the frame: a wall of twenty equal trees is a stand-in. Mix two or three kinds, let one step in from the row.
 - Leave the opening and the tile behind it clear, on every side. The builder insists.
-- Look at your neighbours' sheets: rock, trees and ground should carry on across the border.
+- Look at your neighbors' sheets: rock, trees and ground should carry on across the border.
 - Keep buildings to the top four rows; doors face south, with the street in row 4.
 - Keep people who wander two tiles away from doors, waystones and one-tile gaps.
 

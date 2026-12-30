@@ -14,7 +14,7 @@ export interface Pen {
   object(x: number, y: number, tile: string | null): void;
   over(x: number, y: number, tile: string): void;
   terrain(x: number, y: number, kind: number): void;
-  /** Place an entity from the catalogue. */
+  /** Place an entity from the catalog. */
   put(id: string, x: number, y: number): void;
 }
 export type Stamp = (p: Pen) => void;

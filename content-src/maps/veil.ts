@@ -101,7 +101,7 @@ function veil(): GameMap {
   b.ent('npc', 5, 18, { name: 'Elder Ysmere', look: 'veil_elder', script: 'veil_elder', cond: MENDED }, 'elder_home');
   b.ent('npc', 9, 21, { name: 'Nim', look: 'veil_child_bucket', script: 'veil_child', wander: true, cond: MENDED }, 'child_home');
   b.ent('npc', 8, 24, { name: 'Senna', look: 'veil_farmer', script: 'veil_farmer', facing: 'down' }, 'farmer');
-  b.ent('npc', 9, 18, { name: 'Vaelkor', look: 'vaelkor', script: 'veil_vaelkor_after', cond: 'ending_seen' }, 'vaelkor_builder');
+  b.ent('npc', 9, 18, { name: 'Vaelkor', look: 'vaelkor_bare', script: 'veil_vaelkor_after', cond: 'ending_seen' }, 'vaelkor_builder');
   b.ent('chest', 4, 23, { item: 'crowns:60', hidden: true }, 'settlement_cache');
   // The bell she rings every night, with a loop in the rope for somebody her size. And her chalk line along the edge.
   putThing(b, 6, 17, thing('thing_v_bell', 'ropebell', '', { script: 'ring_rope_bell' }));

@@ -45,7 +45,7 @@ A new game starts on map `overworld` at spawn `start`.
 
 - Size: 160 x 108 tiles = 16 x 12 screens (one screen is 10 x 9 tiles). 167 of them can be entered; the rest is blank.
 - Regions on the planning grid (`REGION_GRID` in `content-src/lib/places.ts`): 8 - Willowbrook and the south (1, 22 cells), The Elderwood (2, 22 cells), The Crossroads (3, 19 cells), The Lake (4, 15 cells), The Mountains (5, 19 cells), The Snowfields (6, 20 cells), The Desert and the Ash (7, 26 cells), The Marsh (8, 24 cells).
-- Things placed: 230 enemies, 37 characters, 12 signs, 14 chests, 31 loose items, 38 spell obstacles, 11 rest points, 48 doors and entrances, 46 map markers.
+- Things placed: 224 enemies, 67 characters, 22 signs, 14 chests, 31 loose items, 38 spell obstacles, 12 rest points, 48 doors and entrances, 46 map markers.
 
 ### Settlements
 
@@ -63,7 +63,7 @@ A new game starts on map `overworld` at spawn `start`.
 ### Waystones (fast travel)
 
 1. Willowbrook (`willowbrook`)
-2. Dark Lighthouse (`dark_lighthouse`)
+2. Lighthouse (`dark_lighthouse`)
 3. Leafhollow (`leafhollow`)
 4. Stillwater (`stillwater`)
 5. Stonehaven (`stonehaven`)
@@ -328,10 +328,10 @@ No main dungeon boss gives a heart or a fragment (checked above: fragments from 
 
 ## Characters, scripts and enemies
 
-- Characters placed on maps: 86 (83 different names). 37 stand outdoors on the overworld, 41 indoors, 7 in the Shattered Veil. Cutscenes add more at run time.
-- Scripts (dialogue and cutscenes): 223 in 28 files under `src/content/scripts/`.
+- Characters placed on maps: 116 (85 different names). 67 stand outdoors on the overworld, 41 indoors, 7 in the Shattered Veil. Cutscenes add more at run time.
+- Scripts (dialogue and cutscenes): 225 in 29 files under `src/content/scripts/`.
 - Character looks: 70. Carryable items: 33. Ending and credit texts: 1.
-- Enemy kinds defined: 95 (in 12 files under `src/content/enemies/`); 91 of them are placed on maps; 442 enemies placed in all.
+- Enemy kinds defined: 95 (in 12 files under `src/content/enemies/`); 91 of them are placed on maps; 436 enemies placed in all.
 
 Defined but not placed on any map (bosses may still summon them): breach_drifter, breach_mite, breach_ram, d06_false_copy.
 

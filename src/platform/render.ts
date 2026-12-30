@@ -116,9 +116,9 @@ const WRONG = new Set(['A COPY', 'TOO WET', 'TOO HIGH']);
 /** The picture for a sign raised in a fight. */
 export const signOf = (word: string): string => (GUARDED.has(word) ? 'sign:guard' : WRONG.has(word) ? 'sign:no' : 'sign:open');
 
-/** Sprite and frame of somebody who holds an acting pose right now, or null (see ["pose"] in script.ts). */
-function posed(g: Game, id: string, sprite: string, facing: Facing): { id: string; frame: number } | null {
-  const pose = g.script.poses.get(id);
+/** Sprite and frame of somebody who holds an acting pose right now, or null (see ["pose"] in script.ts). `own`: how he is when nobody tells him anything (the npc's field "pose"). */
+function posed(g: Game, id: string, sprite: string, facing: Facing, own = ''): { id: string; frame: number } | null {
+  const pose = g.script.poses.get(id) ?? (own === '' ? undefined : { name: own, rate: 0.6, at: 0 });
   if (!pose) return null;
   const key = `${sprite}:${pose.name}`;
   // (A name nobody has drawn shows the plain figure rather than nothing.)
@@ -193,7 +193,7 @@ function drawActor(g: Game, a: Actor, d: WorldDraw, behind?: string | null): voi
     return d.tile(isWallPicture(id) ? wallTile(g, id, a.x / TILE, a.y / TILE) : id, a.x, a.y);
   }
   if (a.sprite.startsWith('orb:')) return drawOrb(d, a.x + a.w / 2, a.y + a.h / 2, a.sprite.slice(4), g.time);
-  const pose = a.type === 'npc' ? posed(g, a.id, a.sprite, a.facing) : null;
+  const pose = a.type === 'npc' ? posed(g, a.id, a.sprite, a.facing, String(a.props.pose ?? '')) : null;
   if (pose) { const n = spriteSize(pose.id); return d.sprite(pose.id, pose.frame, a.x + a.w / 2 - n.w / 2, a.y + a.h - n.h); }
   if (a.type === 'obstacle' || a.type === 'spent') return drawBarrier(g, a, d);
   if (a.type === 'bound') {

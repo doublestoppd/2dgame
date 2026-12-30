@@ -8,12 +8,15 @@
 // src/platform/art/south.ts. While that file is not part of the game, every
 // picture has a plainer stand-in of ordinary tiles on the same cells.
 
+import { thing } from '../../lib/things';
 import { TILE_IDS } from '../../../src/core/tileset';
 import { defineRegion } from '../compose';
+import { EVENING, person } from '../people';
 import { boat, dock, houses, spread, waterfall, well, type Pen, type Stamp } from '../stamps';
 
 /** Before the hero has the wand: the village as it is on any morning. */
 const MORNING = 'op.on,!has_wand';
+const BRAMS_WATCH = 'relics=3|relics=7';
 
 const DRAWN = TILE_IDS.has('wreck_00');
 const house = houses('willowbrook');
@@ -258,7 +261,7 @@ export default defineRegion({
         spread('reeds', [3, 2]),
         pic('weir', 3, 8, ['###'], 'dock_post'),
       ],
-      put: [['old_man', 6, 5], ['opening_road', 5, 5], ['legend_common', 5, 4]],
+      put: [['old_man', 6, 5], ['opening_road', 5, 5], ['legend_common', 5, 4], ['ball_bank', 0, 0, { w: 10, h: 9 }]],
     },
 
     // The fishing cove. The whole opening plays here: keep the shore bare.
@@ -289,10 +292,32 @@ export default defineRegion({
         ['to_veil', 6, 6], ['from_veil', 6, 7], ['poi_breach', 6, 6],
         ['breach_scar_1', 6, 6],
         ['frag_02', 7, 2],
+        ['evening_shore', 0, 0, { w: 10, h: 9 }], ['ball_shore', 0, 0, { w: 10, h: 9 }],
         ['gate_brush_j10n', 0, 0, { w: 2 }], ['gate_brush_j10e', 9, 4, { h: 2 }],
       ],
       // The first fight: thorns out of the breach close every way out of the cove until it is won.
-      add: ([[0, 4], [0, 5], [0, 6], [0, 0], [1, 0], [9, 4], [9, 5]] as const).map(([x, y], i) => ['critter', `thorn_${i + 1}`, x, y, { kind: 'thorn', cond: 'op.on,has_wand,!op.fought' }] as const),
+      add: [
+        ...([[0, 4], [0, 5], [0, 6], [0, 0], [1, 0], [9, 4], [9, 5]] as const).map(([x, y], i) => ['critter', `thorn_${i + 1}`, x, y, { kind: 'thorn', cond: 'op.on,has_wand,!op.fought' }] as const),
+        // From the first stone on the village keeps watch here, and one sees where they walk. Now and then it is Bram's turn.
+        ...([[2, 5], [3, 5], [2, 4]] as const).map(([x, y], i) => ['mark', `worn_${i + 1}`, x, y, { tile: 'path_worn', cond: 'restored.d01' }] as const),
+        ['npc', 'bram', 2, 6, person('npc_1', { pose: 'sit', facing: 'right', cond: BRAMS_WATCH })],
+        // The last evening. (Where they are when the talk is over: Slate has carried his crate up to the light by then.)
+        ['rest', 'fire', 3, 6, { cond: EVENING }],
+        ['npc', 'maren', 2, 6, person('wb_elder.maren', { pose: 'sit', facing: 'right', cond: EVENING })],
+        ['npc', 'jo', 3, 4, person('npc_10', { facing: 'down', cond: EVENING })],
+        ['npc', 'nell', 3, 7, person('wb_home.nell', { facing: 'up', cond: EVENING })],
+        ['npc', 'dagny', 4, 7, person('em_forge.valka', { facing: 'left', cond: EVENING })],
+        ['mark', 'crate', 5, 7, { tile: 'ore_crate', cond: EVENING }],
+        ['npc', 'slate', 5, 7, person('npc_15', { pose: 'sit', facing: 'right', cond: EVENING })],
+      ],
+      things: [
+        [2, 6, thing('j10_stool', 'watch_stool', '', { cond: 'restored.d01' })],
+        [8, 6, thing('j10_cowbell', 'cowbell_post', '', { cond: 'restored.d01' })],
+        // Somebody comes out at night for water.
+        [4, 5, thing('j10_rings', 'bucket_rings', 'Rings in the mud. Somebody set a bucket down here, a lot of times.', { cond: 'relics>=2' })],
+        [5, 5, thing('j10_prints', 'wet_prints_v', "Bare feet, long and thin. They're still wet.", { cond: 'relics>=2' })],
+        [3, 7, thing('j10_baskets', 'basketrow', '', { cond: 'ending_seen' })],
+      ],
     },
 
 
@@ -452,7 +477,9 @@ export default defineRegion({
       ],
       put: [['npc_5', 6, 5], ['gate_brush_g11w', 0, 5, { h: 3 }]],
       // The first morning: this goose belongs to nobody.
-      add: [['critter', 'goose', 1, 6, { kind: 'goose', cond: MORNING }], ['critter', 'hen_1', 4, 7, { kind: 'hen' }], ['critter', 'hen_2', 4, 6, { kind: 'hen_white' }]],
+      add: [['critter', 'goose', 1, 6, { kind: 'goose', cond: MORNING }], ['critter', 'hen_1', 4, 7, { kind: 'hen' }], ['critter', 'hen_2', 4, 6, { kind: 'hen_white' }],
+        // Greta's hens get higher up with every week, and then the goose is back. (It is Bram's, and in the end he has it.)
+        ['critter', 'hen_roof', 3, 1, { kind: 'hen_perch', cond: 'relics>=3' }], ['critter', 'goose_back', 2, 6, { kind: 'goose', cond: 'relics>=6,!ending_seen' }]],
     },
 
     // A boat with no keel, and a crate nobody has fetched.
@@ -470,16 +497,23 @@ export default defineRegion({
       ],
       stamps: [
         house(3, 0, 6, 4, 'boatshop', { roof: 'roof_blue' }),
-        pic('boatframe', 3, 5, ['###', '###'], all(boat(3, 5), spread('woodpile', [5, 5]))),
         spread('woodpile', [7, 4]),
         spread('crate', [8, 4]),
         pic('mooredcrate', 7, 6, ['#~', '~o'], all(spread('dock_post', [7, 6]), dock(8, 7, 1, 1))),
       ],
-      put: [['npc_1', 6, 6], ['pickup_crate_h11', 8, 7], ['gate_brush_h11s', 2, 8, { w: 3 }]],
+      put: [['npc_1', 6, 6, { props: { cond: '!relics=3,!relics=7' } }], ['pickup_crate_h11', 8, 7], ['gate_brush_h11s', 2, 8, { w: 3 }]],
+      // The boat for Corwin's brother: ribs, planks, paint, and then he is out on the river in it.
+      things: [
+        [3, 5, thing('h11_ribs', 'boatframe', '', { cond: '!quest:q_wb_boat=done' })],
+        [3, 5, thing('h11_planked', 'boatplanked', '', { cond: 'quest:q_wb_boat=done,!relics>=3' })],
+        [3, 5, thing('h11_painted', 'boatpainted', '', { cond: 'quest:q_wb_boat=done,relics>=3,!relics>=4' })],
+        [7, 5, thing('h11_out', 'boatout', '', { cond: 'quest:q_wb_boat=done,relics>=4' })],
+      ],
       // The first morning: Bram's sail, wet, right across the lane.
       add: [
         ...[0, 1, 2].map((i) => ['patch', `sail_${i + 1}`, 2 + i, 7, { cond: MORNING, terrain: 1, tile: `washing_${i}0` }] as const),
         ['critter', 'sail', 2, 7, { kind: 'spot', script: 'opening_washing', cond: MORNING }, 3, 1],
+        ['critter', 'goose', 5, 7, { kind: 'goose', cond: 'ending_seen' }],
       ],
     },
 

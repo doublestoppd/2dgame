@@ -1,7 +1,10 @@
 // Region 4: the Great Lake and Stillwater. Stone, blue roofs and bollards on
 // the land; on the water every screen has its own reef, raft, tower or island.
 
+import { thing } from '../../lib/things';
 import { defineRegion, type Screen } from '../compose';
+import { butNotThen, person } from '../people';
+import type { Props } from '../../lib/builder';
 import type { Legend } from '../legend';
 import { boat, cave, fill, gateway, houses, landmark, spread, waterfall, type Stamp } from '../stamps';
 
@@ -33,15 +36,22 @@ const wing = (y: number, from: number): Stamp => (p) => {
   for (let j = from; j < 7 && y + j - from < 9; j++) for (let i = 0; i < 2; i++) p.object(8 + i, y + j - from, `front_wing_${i}${j}`);
 };
 
-/** The lantern festival: lights on the water round the harbour, once the story is over. */
+const CARP = 'quest:q_sw_catch=done';
+const LANTERNS = 'ending_seen,quest:q_sw_festival=done';
+/** The first night of it: from the time he walks onto the quay until he leaves the town. */
+const NIGHT = `${LANTERNS},!seen.lanterns_out`;
+/** They all come who have him to thank for something, each for his own thing. */
+const guest = (name: string, x: number, y: number, who: string, quest: string, more: Props = {}): NonNullable<Screen['add']>[number] => ['npc', name, x, y, person(who, { cond: `${NIGHT},quest:${quest}=done`, ...more })];
+
+/** The lantern festival: lights on the water round the harbor, once the story is over. */
 const lanterns = (...at: readonly (readonly [number, number])[]): NonNullable<Screen['add']> =>
-  at.map(([x, y], i) => ['patch', `festival_light_${i + 1}`, x, y, { cond: 'ending_seen,quest:q_sw_festival=done', terrain: 2, tile: 'candle_cluster' }] as const);
+  at.map(([x, y], i) => ['patch', `festival_light_${i + 1}`, x, y, { cond: LANTERNS, terrain: 2, tile: 'candle_cluster' }] as const);
 
 export default defineRegion({
   region: 4,
   base: 'grass',
   legend: {
-    // Reefs: whatever stands side by side is drawn as one heap of stones. Grey, black teeth, stone of the drowned palace.
+    // Reefs: whatever stands side by side is drawn as one heap of stones. Gray, black teeth, stone of the drowned palace.
     '%': 'reef', r: 'reef', R: 'reef', '4': 'reef_dark', '2': 'reef_palace', '3': 'reef_palace',
     '#': 'cliff_dark',
     n: 'dock_post',
@@ -79,6 +89,7 @@ export default defineRegion({
         spread('puddle', [4, 6]),
       ],
       put: [['dig_11', 2, 6]],
+      add: [['trigger', 'home', 0, 0, { script: 'lanterns_out', once: 'seen.lanterns_out', cond: 'seen.lantern_night' }, 10, 9]],
       foes: [['stone_golem', 4, 4]],
     },
 
@@ -192,12 +203,22 @@ export default defineRegion({
         boat(2, 7),
         boat(1, 8),
         boat(7, 8),
-        // Nets, hung up on the harbour wall in the middle of the season.
+        // Nets, hung up on the harbor wall in the middle of the season.
         over('net_rack', [9, 1], [9, 2], [9, 3]),
         spread('barrel', [1, 4]),
       ],
       put: [['ws:stillwater', 6, 4], ['sign_stillwater', 7, 6], ['npc_11', 4, 6], ['poi_stillwater', 5, 4]],
-      add: lanterns([1, 7], [7, 7]),
+      // Old Garrow has his chair out here, once he has seen his carp.
+      things: [
+        [5, 7, thing('k7_first_lantern', 'namelantern_lit', '', { cond: NIGHT })],
+      ],
+      add: [
+        ...lanterns([1, 7], [7, 7]),
+        ['mark', 'chair', 2, 6, { tile: 'garrowchair_00', cond: CARP }], ['npc', 'garrow', 2, 6, person('sw_house1.garrow', { pose: 'sit', cond: CARP })],
+        ['npc', 'jo', 5, 6, person('npc_10', { cond: NIGHT })],
+        ['trigger', 'lanterns', 0, 0, { script: 'lantern_night', once: 'seen.lantern_night', cond: NIGHT }, 10, 9],
+        guest('lisbet', 2, 4, 'sw_house1.lisbet', 'q_sw_festival'), guest('corwin', 5, 4, 'wb_boatshop.corwin', 'q_wb_boat'), guest('torsten', 4, 4, 'npc_21', 'q_fw_ice'),
+      ],
     },
 
     // Market day, by the look of the stalls. Nothing to sell but one small fish.
@@ -229,8 +250,9 @@ export default defineRegion({
         spread('sack', [7, 6]),
         spread('salt_spill', [8, 6]),
       ],
-      put: [['npc_12', 4, 6], ['dig_12', 6, 7]],
+      put: [['npc_12', 4, 6, { props: { cond: '!quest:q_su_scarab=done' } }], ['dig_12', 6, 7]],
       add: [
+        ['trigger', 'home', 0, 0, { script: 'lanterns_out', once: 'seen.lanterns_out', cond: 'seen.lantern_night' }, 10, 9],
         ['patch', 'tray_1', 3, 6, { cond: 'restored.d02', terrain: 1, tile: 'stallkept_tray_full', offTile: 'stallkept_tray' }],
         ['patch', 'tray_2', 5, 6, { cond: 'restored.d02', terrain: 1, tile: 'stallold_tray_full', offTile: 'stallold_tray' }],
       ],
@@ -337,10 +359,16 @@ export default defineRegion({
         spread('fishing_net', [8, 6]),
         spread('bench', [7, 6]),
       ],
-      add: [...lanterns([1, 3], [2, 4], [3, 6], [1, 7])],
+      // Where the boat is tied up: with a landsman's knot first, and then with one that holds.
+      things: [[4, 6, thing('k8_post', 'mooring_post', '', { cond: '!rook_home' })], [4, 6, thing('k8_rope', 'mooring_tied', '', { cond: 'rook_home' })]],
+      add: [
+        ...lanterns([1, 3], [2, 4], [3, 6], [1, 7]),
+        guest('thistlewane', 4, 4, 'lh_elder.thistlewane', 'q_lh_seed'), guest('granit', 6, 5, 'npc_14', 'q_sh_warden'),
+        guest('hilde', 6, 6, 'fw_inn.hilde', 'q_sh_stove'), guest('nadim', 4, 5, 'su_house1.nadim', 'q_su_well'),
+      ],
       put: [
         ['beacon_stillwater', 5, 3],
-        ['npc_10', 7, 5], ['npc_13', 5, 6],
+        ['npc_10', 7, 5, { props: { cond: butNotThen(`!ending_seen`) + `|ending_seen,!quest:q_sw_festival=done|${LANTERNS},seen.lanterns_out` } }], ['npc_13', 5, 6],
         ['rook_boat', 1, 1, { to: [5, 7] }],
         ['trig_vest', 4, 1, { w: 5, h: 6 }],
       ],

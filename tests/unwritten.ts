@@ -9,20 +9,10 @@ export const UNWRITTEN: Readonly<Record<string, string>> = {
 
 /** What the scenes hang on in the maps, exactly as the plan puts it there; until it is, the tests lay it down themselves. */
 export interface Owed { map: string; part: string; e: { id: string; type: string; x: number; y: number; w: number; h: number; props: Record<string, string | number | boolean> } }
-/** The doorstep of each gateway: the three columns before the door, two rows deep. */
-const DOORS: Readonly<Record<string, readonly [x: number, y: number, tier: number]>> = { d05: [154, 47, 3], d06: [36, 84, 3], d07: [154, 84, 4], d08: [154, 32, 4] };
-const doorstep = (d: string, script: string, cond: string): Owed => {
-  const [x, y, tier] = DOORS[d]!;
-  return { map: 'overworld', part: 'part 5', e: { id: `${script}_${d}`, type: 'trigger', x: x - 1, y: y + 1, w: 3, h: 2, props: { script, once: `seen.${script}`, armed: true, cond: `tier:${tier},is:wand,!dungeon:${d},${cond}` } } };
-};
-export const UNPLACED: readonly Owed[] = [
-  ...['d05', 'd06', 'd07', 'd08'].map((d) => doorstep(d, 'next_door', 'seen.quarrel')),
-  ...['d07', 'd08'].map((d) => doorstep(d, 'last_door', 'relics>=7')),
-  { map: 'overworld', part: 'part 5', e: { id: 'ball_bank', type: 'trigger', x: 80, y: 81, w: 10, h: 9, props: { script: 'ball', once: 'seen.ball', cond: 'relics>=8' } } },
-  // (Whoever comes to the shore another way finds it there, after the evening.)
-  { map: 'overworld', part: 'part 5', e: { id: 'ball_shore', type: 'trigger', x: 90, y: 81, w: 10, h: 9, props: { script: 'ball', once: 'seen.ball', cond: 'relics>=8,seen.evening' } } },
-  { map: 'overworld', part: 'part 5', e: { id: 'evening_shore', type: 'trigger', x: 90, y: 81, w: 10, h: 9, props: { script: 'evening', once: 'seen.evening', cond: 'relics>=8' } } },
-];
+export const UNPLACED: readonly Owed[] = [];
 
 /** Where the dog turns his head away today. When the scenes of the main story are written there are five left (tests/flags.test.ts), and this list is empty. */
 export const AWAY_LEFT: readonly string[] = ['after_d01', 'first_door', 'opening_7', 'story_tier_1']; // (the fifth: halvenne_letter, part 4)
+
+/** People of the last evening who are at the lake and, until their houses know it, at home as well: `person()` in content-src/world/people.ts says when they are out. */
+export const STILL_AT_HOME: Readonly<Record<string, string>> = { Maren: 'part 4', Nell: 'part 4', Dagny: 'part 4' };
