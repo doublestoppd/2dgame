@@ -56,8 +56,9 @@
     1,1,1,1,1,0,1,1,1,1,1,1
   ],
   "entities": [
-    {"id":"maren","type":"npc","x":4,"y":4,"w":1,"h":1,"props":{"facing":"down","look":"wb_elder_maren","name":"Elder Maren","script":"town_wb_elder_maren","wander":false}},
+    {"id":"maren","type":"npc","x":4,"y":4,"w":1,"h":1,"props":{"cond":"!seen.evening|veil.stabilised","facing":"down","look":"wb_elder_maren","name":"Elder Maren","script":"town_wb_elder_maren","wander":false}},
     {"id":"exit","type":"transition","x":5,"y":8,"w":1,"h":1,"props":{"targetMap":"overworld","targetSpawn":"out_wb_elder"}},
-    {"id":"door","type":"spawn","x":5,"y":7,"w":1,"h":1,"props":{"facing":"up"}}
+    {"id":"door","type":"spawn","x":5,"y":7,"w":1,"h":1,"props":{"facing":"up"}},
+    {"id":"pie_00","type":"mark","x":9,"y":4,"w":1,"h":1,"props":{"cond":"quest:q_wb_pie=done,!relics>=1","over":true,"tile":"pie_cut_00"}}
   ]
 }

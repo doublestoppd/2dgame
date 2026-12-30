@@ -8,6 +8,7 @@
 
 import { thing, type Thing } from '../../lib/things';
 import { defineRegion, type Screen } from '../compose';
+import { stoneLater } from '../../towns/people/more';
 import type { Legend } from '../legend';
 import { boat, cave, fill, gateway, houses, landmark, spread, type Stamp } from '../stamps';
 
@@ -202,7 +203,7 @@ export default defineRegion({
         'ESE---EEES',
       ],
       stamps: [house(1, 0, 4, 4, 'elder', { roof: 'roof_stone', doorAt: 1 }), over('lantern_wall', [4, 3]), spread('flower_white', [6, 1]), spread('bench', [4, 4])],
-      put: [['npc_27', 1, 4], ['npc_28', 8, 4]],
+      put: [['npc_27', 1, 4], ['npc_28', 8, 4, { props: { cond: stoneLater('fen') } }]],
       things: [rope('c9_rope', 8, 7, 2)],
     }),
 

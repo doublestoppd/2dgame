@@ -27,5 +27,7 @@ export function person(who: string, more: Props = {}): Props {
   const { wander: _w, cond: _c, ...rest } = p as Props;
   return { ...rest, ...more };
 }
-/** Somebody who has no script yet: one line. */
+/** Somebody of a town who has no house and no fixed place: his lines are in content-src/towns/people. */
+export const talks = (name: string, look: string, script: string, cond: string, more: Props = {}): Props => ({ name, look, script, cond, ...more });
+/** Somebody with one line and no script. */
 export const speaks = (name: string, look: string, text: string, cond: string, more: Props = {}): Props => ({ name, look, text, cond, ...more });

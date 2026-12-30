@@ -56,7 +56,7 @@
     1,1,1,1,1,0,1,1,1,1,1,1
   ],
   "entities": [
-    {"id":"thistlewane","type":"npc","x":5,"y":4,"w":1,"h":1,"props":{"facing":"down","look":"lh_elder_thistlewane","name":"Elder Thistlewane","script":"town_lh_elder_thistlewane","wander":false}},
+    {"id":"thistlewane","type":"npc","x":5,"y":4,"w":1,"h":1,"props":{"cond":"!quest:q_lh_seed=done|!seen.lantern_night|seen.lanterns_out","facing":"down","look":"lh_elder_thistlewane","name":"Elder Thistlewane","script":"town_lh_elder_thistlewane","wander":false}},
     {"id":"exit","type":"transition","x":5,"y":8,"w":1,"h":1,"props":{"targetMap":"overworld","targetSpawn":"out_lh_elder"}},
     {"id":"door","type":"spawn","x":5,"y":7,"w":1,"h":1,"props":{"facing":"up"}}
   ]

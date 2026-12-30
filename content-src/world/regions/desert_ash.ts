@@ -4,7 +4,7 @@
 
 import { thing } from '../../lib/things';
 import { defineRegion, type Screen } from '../compose';
-import { person, speaks } from '../people';
+import { person, talks } from '../people';
 import { cave, front, gateway, houses, spread, type Stamp, landmark } from '../stamps';
 
 const sunwell = houses('sunwell');
@@ -29,6 +29,7 @@ const burrow = (...at: readonly (readonly [number, number])[]): Stamp => (p) => 
 const CAMP = 'tier:3,is:wand,!dungeon:d05';
 /** The cart lies in the sand until somebody comes for the silk. (At the very end she has walked.) */
 const WRECK = '!quest:q_su_scarab=done,!ending_seen';
+const EEL = 'quest:q_em_eel=done';
 const UNWRECKED = 'quest:q_su_scarab=done|ending_seen';
 
 /** Everybody is to have a sword: one rack more along the street from `stones` on. After the Fortress there are nails in them. */
@@ -178,8 +179,7 @@ export default defineRegion({
         [5, 5, thing('n7_silk', 'silkstall', '', { cond: UNWRECKED })],
       ],
       add: [
-        ['npc', 'ilse', 7, 6, speaks('Ilse', 'ilse', "I quit. This one's mine. It's the same silk, I just don't charge you for looking at it.", 'quest:q_su_scarab=done')],
-        ['npc', 'ilse_walked', 7, 6, speaks('Ilse', 'ilse', "I walked. It took two days. You don't want to know what's in my shoes.", '!quest:q_su_scarab=done,ending_seen')],
+        ['npc', 'ilse', 7, 6, talks('Ilse', 'ilse', 'town_sunwell_ilse', UNWRECKED)],
         ['npc', 'nan', 5, 7, person('npc_12', { cond: 'quest:q_su_scarab=done' })],
       ],
     },
@@ -323,7 +323,7 @@ export default defineRegion({
       foes: [['jar_cobra', 3, 7]],
       // The third cart. She walked out of it by herself, and she is not leaving the silk. (Later it is mended, and nobody drives it.)
       things: [[4, 3, thing('p8_cart', 'cart_over', '', { cond: WRECK })], [4, 3, thing('p8_mended', 'cart_mended', '', { cond: UNWRECKED })]],
-      add: [['npc', 'ilse', 7, 4, speaks('Ilse', 'ilse', "You're the first one by in nine days. Do you want any silk? It's got some sand in it.", WRECK)]],
+      add: [['npc', 'ilse', 7, 4, talks('Ilse', 'ilse', 'town_sunwell_ilse', `${WRECK},!quest:q_su_scarab=silk`)]],
     },
 
     // --------------------------------------------------------------- the ash
@@ -423,9 +423,15 @@ export default defineRegion({
         '%.$LLLLL$%',
         '%%%LLLLL%%',
       ],
-      stamps: [ember(0, 0, 5, 4, 'shop', { sign: 'shop' }), spread('woodpile', [5, 1]), spread('ore_pile', [5, 0]), one('rodrest', [3, 6]), spread('stool', [5, 6]), one('firepail', [6, 6]), one('gloverack', [1, 7]), spread('ember_bloom', [7, 6]), spread('flags_loose', [0, 4], [0, 6], [8, 1], [4, 6])],
+      stamps: [ember(0, 0, 5, 4, 'shop', { sign: 'shop' }), spread('woodpile', [5, 1]), spread('ore_pile', [5, 0]), one('rodrest', [3, 6]), one('firepail', [6, 6]), one('gloverack', [1, 7]), spread('ember_bloom', [7, 6]), spread('flags_loose', [0, 4], [0, 6], [8, 1], [4, 6])],
       put: [['fishing_10', 4, 7], ['legend_lava', 6, 7], ['sign_emberstead', 6, 3], ['poi_emberstead', 4, 4], ['npc_31', 6, 5]],
-      things: racks('m10', 3, 3, 4),
+      things: [...racks('m10', 3, 3, 4), [5, 6, thing('m10_stool', 'stool', '', { cond: `!${EEL}` })]],
+      // Tavin has his eel, and he is out here every day now. She stands behind him with the water.
+      add: [
+        ['mark', 'stool_his', 5, 6, { tile: 'stool', cond: EEL }],
+        ['npc', 'tavin', 5, 6, person('em_house1.tavin', { cond: EEL, pose: 'sit' })],
+        ['npc', 'mira', 5, 5, person('em_house1.mira', { cond: EEL, pose: 'bucket' })],
+      ],
       terrain: [[6, 7, 3]], // the great shadow's mark needs a footing; rock, fire and cliff shut it in
     },
 

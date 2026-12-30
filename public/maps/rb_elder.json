@@ -8,7 +8,7 @@
   "tileSize": 16,
   "tileset": "aldermere-v1",
   "properties": {"music":"town"},
-  "palette": ["dock_floor","house_wall","pot","bookshelf","fireplace","barrel","carpet","bed","crate","rug","door_tile","hanging_herbs","banner_town","mounted_fish","plant_pot","urn","rug_round","loom","fishing_net"],
+  "palette": ["dock_floor","house_wall","pot","bookshelf","fireplace","barrel","carpet","crate","rug","door_tile","hanging_herbs","banner_town","mounted_fish","plant_pot","urn","rug_round","loom","fishing_net"],
   "layers": {
     "ground": [
       1,1,1,1,1,1,1,1,1,1,1,1,
@@ -23,17 +23,17 @@
     ],
     "objects": [
       2,2,2,2,2,2,2,2,2,2,2,2,
-      2,15,0,4,0,0,5,0,0,6,16,2,
-      2,0,0,0,0,0,17,0,0,0,0,2,
+      2,14,0,4,0,0,5,0,0,6,15,2,
+      2,0,0,0,0,0,16,0,0,0,0,2,
       2,0,0,0,0,0,0,0,0,0,0,2,
       2,0,0,0,0,0,0,0,0,0,0,2,
       2,0,0,0,0,0,0,0,0,0,0,2,
-      2,8,0,0,0,0,0,0,0,0,18,2,
-      2,0,0,0,0,10,10,0,19,0,0,2,
-      2,2,2,2,2,11,2,2,2,2,2,2
+      2,0,0,0,0,0,0,0,0,0,17,2,
+      2,0,0,0,0,9,9,0,18,0,0,2,
+      2,2,2,2,2,10,2,2,2,2,2,2
     ],
     "foreground": [
-      0,0,12,0,13,0,0,0,14,0,0,0,
+      0,0,11,0,12,0,0,0,13,0,0,0,
       0,0,0,0,0,0,0,0,0,0,0,0,
       0,0,0,0,0,0,0,0,0,0,0,0,
       0,0,0,0,0,0,0,0,0,0,0,0,
@@ -51,13 +51,32 @@
     1,0,0,0,0,0,0,0,0,0,0,1,
     1,0,0,0,0,0,0,0,0,0,0,1,
     1,0,0,0,0,0,0,0,0,0,0,1,
-    1,1,0,0,0,0,0,0,0,0,1,1,
+    1,0,0,0,0,0,0,0,0,0,1,1,
     1,0,0,0,0,0,0,0,0,0,0,1,
     1,1,1,1,1,0,1,1,1,1,1,1
   ],
   "entities": [
     {"id":"wenna","type":"npc","x":5,"y":4,"w":1,"h":1,"props":{"facing":"down","look":"rb_elder_wenna","name":"Elder Wenna","script":"town_rb_elder_wenna","wander":false}},
+    {"id":"fen","type":"npc","x":1,"y":5,"w":1,"h":1,"props":{"cond":"!is:wand","facing":"down","look":"reedbank_fen","name":"Fen","script":"fen_in_bed","wander":false}},
     {"id":"exit","type":"transition","x":5,"y":8,"w":1,"h":1,"props":{"targetMap":"overworld","targetSpawn":"out_rb_elder"}},
-    {"id":"door","type":"spawn","x":5,"y":7,"w":1,"h":1,"props":{"facing":"up"}}
+    {"id":"door","type":"spawn","x":5,"y":7,"w":1,"h":1,"props":{"facing":"up"}},
+    {"id":"fen_ill_00","type":"mark","x":1,"y":5,"w":1,"h":1,"props":{"cond":"!quest:q_rb_remedy=done","tile":"sickbed_ill_00"}},
+    {"id":"fen_ill_01","type":"mark","x":1,"y":6,"w":1,"h":1,"props":{"cond":"!quest:q_rb_remedy=done","tile":"sickbed_ill_01"}},
+    {"id":"fen_ill_body_00","type":"patch","x":1,"y":5,"w":1,"h":1,"props":{"cond":"!quest:q_rb_remedy=done","terrain":1,"tile":""}},
+    {"id":"fen_ill_body_01","type":"patch","x":1,"y":6,"w":1,"h":1,"props":{"cond":"!quest:q_rb_remedy=done","terrain":1,"tile":""}},
+    {"id":"fen_ill","type":"critter","x":1,"y":5,"w":1,"h":2,"props":{"cond":"!quest:q_rb_remedy=done","kind":"spot","script":"fen_in_bed"}},
+    {"id":"fen_up_00","type":"mark","x":1,"y":5,"w":1,"h":1,"props":{"cond":"fen.0,!relics>=1|fen.1,!relics>=2|fen.2,!relics>=3|fen.3,!relics>=4|fen.4,!relics>=5|fen.5,!relics>=6|fen.6,!relics>=7|fen.7,!relics>=8|fen.8,!ending_seen","tile":"sickbed_up_00"}},
+    {"id":"fen_up_01","type":"mark","x":1,"y":6,"w":1,"h":1,"props":{"cond":"fen.0,!relics>=1|fen.1,!relics>=2|fen.2,!relics>=3|fen.3,!relics>=4|fen.4,!relics>=5|fen.5,!relics>=6|fen.6,!relics>=7|fen.7,!relics>=8|fen.8,!ending_seen","tile":"sickbed_up_01"}},
+    {"id":"fen_up_body_00","type":"patch","x":1,"y":5,"w":1,"h":1,"props":{"cond":"fen.0,!relics>=1|fen.1,!relics>=2|fen.2,!relics>=3|fen.3,!relics>=4|fen.4,!relics>=5|fen.5,!relics>=6|fen.6,!relics>=7|fen.7,!relics>=8|fen.8,!ending_seen","terrain":1,"tile":""}},
+    {"id":"fen_up_body_01","type":"patch","x":1,"y":6,"w":1,"h":1,"props":{"cond":"fen.0,!relics>=1|fen.1,!relics>=2|fen.2,!relics>=3|fen.3,!relics>=4|fen.4,!relics>=5|fen.5,!relics>=6|fen.6,!relics>=7|fen.7,!relics>=8|fen.8,!ending_seen","terrain":1,"tile":""}},
+    {"id":"fen_up","type":"critter","x":1,"y":5,"w":1,"h":2,"props":{"cond":"fen.0,!relics>=1|fen.1,!relics>=2|fen.2,!relics>=3|fen.3,!relics>=4|fen.4,!relics>=5|fen.5,!relics>=6|fen.6,!relics>=7|fen.7,!relics>=8|fen.8,!ending_seen","kind":"spot","script":"fen_in_bed"}},
+    {"id":"fen_out_00","type":"mark","x":1,"y":5,"w":1,"h":1,"props":{"cond":"fen.0,relics>=1|fen.1,relics>=2|fen.2,relics>=3|fen.3,relics>=4|fen.4,relics>=5|fen.5,relics>=6|fen.6,relics>=7|fen.7,relics>=8|fen.8,ending_seen","tile":"sickbed_made_00"}},
+    {"id":"fen_out_01","type":"mark","x":1,"y":6,"w":1,"h":1,"props":{"cond":"fen.0,relics>=1|fen.1,relics>=2|fen.2,relics>=3|fen.3,relics>=4|fen.4,relics>=5|fen.5,relics>=6|fen.6,relics>=7|fen.7,relics>=8|fen.8,ending_seen","tile":"sickbed_made_01"}},
+    {"id":"fen_out_body_00","type":"patch","x":1,"y":5,"w":1,"h":1,"props":{"cond":"fen.0,relics>=1|fen.1,relics>=2|fen.2,relics>=3|fen.3,relics>=4|fen.4,relics>=5|fen.5,relics>=6|fen.6,relics>=7|fen.7,relics>=8|fen.8,ending_seen","terrain":1,"tile":""}},
+    {"id":"fen_out_body_01","type":"patch","x":1,"y":6,"w":1,"h":1,"props":{"cond":"fen.0,relics>=1|fen.1,relics>=2|fen.2,relics>=3|fen.3,relics>=4|fen.4,relics>=5|fen.5,relics>=6|fen.6,relics>=7|fen.7,relics>=8|fen.8,ending_seen","terrain":1,"tile":""}},
+    {"id":"frogs_00","type":"mark","x":2,"y":6,"w":1,"h":1,"props":{"cond":"!quest:q_rb_remedy=done|fen.0,!relics>=1|fen.1,!relics>=2|fen.2,!relics>=3|fen.3,!relics>=4|fen.4,!relics>=5|fen.5,!relics>=6|fen.6,!relics>=7|fen.7,!relics>=8|fen.8,!ending_seen","tile":"frogjar_00"}},
+    {"id":"frogs_body_00","type":"patch","x":2,"y":6,"w":1,"h":1,"props":{"cond":"!quest:q_rb_remedy=done|fen.0,!relics>=1|fen.1,!relics>=2|fen.2,!relics>=3|fen.3,!relics>=4|fen.4,!relics>=5|fen.5,!relics>=6|fen.6,!relics>=7|fen.7,!relics>=8|fen.8,!ending_seen","terrain":1,"tile":""}},
+    {"id":"frogs_out_00","type":"mark","x":2,"y":6,"w":1,"h":1,"props":{"cond":"fen.0,relics>=1|fen.1,relics>=2|fen.2,relics>=3|fen.3,relics>=4|fen.4,relics>=5|fen.5,relics>=6|fen.6,relics>=7|fen.7,relics>=8|fen.8,ending_seen","tile":"frogjar_empty_00"}},
+    {"id":"frogs_out_body_00","type":"patch","x":2,"y":6,"w":1,"h":1,"props":{"cond":"fen.0,relics>=1|fen.1,relics>=2|fen.2,relics>=3|fen.3,relics>=4|fen.4,relics>=5|fen.5,relics>=6|fen.6,relics>=7|fen.7,relics>=8|fen.8,ending_seen","terrain":1,"tile":""}}
   ]
 }

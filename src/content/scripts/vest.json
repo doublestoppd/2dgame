@@ -11,7 +11,6 @@
     ["say","Rook","Mom! Mooom!"],
     ["move","rook_boat","@beacon_stillwater:-4:1",0,34],
     ["move","rook_boat","@beacon_stillwater:-4:-2",0,44],
-    ["fx","shake"],
     ["sfx","slam"],
     ["puff","splash","@rook_boat",8],
     ["wait",0.5],

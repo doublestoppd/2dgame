@@ -3,19 +3,16 @@
 // High ground nobody reaches is rock too, seen from above (1 rock, 2 snow, 3 sand):
 // that is what makes these walls look like a mountain, and nobody takes it for a way.
 
+import type { Props } from '../../lib/builder';
 import { thing } from '../../lib/things';
 import { defineRegion } from '../compose';
-import { butNotThen, notThatNight, person, speaks } from '../people';
+import { butNotThen, notThatNight, person, talks } from '../people';
 import { cave, fill, front, gateway, houses, spread, landmark } from '../stamps';
 
 const house = houses('stonehaven');
 
-const ARN = {
-  hurt: "We were hitting that gate with the big hammer, and the roof came down. I can't close this hand anymore. See?",
-  tries: "I can swing it. It's the tongs. I need the other hand for the tongs.",
-  leads: "She needed somebody who can lead a mule with one hand. It's fine. It pays about the same.",
-  last: "The mule walks when I walk, and then I stand around while he eats. That's the job.",
-};
+/** He tries his new hammer until, one stone later, he gives it back to Dorrum (arn_tongs); from then on he leads Tessa's mule. */
+const ARN = (cond: string, more: Props = {}): Props => talks('Arn', 'arn', 'town_stonehaven_arn', cond, more);
 
 export default defineRegion({
   region: 5,
@@ -300,8 +297,8 @@ export default defineRegion({
       put: [['gate_tele_j4', 3, 6], ['npc_15', 5, 5, { props: { cond: butNotThen('seen.slate_tag') } }]],
       add: [
         // Dorrum's helper, one of the three the roof came down on. When the new hammer is made he tries it, and then it is somebody else's.
-        ['npc', 'arn', 7, 5, speaks('Arn', 'arn', ARN.hurt, '!quest:q_sh_ore=done')],
-        ['npc', 'arn_anvil', 2, 5, speaks('Arn', 'arn', ARN.tries, 'quest:q_sh_ore=done,!relics>=5', { facing: 'left' })],
+        ['npc', 'arn', 7, 5, ARN('!quest:q_sh_ore=done')],
+        ['npc', 'arn_anvil', 2, 5, ARN('quest:q_sh_ore=done,!seen.arn_tongs,!ending_seen', { facing: 'left' })],
         ['patch', 'ramp', 3, 7, { cond: 'gone.overworld.gate_tele_j4', terrain: 0, tile: 'cliff_stairs' }],
       ],
     },
@@ -352,10 +349,10 @@ export default defineRegion({
       ],
       put: [['ws:stonehaven', 8, 3], ['npc_16', 3, 5], ['npc_17', 7, 6]],
       // The board where whoever goes down the mine takes a tag. One hook is empty, and she sits beside it until it is not.
-      // (Both scenes hang on it; the second one sets its flag itself, at its end: until then she is there.)
+      // (Both scenes hang on it; the second one sets its flag itself, at its end: until then she is there. The tag itself goes up at the click.)
       things: [
-        [5, 2, thing('l4_tags', 'tag_board', 'Thirty-two hooks. One of them is empty.', { cond: '!seen.slate_tag' })],
-        [5, 2, thing('l4_tags_full', 'tag_board_full', "There's a tag on every hook.", { cond: 'seen.slate_tag' })],
+        [5, 2, thing('l4_tags', 'tag_board', 'Thirty-two hooks. One of them is empty.', { cond: '!tag.slate,!seen.slate_tag' })],
+        [5, 2, thing('l4_tags_full', 'tag_board_full', "There's a tag on every hook.", { cond: 'tag.slate|seen.slate_tag' })],
       ],
       add: [
         ['mark', 'crate', 5, 5, { tile: 'ore_crate' }], ['patch', 'crate_body', 5, 5, { cond: 'relics>=0', terrain: 1, tile: '' }],
@@ -363,8 +360,7 @@ export default defineRegion({
         ['trigger', 'brakka_board', 3, 4, { script: 'brakka_board', once: 'seen.brakka_board', cond: 'is:wand,!dungeon:d03' }, 5, 4],
         ['trigger', 'slate_tag', 2, 4, { script: 'slate_tag', cond: 'dungeon:d03,!seen.slate_tag' }, 7, 4],
         // Later on he leads Tessa's mule.
-        ['npc', 'arn', 3, 7, speaks('Arn', 'arn', ARN.leads, 'quest:q_sh_ore=done,relics>=5,!ending_seen')],
-        ['npc', 'arn_last', 3, 7, speaks('Arn', 'arn', ARN.last, 'quest:q_sh_ore=done,ending_seen')],
+        ['npc', 'arn', 3, 7, ARN('quest:q_sh_ore=done,seen.arn_tongs|quest:q_sh_ore=done,ending_seen')],
       ],
     },
 

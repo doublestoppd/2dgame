@@ -56,7 +56,7 @@
     1,1,1,1,1,0,1,1,1,1,1,1
   ],
   "entities": [
-    {"id":"halvenne","type":"npc","x":4,"y":4,"w":1,"h":1,"props":{"facing":"down","look":"su_sage_halvenne","name":"Sage Halvenne","script":"town_su_sage_halvenne","wander":false}},
+    {"id":"halvenne","type":"npc","x":4,"y":4,"w":1,"h":1,"props":{"cond":"!tier:3|dungeon:d05","facing":"down","look":"su_sage_halvenne","name":"Sage Halvenne","script":"town_su_sage_halvenne","wander":false}},
     {"id":"exit","type":"transition","x":5,"y":8,"w":1,"h":1,"props":{"targetMap":"overworld","targetSpawn":"out_su_sage"}},
     {"id":"door","type":"spawn","x":5,"y":7,"w":1,"h":1,"props":{"facing":"up"}}
   ]

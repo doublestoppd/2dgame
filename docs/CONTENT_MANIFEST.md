@@ -245,11 +245,11 @@ Totals: 17 floors, 160 rooms, 36 small keys, 36 key doors, 82 chests, 163 enemie
 - Hobb's General Store (wb_store) - shop, 90 crowns, sold once
 - Quill's Lakeside Trade (sw_shop) - shop, 150 crowns, sold once
 - Zafira's Market Stall (su_market) - shop, 280 crowns, sold once
-- quest "Ice for the Forge" - quest reward from Forgemaster Dagny
-- quest "Oswin's Letter" - quest reward from Old Brannoch
+- quest "The Small Coat" - quest reward from Forgemaster Dagny
 - quest "Lanterns on the Lake" - quest reward from Lisbet
 - quest "Clean Water for the Well" - quest reward from Nadim
 - quest "A Fish for the Dog" - quest reward from Nell
+- quest "Oswin's Letter" - quest reward from Old Brannoch
 
 No main dungeon boss gives a heart or a fragment (checked above: fragments from bosses come only from optional cave bosses).
 
@@ -295,21 +295,21 @@ No main dungeon boss gives a heart or a fragment (checked above: fragments from 
 | A Fish for the Dog | `q_wb_dog` | Nell | heart fragment |
 | A Plank for Corwin | `q_wb_boat` | Corwin | 60 crowns |
 | The Heartseed | `q_lh_seed` | Elder Thistlewane | 70 crowns, Red Tonic |
-| The Rootmaw | `q_lh_burrow` | Burrlin | 80 crowns, Red Tonic |
+| Forty Jars | `q_lh_burrow` | Burrlin | 80 crowns, Red Tonic |
 | The Mirror Carp | `q_sw_catch` | Old Garrow | Netmender's Ring |
-| A Letter for Stonehaven | `q_sw_letter` | Brisa | 80 crowns |
-| Lanterns on the Lake | `q_sw_festival` | Lisbet | heart fragment |
-| Starmetal Ore | `q_sh_ore` | Dorrum | 120 crowns |
-| The Cragback | `q_sh_warden` | Warden Brakka | 150 crowns |
+| A Letter for Stonehaven | `q_sw_letter` | Brisa | Iron Hoops, 40 crowns, Golden Tonic, 40 crowns |
+| Lanterns on the Lake | `q_sw_festival` | Lisbet | Oilskin Lantern, heart fragment |
+| A Hammer for Two Hands | `q_sh_ore` | Dorrum | 120 crowns |
+| The Cragback | `q_sh_warden` | Granit | 150 crowns |
 | A Stove for Hilde | `q_sh_stove` | Dorrum | Ring of Recovery |
 | Oswin's Letter | `q_fw_apprentice` | Old Brannoch | heart fragment |
 | A Frost Pike for Sunniva | `q_fw_ice` | Sunniva | 100 crowns, Golden Tonic |
-| The Glass Scarab | `q_su_scarab` | Zafira | 200 crowns |
+| The Third Cart | `q_su_scarab` | Zafira | 200 crowns |
 | Clean Water for the Well | `q_su_well` | Nadim | heart fragment |
 | Marsh Fever | `q_rb_remedy` | Elder Wenna | Marshward Ring |
-| Two Shadows | `q_rb_shadows` | Odalie | 150 crowns, Golden Tonic |
+| Two Shadows | `q_rb_shadows` | Odalie | 40 crowns, Golden Tonic |
 | A Cinder Eel for Tavin | `q_em_eel` | Old Tavin | 250 crowns |
-| Ice for the Forge | `q_em_quench` | Forgemaster Dagny | heart fragment |
+| The Small Coat | `q_em_quench` | Forgemaster Dagny | heart fragment |
 
 ## Shops
 
@@ -328,9 +328,9 @@ No main dungeon boss gives a heart or a fragment (checked above: fragments from 
 
 ## Characters, scripts and enemies
 
-- Characters placed on maps: 116 (85 different names). 67 stand outdoors on the overworld, 41 indoors, 7 in the Shattered Veil. Cutscenes add more at run time.
-- Scripts (dialogue and cutscenes): 225 in 29 files under `src/content/scripts/`.
-- Character looks: 70. Carryable items: 33. Ending and credit texts: 1.
+- Characters placed on maps: 117 (85 different names). 67 stand outdoors on the overworld, 42 indoors, 7 in the Shattered Veil. Cutscenes add more at run time.
+- Scripts (dialogue and cutscenes): 246 in 29 files under `src/content/scripts/`.
+- Character looks: 71. Carryable items: 33. Ending and credit texts: 1.
 - Enemy kinds defined: 95 (in 12 files under `src/content/enemies/`); 91 of them are placed on maps; 436 enemies placed in all.
 
 Defined but not placed on any map (bosses may still summon them): breach_drifter, breach_mite, breach_ram, d06_false_copy.

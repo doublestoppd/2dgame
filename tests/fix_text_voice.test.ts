@@ -113,7 +113,7 @@ describe('directions', () => {
     // Aetherstones collected, who she sends the hero to, and where that person lives. One place at a time.
     const visits: [relics: number, who: RegExp, where: RegExp, also: RegExp[]][] = [
       [0, /elder thistlewane/, /leafhollow/, []],
-      [1, /harbourmaster/, /stillwater/, []],
+      [1, /harbormaster/, /stillwater/, []],
       [2, /brakka/, /stonehaven/, [/stillwater/]], // north of Stillwater, where he has just been
       [3, /hilde/, /frostwick/, []],
       [4, /halvenne/, /sunwell/, [/stillwater/]],
@@ -142,8 +142,8 @@ describe('fishing quests', () => {
   it('each giver does something different with the news', () => {
     const cases: [map: string, keeper: string, quest: string, fish: string, heard: RegExp][] = [
       ['sw_house1', 'town_sw_house1_garrow', 'q_sw_catch', 'mirror_carp', /you tell old garrow about the fish/],
-      ['fw_house1', 'town_fw_house1_sunniva', 'q_fw_ice', 'frost_pike', /eskil, run and tell torsten and bjarn/],
-      ['em_house1', 'town_em_house1_tavin', 'q_em_eel', 'cinder_eel', /Mira: a cinder eel\? all right, father/],
+      ['fw_house1', 'town_fw_house1_sunniva', 'q_fw_ice', 'frost_pike', /eskil! go tell torsten! no, tell him i caught it/],
+      ['em_house1', 'town_em_house1_tavin', 'q_em_eel', 'cinder_eel', /Mira: i heard him\. fine\. you get the rods/],
     ];
     for (const [map, keeper, quest, fish, heard] of cases) {
       const s = sim(maps, map, 'door');
@@ -157,8 +157,8 @@ describe('fishing quests', () => {
       expect(s.g.save.quests[quest]).toBe('done');
     }
     expect(q.q_sw_catch!.stages.fish).toMatch(/what it looked like/);
-    expect(q.q_fw_ice!.stages.fish).toMatch(/set its nets/);
-    expect(q.q_em_eel!.stages.fish).toMatch(/tell his daughter Mira/);
+    expect(q.q_fw_ice!.stages.fish).toMatch(/puts a net out/);
+    expect(q.q_em_eel!.stages.fish).toMatch(/make sure Mira hears it/);
   });
 });
 

@@ -27,7 +27,7 @@
       2,0,0,0,0,17,0,0,0,0,0,2,
       2,0,0,0,0,0,0,0,0,0,0,2,
       2,0,0,0,0,7,7,0,0,0,0,2,
-      2,0,0,0,0,18,18,0,0,0,0,2,
+      2,0,0,0,0,0,18,0,0,0,0,2,
       2,19,0,0,0,0,0,0,0,0,20,2,
       2,8,0,0,0,10,10,0,0,0,0,2,
       2,2,2,2,2,11,2,2,2,2,2,2
@@ -50,15 +50,23 @@
     1,0,0,0,0,0,0,0,0,0,0,1,
     1,0,0,0,0,0,0,0,0,0,0,1,
     1,0,0,0,0,1,1,0,0,0,0,1,
-    1,0,0,0,0,1,1,0,0,0,0,1,
+    1,0,0,0,0,0,1,0,0,0,0,1,
     1,1,0,0,0,0,0,0,0,0,1,1,
     1,1,0,0,0,0,0,0,0,0,0,1,
     1,1,1,1,1,0,1,1,1,1,1,1
   ],
   "entities": [
-    {"id":"garrow","type":"npc","x":2,"y":3,"w":1,"h":1,"props":{"facing":"down","look":"sw_house1_garrow","name":"Old Garrow","script":"town_sw_house1_garrow","wander":false}},
-    {"id":"lisbet","type":"npc","x":9,"y":4,"w":1,"h":1,"props":{"facing":"down","look":"sw_house1_lisbet","name":"Lisbet","script":"town_sw_house1_lisbet","wander":false}},
+    {"id":"garrow","type":"npc","x":2,"y":3,"w":1,"h":1,"props":{"cond":"!quest:q_sw_catch=done","facing":"down","look":"sw_house1_garrow","name":"Old Garrow","script":"town_sw_house1_garrow","wander":false}},
+    {"id":"lisbet","type":"npc","x":9,"y":4,"w":1,"h":1,"props":{"cond":"!quest:q_sw_festival=done|!seen.lantern_night|seen.lanterns_out","facing":"down","look":"sw_house1_lisbet","name":"Lisbet","script":"town_sw_house1_lisbet","wander":false}},
     {"id":"exit","type":"transition","x":5,"y":8,"w":1,"h":1,"props":{"targetMap":"overworld","targetSpawn":"out_sw_house1"}},
-    {"id":"door","type":"spawn","x":5,"y":7,"w":1,"h":1,"props":{"facing":"up"}}
+    {"id":"door","type":"spawn","x":5,"y":7,"w":1,"h":1,"props":{"facing":"up"}},
+    {"id":"lanterns_3_00","type":"mark","x":7,"y":1,"w":1,"h":1,"props":{"cond":"quest:q_sw_festival=done,relics>=6,!ending_seen","tile":"namelantern_00"}},
+    {"id":"lanterns_3_body_00","type":"patch","x":7,"y":1,"w":1,"h":1,"props":{"cond":"quest:q_sw_festival=done,relics>=6,!ending_seen","terrain":1,"tile":""}},
+    {"id":"lanterns_2_00","type":"mark","x":10,"y":3,"w":1,"h":1,"props":{"cond":"quest:q_sw_festival=done,!ending_seen","tile":"namelantern_00"}},
+    {"id":"lanterns_2_body_00","type":"patch","x":10,"y":3,"w":1,"h":1,"props":{"cond":"quest:q_sw_festival=done,!ending_seen","terrain":1,"tile":""}},
+    {"id":"chair_00","type":"mark","x":5,"y":5,"w":1,"h":1,"props":{"cond":"!quest:q_sw_catch=done","tile":"garrowchair_00"}},
+    {"id":"chair_body_00","type":"patch","x":5,"y":5,"w":1,"h":1,"props":{"cond":"!quest:q_sw_catch=done","terrain":1,"tile":""}},
+    {"id":"lanterns_1_00","type":"mark","x":10,"y":5,"w":1,"h":1,"props":{"cond":"quest:q_sw_festival=invite|quest:q_sw_festival=done,!ending_seen","tile":"namelantern_00"}},
+    {"id":"lanterns_1_body_00","type":"patch","x":10,"y":5,"w":1,"h":1,"props":{"cond":"quest:q_sw_festival=invite|quest:q_sw_festival=done,!ending_seen","terrain":1,"tile":""}}
   ]
 }

@@ -16,7 +16,7 @@ import { putDog } from '../src/game/dog';
 import { Game } from '../src/game/game';
 import { mainGoal } from '../src/game/goals';
 import { drive, shippedMaps, type Sim } from './helpers';
-import { STILL_AT_HOME, UNPLACED } from './unwritten';
+import { UNPLACED } from './unwritten';
 
 const SHIPPED = shippedMaps();
 /** The shipped maps, and in them what is still to be placed. */
@@ -449,7 +449,7 @@ describe('the last evening', () => {
     for (const when of ['before', 'during', 'after']) {
       if (when === 'during') shore(p);
       if (when === 'after') p.g.setFlag('veil.stabilised');
-      for (const name of THERE) expect(count(name), `${name}, ${when}`).toBe(when === 'during' && STILL_AT_HOME[name] ? 2 : 1);
+      for (const name of THERE) expect(count(name), `${name}, ${when}`).toBe(1);
     }
   }, 60000);
 });

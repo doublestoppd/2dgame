@@ -23,6 +23,8 @@ export interface AsciiSpec {
   rows: string[];
   /** One entity, or several stacked on the same cell (e.g. conditional variants). */
   legend?: Record<string, Ent | Ent[]>;
+  /** Things laid over the room (lib/things.ts): walls and floor stay as `rows` has them. */
+  things?: readonly (readonly [number, number, Thing])[];
   /** Split the map into 10 x 9 camera rooms (maps larger than one screen). */
   rooms?: { dark?: number[]; names?: string[] } | null;
   window?: string;
@@ -62,7 +64,7 @@ export function paint(spec: AsciiSpec): GameMap {
     }
   }
   let exits = 0;
-  const things: [number, number, Thing][] = [];
+  const things: (readonly [number, number, Thing])[] = [...(spec.things ?? [])];
   spec.rows.forEach((line, y) => {
     if (line.length !== w) throw new Error(`[${spec.id}] row ${y} is ${line.length} wide, expected ${w}`);
     [...line].forEach((ch, x) => {

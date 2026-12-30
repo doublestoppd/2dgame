@@ -56,7 +56,7 @@
     1,1,1,1,1,1,0,1,1,1,1,1,1,1
   ],
   "entities": [
-    {"id":"corwin","type":"npc","x":2,"y":3,"w":1,"h":1,"props":{"facing":"down","look":"wb_boatshop_corwin","name":"Corwin","script":"town_wb_boatshop_corwin","wander":false}},
+    {"id":"corwin","type":"npc","x":2,"y":3,"w":1,"h":1,"props":{"cond":"!quest:q_wb_boat=done|!seen.lantern_night|seen.lanterns_out","facing":"down","look":"wb_boatshop_corwin","name":"Corwin","script":"town_wb_boatshop_corwin","wander":false}},
     {"id":"pip","type":"npc","x":11,"y":3,"w":1,"h":1,"props":{"facing":"down","look":"wb_boatshop_pip","name":"Pip","script":"town_wb_boatshop_pip","wander":true}},
     {"id":"exit","type":"transition","x":6,"y":8,"w":1,"h":1,"props":{"targetMap":"overworld","targetSpawn":"out_wb_boatshop"}},
     {"id":"door","type":"spawn","x":6,"y":7,"w":1,"h":1,"props":{"facing":"up"}}

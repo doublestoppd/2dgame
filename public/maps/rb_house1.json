@@ -8,7 +8,7 @@
   "tileSize": 16,
   "tileset": "aldermere-v1",
   "properties": {"music":"town"},
-  "palette": ["dock_floor","house_wall","bed","bookshelf","pot","table","bones","crate","rug","door_tile","hanging_herbs","wall_painting","clock","urn","rug_round","candle_cluster","wardrobe"],
+  "palette": ["dock_floor","house_wall","bed","bookshelf","pot","table","bones","crate","rug","door_tile","hanging_herbs","wall_painting","urn","rug_round","candle_cluster","wardrobe"],
   "layers": {
     "ground": [
       1,1,1,1,1,1,1,1,1,1,1,1,
@@ -23,17 +23,17 @@
     ],
     "objects": [
       2,2,2,2,2,2,2,2,2,2,2,2,
-      2,3,0,3,0,0,4,0,0,14,14,2,
-      2,15,0,0,0,0,0,0,0,0,0,2,
+      2,3,0,3,0,0,4,0,0,13,13,2,
+      2,14,0,0,0,0,0,0,0,0,0,2,
       2,0,0,0,0,0,0,0,0,0,0,2,
       2,0,0,0,0,6,6,0,0,0,0,2,
       2,0,0,0,0,0,0,0,0,0,0,2,
-      2,7,16,0,0,0,0,0,0,0,17,2,
+      2,7,15,0,0,0,0,0,0,0,16,2,
       2,0,0,0,0,9,9,0,0,0,0,2,
       2,2,2,2,2,10,2,2,2,2,2,2
     ],
     "foreground": [
-      0,0,11,0,0,12,0,0,13,0,0,0,
+      0,0,11,0,0,12,0,0,0,0,0,0,
       0,0,0,0,0,0,0,0,0,0,0,0,
       0,0,0,0,0,0,0,0,0,0,0,0,
       0,0,0,0,0,0,0,0,0,0,0,0,
@@ -59,6 +59,18 @@
     {"id":"odalie","type":"npc","x":2,"y":3,"w":1,"h":1,"props":{"facing":"down","look":"rb_house1_odalie","name":"Odalie","script":"town_rb_house1_odalie","wander":false}},
     {"id":"rush","type":"npc","x":9,"y":3,"w":1,"h":1,"props":{"facing":"down","look":"rb_house1_rush","name":"Little Rush","script":"town_rb_house1_rush","wander":true}},
     {"id":"exit","type":"transition","x":5,"y":8,"w":1,"h":1,"props":{"targetMap":"overworld","targetSpawn":"out_rb_house1"}},
-    {"id":"door","type":"spawn","x":5,"y":7,"w":1,"h":1,"props":{"facing":"up"}}
+    {"id":"door","type":"spawn","x":5,"y":7,"w":1,"h":1,"props":{"facing":"up"}},
+    {"id":"shadow_two_00","type":"mark","x":7,"y":0,"w":1,"h":1,"props":{"cond":"quest:q_rb_shadows,!restored.d06,!ending_seen","tile":"twoshadows_a_00"}},
+    {"id":"shadow_two_10","type":"mark","x":8,"y":0,"w":1,"h":1,"props":{"cond":"quest:q_rb_shadows,!restored.d06,!ending_seen","tile":"twoshadows_a_10"}},
+    {"id":"shadow_two_20","type":"mark","x":9,"y":0,"w":1,"h":1,"props":{"cond":"quest:q_rb_shadows,!restored.d06,!ending_seen","tile":"twoshadows_a_20"}},
+    {"id":"shadow_two_body_00","type":"patch","x":7,"y":0,"w":3,"h":1,"props":{"cond":"quest:q_rb_shadows,!restored.d06,!ending_seen","terrain":1,"tile":""}},
+    {"id":"shadow_run_00","type":"mark","x":7,"y":0,"w":1,"h":1,"props":{"cond":"quest:q_rb_shadows,restored.d06,!ending_seen","tile":"twoshadows_b_00"}},
+    {"id":"shadow_run_10","type":"mark","x":8,"y":0,"w":1,"h":1,"props":{"cond":"quest:q_rb_shadows,restored.d06,!ending_seen","tile":"twoshadows_b_10"}},
+    {"id":"shadow_run_20","type":"mark","x":9,"y":0,"w":1,"h":1,"props":{"cond":"quest:q_rb_shadows,restored.d06,!ending_seen","tile":"twoshadows_b_20"}},
+    {"id":"shadow_run_body_00","type":"patch","x":7,"y":0,"w":3,"h":1,"props":{"cond":"quest:q_rb_shadows,restored.d06,!ending_seen","terrain":1,"tile":""}},
+    {"id":"shadow_one_00","type":"mark","x":7,"y":0,"w":1,"h":1,"props":{"cond":"quest:q_rb_shadows,ending_seen","tile":"twoshadows_c_00"}},
+    {"id":"shadow_one_10","type":"mark","x":8,"y":0,"w":1,"h":1,"props":{"cond":"quest:q_rb_shadows,ending_seen","tile":"twoshadows_c_10"}},
+    {"id":"shadow_one_20","type":"mark","x":9,"y":0,"w":1,"h":1,"props":{"cond":"quest:q_rb_shadows,ending_seen","tile":"twoshadows_c_20"}},
+    {"id":"shadow_one_body_00","type":"patch","x":7,"y":0,"w":3,"h":1,"props":{"cond":"quest:q_rb_shadows,ending_seen","terrain":1,"tile":""}}
   ]
 }
