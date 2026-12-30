@@ -279,7 +279,7 @@ const chalkMap: Paint = (p) => {
   // drawn by one hand over many nights: old lines are worn, the last ones are fresh
   const OLD = '#a79bc4', NEW = '#ffffff', isle = (cx: number, cy: number, rx: number, ry: number, s: number, crossed: number, c: string): void => {
     let lx = -1, ly = -1;
-    for (let i = 0; i <= 22; i++) { const a = (i / 22) * Math.PI * 2, k = 0.68 + 0.6 * hash((i % 22) >> 1, s, 61), x = Math.round(cx + Math.cos(a) * rx * k), y = Math.round(cy + Math.sin(a) * ry * k); if (lx >= 0 && (c === NEW || hash(i, s, 62) > 0.12)) p.line(lx, ly, x, y, c); lx = x; ly = y; }
+    for (let i = 0; i <= 22; i++) { const a = (i / 22) * Math.PI * 2, k = 0.76 + 0.44 * hash((i % 22) >> 1, s, 61), x = Math.round(cx + Math.cos(a) * rx * k), y = Math.round(cy + Math.sin(a) * ry * k); if (lx >= 0 && (c === NEW || hash(i, s, 62) > 0.12)) p.line(lx, ly, x, y, c); lx = x; ly = y; }
     // (land: chalk rubbed on inside the shore, and a hut on it)
     if (c === NEW) { for (let y = -ry; y <= ry; y++) for (let x = -rx; x <= rx; x++) if ((x / rx) ** 2 + (y / ry) ** 2 < 0.55 && p.get(Math.round(cx + x), Math.round(cy + y)) == null) p.px(Math.round(cx + x), Math.round(cy + y), 'rgba(196,184,224,0.5)'); if (!crossed) { p.rect(cx - 1, cy - 1, 3, 2, NEW); p.px(cx, cy - 2, NEW); } }
     // one stroke through each that went
@@ -289,7 +289,7 @@ const chalkMap: Paint = (p) => {
   p.ell(24, 23, 2.4, 2.4, NEW); for (const [x, y] of [[23, 18], [23, 27], [18, 22], [28, 22], [20, 19], [27, 19], [20, 26], [27, 26]] as const) p.px(x, y, NEW);
   [[23, 10], [35, 13], [39, 24], [34, 35], [23, 38], [11, 34], [7, 23], [12, 12]].forEach(([x, y], i) => isle(x!, y!, 5.4, 3.8, i + 1, 2, NEW));
   for (const [x, y, k] of [[5, 5, 21], [42, 4, 22], [44, 33, 23], [3, 33, 24], [31, 3, 26]] as const) { isle(x, y, 3.6, 2.8, k, 0, OLD); p.line(x - 4, y - 3, x + 4, y + 3, OLD); }
-  isle(7, 43, 5, 3, 27, 0, NEW);
+  isle(8, 42, 5.4, 4, 27, 0, NEW);
   // the stub of chalk where he put it down
   p.rect(37, 43, 6, 3, K); p.rect(38, 44, 4, 1, NEW); p.speckle('#a79bc460', 0.02, 5);
 };

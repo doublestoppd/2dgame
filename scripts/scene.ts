@@ -12,13 +12,11 @@
 //
 // The scene is started where he stands, whatever its own conditions say. The maps are the generated ones: "npm run build:maps" first.
 
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
-import http from 'node:http';
-import { createRequire } from 'node:module';
-import { tmpdir } from 'node:os';
-import { extname, join, resolve } from 'node:path';
-import { build, createServer } from 'vite';
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { createServer } from 'vite';
 import type { GameMap } from '../src/core/mapFormat';
+import { shot, withPage } from './page';
 
 const root = resolve(import.meta.dirname, '..');
 const args = process.argv.slice(2);
@@ -112,24 +110,7 @@ const picks = list('pick').map(Number);
 const out = opt('pics');
 if (out !== '') {
   mkdirSync(out, { recursive: true });
-  const dist = join(tmpdir(), `.scene-${process.pid}`);
-  await build({ root, logLevel: 'error', build: { outDir: dist, emptyOutDir: true, minify: false } });
-  const TYPES: Record<string, string> = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml' };
-  const server = http.createServer((req, res) => {
-    const path = decodeURIComponent((req.url ?? '/').split('?')[0]!);
-    const file = join(dist, path === '/' ? 'index.html' : path);
-    if (!file.startsWith(dist) || !existsSync(file)) return void res.writeHead(404).end();
-    res.writeHead(200, { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream' }).end(readFileSync(file));
-  });
-  await new Promise<void>((ok) => server.listen(0, '127.0.0.1', ok));
-  interface Page { on(e: string, f: (x: { message: string }) => void): void; goto(u: string): Promise<unknown>; waitForFunction(f: string): Promise<unknown>; evaluate<T>(f: string): Promise<T> }
-  const { chromium } = createRequire('/')('playwright') as { chromium: { launch(): Promise<{ newPage(): Promise<Page>; close(): Promise<void> }> } };
-  const browser = await chromium.launch();
-  try {
-    const page = await browser.newPage();
-    page.on('pageerror', (e) => console.log(`page: ${e.message}`));
-    await page.goto(`http://127.0.0.1:${(server.address() as { port: number }).port}/`);
-    await page.waitForFunction('window.__eoa && window.__eoa.game && window.__eoa.game.maps.size > 0');
+  await withPage(root, async (page) => {
     // The page's own clock stands still from here on: every frame is counted out, and drawn when a picture is due.
     await page.evaluate(`(() => {
       const g = window.g = window.__eoa.game, S = window.S = { upd: g.update.bind(g), input: null, n: 0, last: null, page: -1, asked: 0, picks: ${JSON.stringify(picks)} };
@@ -163,13 +144,9 @@ if (out !== '') {
         return false;
       })()`);
       if (!more) break;
-      const url = await page.evaluate<string>(`new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(() => ok(document.getElementById('game').toDataURL('image/png')))))`);
-      writeFileSync(join(out, `${id}_${String(n + 1).padStart(2, '0')}.png`), Buffer.from(url.split(',')[1]!, 'base64'));
+      writeFileSync(join(out, `${id}_${String(n + 1).padStart(2, '0')}.png`), await shot(page));
     }
     console.log(`pictures: ${out}`);
-  } finally {
-    await browser.close();
-    server.close();
-  }
+  });
 }
 process.exit(0);

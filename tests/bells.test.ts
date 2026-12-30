@@ -3,6 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { bellState, HUM, TOGETHER } from '../src/game/bells';
 import { act, cast, heard, put, start, stop } from './echo_kit';
+import { DOOR_LIT, hauling, lookOf } from '../src/game/looks';
 import { openMap, type Sim } from './helpers';
 
 /** Two bells of one set at (5, 8) and (12, 8); he stands under the first. */
@@ -224,5 +225,25 @@ describe('a bell by itself', () => {
     expect(s.g.script.active, 'he is still talking').toBe(true);
     s.step(60);
     expect(s.g.flag('told')).toBe(true);
+  });
+  it('pulls up the bar of its door: the chain runs, the bar goes up step by step, and nothing is painted on the floor', () => {
+    const m = openMap();
+    const id = put(m, 'bell', 5, 8, { look: 'post', flag: 'open' });
+    const door = put(m, 'door', 9, 6, { lock: 'cond', cond: 'open', look: 'bar' });
+    const s = start(m, 5, 9);
+    s.g.p.facing = 'up';
+    s.step(20);
+    const look = (): [string, number] => { const l = lookOf(act(s, door), s.g)!; return [l.id, l.frame]; };
+    expect(look()).toEqual(['door:cond:bar', 0]);
+    expect(lookOf(act(s, id), s.g)).toMatchObject({ id: 'post_bell', dy: -16 });
+    const line = s.g.lines.find((w) => w.coil.id === id)!;
+    expect(line.ends.map((e) => e.id)).toEqual([door]);
+    expect(line.cells.every((c) => c.over), 'not painted').toBe(true);
+    s.press('interact');
+    expect(hauling(s.g)).toBe(true);
+    const seen = [look()[1]];
+    for (let i = 0; i < 60 * (DOOR_LIT + 1); i++) { s.step(1); if (look()[1] !== seen[seen.length - 1]) seen.push(look()[1]); }
+    expect(seen).toEqual([0, 2, 3, 4, 1]);
+    expect(hauling(s.g)).toBe(false);
   });
 });

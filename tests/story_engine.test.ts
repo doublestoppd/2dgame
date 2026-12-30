@@ -8,7 +8,9 @@ import { MapBuilder } from '../content-src/lib/builder';
 import { paint } from '../content-src/towns/ascii';
 import { TILE } from '../src/core/config';
 import { TERRAIN, type GameMap } from '../src/core/mapFormat';
+import { PLACE_PICS, placePic } from '../src/core/placepics';
 import { collectRelic, defeatBoss } from '../src/core/progression';
+import { MAIN_THINGS } from '../src/core/tileset';
 import { QUIET, isEvening, unfinished } from '../src/game/beats';
 import { DUNGEONS, SCRIPTS } from '../src/game/data';
 import { dogRests, placeDog, pull, putDog } from '../src/game/dog';
@@ -343,6 +345,20 @@ describe('things', () => {
     laid.length = 0;
     layThing(on, 3, 3, { ...pic, cond: 'x' });
     expect(laid).toEqual(['mark p_00 3,3 1x1 over', 'mark p_01 3,4 1x1', 'mark p_11 4,4 1x1', 'patch p_body_01 3,4 2x1', 'sign p 3,4 2x1']);
+  });
+  it('lie under everybody when a scene puts down what lies on the ground, unless it says otherwise', () => {
+    const s = sim(plain(), 'overworld', 's');
+    s.g.run([['prop', 'hat', 'prop:oswin_hat', 3, 3], ['prop', 'cake', 'prop:gray_cake:1', 4, 3], ['prop', 'held', 'prop:gray_cake', 5, 3, 'over'], ['prop', 'pail', 'prop:bucket', 6, 3], ['prop', 'low', 'prop:bucket', 7, 3, 'floor'], ['wait', 1]]);
+    s.step(1);
+    expect(['hat', 'cake', 'held', 'pail', 'low'].map((id) => s.g.actor(id)!.layer)).toEqual(['floor', 'floor', 'over', 'over', 'floor']);
+  });
+  it('of the drawn ones can all be laid down, into walls as well', () => {
+    for (const id of [...PLACE_PICS.map((p) => p[0]), ...MAIN_THINGS.map((p) => p[0])]) {
+      const b = new MapBuilder('zz', '', 12, 12, 'dungeon');
+      putThing(b, 2, 2, thing(id, id));
+      const n = [...b.map.layers.objects, ...b.map.layers.foreground].filter(Boolean).length;
+      expect(n, id).toBe(PLACE_PICS.some((p) => p[0] === id) ? placePic(id).cells.length : MAIN_THINGS.find((p) => p[0] === id)![1] * MAIN_THINGS.find((p) => p[0] === id)![2]);
+    }
   });
   it('go into the legend of a dungeon room and of a house', () => {
     const t = thing('tag', 'table', 'Bruno. Still up.');

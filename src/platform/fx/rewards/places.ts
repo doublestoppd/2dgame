@@ -144,8 +144,10 @@ on('open', (e, fx, g) => {
   const side = fx.heroY > a.y + 14 ? 1 : fx.heroY < a.y - 2 ? -1 : 0;
   const px = e.x + (side === 0 ? Math.sign(fx.heroX - e.x) * 14 : 0);
   const py = e.y + (side === 0 ? 3 : side * 14);
-  fx.light(e.x, e.y, 34, 20, inkOf(r[1]!), 34, { hold: 0.6 });
-  fx.act(30, null, (ctx, cx, cy, t) => {
+  // (A bar has no emblem to light: it is seen going up.)
+  const emblem = kind !== 'bar';
+  if (emblem) fx.light(e.x, e.y, 34, 20, inkOf(r[1]!), 34, { hold: 0.6 });
+  if (emblem) fx.act(30, null, (ctx, cx, cy, t) => {
     // The emblem flares in its own colour, then burns; light lies on the floor.
     const X = Math.round(e.x - cx);
     const Y = Math.round(e.y - cy);
@@ -163,7 +165,7 @@ on('open', (e, fx, g) => {
     for (const [ax, ay] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) for (let i = Math.max(5, w - 3); i <= w; i++) ctx.fillRect(X + ax * i, Y + ay * i, 1, 1);
     if (t < 3) ctx.fillRect(X - 3, Y - 3, 6, 6);
   }, 'mid');
-  fx.play('find:wink', e.x + 4, e.y - 4, { every: 3, layer: 'over', delay: 4 });
+  if (emblem) fx.play('find:wink', e.x + 4, e.y - 4, { every: 3, layer: 'over', delay: 4 });
   let pic = closed(a, g);
   fx.act(90, () => {
     const since = g.time - Number(door.d.openAt ?? -9);
