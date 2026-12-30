@@ -21,7 +21,7 @@ const settle = (w: Sim): void => {
 const ENDS = /[.!?]["')\u2019\u201d]*$/;
 
 describe('dialogue pages', () => {
-  const HINT = 'One gateway is still open. It is in the Sunken Palace, in the lake just south-west of Stillwater. Stillwater is north-east of Willowbrook.';
+  const HINT = 'One gateway is still open. It is in the Sunken Palace, in the lake just southwest of Stillwater. Stillwater is northeast of Willowbrook.';
 
   it('keeps the last sentence of the dog hint whole', () => {
     const pages = dialogPages(HINT, true);
@@ -29,7 +29,7 @@ describe('dialogue pages', () => {
       expect(pg.length).toBeLessThanOrEqual(3);
       expect(pg[pg.length - 1]).toMatch(ENDS);
     }
-    expect(pages.some((pg) => pg.join(' ').includes('Stillwater is north-east of Willowbrook.'))).toBe(true);
+    expect(pages.some((pg) => pg.join(' ').includes('Stillwater is northeast of Willowbrook.'))).toBe(true);
     expect(pages.map((pg) => pg.join(' ')).join(' ')).toBe(HINT);
   });
 
@@ -47,7 +47,7 @@ describe('dialogue pages', () => {
     for (const [id, steps] of Object.entries(SCRIPTS)) {
       for (const s of steps) {
         if (s[0] !== 'say') continue;
-        const text = String(s[2]).replace(/\{hero\}/g, 'Tester').replace(/\{dog\}/g, 'Dog').replace(/\{way\}/g, 'a long way north-west of here');
+        const text = String(s[2]).replace(/\{hero\}/g, 'Tester').replace(/\{dog\}/g, 'Dog').replace(/\{way\}/g, 'a long way northwest of here');
         const pages = dialogPages(text, s[1] !== '');
         expect(pages.map((pg) => pg.join(' ')).join(' ')).toBe(text.split(/\s+/).join(' '));
         pages.forEach((pg, i) => {

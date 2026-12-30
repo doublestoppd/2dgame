@@ -88,6 +88,7 @@ outside('frostwick', 'halvar', 'Torsten', [
 // ---------------------------------------------------------------- the main story
 // (Placeholders: one line each, and the flags the rest of the game counts on.)
 scene('frostwick', 'brannoch_wand', [
+  ['label', 'stub'],
   ['set', 'seen.brannoch_wand'],
   say('Old Brannoch', "That's Oswin's wand."),
 ]);

@@ -364,7 +364,9 @@ describe('the main goal', () => {
     completeDungeon(g, 'd01');
     g.setFlag('has_vest', false); // (the debug menu hands it out with the stone)
     check();
-    expect(mainGoal(g).text).toMatch(/can't swim\. Ask the harbourmaster of Stillwater/);
+    expect(mainGoal(g).text).toMatch(/can't swim\. The harbormaster might know what to do\./);
+    g.setFlag('beacon_stillwater');
+    check();
     g.setFlag('has_vest');
     check();
     completeDungeon(g, 'd02');
@@ -372,9 +374,21 @@ describe('the main goal', () => {
     // Whichever is begun is the one to go on with.
     giveSpell(g, 'gale');
     check();
-    for (const id of ['d03', 'd04', 'd05', 'd06', 'd07', 'd08']) completeDungeon(g, id);
+    // From the fourth stone on he counts them, and at the last one there is a bell to ring.
+    for (const id of ['d03', 'd04']) completeDungeon(g, id);
     check();
-    expect(seen).toEqual(['d01', 'vest', 'd02', 'd03', 'd04', 'breach']);
+    expect(mainGoal(g)).toMatchObject({ title: 'Get the stone out of the Citadel', text: expect.stringMatching(/^4 of 8 stones\. It's in the Buried Citadel, [^.]+\.$/) });
+    for (const id of ['d05', 'd06', 'd07']) completeDungeon(g, id);
+    g.setFlag('bell.last', false);
+    check();
+    expect(mainGoal(g)).toMatchObject({ title: 'Get the last stone out of the Temple', text: expect.stringMatching(/^7 of 8 stones\. .* Ring the bell first\.$/) });
+    completeDungeon(g, 'd08');
+    check();
+    for (const f of ['veil.arrived', 'veil.gate_seen', 'veil.vaelkor', 'veil.stabilised']) { g.setFlag(f); check(); }
+    expect(seen).toEqual(['d01', 'beacon', 'vest', 'd02', 'd03', 'd04', 'd05', 'd08', 'back', 'veil.citadel', 'veil.throne', 'veil.mend', 'lake']);
+    // Something waits to be told: no word of the next gateway before that.
+    g.setFlag('pending.seven_bell');
+    expect(mainGoal(g)).toMatchObject({ id: 'talk', target: '' });
   });
 
   it('sends nobody back for a stone that lies in front of him', () => {
@@ -403,15 +417,15 @@ describe('the main goal', () => {
       const dy = b.y - a.y;
       const ns = Math.abs(dy) * 2 > Math.abs(dx) ? (dy < 0 ? 'north' : 'south') : '';
       const ew = Math.abs(dx) * 2 > Math.abs(dy) ? (dx < 0 ? 'west' : 'east') : '';
-      return [ns, ew].filter(Boolean).join('-');
+      return [ns, ew].filter(Boolean).join('');
     };
     const claims: [string, string, string][] = [
-      ['poi_willowbrook', 'poi_leafhollow', 'north-west'], ['poi_leafhollow', 'to_d01', 'north-east'],
-      ['poi_willowbrook', 'poi_stillwater', 'north-east'],
+      ['poi_willowbrook', 'poi_leafhollow', 'northwest'], ['poi_leafhollow', 'to_d01', 'northeast'],
+      ['poi_willowbrook', 'poi_stillwater', 'northeast'],
       ['poi_stillwater', 'poi_stonehaven', 'north'], ['poi_stonehaven', 'to_d03', 'east'],
       ['poi_stonehaven', 'poi_frostwick', 'west'], ['poi_frostwick', 'to_d04', 'north'],
-      ['poi_stillwater', 'poi_sunwell', 'east'], ['poi_sunwell', 'to_d05', 'north-east'],
-      ['poi_willowbrook', 'poi_reedbank', 'west'], ['poi_reedbank', 'to_d06', 'south-east'],
+      ['poi_stillwater', 'poi_sunwell', 'east'], ['poi_sunwell', 'to_d05', 'northeast'],
+      ['poi_willowbrook', 'poi_reedbank', 'west'], ['poi_reedbank', 'to_d06', 'southeast'],
       ['poi_sunwell', 'poi_emberstead', 'south'], ['poi_emberstead', 'to_d07', 'east'],
       ['poi_willowbrook', 'poi_breach', 'east'],
     ];

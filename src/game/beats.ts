@@ -69,6 +69,9 @@ export function playPending(g: Game): boolean {
 /** Is this one of the holes in the world: the front door of a dungeon, or the light at the fishing spot? */
 export const isGateway = (e: { id: string }): boolean => /^to_(?:d0\d|veil)$/.test(e.id);
 
+/** From the evening at the hole until the light is whole again it is evening everywhere on this side: the picture is tinted (render.ts). */
+export const isEvening = (g: Game): boolean => g.map.properties.world === true && g.flags.has('seen.evening') && !g.flags.has('veil.stabilised');
+
 export class Beats {
   /** The screen on which the scene that waits was first put off: it plays on another one. */
   private home = '';

@@ -10,6 +10,8 @@ import { DUNGEONS } from '../src/game/data';
 import { SHUT } from '../src/game/behaviors';
 import { doorSprite } from '../src/game/looks';
 import type { Game } from '../src/game/game';
+import { putDog } from '../src/game/dog';
+import { mainGoal } from '../src/game/goals';
 import { dialogPages } from '../src/game/script';
 import { readScene, shippedMaps, sim, tileFree, walkTo, type Sim } from './helpers';
 import { authored } from './world_state';
@@ -128,9 +130,18 @@ describe('the order of the reveals', () => {
     // Four relics: the way out of the dungeon leads outdoors, and there Oswin tells it first.
     const s = sim(maps, 'd04_f1', 'entrance');
     relics(s.g, 4);
+    s.g.setFlag('restored.d04');
     s.g.setFlag('seen.story_tier_1');
     s.g.enterMap('overworld', 'from_d04');
     s.step(120);
+    // (At the tower he says something else first. What the stones show comes with the next quiet moment, and that is what the goal says.)
+    expect(s.g.flag('pending.story_tier_2')).toBe(true);
+    s.skipText();
+    expect(mainGoal(s.g).id).toBe('talk');
+    s.g.p.facing = 'down';
+    putDog(s.g.dog!, s.g.p.x - 1, s.g.p.y + 14);
+    s.press('interact');
+    expect(s.g.flag('pending.story_tier_2')).toBe(false);
     expect(s.g.flag('seen.story_tier_2')).toBe(true);
     expect(readScene(s).join(' ')).toMatch(/took too much, and the other world broke/);
     s.g.save.quests.q_fw_apprentice = 'done';

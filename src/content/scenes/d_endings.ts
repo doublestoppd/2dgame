@@ -3,7 +3,7 @@
 //
 // `choice_eyes`     the dog's two eyes; stays up behind the ["choice"]. Option 0 must be "Let Oswin go", option 1 "Let them
 //                   stay". For "are you sure?" use ["shot", "d5_eyes", "lean", "brown"] or "both", and ["shot", "d5_eyes"] to go back.
-// `ending_release`  and `ending_union` go from the answer to the last picture, which stays up; ["ending", ...] follows.
+// `ending_release`  and `ending_union` go from the answer to the last picture, which stays up; the script "ending_last" and ["credits"] follow.
 // `ending_home`     Release only: the village at evening, after the credits.
 import type { SceneDef } from '../../game/cinema/types';
 

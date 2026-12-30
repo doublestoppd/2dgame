@@ -4,6 +4,7 @@
 
 import { PLAYER, TILE, UI_SCALE, VIEW_H, VIEW_W } from '../core/config';
 import type { Facing } from '../core/movement';
+import { isEvening } from '../game/beats';
 import { BOSSES } from '../game/bossapi';
 import { PLUNGE } from '../game/shield';
 import { ECHO_HURT, echoWear } from '../game/echo';
@@ -634,6 +635,7 @@ export function renderGame(out: CanvasRenderingContext2D, g: Game, wallTime: num
   if (!g.cinema.covers(g) && (g.mode === 'play' || key !== worldKey)) {
     worldKey = key;
     paintWorld(worldCanvas, g, cx, cy);
+    if (isEvening(g)) tint(worldCanvas, EVENING);
   }
   // ---- compose, then the interface pass on the hi-res grid
   out.drawImage(filmFrame(worldCanvas, g, cx, cy, wallTime), 0, 0, VIEW_W * UI_SCALE, VIEW_H * UI_SCALE);
@@ -812,6 +814,16 @@ function drawGlow(ctx: CanvasRenderingContext2D, g: Game): void {
 
 /** What moves the washing, the flags and the machines. */
 const drive: Drive & { of: Game | null } = { of: null, wind: (x, y) => (effects.on ? windAt(x, y) : 0), done: (flag) => drive.of?.flags.has(flag) === true };
+/** One filled rectangle over the picture of the world: what is white takes on this color, what is dark stays dark. */
+const EVENING = '#eaa98f';
+function tint(worldCanvas: HTMLCanvasElement, color: string): void {
+  const ctx = worldCanvas.getContext('2d')!;
+  ctx.globalCompositeOperation = 'multiply';
+  ctx.fillStyle = color;
+  ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+  ctx.globalCompositeOperation = 'source-over';
+}
+
 /** The world pass: native resolution, off screen. */
 export function paintWorld(worldCanvas: HTMLCanvasElement, g: Game, cx: number, cy: number): void {
   const ctx = worldCanvas.getContext('2d')!;

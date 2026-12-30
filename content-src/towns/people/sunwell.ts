@@ -94,10 +94,12 @@ outside('sunwell', 'kesh', 'Kesh', [
 // ---------------------------------------------------------------- the main story
 // (Placeholders: one line each, and the flags the rest of the game counts on.)
 scene('sunwell', 'halvenne_letter', [
+  ['label', 'stub'],
   ['set', 'seen.halvenne_letter'],
   say('Sage Halvenne', "That's his writing."),
 ]);
 scene('sunwell', 'halvenne_camp', [
+  ['label', 'stub'],
   ['set', 'seen.halvenne_camp'],
   say('Sage Halvenne', "They light up when you touch them? Don't tell anybody else you did that."),
 ]);

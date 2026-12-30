@@ -70,14 +70,17 @@ outside('stonehaven', 'tessa', 'Tessa', [
 // ---------------------------------------------------------------- the main story
 // (Placeholders: one line each, and the flags the rest of the game counts on.)
 scene('stonehaven', 'brakka_board', [
+  ['label', 'stub'],
   ['set', 'seen.brakka_board'],
   say('Warden Brakka', "Don't lean on that."),
 ]);
 scene('stonehaven', 'slate_rest', [
+  ['label', 'stub'],
   ['set', 'seen.slate_rest'],
   say('Slate', 'Did Brakka send you?'),
 ]);
 scene('stonehaven', 'slate_tag', [
+  ['label', 'stub'],
   ['set', 'seen.slate_tag'],
   ['sfx', 'tag_click'],
   say('Warden Brakka', 'Thirty-two.'),

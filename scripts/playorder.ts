@@ -18,6 +18,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createServer } from 'vite';
 import type { GameMap, MapEntity } from '../src/core/mapFormat';
+import { chosen } from '../src/game/beats';
 import type { Game } from '../src/game/game';
 import type { Actor, ScriptStep } from '../src/game/types';
 
@@ -334,10 +335,12 @@ function play(first: ScriptStep[]): void {
       case 'lesson': see(`The wand casts ${SPELLS[str(a)]?.name ?? str(a)} once by itself.`); break;
       case 'wait': if (Number(a) >= 1.8) see('Nobody speaks.'); break;
       case 'opening': openingStep(g, str(a)); break;
-      case 'ending':
-        g.setFlag(`ending.${str(a)}`);
+      case 'letter': see('On the paper:'); screen(fill(str(a))); break;
+      case 'bell': if (b === 'ring') see('A bell rings.'); break;
+      case 'decide': g.setFlag(`ending.${str(a)}`); break;
+      case 'credits':
         g.setFlag('ending_seen');
-        scroll(TEXT[`ending_${str(a)}`]!);
+        scroll(TEXT[`ending_${chosen(g)}`]!);
         if (!met.has('credits')) scroll(TEXT.credits!);
         met.add('credits');
         stack.length = 0;

@@ -6,7 +6,7 @@
 //      shops, enemies, quests, ending texts and credits
 //   2. scripts (src/content/scripts): every say / choice line with its
 //      speaker, plus one-line notes for the steps that change facts
-//      (give, take, quest, shop, ending) so wording can be checked against them
+//      (give, take, quest, shop, decide) so wording can be checked against them
 //   3. maps (public/maps): map names, signs, NPC names and one-line texts,
 //      locked-door and locked-way texts, waystone and marker names
 //   4. source literals (src/game, src/game/bosses, src/platform, index.html):
@@ -115,7 +115,8 @@ for (const f of jsonFiles('src/content/scripts')) {
       } else if (op === 'label') out.push(`  ${i} (label ${str(step[1])})`);
       else if (op === 'if') out.push(`  ${i} (if ${str(step[1])} -> ${str(step[2])})`);
       else if (op === 'goto' || op === 'end') out.push(`  ${i} (${step.map(str).join(' ')})`);
-      else if (['give', 'take', 'quest', 'shop', 'ending', 'run', 'set', 'heal', 'tp'].includes(op)) note(step.map(str).join(' '));
+      else if (op === 'letter') line(`  ${i} (letter)`, str(step[1]));
+      else if (['give', 'take', 'quest', 'shop', 'decide', 'credits', 'bell', 'run', 'set', 'heal', 'tp'].includes(op)) note(step.map(str).join(' '));
     });
   }
 }

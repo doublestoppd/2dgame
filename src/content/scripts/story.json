@@ -790,22 +790,23 @@
     ["say","Oswin","Just outside it. The Buried Citadel. There's a whole city under that sand."]
   ],
   "quarrel": [
+    ["label","stub"],
     ["move","dog","@player:0:4",0,9999],
     ["face","player","down"],
     ["move","dog","@player:0:2",0,110],
     ["face","dog","up"],
     ["say","{hero}","I read about the man in the dog."],
-    ["music","quarrel"],
     ["scene","bowl_marsh"],
-    ["music","field"],
     ["say","{hero}","Come on, {dog}."]
   ],
   "next_door": [
+    ["label","stub"],
     ["move","dog","@beside",0,60],
     ["say","{hero}","Stay!"],
     ["save"]
   ],
   "story_seven": [
+    ["label","stub"],
     ["move","dog","@player:0:4",0,9999],
     ["face","player","down"],
     ["move","dog","@player:0:2",0,110],
@@ -817,18 +818,22 @@
     ["set","pending.seven_bell"]
   ],
   "seven_bell": [
+    ["label","stub"],
     ["move","dog","@beside",0,60],
     ["say","{hero}","That bell in the palace. It wasn't an echo."]
   ],
   "last_door": [
+    ["label","stub"],
     ["say","Oswin","This is the last one."],
     ["say","{hero}","I know. Go wait by the wall."]
   ],
   "last_bell": [
+    ["label","stub"],
     ["say","{hero}","Hang on. They don't know yet."],
     ["bell","gate_bell","swing"]
   ],
   "last_bell_auto": [
+    ["label","stub"],
     ["move","player","@gate_bell:0:0",0,60],
     ["bell","gate_bell","ring"],
     ["wait",7],
@@ -868,16 +873,19 @@
     ["say","Oswin","Let's find Vaelkor first."]
   ],
   "ball": [
+    ["label","stub"],
     ["set","seen.ball"],
     ["say","{hero}","How'd you know that was there?"]
   ],
   "evening": [
+    ["label","stub"],
     ["set","seen.evening"],
     ["say","Elder Maren","I told everybody you'd be closing it. They wanted to see."],
     ["heal"],
     ["save"]
   ],
   "lab_notebook": [
+    ["label","stub"],
     ["set","seen.lab"],
     ["say","","My friend Ansel has been living in my dog since Tuesday. He says it's cramped, but the food's fine."]
   ],

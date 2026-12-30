@@ -120,14 +120,17 @@
     ["end"]
   ],
   "brakka_board": [
+    ["label","stub"],
     ["set","seen.brakka_board"],
     ["say","Warden Brakka","Don't lean on that."]
   ],
   "slate_rest": [
+    ["label","stub"],
     ["set","seen.slate_rest"],
     ["say","Slate","Did Brakka send you?"]
   ],
   "slate_tag": [
+    ["label","stub"],
     ["set","seen.slate_tag"],
     ["sfx","tag_click"],
     ["say","Warden Brakka","Thirty-two."]

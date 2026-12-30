@@ -23,7 +23,7 @@ export function calm(g: Game): boolean {
   if (g.shots.length > 0 || g.marks.size > 0 || g.ice.size > 0 || g.revealT > 0) return false;
   // Puzzles half done: a dungeon forgets them at the door, so there he waits for a better moment.
   if (g.dungeonId !== '') return false;
-  for (const t of g.temp) if (!t.startsWith('t.trig.')) return false;
+  for (const t of g.temp) if (!t.startsWith('t.trig.') && !t.startsWith('t.from_')) return false;
   for (const a of g.actors) {
     if (a.off || a.remove || a.dead) continue;
     if (!g.screens && !HOMELY.has(a.type)) return false;

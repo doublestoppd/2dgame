@@ -70,7 +70,7 @@ it('d06: neither stone nor ring covers a spot where The Unseen gives its warning
 
 describe('the eighth stone', () => {
   const ALL = DUNGEONS.map((d) => d.id);
-  it.each(['d07', 'd08'])('%s last: out by the ring, "all eight", and on to the Breach', (id) => {
+  it.each(['d07', 'd08'])('%s last: out by the ring, "all eight", and back with them', (id) => {
     const { s, stone, ring } = hall(id, ALL.filter((d) => d !== id));
     const { g } = s;
     g.cheats.invincible = true;
@@ -83,6 +83,10 @@ describe('the eighth stone', () => {
     g.kill(boss);
     for (let i = 0; i < 1500 && (i < 5 || g.script.active); i++) s.step(1);
     expect(g.relics).toBe(7);
+    // Before the last one he rings the bell (the scene that asks for it: tests/story_orders.test.ts).
+    expect(mainGoal(g)).toMatchObject({ id: `pick.${id}`, title: 'Ring the bell first' });
+    g.setFlag('bell.last');
+    expect(mainGoal(g)).toMatchObject({ id: `pick.${id}`, title: 'Touch the stone' });
     g.p.x = stone.x + 3;
     g.p.y = stone.y + 4;
     s.step(1);
@@ -102,6 +106,6 @@ describe('the eighth stone', () => {
     for (let i = 0; i < 240 && !g.script.active; i++) s.step(1);
     s.skipText();
     expect(g.flag('seen.story_tier_4')).toBe(true);
-    expect(mainGoal(g).title).toBe('Go through the Breach');
+    expect(mainGoal(g).title).toBe('Take the stones back');
   });
 });

@@ -210,6 +210,7 @@
     ["label","done"]
   ],
   "ending_last": [
+    ["label","stub"],
     ["if","ending_seen","done"],
     ["if","ending.union","union"],
     ["set","dog_plain"],
@@ -220,10 +221,12 @@
     ["label","done"]
   ],
   "veil_landing": [
+    ["label","stub"],
     ["set","seen.veil_landing"],
     ["say","Nim","It's the bell person!"]
   ],
   "veil_throne_2": [
+    ["label","stub"],
     ["set","seen.veil_throne_2"],
     ["say","{hero}","It's all in here. We're going to put it back."],
     ["say","Vaelkor","Then I'm sorry about this."]

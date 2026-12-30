@@ -12,6 +12,7 @@ import { echoPresses, isKept, keepWay, mark, rideRaft, striker } from './echo';
 import { inBox, inCircle } from './harm';
 import { cues } from './fx/events';
 import { materialOf } from './fx/materials';
+import { dogRests } from './dog';
 import { dogFits } from './dogwalk';
 import { FACE, overlap, type Game } from './game';
 import { foeAnswer, openNow, softNow, unmask, untouched } from './foes/answers';
@@ -1118,6 +1119,7 @@ BEHAVIORS.rest = {
     g.restAt = { map: g.map.id, x: g.p.x, y: g.p.y };
     g.requestSave();
     g.sfx.push('item');
+    dogRests(g);
     g.say('', 'You sit by the fire for a while. Your hearts are full again.');
     return true;
   },

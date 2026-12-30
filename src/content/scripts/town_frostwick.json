@@ -135,6 +135,7 @@
     ["end"]
   ],
   "brannoch_wand": [
+    ["label","stub"],
     ["set","seen.brannoch_wand"],
     ["say","Old Brannoch","That's Oswin's wand."]
   ]

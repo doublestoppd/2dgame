@@ -5,6 +5,7 @@
 import { PLAYER, TILE } from '../core/config';
 import { TERRAIN } from '../core/mapFormat';
 import { acquireSpell, collectRelic, completedTiers, defeatBoss, isDungeonComplete } from '../core/progression';
+import { pendingScenes } from './beats';
 import { BOSSES } from './bossapi';
 import { DUNGEONS, RINGS, SPELL_ORDER } from './data';
 import type { Game } from './game';
@@ -61,6 +62,25 @@ function reopenDungeon(g: Game, id: string): void {
   g.save.progress = { ...p, dungeons: { ...p.dungeons, [id]: { ...p.dungeons[id]!, bossDefeated: false, riftClosed: false, relicCollected: false } } };
   const tier = DUNGEONS.find((d) => d.id === id)?.tier ?? 0;
   for (const f of [`restored.${id}`, `seen.after_${id}`, `seen.story_tier_${tier}`]) g.setFlag(f, false);
+  storyUpTo(g);
+}
+
+/** What has been said by the time he has this many stones (and, for the crypt, whether he has been in there). */
+function toldBy(g: Game): Record<string, boolean> {
+  const n = g.relics;
+  const crypt = isDungeonComplete(g.save.progress, 'd06');
+  return {
+    'seen.lab': crypt, 'seen.quarrel': crypt, 'seen.next_door': crypt && n >= 6, 'seen.story_seven': n >= 7,
+    'seen.last_door': n >= 8, 'seen.last_bell': n >= 8, 'bell.last': n >= 8,
+    // (Never set by a jump, only taken back: the last evening is there to be walked into.)
+    ...(n < 8 ? { 'seen.ball': false, 'seen.evening': false } : {}),
+  };
+}
+
+/** Bring the flags of the main story in step with the stones, so that a jump lands in a story that could have come to this. */
+export function storyUpTo(g: Game): void {
+  for (const id of pendingScenes(g)) g.setFlag(`pending.${id}`, false);
+  for (const [f, on] of Object.entries(toldBy(g))) g.setFlag(f, on);
 }
 
 /** Give the wand and finish every dungeon of the tiers before `tier`. */
@@ -72,6 +92,7 @@ export function grantUpToTier(g: Game, tier: number): void {
   const done = completedTiers(DUNGEONS, g.save.progress);
   for (let t = 1; t <= done; t++) g.setFlag(`seen.story_tier_${t}`);
   for (const d of DUNGEONS) if (isDungeonComplete(g.save.progress, d.id)) g.setFlag(`seen.after_${d.id}`);
+  storyUpTo(g);
   // A hero this far along has found hearts on the way: 3 plus one for each finished tier (never fewer than the save already has).
   g.save.fragments = Math.max(g.save.fragments, heartsForTiers(done) * FRAGMENTS_PER_HEART - (BASE_HP / 2) * FRAGMENTS_PER_HEART);
 }

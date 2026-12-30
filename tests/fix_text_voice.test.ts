@@ -87,9 +87,9 @@ describe('directions', () => {
     const all = ['Overgrown Sanctuary', 'Sunken Palace', 'Forgotten Mines', 'Whispering Tower', 'Buried Citadel', 'Hollow Crypt', 'Shattered Fortress', 'Fractured Temple'];
     // Oswin is not a signpost: the compass bearings are in the quest log.
     const goals: [string, string, RegExp, string, RegExp][] = [
-      ['h1', 'Overgrown Sanctuary', /Leafhollow/, 'd01', /just north-east of Leafhollow/], ['h1_b', 'Sunken Palace', /Stillwater/, 'd02', /in the lake by Stillwater/],
+      ['h1', 'Overgrown Sanctuary', /Leafhollow/, 'd01', /just northeast of Leafhollow/], ['h1_b', 'Sunken Palace', /Stillwater/, 'd02', /in the lake by Stillwater/],
       ['h2', 'Forgotten Mines', /Stonehaven/, 'd03', /just east of Stonehaven/], ['h2_b', 'Whispering Tower', /Frostwick/, 'd04', /just north of Frostwick/],
-      ['h3', 'Buried Citadel', /Sunwell/, 'd05', /just north-east of Sunwell/], ['h3_b', 'Hollow Crypt', /Reedbank/, 'd06', /just south-east of Reedbank/],
+      ['h3', 'Buried Citadel', /Sunwell/, 'd05', /just northeast of Sunwell/], ['h3_b', 'Hollow Crypt', /Reedbank/, 'd06', /just southeast of Reedbank/],
       ['h4', 'Shattered Fortress', /Emberstead/, 'd07', /just east of Emberstead/], ['h4_b', 'Fractured Temple', /as far east as you can go/i, 'd08', /in the far east/],
     ];
     for (const [label, place, where, id, exact] of goals) {

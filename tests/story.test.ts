@@ -17,11 +17,12 @@ import { DUNGEONS, ENEMIES, LOOKS, SCRIPTS, SHOPS, SPELL_ORDER, TEXT } from '../
 import { Game } from '../src/game/game';
 import type { Actor, ScriptStep } from '../src/game/types';
 import { shippedMaps, sim, type Sim } from './helpers';
+import { UNWRITTEN } from './unwritten';
 
 const OPS = new Set([
   'scene', 'shot', 'place', 'pose', 'say', 'choice', 'label', 'goto', 'if', 'end', 'set', 'clear', 'give', 'take', 'quest', 'heal', 'save', 'wait', 'fade', 'tp', 'spawn', 'remove', 'face', 'move',
-  'hide', 'show', 'cam', 'fx', 'sfx', 'music', 'shop', 'run', 'ending', 'pose', 'pan',
-  'go', 'arrive', 'prop', 'fly', 'caption', 'breach', 'scene', 'checkpoint', 'opening', 'calm',
+  'hide', 'show', 'cam', 'fx', 'sfx', 'music', 'shop', 'run', 'decide', 'credits', 'pose', 'pan',
+  'go', 'arrive', 'prop', 'fly', 'caption', 'breach', 'scene', 'checkpoint', 'opening', 'calm', 'bell', 'letter',
 ]);
 const MINE: Record<string, ScriptStep[]> = {};
 for (const [id, steps] of Object.entries({ ...storyScripts, ...veilScripts })) if (!id.startsWith('_')) MINE[id] = steps as ScriptStep[];
@@ -72,7 +73,7 @@ function play(s: Sim, pick: (prompt: string, options: string[]) => number = () =
 
 describe('story scripts', () => {
   it('has every script the engine looks for', () => {
-    for (const id of ['opening_1', 'opening_3', 'opening_4', 'opening_5', 'opening_7', 'dog_talk', 'story_tier_1', 'story_tier_2', 'story_tier_3', 'story_tier_4', 'veil_finale', 'veil_choice']) expect(SCRIPTS[id], id).toBeDefined();
+    for (const id of ['opening_1', 'opening_3', 'opening_4', 'opening_5', 'opening_7', 'dog_talk', 'quarrel', 'next_door', 'last_door', 'last_bell', 'last_bell_auto', 'story_tier_1', 'story_tier_2', 'story_seven', 'seven_bell', 'story_tier_4', 'veil_finale', 'veil_choice', 'ending_last']) expect(SCRIPTS[id], id).toBeDefined();
     for (const key of ['ending_release', 'ending_union', 'credits']) expect(TEXT[key], key).toBeTruthy();
     expect(TEXT.credits).toMatch(/ECHOES OF ALDERMERE/);
     expect(TEXT.credits).toMatch(/drawn in code/);
@@ -179,21 +180,24 @@ describe('the companion', () => {
       expect(later.length, done).toBeLessThanOrEqual(4);
       expect(later[later.length - 1], done).toContain(place);
       // The staged version (the dog comes running) says the same and leaves nobody behind.
-      s.g.run(`after_${done}`);
-      expect(play(s)).toEqual(news);
+      // (Out of the last two he always comes with the seventh stone or the eighth, and they have scenes of their own.)
+      if (tier === 4) expect(SCRIPTS[`after_${done}`]).toBeUndefined();
+      s.g.run(tier === 4 ? 'story_seven' : `after_${done}`);
+      if (tier === 4) expect(play(s).length, 'story_seven').toBeGreaterThan(0);
+      else expect(play(s)).toEqual(news);
       expect(s.g.actors.filter((a) => a.d.scripted)).toEqual([]);
     }
   });
 
   it('plays each milestone scene', () => {
-    for (const n of [1, 2, 3, 4]) {
+    for (const [id, n] of [['story_tier_1', 1], ['story_tier_2', 2], ['story_seven', 3], ['story_tier_4', 4]] as const) {
       const s = sim(stubOverworld(), 'overworld', 'start');
-      s.g.run(`story_tier_${n}`);
+      s.g.run(id);
       const said = play(s).join(' ');
       expect(s.g.script.active).toBe(false);
-      expect(said.length).toBeGreaterThan(300);
-      expect(said).toMatch([/forgotten mines/, /buried citadel/, /shattered fortress/, /breach.*fishing spot/][n - 1]!);
-      // One goal, not two; and the people of the memory are gone again.
+      if (!(id in UNWRITTEN)) expect(said.length, id).toBeGreaterThan(300);
+      // Where to go next (after the seventh the goal says it: only one is left). One goal, not two; and the people of the memory are gone again.
+      if (n !== 3) expect(said).toMatch([/forgotten mines/, /buried citadel/, /./, /breach.*fishing spot/][n - 1]!);
       expect(said).not.toMatch(/whispering tower|hollow crypt|fractured temple/);
       expect(s.g.actors.filter((a) => a.id.startsWith('mem_'))).toEqual([]);
     }

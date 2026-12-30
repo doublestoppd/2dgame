@@ -6,6 +6,7 @@
 
 import type { MapEntity } from '../core/mapFormat';
 import { hasSpell, isDungeonComplete, isTierUnlocked } from '../core/progression';
+import { pendingScenes } from './beats';
 import { DUNGEONS } from './data';
 import type { Game } from './game';
 import { openingStage } from './opening';
@@ -30,30 +31,34 @@ interface Place {
   /** What the goal is called, and where the place is. */
   title: string;
   name: string;
+  /** The name in short, for "Get the stone out of ...". */
+  short: string;
   where: string;
   target: string;
 }
 const PLACES: readonly Place[] = [
-  { id: 'd01', title: 'Close the gateway near Leafhollow', name: 'the Overgrown Sanctuary', where: 'just north-east of Leafhollow, a village in the woods north-west of Willowbrook', target: 'poi_leafhollow' },
-  { id: 'd02', title: 'Close the gateway near Stillwater', name: 'the Sunken Palace', where: 'out in the lake by Stillwater, a town north-east of Willowbrook', target: 'poi_stillwater' },
-  { id: 'd03', title: 'Close the gateway near Stonehaven', name: 'the Forgotten Mines', where: 'just east of Stonehaven, a town in the mountains north of Stillwater', target: 'poi_stonehaven' },
-  { id: 'd04', title: 'Close the gateway near Frostwick', name: 'the Whispering Tower', where: 'just north of Frostwick, a village in the snow west of Stonehaven', target: 'poi_frostwick' },
-  { id: 'd05', title: 'Close the gateway near Sunwell', name: 'the Buried Citadel', where: 'just north-east of Sunwell, a town in the desert east of Stillwater', target: 'poi_sunwell' },
-  { id: 'd06', title: 'Close the gateway near Reedbank', name: 'the Hollow Crypt', where: 'just south-east of Reedbank, a village in the marsh west of Willowbrook', target: 'poi_reedbank' },
-  { id: 'd07', title: 'Close the gateway near Emberstead', name: 'the Shattered Fortress', where: 'just east of Emberstead, a town by the volcano south of Sunwell', target: 'poi_emberstead' },
-  { id: 'd08', title: 'Close the gateway in the far east', name: 'the Fractured Temple', where: 'in the far east of the land, well past Stonehaven and the Forgotten Mines', target: 'poi_d08' },
+  { id: 'd01', title: 'Close the gateway near Leafhollow', name: 'the Overgrown Sanctuary', short: 'the Sanctuary', where: 'just northeast of Leafhollow, a village in the woods northwest of Willowbrook', target: 'poi_leafhollow' },
+  { id: 'd02', title: 'Close the gateway near Stillwater', name: 'the Sunken Palace', short: 'the Palace', where: 'out in the lake by Stillwater, a town northeast of Willowbrook', target: 'poi_stillwater' },
+  { id: 'd03', title: 'Close the gateway near Stonehaven', name: 'the Forgotten Mines', short: 'the Mines', where: 'just east of Stonehaven, a town in the mountains north of Stillwater', target: 'poi_stonehaven' },
+  { id: 'd04', title: 'Close the gateway near Frostwick', name: 'the Whispering Tower', short: 'the Tower', where: 'just north of Frostwick, a village in the snow west of Stonehaven', target: 'poi_frostwick' },
+  { id: 'd05', title: 'Close the gateway near Sunwell', name: 'the Buried Citadel', short: 'the Citadel', where: 'just northeast of Sunwell, a town in the desert east of Stillwater', target: 'poi_sunwell' },
+  { id: 'd06', title: 'Close the gateway near Reedbank', name: 'the Hollow Crypt', short: 'the Crypt', where: 'just southeast of Reedbank, a village in the marsh west of Willowbrook', target: 'poi_reedbank' },
+  { id: 'd07', title: 'Close the gateway near Emberstead', name: 'the Shattered Fortress', short: 'the Fortress', where: 'just east of Emberstead, a town by the volcano south of Sunwell', target: 'poi_emberstead' },
+  { id: 'd08', title: 'Close the gateway in the far east', name: 'the Fractured Temple', short: 'the Temple', where: 'in the far east of the land, well past Stonehaven and the Forgotten Mines', target: 'poi_d08' },
 ];
 
 /** Between the first gateway and the second: somebody has to get him out onto the lake. */
 const VEST: Goal = {
   id: 'vest', title: 'Find a way out onto the lake', target: 'poi_stillwater',
-  text: "The next gateway is in the Sunken Palace, out in the lake, and you can't swim. Ask the harbourmaster of Stillwater, a town north-east of Willowbrook. The harbourmaster is on the breakwater, just south of the town.",
+  text: "The next gateway is in the Sunken Palace, out in the lake at Stillwater, a town northeast of Willowbrook. You can't swim. The harbormaster might know what to do. That's Jo, on the breakwater south of town.",
 };
+/** As long as nobody has lit the beacon on the breakwater. It says the same: that there is something to light he finds out there. */
+const BEACON: Goal = { ...VEST, id: 'beacon' };
 
 /** He has the vest, and the boy it was lent for is still out there. */
 const ROOK: Goal = {
   id: 'rook', title: 'Bring Rook back', target: 'poi_stillwater',
-  text: "Harbourmaster Jo's son is stuck on the rocks in his little boat, just off the breakwater south of Stillwater. You've got the cork vest on now.",
+  text: "Harbormaster Jo's son is stuck on the rocks in his little boat, just off the breakwater south of Stillwater. You've got the cork vest on now.",
 };
 
 /** Has the hero begun this dungeon: learned its spell, or seen more of it than the way in? */
@@ -81,34 +86,23 @@ export function nextGateway(g: Game): { place: Place; left: boolean } | null {
 function openingGoal(g: Game): Goal | null {
   switch (openingStage(g)) {
     case null: return null;
-    case 'fight': return { id: 'op.fight', title: 'Stay alive', text: 'Something came out of the purple light by your fishing spot. Fight it off with the old man\'s wand.', target: 'poi_breach' };
-    case 'after': return { id: 'op.after', title: 'Find out what happened', text: 'Talk to {dog} by your fishing spot. He isn\'t quite himself.', target: 'poi_breach' };
+    case 'fight': return { id: 'op.fight', title: 'Stay alive', text: "Something came out of the light at your fishing spot. You've got the old man's wand.", target: 'poi_breach' };
+    case 'after': return { id: 'op.after', title: 'Talk to {dog}', text: "He isn't quite himself.", target: 'poi_breach' };
     default: return { id: 'op.fish', title: 'Go fishing with {dog}', text: 'Your fishing spot is by the lake, just east of Willowbrook. {dog} knows the way.', target: 'fishing_breach' };
   }
 }
 
 function endGoal(g: Game): Goal {
-  if (g.flags.has('ending_seen')) {
-    return {
-      id: 'end', title: 'The gateways are closed', target: '',
-      text: "Vaelkor's people are safe in their own world, and yours are safe here. The Breach is still open, if you'd like to visit them.",
-    };
-  }
+  if (g.flags.has('ending_seen')) return { id: 'end', title: 'Go fishing', target: '', text: 'The hole at your fishing spot is still open, if you want to visit.' };
   const base = { target: 'poi_breach' };
-  // The way in is only news to somebody who is not there already.
-  const inside = g.map?.id.startsWith('veil') === true;
-  const far = inside ? '' : '. The way in is the Breach, by your fishing spot';
-  const way = inside ? '' : ', in the Shattered Veil. The way in is the Breach, by your fishing spot';
-  if (g.flags.has('veil.vaelkor')) {
-    return { ...base, id: 'veil.mend', title: "Mend Vaelkor's world", text: `Vaelkor has stopped fighting. Go back to him at the top of his citadel${way}.` };
-  }
-  if (g.flags.has('veil.gate_seen')) {
-    return { ...base, id: 'veil.throne', title: 'Find Vaelkor in his citadel', text: `He is at the very top. The citadel is in the north of the Shattered Veil, his broken world${far}.` };
-  }
-  if (g.flags.has('veil.arrived')) {
-    return { ...base, id: 'veil.citadel', title: "Reach Vaelkor's citadel", text: `It is in the north of the Shattered Veil, his broken world, past the big light${far}.` };
-  }
-  return { ...base, id: 'breach', title: 'Go through the Breach', text: "Mend Vaelkor's world, and he won't need yours. Go through the Breach, the hole he made by your fishing spot, just east of Willowbrook." };
+  // (On the way home, and until the last scene is over, one scene follows the other: this is only read in the quest log.)
+  if (g.flags.has('veil.stabilised')) return { ...base, id: 'lake', title: 'Go home', text: 'The lake is just east of Willowbrook.' };
+  // Whoever has gone home in between is told the way back in.
+  const over = g.map?.id.startsWith('veil') === true ? '' : ' The way over there is the hole at your fishing spot, just east of Willowbrook.';
+  if (g.flags.has('veil.vaelkor')) return { ...base, id: 'veil.mend', title: 'Go down to the light', text: `All eight stones belong in it.${over}` };
+  if (g.flags.has('veil.gate_seen')) return { ...base, id: 'veil.throne', title: 'Find Vaelkor', text: `He's at the very top of the citadel.${over}` };
+  if (g.flags.has('veil.arrived')) return { ...base, id: 'veil.citadel', title: 'Find Vaelkor', text: `He's in the citadel, north past the big light.${over}` };
+  return { ...base, id: 'back', title: 'Take the stones back', text: 'Go through the hole Vaelkor made at your fishing spot, just east of Willowbrook. All eight stones belong on the other side.' };
 }
 
 /** The main goal right now. {hero} and {dog} are already filled in. */
@@ -124,28 +118,40 @@ function gatewayGoal(g: Game): Goal | null {
   if (tier > 0 && isDungeonComplete(g.save.progress, g.dungeonId)) {
     const pair = DUNGEONS.filter((d) => d.tier === tier).every((d) => isDungeonComplete(g.save.progress, d.id));
     if (!g.flags.has(pair ? `seen.story_tier_${tier}` : `seen.after_${g.dungeonId}`)) {
-      return { id: 'out', title: 'Go back outside to {dog}', text: `The gateway in ${PLACES.find((p) => p.id === g.dungeonId)!.name} is closed. {dog} is waiting for you by the way in.`, target: '' };
+      return { id: 'out', title: 'Go back outside to {dog}', text: "{dog}'s waiting outside.", target: '' };
     }
   }
+  // Something is waiting to be told: that comes before the next one.
+  if (g.dog && pendingScenes(g).length > 0) return { id: 'talk', title: 'Talk to {dog}', text: "He's right behind you.", target: '' };
   const next = nextGateway(g);
   if (!next) return null;
   const { place: p, left } = next;
   if (p.id === 'd02' && !left && g.dungeonId === '') {
-    if (!g.canSwim) return VEST;
+    if (!g.canSwim) return g.flags.has('beacon_stillwater') ? VEST : BEACON;
     if (g.flags.has('vest_scene') && !g.flags.has('rook_home')) return ROOK;
   }
+  // With the last stone goes the last gateway: the bell beside it comes first.
+  const bell = g.relics === DUNGEONS.length - 1 && !g.flags.has('bell.last') ? ' Ring the bell first.' : '';
   // (Still in there with it: the stone is a few steps away.)
-  if (left && p.id === g.dungeonId) return { id: `pick.${p.id}`, title: 'Touch the stone', text: `The stone that holds the gateway open hangs free in ${p.name}. The wand needs it.`, target: '' };
-  if (left) return { id: `left.${p.id}`, title: 'Go back for the stone', text: `The stone that holds the gateway open is still in ${p.name}, ${p.where}. The wand needs it.`, target: p.target };
+  if (left && p.id === g.dungeonId) {
+    if (bell) return { id: `pick.${p.id}`, title: 'Ring the bell first', text: "They don't know yet. There's a bell on the wall by the stone.", target: '' };
+    return { id: `pick.${p.id}`, title: 'Touch the stone', text: `The stone that holds the gateway open hangs free in ${p.name}.`, target: '' };
+  }
+  if (left) return { id: `left.${p.id}`, title: 'Go back for the stone', text: `You left the stone in ${p.name}, ${p.where}.${bell}`, target: p.target };
   // The miniboss is down, and the spell is still in the stone in its room: whoever walked past it is sent back.
   const tablet = tabletOf(g, p.id);
   if (tablet?.state === 'waiting') {
     const where = tablet.name === '' ? 'where you had the fight' : `in the ${tablet.name.replace(/^The /, '')}`;
     if (g.dungeonId === p.id) {
       const here = g.map.id === tablet.map && g.room?.id === tablet.room;
-      return { id: `${here ? 'touch' : 'tablet'}.${p.id}`, title: here ? 'Touch the glowing tablet' : 'Go back to the glowing tablet', text: `The big stone tablet ${where} has lit up. Touch it.`, target: '' };
+      return { id: `${here ? 'touch' : 'tablet'}.${p.id}`, title: here ? 'Touch the glowing tablet' : 'Go back to the glowing tablet', text: `The big stone tablet ${here ? '' : `${where} `}has lit up. Touch it.`, target: '' };
     }
     return { id: `tablet.${p.id}`, title: 'Go back to the glowing tablet', text: `The big stone tablet has lit up in ${p.name}, ${p.where}. Touch it.`, target: p.target };
+  }
+  // Halfway through he counts them. (Nothing about the dog: it is true before the quarrel and after it.)
+  if (g.relics >= 4) {
+    const last = g.relics === DUNGEONS.length - 1;
+    return { id: p.id, title: `Get the ${last ? 'last ' : ''}stone out of ${p.short}`, text: `${g.relics} of ${DUNGEONS.length} stones. It's in ${p.name}, ${p.where}.${bell}`, target: p.target };
   }
   // (The very first one also says what the hero is looking for in there.)
   const first = p.id === 'd01' && g.relics === 0;
@@ -199,7 +205,7 @@ export function nearPlace(g: Game, id: string): boolean {
   return here !== null && e !== undefined && Math.hypot(here[0] - e.x, here[1] - e.y) <= NEAR;
 }
 
-const POINTS = ['east', 'south-east', 'south', 'south-west', 'west', 'north-west', 'north', 'north-east'] as const;
+const POINTS = ['east', 'southeast', 'south', 'southwest', 'west', 'northwest', 'north', 'northeast'] as const;
 /** Which way the goal is from where the hero stands, in words that fit after "It's ...". */
 export function wayWords(g: Game): string {
   const from = heroSpot(g);
@@ -246,7 +252,7 @@ export class GoalWatch {
     const goal = mainGoal(g);
     if (goal.id === this.last) return;
     // (The spell of the tablet is in the wand: what he was after before is still the same, and no news.)
-    const known = goal.id === /^(?:touch|tablet)\.(\w+)$/.exec(this.last)?.[1];
+    const known = goal.id === /^(?:touch|tablet)\.(\w+)$/.exec(this.last)?.[1] || (goal.id === 'vest' && this.last === 'beacon') || goal.id === 'lake';
     this.last = goal.id;
     if (known) {
       this.title = this.note = '';

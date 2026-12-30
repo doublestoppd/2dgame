@@ -1,5 +1,5 @@
 // Cutscene / dialogue runner. A script is a JSON list of steps:
-//   ["say", speaker, text]            text may use {hero}, {dog} and {way} (which way the goal is from here: "north-east of here")
+//   ["say", speaker, text]            text may use {hero}, {dog} and {way} (which way the goal is from here: "northeast of here")
 //   ["choice", prompt, [[label, gotoLabel], ...], asker?, cancel?]
 //       Back (Pause, Dodge or Wand shot) answers a choice only where that is safe:
 //       cancel = a label to go to ("end" with no such label ends the script), or
