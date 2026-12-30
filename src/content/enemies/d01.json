@@ -50,7 +50,7 @@
   },
   "d01_rift_mite": {
     "name": "Snag", "body": "mite", "colors": ["#74538e", "#443052", "#65b7bc"], "hp": 2, "dmg": 1, "speed": 40, "ai": "erratic", "crowns": 2,
-    "tier": 0, "mat": "rift", "size": [10, 10], "view": "F", "light": true, "voice": ["tell", "hit", "die"], "sprite": "rift_mite",
+    "tier": 0, "mat": "rift", "size": [10, 10], "view": "F", "light": true, "voice": ["tell", "hit", "die"], "sprite": "rift_mite", "leave": { "thing": "snag_point", "life": 1 },
     "poses": ["rest", "walk", "wind", "attack", "shut", "zip", "hurt"],
     "life": { "play": ["shut", "zip", "rest", "rest", "zip"], "beat": 0.5 }, "bond": ["d01_rift_mite"],
     "place": { "like": "near", "dist": 26 },

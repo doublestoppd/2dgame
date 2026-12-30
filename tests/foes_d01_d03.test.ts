@@ -205,6 +205,19 @@ describe('How they answer', () => {
       if (stunned) expect(a.hp, kind).toBeLessThan(hp);
     }
   });
+  it('two Snags behind the gateway shut and come out round him when one is struck; Blink draws a seam tight', () => {
+    const s = pen(arena(['d01_rift_mite', 'd01_rift_mite'], 'open'), 1);
+    s.step(30);
+    const foes = foesOf(s);
+    for (const o of foes) { Object.assign(o.d, { saw: true, met: true, cool: 99 }); o.state = 'idle'; }
+    s.g.hitActor(foes[0]!, { dmg: 1, kx: 0, ky: 0, spell: null, kind: 'melee', by: 'hero' });
+    expect(foes.map((o) => o.d.sp)).toEqual(['fold', 'fold']);
+    expect(until(s, () => foes.every((o) => o.state === 'idle'))).toBe(true);
+    for (const o of foes) expect(o.d.hid).toBe(false);
+    const { s: s2, a } = face('d01_rift_mite', 30);
+    cast(s2, a, 'blink');
+    expect(a.stun).toBeGreaterThanOrEqual(2.9);
+  });
   it('Frost snaps a chip off the Husk Sentinel and does it no harm', () => {
     const { s, a } = face('d01_husk', 30);
     const hp = a.hp;

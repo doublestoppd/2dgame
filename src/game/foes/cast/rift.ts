@@ -21,55 +21,58 @@ function calm(a: Actor, g: Game): void {
   for (let i = 0; i < 6; i++) g.pop(midX(a), midY(a) - 10 + i * 3, '~spark', i % 2 ? '#1fb0a0' : '#d0389a');
 }
 
-export const CAST: Record<string, FoeCode> = {
-  rift_mite: {
-    // The second line, where it will come out.
-    pieces: (a) => (a.state === 'windup' && a.d.mv === 'through' ? [{ q: a.t % 0.2 < 0.1 ? 'shut' : 'zip', x: D(a, 'tx'), y: D(a, 'ty') + 7, over: true }] : []),
-    states: {
-      // All of them shut, and open again in a triangle round him.
-      fold(a, g) {
-        const n = 0.45 + D(a, 'nth') * 0.4;
-        const gone = a.t > 0.1 && a.t < n;
-        a.d.hid = a.d.under = gone;
-        a.d.show = false;
-        if (a.t < n) return false;
-        if (a.d.st === 0) {
-          a.d.st = 1;
-          const t = D(a, 'nth') * 2.1 + D(a, 'turn0');
-          const to = landing(a, g, aimX(a, g) + Math.cos(t) * 36, aimY(a, g) + Math.sin(t) * 36, 'ground');
-          a.x = to.x - a.w / 2;
-          a.y = to.y - a.h / 2;
-          puffs(a, g, VIOLET, 4);
-          g.sfx.push('dodge');
-        }
-        return a.t > n + 0.2;
-      },
+/** The Snag, in the wood and behind the first gateway alike. */
+export const SNAG: FoeCode = {
+  // The second line, where it will come out.
+  pieces: (a) => (a.state === 'windup' && a.d.mv === 'through' ? [{ q: a.t % 0.2 < 0.1 ? 'shut' : 'zip', x: D(a, 'tx'), y: D(a, 'ty') + 7, over: true }] : []),
+  states: {
+    // All of them shut, and open again in a triangle round him.
+    fold(a, g) {
+      const n = 0.45 + D(a, 'nth') * 0.4;
+      const gone = a.t > 0.1 && a.t < n;
+      a.d.hid = a.d.under = gone;
+      a.d.show = false;
+      if (a.t < n) return false;
+      if (a.d.st === 0) {
+        a.d.st = 1;
+        const t = D(a, 'nth') * 2.1 + D(a, 'turn0');
+        const to = landing(a, g, aimX(a, g) + Math.cos(t) * 36, aimY(a, g) + Math.sin(t) * 36, 'ground');
+        a.x = to.x - a.w / 2;
+        a.y = to.y - a.h / 2;
+        puffs(a, g, VIOLET, 4);
+        g.sfx.push('dodge');
+      }
+      return a.t > n + 0.2;
     },
-    answer(a, g, hit) {
-      if (hit.dmg <= 0 || g.time < D(a, 'foldAt')) return false;
-      const all = [a, ...friends(a, g, 130)].filter((o) => o.props.kind === 'rift_mite' && o.ent !== null && o.frozen <= 0 && o.stun <= 0 && free(o));
-      if (all.length < 2 || hit.dmg >= a.hp) return false;
-      all.slice(0, 3).forEach((o, i) => {
-        special(o, 'fold', 1, 'shut');
-        Object.assign(o.d, { nth: i, turn0: (g.time * 2) % 6, foldAt: g.time + 7 });
-      });
-      return false;
-    },
-    // Who else goes where there is nothing in between, pulls every seam tight.
-    spells: {
-      blink(a, g) {
-        for (const o of [a, ...friends(a, g, 44)]) if (free(o) || o === a) {
-          Object.assign(o.d, { drawn: true, hid: false, under: false, tele: false });
-          o.state = 'idle';
-          o.stun = Math.max(o.stun, 3);
-          puffs(o, g, VIOLET, 3);
-        }
-        return true;
-      },
-    },
-    always(a) { a.d.drawn = false; },
-    pose: (a) => (a.d.drawn === true && a.stun > 0 ? (a.stun % 0.5 < 0.1 ? 'zip' : 'shut') : a.state === 'special' && a.d.sp === 'fold' ? (a.d.st === 1 ? 'zip' : 'shut') : undefined),
   },
+  answer(a, g, hit) {
+    if (hit.dmg <= 0 || g.time < D(a, 'foldAt')) return false;
+    const all = [a, ...friends(a, g, 130)].filter((o) => o.props.kind === a.props.kind && o.ent !== null && o.frozen <= 0 && o.stun <= 0 && free(o));
+    if (all.length < 2 || hit.dmg >= a.hp) return false;
+    all.slice(0, 3).forEach((o, i) => {
+      special(o, 'fold', 1, 'shut');
+      Object.assign(o.d, { nth: i, turn0: (g.time * 2) % 6, foldAt: g.time + 7 });
+    });
+    return false;
+  },
+  // Who else goes where there is nothing in between, pulls every seam tight.
+  spells: {
+    blink(a, g) {
+      for (const o of [a, ...friends(a, g, 44)]) if (free(o) || o === a) {
+        Object.assign(o.d, { drawn: true, hid: false, under: false, tele: false });
+        o.state = 'idle';
+        o.stun = Math.max(o.stun, 3);
+        puffs(o, g, VIOLET, 3);
+      }
+      return true;
+    },
+  },
+  always(a) { a.d.drawn = false; },
+  pose: (a) => (a.d.drawn === true && a.stun > 0 ? (a.stun % 0.5 < 0.1 ? 'zip' : 'shut') : a.state === 'special' && a.d.sp === 'fold' ? (a.d.st === 1 ? 'zip' : 'shut') : undefined),
+};
+
+export const CAST: Record<string, FoeCode> = {
+  rift_mite: SNAG,
 
   veil_shade: {
     tell: {

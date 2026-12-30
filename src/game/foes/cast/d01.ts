@@ -4,6 +4,7 @@ import type { Actor } from '../../types';
 import { flee, special } from '../answers';
 import type { FoeCode, Piece } from '../cast';
 import { aimX, D, target } from '../parts';
+import { SNAG } from './rift';
 import { swept } from '../spells';
 import { begin, frameOf } from '../table';
 import { leave, type ThingDef } from '../things';
@@ -45,10 +46,8 @@ function flower(a: Actor, g: Game): Neck {
 }
 
 export const CAST: Record<string, FoeCode> = {
-  // The Snag of the wood outside, a little weaker. Its second line shows where it will come out.
-  d01_rift_mite: {
-    pieces: (a) => (a.state === 'windup' && a.d.mv === 'through' ? [{ q: a.t % 0.2 < 0.1 ? 'shut' : 'zip', x: D(a, 'tx'), y: D(a, 'ty') + 7, over: true }] : []),
-  },
+  // The Snag of the wood outside.
+  d01_rift_mite: SNAG,
   d01_mossling: {
     always(a, g) {
       if (a.state === 'special' && a.d.sp === 'dead') a.d.lies = true;
