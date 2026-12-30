@@ -413,7 +413,7 @@ describe('the gifts', () => {
     }
   });
 
-  it('every spell has its two files, and Flame a scene of its own', () => {
+  it('every spell has its two files, and those that are done a scene of their own', () => {
     const file = (f: string): string => readFileSync(resolve(import.meta.dirname, '../src', f), 'utf8');
     const index = file('platform/fx/tablet/index.ts');
     for (const { spell } of ALL) {
@@ -423,7 +423,7 @@ describe('the gifts', () => {
       // The words of `s.at(...)`, and nothing before the touch or after the end.
       for (const [n, at] of Object.entries(GIFTS[spell].marks ?? {})) expect(at >= 0 && at <= GIFTS[spell].end, `${spell} ${n}`).toBe(true);
     }
-    expect(file('platform/fx/tablet/flame.ts')).not.toContain('PLAIN');
+    for (const own of ['flame', 'lightning', 'revelation']) expect(file(`platform/fx/tablet/${own}.ts`), own).not.toContain('PLAIN');
   });
 
   it('Flame lights the lamps of the Warden\'s Court for good', () => {
