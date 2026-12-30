@@ -103,11 +103,21 @@ export const bellEmblem: Paint = (p, f) => {
   p.rect(4, 11, 8, 1, lit ? IVORY : BLUE); p.px(8, 12, lit ? WHITE : BLUE); p.px(7, 12, lit ? WHITE : BLUE);
 };
 
-function bell(p: Pix, f: number): void {
+type Hung = 'frame' | 'post' | 'wall';
+const POST = '#7d5a3a', POSTL = '#a87d50', POSTD = '#523824';
+function bell(p: Pix, f: number, hung: Hung = 'frame'): void {
   // the frame it hangs in: two posts and a beam of stone
+  if (hung === 'post') {
+    // one post of wood with an arm, and a rope worn thin
+    p.rect(2, 1, 2, 14, POST); p.rect(2, 1, 1, 14, POSTL); p.rect(3, 4, 1, 11, POSTD); p.rect(2, 1, 11, 2, POST); p.rect(2, 1, 11, 1, POSTL); p.px(4, 3, POSTD); p.rect(1, 14, 4, 1, POSTD);
+  } else if (hung === 'wall') {
+    // an iron bracket out of the wall
+    p.rect(3, 1, 10, 1, IRONL); p.rect(3, 2, 10, 1, IROND); p.px(3, 3, IRON); p.px(12, 3, IRON);
+  } else {
   p.rect(1, 1, 14, 2, S); p.rect(1, 1, 14, 1, SLL); p.rect(1, 3, 2, 12, S); p.rect(13, 3, 2, 12, SD); p.px(1, 3, SL);
   for (let y = 3; y < 14; y++) p.px(1, y, SL);
   p.rect(0, 14, 4, 1, SD); p.rect(12, 14, 4, 1, SDD);
+  }
   if (f === 5) {
     // a hood of iron let down over it
     p.rect(4, 3, 8, 9, IRON); p.rect(4, 3, 8, 1, IRONL); p.rect(4, 4, 1, 8, IRONL); p.rect(11, 4, 1, 8, IROND); p.rect(4, 11, 8, 1, IROND);
@@ -117,18 +127,21 @@ function bell(p: Pix, f: number): void {
   const lean = f === 1 ? -2 : f === 2 ? 2 : 0;
   const hum = f === 3 || f === 4;
   const at = (y: number): number => Math.round((lean * (y - 3)) / 9);
-  p.rect(7, 3, 2, 1, BRD);
+  // (The old one by a stone has gone green.)
+  const [hi, mid, lo] = hung === 'wall' ? ['#a8d8b4', '#5f9c84', '#35604f'] : [BRL, BR, BRD];
+  if (hung === 'post') { p.rect(8 + Math.round(lean * 0.8), 13, 1, 3, POSTL); p.px(8 + lean, 15, POST); }
+  p.rect(7, 3, 2, 1, lo);
   const rows: readonly [number, number][] = [[4, 2], [5, 4], [6, 6], [7, 6], [8, 6], [9, 6], [10, 8], [11, 8]];
   for (const [y, w] of rows) {
     const x = 8 - w / 2 + at(y);
-    p.rect(x, y, w, 1, y === 10 ? BRL : y === 11 ? BRD : BR);
-    p.px(x, y, y === 11 ? BRD : BRL);
-    if (y > 4 && y < 10) p.px(x + 1, y, BRL);
-    p.px(x + w - 1, y, BRD);
+    p.rect(x, y, w, 1, y === 10 ? hi : y === 11 ? lo : mid);
+    p.px(x, y, y === 11 ? lo : hi);
+    if (y > 4 && y < 10) p.px(x + 1, y, hi);
+    p.px(x + w - 1, y, lo);
     // the band round it carries the colours of its spell
-    if (y === 8) { p.rect(x, y, w, 1, hum || lean ? IVORY : BLUE); p.px(x + 1, y, hum || lean ? WHITE : IVORY); p.px(x + w - 2, y, IVORY); }
+    if (y === 8 && hung === 'frame') { p.rect(x, y, w, 1, hum || lean ? IVORY : BLUE); p.px(x + 1, y, hum || lean ? WHITE : IVORY); p.px(x + w - 2, y, IVORY); }
   }
-  p.rect(7 - Math.sign(lean) + at(12), 12, 2, 1, BRL);
+  p.rect(7 - Math.sign(lean) + at(12), 12, 2, 1, hi);
   if (f === 6) { p.px(6, 5, WHITE); p.px(5, 6, WHITE); p.px(6, 6, WHITE); p.px(7, 6, WHITE); p.px(6, 7, WHITE); }
 }
 
@@ -213,6 +226,8 @@ export function registerEchoArt(reg: Record<string, SpriteDef>): void {
     reg[id] = { w, h, frames, paint: (p, f) => { paint(p, f); if (outline) rim(p); post?.(p, f); } };
   };
   const RING = [[1, 6], [14, 9], [0, 10], [15, 5]] as const;
+  def('d02_bell', 7, (p, f) => bell(p, f, 'post'), true, (p) => groundShadow(p, 8, 4));
+  def('gate_bell', 7, (p, f) => bell(p, f, 'wall'));
   def('bell', 7, bell, true, (p, f) => {
     groundShadow(p, 8, 7);
     if (f === 3 || f === 4) for (const [i, [x, y]] of RING.entries()) if (i % 2 === f - 3) { p.px(x, y, IVORY); p.px(x, y + 1, IVORY); }

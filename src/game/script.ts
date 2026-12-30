@@ -18,7 +18,11 @@
 //   Any tx,ty pair may instead be "@entityId" or "@entityId:dx:dy", 0
 //   (a named mark on the map, e.g. a spawn), so scripts survive map edits.
 //       ("@beside" is the free tile next to the hero that is nearest to the mover)
-//   ["sfx", id] ["music", id] ["shop", id] ["run", scriptId] ["ending", id]
+//   ["sfx", id] ["music", id] ["shop", id] ["run", scriptId]
+//   ["decide", "release"|"union"]     what he answered by the lake, for good: written down at once (the flag ending.<id>)
+//   ["credits"]                       the story is told (the flag ending_seen): title and credits. Ends the script.
+//   ["bell", id, "ring"|"swing"]      a bell on the map rings as if he had struck it, or only moves a little (bells.ts)
+//   ["letter", text]                  a sheet of paper over the picture, one page, closed like any box
 // Acting:
 //   ["pose", id, name, beats?]          hold an acting pose (src/platform/art/poses.ts): the sprite "<sprite>:<name>",
 //       `beats` a second (0 = hold beat 0, -1 = hold beat 1). ["pose", id] goes back to normal. Poses end with the script.
@@ -46,11 +50,14 @@
 // is always safe.
 
 import { calmEcho } from './echo';
+import { chosen } from './beats';
+import { ringBell } from './bells';
 import { bossEndStep } from './bossend';
 import { tabletStep } from './tablet';
 import { wayWords } from './goals';
 import { PLAYER, TILE, VIEW_H, VIEW_W } from '../core/config';
 import type { Facing } from '../core/movement';
+import { letterDialog } from '../platform/letter';
 import { wrapUiText } from '../platform/pixelFont';
 import { QUESTS, SCRIPTS } from './data';
 import { dogToMark, putDog } from './dog';
@@ -77,6 +84,8 @@ export interface Dialog {
   item?: string;
   /** A short question by itself: one small box, the answers under it. */
   small?: boolean;
+  /** It is written on a sheet of paper that lies over the picture (["letter", text]). */
+  letter?: boolean;
   /** The box is at the head of the picture, because somebody who is talking stands where it usually is. */
   top?: boolean;
 }
@@ -595,8 +604,13 @@ export class ScriptRunner {
             this.pc = 0;
           }
           break;
-        case 'ending':
+        // Two steps, so that a game closed between them is not asked again (beats.ts, `unfinished`).
+        case 'decide':
           g.setFlag(`ending.${String(a)}`);
+          g.requestSave();
+          g.saveNow = true;
+          break;
+        case 'credits':
           g.setFlag('ending_seen');
           this.active = false;
           this.dialog = null;
@@ -605,8 +619,16 @@ export class ScriptRunner {
           this.caption = null;
           this.stack = [];
           g.p.hold = false;
-          g.ui.open('credits', String(a));
+          g.ui.open('credits', chosen(g));
           return;
+        case 'bell':
+          ringBell(g, String(a), b === 'swing' ? 'swing' : 'ring', this.skipping);
+          break;
+        case 'letter': {
+          if (this.skipping) break;
+          this.dialog = letterDialog(this.text(g, a));
+          return;
+        }
         case 'scene':
           // (Without an id: a new scene of the script begins, and skipping the one before stops here.)
           if (a === undefined) { this.skipping = false; this.onTop = null; break; }

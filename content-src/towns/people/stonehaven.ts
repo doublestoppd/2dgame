@@ -1,6 +1,6 @@
 // STONEHAVEN - cairnfolk: calm, serious, brief; mines, ore and records
 
-import { giver, R, look, npc, outside, quest, say, skinsFrom } from '../kit';
+import { giver, R, look, npc, outside, quest, say, scene, skinsFrom } from '../kit';
 
 skinsFrom(18);
 
@@ -65,6 +65,22 @@ outside('stonehaven', 'pebble', 'Pebble', [
 outside('stonehaven', 'tessa', 'Tessa', [
   ['restored.d03', "Iron at last! My cart's full. Now I've just got to get it down the mountain to Stillwater without killing the mule."],
   [null, "I came up from Stillwater to buy iron, and there isn't any. Three days uphill, for nothing!"],
+]);
+
+// ---------------------------------------------------------------- the main story
+// (Placeholders: one line each, and the flags the rest of the game counts on.)
+scene('stonehaven', 'brakka_board', [
+  ['set', 'seen.brakka_board'],
+  say('Warden Brakka', "Don't lean on that."),
+]);
+scene('stonehaven', 'slate_rest', [
+  ['set', 'seen.slate_rest'],
+  say('Slate', 'Did Brakka send you?'),
+]);
+scene('stonehaven', 'slate_tag', [
+  ['set', 'seen.slate_tag'],
+  ['sfx', 'tag_click'],
+  say('Warden Brakka', 'Thirty-two.'),
 ]);
 
 // ---------------------------------------------------------------- quests

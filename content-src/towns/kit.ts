@@ -127,6 +127,14 @@ export function outside(town: string, key: string, name: string, lines: Line[], 
   (townScripts[town] ??= {})[`town_${town}_${key}`] = chatter(name, lines, key, morning);
 }
 
+/**
+ * A scene of the main story that belongs to people of this town ("slate_tag"): a script under its own name, started by a
+ * trigger, by a person's hook or by another script. It is written to town_<town>.json with the rest.
+ */
+export function scene(town: string, id: string, steps: Step[]): void {
+  (townScripts[town] ??= {})[id] = steps;
+}
+
 /** A gift handed over right after a villager speaks is announced as "<name> gave you ...". */
 function withGivers(steps: Step[]): Step[] {
   let who = '';

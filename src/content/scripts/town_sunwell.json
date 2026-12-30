@@ -154,5 +154,13 @@
     ["label","c0"],
     ["say","Kesh","I got all the way to Emberstead! The bridge was there after all. I don't know how I missed it. My boots are ruined."],
     ["end"]
+  ],
+  "halvenne_letter": [
+    ["set","seen.halvenne_letter"],
+    ["say","Sage Halvenne","That's his writing."]
+  ],
+  "halvenne_camp": [
+    ["set","seen.halvenne_camp"],
+    ["say","Sage Halvenne","They light up when you touch them? Don't tell anybody else you did that."]
   ]
 }

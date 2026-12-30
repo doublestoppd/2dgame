@@ -1,5 +1,5 @@
 {
-  "_comment": "Main story: the opening, the companion (talk to the dog), the scenes after each gateway (after_d0N = the dog comes running, then news_d0N; dog_talk plays news_d0N if it has not been seen) and the four pair milestones. The order of the reveals is in docs/STORY.md. The finale lives in veil.json.",
+  "_comment": "Main story: the opening, the companion (talk to the dog), the scenes on the way out of a dungeon (which one plays: src/game/beats.ts), the last bell, the ball and the evening at the hole. The order of the reveals is in docs/STORY.md. The finale lives in veil.json.",
   "opening_1": [
     ["music","town"],
     ["face","player","right"],
@@ -789,72 +789,50 @@
     ["say","{hero}","Is that where we're going?"],
     ["say","Oswin","Just outside it. The Buried Citadel. There's a whole city under that sand."]
   ],
-  "story_tier_3": [
+  "quarrel": [
     ["move","dog","@player:0:4",0,9999],
     ["face","player","down"],
-    ["sfx","bark"],
     ["move","dog","@player:0:2",0,110],
     ["face","dog","up"],
-    ["say","{hero}","They're lighting up. Look."],
+    ["say","{hero}","I read about the man in the dog."],
+    ["music","quarrel"],
+    ["scene","bowl_marsh"],
+    ["music","field"],
+    ["say","{hero}","Come on, {dog}."]
+  ],
+  "next_door": [
+    ["move","dog","@beside",0,60],
+    ["say","{hero}","Stay!"],
+    ["save"]
+  ],
+  "story_seven": [
+    ["move","dog","@player:0:4",0,9999],
+    ["face","player","down"],
+    ["move","dog","@player:0:2",0,110],
+    ["face","dog","up"],
     ["move","dog","@player:1:0",0,70],
     ["face","dog","down"],
     ["scene","memory_3"],
-    ["say","{hero}","That was Vaelkor."],
-    ["say","Oswin","And that's his world. It never stopped breaking. There's a little less of it every year."],
-    ["say","{hero}","He put his hand in the lake, that first morning."],
-    ["say","Oswin","I don't suppose he'd ever seen so much water."],
-    ["wait",0.5],
-    ["say","{hero}","So he wants our land because his is running out."],
-    ["say","Oswin","He told me so, in the woods. I thought it was a trick."],
-    ["say","{hero}","You never said."],
-    ["say","Oswin","No."],
-    ["face","player","right"],
-    ["wait",0.6],
-    ["if","d06.lore_merge","read"],
-    ["say","{hero}","When do I get {dog} back?"],
-    ["pose","dog","away",0],
-    ["wait",1.2],
-    ["pose","dog"],
-    ["say","Oswin","I don't know if you do. Two souls in one body become one. It's been happening since the lake."],
-    ["say","{hero}","You knew?"],
-    ["face","dog","left"],
-    ["say","Oswin","I'd read about it. I hoped it was wrong."],
-    ["goto","quarrel"],
-    ["label","read"],
-    ["say","{hero}","That writing in the crypt. Ansel went into a dog, and after a while there was only one of them."],
-    ["pose","dog","away",0],
-    ["wait",1.2],
-    ["say","{hero}","You'd read it. Years ago."],
-    ["pose","dog"],
-    ["face","dog","left"],
-    ["say","Oswin","Yes. I hoped it was wrong."],
-    ["say","{hero}","Is it?"],
-    ["say","Oswin","No. It's been happening since the lake. I don't know if you'll get him back."],
-    ["label","quarrel"],
-    ["music","quarrel"],
-    ["say","{hero}","You promised me!"],
-    ["say","Oswin","I was dying, {hero}. I was frightened. I didn't stop to think about him."],
-    ["move","player","@player:0:2",0,60],
-    ["face","player","down"],
-    ["wait",0.6],
-    ["scene","bowl"],
-    ["move","dog","@player:1:0",0,40],
-    ["face","dog","left"],
-    ["wait",0.4],
-    ["pose","dog","bark",5],
-    ["sfx","bark"],
-    ["say","{dog}","Woof."],
-    ["pose","dog"],
-    ["face","player","right"],
-    ["wait",0.8],
-    ["music","field"],
-    ["sfx","rumble"],
-    ["fx","shake"],
-    ["wait",0.8],
-    ["wait",1.2],
-    ["say","Oswin","That was the Shattered Fortress. It's by Emberstead, under the volcano."],
-    ["wait",0.8],
-    ["say","{hero}","Come on, {dog}."]
+    ["say","{hero}","I'm not taking the last one."],
+    ["set","pending.seven_bell"]
+  ],
+  "seven_bell": [
+    ["move","dog","@beside",0,60],
+    ["say","{hero}","That bell in the palace. It wasn't an echo."]
+  ],
+  "last_door": [
+    ["say","Oswin","This is the last one."],
+    ["say","{hero}","I know. Go wait by the wall."]
+  ],
+  "last_bell": [
+    ["say","{hero}","Hang on. They don't know yet."],
+    ["bell","gate_bell","swing"]
+  ],
+  "last_bell_auto": [
+    ["move","player","@gate_bell:0:0",0,60],
+    ["bell","gate_bell","ring"],
+    ["wait",7],
+    ["set","bell.last"]
   ],
   "story_tier_4": [
     ["move","dog","@player:0:3",0,9999],
@@ -888,6 +866,20 @@
     ["pose","dog","away",0],
     ["wait",1.2],
     ["say","Oswin","Let's find Vaelkor first."]
+  ],
+  "ball": [
+    ["set","seen.ball"],
+    ["say","{hero}","How'd you know that was there?"]
+  ],
+  "evening": [
+    ["set","seen.evening"],
+    ["say","Elder Maren","I told everybody you'd be closing it. They wanted to see."],
+    ["heal"],
+    ["save"]
+  ],
+  "lab_notebook": [
+    ["set","seen.lab"],
+    ["say","","My friend Ansel has been living in my dog since Tuesday. He says it's cramped, but the food's fine."]
   ],
   "flame_out": [
     ["set","seen.flame_out"],
@@ -1017,27 +1009,11 @@
     ["say","{hero}","That's a long way."],
     ["say","Oswin","Yes. I'd like to go soon, while I still know the way."]
   ],
-  "after_d07": [
-    ["move","dog","@player:0:4",0,9999],
-    ["face","player","down"],
-    ["sfx","bark"],
-    ["move","dog","@player:0:2",0,110],
-    ["face","dog","up"],
-    ["run","news_d07"]
-  ],
   "news_d08": [
     ["say","Oswin","You were gone a long time. I sat by the door."],
     ["wait",0.4],
     ["say","{hero}","I'm here now. Where's the last one?"],
     ["say","Oswin","The Shattered Fortress. It's by Emberstead, under the volcano."],
     ["say","Oswin","I'd like to go soon, while I still know the way."]
-  ],
-  "after_d08": [
-    ["move","dog","@player:0:3",0,9999],
-    ["face","player","down"],
-    ["sfx","bark"],
-    ["move","dog","@player:0:2",0,110],
-    ["face","dog","up"],
-    ["run","news_d08"]
   ]
 }

@@ -118,5 +118,18 @@
     ["label","c0"],
     ["say","Tessa","Iron at last! My cart's full. Now I've just got to get it down the mountain to Stillwater without killing the mule."],
     ["end"]
+  ],
+  "brakka_board": [
+    ["set","seen.brakka_board"],
+    ["say","Warden Brakka","Don't lean on that."]
+  ],
+  "slate_rest": [
+    ["set","seen.slate_rest"],
+    ["say","Slate","Did Brakka send you?"]
+  ],
+  "slate_tag": [
+    ["set","seen.slate_tag"],
+    ["sfx","tag_click"],
+    ["say","Warden Brakka","Thirty-two."]
   ]
 }

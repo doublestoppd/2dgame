@@ -2,6 +2,7 @@
 // the hi-res grid - HUD, banners, toasts, the dialogue box and item cards -
 // plus the short open / close transitions of the menu screens.
 
+import { drawLetter } from './letter';
 import { UI_SCALE, VIEW_H, VIEW_W } from '../core/config';
 import { BOSSES } from '../game/bossapi';
 import { ITEMS, KEEPSAKES, specIcon, RINGS, SPELLS } from '../game/data';
@@ -530,6 +531,7 @@ export function drawDialog(g: Game, d: Draw): void {
   const now = d.time;
   cardLeaves(d, g, now);
   if (!dl || hushed(g)) return;
+  if (dl.letter) return drawLetter(d, dl);
   const page = dl.pages[dl.page] ?? [];
   const named = dl.speaker !== '';
   const opts = dl.options;

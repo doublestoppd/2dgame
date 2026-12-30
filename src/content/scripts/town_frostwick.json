@@ -133,5 +133,9 @@
     ["label","c0"],
     ["say","Torsten","The nets are out, and they're heavy! Pike for supper. Pike for breakfast, too."],
     ["end"]
+  ],
+  "brannoch_wand": [
+    ["set","seen.brannoch_wand"],
+    ["say","Old Brannoch","That's Oswin's wand."]
   ]
 }

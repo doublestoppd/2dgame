@@ -41,7 +41,7 @@ export function flagTools(map: ReachMap): Map<string, string> {
   for (const e of map.entities) {
     if (e.type === 'obstacle') need.set(`gone.${map.id ?? 'overworld'}.${e.id}`, String(e.props.weak ?? 'flame'));
     if (e.type === 'conduit') need.set(String(e.props.flag ?? ''), 'lightning');
-    if (e.type === 'bell') need.set(String(e.props.set ?? ''), 'echo');
+    if (e.type === 'bell' && map.entities.some((o) => o !== e && o.type === 'bell' && o.props.set === e.props.set && e.props.set)) need.set(String(e.props.set), 'echo');
     if (e.type === 'plate' && e.props.latch !== true) need.set(String(e.props.flag ?? ''), 'echo');
     if (e.type === 'torch') need.set(String(e.props.flag ?? ''), 'flame');
   }

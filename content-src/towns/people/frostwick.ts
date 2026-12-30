@@ -1,6 +1,6 @@
 // FROSTWICK - snowy village: warm, homely people
 
-import { giver, R, look, npc, outside, quest, say, skinsFrom } from '../kit';
+import { giver, R, look, npc, outside, quest, say, scene, skinsFrom } from '../kit';
 
 skinsFrom(22);
 
@@ -83,6 +83,13 @@ outside('frostwick', 'odda', 'Little Odda', [
 outside('frostwick', 'halvar', 'Torsten', [
   ['quest:q_fw_ice=done', "The nets are out, and they're heavy! Pike for supper. Pike for breakfast, too."],
   [null, "There's a good fishing spot north-west of the village. I've had Snow Smelt and Ice Char there, but no pike. Not since the wind got up."],
+]);
+
+// ---------------------------------------------------------------- the main story
+// (Placeholders: one line each, and the flags the rest of the game counts on.)
+scene('frostwick', 'brannoch_wand', [
+  ['set', 'seen.brannoch_wand'],
+  say('Old Brannoch', "That's Oswin's wand."),
 ]);
 
 // ---------------------------------------------------------------- quests

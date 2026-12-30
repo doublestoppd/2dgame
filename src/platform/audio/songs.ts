@@ -961,6 +961,16 @@ export const SFX: Record<string, SfxLayer[]> = {
   bell_a: bellTone(523.3, 0.16, 1.1),
   bell_b: bellTone(659.3, 0.16, 1.1),
   bell_chord: [...bellTone(523.3, 0.13, 1.6), ...bellTone(659.3, 0.13, 1.6), ...bellTone(784, 0.1, 1.6), ...bellTone(1046.5, 0.07, 1.4, 0.06)],
+  // The bell on the other side: low, a long way off, its strike worn away by the distance (it is never shown).
+  bell_far: [o('sine', 174.6, 174.4, 3.4, 0.15, 0, { a: 0.03 }), o('sine', 349.2, 348.6, 2.4, 0.055, 0, { a: 0.02 }), o('sine', 415.3, 414.6, 1.7, 0.04, 0.01, { a: 0.02 }), o('sine', 87.3, 87.3, 2.8, 0.1, 0, { a: 0.05 }), o('sine', 174.6, 174.4, 2.6, 0.045, 0.34, { a: 0.08 })],
+  // The old green one in the wall by a stone.
+  bell_gate: [...bellTone(329.6, 0.17, 2.2), o('sine', 392, 391, 1.3, 0.05), n('highpass', 3200, 3200, 0.02, 0.14)],
+  // Somebody behind a lot of rock: three, and a breath between them.
+  knock: [0, 0.34, 0.68].flatMap((at) => [n('lowpass', 420, 150, 0.08, 0.5, at), o('sine', 96, 70, 0.12, 0.2, at)]),
+  // A brass tag goes back on its hook.
+  tag_click: [o('triangle', 2489, 2460, 0.05, 0.12), o('sine', 3322, 3300, 0.09, 0.05, 0.012), n('highpass', 4500, 4500, 0.02, 0.16), o('sine', 2489, 2470, 0.07, 0.04, 0.1)],
+  // One last blow on the anvil, and it is put down.
+  hammer_stop: [o('square', 1244.5, 1240, 0.12, 0.05), o('triangle', 830.6, 826, 0.3, 0.17), n('highpass', 4000, 4000, 0.03, 0.2), n('lowpass', 480, 160, 0.09, 0.4, 0.62), o('triangle', 146.8, 120, 0.1, 0.14, 0.62)],
   bell_hood: [n('lowpass', 700, 200, 0.09, 0.35), o('triangle', 196, 180, 0.12, 0.16)],
   bell_tick: [o('sine', 2093, 2093, 0.06, 0.07), n('highpass', 5000, 5000, 0.015, 0.1)],
   guard_slide: [n('bandpass', 260, 420, 0.42, 0.4, 0, { q: 0.9, a: 0.05 }), o('sawtooth', 58, 66, 0.4, 0.07, 0, { a: 0.05, vib: [23, 90] })],

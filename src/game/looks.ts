@@ -43,8 +43,8 @@ export function flagsOf(cond: unknown): string[] {
 
 const DEVICES = new Set(['bell', 'switch', 'plate', 'torch', 'conduit', 'turbine', 'mechanism']);
 
-/** The flag a thing sets. (All bells of a set set one together.) */
-export const flagSet = (a: { type: string; props: Actor['props'] }): string => String((a.type === 'bell' ? a.props.set : a.props.flag) ?? '');
+/** The flag a thing sets. (All bells of a set set one together; a bell by itself has a flag like anything else.) */
+export const flagSet = (a: { type: string; props: Actor['props'] }): string => String((a.type === 'bell' && String(a.props.set ?? '') !== '' ? a.props.set : a.props.flag) ?? '');
 
 /** The things on this map that set a flag. */
 export function settersOf(g: Game, flag: string): Actor[] {
@@ -53,6 +53,7 @@ export function settersOf(g: Game, flag: string): Actor[] {
 
 /** The picture of a `cond` door: it carries the likeness of whatever opens it. */
 export function doorSprite(a: Actor, g: Game): string {
+  if (prop(a, 'look') === 'bar') return 'door:cond:bar';
   // (What shuts it, when it is open unless something is done.)
   const named = flagsOf(a.props.cond);
   const flags = named.length > 0 ? named : flagsOf(prop(a, 'cond').replaceAll('!', ''));

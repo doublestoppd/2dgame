@@ -1,6 +1,6 @@
 // SUNWELL - desert market town: polite and hospitable
 
-import { giver, R, look, npc, outside, quest, say, skinsFrom } from '../kit';
+import { giver, R, look, npc, outside, quest, say, scene, skinsFrom } from '../kit';
 
 skinsFrom(27);
 
@@ -89,6 +89,17 @@ outside('sunwell', 'dalia', 'Dalia', [
 outside('sunwell', 'kesh', 'Kesh', [
   ['restored.d07', "I got all the way to Emberstead! The bridge was there after all. I don't know how I missed it. My boots are ruined."],
   [null, "I was going to Emberstead, by the volcano. I took the south road, and the bridge wasn't there. Just the drop. So I came home."],
+]);
+
+// ---------------------------------------------------------------- the main story
+// (Placeholders: one line each, and the flags the rest of the game counts on.)
+scene('sunwell', 'halvenne_letter', [
+  ['set', 'seen.halvenne_letter'],
+  say('Sage Halvenne', "That's his writing."),
+]);
+scene('sunwell', 'halvenne_camp', [
+  ['set', 'seen.halvenne_camp'],
+  say('Sage Halvenne', "They light up when you touch them? Don't tell anybody else you did that."),
 ]);
 
 // ---------------------------------------------------------------- quests

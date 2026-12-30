@@ -199,11 +199,33 @@
     ["shot","d5_eyes","lean","both"],
     ["choice","Let them stay, and become one? You can't undo this.",[["Yes, let them stay","union"],["Let me think","ask"]]],
     ["label","release"],
+    ["decide","release"],
     ["scene","ending_release"],
-    ["ending","release"],
+    ["run","ending_last"],
+    ["end"],
     ["label","union"],
+    ["decide","union"],
     ["scene","ending_union"],
-    ["ending","union"],
+    ["run","ending_last"],
     ["label","done"]
+  ],
+  "ending_last": [
+    ["if","ending_seen","done"],
+    ["if","ending.union","union"],
+    ["set","dog_plain"],
+    ["label","union"],
+    ["say","Nim","Is that all water?"],
+    ["say","{hero}","Yeah."],
+    ["credits"],
+    ["label","done"]
+  ],
+  "veil_landing": [
+    ["set","seen.veil_landing"],
+    ["say","Nim","It's the bell person!"]
+  ],
+  "veil_throne_2": [
+    ["set","seen.veil_throne_2"],
+    ["say","{hero}","It's all in here. We're going to put it back."],
+    ["say","Vaelkor","Then I'm sorry about this."]
   ]
 }
