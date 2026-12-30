@@ -19,7 +19,7 @@
     ]
   },
   "d05_spark_wisp": {
-    "name": "Loose Spark", "body": "wisp", "colors": ["#ffe066", "#e09a2a", "#ffffff"], "hp": 15, "dmg": 1, "speed": 34, "ai": "shoot", "immune": ["lightning"], "weak": ["frost"], "shot": {"speed": 62, "dmg": 1, "kind": "bolt"}, "crowns": 5, "tier": 3, "mat": "spark", "size": [10, 12], "view": "F", "voice": ["tell", "hit", "die"], "life": {"play": ["rest", "zig1", "zig2", "zig1", "rest", "cast"], "beat": 0.22}, "place": {"like": "near", "dist": 52},
+    "name": "Loose Spark", "body": "wisp", "colors": ["#ffe066", "#e09a2a", "#ffffff"], "hp": 15, "dmg": 1, "speed": 34, "ai": "shoot", "immune": ["lightning"], "weak": ["frost"], "shot": {"speed": 62, "dmg": 1, "kind": "bolt"}, "crowns": 5, "tier": 3, "mat": "spark", "size": [10, 12], "view": "F", "voice": ["tell", "hit", "die"], "leave": {"thing": "last_spark", "life": 0.9}, "life": {"play": ["rest", "zig1", "zig2", "zig1", "rest", "cast"], "beat": 0.22}, "place": {"like": "near", "dist": 52},
     "poses": ["rest", "zig1", "zig2", "wind", "cast", "gone", "full", "stick", "bald", "bald2", "hurt"],
     "moves": [
       {"id": "zigzag", "part": "line", "when": {"near": 92, "far": 22, "not": "naked"}, "tell": 0.55, "pose": "wind", "act": "cast", "open": 1.1, "dmg": 1, "n": 3, "step": 30, "r": 5, "time": 0.16, "after": "zig1"},

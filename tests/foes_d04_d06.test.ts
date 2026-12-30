@@ -54,6 +54,24 @@ describe('Whispering Tower', () => {
     s.step(70);
     expect(blow(s, a)).toBeGreaterThan(0);
   });
+  it('Loose Kite: from afar Telekinesis takes it by the string for four seconds, and it harms nobody; from near it flies into the wall', () => {
+    const { s, a } = face('d04_gust_mite', -60);
+    a.d.cool = 0;
+    expect(blow(s, a, 'telekinesis', 0, -180)).toBe(0);
+    expect(a.d.sp).toBe('leash');
+    expect(softNow(a, s.g)).toBe(true);
+    for (let i = 0; i < 200; i++) {
+      s.step(1, { x: i < 100 ? -1 : 0, y: i < 100 ? 0 : 1 });
+      if (i > 60) expect(Math.hypot(midX(a) - s.g.p.x - 5, midY(a) - s.g.p.y - 4)).toBeLessThan(44);
+    }
+    expect(piecesOf(a, s.g).length).toBeGreaterThan(1);
+    expect(s.g.save.hp).toBe(6);
+    until(s, () => a.state === 'idle', 60);
+    const near = face('d04_gust_mite', -24);
+    blow(near.s, near.a, 'telekinesis', 1, 220);
+    expect(near.a.d.sp).not.toBe('leash');
+    expect(Number(near.a.d.slT)).toBeGreaterThan(0);
+  });
   it('Echo Horn: calls in even time, also while he stands far below it', () => {
     const { s, a } = face('d04_echo_eye', 0, 60);
     a.d.cool = 0;
@@ -105,6 +123,22 @@ describe('Buried Citadel', () => {
     expect(softNow(a, s.g)).toBe(true);
     expect(a.d.pose).toBe('down');
   });
+  it('Winder Jackal: with its key frozen it has one run in it, until fire', () => {
+    const runs = (then: string | null): number => {
+      const { s, a } = face('d05_dune_skitter', -60);
+      blow(s, a, 'frost', 0);
+      until(s, () => a.frozen <= 0, 300);
+      if (then) blow(s, a, then, 0);
+      put(s, a, -60, 0);
+      begin(a, s.g, 'wound');
+      const seen = new Set<unknown>();
+      until(s, () => { if (a.state === 'strike') seen.add(a.d.mv); return a.state === 'rest'; }, 900);
+      expect(softNow(a, s.g)).toBe(true);
+      return seen.size;
+    };
+    expect(runs(null)).toBe(1);
+    expect(runs('flame')).toBe(3);
+  });
   it('Loose Spark: struck it loses its cap, does nothing until it has it back, and never burns across a hole', () => {
     const { s, a } = face('d05_spark_wisp', -20);
     a.d.cool = 0.1;
@@ -136,6 +170,29 @@ describe('Buried Citadel', () => {
     until(s, () => things(s, 'brick').length === 1);
     until(s, () => things(s, 'brick')[0]?.state === 'lie', 200);
     expect(marksOf(a, s.g).length).toBe(0);
+  });
+  it('Press Golem: a brick under ice goes twice as far, and the next one comes out of its cold hands so as well', () => {
+    const slide = (icy: boolean): number => {
+      const { s, a } = face('d05_citadel_golem', -80);
+      a.x = 10 * 16 - 20;
+      begin(a, s.g, 'brick');
+      until(s, () => things(s, 'brick')[0]?.state === 'lie', 300);
+      const t = things(s, 'brick')[0]!;
+      [t.x, t.y] = [40, 110];
+      if (icy) s.g.hitActor(t, hit('frost', 60, 0));
+      s.g.hitActor(t, hit(null, 100, 0, 2));
+      const x = t.x;
+      a.y = 30;
+      until(s, () => t.state === 'lie' || t.remove, 200);
+      return t.x - x;
+    };
+    expect(slide(true)).toBeGreaterThan(slide(false) * 1.5);
+    const { s, a } = face('d05_citadel_golem', -80);
+    blow(s, a, 'frost', 0);
+    until(s, () => a.frozen <= 0, 300);
+    begin(a, s.g, 'brick');
+    until(s, () => things(s, 'brick').length === 1);
+    expect(things(s, 'brick')[0]!.d.icy).toBe(true);
   });
 });
 
@@ -189,6 +246,61 @@ describe('Hollow Crypt', () => {
     expect(two.a.dead).toBe(true);
     const three = fell((s, a) => { blow(s, a, 'revelation', 0); strike(s, a); });
     expect(three.a.dead).toBe(true);
+  });
+  it('Bone Warden: a heap takes the nearest skull, whosever it was, and with none in reach it stays down', () => {
+    const drop = (s: Sim, a: Actor): Actor => {
+      const old = new Set(things(s, 'loose_skull'));
+      a.hp = 1;
+      a.d.ajar = s.g.time + 1;
+      blow(s, a, null, 2);
+      expect(a.d.sp).toBe('heap');
+      return things(s, 'loose_skull').find((t) => !old.has(t))!;
+    };
+    // His own is kicked away: that was that.
+    const one = face('d06_bone_warden', 30);
+    const own = drop(one.s, one.a);
+    one.s.step(30);
+    one.s.g.hitActor(own, hit(null, 100, 0, 2));
+    until(one.s, () => one.a.dead, 300);
+    // His own is far off, but the other one's lies at his feet.
+    const two = face('d06_bone_warden', 60, 0, ['d06_bone_warden']);
+    const [a, b] = [two.a, two.others[0]!];
+    [b.x, b.y] = [60, 80];
+    const [sa, sb] = [drop(two.s, a), drop(two.s, b)];
+    two.s.step(30);
+    [sa.x, sa.y] = [30, 30];
+    [sb.x, sb.y] = [a.x + 16, a.y + 4];
+    until(two.s, () => a.state === 'idle', 260);
+    expect(a.hp).toBeGreaterThan(5);
+    until(two.s, () => b.dead, 120);
+  });
+  it('Grave Stork: with one foot in ice it hops in a ring and cannot strike', () => {
+    const { s, a } = face('d06_grave_mite', -30);
+    a.d.cool = 0;
+    blow(s, a, 'frost', 0);
+    const [x, y] = [midX(a), midY(a)];
+    let far = 0;
+    for (let i = 0; i < 190; i++) {
+      s.step(1);
+      expect(a.state).toBe('special');
+      far = Math.max(far, Math.hypot(midX(a) - x, midY(a) - y));
+    }
+    expect(far).toBeGreaterThan(4);
+    expect(far).toBeLessThan(12);
+    until(s, () => a.state === 'idle', 60);
+  });
+  it('Mirror Mourner: fire near it shows its outline for a second', () => {
+    const { s, a } = face('d06_wraith', -34);
+    s.g.save.progress = acquireSpell(s.g.save.progress, 'flame');
+    s.g.save.spell = 'flame';
+    s.g.p.facing = 'right';
+    s.step(1);
+    expect(a.d.seen).toBe(false);
+    s.press('spell');
+    s.step(3);
+    expect(a.d.seen).toBe(true);
+    s.step(70);
+    expect(a.d.seen).toBe(false);
   });
   it('Bone Warden: without his head, or without the lid, the front is open', () => {
     const { s, a } = face('d06_bone_warden', -24);

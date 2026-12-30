@@ -121,8 +121,10 @@ export const FOES: FoePainter[] = [
   {
     // A child's kite that nobody holds any more.
     id: 'd04_gust_mite', w: 28, h: 36, shadow: 4,
-    poses: ['rest', 'fly0', 'fly1', 'tie', 'wind', 'loop', 'low', 'sweep', 'caught', 'hurt'],
+    poses: ['rest', 'fly0', 'fly1', 'tie', 'wind', 'loop', 'low', 'sweep', 'caught', 'knot', 'string', 'hurt'], noShadow: ['knot', 'string'],
     paint(p, q) {
+      // (Its string in his hand is laid out of these.)
+      if (q === 'knot' || q === 'string') return () => { p.rect(13, 34, 2, 2, '#fff6dc'); if (q === 'knot') bow(p, 14, 34, RED.b); };
       if (q === 'loop') {
         diamond(p, 14, 14, 11, 11, true);
         return () => { kiteEyes(p, 14, 13, 'narrow'); tail(p, [[14, 2], [19, 1], [24, 4], [26, 10], [26, 17], [24, 24], [21, 28]], [[20, 1], [26, 8], [25, 20], [21, 28]]); p.line(1, 24, 6, 30, WIND); p.line(3, 20, 5, 23, WIND); };
@@ -420,6 +422,41 @@ export const FOES: FoePainter[] = [
   },
 ];
 export const THINGS: ThingPainter[] = [
+  {
+    // Flat on the floor, its eyes shut for good.
+    id: 'fallen_kite', w: 30, h: 16, frames: 1,
+    paint(p) {
+      p.poly([14, 2, 14, 8, 2, 8], RED.b);
+      p.poly([14, 2, 26, 8, 14, 8], CREAM.b);
+      p.poly([2, 8, 14, 8, 15, 14], CREAM.d);
+      p.poly([26, 8, 15, 14, 14, 8], SKY.b);
+      p.line(3, 8, 25, 8, '#a8843e');
+      p.line(14, 3, 15, 13, '#a8843e');
+      return () => { p.rect(8, 6, 3, 1, K); p.rect(17, 6, 3, 1, K); thin(p, [[15, 14], [20, 15], [25, 13], [28, 14]], '#4a3a34', true); bow(p, 25, 13, RED.l); };
+    },
+  },
+  {
+    // Three feathers.
+    id: 'swift_feathers', w: 24, h: 13, frames: 2,
+    paint(p, f) {
+      for (const [x, y, s] of (f ? [[4, 4, 1], [12, 8, -1], [18, 3, 1]] : [[4, 6, -1], [11, 7, 1], [18, 4, -1]]) as [number, number, number][]) {
+        for (let i = -3; i <= 3; i++) { const v = Math.round(y - (i * s) / 2); p.rect(x + i, v - 1, 1, i > -3 && i < 3 ? 3 : 1, i > 0 ? '#f0f0e8' : FEATHER.l); p.px(x + i, v, i > 1 ? '#c8ccd8' : FEATHER.d); }
+      }
+    },
+  },
+  {
+    // The face has burst; only the brass is left, and a stump.
+    id: 'broken_horn', w: 32, h: 17, frames: 1,
+    paint(p) {
+      p.poly([2, 16, 4, 9, 9, 6, 12, 10, 16, 7, 20, 11, 25, 10, 27, 16], STONE.b);
+      p.poly([16, 7, 20, 11, 25, 10, 27, 16, 18, 16], STONE.d);
+      p.line(5, 9, 9, 7, STONE.l);
+      p.ell(14, 11, 6, 4, BRASS.dd);
+      p.ell(13.6, 10.4, 5.4, 3.4, BRASS.b);
+      p.poly([25, 3, 30, 8, 29, 1], BRASS.d);
+      return () => { p.ell(13.6, 10.8, 3.6, 2, K); p.line(8, 6, 7, 10, K); p.line(20, 11, 19, 15, K); p.px(10, 8, GOLD); };
+    },
+  },
   {
     // The arrow turns once more, and points down.
     id: 'vane_arrow', w: 26, h: 14, frames: 2,

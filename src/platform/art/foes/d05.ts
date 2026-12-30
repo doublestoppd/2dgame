@@ -450,7 +450,23 @@ export const THINGS: ThingPainter[] = [
       p.ell(12, 9, 2, 1.4, WHITE);
     },
   },
-  { id: 'brick', w: 14, h: 11, frames: 1, paint(p) { p.rect(1, 2, 12, 8, BLOCK.b); p.rect(1, 2, 12, 2, BLOCK.l); p.rect(10, 4, 3, 6, BLOCK.d); p.rect(1, 9, 12, 1, BLOCK.dd); p.rect(4, 5, 4, 2, TURQ); } },
+  {
+    id: 'brick', w: 14, h: 11, frames: 2,
+    paint(p, f) {
+      p.rect(1, 2, 12, 8, BLOCK.b); p.rect(1, 2, 12, 2, BLOCK.l); p.rect(10, 4, 3, 6, BLOCK.d); p.rect(1, 9, 12, 1, BLOCK.dd); p.rect(4, 5, 4, 2, TURQ);
+      // (Under ice.)
+      if (f) { p.rect(1, 2, 12, 2, '#e3ffff'); p.rect(1, 4, 2, 5, '#bfe8ff'); p.rect(11, 4, 2, 6, '#8fc4dc'); p.rect(1, 9, 12, 1, '#8fc4dc'); p.px(4, 4, WHITE); p.px(5, 5, WHITE); p.px(9, 7, '#bfe8ff'); p.px(10, 6, '#bfe8ff'); }
+    },
+  },
+  {
+    // It runs into the floor.
+    id: 'last_spark', w: 20, h: 12, frames: 2, rim: false,
+    paint(p, f) {
+      thin(p, f ? [[0, 8], [5, 4], [8, 8], [13, 3], [16, 7], [19, 5]] : [[0, 4], [4, 8], [9, 4], [12, 9], [16, 5], [19, 8]], '#e09a2a', true);
+      thin(p, f ? [[1, 7], [5, 3], [8, 7], [13, 2], [16, 6]] : [[1, 5], [4, 7], [9, 3], [12, 8], [16, 4]], '#fff8e0', true);
+      p.rect(f ? 12 : 8, f ? 2 : 3, 2, 2, SPARK);
+    },
+  },
   {
     // The insulators pop off, one after the other.
     id: 'insulators', w: 20, h: 12, frames: 2,

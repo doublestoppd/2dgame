@@ -78,7 +78,8 @@ function stork(p: Pix, q: string): () => void {
   const y = q === 'stab' ? 3 : q === 'stuck' ? 4 : q === 'fling' ? 3 : q === 'hurt' ? 3 : q === 'wind' ? 1 : walk ? -1 : 0;
   const b = 40 + lean;
   // Two sticks with a knee in each.
-  if (q === 'sleep') { limb(p, [[41, 21], [41, 33]], BONE.b, BONE.d); limb(p, [[44, 20], [38, 25], [43, 27]], BONE.d, BONE.dd); }
+  if (q === 'iced') { limb(p, [[41, 20], [40, 27], [41, 33]], BONE.b, BONE.d); limb(p, [[44, 20], [51, 24], [47, 29]], BONE.d, BONE.dd); p.poly([36, 33, 37, 27, 41, 25, 45, 28, 47, 33], '#abdcd8'); p.poly([42, 33, 43, 27, 45, 28, 47, 33], '#7fb8cc'); }
+  else if (q === 'sleep') { limb(p, [[41, 21], [41, 33]], BONE.b, BONE.d); limb(p, [[44, 20], [38, 25], [43, 27]], BONE.d, BONE.dd); }
   else {
     const w = walk ? 4 : q === 'stab' || q === 'stuck' ? 5 : 0;
     limb(p, [[43 + lean, 20 + y], [45 + w * 0.6, 26], [43 + w, 33]], BONE.d, BONE.dd);
@@ -110,6 +111,7 @@ function stork(p: Pix, q: string): () => void {
   return () => {
     if (q === 'hurt') daze(p, hx - 2, hy - 1);
     else { p.rect(hx - 1, hy - 1, 2, 2, K); p.px(hx - 1, hy - 1, q === 'wind' || q === 'stab' ? WHITE : '#b04a50'); }
+    if (q === 'iced') { p.rect(38, 28, 1, 3, WHITE); p.px(39, 27, WHITE); p.px(44, 31, '#e3ffff'); }
     if (q === 'stab') for (const v of [-4, 6]) p.rect(8, hy + v, 7, 1, WHITE);
     if (q === 'stuck') { p.rect(9, 32, 3, 1, RAG.l); p.rect(16, 33, 4, 1, RAG.l); p.px(10, 30, RAG.l); }
     if (q === 'fling') { p.rect(hx - 14, 32, 10, 2, RAG.d); p.px(hx - 13, 29, RAG.l); p.px(hx - 5, 28, RAG.l); }
@@ -158,9 +160,12 @@ function warden(p: Pix, q: string): () => void {
     limb(p, [[9, 25], [20, 21]], BONE.b, BONE.d);
     limb(p, [[13, 21], [24, 25]], BONE.b, BONE.d);
     limb(p, [[11, 28], [22, 28]], BONE.d, BONE.dd);
-    const y = q === 'heap' ? 13 : 12;
-    skull(p, 13, y, false);
-    return () => { face(p, 13, y, false, q === 'heap' ? '#4a5a44' : GREEN); };
+    // (The skull lies beside it: a thing of its own. When the bones stir, something green goes round among them.)
+    const u = q === 'heap' ? 0 : 1;
+    ribs(p, 11, 13 - u);
+    p.poly([12, 24, 9, 16 - u, 11, 15 - u, 14, 23], BONE.b);
+    p.poly([22, 24, 24, 17 + u, 22, 15 + u, 20, 23], BONE.d);
+    return () => { if (u) for (const [x, v] of [[8, 20], [15, 12], [24, 19], [19, 27]] as const) p.px(x, v, GREEN); };
   }
   const bare = q.startsWith('bare');
   const front = q.startsWith('front');
@@ -297,7 +302,7 @@ function copy(p: Pix, q: string): () => void {
 
 export const FOES: FoePainter[] = [
   { id: 'd06_crypt_eye', w: 32, h: 24, shadow: 10, noShadow: ['hidden', 'drop'], poses: ['rest', 'walk', 'wind', 'attack', 'dark', 'hidden', 'drop', 'hurt'], paint: widow },
-  { id: 'd06_grave_mite', w: 82, h: 34, shadow: 6, poses: ['rest', 'walk', 'sleep', 'wind', 'stab', 'stuck', 'fling', 'hurt'], paint: stork },
+  { id: 'd06_grave_mite', w: 82, h: 34, shadow: 6, poses: ['rest', 'walk', 'sleep', 'wind', 'stab', 'stuck', 'fling', 'iced', 'hurt'], paint: stork },
   {
     id: 'd06_bone_warden', w: 32, h: 32, shadow: 9,
     poses: ['rest', 'walk', 'lid', 'run', 'up', 'down', 'headless', 'heap', 'heap2', 'hurt', 'front', 'front_walk', 'front_wind', 'front_attack', 'back', 'back_walk', 'back_wind', 'back_attack', 'bare', 'bare2', 'bare_wind', 'bare_attack', 'bare_hurt'],
@@ -321,6 +326,11 @@ export const THINGS: ThingPainter[] = [
     paint(p) { limb(p, [[3, 9], [16, 9]], BONE.b, BONE.d); limb(p, [[5, 7], [14, 7]], BONE.ll, BONE.d); p.ell(8, 4, 3, 2.4, BONE.b); p.poly([9, 3, 18, 6, 9, 6], BONE.b); return () => { p.rect(7, 3, 2, 2, K); p.px(6, 1, '#ffd25a'); p.px(7, 0, '#ffd25a'); p.px(8, 1, '#ffd25a'); }; },
   },
   { id: 'clod', w: 10, h: 10, frames: 2, paint(p, f) { p.ell(5, 5, 3.6, 3.2, RAG.b); p.ell(4, 4, 1.6, 1.2, RAG.l); if (f) p.line(1, 8, 9, 2, BONE.ll); else p.line(1, 2, 9, 8, BONE.ll); } },
+  {
+    // It looks round for its bones.
+    id: 'loose_skull', w: 13, h: 12, frames: 2,
+    paint(p, f) { skull(p, 2, 1, false); return () => face(p, 2, 1, false, f ? GREEN : '#4a5a44'); },
+  },
   {
     id: 'warden_skull', w: 13, h: 12, frames: 2,
     paint(p, f) { skull(p, 2, 1, true); if (f) p.rect(3, 9, 5, 2, BONE.d); return () => { face(p, 2, 1, true); if (f) p.rect(3, 9, 5, 1, K); }; },

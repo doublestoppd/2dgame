@@ -1,8 +1,8 @@
 {
   "_comment": "Whispering Tower (D04, tier 2): what the wind has torn loose and what has learned to live in it. A gust unwinds the Storm Husk for five seconds and takes kites and swifts with it. The Echo Horn is a piece of the puzzle in the Crystal Gallery: only its shots matter (thrown back with Gale).",
   "d04_gust_mite": {
-    "name": "Loose Kite", "body": "mite", "colors": ["#c8574a", "#7a2c34", "#f0d8a8"], "hp": 12, "dmg": 1, "speed": 36, "ai": "erratic", "flying": true, "weak": ["gale"], "crowns": 2, "tier": 2, "mat": "cloth", "size": [12, 10], "view": "F", "light": true, "voice": ["tell", "hit", "die"], "life": {"play": ["rest", "fly0", "rest", "fly1", "tie", "tie"], "beat": 0.4}, "place": {"like": "near", "dist": 48}, "on": {"telekinesis": {"do": "stun", "time": 2.5}},
-    "poses": ["rest", "fly0", "fly1", "tie", "wind", "loop", "low", "sweep", "caught", "hurt"],
+    "name": "Loose Kite", "body": "mite", "colors": ["#c8574a", "#7a2c34", "#f0d8a8"], "hp": 12, "dmg": 1, "speed": 36, "ai": "erratic", "flying": true, "weak": ["gale"], "crowns": 2, "tier": 2, "mat": "cloth", "size": [12, 10], "view": "F", "light": true, "voice": ["tell", "hit", "die"], "life": {"play": ["rest", "fly0", "rest", "fly1", "tie", "tie"], "beat": 0.4}, "place": {"like": "near", "dist": 48}, "tk": false, "leave": {"thing": "fallen_kite", "life": 2.6},
+    "poses": ["rest", "fly0", "fly1", "tie", "wind", "loop", "low", "sweep", "caught", "knot", "string", "hurt"],
     "moves": [
       {"id": "loop", "part": "dash", "when": {"near": 88, "far": 30}, "tell": 0.6, "pose": "wind", "act": "loop", "open": 1.0, "dmg": 1, "far": 88, "speed": 150, "after": "low"},
       {"id": "string", "part": "area", "when": {"near": 34}, "tell": 0.6, "pose": "low", "act": "sweep", "open": 1.1, "dmg": 1, "shape": "wedge", "arc": 180, "r": 32, "after": "low"},
@@ -19,7 +19,7 @@
     ]
   },
   "d04_squall_bat": {
-    "name": "Tower Swift", "body": "bat", "colors": ["#3a4460", "#1c2236", "#f0f0e8"], "hp": 11, "dmg": 1, "speed": 58, "ai": "erratic", "flying": true, "weak": ["gale"], "crowns": 3, "tier": 2, "mat": "fur", "size": [12, 8], "view": "S", "light": true, "voice": ["tell", "hit", "die"], "life": {"start": "asleep", "wake": 70}, "bond": ["d04_squall_bat", "d04_rime_crawler"], "place": {"like": "line", "dist": 66},
+    "name": "Tower Swift", "body": "bat", "colors": ["#3a4460", "#1c2236", "#f0f0e8"], "hp": 11, "dmg": 1, "speed": 58, "ai": "erratic", "flying": true, "weak": ["gale"], "crowns": 3, "tier": 2, "mat": "fur", "size": [12, 8], "view": "S", "light": true, "voice": ["tell", "hit", "die"], "leave": {"thing": "swift_feathers", "life": 2.2}, "life": {"start": "asleep", "wake": 70}, "bond": ["d04_squall_bat", "d04_rime_crawler"], "place": {"like": "line", "dist": 66},
     "poses": ["rest", "beat", "wind", "dash", "turned", "fall", "cling", "hurt"],
     "moves": [
       {"id": "pass", "part": "dash", "when": {"line": 14, "near": 150, "far": 26}, "tell": 0.6, "pose": "wind", "act": "dash", "open": 0.9, "dmg": 1, "far": 240, "speed": 190, "w": 12, "back": 6, "after": "beat"},
@@ -44,7 +44,7 @@
     ]
   },
   "d04_echo_eye": {
-    "name": "Echo Horn", "body": "turret", "colors": ["#8a8fa0", "#4a4e60", "#c9964a"], "hp": 20, "dmg": 1, "speed": 0, "ai": "turret", "sight": 240, "kbResist": true, "shot": {"speed": 85, "dmg": 1, "kind": "orb", "reflect": false}, "crowns": 4, "tier": 2, "mat": "stone", "size": [14, 14], "view": "F", "voice": ["tell", "hit", "die"], "life": {"play": ["rest", "listen", "rest", "rest"], "beat": 0.9, "walk": false}, "bond": ["d04_echo_eye"], "place": {"like": "still"}, "answer": [{"do": "shut", "to": "hurt", "time": 0.8, "again": 3}],
+    "name": "Echo Horn", "body": "turret", "colors": ["#8a8fa0", "#4a4e60", "#c9964a"], "hp": 20, "dmg": 1, "speed": 0, "ai": "turret", "sight": 240, "kbResist": true, "shot": {"speed": 85, "dmg": 1, "kind": "orb", "reflect": false}, "crowns": 4, "tier": 2, "mat": "stone", "size": [14, 14], "view": "F", "voice": ["tell", "hit", "die"], "leave": {"thing": "broken_horn", "life": 3}, "life": {"play": ["rest", "listen", "rest", "rest"], "beat": 0.9, "walk": false}, "bond": ["d04_echo_eye"], "place": {"like": "still"}, "answer": [{"do": "shut", "to": "hurt", "time": 0.8, "again": 3}],
     "poses": ["rest", "listen", "swell", "call", "shut", "ice", "hurt"],
     "moves": [
       {"id": "call", "part": "shoot", "when": {}, "tell": 0.5, "pose": "swell", "act": "call", "open": 1.6, "dmg": 1, "speed": 85, "time": 2.2, "steady": true, "over": true, "after": "rest"}

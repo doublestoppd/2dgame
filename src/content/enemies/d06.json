@@ -11,7 +11,7 @@
   },
   "d06_grave_mite": {
     "name": "Grave Stork", "body": "mite", "colors": ["#e0d8c0", "#5a5468", "#b04a50"], "hp": 17, "dmg": 1, "speed": 38, "ai": "erratic", "crowns": 3, "tier": 3, "mat": "bone", "size": [10, 10], "view": "S", "light": true, "voice": ["tell", "hit", "die"], "leave": { "thing": "stork_heap", "life": 2.4 }, "life": { "start": "asleep", "wake": 44 }, "place": { "like": "line", "dist": 36 }, "answer": [{ "do": "hop", "to": "blow", "again": 5 }], "on": { "telekinesis": { "do": "stun", "time": 3 } },
-    "poses": ["rest", "walk", "sleep", "wind", "stab", "stuck", "fling", "hurt"],
+    "poses": ["rest", "walk", "sleep", "wind", "stab", "stuck", "fling", "iced", "hurt"],
     "moves": [
       { "id": "stab", "part": "area", "when": { "line": 14, "near": 48 }, "tell": 0.5, "pose": "wind", "act": "stab", "open": 1.0, "dmg": 1, "shape": "lane", "r": 44, "w": 12, "time": 0.14, "after": "stuck" },
       { "id": "fling", "part": "lob", "when": { "near": 100, "far": 40 }, "tell": 0.55, "pose": "fling", "act": "wind", "open": 1.0, "dmg": 1, "thing": "clod", "way": "spot", "r": 14, "air": 0.65, "high": 24, "again": 2, "after": "rest" }

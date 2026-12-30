@@ -2,7 +2,7 @@
 import { FACE, type Game } from '../../game';
 import type { Actor } from '../../types';
 import { flee, special } from '../answers';
-import type { FoeCode } from '../cast';
+import type { FoeCode, Piece } from '../cast';
 import { aimX, aimY, D, blow, friends, PARTS, target } from '../parts';
 import { disc, reach, ring, touch, type Shape } from '../shapes';
 import { turn, walkTo } from '../table';
@@ -64,7 +64,37 @@ export const CAST: Record<string, FoeCode> = {
       for (let i = 0; i < 4; i++) g.pop(midX(a), a.y + a.h, '~puff', '#e8e4d8');
       return true;
     },
+    states: {
+      // He has its string in his hand: it comes along behind him, like any kite, and does nobody any harm.
+      leash(a, g, dt) {
+        const to = { x: heroX(g) - midX(a), y: heroY(g) - midY(a) };
+        const d = Math.hypot(to.x, to.y) || 1;
+        const v = Math.min(130, Math.max(0, d - 26) * 6);
+        g.move(a, (to.x / d) * v * dt, (to.y / d) * v * dt, 'fly', a);
+        a.d.z = 7 + Math.sin(a.t * 6) * 2;
+        turn(a, to.x, to.y);
+        return a.t >= D(a, 'spT');
+      },
+    },
+    soft: (a) => a.state === 'special' && a.d.sp === 'leash',
+    spells: {
+      // From near it is thrown like all that is light; from afar he gets hold of the string.
+      telekinesis(a, g) {
+        if (Math.hypot(g.blow?.kx ?? 0, g.blow?.ky ?? 0) >= 200) return false;
+        special(a, 'leash', 4, 'fly0');
+        return true;
+      },
+    },
+    // (Bow after bow, from his hand up to it.)
+    pieces(a, g): Piece[] {
+      if (a.state !== 'special' || a.d.sp !== 'leash') return [];
+      const [x, y] = [heroX(g), heroY(g)];
+      const [u, v] = [midX(a), a.y + a.h - D(a, 'z') - 2];
+      const n = Math.max(2, Math.round(Math.hypot(u - x, v - y) / 6));
+      return Array.from({ length: n }, (_, i) => ({ q: i % 2 ? 'knot' : 'string', x: x + ((u - x) * (i + 0.5)) / n, y: y + ((v - y) * (i + 0.5)) / n + Math.sin(((i + 0.5) / n) * Math.PI) * 3 }));
+    },
     pose(a, g) {
+      if (a.state === 'special' && a.d.sp === 'leash' && a.flash <= 0) return flap(a, g, 5, 'fly0', 'fly1');
       if (a.stun > 0 && a.state !== 'windup') return 'caught';
       if (a.state === 'strike' && a.d.mv === 'loop') return Math.sin(a.t * 9) > -0.2 ? 'loop' : 'fly1';
       if (a.state === 'idle' && a.d.saw === true && a.flash <= 0) return flap(a, g, 4, 'rest', 'fly0', 'rest', 'fly1');
@@ -245,8 +275,16 @@ function pointsAt(a: Actor, g: Game): boolean {
   return to.ux * f.x + to.uy * f.y > 0.9;
 }
 
+/** Falls slowly, to and fro, like a leaf. */
+const sinks = (from: number, wide: number): ThingDef['update'] => (t, _g, dt) => {
+  t.d.z = Math.max(0, from - t.t * 13);
+  if (Number(t.d.z) > 0) t.x += Math.cos(t.t * 5) * wide * dt;
+};
 
 export const THINGS: Record<string, ThingDef> = {
+  fallen_kite: { w: 24, h: 12, life: 2.6, update: sinks(14, 26) },
+  swift_feathers: { w: 18, h: 10, life: 2.2, fps: 3, update: sinks(18, 14) },
+  broken_horn: { w: 28, h: 14, life: 3 },
   vane_arrow: { w: 24, h: 8, life: 2.2, fps: 6 },
   small_rainbow: { w: 26, h: 14, life: 2, flat: true },
   fallen_sail: { w: 28, h: 12, life: 2.4, flat: true },

@@ -45,6 +45,8 @@ const turns = (next: string): NonNullable<FoeCode['moves']>[string] => (a, g, m,
   if (a.t < 0.1) return false;
   // (Whoever was called by a guardian has one turn in its key, and nobody winds up outside the picture.)
   if (a.ent === null || !inPicture(a, g, 3)) return true;
+  // (Its key is frozen fast: one turn is all there was in it.)
+  if (D(a, 'stiffT') > g.time) return true;
   begin(a, g, next);
   a.d.wound = true;
   return false;
@@ -147,7 +149,12 @@ export const CAST: Record<string, FoeCode> = {
       wound2(a) { a.d.tell = 0.45; },
       wound3(a) { a.d.tell = 0.45; },
     },
-    always(a) { if (free(a)) a.d.wound = false; },
+    always(a, g, dt) {
+      if (free(a)) a.d.wound = false;
+      const stiff = D(a, 'stiffT') > g.time;
+      a.d.swift = stiff ? 0.6 : 1;
+      if (stiff && Math.floor(g.time * 4) !== Math.floor((g.time - dt) * 4)) g.pop(midX(a) + 2, a.y - 8, '~spark', '#bfe8ff');
+    },
     soft: (a) => a.state === 'rest' && String(a.d.mv).startsWith('wound'),
     states: {
       // Wound up too far: round and round, and into a wall.
@@ -164,7 +171,12 @@ export const CAST: Record<string, FoeCode> = {
         return true;
       },
     },
-    spells: { lightning(a) { special(a, 'mad', 2, 'rush'); return false; } },
+    spells: {
+      lightning(a) { special(a, 'mad', 2, 'rush'); return false; },
+      // Out of the ice it comes with a key that will not turn: slow, and one run at a time.
+      frost(a, g) { a.d.stiffT = g.time + 10; return false; },
+      flame(a) { a.d.stiffT = 0; return false; },
+    },
     pose: (a) => (a.stun > 0 && a.state !== 'windup' ? 'down' : undefined),
   },
 
@@ -297,7 +309,18 @@ export const CAST: Record<string, FoeCode> = {
       g.play('fx:clank', midX(a), midY(a), 0.25);
       return true;
     },
+    moves: {
+      brick(a, g, m, dt) {
+        const first = a.d.st === 0;
+        const over = PARTS.lob!.run(a, g, m, dt);
+        // (From cold hands: ice on the brick, and nothing stops it but a wall.)
+        const t = first && D(a, 'icyT') > g.time ? thingsOf(g, 'brick').pop() : undefined;
+        if (t) Object.assign(t.d, { icy: true, left: 240 });
+        return over;
+      },
+    },
     spells: {
+      frost(a, g) { a.d.icyT = g.time + 10; return false; },
       lightning(a) { special(a, 'jam', 3.2, 'up2'); return false; },
       telekinesis(a) { special(a, 'jam', 2.4, 'up'); return true; },
     },
@@ -314,9 +337,32 @@ export const THINGS: Record<string, ThingDef> = {
   jackal_key: { w: 12, h: 10, life: 2.2, fps: 4 },
   spark_cap: { w: 10, h: 8, life: 20, struck: 'kick', back: 3, fps: 6, sfx: 'stuck' },
   scorch: { w: 18, h: 12, life: 1.1, flat: true, lie: { r: 9, dmg: 1 }, fps: 10 },
+  // It runs into the floor, as lightning does.
+  last_spark: { w: 14, h: 8, life: 0.9, flat: true, fps: 14, goes: 'run' },
   coil_wire: { w: 28, h: 10, life: 2.2, flat: true },
   warden_face: { w: 24, h: 10, life: 2 },
   // One piece of work. It stays where it stops, and he can send it back.
-  brick: { w: 12, h: 10, life: 4, dmg: 1, struck: 'kick', back: 8, own: true, sfx: 'stuck' },
+  brick: {
+    w: 12, h: 10, life: 4, dmg: 1, struck: 'kick', back: 8, own: true, sfx: 'stuck',
+    update(t) { t.frame = t.d.icy === true ? 1 : 0; },
+    // Under ice it slides twice as far, and faster.
+    hit(t, g, spell) {
+      if (spell === 'frost') {
+        t.d.icy = true;
+        t.t = 0;
+        g.sfx.push('freeze');
+        return true;
+      }
+      if (spell === 'flame') t.d.icy = false;
+      const b = g.blow;
+      if (t.d.icy !== true || !b || (spell !== null && spell !== 'gale') || t.state === 'fly') return false;
+      const d = Math.hypot(b.kx, b.ky) || 1;
+      t.state = 'roll';
+      t.t = 0;
+      Object.assign(t.d, { vx: (b.kx / d) * 210, vy: (b.ky / d) * 210, left: 240, mine: true, back: false, home: false, z: 0, not: '' });
+      g.sfx.push('hit');
+      return true;
+    },
+  },
   last_brick: { w: 12, h: 10, life: 2.6 },
 };

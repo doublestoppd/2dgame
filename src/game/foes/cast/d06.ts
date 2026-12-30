@@ -1,12 +1,12 @@
 // Hollow Crypt: what lies here gets up, and what hangs here comes down.
 import type { Game } from '../../game';
 import type { Actor, MoveDef } from '../../types';
-import { special } from '../answers';
+import { heLooks, special } from '../answers';
 import type { FoeCode, Piece } from '../cast';
-import { aimX, aimY, D, friends, strikeIn, thump } from '../parts';
-import { disc, lane } from '../shapes';
+import { aimX, aimY, D, friends, strikeIn, target, thump } from '../parts';
+import { clearLine, disc, lane } from '../shapes';
 import { walkTo } from '../table';
-import { lay, type ThingDef } from '../things';
+import { lay, roll, type ThingDef } from '../things';
 import { heroX, heroY, midX, midY, shoveHero } from '../turns';
 
 const free = (a: Actor): boolean => a.state === 'idle' || a.state === 'notice';
@@ -138,6 +138,26 @@ export const CAST: Record<string, FoeCode> = {
       walkTo(a, g, dt, aimX(a, g) + s * 38, aimY(a, g), 40);
       return true;
     },
+    // Round the foot that is frozen to the floor, again and again.
+    states: {
+      ring(a, g, dt) {
+        const t = a.t * 5 * (D(a, 'side') || 1);
+        const [x, y] = [D(a, 'icx') + Math.cos(t) * 7 - midX(a), D(a, 'icy') + Math.sin(t) * 5 - midY(a)];
+        g.move(a, x * Math.min(1, dt * 12), y * Math.min(1, dt * 12), 'ground', a);
+        a.d.z = Math.abs(Math.sin(a.t * 8)) * 4;
+        if (Math.floor(a.t * 5) !== Math.floor((a.t - dt) * 5)) g.pop(midX(a), a.y + a.h, '~spark', '#bfe8ff');
+        return a.t >= D(a, 'spT');
+      },
+    },
+    soft: (a) => a.state === 'special' && a.d.sp === 'ring',
+    spells: {
+      frost(a, g) {
+        special(a, 'ring', 3.4, 'iced');
+        Object.assign(a.d, { icx: midX(a), icy: midY(a) });
+        g.sfx.push('freeze');
+        return true;
+      },
+    },
     pose: (a) => (a.stun > 0.8 && a.frozen <= 0 ? 'hurt' : undefined),
   },
 
@@ -145,10 +165,34 @@ export const CAST: Record<string, FoeCode> = {
     past: ['flame', 'telekinesis', 'revelation'],
     open: (a) => a.d.naked === true || (a.d.mv === 'skull' && (a.state === 'strike' || a.state === 'rest')) || (a.state === 'special' && (a.d.sp === 'heap' || a.d.sp === 'headless')),
     states: {
+      // Bones find each other. A skull they must be given: the nearest that lies about, whosever it was. None there, and that is that.
       heap(a, g) {
         a.d.spPose = a.t < 2 ? 'heap' : a.t % 0.3 < 0.15 ? 'heap2' : 'heap';
         if (a.t > 2 && a.t % 0.3 < 0.017) g.sfx.push('tink');
-        if (a.t < 3) return false;
+        const s = a.t > 2 ? g.actor(String(a.d.skull ?? '')) ?? nearSkull(a, g) : undefined;
+        if (s && (s.remove || (a.t < 3 && s.state === 'roll'))) a.d.skull = '';
+        else if (s) {
+          s.d.lit = true;
+          s.d.life = Math.max(D(s, 'life'), s.t + 1);
+          if (a.t >= 3) {
+            // It hops home.
+            a.d.skull = s.id;
+            s.state = 'lie';
+            const k = Math.min(1, (a.t - 3) / 0.3);
+            s.x += (midX(a) - midX(s)) * k;
+            s.y += (midY(a) - midY(s)) * k;
+            s.d.z = Math.sin(k * Math.PI) * 12;
+          }
+        }
+        if (a.t >= 3.9 && !s) {
+          for (let i = 0; i < 6; i++) g.pop(midX(a) - 6 + i * 2.5, midY(a), '~puff', '#8a8070');
+          a.hp = 0;
+          g.kill(a);
+          return false;
+        }
+        if (!s || a.t < 3.3) return false;
+        s.remove = true;
+        a.d.skull = '';
         a.hp = Math.ceil(a.maxHp * 0.3);
         g.sfx.push('emerge');
         return true;
@@ -168,6 +212,10 @@ export const CAST: Record<string, FoeCode> = {
       a.kx = a.ky = 0;
       a.stun = 0;
       special(a, 'heap', 3, 'heap');
+      a.d.skull = '';
+      // Its head rolls off to one side: a blow sends it out of reach of its bones.
+      const side = D(a, 'side') || 1;
+      Object.assign(roll(g, 'loose_skull', midX(a), a.y + a.h - 5, side * 70, 12, 19).d, { dmg: 0 });
       g.sfx.push('clang');
       for (let i = 0; i < 5; i++) g.pop(midX(a), midY(a), '~puff', '#e0d8c0');
       return true;
@@ -196,7 +244,11 @@ export const CAST: Record<string, FoeCode> = {
   d06_wraith: {
     // It shows itself only while it reaches for him. Its steps show always.
     always(a, g) {
-      a.d.seen = a.state === 'windup' || a.state === 'strike';
+      // (Fire throws its outline on the air for a second.)
+      const fire = Number(g.p.cd.flame ?? 0);
+      if (fire > D(a, 'fire') && heLooks(a, g) && target(a, g).dist < 60) a.d.litT = g.time + 1;
+      a.d.fire = fire;
+      a.d.seen = a.state === 'windup' || a.state === 'strike' || D(a, 'litT') > g.time;
       const n = Math.floor(D(a, 'gone') / 11);
       if (n !== D(a, 'print')) {
         a.d.print = n;
@@ -281,6 +333,12 @@ export const CAST: Record<string, FoeCode> = {
     },
   },
 };
+/** How far a heap of bones can feel for a skull. */
+const FEEL = 34;
+const nearSkull = (a: Actor, g: Game): Actor | undefined => {
+  const far = (t: Actor): number => Math.hypot(midX(t) - midX(a), midY(t) - midY(a));
+  return g.actors.filter((t) => t.type === 'foething' && t.props.thing === 'loose_skull' && !t.remove && far(t) < FEEL && clearLine(g, midX(a), midY(a), midX(t), midY(t))).sort((p, q) => far(p) - far(q))[0];
+};
 const partner = (a: Actor, g: Game): Actor | undefined => friends(a, g, 130).find((o) => free(o) && o.stun <= 0 && Math.hypot(midX(o) - midX(a), midY(o) - midY(a)) > 30);
 /** All her legs at once, and the wax that comes with them. */
 function lands(a: Actor, g: Game, m: MoveDef): void {
@@ -299,6 +357,8 @@ export const THINGS: Record<string, ThingDef> = {
   wax_spot: { w: 16, h: 10, life: 2.2, flat: true, lie: { r: 9, slow: 0.5 } },
   stork_heap: { w: 18, h: 10, life: 2.4 },
   clod: { w: 8, h: 8, life: 1, dmg: 1, fps: 10, sfx: 'stuck' },
+  // What rolled off a Bone Warden. A heap within reach of it gets up again.
+  loose_skull: { w: 10, h: 9, life: 9, struck: 'kick', back: 3, sfx: 'stuck', update(t) { t.frame = t.d.lit === true && t.t % 0.3 < 0.2 ? 1 : 0; t.d.lit = false; } },
   warden_skull: { w: 10, h: 10, life: 1.2, dmg: 1, fps: 8, sfx: 'stuck' },
   coffin_lid: { w: 26, h: 10, life: 2.4, flat: true },
   hand_mirror: { w: 12, h: 8, life: 2.2, fps: 3 },
