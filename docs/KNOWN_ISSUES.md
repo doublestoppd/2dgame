@@ -13,7 +13,7 @@ two playtest rounds are listed in `docs/TEST_REPORT.md`, not here.
 - The opening and the way into the first dungeons were tried by automated first-time players only, on desktop and in an emulated phone. Whether a stranger is moved, amused or lost is not known.
 
 ## Open questions for the owner
-- The Debug entry was in the pause menu of the public build because it was asked for. Since the story pass it shows only with `?debug` in the address (and in playtests from the editor), so that no stranger spoils the game. To show it to everybody again, let `debugWanted()` in `src/game/ui.ts` return true.
+- The Debug entry is in the pause menu of the public build because it was asked for. A stranger can spoil the game with it. To hide it, let `debugWanted()` in `src/game/ui.ts` return false.
 
 ## Opening
 - Oswin's death, his move into the dog and the talk after it are one long scene (about two minutes with reading) before the first fight.

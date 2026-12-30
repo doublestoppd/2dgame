@@ -202,7 +202,7 @@ design left them open. Vaelkor's four spell pairs are the ones the design propos
 | **Things instead of signs.** What happened in a ruin is told by what somebody left there. Signposts carry names and ways. | The owner: too much is explained. A thing is seen first and asks a question. | `thing()` in `content-src/lib/things.ts`; the rule: `docs/WRITING.md`, section 3. |
 | **Nobody says "Aetherstone", "Nexus", "rift", "guardian".** The stones, the light, the other side. Boss names stand over the health bar only. | A stranger has never heard them, and nobody in the story had a reason to explain them. | `docs/PLAYER_KNOWLEDGE.md`, part 0; `tests/banned_words.test.ts`. |
 | **American spelling and usage** everywhere. | One kind of English, so that nobody sounds like a book. | `docs/WRITING.md`, section 5; `tests/american.test.ts`. |
-| **The test menu** (Pause, Debug) shows only with `?debug` in the address and in playtests from the editor. | It was open to every player of the public page and gives the story away. | `debugWanted()` in `src/game/ui.ts`. |
+| **The test menu** (Pause, Debug) shows for everybody. | The owner asked for it and uses it on the phone. It gives the story away, which is known and accepted. | `debugWanted()` in `src/game/ui.ts`. |
 | **"You went down."** instead of a game over. Oswin's letter is a thing to open and read in the Items menu. | He keeps everything he found, so nothing is over. | `src/game/ui.ts`; the field `letter` in `src/content/items/items.json`. |
 
 ## 10. Rings, shops, quests, fishing

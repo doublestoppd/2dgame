@@ -286,7 +286,7 @@ then he is off on something else. No two of his goal lines are built alike.
 - Rows, buttons and titles are shown in sentence case ("Save and quit to title"). In `src/game/ui.ts` they are typed in capitals, because they are keys, and `nice()` turns them. Text with small letters in it is left alone.
 - When he runs out of hearts: "You went down."
 - Digits for prices and counts shown as data ("30 crowns", "3/8"), words inside sentences ("four heart fragments").
-- The test menu isn't for players: it shows only with `?debug` in the address and in a playtest from the editor.
+- The test menu (Pause, Debug) is there for everybody, because the owner uses it. Its rows are for testing and may name places and guardians before the story does.
 
 ### Limits (measured)
 

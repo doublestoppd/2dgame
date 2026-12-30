@@ -75,8 +75,8 @@ export function nice(s: string): string {
 /** What is written on an item that can be opened and read (items.json, `letter`). */
 export const letterIn = (id: string): string => ITEMS[id]?.letter ?? '';
 
-/** The test menu is for testers: in the editor's playtest, or with ?debug in the address. */
-const debugWanted = (g: Game): boolean => g.opts.playtest === true || (typeof location !== 'undefined' && new URLSearchParams(location.search).has('debug'));
+/** The test menu is in the pause menu for everybody: the owner uses it on the phone. (To hide it one day: answer false here.) */
+const debugWanted = (): boolean => true;
 
 /** The tabs along the top of the pause-menu family of screens. */
 const TABS: { id: string; icon: string; name: string }[] = [
@@ -407,7 +407,7 @@ export class UI {
         items.push({ label: 'SETTINGS', act: go('settings') });
         items.push({ label: 'CONTROLS', act: go('help') });
         if (openingActive(g)) items.push({ label: 'SKIP THE OPENING', info: 'Go straight to the lake.', act: go('confirm', 'opening') });
-        if (debugWanted(g)) items.push({ label: 'DEBUG', info: 'TESTING TOOLS: TELEPORT, BOSSES, CHEATS', act: go('debug') });
+        if (debugWanted()) items.push({ label: 'DEBUG', info: 'TESTING TOOLS: TELEPORT, BOSSES, CHEATS', act: go('debug') });
         // An editor playtest has no title screen worth going to: it starts over instead.
         if (this.host?.restartPlaytest) items.push({ label: 'RESTART PLAYTEST', act: () => this.host?.restartPlaytest?.() });
         else items.push({
