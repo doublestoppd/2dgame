@@ -121,10 +121,15 @@ export const FOES: FoePainter[] = [
   {
     // A child's kite that nobody holds any more.
     id: 'd04_gust_mite', w: 28, h: 36, shadow: 4,
-    poses: ['rest', 'fly0', 'fly1', 'tie', 'wind', 'loop', 'low', 'sweep', 'caught', 'knot', 'string', 'hurt'], noShadow: ['knot', 'string'],
+    poses: ['rest', 'fly0', 'fly1', 'tie', 'wind', 'loop', 'low', 'sweep', 'caught', 'knot', 'knot2', 'hurt'], noShadow: ['knot', 'knot2'],
     paint(p, q) {
       // (Its string in his hand is laid out of these.)
-      if (q === 'knot' || q === 'string') return () => { p.rect(13, 34, 2, 2, '#fff6dc'); if (q === 'knot') bow(p, 14, 34, RED.b); };
+      if (q === 'knot' || q === 'knot2') {
+        const c = q === 'knot' ? RED : CREAM;
+        p.poly([10, 31, 14, 33, 14, 34, 10, 36], c.b);
+        p.poly([18, 31, 14, 33, 14, 34, 18, 36], c.d);
+        return () => { p.rect(13, 33, 2, 1, WHITE); };
+      }
       if (q === 'loop') {
         diamond(p, 14, 14, 11, 11, true);
         return () => { kiteEyes(p, 14, 13, 'narrow'); tail(p, [[14, 2], [19, 1], [24, 4], [26, 10], [26, 17], [24, 24], [21, 28]], [[20, 1], [26, 8], [25, 20], [21, 28]]); p.line(1, 24, 6, 30, WIND); p.line(3, 20, 5, 23, WIND); };

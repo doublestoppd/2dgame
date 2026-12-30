@@ -2,7 +2,7 @@
   "_comment": "Whispering Tower (D04, tier 2): what the wind has torn loose and what has learned to live in it. A gust unwinds the Storm Husk for five seconds and takes kites and swifts with it. The Echo Horn is a piece of the puzzle in the Crystal Gallery: only its shots matter (thrown back with Gale).",
   "d04_gust_mite": {
     "name": "Loose Kite", "body": "mite", "colors": ["#c8574a", "#7a2c34", "#f0d8a8"], "hp": 12, "dmg": 1, "speed": 36, "ai": "erratic", "flying": true, "weak": ["gale"], "crowns": 2, "tier": 2, "mat": "cloth", "size": [12, 10], "view": "F", "light": true, "voice": ["tell", "hit", "die"], "life": {"play": ["rest", "fly0", "rest", "fly1", "tie", "tie"], "beat": 0.4}, "place": {"like": "near", "dist": 48}, "tk": false, "leave": {"thing": "fallen_kite", "life": 2.6},
-    "poses": ["rest", "fly0", "fly1", "tie", "wind", "loop", "low", "sweep", "caught", "knot", "string", "hurt"],
+    "poses": ["rest", "fly0", "fly1", "tie", "wind", "loop", "low", "sweep", "caught", "knot", "knot2", "hurt"],
     "moves": [
       {"id": "loop", "part": "dash", "when": {"near": 88, "far": 30}, "tell": 0.6, "pose": "wind", "act": "loop", "open": 1.0, "dmg": 1, "far": 88, "speed": 150, "after": "low"},
       {"id": "string", "part": "area", "when": {"near": 34}, "tell": 0.6, "pose": "low", "act": "sweep", "open": 1.1, "dmg": 1, "shape": "wedge", "arc": 180, "r": 32, "after": "low"},

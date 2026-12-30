@@ -90,8 +90,8 @@ export const CAST: Record<string, FoeCode> = {
       if (a.state !== 'special' || a.d.sp !== 'leash') return [];
       const [x, y] = [heroX(g), heroY(g)];
       const [u, v] = [midX(a), a.y + a.h - D(a, 'z') - 2];
-      const n = Math.max(2, Math.round(Math.hypot(u - x, v - y) / 6));
-      return Array.from({ length: n }, (_, i) => ({ q: i % 2 ? 'knot' : 'string', x: x + ((u - x) * (i + 0.5)) / n, y: y + ((v - y) * (i + 0.5)) / n + Math.sin(((i + 0.5) / n) * Math.PI) * 3 }));
+      const n = Math.max(2, Math.round(Math.hypot(u - x, v - y) / 8));
+      return Array.from({ length: n }, (_, i) => ({ q: i % 2 ? 'knot' : 'knot2', x: x + ((u - x) * (i + 0.5)) / n, y: y + ((v - y) * (i + 0.5)) / n + Math.sin(((i + 0.5) / n) * Math.PI) * 3 }));
     },
     pose(a, g) {
       if (a.state === 'special' && a.d.sp === 'leash' && a.flash <= 0) return flap(a, g, 5, 'fly0', 'fly1');
