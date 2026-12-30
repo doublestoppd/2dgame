@@ -62,7 +62,7 @@ Outside events: `always(fn)` runs once per frame of play, `paint(layer, fn)` dra
 
 Layers: `floor` (under everybody), `mid` (over everybody, under tree tops), `over` (above the darkness, for what shines by itself).
 
-Four numbers in the table are the quality steps 3, 2, 1, 0. `quality.ts` goes down a step when the effects take more than 1.6 ms a frame on average, or when pictures keep arriving late, and comes back after a long calm. Heat needs step 2, shock rings and the soft glow need step 1; darkness and its pools of light always stay.
+Four numbers in the table are the quality steps 3, 2, 1, 0. `quality.ts` goes down a step when the effects take more than 1.6 ms a frame on average, or when pictures keep arriving late, and comes back after a long calm (a step that proves too dear a second time is not tried again). Heat needs step 2, shock rings and the soft glow need step 1; darkness and its pools of light always stay.
 
 ## Light
 
