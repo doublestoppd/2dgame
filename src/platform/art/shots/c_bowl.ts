@@ -48,7 +48,7 @@ function rim(p: Sheet, _f: number, look: Look): void {
     if (q > R - k || q < IN - k * 0.7) continue;
     const v = (q - IN + k * 0.7) / (R - IN - k * 0.3), lit = Math.cos(a + 2.35);
     if (q > R - k - 1 || q < IN - k * 0.7 + 1) { p.px(x, y, INK); continue; }
-    // A rolled edge in flat steps: bright on the outer side towards the light and on the inner side away from it.
+    // A rolled edge in flat steps: bright on the outer side toward the light and on the inner side away from it.
     const tone = k > 2.2 && a > DENT ? 4 : k > 1.2 ? 0.4 : 2 + (v > 0.5 ? lit : -lit) * 1.9;
     p.px(x, y, TIN[Math.max(0, Math.min(4, Math.round(tone)))]!);
   }
@@ -66,7 +66,7 @@ function rim(p: Sheet, _f: number, look: Look): void {
 }
 
 // ----------------------------------------------------------- reflections
-/** The sky above, upside down behind the face, and the colour of the water over everything. */
+/** The sky above, upside down behind the face, and the color of the water over everything. */
 function under(p: Sheet): void {
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) p.px(x, y, along(['#4a7f9c', '#6aa3b8', '#8fc4cc', '#b8e0dc'], 0.95 - Math.hypot(x - X - 60, y - Y - 40) / 92, x, y, 0.07));
   p.cloud(56, 38, 40, 12, ['#9fcbd0', '#cbe6e2', '#eef8f4'], 5); p.cloud(130, 52, 34, 9, ['#8fc0c8', '#bcdedc', '#e2f2ee'], 9);

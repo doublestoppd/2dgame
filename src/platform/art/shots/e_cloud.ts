@@ -26,7 +26,7 @@ export const SHOTS: readonly Shot[] = [{
     { name: 'cloud', by: [], size: [90, 44], at: [38, 22], drift: [1.6, 0], paint: (p) => {
       for (const [x, y, w, h] of [[14, 26, 9, 6], [28, 20, 12, 10], [45, 15, 15, 13], [61, 21, 11, 9], [74, 27, 8, 5]] as const) p.ell(x, y, w, h, '#f4fafa');
       p.rect(4, 31, 80, 20, null); p.rect(8, 26, 70, 5, '#f4fafa');
-      // Grey only underneath, where it is thick.
+      // Gray only underneath, where it is thick.
       p.map((x, y) => { const low = 31 - y; return low < 4 + noise(x, 3, 9, 7) * 5 && low >= 0 ? (low < 2 ? '#a9c6d6' : '#cfe2ea') : undefined; });
       p.rect(8, 30, 3, 1, null); p.rect(75, 30, 4, 1, null);
     } },

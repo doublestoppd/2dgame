@@ -160,7 +160,7 @@ function shadow(p: Sheet): void { for (let y = 0; y < 7; y++) p.rect(10 - y * 1.
 const walk = (e: Env): number => Math.min(1, e.t / 8);
 const step = (e: Env): number => Math.floor(e.loop * 2.6) % 2;
 
-/** The light of the evening on somebody: warmer, darker, and one bright edge towards the sun. */
+/** The light of the evening on somebody: warmer, darker, and one bright edge toward the sun. */
 const evening = (draw: (p: Sheet, f: number) => void) => (p: Sheet, f: number): void => {
   draw(p, f);
   p.map((_x, _y, c) => mix(c, '#7a3f3a', 0.36));

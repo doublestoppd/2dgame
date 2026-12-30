@@ -75,7 +75,7 @@ const dashes: LiveLayer = {
   },
 };
 
-/** From along the wand (`d`, up towards the tip) and across it (`v`, down to the right) to the sheet. */
+/** From along the wand (`d`, up toward the tip) and across it (`v`, down to the right) to the sheet. */
 const L = (...q: number[]): number[] => q.map((_n, i) => { const d = q[i - (i % 2)]!, v = q[i - (i % 2) + 1]!; return i % 2 ? HAND.y + Y - 0.67 * d + 0.742 * v : HAND.x + X + 0.742 * d + 0.67 * v; });
 const flesh = (look: Look): string[] => { const c = room(look); return ['#8a5a48', '#c08a68', '#e8b88a', '#f8dcb4'].map((v) => mix(v, c, 0.1)); };
 function hand(p: Sheet, _f: number, look: Look): void {
@@ -90,7 +90,7 @@ function hand(p: Sheet, _f: number, look: Look): void {
 }
 /** Where the newest stone sits, on the screen. */
 const jewel = (k: Look): [number, number] => { const u = socketAt(stones(k) - 1); return [HAND.x - 12 + (TIP.x + 15 - HAND.x) * u, HAND.y + 11 + (TIP.y - 14 - HAND.y) * u]; };
-/** Wood close to the new stone is lit in the wood's own colours. */
+/** Wood close to the new stone is lit in the wood's own colors. */
 const glint = (p: Sheet, look: Look): void => { const [jx, jy] = jewel(look), W0 = RAMPS.wood as readonly string[]; p.map((x, y, c) => { const i = W0.indexOf(c), q = Math.hypot(x - X - jx, y - Y - jy); return i >= 0 && i < 2 && q < 7.4 ? W0[i + 1] : undefined; }); };
 /** Stones in their sockets: a dark setting, the stone, a glint. The newest is the largest. */
 const setStones = (p: Sheet, look: Look, n: number): void => {

@@ -66,7 +66,7 @@ export function finger(p: Sheet, f: Finger, r: Ramp, ink: string = INK, up: 1 | 
 }
 
 /**
- * A flat round of colour in a layer that is drawn every frame. `soft`: that many pixels of its edge are broken into
+ * A flat round of color in a layer that is drawn every frame. `soft`: that many pixels of its edge are broken into
  * dots, thinner outwards, so that light ends in the air and not on a rim.
  */
 export function disc(b: Brush, x: number, y: number, r: number, c: string, alpha?: number, soft = 0): void {
@@ -78,8 +78,8 @@ export function disc(b: Brush, x: number, y: number, r: number, c: string, alpha
   }
 }
 /**
- * Light from a point: three flat steps towards `c` with clean borders (dots on a face look like dirt); and a clean
- * line of `edge` where a shape ends towards it.
+ * Light from a point: three flat steps toward `c` with clean borders (dots on a face look like dirt); and a clean
+ * line of `edge` where a shape ends toward it.
  */
 export function lightFrom(t: Sheet, cx: number, cy: number, reach: number, edge: string, c: string, most = 0.42): void {
   const src = t.d.slice(), memo = new Map<string, string>();

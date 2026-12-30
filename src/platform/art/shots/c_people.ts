@@ -19,7 +19,7 @@ export interface Pose {
   eye?: 'open' | 'shut' | 'down' | 'wide' | 'glad';
   mouth?: 'flat' | 'smile' | 'o';
 }
-export interface Dress { cloth: Ramp; patch?: string; belt?: string; hair?: string; skin?: Ramp; lit?: string; grey?: string; /** One of our own: dark eyes, no mark. */ human?: true; /** Dark to light. */ beard?: Ramp; /** A round cap, and how large it is for the head. */ cap?: Ramp; capK?: number; /** Another nose and jaw: 1 long nose, small chin; 2 short nose, square jaw. */ face?: 1 | 2; /** Heavy lids. */ heavy?: true }
+export interface Dress { cloth: Ramp; patch?: string; belt?: string; hair?: string; skin?: Ramp; lit?: string; gray?: string; /** One of our own: dark eyes, no mark. */ human?: true; /** Dark to light. */ beard?: Ramp; /** A round cap, and how large it is for the head. */ cap?: Ramp; capK?: number; /** Another nose and jaw: 1 long nose, small chin; 2 short nose, square jaw. */ face?: 1 | 2; /** Heavy lids. */ heavy?: true }
 
 // -------------------------------------------------------------- heads
 // Placed by hand, pixel by pixel, in two sizes. h hair, H its light, s S skin and its light, d its shade, e the ear.
@@ -84,7 +84,7 @@ export function headSide(p: Sheet, x: number, y: number, k: number, nod: number,
   const dot = (c: number, r: number, col: string): void => { const [a, b] = at(c, r); p.px(a, b, col); };
   // The neck, then the head over it.
   p.rect(x0 + mid - 2, y0 + hgt - 2, big ? 6 : 4, 4, sk[1]!); p.rect(x0 + mid - 2, y0 + hgt - 2, 2, 4, sk[0]!);
-  put(rows, 0, 0, { h: hr, H: mix(hr, sk[1]!, 0.4), s: sk[2]!, S: sk[3]!, d: sk[1]!, e: sk[2]!, ...(d.grey ? { H: d.grey } : {}) });
+  put(rows, 0, 0, { h: hr, H: mix(hr, sk[1]!, 0.4), s: sk[2]!, S: sk[3]!, d: sk[1]!, e: sk[2]!, ...(d.gray ? { H: d.gray } : {}) });
   dot(4, big ? 9 : 7, sk[1]!);
   // The features: [column, row] of the front of the eye.
   const [ec, er] = big ? [10, 9] : [7, 6], lash = d.human ? INK : mix(sk[0]!, INK, 0.75);

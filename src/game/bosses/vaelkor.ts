@@ -782,7 +782,7 @@ registerBoss('vaelkor', {
         const y = o.y + a.h / 2;
         const base = Math.atan2(p.y - y, p.x - x);
         if (kind === 'fan') {
-          // Three rays towards whoever he goes for.
+          // Three rays toward whoever he goes for.
           for (const off of [-0.32, 0, 0.32]) for (let i = 0; i < 4; i++) dot(d, x + Math.cos(base + off) * (14 + i * 6 * k), y + Math.sin(base + off) * (14 + i * 6 * k), '#ffe066');
         } else if (kind === 'ring') {
           // A circle that draws in on him.

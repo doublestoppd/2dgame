@@ -9,7 +9,7 @@ export { darken, hash, lighten, mix };
 /** Outline of people and near things. Far things have none. */
 export const INK = '#1f1a24';
 
-// -------------------------------------------------------------- colours
+// -------------------------------------------------------------- colors
 /** Dark to light. */
 export const RAMPS = {
   lakeDawn: ['#0f1830', '#1d2b4a', '#2f4868', '#4a6a86', '#7fa0b8'],
@@ -33,20 +33,20 @@ export const RAMPS = {
   shirt: ['#294556', '#315a6b', '#3d7a8c', '#7ba2a7'],
   trousers: ['#2a2123', '#352926', '#4a3b2a', '#776a58'],
   straw: ['#7e7260', '#a79a7a', '#e6d5a1', '#f0e2ba'],
-  // The dog: his coat, his cream muzzle and paws, his one dark ear (the colours of ../dog.ts, and a light or a dark more).
+  // The dog: his coat, his cream muzzle and paws, his one dark ear (the colors of ../dog.ts, and a light or a dark more).
   tan: ['#7d5440', '#aa7550', '#d6995f', '#e9bf90'],
   cream: ['#a0846a', '#cfae84', '#f6e3bc', '#fff2d4'],
   ear: ['#3e221f', '#522f26', '#754530', '#96644a'],
   beard: ['#8f8d94', '#bebdc0', '#e8e8e8', '#f4efe4'],
   robe: ['#292d56', '#31386b', '#3d4a8c', '#777ea5'],
   gold: ['#a38b58', '#e0c070', '#f0dba8'],
-  armour: ['#4c365f', '#5c4272', '#74538e', '#ac94af'],
+  armor: ['#4c365f', '#5c4272', '#74538e', '#ac94af'],
   cape: ['#24192f', '#2b1e38', '#3a2848', '#615166'],
   collar: ['#903835', '#c4493e', '#d67d6f'],
 } as const satisfies Record<string, readonly string[]>;
 export type Ramp = readonly string[];
 
-/** The light a whole shot stands in: every colour goes `amount` of the way to the tint. `edge` is its rim light. */
+/** The light a whole shot stands in: every color goes `amount` of the way to the tint. `edge` is its rim light. */
 export const GRADES = {
   morning: { tint: '#fff2c8', amount: 0, edge: '#fff2c8' },
   predawn: { tint: '#1d2b4a', amount: 0.55, edge: '#7fa0b8' },
@@ -56,15 +56,15 @@ export const GRADES = {
   evening: { tint: '#c4693e', amount: 0.22, edge: '#ffd68a' },
 } as const;
 export type GradeId = keyof typeof GRADES;
-/** One colour, or a whole ramp, in that light. */
+/** One color, or a whole ramp, in that light. */
 export const graded = (c: string, g: GradeId): string => mix(c, GRADES[g].tint, GRADES[g].amount);
 export const gradedRamp = (r: Ramp, g: GradeId): string[] => r.map((c) => graded(c, g));
 
 // ------------------------------------------------------------- dither
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
-/** The 4 x 4 ordered pattern: true where a mixture of strength `v` (0..1) shows its second colour. */
+/** The 4 x 4 ordered pattern: true where a mixture of strength `v` (0..1) shows its second color. */
 export const dots = (x: number, y: number, v: number): boolean => v * 16 > BAYER[(y & 3) * 4 + (x & 3)]! + 0.5;
-/** Colour `v` (0..1) of the way along a ramp, the steps between its colours broken up with dots. `soft` 0..1 is how wide the dotted part is. */
+/** Color `v` (0..1) of the way along a ramp, the steps between its colors broken up with dots. `soft` 0..1 is how wide the dotted part is. */
 export function along(r: Ramp, v: number, x: number, y: number, soft = 0.6): string {
   const f = Math.max(0, Math.min(1, v)) * (r.length - 1);
   const i = Math.min(r.length - 2, Math.floor(f));
@@ -165,7 +165,7 @@ export class Sheet extends Pix {
   }
 
   // ------------------------------------------------------------ sky, light
-  /** A dithered blend down (or, with `side`, across) a rectangle. The first colour of the ramp is at the top (left). */
+  /** A dithered blend down (or, with `side`, across) a rectangle. The first color of the ramp is at the top (left). */
   blend(x: number, y: number, w: number, h: number, r: Ramp, soft = 0.7, side = false): void {
     for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) this.px(x + i, y + j, along(r, side ? i / Math.max(1, w - 1) : j / Math.max(1, h - 1), x + i, y + j, soft));
   }
@@ -176,7 +176,7 @@ export class Sheet extends Pix {
       if (d < 1 && dots(x, y, level * (1 - d)) && (!only || this.get(x, y))) this.px(x, y, c);
     }
   }
-  /** Every colour goes `amount` of the way to a tint (all of the sheet, or where `where` says). */
+  /** Every color goes `amount` of the way to a tint (all of the sheet, or where `where` says). */
   tint(c: string, amount: number, where?: (x: number, y: number) => boolean): void {
     const memo = new Map<string, string>();
     this.map((x, y, o) => {
@@ -187,13 +187,13 @@ export class Sheet extends Pix {
     });
   }
   grade(g: GradeId): void { if (GRADES[g].amount > 0) this.tint(GRADES[g].tint, GRADES[g].amount); }
-  /** Everything painted so far in one flat colour. */
+  /** Everything painted so far in one flat color. */
   silhouette(c: string): void { this.map(() => c); }
 
   // ------------------------------------------------------------- edges
   /**
    * Light along the edges that face it: painted pixels with nothing painted (or, with `over`, only something as dark
-   * as that) `width` pixels towards (dx, dy) take colour `c`. rim('#7fa0b8', -1, -1) lights upper left edges.
+   * as that) `width` pixels toward (dx, dy) take color `c`. rim('#7fa0b8', -1, -1) lights upper left edges.
    */
   rim(c: string, dx: number, dy: number, width = 1, skip: (x: number, y: number, c: string) => boolean = () => false): void {
     const src = this.d.slice();
@@ -214,7 +214,7 @@ export class Sheet extends Pix {
   lay(o: Pix, x = 0, y = 0, flip = false): void {
     for (let j = 0; j < o.h; j++) for (let i = 0; i < o.w; i++) { const c = o.get(flip ? o.w - 1 - i : i, j); if (c) this.px(x + i, y + j, c); }
   }
-  /** Take away single pixels that touch nothing of their own colour (their place is filled from beside them). */
+  /** Take away single pixels that touch nothing of their own color (their place is filled from beside them). */
   tidy(): void {
     const src = this.d.slice();
     const at = (x: number, y: number): string | null => (x < 0 || y < 0 || x >= this.w || y >= this.h ? null : src[y * this.w + x]!);
@@ -232,7 +232,7 @@ export class Sheet extends Pix {
   hatch(c: string, where: (x: number, y: number, c: string) => boolean, gap = 3, slope: 1 | -1 = 1): void {
     this.map((x, y, o) => ((((x + slope * y) % gap) + gap) % gap === 0 && where(x, y, o) ? c : undefined));
   }
-  /** Hanging cloth: folds fall from the top edge and open towards the hem; light, base and shade follow each other across it. */
+  /** Hanging cloth: folds fall from the top edge and open toward the hem; light, base and shade follow each other across it. */
   cloth(pts: readonly number[], r: Ramp, folds: number, seed = 1, sway = 0): void {
     const t = new Sheet(this.w, this.h);
     t.blob(pts, r[1]!);
@@ -270,7 +270,7 @@ export class Sheet extends Pix {
     }
   }
   /**
-   * Open water between two rows, seen from the shore: short flat strokes that grow longer and further apart towards
+   * Open water between two rows, seen from the shore: short flat strokes that grow longer and further apart toward
    * the front. `f` of `n` drawings makes a loop in which the strokes breathe in length instead of jumping about.
    */
   water(y0: number, y1: number, r: Ramp, seed: number, f = 0, n = 3, amount = 1): void {

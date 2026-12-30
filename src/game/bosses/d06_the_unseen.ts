@@ -100,7 +100,7 @@ const isOpen = (a: Actor, g: Game): boolean => Number(a.d.open ?? 0) > g.time;
 const mid = (a: Actor): { x: number; y: number } => ({ x: a.x + a.w / 2, y: a.y + a.h / 2 });
 const copies = (a: Actor, g: Game): Actor[] => g.actors.filter((o) => o.type === 'enemy' && o.props.kind === COPY && o.room === a.room && !o.dead && !o.remove);
 
-/** Standing points spread over the arena (centres, in pixels). */
+/** Standing points spread over the arena (centers, in pixels). */
 function anchors(a: Actor, g: Game): { x: number; y: number }[] {
   const r = g.rooms.find((o) => o.id === a.room);
   if (!r) return [mid(a)];
@@ -275,7 +275,7 @@ registerBoss(ID, {
         const k = Math.min(1, a.t / CAST_TIME);
         const blink = Math.floor(g.time * 12) % 2 === 0;
         d.rect(a.x + a.w / 2 - 6 * k, a.y + a.h / 2 - 6 * k, 12 * k, 12 * k, blink ? '#d86bb5' : '#7d6aa8', 0.2 + 0.35 * k);
-        // Four bright corners close in on the spot, so the warning reads on the grey flagstones.
+        // Four bright corners close in on the spot, so the warning reads on the gray flagstones.
         const r = 13 - 6 * k;
         for (const [qx, qy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]] as const) {
           d.rect(a.x + a.w / 2 + qx * r - 1, a.y + a.h / 2 + qy * r - 1, 3, 3, '#1f1a24');

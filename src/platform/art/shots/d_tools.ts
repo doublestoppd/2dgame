@@ -51,7 +51,7 @@ export const ridge = (x: number, y: number, x0: number, y0: number, x1: number, 
 };
 
 /**
- * Light a painted shape. `h` gives heights in the units of `at`, the tone from 0 to 1 picks a colour of the ramp in
+ * Light a painted shape. `h` gives heights in the units of `at`, the tone from 0 to 1 picks a color of the ramp in
  * flat steps; `soft` above 0 breaks the steps with a little dither. `only` limits it to the pixels it names.
  */
 export function model(p: Sheet, at: Pen, h: Height, light: readonly [number, number, number], r: Ramp, opt: { base?: number; gain?: number; soft?: number; only?: (x: number, y: number, c: string) => boolean; shade?: (u: number, v: number) => number } = {}): void {
@@ -69,7 +69,7 @@ export function model(p: Sheet, at: Pen, h: Height, light: readonly [number, num
   });
 }
 
-/** Take away crumbs: pixels with fewer than two neighbours of their own colour, twice over. */
+/** Take away crumbs: pixels with fewer than two neighbors of their own color, twice over. */
 export function clean(p: Sheet, times = 2): void {
   for (let n = 0; n < times; n++) {
     const src = p.d.slice();

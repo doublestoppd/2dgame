@@ -30,7 +30,7 @@ function land(p: Sheet): void {
   // A far wood and the green slope.
   for (let x = 0; x < W; x++) { const t = Math.round(45 + Y - noise(x, 1, 10, 11) * 8 - noise(x, 5, 4, 12) * 3); p.rect(x, t, 1, 40, '#93a49a'); p.px(x, t, '#b8bca4'); }
   for (let x = 0; x < W; x++) { const t = Math.round(53 + Y + Math.sin((x - X) * 0.035) * 3); p.rect(x, t, 1, 60, '#a4b878'); p.rect(x, t, 1, 2, '#c4cc8c'); p.rect(x, t + 13 + Math.round(noise(x, 3, 16, 7) * 5), 1, 50, '#8ca86c'); }
-  // One neighbour, asleep, pale with distance.
+  // One neighbor, asleep, pale with distance.
   for (const [x, y, w] of [[2, 45, 15]] as const) { p.rect(x + X, y + Y, w, 12, '#dcc0a4'); p.rect(x + X + w - 4, y + Y, 4, 12, '#c0a498'); c.poly([x - 3, y + 1, x + 3, y - 7, x + w - 3, y - 7, x + w + 3, y + 1], '#b08488'); c.poly([x - 3, y + 1, x - 2, y - 1, x + w + 2, y - 1, x + w + 3, y + 1], '#8c6c7c'); }
   // Her cottage, clear of both their heads: one plain wall, a roof, and the window with its shutters open.
   p.rect(101 + X, 2 + Y, 50, 54, '#d8b498'); p.rect(142 + X, 2 + Y, 9, 54, '#bc9488'); p.rect(101 + X, 2 + Y, 50, 3, '#a87c78');
@@ -125,7 +125,7 @@ function trunk(p: Sheet, up: number): void {
     c.stroke([38, 57.6 + up, 40.4, 61 + up, 45, 66 + up], [2.4, 3, 1.6], SHIRT[3]!); c.stroke([52, 57.6 + up, 50, 61 + up, 45.6, 66 + up], [2.4, 3, 1.6], SHIRT[0]!);
   }, INK);
 }
-/** He sits on the edge: knees towards us, shins hanging, boots over the water, one lower than the other. */
+/** He sits on the edge: knees toward us, shins hanging, boots over the water, one lower than the other. */
 function legs(p: Sheet): void {
   piece(p, (s) => scr(s).blob([33, 77, 45, 79, 57, 77, 61, 84, 45, 88, 29, 84], TROUSERS[0]!), INK);
   for (const [k, m, d] of [[32, -1, 1.6], [58, 1, -2]] as const) {
@@ -189,7 +189,7 @@ function paw(p: Sheet, up: number): void {
 // -------------------------------------------------------------- the water
 /**
  * What the water makes of them: the two of them as they sit there, turned over and pressed flat, in four plain values
- * with level cuts, more of them towards us. Blue stays blue. f 0 still; 1, 2 broken up by the rings.
+ * with level cuts, more of them toward us. Blue stays blue. f 0 still; 1, 2 broken up by the rings.
  */
 function image(p: Sheet, f: number): void {
   const WATER = ['#d4a8a4', '#a894a8', '#7e86aa', '#5e74a0'], k = 0.5;
@@ -207,7 +207,7 @@ function image(p: Sheet, f: number): void {
     const sway = Math.round(Math.sin(y * 0.9 + f * 2.1) * (f ? 1 + v * 4 : v * 1.4));
     for (let x = 0; x < W; x++) {
       const from = Math.round(SHORE + Y - y / k);
-      // (Water keeps no outlines: a line takes the colour beside it.)
+      // (Water keeps no outlines: a line takes the color beside it.)
       let o = s.get(x + sway, from);
       for (let n = 1; o === INK && n < 4; n++) o = s.get(x + sway - n, from);
       if (!o || (hash(Math.floor((x + y * 7) / 9), y, 41 + f) < (f ? 0.14 + v * 0.34 : v * 0.16))) continue;

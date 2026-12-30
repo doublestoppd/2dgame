@@ -21,7 +21,7 @@ function body(p: Sheet): void {
   for (const side of [0, 1]) piece(p, (s) => {
     const b = pen(s, 80 + X, 56 + Y, K, -0.05, 32, 32, side === 1);
     const drop = side ? 3.5 : 0;
-    b.blob([-16, 66 + drop, -11, 56.5 + drop, 0, 51.5 + drop, 13, 51 + drop, 20.5, 55 + drop, 19, 62 + drop, 8, 66 + drop, -6, 70 + drop], RAMPS.armour[1]);
+    b.blob([-16, 66 + drop, -11, 56.5 + drop, 0, 51.5 + drop, 13, 51 + drop, 20.5, 55 + drop, 19, 62 + drop, 8, 66 + drop, -6, 70 + drop], RAMPS.armor[1]);
     model(s, b, (x, y) => 9 * dome(x, y, 3, 63 + drop, 21, 15) + 1.6 * ridge(x, y, -14, 63 + drop, 18, 57 + drop, 2.2), side ? [0.6, -0.9, 0.8] : [-0.7, -1, 0.75], ['#1d1528', '#2f2440', '#4c365f', '#5c4272', '#74538e', '#ac94af'], { base: -0.12, gain: side ? 0.75 : 1.02 });
     clean(s);
     b.curve([-13, 60.5 + drop, 0, 55.5 + drop, 12, 54.8 + drop, 19, 57.4 + drop], side ? '#4c365f' : '#8d74a4');
@@ -79,7 +79,7 @@ function skull(p: Sheet): void {
   }
   s.lay(f);
   s.outline('#0f0b16');
-  // Hair: cropped, pressed flat where the band sat, grey at the temples.
+  // Hair: cropped, pressed flat where the band sat, gray at the temples.
   piece(s, (q) => {
     const h = head(q);
     h.blob([20.2, 34.5, 19.2, 28, 19.8, 21, 23, 14.8, 28, 11.8, 33, 11, 38.4, 12, 42.6, 15.4, 44.8, 21, 45, 28, 43.8, 34.5, 42.4, 30, 41.6, 24.4, 39.6, 20.8, 24.6, 20.8, 22.6, 24.4, 22, 30], HAIR[1]!);
@@ -91,7 +91,7 @@ function skull(p: Sheet): void {
       d.blob([23, 19.4, 24.4, 15.6, 28.4, 13, 33.4, 12.6, 30.6, 15, 27.6, 17.4, 25, 20.6], HAIR[3]!); d.blob([24, 18.6, 26, 15.4, 29.6, 13.6, 28.2, 15.6, 26, 18], '#5e546c');
       d.blob([39, 11, 46, 17, 46, 36, 42.6, 34, 42, 24, 40.6, 18], HAIR[0]!);
       for (const [x0, y0, x1, y1] of [[29.4, 16.6, 30, 22], [35, 15.6, 35, 21.6], [38.4, 16.6, 38, 21.8]] as const) d.stroke([x0, y0, (x0 + x1) / 2 + 0.4, (y0 + y1) / 2, x1, y1], [0.3, 0.7, 0.3], HAIR[0]!);
-      // Grey at the temples, a plain patch on each side.
+      // Gray at the temples, a plain patch on each side.
       d.poly([19, 26.4, 21.6, 25, 22.8, 26.6, 22.4, 31, 21.6, 35, 19, 35], '#8f8aa0'); d.poly([19, 29, 20.6, 28.4, 21, 35, 19, 35], '#6d6980');
       d.poly([45, 26.4, 42.4, 25, 41.6, 26.8, 42, 31, 42.6, 35, 45, 35], '#57526c');
     });

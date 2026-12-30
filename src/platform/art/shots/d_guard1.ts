@@ -35,7 +35,7 @@ function petal(p: Sheet, a: number, l: number, w: number, dark: number, open: nu
       // Wet: two hard lights, no more.
       if (!dark) { d.stroke([-w * 0.5, -l * 0.6, -w * 0.46, -l * 0.7], [2.4, 1.6], '#eefad0'); d.stroke([-w * 0.42, -l * 0.44, -w * 0.4, -l * 0.48], [2, 1.4], '#eefad0'); }
     });
-    // Where it is thin its own colour shows through: a red margin.
+    // Where it is thin its own color shows through: a red margin.
     if (open <= 0.4) s.rim(FLESH[far ? 0 : 1]!, m, 0, far ? 1 : 2);
   }, INK);
 }

@@ -80,6 +80,7 @@ const MADE: readonly [RegExp, string, RegExp][] = [
   [/^seen\.last_bell$/, 'src/game/bossend.ts', /setFlag\(`seen\.\$\{b\.script\}`\)/],
   [/^t\.from_d0[1-8]$/, 'src/game/beats.ts', /setFlag\(`t\.from_\$\{was\}`\)/],
   [/^gone\.\w+\.\w+$/, 'src/game/behaviors.ts', /key\(a, g, 'gone'\)/],
+  [/^keep\.keep_\d\d$/, 'src/game/behaviors.ts', /grant\(`keepsake:\$\{a\.id\}`, `keep\.\$\{a\.id\}`\)/],
   [/^ws\.\w+$/, 'src/game/behaviors.ts', /setFlag\(`ws\.\$\{a\.id\}`\)/],
   [/^fish\.\w+$/, 'src/game/fishing.ts', /`fish\.\$\{/],
   [/^bought\.\w+\.\d+$/, 'src/game/ui.ts', /`bought\.\$\{/],

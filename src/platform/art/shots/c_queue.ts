@@ -75,7 +75,7 @@ const LINE: readonly Waiting[] = [
   // Asleep on her feet.
   { x: 57, g: { dress: dress(SAND, { patch: '#7c4a50' }), k: 0.96, nod: 5, eye: 'shut', arms: [[6, -22, 9, -17], [2, -21, 6, -15]], behind: bundle(5.5, CLAY, 25, 8) } },
   // Old: a stick, a bundle nearly as large as himself.
-  { x: 84, near: { bent: 5, nod: -2, eye: 'open' }, g: { dress: dress(SAND, { hair: '#b8b3c4', grey: '#8f8aa0' }), k: 0.92, bent: 8, nod: 4, eye: 'down', arms: [[14, -21, 17, -20], [10, -19, 16, -18]], behind: (s, x, y) => { bundle(9, PLUM, 27, 6)(s, x, y); s.stroke([x + 17, y - 22, x + 18, y - 10, x + 17, y], [1.6, 1.6, 1.6], '#8f6a42'); } } },
+  { x: 84, near: { bent: 5, nod: -2, eye: 'open' }, g: { dress: dress(SAND, { hair: '#b8b3c4', gray: '#8f8aa0' }), k: 0.92, bent: 8, nod: 4, eye: 'down', arms: [[14, -21, 17, -20], [10, -19, 16, -18]], behind: (s, x, y) => { bundle(9, PLUM, 27, 6)(s, x, y); s.stroke([x + 17, y - 22, x + 18, y - 10, x + 17, y], [1.6, 1.6, 1.6], '#8f6a42'); } } },
   // Pots, one inside the other, tied to a frame.
   { x: 112, g: { dress: dress(MOSS, { patch: '#e0c070', face: 2, heavy: true }), k: 1.04, bent: 2, arms: [[5, -26, 1, -31], [5, -23, 8, -17]], behind: (s, x, y) => {
     for (const [dy, r, c, l] of [[-18, 6, '#7c4a50', '#a87068'], [-27, 5.4, '#a07852', '#d9a066'], [-35, 4.6, '#5b8f95', '#8fd0c2'], [-41.5, 3.4, '#a07852', '#d9a066']] as const) { s.ell(x - 9, y + dy, r, r * 0.86, c); s.rect(x - 9 - r * 0.6, y + dy - r * 0.86, r * 1.2, 2, INK); s.ell(x - 7.6, y + dy - r * 0.1, r * 0.34, r * 0.5, l); }
@@ -85,7 +85,7 @@ const LINE: readonly Waiting[] = [
   // A mother, looking down at the small one asleep in her shawl.
   { x: 158, x2: 133, near: { bent: -1, nod: -4, eye: 'open' }, g: { dress: dress(CLAY), nod: 4, eye: 'down', arms: [[6, -22, 9, -22], [4, -21, 9, -19]], before: babe, shawl: '#e9dcc4' } },
   // The last but one looks back over what they have left.
-  { x: 181, x2: 151, near: { nod: -3 }, g: { dress: dress(PLUM, { hair: '#6a6478', grey: '#8f8aa0', face: 2 }), k: 1.02, bent: 2, nod: 2, eye: 'down', arms: [[7, -22, 4, -28], [6, -23, 3, -29]], behind: bundle(8, MOSS, 28, 7) } },
+  { x: 181, x2: 151, near: { nod: -3 }, g: { dress: dress(PLUM, { hair: '#6a6478', gray: '#8f8aa0', face: 2 }), k: 1.02, bent: 2, nod: 2, eye: 'down', arms: [[7, -22, 4, -28], [6, -23, 3, -29]], behind: bundle(8, MOSS, 28, 7) } },
 ];
 const waiting = (q: Waiting, i: number): Layer => ({
   name: `waiting${i}`, size: [68, 74], at: [q.x - 34, 0], by: [], frames: 3,

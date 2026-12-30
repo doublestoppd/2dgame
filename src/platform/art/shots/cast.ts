@@ -1,6 +1,6 @@
 // The cast, large: head and shoulders from the front, in a 64 x 64 box that
 // `at` places and scales. Shared by every shot, so that a face is the same
-// face in all of them; a shot adds its own light (mix towards its grade), its
+// face in all of them; a shot adds its own light (mix toward its grade), its
 // expression and its outline (`p.outline()`) on top. The dog's head, in the same
 // box, is in d_dog.ts.
 
@@ -49,7 +49,7 @@ export function oswin(s: S): void {
   s.P([17, 18, 47, 18, 49, 22, 15, 22], g); s.P([40, 18, 47, 18, 49, 22, 41, 22], gD);
   s.E(32, 25, 30, 4, rD); s.E(32, 23.8, 30, 3.4, r); s.E(20, 23.3, 16, 2.2, rL); s.P([16, 19, 48, 19, 48.6, 22, 40, 22.6, 24, 22.6, 15.6, 22], g); s.P([40, 19, 48, 19, 48.6, 22, 40, 22.6], gD); s.P([16, 19, 24, 19, 23, 22.6, 15.6, 22], '#f0dba8'); s.E(36.5, 20.5, 1.5, 1.5, '#c4493e');
 }
-/** Without the crown: cropped hair, grey temples, and the lit mark his people all have on the brow. */
+/** Without the crown: cropped hair, gray temples, and the lit mark his people all have on the brow. */
 export function vaelkor(s: S, crown = true): void {
   const sk = '#9a86c0', skL = '#c0b0cc', skD = '#726291', skDD = '#5b4d76', a = '#74538e', aL = '#aa94af', aD = '#5c4272', hm = '#4c365f', hmL = '#6a4d80', hmD = '#3e2c4f', cp = '#3a2848', cpD = '#231730', g = '#e0c070', gL = '#f8e6a0', gD = '#a8842f', hn = '#1f1a24', hnL = '#6d6769', gl = '#65b7bc', h0 = '#e3ffff';
   s.P([0, 64, 6, 52, 22, 49, 42, 49, 58, 52, 64, 64], cp); s.P([50, 51, 58, 52, 64, 64, 48, 64], cpD);

@@ -10,7 +10,7 @@ import { OSWIN_EYES } from '../dogface';
 export interface DogRamps { tan: Ramp; cream: Ramp; ear: Ramp }
 export const DAY: DogRamps = { tan: RAMPS.tan, cream: RAMPS.cream, ear: RAMPS.ear };
 export interface DogLook {
-  /** Colours of the eyes on the left and right of the picture. */
+  /** Colors of the eyes on the left and right of the picture. */
   left?: 'blue' | 'brown'; right?: 'blue' | 'brown';
   /** Where he looks, in units of the box. */
   gaze?: readonly [number, number];
@@ -67,14 +67,14 @@ export function dogHead(p: Sheet, ox: number, oy: number, k: number, turn: numbe
   });
   c.blob([44.2, 35, 46, 40, 43.6, 45.4, 38, 48.6, 33, 49.6, 37.4, 45.6, 41, 41, 42.6, 37], cream[1]!);
   c.blob([20.4, 38.6, 22.4, 34.6, 26, 32.4, 25.6, 35.4, 23.4, 38.6, 21.4, 41], cream[3]!);
-  // Eyes: tall, dark, wet. The colour is a ring round a large pupil.
+  // Eyes: tall, dark, wet. The color is a ring round a large pupil.
   for (const m of [0, 1]) {
     const ex = m ? 41.4 : 22.6, ey = 27.2, blue = (m ? look.right : look.left) === 'blue', f = (v: readonly number[]): number[] => v.map((q, i) => (i % 2 ? q : m ? 64 - q : q));
     // His brows, which do his asking for him.
     if (look.unsure) c.stroke(f([17.4, 21.6, 21.4, 18.8, 26, 17.2]), [1.2, 2.4, 1.4], tan[m ? 0 : 1]!);
     else c.stroke(f([18.6, 20, 22.4, 18.2, 26, 18.8]), [1, 2.2, 1], tan[3]!);
     if (look.shut) { c.stroke([ex - 3.8, ey, ex, ey + 2.6, ex + 3.8, ey], [1, 1.8, 1], DARK); continue; }
-    // The coloured ring turns with the pupil; a sliver of white is left on the side he looks away from.
+    // The colored ring turns with the pupil; a sliver of white is left on the side he looks away from.
     const ix = ex + gx * 0.8, iy = ey + gy * 0.3;
     c.ell(ex, ey, 4, 5, DARK); c.ell(ex, ey, 3.1, 4.1, gx || gy ? '#f6e3bc' : DARK);
     c.ell(ix, iy, 3.2, 4.2, blue ? OSWIN_EYES.deep : '#5a3320'); c.ell(ix, iy + 1.5, 2.4, 2.1, blue ? OSWIN_EYES.light : '#8e5a34');
