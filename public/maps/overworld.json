@@ -1307,7 +1307,7 @@
     {"id":"j10_bram","type":"npc","x":92,"y":87,"w":1,"h":1,"props":{"cond":"relics=3|relics=7","facing":"right","look":"fisher","name":"Old Bram","pose":"sit","script":"town_willowbrook_bram","text":"You're standing in my light. No, over there. That's better."}},
     {"id":"j10_fire","type":"rest","x":93,"y":87,"w":1,"h":1,"props":{"cond":"seen.evening,!veil.stabilised"}},
     {"id":"j10_maren","type":"npc","x":92,"y":87,"w":1,"h":1,"props":{"cond":"seen.evening,!veil.stabilised","facing":"right","look":"wb_elder_maren","name":"Elder Maren","pose":"sit","script":"town_wb_elder_maren"}},
-    {"id":"j10_jo","type":"npc","x":91,"y":84,"w":1,"h":1,"props":{"cond":"seen.evening,!veil.stabilised","facing":"down","look":"fisher","name":"Harbormaster Jo","script":"town_stillwater_jo","text":"See those posts in the water? They go all the way out to the palace! Stay by them!"}},
+    {"id":"j10_jo","type":"npc","x":93,"y":84,"w":1,"h":1,"props":{"cond":"seen.evening,!veil.stabilised","facing":"up","look":"fisher","name":"Harbormaster Jo","script":"town_stillwater_jo","text":"See those posts in the water? They go all the way out to the palace! Stay by them!"}},
     {"id":"j10_nell","type":"npc","x":93,"y":88,"w":1,"h":1,"props":{"cond":"seen.evening,!veil.stabilised","facing":"up","look":"wb_home_nell","name":"Nell","script":"town_wb_home_nell"}},
     {"id":"j10_dagny","type":"npc","x":94,"y":88,"w":1,"h":1,"props":{"cond":"seen.evening,!veil.stabilised","facing":"left","look":"em_forge_valka","name":"Forgemaster Dagny","script":"town_em_forge_valka"}},
     {"id":"j10_crate","type":"mark","x":95,"y":88,"w":1,"h":1,"props":{"cond":"seen.evening,!veil.stabilised","tile":"ore_crate"}},

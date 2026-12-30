@@ -304,7 +304,7 @@ export default defineRegion({
         // The last evening. (Where they are when the talk is over: Slate has carried his crate up to the light by then, and Jo has moved away from the dog.)
         ['rest', 'fire', 3, 6, { cond: EVENING }],
         ['npc', 'maren', 2, 6, person('wb_elder.maren', { pose: 'sit', facing: 'right', cond: EVENING })],
-        ['npc', 'jo', 1, 3, person('npc_10', { facing: 'down', cond: EVENING })],
+        ['npc', 'jo', 3, 3, person('npc_10', { facing: 'up', cond: EVENING })],
         ['npc', 'nell', 3, 7, person('wb_home.nell', { facing: 'up', cond: EVENING })],
         ['npc', 'dagny', 4, 7, person('em_forge.valka', { facing: 'left', cond: EVENING })],
         ['mark', 'crate', 5, 7, { tile: 'ore_crate', cond: EVENING }],

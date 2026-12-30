@@ -62,7 +62,7 @@
     ["say","","There are two shadows on the wall behind {dog}."],
     ["say","Odalie","Yeah, there's two. I don't know what to tell you. There's two."],
     ["say","{hero}","You can see that?"],
-    ["say","Odalie","My sister had it, with our cat. She was four. Nobody believed me then, either, so now I check everybody's shadow."],
+    ["say","Odalie","My sister had it. Her and a cat. She was four. Nobody believed me, either, so I look at walls now."],
     ["say","Odalie","I can't make out who it is, with this lamp. They used to have a better one down in the Whisper Vault, a Soul Lantern. It's the cave south of here. If you bring me that, I can tell you."],
     ["goto","go"],
     ["label","gone"],
