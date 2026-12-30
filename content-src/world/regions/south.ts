@@ -311,7 +311,8 @@ export default defineRegion({
         ['npc', 'slate', 5, 7, person('npc_15', { pose: 'sit', facing: 'right', cond: EVENING })],
       ],
       things: [
-        [2, 6, thing('j10_stool', 'watch_stool', '', { cond: 'restored.d01' })],
+        // (Not on the very last evening: Finn and the dog stand just there.)
+        [2, 6, thing('j10_stool', 'watch_stool', '', { cond: 'restored.d01,!veil.stabilised|ending_seen' })],
         [8, 6, thing('j10_cowbell', 'cowbell_post', '', { cond: 'restored.d01' })],
         // Somebody comes out at night for water.
         [4, 5, thing('j10_rings', 'bucket_rings', 'Rings in the mud. Somebody set a bucket down here, a lot of times.', { cond: 'relics>=2' })],

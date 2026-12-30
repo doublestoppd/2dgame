@@ -315,7 +315,7 @@ function citadel(): GameMap {
     ],
   });
   // The islands, drawn on the floor with chalk. Most are crossed out, eight of them today.
-  putThing(b, 21, 3, thing('thing_v_map', 'chalk_map'));
+  putThing(b, 15, 7, thing('thing_v_map', 'chalk_map'));
   // Words before the fight, and the finale if it was ever interrupted.
   b.ent('trigger', 11, 13, { script: 'veil_throne', once: 'veil.throne_seen', cond: '!veil.vaelkor' }, 'throne_words', 18, 4);
   b.ent('trigger', 11, 1, { script: 'veil_finale', cond: 'veil.vaelkor,!ending_seen' }, 'throne_finale', 18, 16);

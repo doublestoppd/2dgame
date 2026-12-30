@@ -74,11 +74,11 @@ const scenes: SceneDef[] = [
       },
       { shot: 'd5_eyes', for: 5.8, look: { wait: false }, cues: [[0.3, 'music', 'cue_soul_whole'], [0.8, 'look', 'settle', true], [4.4, 'sfx', 'breath_in']] },
       // A night passes.
-      { black: true, for: 1.6, in: 'black', cues: [[0.5, 'music', 'none'], [0.5, 'light', 'dawn', 0], [0.5, 'remove', 'coat'], [0.5, 'remove', 'ball'], [0.6, 'remove', 'ball'], [0.5, 'face', 'player', 'down'], [0.5, 'place', 'dog', at(3, 1), 0, 'left'], [0.5, 'pose', 'dog', 'low', 0], [1.1, 'sfx', 'bird_a']] },
+      { black: true, for: 0.5, in: 'black', inFor: 0.4, cues: [[0.2, 'music', 'none'], [0.2, 'light', 'dawn', 0], [0.2, 'remove', 'coat'], [0.2, 'remove', 'ball'], [0.3, 'remove', 'ball'], [0.2, 'face', 'player', 'down'], [0.2, 'place', 'dog', at(3, 1), 0, 'left'], [0.2, 'pose', 'dog', 'low', 0], [0.45, 'sfx', 'bird_a']] },
       {
         field: true, for: 13.4, in: 'dissolve', inFor: 1.2,
         cues: [
-          [0, 'bed', 'amb_lake'], [0, 'prop', 'bug', 'prop:beetle', at(1.7, 1.2), 0, 'floor'], ...[1.2, 3.1, 6.6].flatMap((t): Cue[] => [[t, 'fly', 'bug', at(1.7, 0.8), 0, 8], [t + 1.3, 'fly', 'bug', at(1.7, 1.2), 0, 60]]), [0.6, 'light', 'day', 9], [1.6, 'pose', 'player', ''], [1.8, 'face', 'player', 'right'], [2.3, 'say', '{hero}', 'Oswin?'],
+          [0, 'bed', 'amb_lake'], [0, 'prop', 'bug', 'prop:beetle', at(1.7, 1.2), 0, 'floor'], ...[1.2, 3.1, 6.6].flatMap((t): Cue[] => [[t, 'fly', 'bug', at(1.7, 0.8), 0, 8], [t + 1.3, 'fly', 'bug', at(1.7, 1.2), 0, 60]]), [0.6, 'light', 'morning', 9], [1.6, 'pose', 'player', ''], [1.8, 'face', 'player', 'right'], [2.3, 'say', '{hero}', 'Oswin?'],
           [3.3, 'pose', 'dog', 'paw', 1], [3.9, 'pose', 'dog', 'low', 0], [4.2, 'say', '{hero}', '{dog}?'], [4.5, 'pose', 'dog', ''], [4.6, 'face', 'dog', 'right'], [5.1, 'face', 'dog', 'left'],
           [5.6, 'say', '{dog}', "Who's that? Hold on, there's a bug here. He keeps falling off."], [5.7, 'face', 'dog', 'left'], [5.7, 'pose', 'dog', 'low', 0],
           [6.6, 'pose', 'player', 'hold', 0], [6.9, 'prop', 'ball', 'prop:blue_ball:roll', at(1, 0.5), 0, 'floor'], [6.9, 'pose', 'player', ''], [6.9, 'sfx', 'flap'], [6.95, 'go', 'ball', at(6, 1), 0, 60],

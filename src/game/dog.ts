@@ -365,7 +365,7 @@ export function dogToMark(g: Game, d: DogState, to: Spot, speed: number, dt: num
   }
   // (Somebody stands on the mark, or there is no way round: he pushes through, as the script wants it.)
   const through = far < 20 || d.cut || m.t > 4;
-  const there = go(g, d, to, { speed, through }, dt);
+  const there = go(g, d, to, { speed, through, round: !through }, dt);
   if (d.moving) {
     d.sit = false;
     d.act = null;

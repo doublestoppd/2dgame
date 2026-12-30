@@ -8,11 +8,11 @@ const at = (x: number, y: number): string => `@intro_fish:${x}:${y}`;
 
 export const SHORE = {
   /** The stranger at the water, and where he first stands, clear of the breach. */
-  stranger: at(4, LINE), arrives: '@to_veil:-1:-1',
+  stranger: at(4, LINE), arrives: '@to_veil:2:-1',
   /** Oswin on his feet between them, and where he falls. */
   oswin: at(2, LINE), body: at(1, LINE),
-  /** The wand in the grass; the hero beside the old man; the dog beside him, and on his far side. */
-  wand: at(4, LINE + 1), carried: at(3.55, LINE + 0.85), brought: at(0.55, LINE + 0.85), held: at(0, LINE - 1), hero: at(0, LINE), dogBy: at(1, LINE + 1), dogFar: at(2, LINE),
+  /** The wand in the grass; the hero beside the old man; the dog below them, behind the old man's knees, and where he wakes up. */
+  wand: at(4, LINE + 1), carried: at(3.55, LINE + 0.85), brought: at(0.45, LINE + 1.35), held: at(0, LINE - 1), hero: at(0, LINE), dogBy: at(0.9, LINE + 1.5), over: at(1.9, LINE - 0.7), dogFar: at(2, LINE),
   /** Wide views: the breach and the water; everybody; and the place where Oswin lies. */
   wide: at(3, LINE + 1), all: at(2, LINE - 1), near: at(1, LINE),
   /** Out on the lake, out of the picture. */

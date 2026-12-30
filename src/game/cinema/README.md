@@ -107,7 +107,7 @@ Words for the field, in scenes and as steps of any script. People are `player`, 
 | `emote id sign seconds` | `!` `?` `...` `heart` `anger` `sweat` `note` `sleep` `sad` |
 | `bars [off]`, `close id id ...`, `wide` | field beats have bars by themselves; `close` is exactly 2x |
 | `camera to place s`, `follow id s`, `nudge dx dy s`, `hold`, `home s`, `free` | eased |
-| `light name s`, `lamp id radius` | `day dawn violet soul veil evening night dark`; `dark` leaves only the lamps |
+| `light name s`, `lamp id radius` | `day dawn morning violet soul veil evening night dark`; `dark` leaves only the lamps |
 | `puff kind at n colour`, `air kind n-a-second colour`, `air off` | `dust leaves petals embers motes snow rain drops` and others in `MOTES` |
 | `freeze s`, `slow factor s`, `shake s`, `white`, `iris out/in s at` | they hold the field, never the scene's clock |
 

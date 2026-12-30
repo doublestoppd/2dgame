@@ -43,7 +43,7 @@ const scenes: SceneDef[] = [
           [2, 'pose', 'vaelkor_yield', ''], [2, 'sfx', 'cloth'], [2.6, 'face', 'vaelkor_yield', 'left'], [3.3, 'face', 'vaelkor_yield', 'down'], [3.8, 'go', 'vaelkor_yield', '@vaelkor:-1:3', 0, 34], [4.5, 'face', 'player', 'down'], [4.7, 'wide'],
         ],
       },
-      { black: true, for: 0.9, in: 'black' },
+      { black: true, for: 0.4, in: 'black', inFor: 0.4 },
     ],
     end: [
       ['tp', 'veil', 'from_citadel'], ['move', 'player', '@from_citadel:0:6', 0, 9999], ['face', 'player', 'up'], ['move', 'dog', '@from_citadel:1:6', 0, 9999], ['face', 'dog', 'up'],

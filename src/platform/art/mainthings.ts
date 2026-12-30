@@ -277,13 +277,13 @@ const mooring: Paint = (p, f) => {
 // ------------------------------------------------------------ the other side
 const chalkMap: Paint = (p) => {
   // drawn by one hand over many nights: old lines are worn, the last ones are fresh
-  const OLD = '#a79bc4', NEW = '#ffffff', isle = (cx: number, cy: number, rx: number, ry: number, s: number, crossed: number, c: string): void => {
+  const OLD = '#8f82b4', NEW = '#d6cdea', isle = (cx: number, cy: number, rx: number, ry: number, s: number, crossed: number, c: string): void => {
     let lx = -1, ly = -1;
     for (let i = 0; i <= 22; i++) { const a = (i / 22) * Math.PI * 2, k = 0.76 + 0.44 * hash((i % 22) >> 1, s, 61), x = Math.round(cx + Math.cos(a) * rx * k), y = Math.round(cy + Math.sin(a) * ry * k); if (lx >= 0 && (c === NEW || hash(i, s, 62) > 0.12)) p.line(lx, ly, x, y, c); lx = x; ly = y; }
     // (land: chalk rubbed on inside the shore, and a hut on it)
     if (c === NEW) { for (let y = -ry; y <= ry; y++) for (let x = -rx; x <= rx; x++) if ((x / rx) ** 2 + (y / ry) ** 2 < 0.55 && p.get(Math.round(cx + x), Math.round(cy + y)) == null) p.px(Math.round(cx + x), Math.round(cy + y), 'rgba(196,184,224,0.5)'); if (!crossed) { p.rect(cx - 1, cy - 1, 3, 2, NEW); p.px(cx, cy - 2, NEW); } }
     // one stroke through each that went
-    if (crossed) { p.line(cx - rx, cy + ry, cx + rx, cy - ry, '#ff6a54'); p.line(cx - rx, cy + ry + 1, cx + rx, cy - ry + 1, '#c8392c'); }
+    if (crossed) { p.line(cx - rx, cy + ry, cx + rx, cy - ry, '#c4687a'); p.line(cx - rx, cy + ry + 1, cx + rx, cy - ry + 1, '#8c4058'); }
   };
   // round the big light the eight that went last, crossed out fresh; further out what was lost before; one is left
   p.ell(24, 23, 2.4, 2.4, NEW); for (const [x, y] of [[23, 18], [23, 27], [18, 22], [28, 22], [20, 19], [27, 19], [20, 26], [27, 26]] as const) p.px(x, y, NEW);

@@ -9,8 +9,8 @@ import { DOG, FISH, SHORE as S } from '../../game/cinema/shore';
 import type { SceneDef } from '../../game/cinema/types';
 import { BUCKET } from './a_opening';
 
-/** The way of the stranger with the bucket: clear of the man in the grass; in the shallow water; where he dips it. */
-const BY_HIM = '@intro_fish:3:3', AT_WATER = '@intro_fish:2:2', DIPS = '@intro_fish:2.1:1.1';
+/** The way of the stranger with the bucket: clear of the man in the grass and of the breach; in the shallow water; where he dips it. */
+const BY_HIM = '@intro_fish:3:2.4', AT_WATER = '@intro_fish:2:2', DIPS = '@intro_fish:2.1:1.1';
 
 const scenes: SceneDef[] = [
   {
@@ -88,7 +88,7 @@ const scenes: SceneDef[] = [
           [2.1, 'camera', 'to', S.oswin, 0.8], [2.3, 'close', 'player', 'dog'], [2.3, 'pose', 'dog', ''], [2.3, 'go', 'dog', S.wand, 112], [3.5, 'sfx', 'peg'], [3.6, 'face', 'dog', 'left'], [3.6, 'remove', 'wand'], [3.6, 'prop', 'stick', 'prop:wand_held', S.carried], [3.5, 'emote', 'dog', 'note'],
           [3.9, 'go', 'dog', S.dogBy, 72], [3.9, 'go', 'stick', S.brought, 72], [4.7, 'face', 'dog', 'left'], [4.8, 'pose', 'player', ''], [4.8, 'face', 'player', 'down'], [4.9, 'pose', 'dog', 'paw', 2],
           [5.4, 'remove', 'stick'], [5.4, 'prop', 'held', 'prop:wand', S.held], [5.4, 'pose', 'player', 'lift', 2], [5.4, 'sfx', 'item'], [5.5, 'caption', "Oswin's wand", 1.8],
-          [7.4, 'remove', 'held'], [7.4, 'pose', 'player', 'kneel', 1], [7.4, 'face', 'player', 'right'], [7.4, 'pose', 'dog', ''], [7.5, 'go', 'dog', S.dogFar, 60], [7.5, 'close', 'body', 'dog'], [8.4, 'face', 'dog', 'left'],
+          [7.4, 'remove', 'held'], [7.4, 'pose', 'player', 'kneel', 1], [7.4, 'face', 'player', 'right'], [7.4, 'pose', 'dog', ''], [7.5, 'go', 'dog', S.over, 60], [7.5, 'close', 'body', 'dog'], [8.4, 'face', 'dog', 'left'],
         ],
       },
       {

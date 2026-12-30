@@ -205,6 +205,11 @@ function drawActor(g: Game, a: Actor, d: WorldDraw, behind?: string | null): voi
   }
   if (a.sprite.startsWith('orb:')) return drawOrb(d, a.x + a.w / 2, a.y + a.h / 2, a.sprite.slice(4), g.time);
   const pose = a.type === 'npc' ? posed(g, a.id, a.sprite, a.facing, String(a.props.pose ?? '')) : null;
+  // (His dark coat is lost on the dark floor of his hall: a pale edge round him, as in the fight.)
+  if (a.type === 'npc' && g.map.id === 'veil_citadel' && /vaelkor$/.test(a.sprite)) {
+    const id = pose?.id ?? a.sprite, n = spriteSize(id), f = pose?.frame ?? DIR[a.facing] * 2 + (a.d.step ? Math.floor(g.time * 6) % 2 : 0);
+    for (const [ex, ey] of [[-1, 0], [1, 0], [0, -1], [0, 1]] as const) d.tint(id, f, a.x + a.w / 2 - n.w / 2 + ex, a.y + a.h - n.h + ey, '#a48cc8', 1, false);
+  }
   if (pose) { const n = spriteSize(pose.id); return d.sprite(pose.id, pose.frame, a.x + a.w / 2 - n.w / 2, a.y + a.h - n.h); }
   if (a.type === 'obstacle' || a.type === 'spent') return drawBarrier(g, a, d);
   if (a.type === 'bound') {
