@@ -703,7 +703,8 @@ const ROOMS: Record<string, Room> = {
     ],
     npcs: ['wenna'],
     extra: {
-      Q: states(['fen_ill', 'sickbed_ill', '!quest:q_rb_remedy=done', '', 'fen_in_bed'], ['fen_up', 'sickbed_up', sameStone('fen'), '', 'fen_in_bed'], ['fen_out', 'sickbed_made', stoneLater('fen')]),
+      // (He himself never stands there: it is for his face, beside what he says from the bed. Nobody comes here without the wand.)
+      Q: [['npc', { name: 'Fen', look: 'reedbank_fen', script: 'fen_in_bed', facing: 'down', wander: false, cond: '!is:wand' }, 'fen'], ...states(['fen_ill', 'sickbed_ill', '!quest:q_rb_remedy=done', '', 'fen_in_bed'], ['fen_up', 'sickbed_up', sameStone('fen'), '', 'fen_in_bed'], ['fen_out', 'sickbed_made', stoneLater('fen')])],
       V: states(['frogs', 'frogjar', `!quest:q_rb_remedy=done|${sameStone('fen')}`], ['frogs_out', 'frogjar_empty', stoneLater('fen')]),
     },
   },

@@ -1,6 +1,6 @@
 // REEDBANK - marsh village on stilts: lights at night, ropes across the boardwalks, and a boy in bed
 
-import { giver, R, look, npc, outside, quest, say, scene, skinsFrom } from '../kit';
+import { giver, R, look, looks, npc, outside, quest, say, scene, skinsFrom } from '../kit';
 import { before, greet, markStones, ring, sameStone, stoneLater } from './more';
 
 skinsFrom(32);
@@ -81,6 +81,8 @@ npc('reedbank', 'rb_house1', 'rush', {
   ],
 });
 
+// (As he looks in the picture of the bed.)
+looks.reedbank_fen = { species: 'human', skin: '#a8754f', hair: '#2a2028', coat: '#c9a24e', legs: '#3d5a8c' };
 // Fen in bed at the elder's house: what he says from there. (The bed and the jar are pictures of the room; he is up and
 // about, as somebody of his own, from FEN_OUT on.)
 scene('reedbank', 'fen_in_bed', [

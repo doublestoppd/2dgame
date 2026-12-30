@@ -104,6 +104,7 @@ describe('interiors and caves', () => {
 
   it('interiors are small, lived in, and everything in them can be walked up to', () => {
     let npcs = 0;
+    const bedridden: string[] = [];
     for (const id of INTERIOR_IDS) {
       const m = maps.get(id)!;
       expect(m.width <= 20 && m.height <= 18, id).toBe(true);
@@ -111,6 +112,7 @@ describe('interiors and caves', () => {
       expect(people.length, id).toBeGreaterThanOrEqual(1);
       expect(people.length, id).toBeLessThanOrEqual(3);
       npcs += people.length;
+      for (const p of people) if (p.props.cond === '!is:wand') bedridden.push(`${id}/${p.id}`);
       const seen = reach(m, m.entities.find((e) => e.id === 'door')!);
       for (const e of m.entities) if (['npc', 'rest', 'sign', 'chest'].includes(e.type)) expect(touches(m, seen, e), `${id}/${e.id} reachable`).toBe(true);
       for (const p of people) {
@@ -121,7 +123,9 @@ describe('interiors and caves', () => {
         expect(LOOKS[String(p.props.look)]!.species, `${id}/${p.id}`).toBe(town.id === 'leafhollow' ? 'sylvan' : town.id === 'stonehaven' ? 'cairn' : 'human');
       }
     }
-    expect(npcs).toBe(41);
+    // The 41 of the roster, and Fen: he is drawn in the bed, and lends only his face to what he says from it.
+    expect(bedridden).toEqual(['rb_elder/fen']);
+    expect(npcs - bedridden.length).toBe(41);
     const home = maps.get('wb_home')!;
     expect(ents(home, 'rest').length).toBe(1);
     expect(ents(home, 'sign').length).toBeGreaterThanOrEqual(1);

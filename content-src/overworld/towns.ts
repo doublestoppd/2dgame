@@ -194,7 +194,7 @@ export const TOWNS: readonly TownPlan[] = [
     npcs: [
       ['Wick', 'fisher', 4, 11, "Watch the edge. And stay out of the green water, it stings.", false, 'town_reedbank_wick'],
       ['Old Rill', 'elder', 15, 12, "It's mostly loach here. I had a Lantern Gar on once. I had it right here.", false, 'town_reedbank_rill'],
-      ['Fen', 'child', 8, 7 - 1, "Get down low. No, lower. He's right there, under the board.", true, 'town_reedbank_fen'],
+      ['Fen', 'reedbank_fen', 8, 7 - 1, "Get down low. No, lower. He's right there, under the board.", true, 'town_reedbank_fen'],
       ['Orla', 'villager2', 17, 7, "That one's new. Can you jump on it for me?", true, 'town_reedbank_orla'],
     ],
   },
