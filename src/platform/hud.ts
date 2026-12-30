@@ -17,6 +17,7 @@ import { drawFishingWater } from './fx/rewards/fishing';
 import { bump, cardAge, cardHeart, cardLeaves, cardRays, cardSwell, cardTitled, cardWhite, counting, drawHeart, drawShards, drawSlot, hop, hushed, shownHearts, shownKeys, shownSpell, spending, unfold, watchHearts } from './fx/rewards/hud';
 import { newPlace, placeBanner } from './place';
 import { dogFace } from './art/dogface';
+import { Notes } from './redraw';
 import { drawText, drawTextOutlined, drawUiText, measureText, textWidth, UI_LINE } from './pixelFont';
 
 const S = UI_SCALE;
@@ -435,6 +436,8 @@ export function drawGoalNote(ctx: CanvasRenderingContext2D, g: Game, d: Draw): v
 
 /** The button for something the player has not done yet: a key cap and a word, low in the picture. */
 export function drawTip(g: Game, d: Draw): void {
+  // (The last step of the game has looked already: there was none. Looking walks every creature.)
+  if (g.tipUp.id === '') return;
   const tip = currentTip(g);
   if (!tip) return;
   const kw = Math.max(11, measureText(tip.key, { bold: true }) + 7);
@@ -623,6 +626,8 @@ const CLOSE_TIME = 0.1;
  * Menu screens are drawn into their own layer, so that opening one can ease
  * in (a short rise and fade) and closing one can fade out over the game.
  */
+/** What the menu page was last painted from. */
+export const pageNotes = new Notes();
 export function drawScreens(out: CanvasRenderingContext2D, g: Game, now: number): void {
   if (!layer) {
     layer = document.createElement('canvas');
@@ -641,10 +646,8 @@ export function drawScreens(out: CanvasRenderingContext2D, g: Game, now: number)
     lc.setTransform(1, 0, 0, 1, 0, 0);
     lc.globalAlpha = 1;
     lc.imageSmoothingEnabled = false;
-    lc.clearRect(0, 0, layer.width, layer.height);
-    const pen = makeUiDraw(lc, now);
-    g.ui.draw(g, pen);
-    drawFishingWater(g, pen);
+    // (Nothing on the page has changed: the picture of it still holds.)
+    pageNotes.redraw(makeUiDraw(lc, now), (pen) => { g.ui.draw(g, pen); drawFishingWater(g, pen); }, () => lc.clearRect(0, 0, VIEW_W * S, VIEW_H * S));
     const k = Math.min(1, Math.max(0, (now - trans.at) / OPEN_TIME));
     const e = 1 - (1 - k) * (1 - k);
     const fresh = trans.from === 'none';

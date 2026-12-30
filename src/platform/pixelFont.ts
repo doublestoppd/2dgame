@@ -343,30 +343,35 @@ function uiRun(ctx: CanvasRenderingContext2D, text: string, x: number, y: number
   }
   // A string that stays on screen (a menu row, a label, a finished line of dialogue) is painted
   // once into a strip of its own and then costs a single blit per frame instead of one per letter.
-  const key = `${color}|${bold ? 1 : 0}|${size}|${text}`;
-  const strip = runs.get(key);
-  if (strip) {
-    ctx.drawImage(strip, x, y);
-    return;
-  }
-  const seen = (runSeen.get(key) ?? 0) + 1;
-  if (seen >= RUN_AFTER && text.length > 1) {
-    if (runs.size >= RUN_MAX) runs.clear();
-    runSeen.delete(key);
-    const c = document.createElement('canvas');
-    c.width = Math.max(1, (uiWidthPx(text, bold) + 2) * size);
-    c.height = ATLAS_H * size;
-    const cc = c.getContext('2d')!;
-    cc.imageSmoothingEnabled = false;
-    glyphRun(cc, text, 0, 0, color, bold, size);
-    runs.set(key, c);
-    ctx.drawImage(c, x, y);
-    return;
-  }
-  if (runSeen.size >= RUN_MAX * 4) runSeen.clear();
-  runSeen.set(key, seen);
-  glyphRun(ctx, text, x, y, color, bold, size);
+  const strip = text.length > 1 ? stripOf(text, color, bold, size, false) : null;
+  if (strip) ctx.drawImage(strip, x, y);
+  else glyphRun(ctx, text, x, y, color, bold, size);
 }
+/** The strip of a string that has been drawn a few times in a row, or null. `edged`: with its dark edge round it, and room for that on every side. */
+function stripOf(text: string, color: string, bold: boolean, size: number, edged: boolean): HTMLCanvasElement | null {
+  const key = `${color}|${bold ? 1 : 0}|${edged ? -size : size}|${text}`;
+  const strip = runs.get(key);
+  if (strip) return strip;
+  const seen = (runSeen.get(key) ?? 0) + 1;
+  if (seen < RUN_AFTER) {
+    if (runSeen.size >= RUN_MAX * 4) runSeen.clear();
+    runSeen.set(key, seen);
+    return null;
+  }
+  if (runs.size >= RUN_MAX) runs.clear();
+  runSeen.delete(key);
+  const c = document.createElement('canvas'), pad = edged ? size : 0;
+  c.width = Math.max(1, (uiWidthPx(text, bold) + 2) * size + pad * 2);
+  c.height = ATLAS_H * size + pad * 3;
+  const cc = c.getContext('2d')!;
+  cc.imageSmoothingEnabled = false;
+  if (edged) for (const [dx, dy] of EDGES) glyphRun(cc, text, pad + dx * size, pad + dy * size, UI_EDGE, bold, size);
+  glyphRun(cc, text, pad, pad, color, bold, size);
+  runs.set(key, c);
+  return c;
+}
+/** Where the dark edge lies round a letter: one step all round, and one more below. */
+const EDGES = [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, -1], [-1, 1], [1, 1], [0, 2], [-1, 2], [1, 2]] as const;
 
 const runs = new Map<string, HTMLCanvasElement>();
 const runSeen = new Map<string, number>();
@@ -398,7 +403,14 @@ export function drawUiText(ctx: CanvasRenderingContext2D, text: string, x: numbe
   const prev = ctx.globalAlpha;
   if (opts?.alpha !== undefined) ctx.globalAlpha = prev * opts.alpha;
   if (opts?.outline) {
-    for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, -1], [-1, 1], [1, 1], [0, 2], [-1, 2], [1, 2]] as const) uiRun(ctx, text, x + dx * size, y + dy * size, UI_EDGE, bold, size);
+    // (Whole, edge and all, in one picture. Not while it fades: the edge lies over itself there.)
+    const strip = ctx.globalAlpha === 1 && color[0] === '#' && color.length === 7 && typeof document !== 'undefined' ? stripOf(text, color, bold, size, true) : null;
+    if (strip) {
+      ctx.drawImage(strip, x - size, y - size);
+      ctx.globalAlpha = prev;
+      return;
+    }
+    for (const [dx, dy] of EDGES) uiRun(ctx, text, x + dx * size, y + dy * size, UI_EDGE, bold, size);
   }
   uiRun(ctx, text, x, y, color, bold, size);
   ctx.globalAlpha = prev;

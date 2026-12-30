@@ -78,9 +78,9 @@ function put(ctx: CanvasRenderingContext2D, s: Shape, step: number, color: strin
 }
 
 /** All marks of this moment, on the floor, under everybody. */
-export function drawMarks(ctx: CanvasRenderingContext2D, g: Game, cx: number, cy: number): void {
+export function drawMarks(ctx: CanvasRenderingContext2D, g: Game, cx: number, cy: number, foes: readonly Actor[] = g.actors): void {
   let n = 0;
-  for (const a of g.actors) {
+  for (const a of foes) {
     if (a.off || a.remove || (a.type !== 'enemy' && a.type !== 'foething')) continue;
     if (a.type === 'enemy' && (!a.def?.moves || a.frozen > 0 || a.stun > 0)) continue;
     for (const m of marksOf(a, g)) if (n++ < MOST) put(ctx, m.shape, Math.min(STEPS, Math.floor(m.k * (STEPS + 1))), m.mild ? MILD : DANGER, cx, cy);

@@ -5,7 +5,7 @@ import { TILE, VIEW_H, VIEW_W } from '../core/config';
 import type { GameMap } from '../core/mapFormat';
 import { isKept } from '../game/echo';
 import type { Game } from '../game/game';
-import type { Draw } from '../game/types';
+import type { Actor, Draw } from '../game/types';
 import { isSlick, slickTile } from './art/lake';
 import { isScar, scarTile } from './art/scars';
 import { buildingVariantAt } from './art/tiles_buildings';
@@ -14,14 +14,18 @@ import { dungeonVariant } from './art/tiles_dungeon';
 /** What the patches near the screen show, by cell. Filled once a frame. */
 const shown = new Map<number, string>();
 let width = 0;
+/** Those patches themselves. */
+const near: Actor[] = [];
 
 export function surveyPatches(g: Game, cx: number, cy: number): void {
   shown.clear();
+  near.length = 0;
   width = g.map.width;
   const x0 = cx / TILE - 2, y0 = cy / TILE - 2, x1 = x0 + VIEW_W / TILE + 4, y1 = y0 + VIEW_H / TILE + 4;
   for (const a of g.actors) {
     const e = a.ent;
     if (a.type !== 'patch' || !e || e.x > x1 || e.y > y1 || e.x + e.w < x0 || e.y + e.h < y0) continue;
+    near.push(a);
     const now = String((a.d.on ? a.props.tile : a.props.offTile) ?? '');
     if (now === '') continue;
     for (let y = e.y; y < e.y + e.h; y++) for (let x = e.x; x < e.x + e.w; x++) shown.set(y * width + x, now);
@@ -68,12 +72,12 @@ export function patchTile(g: Game, tile: string, x: number, y: number): string {
   return tile;
 }
 
-/** Ways that stay for good (`stays`): pegs hold the planks at both ends. */
+/** Ways that stay for good (`stays`): pegs hold the planks at both ends. After surveyPatches. */
 export function drawKept(g: Game, d: Draw): void {
-  for (const a of g.actors) {
+  for (const a of near) {
     const e = a.ent;
-    if (a.type !== 'patch' || !e || a.off || !isKept(g, a)) continue;
-    if (e.x * TILE > g.cam.x + VIEW_W || e.y * TILE > g.cam.y + VIEW_H || (e.x + e.w) * TILE < g.cam.x || (e.y + e.h) * TILE < g.cam.y) continue;
+    if (!e || a.off) continue;
+    if (e.x * TILE > g.cam.x + VIEW_W || e.y * TILE > g.cam.y + VIEW_H || (e.x + e.w) * TILE < g.cam.x || (e.y + e.h) * TILE < g.cam.y || !isKept(g, a)) continue;
     const upright = String(a.props.tile ?? '').includes('_v');
     const id = upright ? 'kept:v' : 'kept:h';
     for (let i = 0; i < (upright ? e.w : e.h); i++) {

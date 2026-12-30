@@ -498,6 +498,8 @@ const floorList: Actor[] = [];
 const mainList: Actor[] = [];
 const overList: Actor[] = [];
 const veiled: Actor[] = [];
+/** Every creature that is awake, and what they threw, on screen or not. */
+const foeList: Actor[] = [];
 const orderList: Standing[] = [];
 
 export function renderGame(out: CanvasRenderingContext2D, g: Game, wallTime: number): void {
@@ -763,11 +765,13 @@ export function paintWorld(worldCanvas: HTMLCanvasElement, g: Game, cx: number, 
   }
   // One pass over the actors per frame (the overworld has several hundred):
   // sort what is on screen into its layer, and lay down "off" patch tiles.
-  floorList.length = mainList.length = overList.length = veiled.length = 0;
+  floorList.length = mainList.length = overList.length = veiled.length = foeList.length = 0;
   for (const a of g.actors) {
     if (a.type === 'patch') {
       if (!a.d.on && a.ent && typeof a.props.offTile === 'string' && a.props.offTile !== '') {
         for (let y = a.ent.y; y < a.ent.y + a.ent.h; y++) for (let x = a.ent.x; x < a.ent.x + a.ent.w; x++) {
+          // (The whole world has many of these: only those in view.)
+          if (x * TILE <= cx - TILE || x * TILE >= cx + VIEW_W || y * TILE <= cy - TILE || y * TILE >= cy + VIEW_H) continue;
           const t = patchTile(g, a.props.offTile, x, y);
           if (t !== '') drawTile(ctx, t, 0, x * TILE - cx, y * TILE - cy, TILE);
         }
@@ -783,6 +787,7 @@ export function paintWorld(worldCanvas: HTMLCanvasElement, g: Game, cx: number, 
     }
     if (a.d.veiled === true && a.x > cx - TILE && a.x < cx + VIEW_W && a.y > cy - TILE && a.y < cy + VIEW_H) veiled.push(a);
     if (a.off || a.remove || (a.dead && a.type !== 'chest')) continue;
+    if (a.type === 'enemy' || a.type === 'foething') foeList.push(a);
     // A boss is drawn even when it is off screen: its own draw() also paints
     // warnings (marks under the hero, bands across the room) far from its body.
     const roomBoss = a.type === 'boss' && (g.rooms.length === 0 || a.room === (g.room?.id ?? null));
@@ -822,9 +827,9 @@ export function paintWorld(worldCanvas: HTMLCanvasElement, g: Game, cx: number, 
       d.sprite(look?.id ?? a.sprite, look?.frame ?? a.frame, a.x, a.y + (look?.dy ?? 0), { alpha: 0.35 });
     }
   }
-  rot.haze(ctx, g, cx, cy); // (under every warning and light on the floor)
+  rot.haze(ctx, g, cx, cy, foeList); // (under every warning and light on the floor)
   effects.floor(ctx, g, cx, cy);
-  drawMarks(ctx, g, cx, cy);
+  drawMarks(ctx, g, cx, cy, foeList);
   // (After the grass has been bent: it takes along whatever is painted in its cell.)
   drive.of = g;
   drawStirring(ctx, map, false, cx, cy, VIEW_W, VIEW_H, g.time, drive);
@@ -834,7 +839,8 @@ export function paintWorld(worldCanvas: HTMLCanvasElement, g: Game, cx: number, 
   const tear = map.properties.world === true ? breachSize(g) : 0;
   if (tear > 0) {
     const b = breachAt(map);
-    if (b) drawBreach(d, b.x * TILE + 8, b.y * TILE + 3, tear, g.time);
+    // (Its bolts reach three cells.)
+    if (b && b.x * TILE > cx - 64 && b.x * TILE < cx + VIEW_W + 48 && b.y * TILE > cy - 64 && b.y * TILE < cy + VIEW_H + 48) drawBreach(d, b.x * TILE + 8, b.y * TILE + 3, tear, g.time);
   }
   // Y-sorted: actors, the hero and the dog by the bottom edge of their hitbox.
   for (const it of sceneOrder(g, mainList, orderList)) {

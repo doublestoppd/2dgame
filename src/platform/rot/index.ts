@@ -17,6 +17,7 @@ import type { GameMap } from '../../core/mapFormat';
 import { DUNGEONS } from '../../game/data';
 import type { Game } from '../../game/game';
 import type { SaveData } from '../../game/save';
+import type { Actor } from '../../game/types';
 import { toCanvas } from '../art/autotile';
 import { hash, Pix } from '../art/draw';
 import { levelAt } from './flora';
@@ -43,6 +44,8 @@ interface Panel {
   /** The dying: which gateways, since when, from where to where the front runs, how long, and the last step painted of each layer. */
   dead: number; from: number; run: [number, number]; long: number; shown: [number, number, number]; buds: Bud[];
 }
+/** A panel in this frame: where it lies on the picture, and how far it has come up. */
+interface Laid { p: Panel; X: number; Y: number; a: number }
 /** Something small and green that comes up where it has died: its foot in map pixels, whose land, when (seconds after the front), which. */
 interface Bud { x: number; y: number; who: number; at: number; look: number }
 
@@ -58,7 +61,11 @@ export const infected = (map: GameMap): boolean => (map.kind === 'overworld' && 
 export const DIE = { out: 2.1, room: 1.9 };
 /** Seconds a screen takes to come up that was not ready in time. */
 const RISE = 0.35;
-const keyOf = (m: GameMap, x: number, y: number): string => `${m.id}:${x},${y}`;
+/** The name of a screen, made once (asked for many times a frame). */
+const names = new Map<number, string>();
+const numbers = new Map<string, number>();
+const numberOf = (m: GameMap): number => { let n = numbers.get(m.id); if (n === undefined) numbers.set(m.id, (n = numbers.size + 1)); return n; };
+const keyOf = (m: GameMap, x: number, y: number): string => { const n = numberOf(m) * 65536 + (y / SH) * 256 + x / SW; let k = names.get(n); if (k === undefined) names.set(n, (k = `${m.id}:${x},${y}`)); return k; };
 /** Milliseconds a frame may spend on work ahead: calm, while the screen in view is still missing, and behind a black picture. */
 const SLICE = { ahead: 1.4, now: 4, dark: 11, held: 26 };
 /** Longest that the game waits for a picture, in milliseconds: behind black, and before the picture slides on. After that it goes on, and the growth fades in when it comes. */
@@ -108,7 +115,7 @@ class Rot {
   /** The gateway of the room he stands in was shut at this time. */
   private shut = -99;
   private gloom = 0;
-  private bank: Canvas | null = null;
+  private bank: CanvasPattern | null = null;
   private pics = new Map<string, Canvas>();
   /** Milliseconds: the last frame of drawing, the last slice of work, the longest whole screen and net (for measuring). */
   readonly cost = { draw: 0, work: 0, paint: 0, net: 0, mostWork: 0 };
@@ -122,17 +129,21 @@ class Rot {
   blind = false;
 
   /** The screens he sees now, and those he will see when the picture has stopped sliding. */
-  private *near(g: Game): Generator<readonly [number, number]> {
-    yield* this.inView(g);
-    if (g.slide) yield* this.inView(g, g.camTarget());
+  private near(g: Game): readonly number[] {
+    this.eyes.length = 0;
+    this.inView(g, g.cam.x, g.cam.y, this.eyes);
+    if (g.slide) { const to = g.camTarget(); this.inView(g, to.x, to.y, this.eyes); }
+    return this.eyes;
   }
+  private eyes: number[] = [];
   /** Something of it is missing that he would see. */
   private missing(g: Game): boolean {
     if (!this.on || g.mode !== 'play' || !g.map || this.map !== g.map || this.save !== g.save || !infected(g.map) || (this.open | this.owed) === 0 || g.cinema.covers(g)) return false;
     // (On the way out the old place is still in view, and it is going.)
     if (g.fade?.out) return false;
     if (!this.nets.has(g.map)) return g.map.kind === 'overworld' || ((this.open >> Number(String(g.map.properties.dungeon).slice(2))) & 1) === 1;
-    for (const [x, y] of this.near(g)) if (this.wants(g, g.map, x, y)) return true;
+    const v = this.near(g);
+    for (let i = 0; i < v.length; i += 2) if (this.wants(g, g.map, v[i]!, v[i + 1]!)) return true;
     return false;
   }
   /** The page asks before it lets the game go on: it was always there, so nobody may see it come. */
@@ -175,7 +186,7 @@ class Rot {
     const net = this.nets.get(g.map), black = g.fade !== null && (g.fade.out ? g.fade.t : 1 - g.fade.t) > 0.8;
     if (!net) { this.grow(g, g.map, t0 + (this.held ? SLICE.held : black ? SLICE.dark : SLICE.now)); return; }
     let need = false;
-    for (const [x, y] of this.near(g)) if (this.wants(g, g.map, x, y)) { need = true; this.start(g, net, g.map, x, y, true); break; }
+    for (let v = this.near(g), i = 0; i < v.length; i += 2) if (this.wants(g, g.map, v[i]!, v[i + 1]!)) { need = true; this.start(g, net, g.map, v[i]!, v[i + 1]!, true); break; }
     if (!this.job) this.next(g);
     this.work(g, t0 + (this.held ? SLICE.held : g.fade !== null && (black || need) ? SLICE.dark : need ? Math.max(SLICE.now, this.spare) : this.spare));
     if (!this.job && !need) this.ahead(g, t0 + this.spare);
@@ -281,7 +292,7 @@ class Rot {
     const t = performance.now();
     do {
       const r = j.work.next();
-      if (r.done) { this.job = null; r.value.born = this.held || ![...this.inView(g)].some(([x, y]) => keyOf(g.map, x, y) === j.key) ? -99 : g.time; r.value.used = this.turn; const old = this.panels.get(j.key); if (old) this.away(old); this.panels.set(j.key, r.value); this.trim(); break; }
+      if (r.done) { this.job = null; r.value.born = this.held || !this.looksAt(g, j.key) ? -99 : g.time; r.value.used = this.turn; const old = this.panels.get(j.key); if (old) this.away(old); this.panels.set(j.key, r.value); this.trim(); break; }
     } while (performance.now() < until);
     this.busy += performance.now() - t;
     this.cost.paint = Math.max(this.cost.paint, this.busy);
@@ -303,13 +314,37 @@ class Rot {
     return { map, born: 0, x, y, mask, used: 0, sheet, nests, floor, high, crown, lit, was: [], step: -1, haze, dead: 0, from: 0, run: [0, 0], long: 1, shown: [-1, -1, -1], buds: [] };
   }
 
-  private *inView(g: Game, { x: cx, y: cy } = g.cam): Generator<readonly [number, number]> {
-    for (let y = Math.max(0, Math.floor(cy / SH)) * SH; y < Math.min(cy + VIEW_H, g.map.height * 16); y += SH) for (let x = Math.max(0, Math.floor(cx / SW)) * SW; x < Math.min(cx + VIEW_W, g.map.width * 16); x += SW) yield [x, y];
+  /** The corners of the screens that a camera at (cx, cy) sees, two numbers each, added to `out`. */
+  private inView(g: Game, cx: number, cy: number, out: number[]): void {
+    for (let y = Math.max(0, Math.floor(cy / SH)) * SH; y < Math.min(cy + VIEW_H, g.map.height * 16); y += SH) for (let x = Math.max(0, Math.floor(cx / SW)) * SW; x < Math.min(cx + VIEW_W, g.map.width * 16); x += SW) out.push(x, y);
   }
-  private *shown(ctx: CanvasRenderingContext2D, g: Game, cx: number, cy: number): Generator<readonly [Panel, number, number]> {
-    if (!this.on || this.map !== g.map || !infected(g.map)) return;
-    for (const [x, y] of this.inView(g)) { const p = this.panels.get(keyOf(g.map, x, y)); if (p && (p.sheet.arms > 0 || p.sheet.worst > 0)) { p.used = this.turn; ctx.globalAlpha = Math.min(1, Math.max(0, (g.time - p.born) / RISE)); yield [p, Math.round(x - cx), Math.round(y - cy)]; ctx.globalAlpha = 1; } }
+  private looksAt(g: Game, key: string): boolean {
+    const v: number[] = [];
+    this.inView(g, g.cam.x, g.cam.y, v);
+    for (let i = 0; i < v.length; i += 2) if (keyOf(g.map, v[i]!, v[i + 1]!) === key) return true;
+    return false;
   }
+  /** The panels in view, and where each is laid. The same list every time: read it before asking again. */
+  private shown(g: Game, cx: number, cy: number): readonly Laid[] {
+    const list = this.laid;
+    list.length = 0;
+    if (!this.on || this.map !== g.map || !infected(g.map)) return list;
+    const v = this.spots;
+    v.length = 0;
+    this.inView(g, g.cam.x, g.cam.y, v);
+    for (let i = 0; i < v.length; i += 2) {
+      const p = this.panels.get(keyOf(g.map, v[i]!, v[i + 1]!));
+      if (!p || (p.sheet.arms === 0 && p.sheet.worst === 0)) continue;
+      p.used = this.turn;
+      const l = (this.pool[list.length] ??= { p, X: 0, Y: 0, a: 1 });
+      l.p = p; l.X = Math.round(p.x - cx); l.Y = Math.round(p.y - cy); l.a = Math.min(1, Math.max(0, (g.time - p.born) / RISE));
+      list.push(l);
+    }
+    return list;
+  }
+  private laid: Laid[] = [];
+  private pool: Laid[] = [];
+  private spots: number[] = [];
 
   // ---------------------------------------------------------------- the dying
   /** Begin or go on with the dying of a panel; false when nothing of it is left. */
@@ -373,8 +408,9 @@ class Rot {
   /** Right after the ground. */
   ground(ctx: CanvasRenderingContext2D, g: Game, cx: number, cy: number): void {
     const t0 = performance.now(), level = effects.quality.level;
-    for (const [k, b] of this.grown) if (k.startsWith(`${g.map?.id}:`)) this.buds(ctx, b, 99, cx, cy);
-    for (const [p, X, Y] of this.shown(ctx, g, cx, cy)) {
+    if (this.grown.size > 0 && g.map) for (const [k, b] of this.grown) if (k.startsWith(`${g.map.id}:`)) this.buds(ctx, b, 99, cx, cy);
+    for (const { p, X, Y, a } of this.shown(g, cx, cy)) {
+      ctx.globalAlpha = a;
       if (!this.die(g, p)) { this.buds(ctx, this.grown.get(keyOf(g.map, p.x, p.y)) ?? [], 99, cx, cy); continue; }
       ctx.drawImage(p.floor.cv, X, Y);
       if (p.dead) { this.ripple(ctx, g, p, cx, cy); this.buds(ctx, p.buds, g.time - p.from, cx, cy); continue; }
@@ -388,62 +424,71 @@ class Rot {
       }
       ctx.drawImage(p.lit[0].cv, X, Y);
     }
+    ctx.globalAlpha = 1;
     this.cost.draw += performance.now() - t0;
   }
   /** Right after walls, rock and the lower halves of the trees. */
   walls(ctx: CanvasRenderingContext2D, g: Game, cx: number, cy: number): void {
     const t0 = performance.now();
-    for (const [p, X, Y] of this.shown(ctx, g, cx, cy)) {
+    for (const { p, X, Y, a } of this.shown(g, cx, cy)) {
+      ctx.globalAlpha = a;
       if (p.high) { ctx.drawImage(p.high.cv, X, Y); if (!p.dead && p.sheet.climbs && effects.quality.level > 0) ctx.drawImage(p.lit[1].cv, X, Y); }
       for (const o of p.nests) this.nest(ctx, g, p, o, cx, cy);
     }
+    ctx.globalAlpha = 1;
     this.cost.draw += performance.now() - t0;
   }
   /** Right after the crowns. */
   crowns(ctx: CanvasRenderingContext2D, g: Game, cx: number, cy: number): void {
     const t0 = performance.now();
-    for (const [p, X, Y] of this.shown(ctx, g, cx, cy)) if (p.crown) ctx.drawImage(p.crown.cv, X, Y);
+    for (const { p, X, Y, a } of this.shown(g, cx, cy)) if (p.crown) { ctx.globalAlpha = a; ctx.drawImage(p.crown.cv, X, Y); }
+    ctx.globalAlpha = 1;
     this.cost.draw += performance.now() - t0;
   }
   /** Haze at everybody's feet. */
-  haze(ctx: CanvasRenderingContext2D, g: Game, cx: number, cy: number): void {
+  haze(ctx: CanvasRenderingContext2D, g: Game, cx: number, cy: number, foes: readonly Actor[] = g.actors): void {
     if (!this.on || this.map !== g.map || !infected(g.map)) return;
-    this.breath(ctx, g, cx, cy);
+    this.breath(ctx, g, cx, cy, foes);
     // (Nothing may lie over the warnings of a guardian.)
     if (effects.quality.level < 2 || (g.boss && !g.boss.dead)) return;
     const t0 = performance.now();
-    for (const [p, X, Y] of this.shown(ctx, g, cx, cy)) {
+    for (const { p, X, Y, a } of this.shown(g, cx, cy)) {
       const h = p.haze;
       if (!h || p.dead) continue;
       // (it drifts five pixels a second, in whole pixels)
       const at = Math.floor(g.time * 5) % 128;
       if (h.at < 0 || (h.at !== at && this.wrote !== this.turn)) {
         h.at = at;
-        const c = h.now.ctx, bank = (this.bank ??= hazeBank());
+        const c = h.now.ctx;
         c.globalCompositeOperation = 'copy';
         c.drawImage(h.mask.cv, 0, 0);
         c.globalCompositeOperation = 'source-in';
-        c.fillStyle = c.createPattern(bank, 'repeat')!;
+        c.fillStyle = (this.bank ??= c.createPattern(hazeBank(), 'repeat')!);
         c.setTransform(1, 0, 0, 1, -((p.x + at) % 128), -(p.y % 128));
         c.fillRect((p.x + at) % 128, p.y % 128, SW, SH);
         c.setTransform(1, 0, 0, 1, 0, 0);
       }
+      ctx.globalAlpha = a;
       ctx.drawImage(h.now.cv, X, Y);
     }
+    ctx.globalAlpha = 1;
     this.cost.draw += performance.now() - t0;
   }
   /** The skin on a piece of water, once more: over the feet of whoever wades there (render.ts puts the water back over them). */
   over(ctx: CanvasRenderingContext2D, cx: number, cy: number, x: number, y: number, w: number, h: number): void {
-    if (this.game?.map) for (const [p, X, Y] of this.shown(ctx, this.game, cx, cy)) {
+    if (this.game?.map) for (const { p, X, Y, a: up } of this.shown(this.game, cx, cy)) {
       const a = Math.max(x, X), b = Math.max(y, Y), W = Math.min(x + w, X + SW) - a, H = Math.min(y + h, Y + SH) - b;
-      if (W > 0 && H > 0) ctx.drawImage(p.floor.cv, a - X, b - Y, W, H, a, b, W, H);
+      if (W <= 0 || H <= 0) continue;
+      ctx.globalAlpha = up;
+      ctx.drawImage(p.floor.cv, a - X, b - Y, W, H, a, b, W, H);
+      ctx.globalAlpha = 1;
     }
   }
   /** Dark creatures on dark ground: where one stands on it there is a torn, paler breath of haze low behind it, so that none is overlooked. */
-  private breath(ctx: CanvasRenderingContext2D, g: Game, cx: number, cy: number): void {
+  private breath(ctx: CanvasRenderingContext2D, g: Game, cx: number, cy: number, foes: readonly Actor[]): void {
     const net = this.nets.get(g.map), t = noise();
     if (!net) return;
-    for (const a of g.actors) {
+    for (const a of foes) {
       if (a.type !== 'enemy' || a.dead || a.remove || a.off || a.d.veiled === true || !DIM.has(String(a.props.kind))) continue;
       const mx = a.x + a.w / 2, my = a.y + a.h / 2, c = Math.floor(my / 16) * g.map.width + Math.floor(mx / 16), x = Math.round(mx - cx), y = Math.round(my - cy);
       if (x < -16 || y < -16 || x > VIEW_W + 16 || y > VIEW_H + 16 || (net.ill[c] ?? 0) < 0.4 || !((this.open >> net.whose[c]!) & 1)) continue;
@@ -471,9 +516,11 @@ class Rot {
     }
     const net = this.nets.get(g.map), many = [0, 6, 12, 18][level]!;
     if (net) for (let i = 0; i < many; i++) {
-      const life = 5 + (i % 4), u = g.time / life + hash(i, 1, 951), k = Math.floor(u), t = u - k, wx = Math.floor(cx / SW + 0.5) * SW + hash(i, k, 952) * SW, wy = Math.floor(cy / SH + 0.5) * SH + 6 + hash(i, k, 953) * (SH - 6);
-      const c = Math.floor(wy / 16) * g.map.width + Math.floor(wx / 16), who = net.whose[c] ?? 0;
-      if (!((this.open >> who) & 1) || (net.ill[c] ?? 0) < 0.36 + hash(i, k, 954) * 0.4) continue;
+      const m = (this.dust[i] ??= { k: -1, x: 0, y: 0, least: 0, u: hash(i, 1, 951) }), life = 5 + (i % 4), u = g.time / life + m.u, k = Math.floor(u), t = u - k;
+      // (Its place is thrown once in its life.)
+      if (m.k !== k) { m.k = k; m.x = hash(i, k, 952) * SW; m.y = 6 + hash(i, k, 953) * (SH - 6); m.least = 0.36 + hash(i, k, 954) * 0.4; }
+      const wx = Math.floor(cx / SW + 0.5) * SW + m.x, wy = Math.floor(cy / SH + 0.5) * SH + m.y, c = Math.floor(wy / 16) * g.map.width + Math.floor(wx / 16), who = net.whose[c] ?? 0;
+      if (!((this.open >> who) & 1) || (net.ill[c] ?? 0) < m.least) continue;
       const s = strainOf(who), X = Math.round(wx - cx + Math.sin(t * 7 + i) * 3), Y = Math.round(wy - cy - t * 30 * s.drift), size = i % 4 === 0 && t > 0.15 && t < 0.7 ? 2 : 1;
       ctx.fillStyle = t < 0.12 || t > 0.82 || i % 3 === 0 ? s.mote[1] : s.mote[0];
       ctx.fillRect(X, Y, size, size);
@@ -481,6 +528,7 @@ class Rot {
     this.cost.draw += performance.now() - t0;
   }
 
+  private dust: { k: number; x: number; y: number; least: number; u: number }[] = [];
   private pic(key: string, w: number, h: number, paint: (p: Pix) => void): Canvas {
     let c = this.pics.get(key);
     if (!c) { const p = new Pix(w, h); paint(p); this.pics.set(key, (c = toCanvas([p])!)); }
@@ -541,9 +589,12 @@ class Rot {
   /** What lies over a piece of the map (x, y, W, H), once more and moved aside by `dx`: for a tree that shivers. `top`: over its crown. */
   shiver(ctx: CanvasRenderingContext2D, cx: number, cy: number, x: number, y: number, W: number, H: number, dx: number, top: boolean): void {
     if (!this.game?.map) return;
-    for (const [p, X, Y] of this.shown(ctx, this.game, cx, cy)) {
+    for (const { p, X, Y, a: up } of this.shown(this.game, cx, cy)) {
       const l = top ? p.crown : p.high, a = Math.max(0, x - p.x), b = Math.max(0, y - p.y), w = Math.min(SW, x - p.x + W) - a, h = Math.min(SH, y - p.y + H) - b;
-      if (l && w > 0 && h > 0) ctx.drawImage(l.cv, a, b, w, h, X + a + dx, Y + b, w, h);
+      if (!l || w <= 0 || h <= 0) continue;
+      ctx.globalAlpha = up;
+      ctx.drawImage(l.cv, a, b, w, h, X + a + dx, Y + b, w, h);
+      ctx.globalAlpha = 1;
     }
   }
 }

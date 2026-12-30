@@ -2,6 +2,7 @@
 //   node scripts/speed.mjs [slow=4,6] [frames=300] [only=E4,boss] [edges=1] [dist=dist] [out=table.md] [json=raw.json] [profile=dir]
 //   node scripts/speed.mjs pictures=<dir> [dist=dist] [only=...]      the same places frame by frame on a clock of its own, to compare two builds
 //   node scripts/speed.mjs compare=<dir>,<dir>
+//   node scripts/speed.mjs count=60 [only=...]                      what is drawn in one picture, by who asks for it (build with --minify false)
 //   node scripts/speed.mjs bench=900 [profile=dir]                   the same clock, that many pictures without a pause: milliseconds for one, at full speed (little noise: for work on the causes)
 // Every place is played in the real page of a phone (touch deck, 390 x 844), the hero walking to and fro.
 //   code    milliseconds in the game's own frame function: steps, painting, interface
@@ -13,7 +14,7 @@ import { createRequire } from 'node:module';
 import { extname, resolve } from 'node:path';
 let pw;
 try { pw = createRequire(import.meta.url)('playwright'); } catch { pw = createRequire('/')('playwright'); }
-const o = { slow: '4,6', frames: 300, only: '', edges: 1, dist: resolve(import.meta.dirname, '../dist'), out: '', json: '', pictures: '', bench: 0, compare: '', profile: '', ...Object.fromEntries(process.argv.slice(2).map((r) => { const i = r.indexOf('='); return [r.slice(0, i), r.slice(i + 1)]; })) };
+const o = { slow: '4,6', frames: 300, only: '', edges: 1, dist: resolve(import.meta.dirname, '../dist'), out: '', json: '', pictures: '', bench: 0, count: 0, without: '', lab: '', top: 30, compare: '', profile: '', ...Object.fromEntries(process.argv.slice(2).map((r) => { const i = r.indexOf('='); return [r.slice(0, i), r.slice(i + 1)]; })) };
 
 // What to look at: name, how to get there, what is shut already.
 const ALL = 'd01+d02+d03+d04+d05+d06+d07+d08';
@@ -78,7 +79,7 @@ async function open(clock) {
     }); };
   }, clock);
   await page.goto(`http://localhost:${server.address().port}/?touch=1`);
-  await page.waitForFunction(() => window.__eoa?.game);
+  await page.waitForFunction(() => window.__eoa?.game, null, { polling: 50 }); // (not once per picture: that clock may be ours)
   const cdp = await ctx.newCDPSession(page);
   return { page, cdp, close: () => ctx.close(), wait: (n) => (clock ? page.evaluate((k) => window.__tick(k), n) : page.evaluate((k) => new Promise((r) => { const f = () => (--k <= 0 ? r() : __raf(f)); __raf(f); }), n)) };
 }
@@ -145,9 +146,18 @@ const pc = (a, q) => a[Math.min(a.length - 1, Math.floor(a.length * q))] ?? 0;
 const stats = (list) => { const s = [...list].sort((a, b) => a - b); return { med: pc(s, 0.5), p95: pc(s, 0.95), max: s.at(-1) ?? 0 }; };
 const wanted = (n) => !o.only || o.only.split(',').some((w) => n.toLowerCase().includes(w.toLowerCase()));
 
+if (o.lab) { const P = await open(true), p = PLACES.find((q) => wanted(q.name)); await begin(P, p); await put(P); await go(P, p); await P.wait(200); console.log(await P.page.evaluate(readFileSync(o.lab, 'utf8'))); await browser.close(); server.close(); process.exit(0); }
+if (o.without) { await without(o.without.split(',')); await browser.close(); server.close(); process.exit(0); }
+if (+o.count) { await count(+o.count); await browser.close(); server.close(); process.exit(0); }
 if (+o.bench) { await bench(+o.bench); await browser.close(); server.close(); process.exit(0); }
 if (o.pictures) { await pictures(o.pictures); await browser.close(); server.close(); process.exit(0); }
 
+/** Where the two screens join on open ground, from whichever side there is. */
+const wayInto = (page, into) => page.evaluate((s) => {
+      const X = (s.charCodeAt(0) - 65) * 10, Y = (+s.slice(1) - 1) * 9, M = g.map, ok = (x, y) => x >= 0 && y >= 0 && x < M.width && y < M.height && g.terrain(x, y) !== 1;
+      for (const [key, line] of [['ArrowUp', (i) => [X + i, Y + 8, 0, 1]], ['ArrowDown', (i) => [X + i, Y, 0, -1]], ['ArrowRight', (i) => [X, Y + i, -1, 0]], ['ArrowLeft', (i) => [X + 9, Y + i, 1, 0]]]) for (const i of [4, 5, 3, 6, 2, 7, 1, 8]) { const [x, y, a, b] = line(i); if (a && i > 7) continue; if (ok(x, y) && ok(x + a, y + b) && ok(x + 2 * a, y + 2 * b)) return { key, x: x + a * 2, y: y + b * 2, a, b }; }
+      return null;
+    }, into);
 const rows = [], edges = [];
 for (const slow of String(o.slow).split(',').map(Number)) {
   for (const p of PLACES.filter((q) => wanted(q.name))) {
@@ -174,12 +184,7 @@ for (const slow of String(o.slow).split(',').map(Number)) {
   if (+o.edges) for (const into of EDGES.filter(wanted)) for (const cold of [false, true]) {
     const P = await open(false), { page, cdp, wait } = P;
     await begin(P, {}); await put(P); await calm(P, 2);
-    // Where the two screens join on open ground, from whichever side there is.
-    const way = await page.evaluate((s) => {
-      const X = (s.charCodeAt(0) - 65) * 10, Y = (+s.slice(1) - 1) * 9, M = g.map, ok = (x, y) => x >= 0 && y >= 0 && x < M.width && y < M.height && g.terrain(x, y) !== 1;
-      for (const [key, line] of [['ArrowUp', (i) => [X + i, Y + 8, 0, 1]], ['ArrowDown', (i) => [X + i, Y, 0, -1]], ['ArrowRight', (i) => [X, Y + i, -1, 0]], ['ArrowLeft', (i) => [X + 9, Y + i, 1, 0]]]) for (const i of [4, 5, 3, 6, 2, 7, 1, 8]) { const [x, y, a, b] = line(i); if (a && i > 7) continue; if (ok(x, y) && ok(x + a, y + b) && ok(x + 2 * a, y + 2 * b)) return { key, x: x + a * 2, y: y + b * 2, a, b }; }
-      return null;
-    }, into);
+    const way = await wayInto(page, into);
     if (!way) { console.log(into, 'has no open edge'); await P.close(); continue; }
     await page.evaluate((w) => { g.cheats.noclip = true; put(w.x * 16 + 3, w.y * 16 + 6); }, way);
     await wait(10); await calm(P, 1); await ready(P); await wait(20); await ready(P);
@@ -214,6 +219,14 @@ if (o.out) writeFileSync(o.out, md.join('\n')); else console.log(md.join('\n'));
 if (o.json) writeFileSync(o.json, JSON.stringify({ rows, edges }));
 function print(r) { console.log(`x${r.slow} ${r.place.padEnd(32)} code ${r.code.med.toFixed(1)} / ${r.code.p95.toFixed(1)} / ${r.code.max.toFixed(1)}   whole ${r.whole.med.toFixed(1)} / ${r.whole.p95.toFixed(1)} / ${r.whole.max.toFixed(1)}   between pictures ${r.gap.med.toFixed(1)} / ${r.gap.p95.toFixed(1)}   (${r.n}, ${r.state})`); }
 
+async function without(list) {
+  const P = await open(true), p = PLACES.find((q) => wanted(q.name));
+  await begin(P, p); await put(P); await go(P, p); await P.wait(200);
+  for (let round = 0; round < 3; round++) for (const what of ['', ...list]) {
+    const m = await P.page.evaluate((w) => { const r = __eoa.rot, was = {}; for (const k of w.split('+').filter(Boolean)) { was[k] = r[k]; r[k] = () => {}; } const a = __T(); __tick(400); const t = (__T() - a) / 400; for (const k in was) delete r[k]; return t; }, what);
+    console.log(what || 'whole', m.toFixed(3));
+  }
+}
 async function bench(n) {
   for (const p of PLACES.filter((q) => wanted(q.name))) {
     const P = await open(true), { page, cdp } = P;
@@ -224,6 +237,31 @@ async function bench(n) {
     const r = await page.evaluate((n) => { const t = []; for (let i = 0; i < n; i++) { const a = __T(); __tick(1); t.push(__T() - a); } return t; }, n), s = stats(r);
     if (o.profile) { const { profile } = await cdp.send('Profiler.stop'); mkdirSync(o.profile, { recursive: true }); writeFileSync(resolve(o.profile, `${p.name.replace(/\W+/g, '_')}.cpuprofile`), JSON.stringify(profile)); }
     console.log(p.name.padEnd(32), `median ${s.med.toFixed(2)}  mean ${(r.reduce((a, v) => a + v, 0) / n).toFixed(2)}  95% ${s.p95.toFixed(2)}  worst ${s.max.toFixed(2)}`);
+    await P.close();
+  }
+}
+/** Every call to a canvas during `n` pictures, by kind and by the functions that made it. */
+async function count(n) {
+  for (const p of PLACES.filter((q) => wanted(q.name))) {
+    const P = await open(true), { page } = P;
+    await begin(P, p); await put(P); await go(P, p); await P.wait(200);
+    if (p.menu) await page.evaluate((m) => g.ui.open(m), p.menu);
+    if (p.gift) { await touchTablet(P); await page.keyboard.down('Enter'); await P.wait(4); await page.keyboard.up('Enter'); await P.wait(120); }
+    const r = await page.evaluate((n) => {
+      const by = {}, all = {}, C = CanvasRenderingContext2D.prototype, was = {};
+      for (const k of ['drawImage', 'fillRect', 'clearRect', 'save', 'getImageData', 'putImageData', 'createPattern', 'createImageData', 'createLinearGradient', 'createRadialGradient']) {
+        was[k] = C[k];
+        C[k] = function (...a) {
+          const at = new Error().stack.split('\n').slice(2, 6).map((l) => /at (?:new )?([\w$.]+)/.exec(l)?.[1] ?? '?').join(' < ');
+          all[k] = (all[k] ?? 0) + 1; by[`${k} ${at}`] = (by[`${k} ${at}`] ?? 0) + 1;
+          return was[k].apply(this, a);
+        };
+      }
+      Error.stackTraceLimit = 8; __tick(n); Object.assign(C, was);
+      return { all, by };
+    }, n);
+    console.log(p.name, Object.entries(r.all).map(([k, v]) => `${k} ${(v / n).toFixed(1)}`).join('  '));
+    for (const [k, v] of Object.entries(r.by).sort((a, b) => b[1] - a[1]).slice(0, +o.top)) console.log(`  ${(v / n).toFixed(2).padStart(7)} ${k}`);
     await P.close();
   }
 }
@@ -241,6 +279,18 @@ async function pictures(dir) {
       await P.wait(p.gift ? 7 : p.opening ? 23 : 6); await shot(P, `${name}_${String(i).padStart(2, '0')}`);
     }
     console.log(p.name, await P.page.evaluate(() => `${g.map?.id} ${g.script.active} ${g.time.toFixed(3)} ${g.p.x.toFixed(2)},${g.p.y.toFixed(2)}`)); await P.close();
+  }
+  // Every picture of the way over an edge.
+  for (const into of EDGES.filter(wanted)) {
+    const P = await open(true), { page, wait } = P;
+    await begin(P, {}); await put(P); await calm(P, 2);
+    const way = await wayInto(page, into);
+    await page.evaluate((w) => { g.cheats.noclip = true; put(w.x * 16 + 3, w.y * 16 + 6); }, way);
+    await wait(10); await calm(P, 1); await wait(60);
+    await page.keyboard.down(way.key);
+    for (let i = 0; i < 120 && !(await page.evaluate(() => !!g.slide)); i++) await wait(1);
+    for (let i = 0; i < 30; i++) { await wait(1); await shot(P, `edge_${into}_${String(i).padStart(2, '0')}`); }
+    await page.keyboard.up(way.key); console.log('edge into', into, way.key); await P.close();
   }
 }
 async function compare(a, b) {
