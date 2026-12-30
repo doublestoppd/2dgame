@@ -25,7 +25,7 @@ npc('willowbrook', 'wb_home', 'nell', {
     when: 'is:wand,!restored.d01,!ending_seen', first: true, id: 'light', says: [
       'What was that light? I saw it from the window.',
       '@hero An old man got killed, Nell. Down where I fish.',
-      ['move', 'nell', 3, 4, 60], ['face', 'nell', 'right'], ['prop', 'soup', 'prop:bowl_spoon', 4, 4, 'over'], ['wait', 0.4],
+      ['move', 'nell', 3, 3, 60], ['face', 'nell', 'right'], ['prop', 'soup', 'prop:bowl_spoon', 4, 3, 'over'], ['wait', 0.4],
       "Sit down, you're shaking. Did you eat?",
       '@hero He asked me about it this morning. I talked to him.',
       "Eat that, all of it. I'm going to go get Maren.",
@@ -45,6 +45,7 @@ npc('willowbrook', 'wb_home', 'nell', {
   }],
   lines: [
     ['ending.release', "He hasn't come over for his sausage in three days. Is he sick?", '@hero That was Oswin, Nell. He went over for the sausage.', "Oh. Well, I bought a whole string of it, so you two had better get over there."],
+    ['ending.union', "He goes through my apron every time you two come in. There's nothing in there! Well, there's a little. Don't let him see you looking."],
     [EVENING, "Somebody takes my wash bucket every night, and in the morning it's back on the step, clean. Is that them?"],
     ['is:finale', "You've got your pack on already. Are you scared?", '@hero No.', "I put in extra socks. They're at the bottom, under the bread."],
     [COLD, "You haven't said a word to that dog since you came in. What did he do?", '@hero Nothing.', 'Well, eat something. Both of you.'],
@@ -61,7 +62,7 @@ before('willowbrook', 'town_wb_home_nell', 'ending.union,!quest:q_wb_dog=fetch',
   say('Nell', 'Does he remember me?'),
   say('{dog}', "You're Nell! You've got something in your pocket. What is it? Is it sausage?"),
   say('Nell', "It's for later. Sit down. You too, {hero}."),
-]);
+], 'met.nell_union');
 before('willowbrook', 'town_wb_home_nell', 'item:farm_quilt', [
   say('Nell', "Where did you find that? That's one of old Hanne's, look at the corners. She did mine when I was born, and I wore it to strings."),
 ], 'met.quilt');
@@ -100,7 +101,7 @@ npc('willowbrook', 'wb_elder', 'maren', {
     when: 'ending_seen,quest:q_sw_festival=done', id: 'lanterns', says: [
       'I danced till two. Look at this foot. Thistlewane came! Fifty years of letters, and he comes up to here on me.',
       '@hero Was he nice?',
-      'He brought his own soup.',
+      "He cried when they lit them, and then we both had to sit down. What time is it? Is that the sun?",
     ],
   }],
   lines: [
@@ -122,7 +123,7 @@ npc('willowbrook', 'wb_elder', 'maren', {
     ['is:wand', 'Elder Thistlewane, in Leafhollow. North road to the crossroads, and then west. Did you take a coat?'],
     [null, "Morning, {hero}. Is that dog behaving? I'm short one slipper."],
   ],
-  morning: { says: ["Morning, {hero}. Is that dog behaving? I'm short one slipper.", "Aren't you usually at the lake by now? Hand me that cushion, would you.", "He's looking at the other slipper. {dog}. No. Leave it."], met: "A man with a beard? He was here before breakfast. He wanted to know if I'd seen a purple light. I told him my eyes are bad." },
+  morning: { says: ["Morning, {hero}. Is that dog behaving? I'm short one slipper.", "Aren't you usually at the lake by now? Can you hand me that cushion? The other one.", "He's looking at the other slipper. {dog}. No. Leave it."], met: "A man with a beard? He was here before breakfast. He wanted to know if I'd seen a purple light. I told him my eyes are bad." },
 });
 
 npc('willowbrook', 'wb_store', 'hobb', {
@@ -288,7 +289,7 @@ npc('willowbrook', 'wb_house1', 'odette', {
     ['is:wand', "You've gone a funny color. Sit. Tam, get off the chair."],
     [null, "Watch the tray, it's hot. Tam! Fingers!"],
   ],
-  morning: { says: ["Watch the tray, it's hot. Tam! Fingers!", 'Here, hold this. No? Then you have to move, honey, I need to get to the oven.', "There's flour all over your dog. Take him outside, would you, before he shakes."] },
+  morning: { says: ["Watch the tray, it's hot. Tam! Fingers!", 'Here, hold this. No? Then you have to move, honey, I need to get to the oven.', "There's flour all over your dog. Can you get him outside before he shakes?"] },
 });
 
 npc('willowbrook', 'wb_house1', 'tam', {
@@ -314,7 +315,7 @@ outside('willowbrook', 'bram', 'Old Bram', [
   ['relics>=4', "They quit biting for a while, with that light there. They're back. I had six yesterday."],
   ['relics>=3', "Nobody came. I'd have seen them."],
   ['relics>=2', "I've got the nights now, down at the light. Hazel does Tuesdays."],
-  ['relics>=1', "We put a stool down there by the light, and Hazel's cowbell. If anything comes out, you ring the bell. That's the whole job."],
+  ['relics>=1', "We put a stool down there by the light, and Hazel's cowbell. If anything comes out, you ring the bell. Hazel wanted the cowbell back Tuesday, but then what would we ring?"],
   ['is:wand', 'The whole river went purple. I was standing in it.'],
   [null, "Morning. You're late."],
 ], { says: ["Morning. You're late.", "That's two. They're small. You want one?", "Can you stand someplace else? They can see you."], met: "That old guy on the bridge asked me did I see a purple light. I said I saw a purple trout once. He wrote it down." });
@@ -333,13 +334,13 @@ outside('willowbrook', 'tilly', 'Tilly', [
 ], { says: ["That's my dog. No, it's your dog. But he likes me.", 'He did a sneeze! On me!', "I'm holding his tail. He lets me."], met: "That man has a beard. I pulled it. It's real." });
 
 outside('willowbrook', 'hazel', 'Farmer Hazel', [
-  ['ending_seen', 'I found the pin. It was in my pocket. I had to buy a whole new wheel.'],
+  ['ending_seen', 'I found the pin. It was in my pocket. I already bought another wheel.'],
   ['is:finale', "That's my cowbell down there by the light. I want it back when you're done."],
   ['gone.overworld.gate_rubble_willowbrook_w,relics>=5', 'Have you seen a turnip go by? Big one. It got up and left.'],
   ['gone.overworld.gate_rubble_willowbrook_w', "They're paying double for squash in Reedbank! And I've got half of it sitting out in the rain, because who thought that road would ever open?"],
   ['relics>=2', 'I can fix a wheel. I can\'t fix a wheel and hold up a cart.'],
   ['is:wand', "There's rocks down on the west road, and now there's things walking around on it, too. I've got a whole cart of squash here."],
-  [null, "Don't let him in there! He dug up a whole row last time!"],
+  [null, "Don't let him in there! He dug up my onions last time!"],
 ], { says: ["Don't let him in there! He dug up a whole row last time!", 'The wheel came off my cart. There was a pin that goes in there. I had it in my hand.', 'I stuck a turnip in it. It got as far as the lane.'] });
 
 outside('willowbrook', 'robin', 'Robin', [
@@ -528,7 +529,7 @@ quest('willowbrook', 'q_wb_boat', 'A Plank for Corwin', 'Corwin', {
     say('{hero}', 'Did he ask you for a boat?'),
     say('Corwin', "He won't ask. So I'm building it, and then he'll have to be polite about it."),
     say('Corwin', "Only I'm short a plank. Ironwood, for the keel. I paid Burrlin for it three years ago, up at the shop in Leafhollow, and I'm starting to feel dumb about it."),
-    say('Corwin', "If you're going up there, ask him where it is, would you? I'll give you sixty for carrying it."),
+    say('Corwin', "If you're going up there, can you ask him where it is? I'll give you sixty for carrying it."),
     ['quest', 'q_wb_boat', 'timber'],
   ],
   remind: [say('Corwin', "No ironwood plank yet? Well, I'm still open. It's only the boat that's stuck.")],

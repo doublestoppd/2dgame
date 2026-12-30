@@ -127,7 +127,7 @@ before('stillwater', 'town_stillwater_jo', 'item:spyglass,rook_home', [
 
 outside('stillwater', 'pell', 'Pell', [
   ['ending_seen', "Sold out. By ten! Now what am I supposed to do all day? I've already swept."],
-  ['quest:q_sw_letter=done,restored.d02', "Bream! Perch! Smell that! No, go on, smell it. It doesn't smell like anything, does it? That's what I've been yelling about all morning."],
+  ['quest:q_sw_letter=done,restored.d02', "Bream! Perch! Smell that! No, really, smell it. It doesn't smell like anything, does it? That's what I've been yelling about all morning."],
   ['restored.d02', "Bream! Perch! It's from today! I know I always say that, but look at him, he's still mad."],
   [null, "It's Tuesday's. I'm not going to lie to you, it's last Tuesday's. The inn's right behind me, she's got turnips."],
 ]);
@@ -136,6 +136,7 @@ outside('stillwater', 'nan', 'Nan', [
   ['ending_seen', "She had it on the shelf, right in front, where I'd see it. So I said, that's a nice pot, and she went red up to here. I'm taking it home Sunday."],
   ['quest:q_su_scarab=done', "I came. It's hot. We haven't talked about the pot. She keeps saying it, though: oh, I'd make you soup, only I don't have a good pot."],
   ['gone.overworld.gate_fog_stillwater_e', "The fog's gone off the east road, I know, everybody keeps telling me. I'm going. I've got things to do first. She could come here, you know."],
+  ['restored.d02', "You can cook with it again! I made soup, first thing. In a pan. It gets everywhere, in a pan, but somebody's got my pot."],
   [null, "My sister's in Sunwell. It's the east road, but it's all fog, you can't see your own feet. So I can't go, even if I wanted to. She's got my pot."],
 ]);
 
@@ -253,7 +254,7 @@ quest('stillwater', 'q_sw_festival', 'Lanterns on the Lake', 'Lisbet', {
     say('{hero}', "What are they for?"),
     say('Lisbet', "The lake! There used to be hundreds, one night every year, and then they stopped. Nine years ago. It's Jo's harbor, and I, um. I haven't even asked her."),
     say('{hero}', 'I can ask her.'),
-    say('Lisbet', "Would you? Don't say it was me. Well, say it was me. But say it nicely."),
+    say('Lisbet', "Could you? Don't say it was me. Well, say it was me. But say it nicely."),
     ['quest', 'q_sw_festival', 'ask'],
   ],
   jo: [
@@ -269,7 +270,6 @@ quest('stillwater', 'q_sw_festival', 'Lanterns on the Lake', 'Lisbet', {
     say('{hero}', 'Paper, I think.'),
     say('Harbormaster Jo', "Paper! They'll sink before they're past the dock! He made them out of oilskin!"),
     ['wait', 0.6],
-    say('Harbormaster Jo', "Rook's dad. He went out that night to bring in a boat, and the boat was fine. It was tied up the whole time, around the other side."),
     ['face', 'npc_10', 'up'], ['sfx', 'door'], ['wait', 0.8], ['face', 'npc_10', 'down'],
     ['give', 'item:oilskin_lantern', 'q.sw_festival.lantern', 'Harbormaster Jo'],
     say('Harbormaster Jo', "It's got a name on it, so don't let her cut it up! She can copy it! And I want it back!"),
@@ -279,6 +279,7 @@ quest('stillwater', 'q_sw_festival', 'Lanterns on the Lake', 'Lisbet', {
     say('Lisbet', 'Is that a real one? Where did you, did Jo give you that? Did she yell?'),
     say('{hero}', 'Yeah. She wants it back.'),
     ['take', 'oilskin_lantern', 1],
+    say('Lisbet', "That's his name on it. Rook's dad. He went out that night to bring in a boat, and it was fine, it was tied up around the other side the whole time."),
     say('Lisbet', "Look how he folded that. It's all one piece. I have to start over, I have to take apart all four."),
     say('Lisbet', "Oh, and people have to come! I wrote to Elder Maren in Willowbrook, and to Elder Thistlewane in Leafhollow. Could you take those? I've got glue on everything."),
     ['give', 'item:invite:2', 'q.sw_festival.item', 'Lisbet'],
@@ -302,10 +303,10 @@ quest('stillwater', 'q_sw_festival', 'Lanterns on the Lake', 'Lisbet', {
     ['quest', 'q_sw_festival', 'done'],
   ],
   maren: [
-    say('Elder Maren', 'The lanterns! In Stillwater? I danced at the last one until they took the benches in. Read me the date, will you? My eyes.'),
+    say('Elder Maren', "The lanterns! In Stillwater? I danced at the last one until they took the benches in. Read me the date, I can't see that far."),
     ['take', 'invite', 1],
     ['set', 'q.sw_festival.maren'],
-    say('Elder Maren', "Tell her yes. And I'm going to need somebody with a cart. Would you ask Hazel, if you see her? No, I'll ask her."),
+    say('Elder Maren', "Tell her yes. And I'm going to need somebody with a cart. Can you ask Hazel, if you see her? No, I'll ask her."),
   ],
   thistle: [
     say('Elder Thistlewane', "For me? It's got my name on it. I don't, how far is it? Is it all the way at the lake?"),

@@ -35,7 +35,7 @@ npc('leafhollow', 'lh_elder', 'thistlewane', {
     ['t.seed_today', "I'm going to go plant it now, before I set it down someplace and forget where."],
     ['is:finale', "Maren says everybody's going down to that light tonight. We talked about it. We're going to come out and stand on the road, at least."],
     ['relics>=6', "I have to look up at it now. The Heartseed. I had a speech ready for when it got to my shoulder, and I missed it."],
-    ['relics>=3', "It's up to my knee! We go up there evenings and sing to it. I don't know if it helps. Fernie sings the loudest."],
+    ['relics>=3', "It's up to my knee! We go up there evenings and sing to it. Fernie sings the loudest. We should've asked what songs it likes, I suppose there's nobody to ask."],
     [null, "It's in the ground. I water it every morning, and then I think, was that too much? Do you know anything about trees?"],
   ],
 });
@@ -51,9 +51,9 @@ npc('leafhollow', 'lh_shop', 'burrlin', {
     { when: 'quest:q_lh_burrow=hunt', run: R('q_lh_burrow', 'remind') },
   ],
   lines: [
-    ['ending_seen', "I count for everybody now. They come and get me. Elder Thistlewane's got eleven chairs. She said nine."],
+    ['ending_seen', "I count for everybody now. They come and get me. Elder Thistlewane's got eleven chairs. He said nine."],
     ['relics>=5', "Nobody watches me count anymore. I lost my place twice yesterday."],
-    ['restored.d01', "Everything's growing at once, and I only have so many shelves. Take a squash. Take two, they're only going to sit there."],
+    ['restored.d01', "Everything's growing at once, and I only have so many shelves. Take a squash. Take two, I can't close the door."],
     [null, "Forty. And one's cracked, but I knew about the cracked one."],
   ],
 });
@@ -115,7 +115,7 @@ outside('leafhollow', 'moss', 'Clover', [
   ['ending_seen', "Everybody asks me now. They bring a chair. If I leave out the oak, they make me start over."],
   ['is:finale', 'It was two men.', "@hero I know. I met them both.", "That's what I said! I said two!"],
   ['relics>=5', "There was another one, after him. Really tall. He came out slow, and he went around and touched all the leaves. You won't believe that, either."],
-  ['restored.d01', "I told them about the man, and they said it was a deer. Since when does a deer have a hat to lose?"],
+  ['restored.d01', "I told them about the man, and they said it was probably a deer. I know what deer look like! I see deer every day!"],
   [null, "It's going to rain. The man? I already told you about the man."],
 ]);
 before('leafhollow', 'town_leafhollow_moss', '!relics>=5', [
@@ -123,7 +123,7 @@ before('leafhollow', 'town_leafhollow_moss', '!relics>=5', [
 ], 'met.clover_night');
 
 outside('leafhollow', 'yarrow', 'Old Yarrow', [
-  ['ending_seen', "I've got a new one. I'm not telling you. It's about Fennel, and what's under the bed. It's cheese."],
+  ['ending_seen', "I've got a new one. I'm not telling you. It's about Fennel. No. I can't, I promised. He's got a cheese under the bed."],
   ['quest:q_lh_seed=done', "Everybody knows now. I don't know what to do with myself. Did you want to hear about my hip?"],
   ['item:heartseed', "Is that it, in your bag? Was it still dry? I never said a word. Only to Clover's mother, and she guessed."],
   ['quest:q_lh_seed', "I'm not supposed to talk about the cave. The mossy one. It's dry in the back, I'd guess.", '@hero How do I get there?', "I promised! So I can't tell you it's the north road, and over the river. And you'd go west, then south, and I didn't say that, either."],

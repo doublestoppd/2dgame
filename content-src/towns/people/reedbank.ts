@@ -25,7 +25,7 @@ npc('reedbank', 'rb_elder', 'wenna', {
     'Good. Shut the door behind you, too, it bangs.',
   ] }],
   lines: [
-    ['ending_seen', "Don't get up, because I'm not getting up. There's tea in that pot. Pour me one, too, would you, honey? No, more than that."],
+    ['ending_seen', "Don't get up, because I'm not getting up. There's tea in that pot. Pour me one, too, honey. No, more than that."],
     ['is:finale', "I slept four nights in a row. I don't know what to do with myself after supper. Did I always have that chair?"],
     ['restored.d06', "I had the window open last night. It was only frogs. I lay there listening to them for an hour, like a crazy person."],
     [null, 'He ate! Half a bowl, and then he wanted to know if frogs eat soup. Now if those lights would quit.'],
@@ -64,7 +64,7 @@ npc('reedbank', 'rb_house1', 'odalie', {
     ['ending.release', "One. It's the right one."],
     ['ending.union', "One. I don't know who that is. He seems nice."],
     ['is:finale', "I had to move the lamp. I kept looking over there while I was eating. Rush, that's not a toy, put that back."],
-    ['restored.d06', "Everything in that crypt got up and walked around, and now I've got to go put it all back. There's no list. I found an arm this morning."],
+    ['restored.d06', "Everything in that crypt got up and walked around, and now I've got to go put it all back. There's no list of who goes where, so I've been going by the shoes."],
     [null, "People come out here to cry, mostly. You're the first one to ask me a question."],
   ],
 });
