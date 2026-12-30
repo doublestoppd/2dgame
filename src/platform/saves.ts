@@ -84,6 +84,17 @@ export function writeSave(s: SaveData): boolean {
   }
 }
 
+/** The first save of a new game. The backup of the game before it goes too: a damaged save must never turn into somebody else's. */
+export function beginSave(s: SaveData): boolean {
+  if (!writeSave(s)) return false;
+  try {
+    localStorage.removeItem(BACKUP);
+  } catch {
+    // ignore
+  }
+  return true;
+}
+
 export function downloadSave(s: SaveData): void {
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([JSON.stringify(s, null, 1)], { type: 'application/json' }));

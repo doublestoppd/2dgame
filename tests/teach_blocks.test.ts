@@ -469,7 +469,7 @@ describe('everywhere', () => {
     }
     expect(loose).toEqual([]);
     expect(lines).toBeGreaterThan(8);
-    // (Over a pit it runs on a rail, under a bridge it runs on: there is no plate left that has to throw its light.)
+    // (Beyond a pit and under a bridge it goes on: there is no plate left that has to throw its light.)
     expect(jumps).toEqual([]);
   });
 

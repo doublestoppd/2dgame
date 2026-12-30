@@ -3,7 +3,7 @@
 
 import type { Look } from '../../../game/cinema/types';
 import { clean, dome, hill, model, pen, piece, ridge, type Pen } from './d_tools';
-import { along, darken, hash, mix, noise, RAMPS, Sheet, type Ramp } from './kit';
+import { along, hash, mix, noise, RAMPS, Sheet, type Ramp } from './kit';
 import { between, stage, type Env, type Shot } from './shot';
 
 const X = 8, Y = 4, W = 176, H = 152;
@@ -11,33 +11,41 @@ const K = 1.95;
 const INK = '#1f1a24';
 /** Calm, up by two when he listens, and down between the shoulders when he means it. */
 const head = (p: Sheet, m = 0): Pen => pen(p, 82 + X, [64, 62, 68][m]! + Y, K, [-0.02, 0.045, -0.05][m]!, 32, 30);
-const TAN: Ramp = ['#6b4c3c', '#8f6848', '#b9854f', '#d9a066', '#e6be91', '#f3d8ae'];
+const TAN: Ramp = ['#6a4738', '#8c6145', '#b27c50', '#d6995f', '#e9bf90', '#f5d8b2'];
 const CREAM: Ramp = ['#918475', '#b8a68e', '#dcc9a8', '#f6e3bc', '#fbedce', '#fffaea'];
-const EAR: Ramp = [darken(RAMPS.ear[0], 0.25), RAMPS.ear[0], RAMPS.ear[1], RAMPS.ear[2], RAMPS.ear[3]];
+const EAR: Ramp = [RAMPS.ear[0], RAMPS.ear[1], '#643a2b', RAMPS.ear[2], RAMPS.ear[3]];
 
 const mood = (k: Look): number => (k.mood === 'growl' ? 2 : k.mood === 'alert' ? 1 : 0);
-/** Near ear (right of the picture) and far ear, in each mood. */
-const NEAR = [
-  [44, 12, 49, 8, 56, 12, 60, 23, 62, 35, 59, 44, 53, 46, 48.6, 40, 48, 29, 45, 20],
-  [42, 12.4, 44.4, 3.6, 50.4, 0.2, 57, 4, 60.6, 15, 61.6, 27, 59.6, 37, 54.6, 40.6, 50.4, 35, 50, 25, 47.4, 17],
-  [45, 15, 50, 14, 54, 19, 56.4, 27, 57, 36, 54, 43, 50, 42, 48, 32],
+/** His left ear, the dark one (right of the picture), in each mood: it hangs, swings out when he listens, and goes back. */
+const HANGS = [
+  [38, 12, 43, 7.6, 49.6, 7, 55.6, 11, 60.6, 20, 63, 31, 62, 42, 57.4, 47, 53, 42, 50.6, 32, 48, 23, 43, 17],
+  [38, 11, 43, 5.4, 50, 3.4, 57, 6, 63, 14, 66.6, 25, 66, 35, 61, 38.6, 56, 33, 52, 24, 48, 18, 43, 15],
+  [41, 15, 46, 11, 52.6, 11.6, 59.6, 16, 65.4, 24, 67.6, 32.6, 65, 38, 60, 36.6, 55, 31, 50.4, 26, 46, 22],
 ];
-const FAR = [
-  [20, 12, 14, 9, 8.4, 13, 5, 23, 3.4, 34, 5.6, 42, 10.6, 43, 14, 36, 15, 26, 18, 18],
-  [21, 13, 18.6, 5, 13, 1.8, 7.4, 5, 4, 15, 3, 26, 4.6, 35, 9.6, 38, 13.4, 32, 14.4, 23, 17, 17],
-  [19, 15, 14, 14.4, 10.4, 19, 8, 27, 7.6, 35, 10.6, 41.6, 14.4, 40, 16, 31],
+/** His right ear, the tan one: it stands, stretches when he listens, and lies flat to the side when he growls. */
+const STANDS = [
+  [12, 27, 10.4, 15, 8.6, 6, 8.6, 1.6, 10.4, 0.2, 14.4, 2, 21, 7.6, 27, 14, 21, 25],
+  [12, 27, 9.8, 14, 8.4, 5, 8.8, 1.8, 11, 0.5, 15, 1.8, 22, 7.4, 27.4, 13, 21, 25],
+  [18, 12, 10, 10.4, 2, 12.6, -1.6, 15, -0.6, 17.6, 4, 21, 12, 26, 18, 26],
 ];
-
-function ear(p: Sheet, pts: number[], near: boolean, m: number): void {
+/** The inside of it, with the edge of the flap left light. */
+const HOLLOW = [[14.6, 25, 13, 13, 11.8, 6, 16.4, 8.8, 21.4, 14, 19, 25], [14.8, 25, 12.6, 12, 11.8, 4.6, 16.4, 7.6, 21.6, 13, 19, 25], [15, 14.6, 8, 13.6, 2.6, 15.6, 6, 18.8, 13, 22, 17, 23]];
+function stands(p: Sheet, m: number): void {
+  piece(p, (s) => {
+    head(s, m).poly(STANDS[m]!, TAN[3]!);
+    s.inside((t) => { const b = head(t, m), h = HOLLOW[m]!; b.poly(h, TAN[1]!); b.poly(h.map((v, i) => { const c = h.reduce((a, q, k) => a + (k % 2 === i % 2 ? q : 0), 0) / (h.length / 2); return c + (v - c) * 0.6 + (i % 2 ? 1.6 : 0.8); }), '#8a5548'); });
+    s.inside((t) => { const b = head(t, m); if (m === 2) b.stroke([17, 12.8, 9, 11.4, 1.6, 13.8], [1, 1.4, 1], TAN[4]!); else b.stroke([11.6, 22, 10.2 + m * 0.8, 12, 9.4 + m * 0.2, 3 - m], [1, 1.5, 1], TAN[4]!); });
+    clean(s);
+  }, INK);
+}
+function hangs(p: Sheet, m: number): void {
+  const pts = HANGS[m]!;
   piece(p, (s) => {
     const a = head(s, m);
-    a.blob(pts, EAR[2]!);
-    // Soft leather and long hair: it hangs from its root and thickens at the foot.
-    const n = pts.length / 2, cx = pts.reduce((t, v, i) => t + (i % 2 ? 0 : v), 0) / n, cy = pts.reduce((t, v, i) => t + (i % 2 ? v : 0), 0) / n;
-    model(s, a, (x, y) => 7 * dome(x, y, cx, cy, m === 2 ? 8 : 11, 20) + noise(x * 1.3, y * 0.4, 5, 4) * 1.2, [-0.7, -0.7, 0.8], EAR, { base: near ? -0.16 : -0.04, gain: near ? 0.82 : 0.95 });
+    a.blob(pts, EAR[3]!);
+    // Soft leather and short hair: folded at the root, it catches the light there and turns away from it below.
+    model(s, a, (x, y) => (m === 0 ? 7 * dome(x, y, 53, 28, 14, 24) : m === 1 ? 7 * dome(x, y, 54, 21, 17, 22) : 6 * dome(x, y, 54, 24, 17, 16)) + noise(x * 1.3, y * 0.4, 5, 4) * 1.2, [-0.6, -0.8, 0.7], EAR, { base: -0.02, gain: 0.92 });
     clean(s);
-    // Three locks at the foot of it, no more.
-    s.inside((t) => { const b = head(t, m); for (const [dx, dy] of [[-2.6, 0], [0.4, 3], [3, -1]] as const) b.stroke([cx + dx, cy + 5 + dy, cx + dx * 1.1 - 0.6, cy + 10 + dy, cx + dx * 0.6, cy + 14 + dy], [0.2, 1, 0.2], EAR[near ? 3 : 4]!); });
   }, INK);
 }
 
@@ -46,12 +54,11 @@ function body(p: Sheet, _f: number, look: Look): void {
   piece(p, (s) => {
     const a = head(s, m);
     a.blob([13, 90, 10, 72, 15, 56, 22, 45, 44, 44, 54, 54, 66, 66, 74, 90], TAN[2]!);
-    // The hair along his neck stands up in five points, out of the line of the back.
-    const hackles = [40, 44, 45, 40, 50.4, 33.4, 52.6, 40.4, 58, 35.4, 58.6, 44, 64.8, 40, 64, 50, 70.4, 47, 68.6, 57.4, 74.4, 56, 72, 67, 70, 84, 44, 74];
-    if (m === 2) a.poly(hackles, TAN[2]!);
+    // The hair along his neck stands up in one dark ridge out of the line of the back. (Spikes made a hedgehog of him.)
+    const hackles = [38, 47, 44, 41.6, 52, 38.4, 60, 39.6, 67, 45, 72, 53, 75.4, 63, 76, 74, 70, 84, 58, 62, 46, 54];
+    if (m === 2) a.blob(hackles, TAN[2]!);
     model(s, a, (x, y) => 20 * dome(x, y, 36, 76, 34, 40) + noise(x, y * 0.5, 7, 8) * 1.4, [-0.7, -0.6, 0.7], TAN, { base: -0.1, gain: 0.95 });
-    // One coat from his neck to the points, dark towards the light we do not like.
-    if (m === 2) s.inside((t) => { const b = head(t, m); b.poly(hackles, TAN[1]!); for (const [x, y] of [[50.2, 35], [57.6, 37], [64, 41.6], [69.4, 48.6]] as const) b.stroke([x, y, x - 3.4, y + 8, x - 8, y + 17], [0.4, 1.6, 0.3], TAN[2]!); });
+    if (m === 2) s.inside((t) => { const b = head(t, m); b.blob(hackles, TAN[0]!); for (const [x, y, d] of [[48, 42, 0], [55, 41, 1], [62, 43.4, 2], [67.6, 49, 3], [71.4, 57, 4]] as const) b.stroke([x, y, x + 0.6, y + 5 + d * 0.4, x - 1.4, y + 10 + d * 0.6], [0.4, 1.7, 0.3], TAN[1]!); });
     s.inside((t) => head(t, m).blob([16, 90, 15, 70, 20, 58, 30, 55, 38, 60, 41, 74, 40, 90], CREAM[3]!));
     s.inside((t) => { const b = head(t, m); for (let i = 0; i < 9; i++) { const x = 15 + hash(i, 1, 7) * 27, y = 60 + hash(i, 2, 7) * 14; b.stroke([x, y, x + 0.6, y + 3, x + (hash(i, 3, 7) - 0.5) * 3, y + 6], [0.4, 1.4, 0.2], CREAM[i % 3 === 0 ? 2 : i % 3 === 1 ? 4 : 3]!); } });
     clean(s);
@@ -67,12 +74,12 @@ function body(p: Sheet, _f: number, look: Look): void {
 
 function skull(p: Sheet, _f: number, look: Look): void {
   const m = mood(look), g = m === 2;
-  ear(p, FAR[m]!, false, m);
-  if (m === 2) ear(p, NEAR[m]!, true, m);
+  stands(p, m);
+  if (g) hangs(p, m);
   piece(p, (s) => {
     const a = head(s, m);
-    // Three spikes of hair on the crown.
-    for (const q of m === 1 ? [[28, 12, 26.4, 6.6, 24.4, 3.4, 22.4, 2.8], [31.4, 12, 31.4, 4, 33, 0, 35.4, -1], [35, 12, 36.6, 7, 38.6, 5, 40.6, 5]] : [[27, 12, 24.6, 6.6, 20.4, 4.6, 17.6, 5.4], [31, 12, 31.4, 5, 33.4, 1, 36.6, 0], [36, 12, 38.6, 7.4, 42, 6, 45, 6.8]]) a.stroke(q, [6.4, 5, 3, 0.3], TAN[3]!);
+    // An untidy tuft on the crown.
+    for (const q of m === 1 ? [[28.6, 12, 27, 7, 25.4, 4.6, 23.8, 4], [32, 12, 32, 5, 33.4, 2, 35.4, 1.2], [35.6, 12, 37, 7.4, 38.8, 5.8, 40.4, 5.8]] : [[28, 12, 26, 7.4, 23, 5.4, 21, 5.8], [32, 12, 32, 6, 33.6, 3, 35.8, 2.2], [36, 12, 38, 8, 40.4, 6.8, 42.4, 7.2]]) a.stroke(q, [6.4, 5, 3, 0.3], TAN[3]!);
     a.blob([13, 27, 14.6, 16, 22, 9.4, 32, 7.4, 42, 9.4, 49.6, 16, 51.6, 27, 50.4, 38, 45, 46, 37, 50, 27, 50.6, 18.6, 47, 13.6, 38], TAN[3]!);
     const h = (x: number, y: number): number => 17 * dome(x, y, 32, 28, 20.5, 24) + 8 * dome(x, y, 27, 41, 13.6, 11)
       + 2.4 * hill(x, y, 22, 18, 7, 5) + 2.4 * hill(x, y, 38, 18, 8, 5) - 2.2 * hill(x, y, 20.6, 25, 5, 5) - 2.2 * hill(x, y, 38, 25, 5.6, 5)
@@ -80,10 +87,12 @@ function skull(p: Sheet, _f: number, look: Look): void {
     const l = [-0.75, -0.8, 0.8] as const;
     model(s, a, h, l, TAN, { base: -0.04, gain: 0.98 });
     const cream = new Sheet(p.w, p.h), c = head(cream, m);
-    c.blob([13.4, 42, 15.6, 35, 21, 31, 24.6, 27, 26, 18, 29.4, 11, 32.6, 18, 33.6, 27, 36.4, 32, 41, 36, 43, 42, 40, 48, 32, 51.6, 22, 51.6, 16, 48], CREAM[3]!);
+    c.blob([13.4, 42, 15.6, 35.6, 20.4, 31.4, 24.6, 27.6, 28.6, 25.6, 32.4, 27.6, 36.4, 31.6, 41, 36, 43, 42, 40, 48, 32, 51.6, 22, 51.6, 16, 48], CREAM[3]!);
     model(cream, c, h, l, CREAM.slice(1), { base: 0.1, gain: 0.95 });
     s.inside((t) => t.lay(cream));
     clean(s);
+    // (Between the two brows the skin is smooth.)
+    if (g) s.inside((t) => { const b = head(t, m); b.ell(25.8, 21, 3.6, 3, TAN[4]!); b.ell(30.6, 19.6, 4.2, 2.8, TAN[4]!); });
     // His cheek in the shade: one curve with two nicks in the fur, and a darker one along the jaw. A thin edge under it.
     s.inside((t) => {
       const b = head(t, m);
@@ -93,9 +102,7 @@ function skull(p: Sheet, _f: number, look: Look): void {
       for (const x of [22, 28.6, 37]) b.stroke([x, 10, x + (x - 31) * 0.05, 13, x + (x - 31) * 0.12, 16], [0.2, 1, 0.2], TAN[x > 30 ? 2 : 3]!);
     });
   }, INK);
-  if (m !== 2) ear(p, NEAR[m]!, true, m);
-  // Pricked, the near ear turns its flap: a sliver of the pink inside.
-  if (m === 1) { const a = head(p, m); a.poly([44.6, 13, 46, 7, 48.8, 4, 48, 9, 48.6, 15, 50.4, 22, 48, 20], '#b87a6a'); a.poly([44.6, 13, 46, 7, 47, 6, 46.6, 12, 48, 20], '#8a5248'); }
+  if (!g) hangs(p, m);
 }
 
 /** 0 calm, 1 alert, 2 a growl, 3 the same with the lip higher, 4 a blink. */

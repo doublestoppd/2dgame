@@ -255,7 +255,7 @@ export function gather(fx: Fx, g: Game): void {
     }
   }
   // The lines that are full of light shine through the dark.
-  if (dark) for (const w of g.lines) if (w.at !== -1) for (const c of w.cells) if (lineLit(g, w, c) && fx.seen(c.x * TILE + 8, c.y * TILE + 8) && (!room || (c.x * TILE >= room.x && c.y * TILE >= room.y && c.x * TILE < room.x + room.w && c.y * TILE < room.y + room.h))) L.add(c.x * TILE + 8, c.y * TILE + 8, 10, LINE_GLOW[w.coil.type] ?? '#ffe6b8', 0.4);
+  if (dark) for (const w of g.lines) if (w.at !== -1) for (const c of w.cells) if (!c.over && lineLit(g, w, c) && fx.seen(c.x * TILE + 8, c.y * TILE + 8) && (!room || (c.x * TILE >= room.x && c.y * TILE >= room.y && c.x * TILE < room.x + room.w && c.y * TILE < room.y + room.h))) L.add(c.x * TILE + 8, c.y * TILE + 8, 6, LINE_GLOW[w.coil.type] ?? '#ffe6b8', 0.2);
   // The breach lights the land around it, and so does every gateway left open.
   const tear = g.map.properties.world === true ? breachSize(g) : 0;
   if (tear > 0) {

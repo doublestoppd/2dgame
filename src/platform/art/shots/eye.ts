@@ -1,5 +1,5 @@
-// B8, the eye: the dog on his side, so close that his face fills the picture. A muzzle, a nose, an ear, one tan spot:
-// ours, before the lid moves. Settings: `stage` 1 (shut) to 5 (wide open), `brown` true for the morning he is only a
+// B8, the eye: the dog on his side, so close that his face fills the picture. His muzzle, his nose, the root of the ear that
+// stands (his right one, the tan one): ours, before the lid moves. Settings: `stage` 1 (shut) to 5 (wide open), `brown` true for the morning he is only a
 // dog again, `grade` for the light.
 
 import type { Look } from '../../../game/cinema/types';
@@ -50,16 +50,18 @@ function hairs(p: Sheet, n: number, seed: number, r: Ramp, where: readonly [numb
 }
 /** The head, in big quiet shapes. `f` 1 is the breath: the whole of it lifts by a pixel (see `move`), and the ends of the coat with it. */
 function head(p: Sheet, f: number, k: Look): void {
-  const tn = light(RAMPS.tan, k), cr = coolCream(k), er = light(RAMPS.ear, k), ink = inkOf(k), n = f;
+  const tn = light(RAMPS.tan, k), cr = coolCream(k), ink = inkOf(k), n = f;
   p.rect(0, 0, W, H, tn[2]!);
   // Light on the brow; the cheek turns away from it below.
   p.blob(o(20, -20, 62, -14, 140, -20, 138, 2, 116, 14, 84, 14, 58, 22, 42, 36, 26, 52), tn[3]!); locks(p, tn[3]!, 6, 11, 8, [-0.92, 0.36], n, 118, 13, 84, 15, 58, 23, 42, 38, 30, 52);
   p.blob(o(-20, 100, 12, 100, 40, 108, 66, 118, 92, 130, 88, 170, -20, 170), tn[1]!); locks(p, tn[1]!, 7, 12, 9, [-0.94, -0.3], n, 88, 126, 62, 115, 36, 106, 6, 101);
   hairs(p, 70, 41, tn, [-4, -2, 150, 146], n);
-  // The cream blaze between the eyes, running down into the muzzle, cool and much lighter: the one big change of colour in the coat.
-  p.blob(o(190, -6, 160, 2, 144, 18, 137, 38, 137, 56, 130, 72, 118, 88, 104, 100, 92, 114, 86, 134, 84, 170, 190, 170), cr[2]!);
-  locks(p, cr[2]!, 9, 9, 8, [-0.92, -0.32], n, 146, 16, 138, 36, 137, 56, 130, 73, 118, 89, 104, 101, 93, 114, 87, 134);
-  p.blob(o(190, -4, 170, 8, 156, 24, 150, 46, 152, 66, 164, 74, 190, 66), cr[3]!);
+  // Between his eyes the forehead takes the light too.
+  p.blob(o(200, -20, 156, -20, 148, 4, 150, 26, 160, 44, 200, 52), tn[3]!); locks(p, tn[3]!, 4, 10, 8, [-0.6, 0.8], n, 150, 10, 151, 27, 161, 45, 178, 50);
+  // The cream muzzle, cool and much lighter, begins below the eye: the one big change of colour in the coat.
+  p.blob(o(200, 82, 176, 76, 156, 75, 140, 80, 124, 90, 106, 100, 93, 114, 86, 134, 84, 170, 200, 170), cr[2]!);
+  locks(p, cr[2]!, 8, 9, 8, [-0.72, -0.62], n, 176, 77, 156, 76, 140, 81, 124, 91, 106, 101, 94, 114, 87, 134);
+  p.blob(o(200, 90, 178, 80, 158, 80, 142, 87, 132, 95, 150, 93, 176, 98, 200, 112), cr[3]!);
   p.blob(o(80, 170, 92, 136, 110, 128, 132, 130, 152, 142, 190, 146, 190, 170), cr[1]!); locks(p, cr[1]!, 4, 9, 8, [-0.9, -0.4], n, 128, 130, 108, 128, 92, 136, 84, 152);
   for (const [a, b] of [[104, 112], [111, 121], [119, 110]] as const) p.rect(X + a, Y + b, 2, 2, cr[0]!);
   // The nose comes into the picture at the lower right, black and wet, turned the way his whole head is turned.
@@ -69,15 +71,15 @@ function head(p: Sheet, f: number, k: Look): void {
     area(q, o(142, 120, 152, 118, 162, 127, 157, 138, 145, 132), () => ink);
   }, ink);
   p.tidy();
-  // His ear has fallen forward over the corner.
-  p.blob(o(-20, -20, 40, -20, 36, 4, 28, 30 + n, 20, 54 + n, 8, 74 + n, -20, 80), tn[1]!);
+  // The root of his ear in the corner, and the hollow of it.
+  p.blob(o(-20, -20, 40, -20, 36, 4, 27, 28 + n, 14, 48 + n, 0, 64 + n, -20, 70), tn[1]!);
   piece(p, (q) => {
-    q.blob(o(-20, -20, 32, -20, 29, 4, 21, 28 + n, 12, 50 + n, 1, 67 + n, -20, 72), er[2]!);
-    area(q, o(-20, 40, 0, 32, 14, 14, 32, -10, 38, 30, 14, 90, -20, 90), () => er[1]); area(q, o(-20, 60, -2, 54, 10, 40, 24, 22, 24, 66, -20, 90), () => er[0]);
-    q.stroke(o(14, -6, 8, 14, -4, 30), [1, 5, 1], er[3]!);
+    q.blob(o(-20, -20, 34, -20, 30, 2, 20, 24 + n, 8, 42 + n, -4, 56 + n, -20, 64), tn[2]!);
+    area(q, o(-24, -24, 22, -24, 19, 0, 10, 19 + n, -2, 34 + n, -24, 46), () => tn[1]); area(q, o(-24, -24, 12, -24, 9, -2, 2, 14 + n, -8, 25 + n, -24, 32), () => tn[0]);
+    q.stroke(o(28, -8, 23, 8, 14, 24 + n, 2, 39 + n), [1, 3, 3, 1], tn[3]!);
   }, ink);
   // The tuft a dog has over his eye, which does his frowning for him: a few pale points, no edge to it.
-  for (const [x, y, dx, dy, c] of [[104, 27, -17, -5, 1], [98, 24, -18, -6, 2], [90, 21, -17, -3, 2], [82, 21, -16, 2, 2], [96, 28, -18, -2, 2], [86, 26, -16, 3, 1]] as const) p.stroke(o(x, y - n, x + dx * 0.5, y + dy * 0.6 - n, x + dx, y + dy + 1 - n), [2.4, 4.4, 0.6], cr[c]!);
+  for (const [x, y, dx, dy, c] of [[104, 27, -17, -5, 1], [98, 24, -18, -6, 2], [90, 21, -17, -3, 2], [82, 21, -16, 2, 2], [96, 28, -18, -2, 2], [86, 26, -16, 3, 1]] as const) p.stroke(o(x, y - n, x + dx * 0.5, y + dy * 0.6 - n, x + dx, y + dy + 1 - n), [2.4, 4.4, 0.6], mix(tn[3]!, cr[3]!, 0.2 + c * 0.2));
 }
 /** The muzzle is a clearer, colder light than the tan. */
 const coolCream = (k: Look): string[] => { const r = light(RAMPS.cream, k); return gradeOf(k) === 'soul' ? r.map((c) => mix(c, '#a9b8d8', 0.24)) : r; };

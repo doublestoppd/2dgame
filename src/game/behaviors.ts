@@ -920,7 +920,7 @@ function timedFlag(spellId: string, sprite: string): Behavior {
 BEHAVIORS.turbine = timedFlag('gale', 'turbine');
 BEHAVIORS.conduit = timedFlag('lightning', 'conduit');
 
-/** Pixels a second at which a saw (kind "saw") runs up and down its stream. */
+/** Pixels a second at which a saw (kind "saw") runs up and down its track. */
 const SAW_SPEED = 104;
 /** Left edge of the wheel of a saw. */
 export function sawAt(a: Actor): number {

@@ -1,7 +1,8 @@
 // The cast, large: head and shoulders from the front, in a 64 x 64 box that
 // `at` places and scales. Shared by every shot, so that a face is the same
 // face in all of them; a shot adds its own light (mix towards its grade), its
-// expression and its outline (`p.outline()`) on top.
+// expression and its outline (`p.outline()`) on top. The dog's head, in the same
+// box, is in d_dog.ts.
 
 import { Pix, darken, mix } from '../draw';
 
@@ -32,19 +33,6 @@ export function hero(s: S): void {
   s.P([18, 21, 19, 11, 24, 6, 32, 4.5, 40, 6, 45, 11, 46, 21], st); s.P([19, 20, 20, 11, 25, 7, 31, 6, 27, 11, 26, 20], stL); s.P([39, 6, 45, 11, 46, 21, 40, 21, 41, 12], stD);
   s.P([18, 17, 46, 17, 46, 21, 18, 21], stDD);
   s.E(32, 23, 29, 4.6, stD); s.E(32, 21.8, 29, 4, st); s.E(21, 21.2, 16, 2.6, stL); s.P([18.4, 17.5, 45.6, 17.5, 45, 20.5, 32, 21.5, 19, 20.5], stDD);
-}
-/** Eye colours: brown-black by default; '#8ab4ff' where Oswin looks out. eyeL is the one on the left of the picture. */
-export function dog(s: S, eyeL = K, eyeR = K): void {
-  const t = '#d9a066', tL = '#e6be91', tD = '#ae8056', c = '#f6e3bc', cD = '#c4b49b', e = '#8a5a3a', eD = '#674332', r = '#c4493e', rD = '#8f3835', g = '#f6d76a', n = '#2a1f26';
-  s.P([14, 64, 18, 46, 46, 46, 50, 64], t); s.P([44, 48, 46, 46, 50, 64, 43, 64], tD); s.E(32, 62, 9, 11, c);
-  s.P([17, 47, 47, 47, 48, 52, 32, 55, 16, 52], r); s.P([38, 49, 47, 48, 48, 52, 36, 55], rD); s.E(32, 56, 3.2, 3.4, g); s.E(31, 55, 1.2, 1.2, '#fff8e0');
-  s.P([28, 9, 25, 4, 30, 7, 32, 2, 34, 7, 39, 5, 37, 10], t);
-  s.E(32, 26, 19, 18, t); s.E(27, 17, 11, 7, tL); s.P([46, 18, 51, 26, 48, 38, 42, 43, 45, 32], tD);
-  s.E(32, 39, 13.5, 9.5, cD); s.E(31.6, 38, 13, 9.3, c); s.P([28, 32, 32, 20, 36, 32], c);
-  s.P([19, 9, 24, 13, 17, 21, 17, 34, 13, 43, 7, 42, 5, 32, 8, 19, 13, 11], e); s.P(flip([19, 9, 24, 13, 17, 21, 17, 34, 13, 43, 7, 42, 5, 32, 8, 19, 13, 11]), eD); s.P([14, 12, 18, 10, 12, 21, 10, 30, 8, 24], '#a6795a');
-  s.E(24, 27, 2.6, 3.4, eyeL); s.E(40, 27, 2.6, 3.4, eyeR); if (eyeL !== K) s.E(24, 27.4, 1.1, 1.8, K); if (eyeR !== K) s.E(40, 27.4, 1.1, 1.8, K);
-  s.E(23, 25.4, 1, 1, '#fff8e0'); s.E(39, 25.4, 1, 1, '#fff8e0'); s.E(24, 20.5, 2.6, 1.2, tL); s.E(40, 20.5, 2.6, 1.2, tL);
-  s.E(32, 34, 4.8, 3.3, n); s.E(30.4, 32.8, 1.4, 0.8, '#7c6f78'); s.L(32, 37, 32, 41, eD); s.L(32, 42, 28, 42, eD); s.L(28, 42, 25.5, 40, eD); s.L(32, 42, 36, 42, eD); s.L(36, 42, 38.5, 40, eD);
 }
 export function oswin(s: S): void {
   const sk = '#e0b090', skD = '#b79079', b = '#e8e8e8', bD = '#bebdc0', bDD = '#92909a', r = '#3d4a8c', rL = '#777ea5', rD = '#31386b', g = '#e0c070', gD = '#a8842f';

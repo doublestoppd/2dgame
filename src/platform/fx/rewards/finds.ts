@@ -448,7 +448,7 @@ function pick(e: FxEvent, fx: Fx, g: Game, spec: string): void {
 
 // ------------------------------------------------------------- the dog digs
 /** He stands off the spot, so that the hole is under his paws and seen; `side` 1: he is right of it and looks left. */
-let digger: { g: Game | null; side: number; from: number } = { g: null, side: 1, from: 0 };
+let digger = { side: 1 };
 const earthOf = (g: Game, x: number, y: number): keyof typeof EARTHS => {
   const m = floorAt(g, x, y);
   return m === 'snow' || m === 'ice' ? 'snow' : m === 'sand' ? 'sand' : 'soil';
@@ -461,7 +461,7 @@ on('dig', (e, fx, g) => {
   if (first) {
     // He stands beside it (see BEHAVIORS.dig): the earth flies out behind him.
     const side = dog?.dig?.face === 'right' ? -1 : 1;
-    digger = { g, side, from: e.tick };
+    digger = { side };
     fx.act(620, (t) => (t > 60 && !fx.seen(e.x, e.y) ? false : undefined), (ctx, cx, cy, t) => {
       const thin = t < 560 ? 0 : Math.min(4, (t - 560) >> 4);
       if (thin >= 4) return;
@@ -473,23 +473,6 @@ on('dig', (e, fx, g) => {
   fx.spray(clod(EARTHS[kind]), 5, e.x + s * 5, e.y + 1, s, -0.08);
   if (first) fx.spray(DUST, 2, e.x, e.y + 2);
 });
-/** The dog at work, drawn in his place by the renderer. False: he is not digging. */
-export function drawDigger(g: Game, sprite: (id: string, frame: number, x: number, y: number, opts?: { flip?: boolean }) => void, rect: (x: number, y: number, w: number, h: number, c: string) => void): boolean {
-  const dog = g.dog;
-  if (!dog || digger.g !== g || g.events === null) return false;
-  if (!dog.dig?.there || g.feel.tick - digger.from > 70) return false;
-  const beat = (g.feel.tick >> 2) & 1;
-  const x = dog.px - 3;
-  const y = dog.py - 8;
-  const right = digger.side < 0;
-  // Head down, rump up; the front paws take turns.
-  sprite('dog:sniff', (right ? 3 : 2) * 2 + beat, x, y + beat);
-  const paw = (ox: number, oy: number, c: string): void => rect(right ? x + 15 - ox - 2 : x + ox, y + oy, 3, 2, c);
-  paw(beat ? 1 : 5, beat ? 13 : 15, '#f4efd0');
-  paw(beat ? 6 : 2, beat ? 15 : 13, '#c9a67a');
-  return true;
-}
-
 /** Frames after the last blow until the body of a guardian has come apart. */
 const SPLIT = 86;
 // ------------------------------------------ given by somebody, or won in a fight

@@ -15,6 +15,7 @@ import { drawSprite } from './art';
 import { drawFishingWater } from './fx/rewards/fishing';
 import { bump, cardAge, cardHeart, cardLeaves, cardRays, cardSwell, cardTitled, cardWhite, counting, drawHeart, drawShards, drawSlot, hop, hushed, shownHearts, shownKeys, shownSpell, spending, unfold, watchHearts } from './fx/rewards/hud';
 import { newPlace, placeBanner } from './place';
+import { dogFace } from './art/dogface';
 import { drawText, drawTextOutlined, drawUiText, measureText, textWidth, UI_LINE } from './pixelFont';
 
 const S = UI_SCALE;
@@ -456,9 +457,8 @@ export function drawCaption(ctx: CanvasRenderingContext2D, g: Game, d: Draw): vo
 }
 
 // ------------------------------------------------------------- dialogue
-interface Face { id: string; frame: number; crop: readonly [number, number, number, number] }
+interface Face { id: string; frame: number; crop?: readonly [number, number, number, number] }
 const HUMAN_FACE = [3, 1, 10, 10] as const;
-const DOG_FACE = [3, 2, 10, 10] as const;
 
 const STORY_FACES: Readonly<Record<string, string>> = { vaelkor: 'vaelkor' };
 
@@ -472,7 +472,7 @@ function faceOf(g: Game, speaker: string): Face | null {
   // Story characters who are not a townsperson on this map (Vaelkor is a boss in his throne room).
   const look = STORY_FACES[key];
   if (look) return { id: `hum:${look}`, frame: 0, crop: HUMAN_FACE };
-  if (speaker === g.save.dog || speaker === 'Oswin') return { id: 'dog', frame: 0, crop: DOG_FACE };
+  if (speaker === g.save.dog || speaker === 'Oswin') return { id: 'dog:face', frame: dogFace(speaker === 'Oswin', g.script.poses.get('dog')?.name, g.cinema.id === 'ending_union' || g.flag('ending.union')) };
   return null;
 }
 
@@ -574,7 +574,7 @@ export function drawDialog(g: Game, d: Draw): void {
     const p = L.portrait;
     well(d, p.x, p.y, p.size, p.size);
     const f = faceOf(g, dl.speaker);
-    if (f) d.sprite(f.id, f.frame, p.x + 1, p.y + 1, { scale: 2, crop: f.crop });
+    if (f) d.sprite(f.id, f.frame, p.x + 1, p.y + 1, f.crop && { scale: 2, crop: f.crop });
     else centerText(d, dl.speaker.slice(0, 1).toUpperCase(), p.x + p.size / 2 + 0.5, p.y + 7, T.dim, { bold: true, size: 2 });
   }
   let left = Math.floor(dl.shown);

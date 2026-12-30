@@ -127,7 +127,7 @@ function fence(p: Sheet, f: number, k: Look): void {
   p.lay(cat);
 }
 
-const TAN = '#d9a066', TAN_D = '#ae8056', EAR = '#50352d', CREAM = '#fbedce';
+const TAN = '#d6995f', TAN_D = '#aa7550', TAN_L = '#e9bf90', EAR = '#522f26', EAR_L = '#754530', CREAM = '#fbedce';
 /** Two going home, seen from behind and a little from the side: a hat, and a dog with his tail up. `f` is the step. */
 function hero(p: Sheet, f: number): void {
   const o = (x: number, y: number, w: number, h: number, c: string): void => p.rect(x, y, w, h, c), a = f ? 1 : 0;
@@ -141,18 +141,19 @@ function hero(p: Sheet, f: number): void {
   o(0, 7, 17, 3, '#e6d5a1'); o(1, 9, 15, 1, '#7e7260'); o(0, 8, 3, 1, '#a79a7a'); o(12, 7, 5, 1, '#fff0c0'); o(4, 2, 9, 5, '#e6d5a1'); o(5, 1, 7, 1, '#f0e2ba'); o(4, 5, 9, 2, '#7e7260'); o(11, 2, 2, 3, '#fff0c0');
 }
 function dog(p: Sheet, f: number): void {
-  const o = (x: number, y: number, w: number, h: number, c: string): void => p.rect(x, y, w, h, c), a = f & 1, w = f > 1 ? 1 : 0;
-  // His head turned back and up to the one in the hat: muzzle and nose on that side, one ear hanging on the other.
-  p.ell(12.4, 6, 4, 3.9, TAN); o(11, 2, 4, 1, '#f1c088');
-  p.poly([10, 3.4, 6.4, 2.4, 5, 3.6, 5.6, 6, 8, 7.6, 11, 8.4], CREAM); o(4, 2, 2, 2, '#2a2123'); o(6, 6, 3, 1, TAN_D); o(10, 4, 1, 2, '#2a2123');
-  o(13, 3, 3, 3, EAR); o(14, 4, 3, 6, EAR);
-  o(8, 10, 8, 2, '#c4493e');
+  const T = 4, o = (x: number, y: number, w: number, h: number, c: string): void => p.rect(x, y + T, w, h, c), q = (...v: number[]): number[] => v.map((n, i) => n + (i % 2 ? T : 0)), a = f & 1, w = f > 1 ? 1 : 0;
+  // His head turned back and up to the one in the hat: muzzle and nose on that side, the tan ear up on the far side, the dark one hanging on the near.
+  o(10, -3, 1, 6, TAN_L); o(11, -2, 1, 5, TAN_D); o(12, -1, 1, 3, TAN); o(13, 0, 1, 2, TAN);
+  p.ell(12.4, 6 + T, 4, 3.9, TAN); o(11, 2, 3, 1, TAN_L);
+  p.poly(q(8.4, 3.6, 6.4, 2.6, 5, 3.6, 5.6, 6, 8, 7.6, 10.4, 8.4, 10, 6), CREAM); o(4, 2, 2, 2, '#2a2123'); o(6, 6, 3, 1, '#cfae84'); o(10, 4, 1, 2, '#2a2123');
+  o(13, 3, 3, 1, EAR_L); o(13, 4, 4, 2, EAR_L); o(14, 6, 3, 4, EAR); o(14, 5, 1, 4, EAR_L); o(15, 10, 1, 1, EAR);
+  o(8, 10, 6, 2, '#c4493e');
   // Far legs, near legs, ground between them.
   o(7 + a, 17, 2, 4, TAN_D); o(16 - a, 16, 2, 4, TAN_D); o(7 + a, 20, 2, 1, '#c5b499'); o(16 - a, 19, 2, 1, '#c5b499');
-  p.blob([1, 14, 3.4, 11.6, 9, 11, 15.4, 11, 18, 13, 17.4, 16.4, 12, 17.4, 5, 18, 1.4, 17], TAN); o(5, 11, 10, 1, '#f1c088'); o(4, 17, 12, 1, TAN_D);
+  p.blob(q(1, 14, 3.4, 11.6, 9, 11, 15.4, 11, 18, 13, 17.4, 16.4, 12, 17.4, 5, 18, 1.4, 17), TAN); o(5, 11, 10, 1, TAN_L); o(4, 17, 12, 1, TAN_D);
   o(2 - a, 17, 3, 4, TAN); o(12 + a, 17, 3, 4, TAN); o(2 - a, 20, 3, 2, CREAM); o(12 + a, 20, 3, 2, CREAM);
   // The tail stands up behind in a curve, its tip cream.
-  p.stroke([2.6, 13.6, 0.8, 11.4, 1 + w, 9], [2.4, 2.2, 1.8], TAN_D); o(w, 7, 2, 2, CREAM);
+  p.stroke(q(2.6, 13.6, 0.8, 11.4, 1 + w, 9), [2.4, 2.2, 1.8], TAN_D); o(w, 7, 2, 2, CREAM);
 }
 function shadow(p: Sheet): void { for (let y = 0; y < 7; y++) p.rect(10 - y * 1.6, y, 9 + (y < 5 ? 1 : 0), 1, '#4c3636'); }
 /** They come up the path together, and get no smaller: it is not far. */
@@ -188,7 +189,7 @@ export const SHOTS: readonly Shot[] = [{
     { name: 'shadow_a', size: [20, 7], at: [62, 114], by: [], show: (e) => e.look.state === 'evening', paint: shadow, move: (e) => [walk(e) * 9, -walk(e) * 7] },
     { name: 'shadow_b', size: [20, 7], at: [87, 115], by: [], show: (e) => e.look.state === 'evening', paint: shadow, move: (e) => [walk(e) * 9, -walk(e) * 7] },
     { name: 'hat', size: [17, 28], at: [68, 88], by: [], frames: 2, frame: step, show: (e) => e.look.state === 'evening', paint: evening(hero), move: (e) => [walk(e) * 9, -walk(e) * 7 - step(e)] },
-    { name: 'tail', size: [20, 24], at: [91, 94], by: [], frames: 4, frame: (e) => step(e) + 2 * (Math.floor(e.loop * (e.calm ? 3 : 5)) % 2), show: (e) => e.look.state === 'evening', paint: evening(dog), move: (e) => [walk(e) * 9, -walk(e) * 7] },
+    { name: 'tail', size: [20, 28], at: [91, 90], by: [], frames: 4, frame: (e) => step(e) + 2 * (Math.floor(e.loop * (e.calm ? 3 : 5)) % 2), show: (e) => e.look.state === 'evening', paint: evening(dog), move: (e) => [walk(e) * 9, -walk(e) * 7] },
     { name: 'near', paint: fence, by: ['state', 'lamp'], frames: 2, fps: 0.8, push: [-7, 0] },
   ],
   states: { predawn: {}, lit: { lamp: 3, star: false }, evening: { state: 'evening' } },

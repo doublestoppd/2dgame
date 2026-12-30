@@ -1,8 +1,8 @@
 // The wire along the floor from a coil to whatever it powers, the chain from a
 // water-driven machine to the door it holds shut, and the line from every
 // plate, crystal, torch and wind wheel to what it works. Worked out from the map
-// when it is entered (nothing to place by hand): over plain floor, and on a
-// raised rail over pits, lava and water, to every door, bridge or stair whose
+// when it is entered (nothing to place by hand): over plain floor, and
+// unseen across pits, lava and water, to every door, bridge or stair whose
 // condition names its flag.
 
 import { TILE } from '../core/config';
@@ -11,7 +11,7 @@ import type { Game } from './game';
 import { flagsOf, flagSet, FROZEN, timeLeft, WARN } from './looks';
 import type { Actor } from './types';
 
-export interface WireCell { x: number; y: number; mask: number; /** Steps from the coil. */ n: number; /** It hangs over a pit, lava or water here. */ over: boolean; /** The other wires that run through here to a door that wants them all, and how far along theirs this cell is. */ joint?: { w: Wire; n: number }[] }
+export interface WireCell { x: number; y: number; mask: number; /** Steps from the coil. */ n: number; /** A pit, lava or water is here: it is not drawn. */ over: boolean; /** The other wires that run through here to a door that wants them all, and how far along theirs this cell is. */ joint?: { w: Wire; n: number }[] }
 export interface Wire {
   coil: Actor;
   flag: string;
@@ -35,7 +35,7 @@ export const LINE_SPEED = 26;
 const MAX = 60;
 /** Cables go further. */
 const FAR = 90;
-/** Where nothing can be laid on the ground, but a rail can be hung over it. */
+/** Where nothing can be laid on the ground: it goes on beyond, and what lies between is not drawn. */
 const GAPS: ReadonlySet<number> = new Set([TERRAIN.pit, TERRAIN.lava, TERRAIN.deep, TERRAIN.current, TERRAIN.shallow, TERRAIN.poison]);
 /** What has a line cut into the floor. */
 const LINED = ['plate', 'switch', 'torch', 'turbine', 'bell'] as const;
