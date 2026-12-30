@@ -1,5 +1,5 @@
 {
-  "_comment": "Hollow Crypt (d06): the guardian falls and the seal of the stone breaks; the stone is in the wand and the gateway shut, and the ring in the floor wakes (src/game/bossend.ts). What it changed outside is told by the dog (story.json: news_d06, story_tier_N).",
+  "_comment": "Hollow Crypt (d06): the guardian falls and the seal of the stone breaks; the stone is in the wand and the gateway shut, and the ring in the floor wakes (src/game/bossend.ts). What it changed outside is seen and said out there (story.json: after_d0N, story_tier_N, quarrel, story_seven; src/game/beats.ts).",
   "d06_lore_merge": [
     ["say","","Day 60. Two souls in one body don't stay two. He isn't quite Ansel now, and he isn't quite my dog. He's happy, though."],
     ["wait",0.6],
@@ -9,10 +9,6 @@
     ["bossend","unseal"]
   ],
   "relic_d06": [
-    ["bossend","ring"],
-    ["if","d06.lore_merge","read"],
-    ["end"],
-    ["label","read"],
-    ["say","{hero}","I need to ask Oswin about that writing."]
+    ["bossend","ring"]
   ]
 }

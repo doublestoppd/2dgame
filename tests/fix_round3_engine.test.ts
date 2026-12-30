@@ -302,17 +302,17 @@ describe('cancelling a choice', () => {
     const [main, ...sure] = choices.map((s) => choiceCancel(s[2] as unknown as [string, string][], s[4]));
     expect(main, 'let Oswin go or let them stay together').toBeUndefined();
     for (const c of sure) expect(c).toEqual({ target: 'ask', index: 1 });
-    // Played: Back does nothing at the question, and takes "Let me think" at the confirmation.
+    // Played: Back does nothing at the question, and takes "Not yet" at the confirmation.
     const w = sim(openMap(), 'test', 's');
     const g = w.g;
     g.run('veil_choice');
-    for (let i = 0; i < 400 && !g.script.dialog?.options; i++) w.press('interact');
+    for (let i = 0; i < 4000 && !g.script.dialog?.options; i++) w.press('interact');
     expect(g.script.dialog?.options?.[0]).toBe('Let Oswin go');
     w.press('pause');
     w.press('dodge');
     expect(g.script.dialog?.options?.[0]).toBe('Let Oswin go');
     w.press('interact');
-    expect(g.script.dialog?.options?.[0]).toBe('Yes, let him go');
+    expect(g.script.dialog?.options?.[0]).toBe('Yes');
     w.press('pause');
     expect(g.script.dialog?.options?.[0]).toBe('Let Oswin go');
     expect(g.flag('ending_seen')).toBe(false);

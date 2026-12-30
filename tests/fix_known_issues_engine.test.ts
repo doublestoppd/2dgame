@@ -160,6 +160,12 @@ describe("Vaelkor's throne scene", () => {
     expect(w.g.flag('veil.throne_seen')).toBe(true);
     expect(a.state).toBe('sleep');
     w.skipText();
+    // He sleeps on until the hero comes up to him; then there are words once more, and then he is awake.
+    w.step(120);
+    expect(a.state).toBe('sleep');
+    for (let i = 0; i < 200 && !w.g.script.active; i++) w.step(1, { x: 0, y: -1 });
+    expect(w.g.flag('seen.veil_throne_2')).toBe(true);
+    w.skipText();
     w.step(120);
     expect(a.state).not.toBe('sleep');
   });

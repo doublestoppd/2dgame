@@ -362,6 +362,7 @@ describe('boss fights on the shipped maps', () => {
     expect(gotoBoss(w.g, spot)).toBe(true);
     w.step(2);
     w.skipText();
+    if (boss === 'vaelkor') w.g.setFlag('seen.veil_throne_2'); // (the words at the throne have been said: he stands up)
     return { w, a: w.g.actor(spot.entity)! };
   };
 

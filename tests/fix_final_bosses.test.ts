@@ -25,6 +25,14 @@ const bossRoom = (boss: string): { w: Sim; a: Actor } => {
   for (const id of SPELL_ORDER) w.g.save.progress = acquireSpell(w.g.save.progress, id);
   w.step(5); // the words before the last fight begin
   w.skipText();
+  if (boss === 'vaelkor') {
+    // He waits until the hero has come up to him, and there are words once more.
+    for (let i = 0; i < 200 && !w.g.script.active; i++) w.step(1, { x: 0, y: -1 });
+    expect(w.g.flag('seen.veil_throne_2')).toBe(true);
+    w.skipText();
+    // (The fight begins with the hero on the open floor before the throne, where he can see him wherever he warps.)
+    w.g.p.y = 7.5 * TILE;
+  }
   return { w, a: w.g.actor(spot.entity)! };
 };
 const untouchable = (w: Sim, n = 1): void => {
@@ -129,7 +137,7 @@ describe('the finale', () => {
     g.hitActor(a, { dmg: 4, kx: 0, ky: 0, spell: null, kind: 'melee' });
     expect(a.dead).toBe(true);
     // (The first line is said over a picture; at the second one they stand in the room.)
-    for (let i = 0; i < 2400 && !/Get up/.test(g.script.dialog?.pages.flat().join(' ') ?? ''); i++) g.script.dialog ? w.press('interact') : w.step(1);
+    for (let i = 0; i < 2400 && !/not going to kill you/.test(g.script.dialog?.pages.flat().join(' ') ?? ''); i++) g.script.dialog ? w.press('interact') : w.step(1);
     return { w, a };
   };
 
@@ -138,7 +146,7 @@ describe('the finale', () => {
       const { w } = fall(dx, dy);
       const g = w.g;
       const v = g.actor('vaelkor_yield')!;
-      expect(g.script.dialog?.pages.flat().join(' ')).toMatch(/Get up/);
+      expect(g.script.dialog?.pages.flat().join(' ')).toMatch(/not going to kill you/);
       expect(g.p.facing).toBe('up');
       expect(g.p.y).toBeGreaterThan(v.y + v.h);
       expect(g.p.y - v.y).toBeLessThan(3 * TILE);
@@ -165,7 +173,7 @@ describe('the finale', () => {
     throw new Error(`never said ${String(line)}`);
   };
 
-  it('the blue light leaves the dog before the goodbye, and both endings close at the water', () => {
+  it('the blue light leaves the dog after the goodbye, and both endings close at the water', () => {
     for (const pick of [0, 1]) {
       const w = sim(maps, 'overworld', 'from_veil');
       const g = w.g;
@@ -175,7 +183,9 @@ describe('the finale', () => {
       g.cinema.live = true;
       g.run('veil_choice');
       if (pick === 0) {
-        // The light leaves the dog in a picture of its own, before the hero says goodbye.
+        // First Oswin says goodbye; then the light leaves the dog in a picture of its own, and it is the dog the hero calls.
+        until(w, /^Bye, /, pick);
+        expect(g.cinema.screen(g).pic.shot).not.toBe('b7_soul');
         let light = false;
         for (let i = 0; i < 6000 && !light; i++) {
           light = g.cinema.screen(g).pic.shot === 'b7_soul';
@@ -185,9 +195,9 @@ describe('the finale', () => {
           w.step(1);
         }
         expect(light).toBe(true);
-        until(w, /Goodbye, Oswin/, pick);
+        until(w, /^Dog\?$/, pick);
       }
-      until(w, pick === 0 ? /One more cast/ : /got a bite/, pick);
+      until(w, pick === 0 ? /^Woof!$/ : /^Did you want that back\?$/, pick);
       for (let i = 0; i < 1200 && g.cinema.active; i++) g.script.dialog ? w.press('interact') : w.step(1);
       const water = g.map.entities.find((e) => e.id === 'fishing_breach')!;
       expect(Math.hypot(g.p.x + 5 - water.x * TILE - 8, g.p.y + 4 - water.y * TILE - 8)).toBeLessThan(2 * TILE);

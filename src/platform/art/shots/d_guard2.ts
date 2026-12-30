@@ -136,7 +136,7 @@ function unseen(p: Sheet, f: number): void {
       if (f < 3 && inArch(sx, sy) && sy < t) p.px(x, y, sy > t - 2 ? '#07050c' : sy > t - 8 ? '#3a2f5c' : sy > t - 10 ? '#191424' : sy > t - 15 ? '#2a2140' : '#120e1c');
       continue;
     }
-    // The ball: grey violet, in shadow under the lid and in both corners.
+    // The ball: gray violet, in shadow under the lid and in both corners.
     const side = Math.abs(sx - cx) / 60;
     p.px(x, y, sy < t + 1.6 || sy > b - 1 ? '#07050c' : sy < t + 7 + side * 7 ? '#6e6288' : side > 0.8 + (sy - 74) * 0.006 ? '#8c80a4' : '#bdb2ca');
     const dx = sx - cx, dy = sy - cy, d = Math.hypot(dx, dy);
@@ -184,7 +184,7 @@ function helm(p: Sheet): void {
     c(s).poly([-68, 10, -68, -14, -56, -36, -34, -51, -4, -57, 28, -52, 54, -36, 70, -12, 72, 12, 66, 24, 60, 50, 46, 44, 38, 56, 22, 46, 8, 54, -12, 60, -30, 46, -44, 52, -58, 40, -64, 24], IRON[2]!);
     s.inside((q) => {
       const d = c(q);
-      // Facets: four greys and nothing between them.
+      // Facets: four grays and nothing between them.
       d.poly([-70, -12, -56, -36, -34, -51, -30, -51, -34, -12], IRON[4]!); d.poly([-34, -52, -4, -58, 6, -56, -10, -12, -34, -12], IRON[3]!);
       d.poly([30, -53, 54, -37, 72, -12, 74, 12, 40, -12], IRON[1]!); d.poly([54, -36, 72, -12, 74, 12, 66, 24, 60, -10], IRON[0]!);
       // Brow: one thick lit bevel over the slit, one dark one under it.

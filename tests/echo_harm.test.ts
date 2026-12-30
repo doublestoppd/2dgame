@@ -223,6 +223,7 @@ describe('what hurts it', () => {
     w.g.save.progress = acquireSpell(w.g.save.progress, 'echo');
     w.step(5);
     w.skipText();
+    w.g.setFlag('seen.veil_throne_2'); // (the words at the throne have been said: he stands up)
     w.g.p.cd = {};
     w.g.save.spell = 'echo';
     w.g.save.hp = 6;
@@ -286,6 +287,7 @@ describe('what hurts it', () => {
       g.save.progress = acquireSpell(g.save.progress, 'echo');
       w.step(5);
       w.skipText();
+      if (id === 'vaelkor') g.setFlag('seen.veil_throne_2'); // (the words at the throne have been said: he stands up)
       g.save.spell = 'echo';
       const a = g.actor(spot.entity)!;
       const room = g.rooms.find((r) => r.id === a.room) ?? { x: a.x - 160, y: a.y - 144, w: 320, h: 288 };

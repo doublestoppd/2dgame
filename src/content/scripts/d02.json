@@ -1,5 +1,5 @@
 {
-  "_comment": "Sunken Palace (d02): the guardian falls and the seal of the stone breaks; the stone is in the wand and the gateway shut, and the ring in the floor wakes (src/game/bossend.ts). What it changed outside is told by the dog (story.json: news_d02, story_tier_N).",
+  "_comment": "Sunken Palace (d02): the guardian falls and the seal of the stone breaks; the stone is in the wand and the gateway shut, and the ring in the floor wakes (src/game/bossend.ts). What it changed outside is seen and said out there (story.json: after_d0N, story_tier_N, quarrel, story_seven; src/game/beats.ts).",
   "boss_down_d02": [
     ["bossend","unseal"]
   ],

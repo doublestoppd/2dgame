@@ -362,7 +362,7 @@ Default names: hero Finn, dog Biscuit. In text always use {hero} and {dog}.
   Engine, The Unseen, Severed Titan, Veilkeeper. Final: Vaelkor, Lord of the
   Veil.
 - Mid-dungeon bosses: Rootbound Warden, Drowned Sentinel, Burrowing Horror,
-  Storm Sentinel, Arc Sentinel, Faceless Keeper, Rift Knight, Choirmaster.
+  Storm Sentinel, Arc Sentinel, Faceless Keeper, Breach Knight, Choirmaster.
 - Cave bosses: Rootmaw, Gloomwing, Cragback, Rimefang, Glass Scarab,
   Cinderlord.
 - Enemy names: as in the dump (src/content/enemies). Leave them.

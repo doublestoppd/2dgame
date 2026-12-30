@@ -80,6 +80,7 @@ const MADE: readonly [RegExp, string, RegExp][] = [
   [/^seen\.last_bell$/, 'src/game/bossend.ts', /setFlag\(`seen\.\$\{b\.script\}`\)/],
   [/^t\.from_d0[1-8]$/, 'src/game/beats.ts', /setFlag\(`t\.from_\$\{was\}`\)/],
   [/^gone\.\w+\.\w+$/, 'src/game/behaviors.ts', /key\(a, g, 'gone'\)/],
+  [/^keep\.keep_\d\d$/, 'src/game/behaviors.ts', /grant\(`keepsake:\$\{a\.id\}`, `keep\.\$\{a\.id\}`\)/],
   [/^ws\.\w+$/, 'src/game/behaviors.ts', /setFlag\(`ws\.\$\{a\.id\}`\)/],
   [/^fish\.\w+$/, 'src/game/fishing.ts', /`fish\.\$\{/],
   [/^bought\.\w+\.\d+$/, 'src/game/ui.ts', /`bought\.\$\{/],
@@ -93,6 +94,7 @@ const UNREAD: readonly [RegExp, string][] = [
   [/^q\.\w+\.(item|reward2?)$|^got\./, 'a gift is given once: grant() looks at the flag before it gives'],
   [/^pending\./, 'read by its first half: pendingScenes() in src/game/beats.ts'],
   [/^seen\.look_across_i3$/, 'a view that is shown once: the trigger looks at its own flag'],
+  [/^seen\.(last_door|ball)$/, 'a scene that plays once: the trigger looks at its own flag'],
 ];
 
 describe('flags', () => {

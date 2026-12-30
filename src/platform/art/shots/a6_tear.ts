@@ -12,7 +12,7 @@ const BLACK = '#0a0612';
 function sky(p: Sheet): void {
   const r = ['#0f091c', '#1a1032', '#2c1a4e', '#452a74', '#6a4096'];
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) p.px(x, y, along(r, 1.05 - Math.hypot((x - X - 100) / 112, (y - Y - 50) / 110) + (noise(x + y, y * 3, 30, 3) - 0.5) * 0.16, x, y, 0.45));
-  // Clouds torn towards it.
+  // Clouds torn toward it.
   for (let i = 0; i < 11; i++) { const y = 8 + i * 8, x = hash(i, 1, 5) * 50, l = 26 + hash(i, 2, 5) * 40; p.stroke([x, y + 6, x + l * 0.5, y + 2, x + l, y - 3], [0.4, 2.6, 0.4], i % 2 ? '#1a1032' : '#3a2263'); }
 }
 

@@ -166,6 +166,6 @@ describe('the last scene', () => {
   it('has Vaelkor say plainly that he is beaten', () => {
     const lines = says((veil as unknown as Record<string, Steps>).veil_finale);
     expect(lines.join(' ')).not.toMatch(/Finish it, then|may as well end it|meet as friends/);
-    expect(JSON.stringify(sceneVaelkor)).toContain("Go on, then. It's what you came for.");
+    expect(JSON.stringify(sceneVaelkor)).toContain('Let me speak to Ysmere first. She will have to move them without me.');
   });
 });

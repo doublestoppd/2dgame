@@ -127,7 +127,7 @@ function arena(a: Actor, g: Game): { x: number; y: number; w: number; h: number 
   return r ? { x: r.x + 20, y: r.y + 20, w: r.w - 40, h: r.h - 40 } : { x: a.homeX - 100, y: a.homeY - 60, w: 200, h: 160 };
 }
 
-/** Move the centre toward a point; true when it has arrived. */
+/** Move the center toward a point; true when it has arrived. */
 function flyTo(a: Actor, tx: number, ty: number, speed: number, dt: number): boolean {
   const dx = tx - (a.x + a.w / 2);
   const dy = ty - (a.y + a.h / 2);

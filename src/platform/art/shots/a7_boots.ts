@@ -1,5 +1,5 @@
 // A7, the boots, from the height of the grass. One comes down at 0.6 s, seen from the side; the other at 1.8 s, nearer
-// and turned towards us; the cape after them. Heel, toe, and the weight settles. The light is behind him, and stays
+// and turned toward us; the cape after them. Heel, toe, and the weight settles. The light is behind him, and stays
 // open between the hem and the grass. The grass bends and stays bent.
 
 import { pen, piece } from './d_tools';
@@ -68,7 +68,7 @@ function cape(p: Sheet, f: number): void {
   piece(p, (s) => {
     const a = pen(s, X, Y, 1), top = -14;
     a.poly([36, top, 140, top, 144 + swing * 0.6, 50, 148 + swing, 86, 24 + swing, 86, 29 + swing * 0.6, 50], r[1]!);
-    // Four heavy folds that open towards the hem.
+    // Four heavy folds that open toward the hem.
     s.inside((t) => { const b = pen(t, X, Y, 1); for (const [u0, u1, w, c] of [[52, 47, 9, 0], [76, 80, 12, 2], [96, 96, 12, 0], [126, 134, 12, 2], [138, 143, 8, 0]] as const) b.poly([u0 - w * 0.25, top, u0 + w * 0.25, top, u1 + swing * 0.6 + w * 0.4, 50, u1 + swing + w * 0.75, 90, u1 + swing - w * 0.6, 90, u1 + swing * 0.6 - w * 0.3, 50], r[c]!); });
     // The patch lies in the slope of its fold; the stitches are no two alike.
     const q = (x: number, y: number): [number, number] => [x + swing * (0.6 + (y - 50) / 100), y];

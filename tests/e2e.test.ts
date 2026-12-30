@@ -131,7 +131,7 @@ describe('end to end: atlas order, with five saves on the way', () => {
 
     // Release. The save file holds the ending the moment it is chosen.
     const { before, said } = r.finale('release');
-    expect(said.join(' ')).toMatch(/the ground holds/);
+    expect(said.join(' ')).toMatch(/it has stopped/);
     checkPostgame(r.disk!, 'release');
 
     // The other ending, from the save that was on disk when the choice was offered. Nothing is

@@ -4,8 +4,6 @@
 
 /** Scenes that are only a line or two so far. Each begins with the step ["label","stub"], which goes when it is written. */
 export const UNWRITTEN: Readonly<Record<string, string>> = {
-  quarrel: 'part 2', next_door: 'part 2', story_seven: 'part 2', seven_bell: 'part 2', last_door: 'part 2', last_bell: 'part 2', last_bell_auto: 'part 2',
-  ball: 'part 2', evening: 'part 2', lab_notebook: 'part 2', ending_last: 'part 2', veil_landing: 'part 2', veil_throne_2: 'part 2',
   brakka_board: 'part 4', slate_rest: 'part 4', slate_tag: 'part 4', brannoch_wand: 'part 4', halvenne_letter: 'part 4', halvenne_camp: 'part 4',
 };
 
@@ -21,6 +19,7 @@ const lastBell = { look: 'wall', answer: 'bell_far', after: 3, strokes: 3, answe
 export const UNPLACED: readonly Owed[] = [
   ...['d05', 'd06', 'd07', 'd08'].map((d) => doorstep(d, 'next_door', 'seen.quarrel')),
   ...['d07', 'd08'].map((d) => doorstep(d, 'last_door', 'relics>=7')),
+  { map: 'd02_f1', part: 'part 3', e: { id: 'palace_bell', type: 'bell', x: 22, y: 30, w: 1, h: 1, props: { look: 'post', flag: 'd02.bell', answer: 'bell_far', after: 4 } } },
   { map: 'd06_f2', part: 'part 3', e: { id: 'lab_desk', type: 'critter', x: 4, y: 2, w: 1, h: 1, props: { kind: 'spot', script: 'lab_notebook' } } },
   { map: 'd07_f3', part: 'part 3', e: { id: 'gate_bell', type: 'bell', x: 10, y: 8, w: 1, h: 1, props: { ...lastBell } } },
   { map: 'd08_f3', part: 'part 3', e: { id: 'gate_bell', type: 'bell', x: 39, y: 17, w: 1, h: 1, props: { ...lastBell, answerIf: 'boss:d08' } } },
@@ -31,4 +30,4 @@ export const UNPLACED: readonly Owed[] = [
 ];
 
 /** Where the dog turns his head away today. When the scenes of the main story are written there are five left (tests/flags.test.ts), and this list is empty. */
-export const AWAY_LEFT: readonly string[] = ['first_door', 'news_d05', 'news_d06', 'nudge_1', 'opening_5', 'opening_7', 'story_tier_4'];
+export const AWAY_LEFT: readonly string[] = ['after_d01', 'first_door', 'opening_7', 'story_tier_1']; // (the fifth: halvenne_letter, part 4)

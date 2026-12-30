@@ -723,7 +723,7 @@ function d07(r: Run): void {
   expect(r.g.flag('t.f2_cw')).toBe(true);
   r.chest('f2_key_vault');
   r.unlock('r1_2_door_n');
-  // Rift Knight: armoured except while it recovers from its slash.
+  // Breach Knight: armoured except while it recovers from its slash.
   r.fight('rift_knight', { home: C(1, 1, 4, 6), wake: 60, frames: 60 * 300, open: (b) => b.state === 'recover' });
   expect(r.has('blink')).toBe(false);
   r.tablet('blink');

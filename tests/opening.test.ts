@@ -74,7 +74,8 @@ describe('the scenes of the opening', () => {
     expect(before).not.toMatch(/vaelkor/i);
     const said = steps('opening_3').filter((st) => st[0] === 'say');
     expect(said.filter((st) => st[1] === 'Oswin')).toEqual([]);
-    expect(String(said[said.length - 1]![2])).toMatch(/My name is Oswin\.$/);
+    expect(String(said[said.length - 1]![2])).toMatch(/^\{dog\}! Come on, this way!$/); // (The dog would rather go with him.)
+    expect(said.filter((st) => /\bOswin\b/.test(String(st[2]))).map((st) => st[1])).toEqual(['Old man']);
   });
 
   it('stand everybody on dry ground, and never two in one place', () => {
@@ -110,8 +111,8 @@ describe('playing the opening', () => {
     expect(s.g.dog).not.toBeNull();
     const { said, seen } = playOpening(s);
     const all = said.join('\n');
-    expect(said[0]).toBe('Biscuit: Woof! Woof!');
-    for (const line of ['Got one! Nell will be pleased.', 'Go home, fisherman. Take your people, and leave.', 'Close it! Go back!', 'Forgive me.', 'Oh dear.', 'Get out of my dog.', "I can't hold a wand.", "I'll try. I promise."]) expect(all).toContain(line);
+    expect(said[0]).toBe('Nell: Morning, Finn. I brought you a loaf. Well, half. He\'s had the rest.');
+    for (const line of ["Got one! That's supper.", 'How many people live here?', 'Tell them to leave. I need this land.', 'Close it! Go back!', 'You again. Put that down.', "No, get my wand. It's over there.", 'Give me your hand. Please.', 'My hands. What happened to my hands?', 'Get out of my dog.', "Hey! That's my bucket!", "I don't know. I got scared and took off.", "I'll try. I promise."]) expect(all).toContain(line);
     expect(seen.oswin!.length).toBeGreaterThan(0);
     expect(openingActive(s.g)).toBe(false);
     expect([...s.g.flags].filter((f) => f.startsWith('op.'))).toEqual([]);
@@ -149,7 +150,7 @@ describe('playing the opening', () => {
       expect(openingActive(s.g)).toBe(true);
       go('YES, SKIP IT');
       // A few words about what was missed, and then everything is as if it had been played.
-      expect(watchScene(s).said.join(' ')).toMatch(/I've got his wand.*Vaelkor.*Leafhollow/);
+      expect(watchScene(s).said.join(' ')).toMatch(/took my bucket.*talking out of my dog.*Vaelkor.*Leafhollow.*I'll try/);
       s.step(2);
       expect(state(s.g), at).toEqual(want);
     }
@@ -196,9 +197,9 @@ describe('playing the opening', () => {
       expect(c.g.map.id).toBe(map);
       const { said } = playOpening(c);
       expect(openingActive(c.g)).toBe(false);
-      expect(said.join(' ').includes('Woof! Woof!'), `${stage}: scene 1 again`).toBe(false);
-      expect(said.join(' ').includes('Excuse me.'), `${stage}: scene 3 again`).toBe(stage === 'road');
-      expect(said.join(' ').includes('Forgive me.'), `${stage}: scene 5 again`).toBe(stage !== 'fight');
+      expect(said.join(' ').includes('Morning, Finn.'), `${stage}: scene 1 again`).toBe(false);
+      expect(said.join(' ').includes('Excuse me!'), `${stage}: scene 3 again`).toBe(stage === 'road');
+      expect(said.join(' ').includes('Give me your hand.'), `${stage}: scene 5 again`).toBe(stage !== 'fight');
     }
     const end = fresh();
     playOpening(end);
@@ -219,7 +220,7 @@ describe('playing the opening', () => {
     expect(openingStage(s.g)).toBe('fight');
     expect(s.g.p.dead).toBe(false);
     const { said } = playOpening(s);
-    expect(said[0]).toMatch(/Who was that\?$/);
+    expect(said[0]).toBe("Finn: Hey! That's my bucket!");
     expect(openingActive(s.g)).toBe(false);
   });
 

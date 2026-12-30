@@ -1,5 +1,5 @@
 // A1, the lake: the one camera the whole story comes back to. Finished here: `predawn`, with the first light and the
-// violet line on the water. The other states (day, breach, evening) add their colours to LIGHT and, where they need
+// violet line on the water. The other states (day, breach, evening) add their colors to LIGHT and, where they need
 // one, a layer of their own; the drawing stays the same so that the place is always the same place.
 
 import type { Look } from '../../../game/cinema/types';
@@ -9,7 +9,7 @@ import { between, oval, stage, type Env, type Layer, type LiveLayer, type Shot }
 
 /** Layers are 208 x 152 and stand 24 to the left and 4 above the screen: sheet = screen + these. */
 const X = 24, Y = 4, W = 208, H = 152;
-/** The far shore, the dip in the hills everything looks towards, and the tip of the shingle (screen pixels). */
+/** The far shore, the dip in the hills everything looks toward, and the tip of the shingle (screen pixels). */
 export const HORIZON = 52;
 export const DIP = 104;
 export const SPIT = { x: 104, y: 74 };
@@ -21,7 +21,7 @@ interface Light {
   sky: Ramp; far: Ramp; near: Ramp; water: Ramp; deep: string; glint: Ramp; land: Ramp; boat: Ramp; edge: string; mist: string;
   /** Cloud body, its underside far from the dip, its underside near it. */
   cloud: readonly [string, string, string];
-  /** The shingle, dark to light, and the post, where they are not simply the colour of the land. */
+  /** The shingle, dark to light, and the post, where they are not simply the color of the land. */
   shingle?: Ramp; post?: Ramp;
 }
 const L = RAMPS.lakeDawn;
@@ -80,8 +80,8 @@ function sky(p: Sheet, look: Look): void {
   const c = lit(look), w = dawn(look);
   const low = HORIZON + Y;
   for (let y = 0; y < low; y++) for (let x = 0; x < W; x++) {
-    // Lighter towards the dip, in long level bands rather than an even fade.
-    // (Once the sky is torn, the tear is what it is lighter towards.)
+    // Lighter toward the dip, in long level bands rather than an even fade.
+    // (Once the sky is torn, the tear is what it is lighter toward.)
     const near = look.state === 'breach' ? Math.hypot((x - X - 113) / 118, (y - Y - 40) / 66) + 0.2 + Math.max(0, y - Y - 38) * 0.012 : Math.hypot((x - X - DIP) / 150, (y - low) / 62);
     const band = (noise(x, y * 5, 46, 17) - 0.5) * 0.12;
     p.px(x, y, along(c.sky, 1.04 - near * 0.98 + band, x, y, 0.42));
@@ -152,12 +152,12 @@ function hills(p: Sheet, look: Look): void {
   for (let x = 0; x < W; x++) {
     const top = Math.round(nearHill(x - X)) + Y;
     for (let y = top; y < low; y++) p.px(x, y, y > low - 3 && dots(x, y, 0.4) ? c.near[1]! : c.near[0]!);
-    // A ragged line of firs, thinning out towards the dip.
+    // A ragged line of firs, thinning out toward the dip.
     if (top < low - 5 && hash(x, 2, 45) < 0.42) { const h = 1 + Math.floor(hash(x, 3, 45) * 3); p.rect(x, top - h, 1, h, c.near[0]!); if (h > 2) { p.px(x - 1, top - 1, c.near[0]!); p.px(x + 1, top - 1, c.near[0]!); } }
   }
 }
 
-/** The water: a mirror of what stands over it, going dark towards us, with a road of light under the dip. */
+/** The water: a mirror of what stands over it, going dark toward us, with a road of light under the dip. */
 function water(p: Sheet, f: number, look: Look): void {
   const c = lit(look), w = dawn(look);
   const low = HORIZON + Y;

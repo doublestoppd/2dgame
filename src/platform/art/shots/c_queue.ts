@@ -1,11 +1,15 @@
 // C6, the queue: people of the Veil waiting with all they own on a rock that is coming apart, and one tall shape
-// walking the wrong way along the line. `before` ends as the edge goes; C6b is his hand; `after` is what he does then.
+// walking the wrong way along the line. Ahead of him goes a bucket with a blue handle, from hand to hand, and each child
+// gets one cup. `before` ends as the edge goes; C6b is his hand; `after` is what he does then.
 
 import { along, hash, INK, noise, type Ramp, type Sheet } from './kit';
 import { between, stage, type Env, type Layer, type Shot } from './shot';
 import { cut, isle, type Land } from './c_props';
 import { child, grown, lord, type Dress, type Grown, type Lord, type Pose } from './c_people';
 import { veilSky } from './c_veil';
+import { pen } from './d_tools';
+import { pailBody } from './e_things';
+import { BUCKET as B } from '../carried';
 
 const LONG = 300;
 /** Ground under the line, falling away to the right. Strip pixels. */
@@ -71,7 +75,7 @@ const LINE: readonly Waiting[] = [
   // Asleep on her feet.
   { x: 57, g: { dress: dress(SAND, { patch: '#7c4a50' }), k: 0.96, nod: 5, eye: 'shut', arms: [[6, -22, 9, -17], [2, -21, 6, -15]], behind: bundle(5.5, CLAY, 25, 8) } },
   // Old: a stick, a bundle nearly as large as himself.
-  { x: 84, near: { bent: 5, nod: -2, eye: 'open' }, g: { dress: dress(SAND, { hair: '#b8b3c4', grey: '#8f8aa0' }), k: 0.92, bent: 8, nod: 4, eye: 'down', arms: [[14, -21, 17, -20], [10, -19, 16, -18]], behind: (s, x, y) => { bundle(9, PLUM, 27, 6)(s, x, y); s.stroke([x + 17, y - 22, x + 18, y - 10, x + 17, y], [1.6, 1.6, 1.6], '#8f6a42'); } } },
+  { x: 84, near: { bent: 5, nod: -2, eye: 'open' }, g: { dress: dress(SAND, { hair: '#b8b3c4', gray: '#8f8aa0' }), k: 0.92, bent: 8, nod: 4, eye: 'down', arms: [[14, -21, 17, -20], [10, -19, 16, -18]], behind: (s, x, y) => { bundle(9, PLUM, 27, 6)(s, x, y); s.stroke([x + 17, y - 22, x + 18, y - 10, x + 17, y], [1.6, 1.6, 1.6], '#8f6a42'); } } },
   // Pots, one inside the other, tied to a frame.
   { x: 112, g: { dress: dress(MOSS, { patch: '#e0c070', face: 2, heavy: true }), k: 1.04, bent: 2, arms: [[5, -26, 1, -31], [5, -23, 8, -17]], behind: (s, x, y) => {
     for (const [dy, r, c, l] of [[-18, 6, '#7c4a50', '#a87068'], [-27, 5.4, '#a07852', '#d9a066'], [-35, 4.6, '#5b8f95', '#8fd0c2'], [-41.5, 3.4, '#a07852', '#d9a066']] as const) { s.ell(x - 9, y + dy, r, r * 0.86, c); s.rect(x - 9 - r * 0.6, y + dy - r * 0.86, r * 1.2, 2, INK); s.ell(x - 7.6, y + dy - r * 0.1, r * 0.34, r * 0.5, l); }
@@ -81,7 +85,7 @@ const LINE: readonly Waiting[] = [
   // A mother, looking down at the small one asleep in her shawl.
   { x: 158, x2: 133, near: { bent: -1, nod: -4, eye: 'open' }, g: { dress: dress(CLAY), nod: 4, eye: 'down', arms: [[6, -22, 9, -22], [4, -21, 9, -19]], before: babe, shawl: '#e9dcc4' } },
   // The last but one looks back over what they have left.
-  { x: 181, x2: 151, near: { nod: -3 }, g: { dress: dress(PLUM, { hair: '#6a6478', grey: '#8f8aa0', face: 2 }), k: 1.02, bent: 2, nod: 2, eye: 'down', arms: [[7, -22, 4, -28], [6, -23, 3, -29]], behind: bundle(8, MOSS, 28, 7) } },
+  { x: 181, x2: 151, near: { nod: -3 }, g: { dress: dress(PLUM, { hair: '#6a6478', gray: '#8f8aa0', face: 2 }), k: 1.02, bent: 2, nod: 2, eye: 'down', arms: [[7, -22, 4, -28], [6, -23, 3, -29]], behind: bundle(8, MOSS, 28, 7) } },
 ];
 const waiting = (q: Waiting, i: number): Layer => ({
   name: `waiting${i}`, size: [68, 74], at: [q.x - 34, 0], by: [], frames: 3,
@@ -115,6 +119,36 @@ const KIDS: readonly Pose[] = [
   // Coming down, a hand still on his sleeve, his toes feeling for the ground.
   { hip: [-1, -13], neck: [0, -23], legs: [[-3, -7, -5, -1], [2, -7, 1, 1]], arms: [[5, -20, 9, -24], [5, -18, 10, -21]], nod: -3, eye: 'wide' },
 ];
+
+/** The bucket on its way down the line: when it is in whose hands; then it is set down by the edge. */
+const PASSED: readonly (readonly [number, number, number])[] = [[0.2, 16, 16], [1, 47, 16], [1.75, 76, 15], [2.6, 103, 16], [3.4, 128, 16], [4.2, 149, 13], [5, 172, 14], [5.9, 188, -5]];
+function pailAt(e: Env): readonly [number, number] {
+  const last = PASSED[PASSED.length - 1]!;
+  if (after(e)) return [last[1], ground(last[1]) - last[2]];
+  let i = 0; while (i < PASSED.length - 1 && e.t > PASSED[i + 1]![0]) i++;
+  const [, x0, h0] = PASSED[i]!, next = PASSED[Math.min(i + 1, PASSED.length - 1)]!, k = between(e.t, next[0] - 0.32, next[0]);
+  const x = x0 + (next[1] - x0) * k; return [x, ground(x) - (h0 + (next[2] - h0) * k) - Math.sin(k * Math.PI) * 2];
+}
+/** Two more small ones, each with a cup; they drink when the bucket has been by. */
+const SMALL: readonly (readonly [number, number, Dress])[] = [
+  [69, 1.5, { cloth: ['#3d4a72', '#5f719c', '#8fa2c4'], belt: '#2a2028', hair: '#2b2040', patch: '#8d7a76' }], [123, 3.2, { cloth: ['#5a3a54', '#86587a', '#b484a0'], belt: '#2a2028', hair: '#4a3650' }],
+];
+const sipper = (q: (typeof SMALL)[number], i: number): Layer => ({
+  name: `sip${i}`, size: [40, 48], at: [q[0] - 20, 0], by: [], frames: 3, frame: (e) => (e.t < q[1] ? 0 : e.t < q[1] + 1.5 ? 1 : 2), show: (e) => !after(e),
+  move: (e) => [-cam(e), Math.round(ground(q[0])) - 42],
+  paint: (p, f) => cut(p, (s) => {
+    child(s, 20, 45, 0.8, { hip: [0, -13], neck: [0, -23], legs: [[-2, -6, -2, 0], [2, -6, 2, 0]], arms: f === 1 ? [[5, -20, 8, -27], [6, -19, 9, -26]] : [[5, -16, 9, -17], [5, -15, 10, -16]], nod: f === 1 ? -5 : f ? 3 : -3, eye: f === 1 ? 'shut' : f ? 'down' : 'wide' }, q[2]);
+    const [x, y] = f === 1 ? [28, 21] : [29, 31]; s.rect(x - 1, y - 1, 6, 6, INK); s.rect(x, y, 4, 4, '#b9a694'); s.rect(x, y, 4, 1, f === 0 ? '#5e4f58' : '#58b4dc');
+  }, INK, true, 20),
+});
+const PAIL: Layer = {
+  name: 'pail', size: [30, 34], at: [-15, -12], by: ['state'], frames: 4, frame: (e) => (after(e) && !e.calm ? Math.floor(e.loop * 2.4) % 4 : 0), move: (e) => { const [x, y] = pailAt(e); return [Math.round(x) - cam(e), Math.round(y) - 14]; },
+  paint: (p, f, look) => {
+    pailBody(p, (s) => pen(s, 15, 14, 0.46), B.water);
+    // The fish has just room to turn: his back, and the red of his tail.
+    if (look.state === 'after') { const [x, t] = [[11, 17], [13, 19], [16, 10], [13, 9]][f]!; p.rect(x!, 14, 6, 2, B.fish); p.rect(x! + 1, 14, 3, 1, B.fishHi); p.rect(t!, 15, 2, 1, B.fishLo); }
+  },
+};
 
 /** Where he is, when. He stops by the old one, by the mother and by the child, and looks at each. */
 const WALK: readonly (readonly [number, number])[] = [[3.4, 34], [4.35, 92], [4.95, 92], [5.95, 143], [6.55, 143], [7.35, 184], [8.1, 184], [8.42, 191]];
@@ -172,6 +206,8 @@ export const QUEUE: Shot = {
       },
     },
     ...LINE.map(waiting),
+    ...SMALL.map(sipper),
+    { ...PAIL, show: (e) => !after(e) },
     {
       name: 'cage', size: [30, 26], at: [BREAK - 10, 0], by: [], show: (e) => !after(e), frames: 2, frame: (e) => (e.t < FALLS ? 0 : 1),
       paint: (p, f) => cut(p, (s) => cage(s, 13, 21, f === 1)),
@@ -193,6 +229,7 @@ export const QUEUE: Shot = {
       paint: (p, f) => cut(p, (s) => lord(s, 40, 92, 1, LORDS[f]!), INK, LORDS[f]!.back === true, 40),
       move: (e) => { const q = lordAt(e); return [Math.round(q.x) - cam(e), Math.round(ground(q.x)) + 4]; },
     },
+    { ...PAIL, name: 'pail_left', show: after },
     { name: 'dust', live: (b, e) => {
       if (!after(e) && e.t > FALLS - 0.9) b.motes(9, 5, 1.1, (k, d) => ({ x: BREAK - 112 - 2 + d(1) * 44, y: 96 + k * k * 60 + d(2) * 8, color: d(3) < 0.5 ? '#53406b' : '#8b76b0', size: d(4) < 0.4 ? 2 : 1 }));
       b.motes(5, 9, 6, (k, d) => ({ x: d(1) * 180 - k * 22, y: d(2) * 26 + k * 8, color: '#74538e' }));

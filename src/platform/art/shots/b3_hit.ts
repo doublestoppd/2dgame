@@ -1,4 +1,4 @@
-// B3 and B4, the blow, in two pictures that hardly move: the hand; and what it does. Two colours and a white.
+// B3 and B4, the blow, in two pictures that hardly move: the hand; and what it does. Two colors and a white.
 
 import { area, off, piece } from './b_flesh';
 import { laid } from './b_oswin_head';
@@ -118,7 +118,7 @@ function struck(p: Sheet): void {
   k(62, 48, 72, 48, 79, 55, 80, 62, 76, 70, 73, 78, 76, 88, 80, 96, 68, 101, 54, 100, 46, 92, 46, 80, 52, 68, 56, 58);
   // The robe goes on behind in two tails, with light between them.
   k(52, 78, 40, 80, 26, 78, 8, 70, 18, 84, 34, 91, 52, 94); k(48, 92, 38, 98, 24, 100, 8, 98, 22, 107, 42, 107, 62, 101);
-  // Both arms are flung towards the blow: one up, one low, hands open.
+  // Both arms are flung toward the blow: one up, one low, hands open.
   k(66, 51, 78, 48, 90, 43, 98, 40, 102, 45, 98, 52, 88, 57, 76, 61);
   s.stroke(o(97, 45, 106, 41, 114, 38), [6, 4.8, 4.6], BLACK); s.ell(X + 115, Y + 37.4, 3.6, 3.6, BLACK);
   for (const [x, y] of [[111, 29], [117, 27], [123, 31], [125, 38]] as const) s.stroke(o(115, 37, x, y), [3.4, 2.4], BLACK);

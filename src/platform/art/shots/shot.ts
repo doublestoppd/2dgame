@@ -27,7 +27,7 @@ export type Shape = (y: number) => readonly [number, number] | null;
 
 interface Placed {
   name: string;
-  /** Where the layer's top-left corner stands on the screen. Default: centred, the spare width shared. */
+  /** Where the layer's top-left corner stands on the screen. Default: centered, the spare width shared. */
   at?: readonly [number, number];
   /** Pixels a second sideways and down, on the picture's clock. */
   drift?: readonly [number, number];
@@ -72,7 +72,7 @@ export interface Brush {
   /** Whole screen pixels; the layer's own movement is already in it. */
   rect(x: number, y: number, w: number, h: number, color: string, alpha?: number): void;
   px(x: number, y: number, color: string, alpha?: number): void;
-  /** A pool of light in rings of dots, `level` 0 to 1 at its centre. */
+  /** A pool of light in rings of dots, `level` 0 to 1 at its center. */
   pool(x: number, y: number, r: number, color: string, level?: number): void;
   /** `n` small things whose place is a pure function of time: `path` gets a number 0..1 along its life, and its own dice. */
   motes(n: number, seed: number, period: number, path: (k: number, dice: (i: number) => number) => { x: number; y: number; color: string; size?: number; alpha?: number } | null): void;
@@ -84,7 +84,7 @@ export interface Shot {
   size?: readonly [number, number];
   /** Painted behind everything, in case a layer slides away from an edge. */
   ground?: string;
-  /** A guardian's colour: the rule above its name. */
+  /** A guardian's color: the rule above its name. */
   accent?: string;
   layers: readonly (Layer | LiveLayer)[];
   /** Values of `look` worth a contact sheet, by name. */

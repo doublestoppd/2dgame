@@ -196,7 +196,7 @@ const beads: LiveLayer = {
     for (let i = FIRST; i < COUNT; i++) {
       const start = LAMPS[i - FIRST]! - RUNS;
       if (e.t < start || e.t >= start + RUNS) continue;
-      // The colour of the field lifts off it in one strip, draws together, goes up as a thread, turns to gold in the ring,
+      // The color of the field lifts off it in one strip, draws together, goes up as a thread, turns to gold in the ring,
       // and the lamp comes on as it gets there.
       const k = (e.t - start) / RUNS, f = FIELDS[i]!, up = Math.min(1, k / 0.26), run = Math.max(0, (k - 0.16) / 0.84);
       if (up < 1) { const w = (f[1] - f[0]) * (1 - up) + 6, [mx, my] = fieldMid(i); b.rect(mx - w / 2, my - 2 - up * 7, w, 3, '#7be8e8'); b.rect(mx - w / 2 + 1, my - 2 - up * 7, w - 2, 1, '#e3ffff'); }
