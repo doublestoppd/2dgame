@@ -70,8 +70,8 @@ describe('overworld: shape and required ids', () => {
       expect([s.type, s.x, s.y, s.props.facing]).toEqual(['spawn', t.x, t.y + 1, 'down']);
       expect(map.entities.some((e) => e.type === 'poi' && e.props.dungeon === d.id && e.props.icon === 'dungeon' && e.props.name === d.name)).toBe(true);
       const rift = map.entities.filter((e) => e.type === 'enemy' && e.props.dimensional === d.id);
-      expect(rift.length).toBeGreaterThanOrEqual(3);
-      expect(rift.length).toBeLessThanOrEqual(6);
+      // (Two below the tower and three before the Citadel: the screens in front of those are camps now, tests/story_land.test.ts.)
+      expect(rift.length, d.id).toBe({ d01: 4, d04: 2, d05: 3 }[d.id as string] ?? 5);
       // The sick land is no longer a handful of patches but a picture worked out from the map (tests/rot.test.ts): no patch of it is left, and it covers this screen.
       expect(map.entities.filter((e) => e.type === 'patch' && e.props.cond === `!restored.${d.id}`)).toEqual([]);
       const who = Number(d.id.slice(2));
@@ -113,7 +113,7 @@ describe('overworld: shape and required ids', () => {
     expect(map.entities.some((e) => e.type === 'fishing' && e.props.table === 'common' && Math.abs(e.x - fish.x) + Math.abs(e.y - fish.y) === 1)).toBe(true);
     const veil = ent('to_veil');
     expect([veil.props.targetMap, veil.props.targetSpawn, veil.props.cond]).toEqual(['veil', 'entrance', 'is:finale']);
-    expect(veil.props.lockedText).toBe("The light pushes you back. The wand isn't strong enough yet.");
+    expect(veil.props.lockedText).toBe("You can't get in.");
     expect(Math.abs(veil.x - portal.x) + Math.abs(veil.y - portal.y)).toBe(1);
     const poi = ent('poi_breach');
     expect([poi.props.name, poi.props.icon, poi.props.cond]).toEqual(['The Breach', 'landmark', 'has_wand']);

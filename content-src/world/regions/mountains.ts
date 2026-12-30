@@ -1,4 +1,4 @@
-// Region 5: the mountains and Stonehaven. Grey rock in shelves, snow above, sand in the south.
+// Region 5: the mountains and Stonehaven. Gray rock in shelves, snow above, sand in the south.
 //
 // High ground nobody reaches is rock too, seen from above (1 rock, 2 snow, 3 sand):
 // that is what makes these walls look like a mountain, and nobody takes it for a way.
@@ -399,7 +399,7 @@ export default defineRegion({
       foes: [['ledge_ram', 7, 6]],
     },
 
-    // Grey on one side, red on the other, and where the paving stops a load came off its cart.
+    // Gray on one side, red on the other, and where the paving stops a load came off its cart.
     L5: {
       plain: true,
       legend: { q: { g: 'highland', o: 'cliff_sand' } },

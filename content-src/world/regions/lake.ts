@@ -33,7 +33,7 @@ const wing = (y: number, from: number): Stamp => (p) => {
   for (let j = from; j < 7 && y + j - from < 9; j++) for (let i = 0; i < 2; i++) p.object(8 + i, y + j - from, `front_wing_${i}${j}`);
 };
 
-/** The lantern festival: lights on the water round the harbour, once the story is over. */
+/** The lantern festival: lights on the water round the harbor, once the story is over. */
 const lanterns = (...at: readonly (readonly [number, number])[]): NonNullable<Screen['add']> =>
   at.map(([x, y], i) => ['patch', `festival_light_${i + 1}`, x, y, { cond: 'ending_seen,quest:q_sw_festival=done', terrain: 2, tile: 'candle_cluster' }] as const);
 
@@ -41,7 +41,7 @@ export default defineRegion({
   region: 4,
   base: 'grass',
   legend: {
-    // Reefs: whatever stands side by side is drawn as one heap of stones. Grey, black teeth, stone of the drowned palace.
+    // Reefs: whatever stands side by side is drawn as one heap of stones. Gray, black teeth, stone of the drowned palace.
     '%': 'reef', r: 'reef', R: 'reef', '4': 'reef_dark', '2': 'reef_palace', '3': 'reef_palace',
     '#': 'cliff_dark',
     n: 'dock_post',
@@ -192,7 +192,7 @@ export default defineRegion({
         boat(2, 7),
         boat(1, 8),
         boat(7, 8),
-        // Nets, hung up on the harbour wall in the middle of the season.
+        // Nets, hung up on the harbor wall in the middle of the season.
         over('net_rack', [9, 1], [9, 2], [9, 3]),
         spread('barrel', [1, 4]),
       ],

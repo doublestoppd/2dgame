@@ -113,7 +113,7 @@ export function standIn(id: string): Screen {
     for (let j = h; j < h + 3; j++) take(landing[0], j);
     for (const e of [`to_${dungeon}`, `from_${dungeon}`, `poi_${dungeon}`]) pull(e);
   }
-  const top = (x: number, y: number): number => y * 2 + (x % 2 === 0 ? 1 : 0); // with a gap between neighbours
+  const top = (x: number, y: number): number => y * 2 + (x % 2 === 0 ? 1 : 0); // with a gap between neighbors
   // Doors, stones and caves with the tile below them.
   for (const eid of [...rest]) {
     if (!rest.includes(eid)) continue;

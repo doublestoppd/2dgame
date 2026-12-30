@@ -175,7 +175,7 @@ export function traps(map: ReachMap, sx: number, sy: number, spells: ReadonlySet
   return [...seen].flatMap((v, i) => (v && !home.has(i) ? [i] : []));
 }
 
-/** True when the cell or one of its four neighbours was reached. */
+/** True when the cell or one of its four neighbors was reached. */
 export function touched(seen: Uint8Array, width: number, x: number, y: number): boolean {
   const h = seen.length / width;
   for (const [dx, dy] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]] as const) {

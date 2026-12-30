@@ -1,4 +1,4 @@
-// Region 3: the crossroads and the plains. Straw-coloured ground, field walls,
+// Region 3: the crossroads and the plains. Straw-colored ground, field walls,
 // hedges and sheaves; the widest roads, a fence always in reach.
 
 import { TILE_BY_ID } from '../../../src/core/tileset';
@@ -37,7 +37,7 @@ const rails = (dir: 'h' | 'v', ...at: readonly (readonly [number, number])[]): S
 
 /** The rays of the round floor (cells of its picture), clockwise from the north. */
 const RAYS = [[2, 1], [3, 1], [3, 2], [3, 3], [2, 3], [1, 3], [1, 2], [1, 1]] as const;
-/** One of the eight stones of the crossroads: grey, and lit for good once its gateway is closed. */
+/** One of the eight stones of the crossroads: gray, and lit for good once its gateway is closed. */
 const STONES = [[7, 2], [8, 3], [8, 7], [7, 8], [3, 8], [2, 7], [2, 3], [3, 2]] as const;
 
 /** Something the wand knocks apart: a loose sheaf, a heap the flood left. `look` names its picture. */

@@ -1,7 +1,7 @@
 // Region 2: Leafhollow and the woods.
 //
 // Dark lanes of moss that open into round glades. Trees stand in solid blocks of
-// three kinds (leaf, pine, grey alder); the great ones are single pictures,
+// three kinds (leaf, pine, gray alder); the great ones are single pictures,
 // painted in src/platform/art/woods.ts. The brook runs C3, C4, C5, C6, C7 as one
 // line and drops a step at every border.
 

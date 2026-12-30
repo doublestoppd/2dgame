@@ -68,7 +68,7 @@ export const INTERIOR_IDS: string[] = SETTLEMENTS.flatMap((s) => s.places.map((p
  */
 export const WAYSTONES = [
   { id: 'willowbrook', name: 'Willowbrook', cell: 'H9' },
-  { id: 'dark_lighthouse', name: 'Dark Lighthouse', cell: 'F12' },
+  { id: 'dark_lighthouse', name: 'Lighthouse', cell: 'F12' },
   { id: 'leafhollow', name: 'Leafhollow', cell: 'E6' },
   { id: 'stillwater', name: 'Stillwater', cell: 'K7' },
   { id: 'stonehaven', name: 'Stonehaven', cell: 'L4' },

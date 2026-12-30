@@ -98,4 +98,7 @@ it('the great landmarks are on the map, each with a sign of its own', () => {
   const pois = shippedMaps().get('overworld')!.entities.filter((e) => e.type === 'poi' && e.props.icon === 'landmark' && e.props.mark);
   expect(pois.length).toBeGreaterThanOrEqual(16);
   expect(new Set(pois.map((e) => e.props.name)).size).toBe(pois.length);
+  // (Nor the name of anything else on it.)
+  const rest = shippedMaps().get('overworld')!.entities.filter((e) => e.type === 'poi' && !pois.includes(e)).map((e) => String(e.props.name));
+  for (const p of pois) expect(rest).not.toContain(String(p.props.name).replace(/^The /, ''));
 });

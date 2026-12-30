@@ -46,7 +46,7 @@ export interface Screen {
   /** Characters of this screen only. */
   legend?: Legend;
   stamps?: readonly Stamp[];
-  /** Entities from the catalogue. */
+  /** Entities from the catalog. */
   put?: readonly Put[];
   /** Wild creatures: [kind, x, y]. */
   foes?: readonly (readonly [kind: string, x: number, y: number])[];
@@ -113,7 +113,7 @@ const MINI: Record<string, number> = {
 };
 
 export const isScreen = (id: string): boolean => Object.hasOwn(ATLAS, id);
-const neighbour = (id: string, side: Side): string => {
+const neighbor = (id: string, side: Side): string => {
   const c = id.charCodeAt(0);
   const r = Number(id.slice(1));
   return side === 'n' ? `${id[0]}${r - 1}` : side === 's' ? `${id[0]}${r + 1}` : `${String.fromCharCode(c + (side === 'e' ? 1 : -1))}${r}`;
@@ -217,7 +217,7 @@ export function composeWorld(regions: readonly Region[]): World {
         return;
       }
       const thing = CATALOG.get(eid);
-      if (!thing) return say(id, `"${eid}" is not in the catalogue (content-src/world/catalog.ts)`);
+      if (!thing) return say(id, `"${eid}" is not in the catalog (content-src/world/catalog.ts)`);
       if (!ATLAS[id]!.ents.includes(eid)) {
         const home = Object.keys(ATLAS).find((k) => ATLAS[k]!.ents.includes(eid));
         return say(id, `"${eid}" belongs on ${home ?? 'no screen'}`);
@@ -296,7 +296,7 @@ export function composeWorld(regions: readonly Region[]): World {
     for (const side of SIDES) {
       const open = new Map<number, string>();
       for (const [from, to, material] of spans(id, side)) for (let i = from; i <= to; i++) open.set(i, material);
-      const other = neighbour(id, side);
+      const other = neighbor(id, side);
       for (let i = 0; i < lengthOf(side); i++) {
         const [x, y] = along(side, i);
         const k = kind(x, y);

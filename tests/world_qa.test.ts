@@ -286,13 +286,18 @@ describe('walking the starting lands for real', () => {
 describe('signposts', () => {
   const signs = world.entities.filter((e) => e.type === 'sign');
   const text = (e: MapEntity): string => String(e.props.text);
-  it('every sign has a post, drawable text, and a free cell to read it from', () => {
+  it('every sign has a post, or is a thing with a picture of its own; drawable text, and a free cell to read it from', () => {
     const objects = world.layers.objects;
+    const tile = (x: number, y: number): string | null => { const ref = objects[y * W + x]!; return ref > 0 ? world.palette[ref - 1]! : null; };
     for (const e of signs) {
-      const ref = objects[e.y * W + e.x]!;
-      expect(ref > 0 ? world.palette[ref - 1] : null, e.id).toBe('sign_post');
+      if (e.props.bare === true) {
+        // (content-src/lib/things.ts: no post, and something that is there to be looked at whenever the words are.)
+        const own = (m: MapEntity): boolean => m.type === 'mark' && (m.props.cond ?? '') === (e.props.cond ?? '') && String(m.props.tile ?? '') !== '' && m.x >= e.x && m.x < e.x + e.w && m.y >= e.y && m.y < e.y + e.h;
+        expect(tile(e.x, e.y), e.id).not.toBe('sign_post');
+        expect(e.props.cond ? world.entities.some(own) : tile(e.x, e.y) !== null, `${e.id} has a picture`).toBe(true);
+      } else expect(tile(e.x, e.y), e.id).toBe('sign_post');
       expect(text(e)).toMatch(/^[A-Za-z0-9 .,!?'\-:()/+]+$/);
-      expect([[0, 1], [1, 0], [-1, 0], [0, -1]].some(([dx, dy]) => world.collision[(e.y + dy!) * W + e.x + dx!] === 0), `${e.id} can be read`).toBe(true);
+      expect(Array.from({ length: e.w * e.h }, (_, i) => [e.x + (i % e.w), e.y + Math.floor(i / e.w)] as const).some(([ex, ey]) => [[0, 1], [1, 0], [-1, 0], [0, -1]].some(([dx, dy]) => world.collision[(ey + dy!) * W + ex + dx!] === 0)), `${e.id} can be read`).toBe(true);
     }
   });
 
@@ -307,7 +312,8 @@ describe('signposts', () => {
     }
     for (const t of SETTLEMENTS) {
       const sign = ent(`sign_${t.id}`);
-      expect(text(sign).startsWith(`${t.name}.`), t.id).toBe(true);
+      // (The name, and nothing about what one sees anyway. On the boards of the marsh there is one thing to know.)
+      expect(text(sign), t.id).toBe(t.id === 'reedbank' ? 'Reedbank. Stay on the boards.' : t.name);
       expect(townAt(world, sign.x, sign.y), t.id).toBe(t.name);
     }
     // No signpost names a ruin nobody has told the hero about.
@@ -363,7 +369,7 @@ describe('wildlife', () => {
       const s = sim(maps, 'overworld', `from_${d.id}`);
       const g = s.g;
       const rift = g.actors.filter((a) => a.type === 'enemy' && a.props.dimensional === d.id);
-      expect(rift.length).toBeGreaterThanOrEqual(3);
+      expect(rift.length, d.id).toBe({ d01: 4, d04: 2, d05: 3 }[d.id as string] ?? 5);
       // (the corruption is a picture that knows the flag: how much of this screen it covers, and for whom)
       const sick = (): number => {
         const sheet = whole(paintSheet(net, openGates(g.flags), Math.floor(g.p.x / 160) * 160, Math.floor(g.p.y / 144) * 144));

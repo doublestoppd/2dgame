@@ -134,6 +134,7 @@ export default defineRegion({
       ],
       put: [
         ['d05_rift_1', 8, 4], ['d05_rift_2', 8, 7], ['d05_rift_3', 6, 7],
+        ['next_door_d05', 3, 3, { w: 3, h: 2 }],
       ],
     },
 
@@ -200,7 +201,7 @@ export default defineRegion({
         spread('floor_sand_drift', [2, 5], [5, 5]), spread('flags_sand', [1, 5], [0, 6]),
       ],
       add: [['conduit', 'coil', 2, 6, { flag: 'gone.overworld.nook_07', run: '1,0 1,-1 2,-1 2,-2 5,-2 5,-4' }]],
-      put: [['frag_07', 7, 1], ['nook_07', 7, 2], ['d05_rift_4', 6, 5], ['d05_rift_5', 8, 4]],
+      put: [['frag_07', 7, 1], ['nook_07', 7, 2]],
     },
 
     // Thieves left a rope in it, and somebody put the door back wrong.
@@ -221,7 +222,7 @@ export default defineRegion({
       foes: [['jar_cobra', 6, 6], ['jar_cobra', 8, 3]],
     },
 
-    // One step gold, the next step grey.
+    // One step gold, the next step gray.
     N8: {
       map: [
         '##########',
@@ -447,6 +448,7 @@ export default defineRegion({
       ],
       put: [
         ['d07_rift_1', 8, 5], ['d07_rift_2', 8, 7], ['d07_rift_3', 7, 7],
+        ['next_door_d07', 3, 4, { w: 3, h: 2 }], ['last_door_d07', 3, 4, { w: 3, h: 2 }],
       ],
     },
 

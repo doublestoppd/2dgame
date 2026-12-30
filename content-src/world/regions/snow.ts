@@ -1,7 +1,7 @@
 // Region 6: the snow and Frostwick.
 //
 // White and empty, then one strong shape. Fire, windows and wood are the only
-// warm colours up here; everything that is hurt or old is bare stone or bone.
+// warm colors up here; everything that is hurt or old is bare stone or bone.
 // The wind comes from the north-west: trees and ribbons all lean to the south-east.
 //
 // The bones, the sledges, the falls, the far land and the like have pictures of
@@ -334,9 +334,6 @@ export default defineRegion({
         spread('fallen_log', [7, 4], [8, 4]),
         bent(1, 2), bent(7, 2), bent(5, 8),
       ],
-      put: [
-        ['d04_rift_3', 3, 3], ['d04_rift_4', 3, 5], ['d04_rift_5', 3, 6],
-      ],
     },
 
     // Four ways meet where three stones keep the wind off a fire.
@@ -363,7 +360,7 @@ export default defineRegion({
       put: [['rest_4', 5, 4]],
     },
 
-    // The caps grow brighter towards the mouth. One of the lights is not a cap.
+    // The caps grow brighter toward the mouth. One of the lights is not a cap.
     E3: {
       map: [
         '##EEEE***#',

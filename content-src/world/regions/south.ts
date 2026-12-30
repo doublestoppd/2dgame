@@ -258,7 +258,7 @@ export default defineRegion({
         spread('reeds', [3, 2]),
         pic('weir', 3, 8, ['###'], 'dock_post'),
       ],
-      put: [['old_man', 6, 5], ['opening_road', 5, 5], ['legend_common', 5, 4]],
+      put: [['old_man', 6, 5], ['opening_road', 5, 5], ['legend_common', 5, 4], ['ball_bank', 0, 0, { w: 10, h: 9 }]],
     },
 
     // The fishing cove. The whole opening plays here: keep the shore bare.
@@ -289,6 +289,7 @@ export default defineRegion({
         ['to_veil', 6, 6], ['from_veil', 6, 7], ['poi_breach', 6, 6],
         ['breach_scar_1', 6, 6],
         ['frag_02', 7, 2],
+        ['evening_shore', 0, 0, { w: 10, h: 9 }], ['ball_shore', 0, 0, { w: 10, h: 9 }],
         ['gate_brush_j10n', 0, 0, { w: 2 }], ['gate_brush_j10e', 9, 4, { h: 2 }],
       ],
       // The first fight: thorns out of the breach close every way out of the cove until it is won.
