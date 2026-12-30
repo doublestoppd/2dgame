@@ -2,6 +2,7 @@
 // off-screen buffer and enlarged by UI_SCALE onto the canvas (square pixels);
 // HUD, dialogue, banners and menus are then drawn over it on the finer grid.
 
+import { LIVE } from './art/mainthings';
 import { PLAYER, TILE, UI_SCALE, VIEW_H, VIEW_W } from '../core/config';
 import type { Facing } from '../core/movement';
 import { BOSSES } from '../game/bossapi';
@@ -232,6 +233,8 @@ function drawActor(g: Game, a: Actor, d: WorldDraw, behind?: string | null): voi
   let flip = false;
   let alpha = 1;
   if (a.type === 'npc') frame = DIR[a.facing] * 2 + (a.d.step ? Math.floor(g.time * 6) % 2 : 0);
+  // A thing on the stage: its corner is the corner of its cell, as with tiles, and what moves by itself moves.
+  if (a.type === 'prop' && LIVE[a.sprite]) return d.sprite(a.sprite, Math.floor(g.time * LIVE[a.sprite]!) % spriteSize(a.sprite).frames, a.x, a.y);
   if (a.type === 'boat') return d.sprite(a.sprite, frame, a.x - 1, a.y - 1 + Math.round(Math.sin(g.time * 2)), { flip: a.facing === 'left' });
   if (a.type === 'enemy') {
     flip = mirrored(a);

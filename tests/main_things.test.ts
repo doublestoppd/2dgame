@@ -5,6 +5,7 @@ import { LOOKS } from '../src/game/data';
 import '../src/platform/art';
 import { BUCKET, CARRIERS, SITTERS } from '../src/platform/art/carried';
 import { Pix } from '../src/platform/art/draw';
+import { LIVE } from '../src/platform/art/mainthings';
 import { OBJECTS } from '../src/platform/art/objects';
 import { TILE_PAINTERS } from '../src/platform/art/tiles';
 
@@ -27,6 +28,10 @@ describe('the things of the main story', () => {
       }
       if (OBJECTS[`prop:${id}`]!.frames === frames) expect(made.d.join() === whole.d.join(), `${id} ${f}`).toBe(true);
     }
+  });
+  it('what moves by itself has more than one picture, and every state can be put on the stage by its own id', () => {
+    for (const id of Object.keys(LIVE)) expect(new Set(Array.from({ length: OBJECTS[id]!.frames }, (_, f) => draw(id, f).d.join())).size, id).toBeGreaterThan(1);
+    for (const [id, n] of [['bar_door', 5], ['mooring', 5], ['bucket', 5], ['gray_cake', 3], ['post_bell', 3], ['gate_bell', 3], ['cowbell_post', 3]] as const) expect(new Set(Array.from({ length: n }, (_, f) => draw(`prop:${id}:${f}`).d.join())).size, id).toBe(n);
   });
   it('one tag is missing on the board, and only that one', () => {
     const a = draw('prop:tag_board'), b = draw('prop:tag_board_full');

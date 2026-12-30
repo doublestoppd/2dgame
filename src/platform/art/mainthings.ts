@@ -356,7 +356,8 @@ const backs: Paint = (p, f) => {
   rim(p);
 };
 
-const like = (id: string, f = 0): Paint => (p, g) => OBJECTS[id]!.paint(p, f + g);
+// (Taken now: `prop:jo_lantern` and the like keep their own pictures.)
+const like = (id: string, f = 0): Paint => { const s = OBJECTS[id]!; return (p, g) => s.paint(p, f + g); };
 const PAINT: Record<string, Paint> = {
   bucket: like('prop:bucket'), bucket_water: like('prop:bucket', 1), bucket_fish: like('prop:bucket', 2), bread_basket: like('prop:bread_basket'), jo_lantern: like('prop:jo_lantern'), ore_crate: like('prop:ore_crate'), ladder: like('prop:ladder'),
   blue_ball: ball, oswin_hat: hat, wet_prints_v: printsV, wet_prints_h: printsH, bucket_rings: rings,
@@ -389,3 +390,21 @@ for (const [id, w, h, , frames = 1] of MAIN_THINGS) {
   OBJECTS[`prop:${id}`] ??= { w: w * 16, h: h * 16, frames, paint };
 }
 for (const [id, w, h, frames, paint] of MORE) OBJECTS[`prop:${id}`] = { w, h, frames, paint };
+// A thing a scene puts on the stage shows its first picture. So every state has an id of its own as well, `prop:<id>:<n>` ...
+for (const id of [...MORE.map((m) => m[0]), 'bucket', 'jo_lantern']) {
+  const s = OBJECTS[`prop:${id}`]!;
+  for (let n = 0; n < s.frames; n++) OBJECTS[`prop:${id}:${n}`] = { ...s, frames: 1, paint: (p) => s.paint(p, n) };
+}
+// ... and what moves by itself has one in which it does.
+const RUNS: readonly (readonly [id: string, of: string, order: readonly number[], rate: number])[] = [
+  ['post_bell:ring', 'post_bell', [1, 0, 2, 0], 8], ['gate_bell:ring', 'gate_bell', [1, 0, 2, 0], 6], ['cowbell_post:ring', 'cowbell_post', [1, 0, 2, 0], 10],
+  ['blue_ball:roll', 'blue_ball', [0, 1], 10], ['jo_lantern:lit', 'jo_lantern', [0, 1], 4],
+  ...(['h', 'v', 'se', 'sw', 'end'] as const).map((k) => [`pull_${k}:run`, `pull_${k}`, [0, 1], 10] as const),
+];
+/** Pictures a second of a thing on the stage that moves by itself. (The renderer turns the pages.) */
+export const LIVE: Record<string, number> = { 'prop:bucket_fish': 2, 'prop:bowls_tea': 2, 'prop:veil_wash': 1.6, 'prop:two_backs': 0.7 };
+for (const [id, of, order, rate] of RUNS) {
+  const s = OBJECTS[`prop:${of}`]!;
+  OBJECTS[`prop:${id}`] = { ...s, frames: order.length, paint: (p, f) => s.paint(p, order[f]!) };
+  LIVE[`prop:${id}`] = rate;
+}
