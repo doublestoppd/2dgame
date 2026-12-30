@@ -80,6 +80,6 @@ A thing he strikes, or fetches with Telekinesis, is his (`t.d.mine`): it hurts h
 
 ## How many hit points
 
-His sword does 2, and half a point more for each relic: 2 in the first forest, 5 in the fortress, 5.5 in the temple and the Veil. Small ones stand 3 to 4 blows, middle ones 5, big ones 6 to 7, from the second dungeon on (in the first, 1 to 3). `tests/foes_engine.test.ts` plays every creature against a hero who only strikes (`bout` in `tests/foes_lab.ts`): it must begin a move, and a middle one two kinds of move, before it falls. Add your place to it.
+His sword does 2, and half a point more for each relic: 2 in the first forest, 5 in the fortress, 5.5 in the temple and the Veil. Small ones stand 3 to 4 blows, middle ones 5, big ones 6 to 7, from the second dungeon on (in the first, 1 to 3). Those of the open country are counted against the sword of the hour when he meets them first (`WHEN` in `tests/foes_land.test.ts`): 2 blows for the small, 3 or 4 for the middle, 5 or 6 for the big. `tests/foes_engine.test.ts` plays every creature against a hero who only strikes (`bout` in `tests/foes_lab.ts`): it must begin a move, and a middle one two kinds of move, before it falls. Add your place to it.
 
 A `faceShield` one turns in 0.7 s and does not run into doorways; with `fallsIn` its run goes out over a pit.

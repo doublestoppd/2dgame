@@ -5,7 +5,7 @@ import type { Actor, MoveDef } from '../../types';
 import { flee, fromFront, special } from '../answers';
 import type { FoeCode } from '../cast';
 import { D, friends, PARTS, say, strikeIn, target } from '../parts';
-import { disc, landing, lane, touching, type Shape } from '../shapes';
+import { clearLine, disc, landing, lane, touching, type Shape } from '../shapes';
 import { swept } from '../spells';
 import { turn, walkTo } from '../table';
 import { fetched, leave, roll, type ThingDef } from '../things';
@@ -43,7 +43,8 @@ function climb(a: Actor, g: Game, dt: number): boolean {
 export function pair(a: Actor, g: Game, r: number): { o: Actor; s: number; cx: number; cy: number } | null {
   if (a.ent === null) return null;
   const o = friends(a, g, r).find((b) => b.props.kind === a.props.kind && b.state === 'idle' && b.d.saw !== true && b.ent !== null && b.frozen <= 0 && b.stun <= 0);
-  if (!o) return null;
+  // (Not through the ribs of a wreck.)
+  if (!o || !clearLine(g, a.homeX + a.w / 2, a.homeY + a.h / 2, o.homeX + o.w / 2, o.homeY + o.h / 2)) return null;
   return { o, s: a.homeX < o.homeX || (a.homeX === o.homeX && a.id < o.id) ? -1 : 1, cx: (a.homeX + o.homeX) / 2 + a.w / 2, cy: (a.homeY + o.homeY) / 2 + a.h / 2 };
 }
 /** A beetle with a ball in front of it. `ball`: the thing it kicks, `off`: its last one, that rolls away without it. `shares`: two of them want the same. */

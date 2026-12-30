@@ -27,7 +27,7 @@ const out = (a: Actor): number => {
 
 /** Places of the five beads about the first: while they stand about, and at the end of a run. */
 const SPOTS: readonly (readonly [number, number])[] = [[-11, -4], [10, -6], [-7, 6], [12, 4]];
-const beads = (a: Actor): number => Math.max(1, Math.min(5, a.hp + 1));
+const beads = (a: Actor): number => Math.max(1, Math.min(5, Math.ceil((a.hp / a.maxHp) * 5)));
 
 export const CAST: Record<string, FoeCode> = {
   sand_skitter: roller('sand_ball', '#e0c48a', 'dune_off'),

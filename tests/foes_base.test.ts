@@ -161,6 +161,7 @@ describe('fair play', () => {
       s.g.save.hp = 6;
       let busy = 0;
       for (const a of foesOf(s)) {
+        if (a.dead) continue; // (It fell in the middle of its own wind-up.)
         if (a.state === 'windup' && was.get(a.id) !== 'windup') {
           expect(s.g.time - last).toBeGreaterThanOrEqual(0.34);
           last = s.g.time;
@@ -258,8 +259,8 @@ describe('things on the floor', () => {
     const a = foesOf(s)[0]!;
     const jar = lay(s.g, 'jar', midX(a) - 40, midY(a))!;
     s.g.hitActor(jar, blow(100, 0));
-    until(s, () => a.hp < 5, 60);
-    expect(a.hp).toBe(3);
+    until(s, () => a.hp < a.maxHp, 60);
+    expect(a.hp).toBe(a.maxHp - 2);
   });
 });
 
@@ -331,7 +332,7 @@ describe('Mossling', () => {
     s.g.hitActor(a, blow(90, 0));
     s.step(20);
     expect(a.x - x).toBeGreaterThan(15);
-    expect(ram.hp).toBe(3);
+    expect(ram.hp).toBe(ram.maxHp - 2);
   });
 });
 
@@ -433,9 +434,9 @@ describe('Ledge Ram', () => {
     begin(a, s.g, 'charge');
     begin(b, s.g, 'charge');
     s.g.p.y += 1;
-    until(s, () => a.hp < 5 || b.hp < 5, 200);
-    expect(a.hp).toBe(2);
-    expect(b.hp).toBe(2);
+    until(s, () => a.hp < a.maxHp || b.hp < b.maxHp, 200);
+    expect(a.hp).toBe(a.maxHp - 3);
+    expect(b.hp).toBe(b.maxHp - 3);
   });
   it('frozen in its run it slides on', () => {
     const { s, a } = face('ledge_ram', 70);

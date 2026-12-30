@@ -107,7 +107,7 @@ describe('what they do to each other', () => {
     run(s, 1.4, () => { open ||= f[0]!.d.sp === 'feast'; });
     expect(open).toBe(true);
     expect(f[0]!.d.sp).toBe('feast');
-    expect(f[1]!.hp).toBe(2);
+    expect(f[1]!.hp).toBe(f[1]!.maxHp - 1);
     const hp = f[0]!.hp;
     f[0]!.inv = 0;
     s.g.hitActor(f[0]!, { dmg: 1, kx: 0, ky: 0, spell: null, kind: 'melee' });
@@ -194,7 +194,6 @@ describe('spells', () => {
     a.inv = 0;
     s.g.hitActor(a, { dmg: 1, kx: 0, ky: 0, spell: null, kind: 'melee' });
     expect(hp - a.hp).toBeGreaterThanOrEqual(2);
-    a.hp = 5;
     run(s, 3.3);
     expect(a.d.sp).toBe('knot');
   });
@@ -312,6 +311,8 @@ describe('every one of them can be beaten', () => {
   it.each(Object.entries(WHEN))('%s, with the sword of then', (kind, relics) => {
     const all = [0, 1, 2].map((n) => bout(kind, relics, n));
     expect(all.filter((b) => b.won !== null).length, JSON.stringify(all)).toBeGreaterThanOrEqual(2);
+    // Whoever only strikes sees what it can do. (These are small, or run, or are met asleep.)
+    if (!['meadow_slime', 'runaway_turnip', 'sheaf_crow', 'twig_strider', 'tunnel_beetle', 'frost_wisp'].includes(kind)) for (const b of all) expect(b.begun, kind).toBeGreaterThan(0);
   });
   it('two that belong together do each other no harm and leave no fault', () => {
     for (const [pair, floor] of [[['bog_slime', 'gnat_cloud', 'dusk_bat'], 'open'], [['sheaf_crow', 'clockhead', 'clockhead'], 'open'], [['snapper', 'net_skimmer'], 'water'], [['floe_tusker', 'frost_wisp'], 'open'], [['field_beetle', 'field_beetle'], 'pillars'], [['bucket_crab', 'bucket_crab'], 'pits'], [['bramble_hog', 'bramble_hog'], 'pits']] as const) for (const plan of ['stand', 'near', 'walk'] as const) expect(watch(pair, plan, floor, 25, 1).faults, `${pair.join('+')} ${plan} ${floor}`).toEqual([]);

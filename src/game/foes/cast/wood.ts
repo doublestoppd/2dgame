@@ -87,7 +87,7 @@ export const CAST: Record<string, FoeCode> = {
       // Her two walk behind her; when she curls up they wait, and then they run.
       if (a.d.mv === 'ball' && (a.state === 'windup' || a.state === 'strike')) return;
       for (const i of [1, 2]) {
-        const near = a.state === 'special' && a.d.sp === 'shut' ? 0 : 8 + i * 7;
+        const near = a.state === 'special' && a.d.sp === 'shut' ? 0 : 10 + i * 9;
         const s = D(a, 'side') < 0 ? 1 : -1;
         let tx = midX(a) + s * near;
         if (g.terrainAtPx(tx, midY(a)) !== TERRAIN.floor) tx = midX(a);
