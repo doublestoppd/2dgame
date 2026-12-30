@@ -29,3 +29,6 @@ export const UNPLACED: readonly Owed[] = [
   { map: 'overworld', part: 'part 2', e: { id: 'ball_shore', type: 'trigger', x: 90, y: 81, w: 10, h: 9, props: { script: 'ball', once: 'seen.ball', cond: 'relics>=8,seen.evening' } } },
   { map: 'overworld', part: 'part 2', e: { id: 'evening_shore', type: 'trigger', x: 90, y: 81, w: 10, h: 9, props: { script: 'evening', once: 'seen.evening', cond: 'relics>=8' } } },
 ];
+
+/** Where the dog turns his head away today. When the scenes of the main story are written there are five left (tests/flags.test.ts), and this list is empty. */
+export const AWAY_LEFT: readonly string[] = ['first_door', 'news_d05', 'news_d06', 'nudge_1', 'opening_5', 'opening_7', 'story_tier_4'];

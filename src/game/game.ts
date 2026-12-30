@@ -522,7 +522,7 @@ export class Game {
     this.save.hp = keepHp;
     this.save.map = map.id;
     this.save.spawn = sp?.id ?? '';
-    this.dog = this.dungeonId === '' && map.properties.noDog !== true && !this.flags.has('dog_away') ? newDog() : null;
+    this.dog = this.dungeonId === '' && map.properties.noDog !== true ? newDog() : null;
     if (this.dog) placeDog(this, this.dog);
     this.refreshPresence();
     // Put down in deep water he swims from the first frame.
