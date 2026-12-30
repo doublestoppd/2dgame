@@ -3,6 +3,7 @@
 
 import { BUCKET as B } from '../carried';
 import { clean, pen, piece, type Pen } from './d_tools';
+import { GEM, socketAt, wand } from './c_props';
 import { along, hash, INK, mix, noise, RAMPS, Sheet, type Ramp } from './kit';
 import { between, circle, type Shot } from './shot';
 
@@ -156,7 +157,58 @@ function drinker(sheet: Sheet, f: number): void {
   sheet.lay(p);
 }
 
+// ---------------------------------------------------------------- the wand, spent
+const BUTT = [18, 134] as const, TIP = [150, 22] as const, LAST = 7;
+/** Held up against the sky: gray from end to end, eight empty places but one. `state` dusk is the lake in the evening. */
+function spent(p: Sheet): void {
+  wand(p, BUTT[0], BUTT[1], TIP[0], TIP[1], 11, 0);
+  p.map((x, y, c) => { const n = parseInt(c.slice(1), 16), l = ((n >> 16) & 255) * 0.3 + ((n >> 8) & 255) * 0.59 + (n & 255) * 0.11; return mix(mix('#201e28', '#c9c6cc', Math.min(1, l / 190)), c, 0.08 + (x + y) * 0); });
+  const u = socketAt(LAST), x = BUTT[0] + (TIP[0] - BUTT[0]) * u, y = BUTT[1] + (TIP[1] - BUTT[1]) * u;
+  p.ell(x, y, 3, 3, GEM[0]); p.ell(x - 0.5, y - 0.5, 2, 2, GEM[1]); p.px(x - 1, y - 1, GEM[2]);
+}
+/** The hand round the lower end, with a sleeve. */
+function fist(p: Sheet): void {
+  const sk: Ramp = ['#b07a58', '#e0b088', '#f5d2ac'];
+  piece(p, (s) => { s.poly([-4, 112, 26, 98, 46, 130, 30, 156, -4, 156], '#2f6f8f'); s.poly([-4, 118, 20, 104, 28, 112, 2, 134], '#5a9cb8'); s.poly([22, 97, 34, 94, 52, 124, 42, 132], '#1f4d66'); }, INK);
+  piece(p, (s) => { s.blob([32, 98, 42, 90, 56, 92, 64, 104, 60, 118, 48, 124, 38, 116], sk[1]!); }, INK);
+  for (const [x, y, r] of [[43, 90, -0.6], [50, 95, -0.6], [56, 101, -0.6], [61, 108, -0.6]] as const) piece(p, (s) => { s.stroke([x - 9, y + 8, x, y, x + 7, y + 5 + r], [7.4, 8, 6.6], sk[1]!); s.stroke([x - 7, y + 5, x, y - 1.6], [1.6, 2], sk[2]!); }, INK);
+}
+
+// ---------------------------------------------------------------- the big light, with eight pieces cut out of it
+const CORE = { x: X + 80, y: Y + 70, r: 50 } as const;
+/** The eight places round its rim: no two are cut alike. The fourth has a corner that came out crooked. */
+const CUTS: readonly (readonly number[])[] = [
+  [-6, -9, 6, -9, 9, 0, 5, 9, -6, 9, -9, 0], [0, -10, 8, -3, 6, 8, -5, 9, -9, -2], [-8, -8, 7, -9, 9, 6, -2, 10, -9, 5], [-7, -9, 5, -8, 12, -4, 7, 1, 7, 9, -8, 8],
+  [0, -10, 8, 0, 1, 10, -8, 1], [-8, -7, 1, -10, 9, -4, 7, 8, -7, 7], [-5, -10, 7, -7, 9, 3, 1, 10, -9, 6, -8, -3], [-9, -6, 2, -9, 9, -1, 4, 9, -7, 6],
+];
+const cutAt = (i: number): [number, number] => { const a = -Math.PI / 2 + (i + 0.5) * (Math.PI / 4); return [CORE.x + Math.cos(a) * 34, CORE.y + Math.sin(a) * 34]; };
+function bigLight(p: Sheet, lit: number): void {
+  const r: Ramp = lit > 7 ? ['#e0a060', '#ffd68a', '#fff2c8', '#fffdf0'] : ['#9a6a86', '#d8a08c', '#f6d49a', '#fff2c8'];
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const d = Math.hypot(x - CORE.x, y - CORE.y) / CORE.r; if (d <= 1) p.px(x, y, along(r, 1.15 - d * 0.95 + (noise(x, y, 13, 9) - 0.5) * 0.3, x, y, 0.5)); }
+  CUTS.forEach((c, i) => {
+    const [cx, cy] = cutAt(i), at = (k: number, dx = 0, dy = 0): number[] => c.map((v, j) => (j % 2 ? cy + v * k + dy : cx + v * k + dx));
+    p.poly(at(1.16), i < lit ? '#fffdf0' : '#7a4a68'); p.poly(at(1), i < lit ? GEM[0] : '#171029');
+    if (i < lit) { p.poly(at(0.82), GEM[1]); p.poly(at(0.42, -2, -2), GEM[2]); }
+    else { p.poly(at(0.8, 1, 1.4), '#2b2146'); }
+  });
+}
+
 export const SHOTS: readonly Shot[] = [
+  { id: 'big_light', size: [W, H], ground: '#171029', layers: [
+    { name: 'sky', by: [], paint: (p) => { p.blend(0, 0, W, H, ['#120c22', '#221838', '#3a2a58', '#4a366c'], 0.7); for (let i = 0; i < 46; i++) p.px(hash(i, 1, 21) * W, hash(i, 2, 21) * H, i % 3 ? '#74538e' : '#cbb8e0'); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const v = 1.25 - Math.hypot(x - CORE.x, y - CORE.y) / 92; if (v > 0 && noise(x, y, 5, 4) * 0.5 + ((x + y) % 2) * 0.4 < v * 0.8) p.px(x, y, v > 0.5 ? '#6d4a78' : '#4a3264'); } } },
+    { name: 'rays', live: (b, e) => { for (let i = 0; i < 24; i++) { const a = (i / 24) * Math.PI * 2 + (e.calm ? 0 : e.loop * 0.03), l = 4 + (i % 3) * 3 + (e.calm ? 0 : Math.sin(e.loop * 1.7 + i * 2) * 2); for (let j = 0; j < l; j += 2) b.px(CORE.x - X + Math.cos(a) * (CORE.r + 4 + j), CORE.y - Y + Math.sin(a) * (CORE.r + 4 + j), j < 4 ? '#ffd68a' : '#c08a86'); } } },
+    { name: 'light', by: ['lit'], paint: (p, _f, l) => bigLight(p, Number(l.lit ?? 0)) },
+    // It flickers while it is short of anything.
+    { name: 'weak', live: (b, e) => { if (e.calm || Number(e.look.lit ?? 0) > 7) return; const k = Math.sin(e.loop * 5) * Math.sin(e.loop * 2.3); if (k > 0.35) b.pool(CORE.x - X, CORE.y - Y, CORE.r + 2, '#5a3a68', 0.16); } },
+    { name: 'spark', live: (b, e) => { const n = Number(e.look.lit ?? 0), t = e.since('lit'); if (n < 1 || t > 0.4) return; const [x, y] = cutAt(n - 1), r = 5 + t * 34; for (let i = 0; i < 10; i++) { const a = (i / 10) * Math.PI * 2; b.rect(x - X + Math.cos(a) * r, y - Y + Math.sin(a) * r, 2, 2, t < 0.2 ? '#fffdf0' : '#a9ecd4'); } } },
+    // The rock it stands over.
+    { name: 'rock', by: [], push: [0, 2], paint: (p) => { for (let x = 0; x < W; x++) { const h = 136 + Math.round(((x - 88) / 60) ** 2 * 7 + noise(x, 3, 9, 2) * 5); for (let y = h; y < H; y++) p.px(x, y, y === h ? '#ecc08c' : y < h + 2 ? '#8a5f86' : '#2b2146'); } } },
+  ], states: { short: { lit: 0 }, half: { lit: 4 }, whole: { lit: 8 } } },
+  { id: 'last_speck', size: [W, H], ground: '#2c2440', layers: [
+    { name: 'sky', paint: (p, _f, l) => { const dusk = l.state === 'dusk'; p.blend(0, 0, W, H, dusk ? ['#4a4a7c', '#8a6488', '#d08a72', '#f0b878'] : ['#2b2146', '#443468', '#6d5590', '#a88ab8'], 0.7); for (let i = 0; i < 7; i++) { const y = 20 + hash(i, 3, 5) * 100, x = hash(i, 4, 5) * W, w = 26 + hash(i, 5, 5) * 40; p.ell(x, y, w, 2 + hash(i, 6, 5) * 3, dusk ? '#e8a07c' : '#7d66a0'); } }, push: [4, 0] },
+    { name: 'wand', by: [], paint: (p) => { spent(p); fist(p); }, move: (e) => [0, Math.round((1 - between(e.t, 0, 0.9)) * 26 + (e.calm ? 0 : Math.sin(e.loop * 1.4)))] },
+    { name: 'speck', live: (b, e) => { const u = socketAt(LAST), x = BUTT[0] + (TIP[0] - BUTT[0]) * u - X, y = BUTT[1] + (TIP[1] - BUTT[1]) * u - Y + Math.round((1 - between(e.t, 0, 0.9)) * 26 + (e.calm ? 0 : Math.sin(e.loop * 1.4))), n = e.calm ? 5 : 4 + Math.round(Math.sin(e.loop * 2.6) * 2); b.rect(x - n, y, n * 2 + 1, 1, '#bff5e2', 0.8); b.rect(x, y - n, 1, n * 2 + 1, '#bff5e2', 0.8); } },
+  ], states: { dusk: { state: 'dusk' }, veil: { state: 'veil' } } },
   { id: 'notebook', size: [W, H], ground: '#1c1418', layers: [
     { name: 'page', by: [], paint: page, push: [-3, -2] },
     { name: 'lamp', live: (b, e) => { if (!e.calm) b.rect(0, 0, 160, 144, '#1a0c04', 0.05 + 0.04 * Math.sin(e.loop * 7) * Math.sin(e.loop * 2.3)); } },

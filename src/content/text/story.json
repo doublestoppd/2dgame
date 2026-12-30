@@ -1,6 +1,4 @@
 {
-  "_comment": "Ending texts and credits, shown as scrolling lines (split on \\n and wrapped to the screen width).",
-  "ending_release": "There is a stone by the lake with Oswin's name on it. {dog} likes to sleep next to it.\n \nOn the other side, the ground stayed where it was. In the spring they planted wheat.\n \nThe wand hangs over the door of the house in Willowbrook. Nobody has needed it since.\n \nMost mornings, {hero} and {dog} go fishing.",
-  "ending_union": "He answers to {dog}. He likes books, sticks and long explanations, and he still can't open a door.\n \nOn the other side, the ground stayed where it was. In the spring they planted wheat.\n \nThe wand hangs over the door of the house in Willowbrook. Nobody has needed it since.\n \nMost mornings, {hero} and {dog} go fishing. One of them talks the whole way.",
-  "credits": "ECHOES OF ALDERMERE\n \nAn original adventure\n \n \nEvery picture in this game is drawn in code.\nEvery sound is synthesised as it plays.\n \n \nThank you for playing, {hero}."
+  "_comment": "The credits, shown as scrolling lines (split on \\n and wrapped to the screen width).",
+  "credits": "ECHOES OF ALDERMERE\n \nAn original adventure\n \n \nEvery picture in this game is drawn in code.\nEvery sound is synthesized as it plays.\n \n \nThank you for playing, {hero}."
 }

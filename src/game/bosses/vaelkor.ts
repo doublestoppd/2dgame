@@ -57,14 +57,16 @@ export const VAELKOR_PAIRS: readonly (readonly [string, string])[] = [
  * third is also what is called while only an answer to his own attack works (his walls, in phase 4).
  */
 export const BARKS: readonly (readonly [string, string, string])[] = [
-  ['Oswin: The wand just bounces off him!', "Vaelkor: Leave us what's left!", 'Oswin: Thorns, in here?'],
-  ["Oswin: He's pulling up the floor!", "Vaelkor: I won't lose any more of them.", 'Oswin: Mind the rocks!'],
-  ['Oswin: Three of him! Which one is real?', "Vaelkor: You don't belong here.", "Oswin: I can smell him. He's here."],
-  ["Oswin: He's holding it with both hands!", 'Vaelkor: Stay down!', "Oswin: Don't let him wall you in!"],
+  ['Oswin: It just bounces off him!', 'Vaelkor: Put the wand down.', 'Oswin: Are those thorns? Watch out!'],
+  ["Oswin: The floor! He's got the floor!", 'Vaelkor: I will not lose another one.', 'Oswin: Rocks! Look up!'],
+  ["Oswin: Oh no, there's more of him!", 'Vaelkor: Give me the wand.', 'Oswin: That one! That one smells right!'],
+  ["Oswin: He's using both hands now!", 'Vaelkor: Stay down.', 'Oswin: Get out from in there!'],
 ];
 
 /** Places he warps between, in tiles relative to his throne. */
 const ANCHORS: readonly (readonly [number, number])[] = [[0, 0], [-5, 3], [5, 3], [0, 6], [-5, 8], [5, 8]];
+/** How near the hero comes before they talk (px). */
+const WORDS = 4.6 * TILE;
 /** The two hands that hold his last ward, in tiles from his throne, and the flag they set when both are struck at once. */
 const HANDS: readonly (readonly [string, number, number])[] = [['vk_hand_a', -3, 6], ['vk_hand_b', 3, 6]];
 const HANDS_FLAG = 't.vk_hands';
@@ -163,7 +165,7 @@ function open(a: Actor, g: Game, seconds: number, word: string): void {
   go(a, 'stagger');
   g.sfx.push('clang');
   g.shake = Math.max(g.shake, 0.2);
-  bark(g, "Oswin: He's open!");
+  bark(g, 'Oswin: Now! Now! Go!');
   const c = mid(a);
   g.pop(c.x, a.y - 14, 'text', '#ffe066', word);
   for (let i = 0; i < 10; i++) g.pop(c.x, c.y, 'spark', '#ffe066');
@@ -316,7 +318,7 @@ function pickAttack(a: Actor, g: Game, unseen = false): string {
     a.d.cgEcho = m.echo;
     // An echo stands there, and he does not fall for it: Oswin sees it too.
     if (!m.echo && a.d.wise === true && echoAt(g)) {
-      bark(g, "Oswin: He's after the real you!");
+      bark(g, "Oswin: He's going for you! The real you!");
       a.d.hintT = g.time + 6;
     }
     a.d.cgHp = g.save.hp;
@@ -420,6 +422,12 @@ registerBoss('vaelkor', {
     a.d.cdB = cdB;
 
     if (a.state === 'sleep') {
+      // He has said his piece and gone back to his chair. He waits there until the hero has walked up to him, and they talk.
+      if (g.flag('veil.throne_seen') && !g.flag('seen.veil_throne_2')) {
+        a.t = 0;
+        if (Math.hypot(g.p.x + 5 - c.x, g.p.y + 4 - c.y) < WORDS && !g.p.dead) g.run('veil_throne_2');
+        return;
+      }
       if (a.t > 1.2) {
         setPhase(a, g, 1);
         go(a, 'idle');
@@ -594,9 +602,9 @@ registerBoss('vaelkor', {
               breakEcho(g);
               if (canCounter(a, g)) open(a, g, 5, 'BACKLASH');
               // (The first time, and the next: after that it is Oswin who calls.)
-              if (a.d.tricked !== true) bark(g, "Vaelkor: There's only one of you!");
+              if (a.d.tricked !== true) bark(g, 'Vaelkor: That was not you.');
               else if (a.d.twice !== true) {
-                bark(g, "Oswin: He's only guessing which is you!");
+                bark(g, "Oswin: He can't tell which one's you!");
                 a.d.twice = true;
               }
               a.d.tricked = true;
@@ -632,7 +640,7 @@ registerBoss('vaelkor', {
         a.d.soonT = g.time + 1;
         g.sfx.push('clang');
         g.pop(g.p.x + PLAYER.hitboxW / 2, g.p.y - 16, 'text', '#c77dff', 'TOO SOON');
-        bark(g, 'Oswin: Nearly! It was too soon.');
+        bark(g, 'Oswin: Too soon! Wait for it!');
       }
       return;
     }

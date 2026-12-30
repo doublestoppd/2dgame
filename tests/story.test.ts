@@ -75,11 +75,13 @@ function play(s: Sim, pick: (prompt: string, options: string[]) => number = () =
 
 describe('story scripts', () => {
   it('has every script the engine looks for', () => {
-    for (const id of ['opening_1', 'opening_3', 'opening_4', 'opening_5', 'opening_7', 'dog_talk', 'quarrel', 'next_door', 'last_door', 'last_bell', 'last_bell_auto', 'story_tier_1', 'story_tier_2', 'story_seven', 'seven_bell', 'story_tier_4', 'veil_finale', 'veil_choice', 'ending_last']) expect(SCRIPTS[id], id).toBeDefined();
-    for (const key of ['ending_release', 'ending_union', 'credits']) expect(TEXT[key], key).toBeTruthy();
+    for (const id of ['opening_1', 'opening_3', 'opening_4', 'opening_5', 'opening_7', 'dog_talk', 'quarrel', 'next_door', 'last_door', 'last_bell', 'last_bell_auto', 'story_tier_1', 'story_tier_2', 'story_seven', 'seven_bell', 'story_tier_4', 'veil_landing', 'veil_throne', 'veil_throne_2', 'veil_finale', 'veil_choice', 'ending_last']) expect(SCRIPTS[id], id).toBeDefined();
+    expect(TEXT.credits).toBeTruthy();
+    // What the endings used to tell in scrolling lines is seen now: nothing scrolls but the credits.
+    expect(Object.keys(TEXT).filter((k) => /^ending_/.test(k))).toEqual([]);
     expect(TEXT.credits).toMatch(/ECHOES OF ALDERMERE/);
     expect(TEXT.credits).toMatch(/drawn in code/);
-    expect(TEXT.credits).toMatch(/synthesised/);
+    expect(TEXT.credits).toMatch(/synthesized/);
   });
 
   it('uses only known ops, labels, scripts and printable text', () => {
@@ -107,7 +109,7 @@ describe('story scripts', () => {
         if (op === 'spawn') expect(LOOKS[String(b)], `${id}: look ${String(b)}`).toBeDefined();
       }
     }
-    for (const key of ['ending_release', 'ending_union', 'credits']) expect(TEXT_OK.test(TEXT[key]!.replace(/\n/g, ' ')), key).toBe(true);
+    expect(TEXT_OK.test(TEXT.credits!.replace(/\n/g, ' ')), 'credits').toBe(true);
   });
 });
 

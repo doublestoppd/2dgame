@@ -1,5 +1,5 @@
 // First steps in the Shattered Veil (script veil_arrival, map veil_isles, hero and dog at the entrance): how large it
-// is, how it falls, and that somebody has done their washing.
+// is, how it falls, and that somebody lives here: there is wash on a line.
 import '../../game/cinema/sound_gates';
 import type { SceneDef } from '../../game/cinema/types';
 
@@ -16,7 +16,7 @@ const scenes: SceneDef[] = [
           [3.75, 'sfx', 'flap'], [4.4, 'music', 'cue_wash'], [5.45, 'sfx', 'peg'], [5.8, 'sfx', 'peg'], [6.6, 'sfx', 'flap'],
         ],
       },
-      { field: true, for: 2.6, in: 'iris', inFor: 1.1, cues: [[0, 'air', 'motes', 3], [1.4, 'say', '{hero}', "Somebody's done their washing."], [2, 'bed', 'off'], [2.2, 'air', 'off']] },
+      { field: true, for: 1.8, in: 'iris', inFor: 1.1, cues: [[0, 'air', 'motes', 3], [1.4, 'bed', 'off'], [1.6, 'air', 'off']] },
     ],
     end: [['music', 'veil']],
   },
