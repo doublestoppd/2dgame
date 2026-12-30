@@ -58,7 +58,7 @@ The numbers, with before and after, are in `docs/DECISIONS.md` section 13.
 - Jasper's script ids and roster key still say `tobin`; only the shown name changed.
 - "X gave you ..." is used for gifts that follow a villager's line in the quest scripts. Chests and story rewards still say "You found ...", as they should.
 
-- The story pass (docs/STORY.md) was tried in all eight orders by tests and read by blind readers without names. No person has played it from the first morning to the credits.
+- The story pass (docs/STORY.md) is tried in all eight orders by tests (`tests/story_orders.test.ts`). No person has played it from the first morning to the credits.
 - `scripts/playorder.ts` walks one order and one choice of answers. It ends with a list of the lines that route didn't meet.
 - The touch button says READ in front of every thing that can be looked at, a chair as well (`src/platform/touchLayout.ts`, `src/game/tips.ts`). The keyboard prompt says "Look".
 
