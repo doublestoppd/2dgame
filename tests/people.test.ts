@@ -46,12 +46,13 @@ function hear(w: Who, stones: number, flags: string[], done = false): string[] {
 describe('everybody in the towns', () => {
   it('has a script', () => {
     expect(everybody.filter((w) => !SCRIPTS[w.script]).map((w) => w.name)).toEqual([]);
-    expect(everybody.length).toBeGreaterThanOrEqual(eastOwed ? 36 : 75);
+    expect(everybody.length).toBeGreaterThanOrEqual(eastOwed ? 36 : 74);
   });
   for (const w of everybody) {
     it(`${w.name} (${w.town}) has a word before, another one after, and a last one`, () => {
-      // (Fen lies in bed while it lasts: what he says there is a script of the room.)
-      const before = hear(w.script === 'town_reedbank_fen' ? { ...w, script: 'fen_in_bed', map: 'rb_elder' } : w, DONE[w.town]! - 1 - (w.town === 'willowbrook' ? 2 : 0), []);
+      // (Fen lies in bed while it lasts, and Slate sits in the mine: what they say there are scripts of those places.)
+      const there: Partial<Who> = { town_reedbank_fen: { script: 'fen_in_bed', map: 'rb_elder' }, town_stonehaven_slate: { script: 'slate_rest' } }[w.script] ?? {};
+      const before = hear({ ...w, ...there }, DONE[w.town]! - 1 - (w.town === 'willowbrook' ? 2 : 0), []);
       const after = [...hear(w, DONE[w.town]!, []), ...hear(w, DONE[w.town]!, [], true)];
       const last = hear(w, 8, ['ending_seen', 'ending.release', 'veil.stabilised'], true);
       expect(before.length, 'before').toBeGreaterThan(0);

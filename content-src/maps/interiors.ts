@@ -5,7 +5,7 @@
 
 import type { GameMap } from '../../src/core/mapFormat';
 import { INTERIOR_IDS, SETTLEMENTS } from '../lib/places';
-import { thing } from '../lib/things';
+import { thing, type Thing } from '../lib/things';
 import { paint, type Ent } from '../towns/ascii';
 import { sameStone, stoneLater } from '../towns/people/more';
 import { ROSTER } from '../towns/roster';
@@ -20,8 +20,10 @@ interface Room {
   npcs: string[];
   /** Facing / wander overrides per roster key. */
   wander?: string[];
-  /** Who isn't always at home: roster key -> condition. (Where they are then is up to the land, content-src/world.) */
-  conds?: Record<string, string>;
+  /** Who is not always at home, and when he is. Where he is meanwhile: content-src/world (the same condition turned around). */
+  when?: Record<string, string>;
+  /** What stands or hangs there over what `rows` has, some of it only in one state of a quest: [column, row, thing]. */
+  things?: (readonly [number, number, Thing])[];
   extra?: Record<string, Ent | Ent[]>;
   /** Dressing laid over `rows` (see DRESSING and decorate() in towns/ascii.ts): it re-skins furniture and hangs things on the back wall, and never changes where one can walk. */
   deco?: string[];
@@ -41,8 +43,11 @@ const DRESSING: Record<string, string> = {
 
 const REST: Ent = ['rest', {}, 'rest'];
 type State = readonly [id: string, tile: string, cond: string, text?: string, script?: string];
-/** One thing in its states: each has a picture, and a condition of its own. `on` = what stands under it. */
-const states = (list: readonly State[], on = ''): Ent[] => list.map(([id, tile, cond, text = '', script = '']) => ({ thing: thing(id, tile, text, { cond, ...(script ? { script } : {}) }), ...(on ? { on } : {}) }));
+const made = (list: readonly State[]): Thing[] => list.map(([id, tile, cond, text = '', script = '']) => thing(id, tile, text, { cond, ...(script ? { script } : {}) }));
+/** One thing in its states, each with a picture and a condition of its own: in place of what stands there (legend) ... */
+const states = (...list: State[]): Ent[] => made(list).map((t) => ({ thing: t }));
+/** ... or over it: on a table, on the wall. */
+const over = (x: number, y: number, ...list: State[]): (readonly [number, number, Thing])[] => made(list).map((t) => [x, y, t] as const);
 
 /** The evening at the hole by the lake: some people are there, and not in their houses. */
 const HOME = ['!seen.evening', 'veil.stabilised'];
@@ -95,10 +100,10 @@ const ROOMS: Record<string, Room> = {
         ['journal_6u', 'ending.union', 'I called him {dog} all day. He came every time. He asked me who that was.'],
       ] as const).map(([id, cond, text]): Ent => ['sign', { text: `Journal. ${text}`, cond }, id, 'table']),
       // The dog's bowl; a second one with tea in it, since Nell knows what he drinks. In the end there is one again.
-      d: states([['bowl_one', 'tin_bowl', '!quest:q_wb_dog=done|ending.release'], ['bowls_two', 'bowls_tea', 'quest:q_wb_dog=done,!ending.release']]),
-      l: states([['blanket_door', 'blanket_flat', 'ending.release']]),
+      d: states(['bowl_one', 'tin_bowl', '!quest:q_wb_dog=done|ending.release'], ['bowls_two', 'bowls_tea', 'quest:q_wb_dog=done,!ending.release']),
+      l: states(['blanket_door', 'blanket_flat', 'ending.release']),
     },
-    conds: { nell: HOME.map((c) => `${c},!t.nell_out`).join('|') },
+    when: { nell: HOME.map((c) => `${c},!t.nell_out`).join('|') },
   },
   wb_elder: {
     name: "Elder Maren's House",
@@ -107,7 +112,7 @@ const ROOMS: Record<string, Room> = {
       '#K.K..F..pS#',
       '#..........#',
       '#..,,,,....#',
-      '#..,1,,..Q.#',
+      '#..,1,,..T.#',
       '#..,,,,..T.#',
       '#B........c#',
       '#B...rr....#',
@@ -125,10 +130,8 @@ const ROOMS: Record<string, Room> = {
       '............',
     ],
     npcs: ['maren'],
-    conds: { maren: NOT_EVENING },
-    extra: {
-      Q: states([['pie', 'pie_cut', 'quest:q_wb_pie=done,!relics>=1']], 'table'),
-    },
+    when: { maren: NOT_EVENING },
+    things: over(9, 4, ['pie', 'pie_cut', 'quest:q_wb_pie=done,!relics>=1']),
   },
   wb_store: {
     name: "Hobb's General Store",
@@ -160,7 +163,7 @@ const ROOMS: Record<string, Room> = {
   wb_tackle: {
     name: "Marta's Tackle",
     rows: [
-      '###WQ#W###',
+      '###W##W###',
       '#SS.BB.cc#',
       '#........#',
       '#CC1.....#',
@@ -182,9 +185,7 @@ const ROOMS: Record<string, Room> = {
       '..........',
     ],
     npcs: ['marta'],
-    extra: {
-      Q: states([0, 1, 2, 3, 4, 5].map((n): State => [`water_map_${n}`, `pinmap${n}`, pins(n)])),
-    },
+    things: over(4, 0, ...[0, 1, 2, 3, 4, 5].map((n): State => [`water_map_${n}`, `pinmap${n}`, pins(n)])),
   },
   wb_boatshop: {
     name: "Corwin's Boatyard",
@@ -270,7 +271,7 @@ const ROOMS: Record<string, Room> = {
   lh_shop: {
     name: "Burrlin's Root Cellar",
     rows: [
-      '#Q########',
+      '##########',
       '#...pp.BB#',
       '#........#',
       '#.CC1....#',
@@ -292,9 +293,7 @@ const ROOMS: Record<string, Room> = {
       '..........',
     ],
     npcs: ['burrlin'],
-    extra: {
-      Q: states([['jars', 'winterjars', '!quest:q_lh_burrow=done', 'Thirty-one jars. There are rings in the dust where the others were.'], ['jars_all', 'winterjars_full', 'quest:q_lh_burrow=done']]),
-    },
+    things: over(1, 0, ['jars', 'winterjars', '!quest:q_lh_burrow=done', 'Thirty-one jars. There are rings in the dust where the others were.'], ['jars_all', 'winterjars_full', 'quest:q_lh_burrow=done']),
   },
   lh_house1: {
     name: 'Mosswick Burrow',
@@ -353,8 +352,8 @@ const ROOMS: Record<string, Room> = {
     npcs: ['brisa', 'tobin'],
     extra: {
       Z: REST,
-      Q: states([['barrel_1', 'loosebarrel', '!quest:q_sw_letter=done', 'The hoops are loose. You could pull the top one off.'], ['barrel_1_new', 'hoopbarrel', 'quest:q_sw_letter=done']]),
-      V: states([['barrel_2', 'loosebarrel', '!quest:q_sw_letter=done'], ['barrel_2_new', 'hoopbarrel', 'quest:q_sw_letter=done']]),
+      Q: states(['barrel_1', 'loosebarrel', '!quest:q_sw_letter=done', 'The hoops are loose. You could pull the top one off.'], ['barrel_1_new', 'hoopbarrel', 'quest:q_sw_letter=done']),
+      V: states(['barrel_2', 'loosebarrel', '!quest:q_sw_letter=done'], ['barrel_2_new', 'hoopbarrel', 'quest:q_sw_letter=done']),
     },
   },
   sw_shop: {
@@ -408,21 +407,21 @@ const ROOMS: Record<string, Room> = {
       '............',
     ],
     npcs: ['garrow', 'lisbet'],
-    conds: { garrow: '!quest:q_sw_catch=done' },
+    when: { garrow: '!quest:q_sw_catch=done' },
     extra: {
       // His own chair goes with him, down to the dock.
-      X: states([['chair', 'garrowchair', '!quest:q_sw_catch=done']]),
+      X: states(['chair', 'garrowchair', '!quest:q_sw_catch=done']),
       // The lanterns pile up, until they are out on the water.
-      O: states([['lanterns_1', 'namelantern', 'quest:q_sw_festival=invite|quest:q_sw_festival=done,!ending_seen']]),
-      V: states([['lanterns_2', 'namelantern', 'quest:q_sw_festival=done,!ending_seen']]),
-      Q: states([['lanterns_3', 'namelantern', 'quest:q_sw_festival=done,relics>=6,!ending_seen']]),
+      O: states(['lanterns_1', 'namelantern', 'quest:q_sw_festival=invite|quest:q_sw_festival=done,!ending_seen']),
+      V: states(['lanterns_2', 'namelantern', 'quest:q_sw_festival=done,!ending_seen']),
+      Q: states(['lanterns_3', 'namelantern', 'quest:q_sw_festival=done,relics>=6,!ending_seen']),
     },
   },
   // ----------------------------------------------------------- Stonehaven
   sh_forge: {
     name: "Dorrum's Forge",
     rows: [
-      '#####Q#V####',
+      '############',
       '#F.A..M..BB#',
       '#..........#',
       '#.1........#',
@@ -444,10 +443,10 @@ const ROOMS: Record<string, Room> = {
       '............',
     ],
     npcs: ['dorrum'],
-    extra: {
-      Q: states([['left_hammer', 'lefthammer', 'seen.arn_tongs', "It's a small hammer. The handle's wrapped for somebody's left hand."]], 'house_wall'),
-      V: states([['soup_1', 'soupjars1', 'quest:q_sh_stove=done,!ending_seen'], ['soup_2', 'soupjars2', 'quest:q_sh_stove=done,ending_seen']], 'house_wall'),
-    },
+    things: [
+      ...over(5, 0, ['left_hammer', 'lefthammer', 'seen.arn_tongs|quest:q_sh_ore=done,ending_seen', "It hardly weighs anything. The handle's wrapped for a left hand."]),
+      ...over(8, 0, ['soup_jar_1', 'soupjars1', 'quest:q_sh_stove=done,!relics>=7'], ['soup_jar_2', 'soupjars2', 'quest:q_sh_stove=done,relics>=7']),
+    ],
   },
   sh_shop: {
     name: "Kessa's Stoneworks",
@@ -478,7 +477,7 @@ const ROOMS: Record<string, Room> = {
   sh_hall: {
     name: 'Stonehaven Hall',
     rows: [
-      '##########Q#####',
+      '################',
       '#i..K..KK..K..i#',
       '#..............#',
       '#..,,,,,,,,,,..#',
@@ -502,22 +501,20 @@ const ROOMS: Record<string, Room> = {
       '................',
     ],
     npcs: ['brakka', 'olm'],
-    conds: { brakka: 'seen.slate_tag' },
-    extra: {
-      Q: states([['bill', 'billsheet', '!q.sw_letter.mine', 'From the inn at Stillwater, for thirty-one barrels.'], ['bill_paid', 'billsheet_paid', 'q.sw_letter.mine', 'From the inn at Stillwater. Somebody crossed it out so hard that the paper tore.']]),
-    },
+    when: { brakka: 'seen.slate_tag' },
+    things: over(10, 0, ['bill', 'billsheet', '!q.sw_letter.mine', 'You still owe me for 31 barrels. Brisa, at the inn in Stillwater'], ['bill_paid', 'billsheet_paid', 'q.sw_letter.mine']),
   },
   // ------------------------------------------------------------ Frostwick
   fw_inn: {
     name: 'The Forty Stones Inn',
     rows: [
-      '###W####Q#W###',
+      '###W######W###',
       '#b.b.b.....BB#',
       '#.......Z....#',
       '#............#',
       '#.1CC...TT...#',
       '#.......TT.2.#',
-      '#.V.....X....#',
+      '#............#',
       '#c..........p#',
       '#....rr......#',
       '#####D########',
@@ -536,13 +533,13 @@ const ROOMS: Record<string, Room> = {
     ],
     npcs: ['hilde', 'brannoch'],
     // (While the tower stands open he sits up there, in front of it.)
-    conds: { brannoch: '!tier:2|dungeon:d04' },
-    extra: {
-      Z: REST,
-      Q: states([['stove', 'stove_cracked', '!quest:q_sh_stove=soup,!quest:q_sh_stove=done', "There's a crack all the way across it."], ['stove_new', 'stove_mended', 'quest:q_sh_stove=soup|quest:q_sh_stove=done']]),
-      V: states([['straw_1', 'strawbed_a', '!restored.d04']]),
-      X: states([['straw_2', 'strawbed_b', '!restored.d04']]),
-    },
+    when: { brannoch: '!tier:2|dungeon:d04' },
+    extra: { Z: REST },
+    things: [
+      ...over(8, 0, ['stove', 'stove_cracked', '!quest:q_sh_stove=soup,!quest:q_sh_stove=done'], ['stove_new', 'stove_mended', 'quest:q_sh_stove=soup|quest:q_sh_stove=done']),
+      // Half the town sleeps here, because it has the thickest walls.
+      ...over(2, 6, ['straw_1', 'strawbed_a', '!restored.d04']), ...over(10, 7, ['straw_2', 'strawbed_b', '!restored.d04']), ...over(10, 3, ['straw_3', 'strawbed_a', '!restored.d04']),
+    ],
   },
   fw_shop: {
     name: "Yorick's Winter Stores",
@@ -596,7 +593,7 @@ const ROOMS: Record<string, Room> = {
     ],
     npcs: ['sunniva', 'mika'],
     wander: ['mika'],
-    conds: { sunniva: '!quest:q_fw_ice=done' },
+    when: { sunniva: '!quest:q_fw_ice=done' },
   },
   // -------------------------------------------------------------- Sunwell
   su_market: {
@@ -651,7 +648,7 @@ const ROOMS: Record<string, Room> = {
       '............',
     ],
     npcs: ['halvenne'],
-    conds: { halvenne: '!tier:3|dungeon:d05' },
+    when: { halvenne: '!tier:3|dungeon:d05' },
   },
   su_house1: {
     name: 'Well Keeper House',
@@ -706,8 +703,8 @@ const ROOMS: Record<string, Room> = {
     ],
     npcs: ['wenna'],
     extra: {
-      Q: states([['fen_ill', 'sickbed_ill', '!quest:q_rb_remedy=done', '', 'fen_in_bed'], ['fen_up', 'sickbed_up', sameStone('fen'), '', 'fen_in_bed'], ['fen_out', 'sickbed_made', stoneLater('fen')]]),
-      V: states([['frogs', 'frogjar', `!quest:q_rb_remedy=done|${sameStone('fen')}`], ['frogs_out', 'frogjar_empty', stoneLater('fen')]]),
+      Q: states(['fen_ill', 'sickbed_ill', '!quest:q_rb_remedy=done', '', 'fen_in_bed'], ['fen_up', 'sickbed_up', sameStone('fen'), '', 'fen_in_bed'], ['fen_out', 'sickbed_made', stoneLater('fen')]),
+      V: states(['frogs', 'frogjar', `!quest:q_rb_remedy=done|${sameStone('fen')}`], ['frogs_out', 'frogjar_empty', stoneLater('fen')]),
     },
   },
   rb_shop: {
@@ -739,7 +736,7 @@ const ROOMS: Record<string, Room> = {
   rb_house1: {
     name: "Grave Keeper's House",
     rows: [
-      '#######Q####',
+      '############',
       '#b.b..K..pp#',
       '#..........#',
       '#.1......2.#',
@@ -762,15 +759,13 @@ const ROOMS: Record<string, Room> = {
     ],
     npcs: ['odalie', 'rush'],
     wander: ['rush'],
-    extra: {
-      Q: states([['shadow_two', 'twoshadows_a', 'quest:q_rb_shadows,!restored.d06,!ending_seen'], ['shadow_run', 'twoshadows_b', 'quest:q_rb_shadows,restored.d06,!ending_seen'], ['shadow_one', 'twoshadows_c', 'quest:q_rb_shadows,ending_seen']], 'house_wall'),
-    },
+    things: over(7, 0, ['shadow_two', 'twoshadows_a', 'quest:q_rb_shadows,!restored.d06,!ending_seen'], ['shadow_run', 'twoshadows_b', 'quest:q_rb_shadows,restored.d06,!ending_seen'], ['shadow_one', 'twoshadows_c', 'quest:q_rb_shadows,ending_seen']),
   },
   // ----------------------------------------------------------- Emberstead
   em_forge: {
     name: 'The Great Forge',
     rows: [
-      '########Q#####',
+      '##############',
       '#F.A..MM..A.F#',
       '#............#',
       '#.1.......2..#',
@@ -792,10 +787,8 @@ const ROOMS: Record<string, Room> = {
       '..............',
     ],
     npcs: ['valka', 'bruno'],
-    conds: { valka: NOT_EVENING },
-    extra: {
-      Q: states([['small_coat', 'smallcoat', '!quest:q_em_quench=done', '', 'quest_em_quench_hook'], ['both_coats', 'bothcoats', 'quest:q_em_quench=done']]),
-    },
+    when: { valka: NOT_EVENING },
+    things: over(8, 0, ['small_coat', 'smallcoat', '!quest:q_em_quench=done', '', 'quest_em_quench_hook'], ['both_coats', 'bothcoats', 'quest:q_em_quench=done']),
   },
   em_shop: {
     name: "Cinda's Cinder Goods",
@@ -848,6 +841,8 @@ const ROOMS: Record<string, Room> = {
       '............',
     ],
     npcs: ['tavin', 'mira'],
+    // (Then they are out at the hot pool, he with a rod and she with a bucket.)
+    when: { tavin: '!quest:q_em_eel=done', mira: '!quest:q_em_eel=done' },
   },
 };
 
@@ -860,11 +855,11 @@ export default function interiors(): GameMap[] {
     room.npcs.forEach((key, i) => {
       const who = ROSTER[id]?.[key];
       if (!who) throw new Error(`[${id}] ${key} is not in the roster (run content-src/towns/gen.ts)`);
-      legend[String(i + 1)] = ['npc', { name: who.name, look: who.look, script: who.script, facing: 'down', wander: room.wander?.includes(key) === true, ...(room.conds?.[key] ? { cond: room.conds[key] } : {}) }, key];
+      legend[String(i + 1)] = ['npc', { name: who.name, look: who.look, script: who.script, facing: 'down', wander: room.wander?.includes(key) === true, ...(room.when?.[key] ? { cond: room.when[key]! } : {}) }, key];
     });
     return paint({
       id, name: room.name, floor: FLOORS[town.style] ?? 'house_floor', floor2: 'carpet', wall: 'house_wall', music: 'town', exitTile: 'door_tile',
-      window: WINDOWS[town.style] ?? 'window_wood', rows: room.rows, legend, deco: room.deco, decoLegend: DRESSING,
+      window: WINDOWS[town.style] ?? 'window_wood', rows: room.rows, legend, things: room.things, deco: room.deco, decoLegend: DRESSING,
     });
   });
 }

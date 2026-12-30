@@ -101,7 +101,8 @@ describe('gifts and shop prompts', () => {
       expect(String(choice[1]).length, id).toBeGreaterThan(4);
       expect(dialogPages(String(choice[1]), true).length, `${id}: ${String(choice[1])}`).toBe(1);
       expect(dialogPages(String(choice[1]), true)[0]!.length, `${id}: ${String(choice[1])}`).toBeLessThanOrEqual(2);
-      expect(String(choice[1]).startsWith(`${String(choice[3])}:`), id).toBe(false);
+      expect(String(choice[1]), id).toMatch(/^[A-Z].*[.?!]$/);
+      expect(String(choice[1]), id).not.toContain(String(choice[3]));
       const s = sim(openMap());
       s.g.script.start(s.g, [choice, ['label', 'buy'], ['label', 'talk']]);
       s.step(2);

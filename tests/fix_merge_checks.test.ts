@@ -259,13 +259,13 @@ describe('small things on the way', () => {
     s.step(40, { x: 1, y: 0 });
     expect(g.script.active).toBe(false);
   });
-  it('Halvenne says who she is, and takes the letter in the same visit', () => {
+  it('Halvenne saves her string first, and takes the letter in the same visit', () => {
     const s = sim(MAPS, 'su_sage', 'door');
     s.g.save.quests.q_fw_apprentice = 'deliver';
     s.g.save.items.oswin_letter = 1;
     s.g.run('town_su_sage_halvenne');
     const all = readScene(s).join(' ');
-    expect(all).toMatch(/city under the sand[\s\S]*that's his writing/i);
+    expect(all).toMatch(/watch the string[\s\S]*that's his writing[\s\S]*why is he a dog/i);
     expect(s.g.save.quests.q_fw_apprentice).toBe('done');
   });
 });

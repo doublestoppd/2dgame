@@ -9,7 +9,7 @@ import type { GameMap } from '../../src/core/mapFormat';
 import { TILE_BY_ID, tileTerrain } from '../../src/core/tileset';
 
 /** `tile` is an object tile drawn under the entity (signs are invisible bodies: they default to a signpost). */
-export type Ent = [type: string, props?: Props, id?: string, tile?: string] | { thing: Thing; /** What stands in its cell whether it is there or not: a table under a pie. */ on?: string };
+export type Ent = [type: string, props?: Props, id?: string, tile?: string] | { thing: Thing };
 
 export interface AsciiSpec {
   id: string;
@@ -23,6 +23,8 @@ export interface AsciiSpec {
   rows: string[];
   /** One entity, or several stacked on the same cell (e.g. conditional variants). */
   legend?: Record<string, Ent | Ent[]>;
+  /** Things laid over the room (lib/things.ts): walls and floor stay as `rows` has them. */
+  things?: readonly (readonly [number, number, Thing])[];
   /** Split the map into 10 x 9 camera rooms (maps larger than one screen). */
   rooms?: { dark?: number[]; names?: string[] } | null;
   window?: string;
@@ -62,7 +64,7 @@ export function paint(spec: AsciiSpec): GameMap {
     }
   }
   let exits = 0;
-  const things: [number, number, Thing][] = [];
+  const things: (readonly [number, number, Thing])[] = [...(spec.things ?? [])];
   spec.rows.forEach((line, y) => {
     if (line.length !== w) throw new Error(`[${spec.id}] row ${y} is ${line.length} wide, expected ${w}`);
     [...line].forEach((ch, x) => {
@@ -72,7 +74,7 @@ export function paint(spec: AsciiSpec): GameMap {
         // Whoever stands on a carpet has carpet under his feet.
         if (line[x - 1] === ',' && line[x + 1] === ',') b.set('ground', x, y, spec.floor2);
         for (const e of list) {
-          if (!Array.isArray(e)) { things.push([x, y, e.thing]); if (e.on) b.set('objects', x, y, e.on); continue; }
+          if (!Array.isArray(e)) { things.push([x, y, e.thing]); continue; }
           const [type, props = {}, id, tile] = e;
           b.ent(type, x, y, props, id ?? '');
           if (tile ?? (type === 'sign' ? 'sign_post' : '')) b.set('objects', x, y, tile ?? 'sign_post');
