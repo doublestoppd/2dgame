@@ -126,3 +126,37 @@ describe('the shore on the last evening', () => {
     }
   });
 });
+
+describe('what happens by itself', () => {
+  it('the lanterns are lit once, he can walk on, and when he leaves the town the guests have gone home', () => {
+    const s = sim(MAPS, 'overworld', 'out_sw_inn');
+    for (const f of ['opening_done', 'has_wand', 'seen.evening', 'veil.stabilised', 'ending_seen']) s.g.setFlag(f);
+    s.g.save.quests.q_sw_festival = 'done';
+    s.g.flagVer++;
+    const at = (screen: string, x: number, y: number): void => { const c = cell(screen); s.g.p.x = (c.x + x) * 16 + 3; s.g.p.y = (c.y + y) * 16 + 8; };
+    at('K7', 6, 5);
+    for (let i = 0; i < 1200 && (i < 60 || s.g.script.active); i++) s.step(1);
+    expect(s.g.script.active).toBe(false);
+    expect([s.g.flags.has('seen.lantern_night'), s.g.flags.has('seen.lanterns_out')]).toEqual([true, false]);
+    const t = land.entities.find((e) => e.id === 'l7_home')!;
+    s.g.p.x = t.x * 16 + 3; s.g.p.y = t.y * 16 + 8;
+    s.step(120);
+    expect(s.g.flags.has('seen.lanterns_out')).toBe(true);
+  });
+  it('one hears him knock at the pit until he is out', () => {
+    for (const [stones, want] of [[2, 1], [3, 0]] as const) {
+      const s = sim(MAPS, 'overworld', 'out_sh_hall');
+      const g = day(stones);
+      s.g.setFlag('opening_done');
+      s.g.save.progress = g.save.progress;
+      s.g.flagVer++;
+      const heard: string[] = [];
+      const t = land.entities.find((e) => e.id === 'm4_knocks')!;
+      s.g.p.x = t.x * 16 + 3; s.g.p.y = t.y * 16 + 8;
+      const start = s.g.script.start.bind(s.g.script);
+      s.g.script.start = (game, steps) => { heard.push(JSON.stringify(steps)); start(game, steps); };
+      s.step(120);
+      expect(heard.filter((h) => h.includes('"knock"')).length, `${stones} stones`).toBe(want);
+    }
+  });
+});
