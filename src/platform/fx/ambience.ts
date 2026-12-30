@@ -60,10 +60,17 @@ let sky = '#ffffff';
 export function setSky(tint: string): void {
   sky = tint;
 }
-/** A tablet gives its spell: the room steps back into the dusk for as long as it lasts (null: over). */
+/**
+ * A tablet gives its spell: the room steps back into the dusk for as long as it lasts (null: over). `sign`: how much of
+ * the stone's own light is left, 0 to 1. `cut`: at once, not step by step (the room seen by a stroke of lightning).
+ */
 let hush: string | null = null;
-export function setHush(tint: string | null): void {
+let hushSign = 1;
+let hushCut = false;
+export function setHush(tint: string | null, sign = 1, cut = false): void {
   hush = tint;
+  hushSign = tint === null ? 1 : sign;
+  hushCut = cut;
 }
 /** Seconds of play from one morning to the next; the last part of it is evening. */
 const DAY = 1500;
@@ -101,12 +108,12 @@ export function airOf(g: Game): Air {
   const inside = INDOORS.has(id);
   const m = inside ? MOODS.day : MOODS[mood];
   // (Whoever leaves the map in the middle of it does not take the dusk along.)
-  if (ease.map !== g.map) hush = null;
+  if (ease.map !== g.map) setHush(null);
   const to = times(times(a.tint, m.tint), inside ? (hush ?? '#ffffff') : sky);
   const glow = a.glow + m.glow;
   // From one light to the next in six quiet steps; at once where the picture changes anyway.
   if (to !== ease.to || ease.map !== g.map) {
-    const cut = ease.map !== g.map;
+    const cut = ease.map !== g.map || (inside && hushCut);
     ease.from = cut ? to : now.tint;
     ease.glow0 = cut ? glow : now.glow;
     ease.to = to;
@@ -241,7 +248,7 @@ export function gather(fx: Fx, g: Game): void {
       case 'relic': if (a.d.shown === true && a.d.seal === 'off') L.add(x, y, 30 + (beat % 4 < 2 ? 2 : 0), '#a8f4dc', 1); break;
       case 'tablet': {
         // It fills with light, and lights the room for as long as it waits.
-        const k = filled(a, g);
+        const k = filled(a, g) * (a.state === 'gift' ? hushSign : 1);
         const s = signAt(a);
         if (k > 0) L.add(s.x, s.y + 6, 16 + Math.floor(k * 4) * 8 + (k === 1 && !fx.calm && Math.floor(fx.now / 38) % 2 ? 4 : 0), SIGN_LIGHT[spellOf(a)], 0.9);
         break;
