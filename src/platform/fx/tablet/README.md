@@ -5,22 +5,25 @@ Every dungeon has one large old tablet in the room of its miniboss. When the min
 | File | What it is |
 |---|---|
 | `src/game/tablet.ts` | The stone in the game: its states, the way of the light, the touch, the script of the gift |
-| `src/game/tabletgift.ts` | `GIFTS`: the table of times of each gift, its sounds, what it does to the room for good |
-| `src/game/cinema/sound_tablet.ts` | All sounds of the tablets (`tablet_*`, `gift_*`) |
+| `src/game/gifts/<spell>.ts` | The gift of one spell: its times, its sounds, what it does to the room for good. (`gift.ts`: what the fields mean; `voices.ts`: what sounds are made of; `../tabletgift.ts` collects them) |
+| `src/game/cinema/sound_tablet.ts` | The sounds all stones share: the knock, the charge, the hum, waking (`tablet_*`), folding, into the wand (`gift_fold`, `gift_into_<spell>`) |
 | `src/platform/art/tablet.ts`, `tabletsign.ts` | The eight stones and their signs |
 | `stage.ts` | The frame: `Stage` (time, places, things of the room) and `cinematic(id, {...})` |
 | `stone.ts` | What all stones do: the light on its way, waking, waiting, a cold knock, cracking |
 | `tools.ts` | What all gifts share: `foldIn` (threads into the wand) and `given` (it is in) |
 | `flame.ts` | The gift of Flame: the measure for the others |
-| `plain.ts` | What plays for a spell without a file of its own |
+| `<spell>.ts` | One for each of the others |
+| `plain.ts` | What plays for a spell that has no picture of its own yet |
 
 ## Making one
 
+A spell has two files, `src/game/gifts/<spell>.ts` and `src/platform/fx/tablet/<spell>.ts`. Nothing else has to be touched, so several can be made side by side.
+
 1. **Say in one line what the spell is**, and find the three pictures for it: how it breaks out of the stone (`out` to `show`), what it does round him and to the room (`show` to `fold`), how it goes into the wand (`fold` to `into`).
-2. **Times**: change the entry in `GIFTS`. `out < show < fold < into < end`, all in seconds; `end` between 3 and 5. Moments of your own go into `marks`.
-3. **Sounds**: add them to `sound_tablet.ts` and put `[second, id]` into `sounds`. They are played by the script, not by the picture, so they are silent when the scene is skipped.
-4. **The room**: what really changes and stays (a lamp that burns from now on) goes into `room: [[second, (g, tablet) => ...]]` of the same table. It is done also when the scene is skipped, and must be saved by a flag. Anything only seen belongs in the cinematic.
-5. **The picture**: new file `src/platform/fx/tablet/<spell>.ts` with `cinematic('<spell>', { ... })`. Add it to `index.ts` and take the spell out of the list in `plain.ts`.
+2. **Times**: in `src/game/gifts/<spell>.ts`. `out < show < fold < into < end`, all in seconds; `end` between 3 and 5. Moments of your own go into `marks`.
+3. **Sounds**: write them into `voices` of the same file (ids begin with `gift_<spell>`) and put `[second, id]` into `sounds`. They are played by the script, not by the picture, so they are silent when the scene is skipped.
+4. **The room**: what really changes and stays (a lamp that burns from now on) goes into `room: [[second, (g, tablet) => ...]]` of the same file. It is done also when the scene is skipped, and must be saved by a flag. Anything only seen belongs in the cinematic.
+5. **The picture**: in `src/platform/fx/tablet/<spell>.ts` put `cinematic('<spell>', { ... })` in the place of `cinematic('<spell>', PLAIN)`. (Pictures of its own are defined as `gift:<spell>...`.)
    - `begin(s, fx)`: once; choose the things that take part (`s.lamps`, `s.all(/moss|fern/)`, nearest first).
    - `step(s, fx)`: every frame. `s.hit('out')` is true in exactly one frame, `s.hit('out', 12)` twelve frames later; `s.during('show', 'fold')`; `s.part('fold', 'into')` runs from 0 to 1; `s.every(4)`.
    - `floor`, `mid`, `over`: pictures of its own, drawn from `s.t` alone. `over` is above the dusk: for what shines.

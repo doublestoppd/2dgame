@@ -1,14 +1,10 @@
 // The plain gift: what plays for a spell that has no picture of its own yet. The light steps out of the stone as the sign
-// itself, stands round the hero, and folds into the wand. A spell gets its own file by calling `cinematic(id, ...)` there
-// and leaving this list (see README.md).
+// itself, stands round the hero, and folds into the wand. (README.md: how a spell gets its own.)
 
-import type { GiftId } from '../../../game/tabletgift';
 import { inkOf } from '../palette';
 import type { Spray } from '../particles';
-import { cinematic, type Stage } from './stage';
+import type { Cinematic, Stage } from './stage';
 import { foldIn, given } from './tools';
-
-const PLAIN: readonly GiftId[] = ['frost', 'telekinesis', 'gale', 'lightning', 'revelation', 'blink', 'echo'];
 
 /** Where the sign hangs: from the stone to a ring above the hero's head, where it turns slowly. */
 const spotOf = (s: Stage, x: number, y: number, n: number): { x: number; y: number } => {
@@ -20,7 +16,7 @@ const spotOf = (s: Stage, x: number, y: number, n: number): { x: number; y: numb
   return { x: from.x + (to.x - from.x) * q, y: from.y + (to.y - from.y) * q - Math.sin(q * Math.PI) * 6 };
 };
 
-for (const id of PLAIN) cinematic(id, {
+export const PLAIN: Cinematic = {
   step(s, fx) {
     const mote: Spray = { ramp: s.ramp, shape: 'dot', speed: [0, 8], up: [10, 26], grav: -3, life: [20, 40], size: [2, 1], sway: 2, jitter: 6, layer: 'over' };
     if (s.hit('out')) {
@@ -41,4 +37,4 @@ for (const id of PLAIN) cinematic(id, {
       ctx.fillRect(Math.round(p.x - cx), Math.round(p.y - cy), 2, 2);
     }
   },
-});
+};

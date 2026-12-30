@@ -1,5 +1,5 @@
 // The frame every gift of a tablet is played in (README.md here says how to make one). The game runs the scene
-// (src/game/tablet.ts) by the table of times in src/game/tabletgift.ts; a cinematic only draws what belongs to a moment.
+// (src/game/tablet.ts) by the times in src/game/gifts/<spell>.ts; a cinematic only draws what belongs to a moment.
 // It never keeps a clock of its own: `s.t` is worked out from the game's time in every frame, so picture and sound
 // cannot drift apart, and a scene that is skipped or cut off is over here in the same frame.
 

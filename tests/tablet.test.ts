@@ -413,12 +413,17 @@ describe('the gifts', () => {
     }
   });
 
-  it('every spell has its cinematic, and Flame one of its own', () => {
-    const dir = resolve(import.meta.dirname, '../src/platform/fx/tablet');
-    const index = readFileSync(resolve(dir, 'index.ts'), 'utf8'), plain = readFileSync(resolve(dir, 'plain.ts'), 'utf8');
-    for (const s of ALL) expect(index.includes(`'./${s.spell}'`) || new RegExp(`'${s.spell}'`).test(plain), s.spell).toBe(true);
-    expect(index).toContain("'./flame'");
-    expect(plain).not.toContain("'flame'");
+  it('every spell has its two files, and Flame a scene of its own', () => {
+    const file = (f: string): string => readFileSync(resolve(import.meta.dirname, '../src', f), 'utf8');
+    const index = file('platform/fx/tablet/index.ts');
+    for (const { spell } of ALL) {
+      expect(index, spell).toContain(`'./${spell}'`);
+      expect(file(`platform/fx/tablet/${spell}.ts`), spell).toContain(`cinematic('${spell}'`);
+      for (const id of Object.keys(GIFTS[spell].voices)) expect(id.startsWith(`gift_${spell}`), id).toBe(true);
+      // The words of `s.at(...)`, and nothing before the touch or after the end.
+      for (const [n, at] of Object.entries(GIFTS[spell].marks ?? {})) expect(at >= 0 && at <= GIFTS[spell].end, `${spell} ${n}`).toBe(true);
+    }
+    expect(file('platform/fx/tablet/flame.ts')).not.toContain('PLAIN');
   });
 
   it('Flame lights the lamps of the Warden\'s Court for good', () => {

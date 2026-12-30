@@ -162,8 +162,9 @@ describe('Echo and the older guardians', () => {
         g.save.spell = 'echo';
         w.press('spell');
         expect(g.echo, id).not.toBeNull();
-        // The echo is close; he is not (or he is, at its other side).
-        if (!inIt) { g.p.x = cx - 5; g.p.y = cy + 74; } else { g.p.x = cx - 5; g.p.y = cy - a.h / 2 - 9; }
+        // The echo is close; he is not (or he is, at its other side). Below it, or beside it where the room ends too soon.
+        const below = cy + 82 < g.room!.y + g.room!.h - 16;
+        if (!inIt) { g.p.x = below ? cx - 5 : cx - 79; g.p.y = below ? cy + 74 : cy - 4; } else { g.p.x = cx - 5; g.p.y = cy - a.h / 2 - 9; }
         a.state = state;
         a.t = 0;
         g.p.inv = g.p.grace = 0;
