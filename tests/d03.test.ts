@@ -94,7 +94,8 @@ describe('D03 Forgotten Mines', () => {
     expect(keyDoors).toBe(4);
     expect(items.filter((i) => i === 'key').length).toBe(keyDoors);
     expect(all.filter((e) => e.type === 'door' && e.props.lock === 'boss').length).toBe(1);
-    expect(all.filter((e) => e.type === 'sign').length).toBeGreaterThanOrEqual(3);
+    // What is told here is told by things that stand about. (Which, and how: tests/things.test.ts.)
+    expect(all.filter((e) => e.type === 'sign').map((e) => e.id).sort()).toEqual(['beam_name', 'thing_d03_notice']);
     expect(all.filter((e) => e.type === 'rest').length).toBe(1);
     expect(all.some((e) => e.type === 'relic' && e.props.dungeon === 'd03')).toBe(true);
     expect(all.some((e) => e.type === 'tablet' && e.props.spell === 'telekinesis')).toBe(true);
