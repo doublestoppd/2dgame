@@ -69,6 +69,10 @@ export class Freshness {
 
   constructor(private p: FreshPorts) {}
 
+  /** Is this a moment in which the page may be loaded again, and what has to be written down first? (lost.ts asks too.) */
+  place(): 'title' | 'calm' | 'busy' { return this.p.place(); }
+  keep(): boolean { return this.p.keep(); }
+
   /** The page can be seen again. What was known before, or asked before, is worth nothing by now. */
   returned(): void {
     this.back = this.p.now();

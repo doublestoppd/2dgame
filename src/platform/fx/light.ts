@@ -11,6 +11,7 @@
 // dithered rim, and the strongest light on a pixel wins.
 
 import { VIEW_H, VIEW_W } from '../../core/config';
+import { onLost } from '../lost';
 import { BAYER } from './sprites';
 
 /** round: a ball of light. floor: lies flat on the ground. fall: comes out of a window and falls down and out. */
@@ -26,6 +27,9 @@ export interface Light {
 }
 
 const stamps = new Map<string, HTMLCanvasElement>();
+/** How often everything that was painted has been lost: a light map from before is made again. */
+let losses = 0;
+onLost(() => { stamps.clear(); losses++; });
 const BANDS = 3;
 const rgb = (c: string): number[] => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16) / 255);
 
@@ -191,6 +195,7 @@ export class LightMap {
   /** `ambient`: colour the unlit world is tinted with ('#ffffff' = plain day). `strength`: how far lights glow here. */
   draw(ctx: CanvasRenderingContext2D, cx: number, cy: number, ambient: string, strength: number): void {
     const bright = kind(ambient);
+    if (this.since !== losses) { this.since = losses; this.dusk.of = this.gleam.of = this.banked.key = '?'; this.joinedKey = -1; }
     if (bright < 2) {
       const c = (this.canvas ??= buffer());
       // (Most of the time nothing about the light has changed since the last picture: the same map is laid over it.)
@@ -219,6 +224,7 @@ export class LightMap {
     ctx.globalCompositeOperation = 'source-over';
   }
 
+  private since = losses;
   private shine: CanvasRenderingContext2D | null = null;
   /** What the light map of a night or a dark room was made of, and its glow. */
   private dusk: Made = { of: '', n: 0, v: [] };

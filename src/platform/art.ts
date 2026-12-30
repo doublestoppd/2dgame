@@ -13,6 +13,7 @@
 //                        title_logo (see art/objects.ts)
 //   anything registered in src/game/sprites.ts (ASCII sprites) wins over all.
 
+import { onLost } from './lost';
 import { TILE_BY_ID } from '../core/tileset';
 import { ENEMIES, LOOKS } from '../game/data';
 import { ASCII_SPRITES } from '../game/sprites';
@@ -114,6 +115,9 @@ function resolve(id: string): SpriteDef | null {
   }
   return null;
 }
+
+/** (The long strips of large creatures; browsers keep small sheets in ordinary memory.) */
+onLost(() => { for (const b of cache.values()) if (b.image && b.image.width * b.image.height >= 1 << 14) { b.image = b.white = null; b.tints = null; } });
 
 function lookup(id: string): Built | null {
   let b = cache.get(id);

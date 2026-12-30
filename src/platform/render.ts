@@ -41,7 +41,8 @@ import { drawText, drawTextOutlined, textWidth } from './pixelFont';
 import { critterLift, stoneOf } from '../game/critters';
 import { getTileId, TERRAIN, type GameMap, type MapEntity } from '../core/mapFormat';
 import { drawMillSails, drawMillShades } from './mills';
-import { preparePlates } from './ahead';
+import { prepareAll } from './ahead';
+import { onLost } from './lost';
 import { drawPlates, groundAgain, turnPlates } from './plates';
 import { drawTile } from './renderer';
 import { drawStirring, type Drive } from './stirring';
@@ -478,6 +479,7 @@ function drawDarkness(ctx: CanvasRenderingContext2D, g: Game, cx: number, cy: nu
 let worldCanvas: HTMLCanvasElement | null = null;
 /** What the world buffer currently shows: a frame in which nothing moved is not painted again. */
 let worldKey = '';
+onLost(() => { worldKey = ''; lightMasks.clear(); });
 
 /** The breach on a world map (its place never changes, so it is looked up once). */
 let breachMap: GameMap | null = null;
@@ -530,7 +532,7 @@ export function renderGame(out: CanvasRenderingContext2D, g: Game, wallTime: num
     worldCanvas.height = VIEW_H;
   }
   effects.frame(g);
-  rot.tend(g, rot.first(g) ? 0 : preparePlates(g, Math.min(4, rot.spare)));
+  prepareAll(g);
   const held = rot.holds(g);
   // (Black till it is there: nothing under it need be drawn.)
   if (rot.blind) {
@@ -546,7 +548,7 @@ export function renderGame(out: CanvasRenderingContext2D, g: Game, wallTime: num
   const map = g.map;
   // The simulation stands still behind menus and the game-over screen: the
   // world buffer is then reused as it is.
-  const key = `${map.id}|${g.time}|${g.feel.tick}|${cx}|${cy}|${g.p.x}|${g.p.y}|${g.p.dead}|${g.actors.length}|${g.script.dark}|${g.mode}`;
+  const key = `${map.id}|${g.time}|${g.feel.tick}|${cx}|${cy}|${g.p.x}|${g.p.y}|${g.p.dead}|${g.actors.length}|${g.script.dark}|${g.mode}|${rot.first(g)}`;
   // (The game stands still for a moment while something is painted: so does the picture, and the work is done sooner.)
   if (held && key === worldKey) return effects.quality.rest();
   if (!g.cinema.covers(g) && (g.mode === 'play' || key !== worldKey)) {

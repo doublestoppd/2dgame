@@ -18,6 +18,7 @@ import { DUNGEONS } from '../../game/data';
 import type { Game } from '../../game/game';
 import type { SaveData } from '../../game/save';
 import type { Actor } from '../../game/types';
+import { onLost } from '../lost';
 import { toCanvas } from '../art/autotile';
 import { hash, Pix } from '../art/draw';
 import { levelAt } from './flora';
@@ -175,12 +176,24 @@ class Rot {
     return false;
   }
 
-  /** Once per drawn frame, before the world is painted. `took`: milliseconds of the time to spare that are gone already. */
-  tend(g: Game, took = 0): void {
+  /** Is this screen of the map he is on still to be worked out? */
+  lacks(g: Game, x: number, y: number): boolean { return this.ours(g) && this.nets.has(g.map) && this.wants(g, g.map, x, y); }
+  /** Is there work for the screens round him or behind the doors at hand? */
+  working(g: Game): boolean {
+    if (!this.ours(g)) return false;
+    this.next(g);
+    return this.job !== null;
+  }
+  private ours(g: Game): boolean { return this.on && this.map === g.map && this.save === g.save && this.open === openGates(g.flags); }
+
+  /** Once per drawn frame, before the world is painted. `took`: milliseconds of the time to spare that are gone already. `least`: so many it may take in any case. */
+  tend(g: Game, took = 0, least = 0): void {
     const t0 = performance.now() - took;
+    this.least = least;
     this.step(g, t0);
     this.spent(t0);
   }
+  private least = 0;
   private step(g: Game, t0: number): void {
     if (!this.on) return;
     this.cost.draw = 0;
@@ -207,7 +220,7 @@ class Rot {
     let need = false;
     for (let v = this.near(g), i = 0; i < v.length; i += 2) if (this.wants(g, g.map, v[i]!, v[i + 1]!)) { need = true; this.start(g, net, g.map, v[i]!, v[i + 1]!, true); break; }
     if (!this.job) this.next(g);
-    this.work(g, t0 + (this.held ? SLICE.held : g.fade !== null && (black || need) ? SLICE.dark : need ? Math.max(SLICE.now, this.spare) : this.spare));
+    this.work(g, t0 + (this.held ? SLICE.held : g.fade !== null && (black || need) ? SLICE.dark : need ? Math.max(SLICE.now, this.spare) : Math.max(this.least, this.spare)));
     if (!this.job && !need) this.ahead(g, t0 + this.spare);
     // How deep in it he is, for the colour of the air: it comes and goes slowly.
     const p = this.panels.get(keyOf(g.map, Math.floor(g.p.x / SW) * SW, Math.floor(g.p.y / SH) * SH)), want = p && p.dead === 0 ? Math.max(0, p.sheet.mean - 0.34) * (g.boss && !g.boss.dead ? 0.5 : 1.5) : 0; // (a fight needs its warnings clear)
@@ -251,6 +264,8 @@ class Rot {
 
   /** Forget all pictures (the layers are kept to be used again). */
   private clear(): void { for (const p of this.panels.values()) this.away(p); this.panels.clear(); this.job = null; }
+  /** All pictures are lost, those kept to be used again as well. */
+  lost(): void { this.clear(); spare.length = 0; sheetOfAll = null; this.bank = null; this.pics.clear(); }
   private away(p: Panel): void { for (const l of [p.floor, p.high, p.crown, p.lit[0], p.lit[1], p.haze?.mask, p.haze?.now]) if (l && spare.length < SPARE) { l.own = null; spare.push(l); } }
   /** Begin again with this save: what is open, and what has yet to be seen to heal. */
   private wipe(g: Game): void { this.clear(); this.healed.clear(); this.grown.clear(); this.shut = -99; this.open = openGates(g.flags); this.owed = 0; this.owe(g); }
@@ -312,7 +327,8 @@ class Rot {
     const t = performance.now();
     do {
       const r = j.work.next();
-      if (r.done) { this.job = null; r.value.born = this.held || !this.looksAt(g, j.key) ? -99 : g.time; r.value.used = this.turn; const old = this.panels.get(j.key); if (old) this.away(old); this.panels.set(j.key, r.value); this.trim(); break; }
+      // (It fades in only where he has seen the place without it.)
+      if (r.done) { this.job = null; r.value.born = this.held || this.heldFrom === 0 || !this.looksAt(g, j.key) ? -99 : g.time; r.value.used = this.turn; const old = this.panels.get(j.key); if (old) this.away(old); this.panels.set(j.key, r.value); this.trim(); break; }
     } while (performance.now() < until);
     this.busy += performance.now() - t;
     this.cost.paint = Math.max(this.cost.paint, this.busy);
@@ -633,3 +649,4 @@ function hazeBank(): Canvas {
   return cv;
 }
 export const rot = new Rot();
+onLost(() => rot.lost());

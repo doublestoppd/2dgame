@@ -7,6 +7,7 @@
 // Every place is played in the real page of a phone (touch deck, 390 x 844), the hero walking to and fro.
 //   code    milliseconds in the game's own frame function: steps, painting, interface
 //   whole   the same and what the browser does after it on this thread (here it also fills the pixels, which a phone leaves to its graphics chip)
+//   quality the step of the effects at the end; it is held at `quality=3` unless `quality=auto`, or two builds would not draw the same
 //   hold    at an edge: from the frame in which the hero steps over it to the first in which the picture moves
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import http from 'node:http';
@@ -14,7 +15,7 @@ import { createRequire } from 'node:module';
 import { extname, resolve } from 'node:path';
 let pw;
 try { pw = createRequire(import.meta.url)('playwright'); } catch { pw = createRequire('/')('playwright'); }
-const o = { slow: '4,6', frames: 300, only: '', edges: 1, places: 1, dist: resolve(import.meta.dirname, '../dist'), out: '', json: '', pictures: '', bench: 0, rounds: 1, rate: 1, worst: 0, count: 0, without: '', lab: '', memory: 0, top: 30, compare: '', profile: '', ...Object.fromEntries(process.argv.slice(2).map((r) => { const i = r.indexOf('='); return [r.slice(0, i), r.slice(i + 1)]; })) };
+const o = { quality: 3, slow: '4,6', frames: 300, only: '', edges: 1, places: 1, dist: resolve(import.meta.dirname, '../dist'), out: '', json: '', pictures: '', bench: 0, rounds: 1, rate: 1, worst: 0, count: 0, without: '', lab: '', memory: 0, top: 30, compare: '', profile: '', ...Object.fromEntries(process.argv.slice(2).map((r) => { const i = r.indexOf('='); return [r.slice(0, i), r.slice(i + 1)]; })) };
 
 // What to look at: name, how to get there, what is shut already.
 const ALL = 'd01+d02+d03+d04+d05+d06+d07+d08';
@@ -57,7 +58,7 @@ const MORE = [
   { name: 'gift Blink', gift: 'd07_f2/rift_knight', frames: 290 },
   { name: 'gift Echo', gift: 'd08_f1/miniboss', frames: 290 },
 ];
-// Over the edge: `into` from the screen on that side of it. `cold`: nothing round it is painted yet, and he stands two steps from the edge.
+// Over the edge: `into` from the screen on that side of it. `cold`: he comes there by a warp (from far away, nothing of it is painted) and walks straight on.
 const EDGES = ['E4', 'H1', 'M4', 'P4', 'P6', 'J8', 'D10', 'P10'];
 
 if (o.compare) { await compare(...o.compare.split(',')); process.exit(0); }
@@ -116,8 +117,10 @@ async function begin({ page, wait }, p) {
     g.loadGame(s); g.ui.open('none'); g.ui.filmed = false; g.cinema.frontHeld = false; g.script.abort?.(g);
     g.goals.update = () => {}; g.cheats.invincible = true;
   }, [(p.sealed ?? '').split('+').filter(Boolean), !!p.opening]);
+  if (o.quality !== 'auto' && !(await page.evaluate((q) => { const e = window.__eoa.effects; if (e) e.quality.fixed = e.quality.level = q; return !!e; }, +o.quality)) && !told) { told = true; console.log('(this build does not show its quality: it is not held)'); }
   await wait(10);
 }
+let told = false;
 const calm = async ({ page, wait }, n = 5) => { for (let i = 0; i < n; i++) { await wait(5); await page.evaluate(() => { if (g.script.active) g.script.abort(g); if (g.ui.screen !== 'none') g.ui.open('none'); if (g.cinema.covers(g)) g.cinema.skip(g); g.save.hp = 12; }); } };
 /** Everything that has to be painted ahead is ready. */
 const ready = async ({ page, wait }) => { for (let i = 0; i < 80; i++) { if (await page.evaluate(() => { const r = window.__eoa.rot; return !r.job && !r.netJob && i_ok(r); function i_ok(r) { return !r.held; } })) return; await wait(4); } };
@@ -192,7 +195,7 @@ for (const slow of String(o.slow).split(',').map(Number)) {
     const r = await page.evaluate(() => { __log.on = false; return { f: __log.f.slice(1, -1), lv: window.__eoa.effects?.quality.level ?? -1, state: `${g.map?.id} ${g.script.active} ${g.boss?.state ?? ''}` }; });
     if (w) { w.stop = true; await w.done; }
     if (o.profile) { const { profile } = await cdp.send('Profiler.stop'); mkdirSync(o.profile, { recursive: true }); writeFileSync(resolve(o.profile, `${p.name.replace(/\W+/g, '_')}_${slow}.cpuprofile`), JSON.stringify(profile)); }
-    const row = { place: p.name, slow, n: r.f.length, code: stats(r.f.map((e) => e.code)), whole: stats(r.f.map((e) => e.whole)), gap: stats(r.f.slice(1).map((e, i) => e.at - r.f[i].at)), state: r.state };
+    const row = { place: p.name, slow, n: r.f.length, code: stats(r.f.map((e) => e.code)), whole: stats(r.f.map((e) => e.whole)), gap: stats(r.f.slice(1).map((e, i) => e.at - r.f[i].at)), state: `${r.state} quality ${r.lv}` };
     rows.push(row); print(row);
     await P.close();
   }
@@ -202,8 +205,9 @@ for (const slow of String(o.slow).split(',').map(Number)) {
     const way = await wayInto(page, into);
     if (!way) { console.log(into, 'has no open edge'); await P.close(); continue; }
     await page.evaluate((w) => { g.cheats.noclip = true; put(w.x * 16 + 3, w.y * 16 + 6); }, way);
-    await wait(10); await calm(P, 1); await ready(P); await wait(20); await ready(P);
-    if (!cold) await wait(200);
+    // (Cold: back to where he began, far from here, so that all of it is let go; only the net of the world is there.)
+    if (cold) await page.evaluate(() => { const r = window.__eoa.rot; put(35 * 16, 80 * 16); r.panels.clear(); r.job = null; window.__eoa.chill?.(); });
+    else { await wait(10); await calm(P, 1); await ready(P); await wait(20); await ready(P); await wait(200); }
     await cdp.send('Emulation.setCPUThrottlingRate', { rate: slow });
     await page.evaluate(([w, cold]) => {
       if (cold) { const r = window.__eoa.rot; r.panels.clear(); r.job = null; window.__eoa.chill?.(); }

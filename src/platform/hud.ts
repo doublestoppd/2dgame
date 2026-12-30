@@ -2,6 +2,7 @@
 // the hi-res grid - HUD, banners, toasts, the dialogue box and item cards -
 // plus the short open / close transitions of the menu screens.
 
+import { onLost } from './lost';
 import { UI_SCALE, VIEW_H, VIEW_W } from '../core/config';
 import { BOSSES } from '../game/bossapi';
 import { ITEMS, KEEPSAKES, specIcon, RINGS, SPELLS } from '../game/data';
@@ -628,6 +629,7 @@ const CLOSE_TIME = 0.1;
  */
 /** What the menu page was last painted from. */
 export const pageNotes = new Notes();
+onLost(() => { pageNotes.forget(); pictures.clear(); });
 export function drawScreens(out: CanvasRenderingContext2D, g: Game, now: number): void {
   if (!layer) {
     layer = document.createElement('canvas');

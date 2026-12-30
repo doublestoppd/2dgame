@@ -21,6 +21,9 @@ export class Quality {
   /** The step bought back last, and the highest that may still be. */
   private climbed = -1;
   private top = 3;
+  /** Calm windows at the highest step that may be, and how many buy another try of the next (about six minutes, and every time twice as many). */
+  private still = 0;
+  private patience = 500;
   /** Average interval when the last step down for late pictures was made: if it did not help, we were not the cause. */
   private lateAt = 0;
   private blame = true;
@@ -80,6 +83,10 @@ export class Quality {
         this.good = 0;
       }
     } else this.good = 0;
+    // (Six bad moments in an hour are no reason to do without for the rest of the day.)
+    if (cost < BUDGET * 0.35 && wait < SLOW_FRAME && this.level === this.top && this.top < 3) {
+      if (++this.still >= this.patience) { this.top++; this.still = 0; this.patience *= 2; }
+    } else this.still = 0;
     return this.level;
   }
   /** One step down. From a step that had been bought back: it was too much twice, and is not tried again. So the picture never goes back and forth. */

@@ -11,6 +11,7 @@ import { layOut, lookAt, type Look } from '../../../game/cinema/types';
 import type { Game } from '../../../game/game';
 import type { Draw } from '../../../game/types';
 import { ASCII_SPRITES } from '../../../game/sprites';
+import { onLost } from '../../lost';
 import { OBJECTS } from '../objects';
 import { dots, hash, Sheet } from './kit';
 import { SHOTS } from './index';
@@ -72,11 +73,13 @@ function drawing(s: Shot, l: Layer, look: Look, f: number): HTMLCanvasElement {
 
 /** Forget every drawing (the preview does, when a file has changed). */
 export function forgetShots(): void { kept.clear(); keptBytes = 0; queue.length = 0; }
+onLost(() => { forgetShots(); queuedFor = ''; });
 
 const queue: (() => void)[] = [];
 let queuedFor = '';
-/** Pictures since the last scene. */
-let quiet = 0;
+/** When the last scene ended (seconds; -1: it has not), and how long after it the drawings go. */
+let over = -1;
+const LINGER = 15;
 export const shotsKept = (): number => kept.size;
 /** Line up everything a scene will need, in the order it will need it. */
 export function prepare(id: string): void {
@@ -385,10 +388,11 @@ export function filmFrame(world: HTMLCanvasElement, g: Game, cx: number, cy: num
   const cine = g.cinema;
   if (cine.idle) {
     // (Its drawings are many megabytes: a quarter of a minute after the last scene they go. The next one paints its own ahead.)
-    if (kept.size > 0 && ++quiet > 900) { forgetShots(); queuedFor = ''; }
+    if (over < 0) over = wall;
+    if (kept.size > 0 && wall - over > LINGER) { forgetShots(); queuedFor = ''; }
     return world;
   }
-  quiet = 0;
+  over = -1;
   film ??= canvas(VIEW_W, VIEW_H);
   const c = film;
   if (cine.active && queuedFor !== cine.id) prepare(cine.id);

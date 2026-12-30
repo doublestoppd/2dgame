@@ -192,14 +192,16 @@ function signature(map: GameMap, tx: number, ty: number): number {
 }
 const lately = new WeakMap<object, GameMap[]>();
 export function keep(store: WeakMap<GameMap, Map<number, Kept>>, map: GameMap, tx: number, ty: number, paint: (map: GameMap, tx: number, ty: number) => Piece | null): Piece | null {
-  let m = store.get(map);
-  if (!m) {
-    store.set(map, (m = new Map()));
-    // (The map he is on, the one behind the next door, and the one he came from.)
-    let maps = lately.get(store);
-    if (!maps) lately.set(store, (maps = []));
+  // (Kept: the map he is on, the one behind the next door, and the one he came from. The one that was asked for last stands last.)
+  let maps = lately.get(store);
+  if (!maps) lately.set(store, (maps = []));
+  if (maps[maps.length - 1] !== map) {
+    const i = maps.indexOf(map);
+    if (i >= 0) maps.splice(i, 1);
     if (maps.push(map) > 3) store.delete(maps.shift()!);
   }
+  let m = store.get(map);
+  if (!m) store.set(map, (m = new Map()));
   const key = ty * map.width + tx, sig = signature(map, tx, ty);
   const k = m.get(key);
   if (k && k.sig === sig) return k.piece;

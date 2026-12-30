@@ -9,7 +9,10 @@ import { GamepadInput } from '../platform/gamepad';
 import { KeyboardInput } from '../platform/keyboard';
 import { loadPlaytestWorld, loadShippedWorld } from '../platform/mapSource';
 import { drawText, textWidth, wrapText } from '../platform/pixelFont';
+import { forgetPlates } from '../platform/plates';
 import { renderGame } from '../platform/render';
+import { effects } from '../platform/fx/hooks';
+import { Losses } from '../platform/lost';
 import { rot } from '../platform/rot';
 import { setDeckShowsSpell } from '../platform/hud';
 import { beginSave, downloadSave, hasOlderSave, pickSaveFile, readSave, readSettings, savedElsewhere, takeSave, writeSave, writeSettings } from '../platform/saves';
@@ -18,6 +21,7 @@ import './bosses/index';
 import { Game } from './game';
 import { musicDirector } from './musicDirector';
 import { calm, footing, standAgain } from './resume';
+import { openingActive } from './opening';
 import { loadSave } from './save';
 
 const params = new URLSearchParams(location.search);
@@ -126,11 +130,36 @@ const fresh = new Freshness({
   },
   reload: () => location.reload(),
 });
+// What was painted may be gone when the page comes back: see src/platform/lost.ts.
+const losses = new Losses({
+  sheet: (w, h) => {
+    const c = document.createElement('canvas');
+    c.width = w;
+    c.height = h;
+    return c.getContext('2d')!;
+  },
+  now: () => performance.now() / 1000,
+  clock: () => Date.now() / 1000,
+  store: tabStore,
+  place: () => fresh.place(),
+  online: () => navigator.onLine !== false && !document.hidden && !picking,
+  // (Out of doors, and nothing under way that a new start would lose.)
+  safe: () => !!game && !isPlaytest && (game.mode === 'play' || game.mode === 'menu') && game.map.kind === 'overworld' && game.dungeonId === '' && !game.script.active && !game.cinema.active && !game.boss && !game.first && !game.fade && !game.slide && !game.p.dead && !openingActive(game),
+  keep: () => fresh.keep(),
+  reload: () => location.reload(),
+});
+canvas.addEventListener('contextrestored', () => losses.returned());
 document.addEventListener('visibilitychange', () => {
-  if (!document.hidden) fresh.returned();
+  if (!document.hidden) {
+    fresh.returned();
+    losses.returned();
+  }
 });
 window.addEventListener('pageshow', (e) => {
-  if (e.persisted) fresh.returned();
+  if (e.persisted) {
+    fresh.returned();
+    losses.returned();
+  }
 });
 /** Loaded again in the middle of play: straight on from where the hero stood. The note holds for one start. */
 function goOn(g: Game): void {
@@ -274,6 +303,7 @@ function frame(now: number): void {
       else if (!isPlaytest) g.saveDirty = true;
     }
     fresh.step();
+    losses.step();
     renderGame(ctx, g, now / 1000);
     // What is left of this frame may go into painting ahead in the next one: a little more than half of it at most.
     const used = performance.now() - begun - rot.cost.work;
@@ -290,7 +320,7 @@ function frame(now: number): void {
 }
 
 // Handle for automated tests and console debugging (not needed for play).
-Object.assign(window, { __eoa: { get game() { return game; }, input, audio, rot } });
+Object.assign(window, { __eoa: { get game() { return game; }, input, audio, rot, effects, chill: forgetPlates } });
 
 void boot();
 requestAnimationFrame(frame);

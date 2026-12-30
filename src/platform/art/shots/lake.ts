@@ -392,7 +392,7 @@ const LAKE_LAYERS: readonly (Layer | LiveLayer)[] = [
     { name: 'stars', paint: (p, _f, k) => stars(p, k), by: ['state', 'dawn'], push: [1, 0], show: (e) => (e.look.state ?? 'predawn') === 'predawn' },
     { name: 'clouds', paint: (p, _f, k) => clouds(p, k), by: ['state', 'dawn'], push: [3, 0] },
     { name: 'hills', paint: (p, _f, k) => hills(p, k), by: ['state', 'dawn'], push: [2, 0] },
-    { name: 'water', paint: water, by: ['state', 'dawn'], frames: 3, fps: 2.2, push: [2, 0] },
+    { name: 'water', paint: water, by: ['state', 'dawn', 'line'], frames: 3, fps: 2.2, push: [2, 0] },
     { name: 'mist', size: [320, 9], at: [0, HORIZON - 5], paint: (p, _f, k) => mist(p, k), wrap: true, drift: [-2.5, 0] },
     { name: 'spit', paint: (p, _f, k) => spit(p, k), push: [3, 0] },
     {
