@@ -1,7 +1,7 @@
 // Interiors of the eight settlements: 27 small rooms behind the doors the
 // overworld provides. Map id = <prefix>_<place> (content-src/lib/places.ts);
 // each has spawn "door" and an exit to overworld / out_<id>.
-// Townsfolk (names, looks, scripts) come from content-src/towns/gen.ts.
+// Townsfolk (names, looks, scripts) come from content-src/towns/people/*.ts (through gen.ts).
 
 import type { GameMap } from '../../src/core/mapFormat';
 import { INTERIOR_IDS, SETTLEMENTS } from '../lib/places';

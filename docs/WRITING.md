@@ -623,9 +623,9 @@ treated as the right one.
 |---|---|---|
 | Main story, Oswin's talk and hints, endings scenes | src/content/scripts/story.json, veil.json, d01.json to d08.json | |
 | Ending texts and credits | src/content/text/story.json | Tests expect the credits to contain "ECHOES OF ALDERMERE", "drawn in code" and "synthesised". |
-| Indoor townspeople, side quests, quest log text | content-src/towns/gen.ts | npx tsx content-src/towns/gen.ts (rewrites town_*.json, quest_*.json, quests.json, looks/towns.json, roster.ts). Never hand-edit those. |
+| Indoor townspeople, side quests, quest log text | content-src/towns/people/<town>.ts | npx tsx content-src/towns/gen.ts (rewrites town_*.json, quest_*.json, quests.json, looks/towns.json, roster.ts). Never hand-edit those. |
 | Outdoor townspeople: where they stand, and one line that is true in every state | content-src/overworld/towns.ts | npm run build:maps |
-| Outdoor townspeople: what they say as things change | outside(...) in content-src/towns/gen.ts | npx tsx content-src/towns/gen.ts |
+| Outdoor townspeople: what they say as things change | outside(...) in content-src/towns/people/<town>.ts | npx tsx content-src/towns/gen.ts |
 | Overworld signs, signposts, sealed-way texts | content-src/maps/overworld.ts | npm run build:maps |
 | Dungeon, cave, interior and Veil signs, door texts, room names | content-src/maps/*.ts | npm run build:maps |
 | Items, rings, spells, fish, shops, enemies | src/content/<folder>/*.json | |

@@ -31,7 +31,7 @@ export interface TownPlan {
   exits: Readonly<Record<string, readonly [number, number]>>;
   /**
    * [name, look, x, y, text, wander, script]. The text is true in every state of
-   * the game. The script, written with outside() in content-src/towns/gen.ts, says
+   * the game. The script, written with outside() in content-src/towns/people/<town>.ts, says
    * what the villager says now and takes the place of the text.
    */
   npcs: readonly (readonly [string, string, number, number, string, boolean, string?])[];
