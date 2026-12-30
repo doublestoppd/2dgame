@@ -245,7 +245,7 @@
     ["say","Nerith","And I found this comb. Somebody lived down there!"],
     ["end"],
     ["label","c0"],
-    ["say","Nerith","I found some more of their things down in the citadel, a comb and a spoon. I'm keeping them on a shelf at home."],
+    ["say","Nerith","I found some more of their things down in the citadel, a cup and a spoon. I'm keeping them on a shelf at home."],
     ["end"],
     ["label","c1"],
     ["say","Nerith","I clean that comb every night, and there's still sand coming out of it."],

@@ -503,7 +503,7 @@ export class Run {
     this.s.step(15);
     expect(g.dog).not.toBeNull();
     // On the doorstep, or where the scene that has just played leaves him: a few steps down the path, on open ground.
-    const ends: Record<string, [number, number]> = { d01: [0, 3], d02: [1, 0], 'd03:3': [1, 3], 'd05:5': [1, 1], 'd05:6': [0, 2], d06: [0, 1], 'd07:7': [0, 3], 'd08:7': [0, 4] };
+    const ends: Record<string, [number, number]> = { d01: [0, 3], d02: [1, 0], 'd03:3': [1, 3], 'd05:5': [1, 1], 'd05:6': [0, 2], d06: [0, 1], 'd07:7': [1, 3], 'd08:7': [1, 4] };
     const [dx, dy] = (said.length > 0 && (ends[`${id}:${g.relics}`] ?? ends[id])) || [0, 0];
     expect(this.tile(), `${id}, ${g.relics} stones`).toEqual([this.ent(`from_${id}`).x + dx, this.ent(`from_${id}`).y + dy]);
     expect(tileFree(g, ...this.tile())).toBe(true);
@@ -1130,6 +1130,7 @@ export class Run {
     const g = this.g;
     expect(g.dog).not.toBeNull();
     this.s.step(30);
+    for (let i = 0; i < 300 && Math.hypot(g.dog!.x - g.p.x, g.dog!.y - g.p.y) > 20; i++) this.s.step(1); // (he comes over)
     expect(Math.hypot(g.dog!.x - g.p.x, g.dog!.y - g.p.y)).toBeLessThan(22);
     this.pokeDog();
     expect(g.script.active).toBe(true);

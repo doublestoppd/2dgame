@@ -159,7 +159,7 @@ outdoors('sunwell', 'nerith', {
     ] },
   ],
   lines: [
-    ['ending_seen', "I found some more of their things down in the citadel, a comb and a spoon. I'm keeping them on a shelf at home."],
+    ['ending_seen', "I found some more of their things down in the citadel, a cup and a spoon. I'm keeping them on a shelf at home."],
     ['restored.d05', "I clean that comb every night, and there's still sand coming out of it."],
     [null, "Please don't step there. There's an old wall under the sand, and I'm trying to find the end of it."],
   ],

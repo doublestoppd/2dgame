@@ -88,7 +88,7 @@ describe('which way', () => {
     const s = sim(MAPS, 'overworld', 'start');
     const first = talk(s, 'dog_talk');
     expect(first).toContain('Overgrown Sanctuary');
-    expect(talk(s, 'dog_talk')).toContain('There are four of them!');
+    expect(talk(s, 'dog_talk')).toContain('How does he walk on four legs?');
     expect(talk(s, 'dog_talk')).toBe(first);
     expect(talk(s, 'dog_talk')).toContain('still asleep');
     // The game is continued: the way again, whatever they were talking about.
@@ -99,21 +99,25 @@ describe('which way', () => {
 });
 
 describe('a long time without getting on', () => {
-  it('shakes the ground once, then sends a word, further and further apart', () => {
+  it('points at a far light once, then sends a word, further and further apart', () => {
     const s = sim(MAPS, 'overworld', 'start');
     const g = s.g;
     g.actors = g.actors.filter((a) => a.team !== 'enemy');
     const heard: { at: number; what: string }[] = [];
     let time = 0;
-    let shook = 0;
+    let pointed = 0;
     const go = (seconds: number): void => {
       for (let i = 0; i < seconds * 60; i++) {
         s.step(1);
         time += 1 / 60;
-        if (g.shake > 0.45 && time - shook > 5) {
-          shook = time;
-          heard.push({ at: time, what: 'shake' });
+        // (The ground shakes only when a stone has been taken.)
+        expect(g.shake).toBe(0);
+        expect(g.sfx).not.toContain('rumble');
+        if (g.dog!.point && time - pointed > 5) {
+          pointed = time;
+          heard.push({ at: time, what: 'light' });
           expect(g.sfx).toContain('whine');
+          expect(g.fx.some((p) => p.kind === 'ring')).toBe(true);
         }
         if (g.script.active) heard.push({ at: time, what: read(s) });
       }
@@ -121,7 +125,7 @@ describe('a long time without getting on', () => {
     go(NUDGE_AFTER[0]! - 5);
     expect(heard).toEqual([]);
     go(20);
-    expect(heard.map((h) => h.what)).toEqual(['shake']);
+    expect(heard.map((h) => h.what)).toEqual(['light']);
     // The second waits until he comes into another part of the country.
     go(NUDGE_AFTER[1]! + 10);
     expect(heard.length).toBe(1);
@@ -156,7 +160,7 @@ describe('early, and in the wrong order', () => {
     const g = s.g;
     g.save.progress = acquireSpell(g.save.progress, 'flame');
     g.enterMap('overworld', 'from_d01');
-    expect(read(s)).toContain("What did you say to it?");
+    expect(read(s)).toContain('What did you do?');
     g.enterMap('d01_f1', 'entrance');
     g.enterMap('overworld', 'from_d01');
     expect(read(s)).toBe('');

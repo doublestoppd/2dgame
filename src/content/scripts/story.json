@@ -888,7 +888,7 @@
     ["set","dog.uni_b"],
     ["end"],
     ["label","uni_3"],
-    ["say","{dog}","Throw it again!"],
+    ["say","{dog}","Can you throw it again? I'm not tired."],
     ["clear","dog.uni_a"],
     ["clear","dog.uni_b"],
     ["end"]
@@ -1215,7 +1215,7 @@
     ["say","{hero}","I rang that bell in the palace, and another one answered. You told me it was an echo."],
     ["say","Oswin","It was somebody ringing back. I knew it even then, but you were so happy about {dog}, and I thought I'd tell you later."],
     ["say","{hero}","There was a bell by that last stone, too. I walked right past it."],
-    ["say","Oswin","Then there'll be one by the last stone, too. They built those two from the same plans, you can tell by the stairs."],
+    ["say","Oswin","Then there's probably one by the eighth stone, too. They built those two from the same plans, you can tell by the stairs."],
     ["say","{hero}","So I'll ring it before I take the stone. Then those people can get off first."],
     ["say","Oswin","You'll have to wait, though, after you ring it. A good long while. Some of them are going to be carrying kids."],
     ["say","{hero}","And then we go over there and put them all back."],

@@ -46,7 +46,7 @@
     ["label","again"],
     ["if","veil.met_elder2","soup"],
     ["set","veil.met_elder2"],
-    ["say","Elder Ysmere","My grandson's up there with him. He's fourteen, and they gave him a spear."],
+    ["say","Elder Ysmere","He's only fourteen, my grandson, and they gave him a spear."],
     ["say","{hero}","Did anybody get hurt? When the ground went?"],
     ["say","Elder Ysmere","Two broken legs. You hear it crack first, so you've got time to run. Not everybody's fast."],
     ["end"],

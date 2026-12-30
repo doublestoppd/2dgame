@@ -149,7 +149,7 @@ describe('outdoor villagers', () => {
     const told = SCRIPTS[String(yarrow?.props.script)]!.filter((step) => step[0] === 'say').map((step) => String(step[2]));
     const way = told.filter((t) => /north road/.test(t));
     expect(way).toHaveLength(1);
-    expect(way[0]).toMatch(/north road, and over the river.*go west, then south/);
+    expect(way[0]).toMatch(/north road and go over the river\. Then it's west, and then south/);
     // (He may be asked before the hero can swim.)
     expect(told.join(' ')).not.toMatch(/swim/);
     expect(told.join(' ')).not.toContain('to the west of the village');
