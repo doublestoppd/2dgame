@@ -436,6 +436,8 @@ export const FOES: FoePainter[] = [
   },
 ];
 export const THINGS: ThingPainter[] = [
+  // A twin without the other one throws the coil off its own head.
+  { id: 'twin_coil', w: 13, h: 10, frames: 2, paint(p, f) { p.ell(6.5, 5, 5, 3.6, '#c8743a'); p.ell(6.5, 5, 2, 1.4, '#4a2a22'); for (let i = 0; i < 3; i++) p.line(3 + i * 3 + f, 2, 2 + i * 3 + f, 8, '#8a4a26'); p.px(4, 2, '#f0c890'); return () => { p.px(f ? 11 : 1, 4, SPARK); p.px(f ? 12 : 0, 5, WHITE); }; } },
   { id: 'spark_cap', w: 12, h: 9, frames: 2, paint(p, f) { cap(p, 6 + f, 4); } },
   {
     // What a spark leaves on the floor where it stood.

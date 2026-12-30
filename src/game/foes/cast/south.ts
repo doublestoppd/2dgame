@@ -463,6 +463,8 @@ export const CAST: Record<string, FoeCode> = {
     },
     pose: (a) => (a.d.naked === true && a.flash > 0 ? '=bare_hurt' : undefined),
     dies(a, g) { drop(a, g); },
+    // (What it took is never lost.)
+    left(a, g) { g.save.crowns += D(a, 'coin'); a.d.coin = 0; },
   },
 };
 function fallen(a: Actor, m: MoveDef): Shape[] {

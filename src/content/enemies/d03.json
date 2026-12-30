@@ -64,7 +64,7 @@
     "life": { "play": ["rest", "swing", "rest", "swing2"], "beat": 0.45 },
     "place": { "like": "far", "dist": 54 },
     "moves": [
-      { "id": "beam", "part": "area", "when": { "near": 90 }, "tell": 0.75, "pose": "half", "act": "open", "after": "rest", "shape": "lane", "r": 92, "w": 8, "time": 1.25, "open": 1.2, "dmg": 1 },
+      { "id": "beam", "part": "area", "when": { "near": 90 }, "tell": 0.75, "pose": "half", "act": "open", "after": "rest", "shape": "lane", "r": 92, "w": 8, "time": 1.25, "open": 1.2, "dmg": 1, "solo": true },
       { "id": "shard", "part": "shoot", "when": { "near": 124, "far": 30 }, "tell": 0.6, "pose": "blink,half", "act": "open", "after": "rest", "kind": "d03_shard", "n": 1, "open": 0.9, "dmg": 1 }
     ],
     "answer": [{ "do": "shut", "to": "shot", "pose": "shut", "time": 0.8, "again": 1.6 }]

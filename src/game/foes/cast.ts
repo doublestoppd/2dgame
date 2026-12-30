@@ -40,6 +40,8 @@ export interface FoeCode {
   afar?: boolean;
   /** At no health left. True: it gets up again (or falls into pieces). Not asked when the blow was 10 more than it had. */
   dies?(a: Actor, g: Game): boolean | void;
+  /** It is gone without an end of its own: he has left the place, or one blow was far more than it had. */
+  left?(a: Actor, g: Game): void;
   /** Another picture than the state would give. */
   pose?(a: Actor, g: Game): string | undefined;
   /** More pictures of the same sheet, drawn with it: links of a tail, a tongue, a swarm. Pure: the renderer asks. */

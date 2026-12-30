@@ -21,9 +21,9 @@
     "name": "Bone Warden", "body": "knight", "colors": ["#e0d8c0", "#5a4238", "#b5e48c"], "hp": 24, "dmg": 1, "speed": 24, "ai": "lunge", "sight": 80, "faceShield": true, "crowns": 7, "tier": 3, "mat": "bone", "size": [14, 14], "view": "3", "voice": ["tell", "hit", "die"], "leave": { "thing": "coffin_lid", "life": 2.4 }, "life": { "play": ["rest", "rest", "rest", "headless", "headless", "rest"], "beat": 0.7, "walk": false }, "place": { "like": "line", "dist": 38 },
     "poses": ["rest", "walk", "lid", "run", "up", "down", "headless", "heap", "heap2", "hurt", "front", "front_walk", "front_wind", "front_attack", "back", "back_walk", "back_wind", "back_attack", "bare", "bare2", "bare_wind", "bare_attack", "bare_hurt"],
     "moves": [
-      { "id": "over", "part": "area", "when": { "line": 24, "near": 30 }, "tell": 0.55, "pose": "up", "act": "down", "open": 1.1, "dmg": 1, "shape": "wedge", "arc": 80, "r": 30, "after": "down" },
+      { "id": "over", "part": "area", "when": { "line": 24, "near": 30 }, "tell": 0.55, "pose": "up", "act": "down", "open": 1.3, "dmg": 1, "shape": "wedge", "arc": 80, "r": 30, "after": "down" },
       { "id": "lid", "part": "dash", "when": { "line": 20, "near": 76, "far": 26, "not": "naked" }, "tell": 0.55, "pose": "lid", "act": "run", "open": 1.0, "dmg": 1, "far": 46, "speed": 105, "w": 18, "push": 20, "after": "rest" },
-      { "id": "skull", "part": "lob", "when": { "near": 116, "far": 52 }, "tell": 0.6, "pose": "headless", "act": "headless", "open": 1.4, "dmg": 1, "thing": "warden_skull", "way": "spot", "r": 13, "air": 0.7, "high": 28, "after": "headless", "again": 2 }
+      { "id": "skull", "part": "lob", "when": { "near": 116, "far": 34 }, "tell": 0.6, "pose": "headless", "act": "headless", "open": 1.4, "dmg": 1, "thing": "warden_skull", "way": "spot", "r": 13, "air": 0.7, "high": 28, "after": "headless", "again": 2 }
     ]
   },
   "d06_wraith": {
@@ -31,7 +31,7 @@
     "poses": ["rest", "drift", "wind", "reach", "bow", "hurt"],
     "moves": [
       { "id": "hand", "part": "dash", "when": { "near": 46 }, "tell": 0.65, "pose": "wind", "act": "reach", "open": 1.1, "dmg": 1, "far": 42, "speed": 120, "w": 16, "after": "rest" },
-      { "id": "swap", "part": "hold", "when": { "friend": 130, "near": 110 }, "tell": 0.55, "pose": "bow", "act": "bow", "open": 1.0, "dmg": 0, "time": 0.2, "again": 6, "after": "bow" }
+      { "id": "swap", "part": "hold", "when": { "near": 110 }, "tell": 0.55, "pose": "bow", "act": "bow", "open": 1.0, "dmg": 0, "time": 0.2, "again": 6, "after": "bow" }
     ]
   },
   "d06_mist_veil": {

@@ -14,7 +14,7 @@ import { codeOf, type Piece } from './cast';
 import { notices } from './life';
 import { D, friends, go, mover, partOf, penOf, runner, say, stepOf, target } from './parts';
 import { clearLine, landing, reach, touch, type Shape } from './shapes';
-import { heroX, heroY, inPicture, LATE, LEAST_TELL, living, mayStart, midX, midY, tellTime, TIERS, worldOf, type FoeWorld } from './turns';
+import { heroX, heroY, inPicture, LATE, LEAST_TELL, living, mayStart, midX, midY, SWIM_PAUSE, tellTime, TIERS, worldOf, type FoeWorld } from './turns';
 import { thingShape } from './things';
 
 /** The last moment of a warning in which the aim follows him no more. */
@@ -173,6 +173,7 @@ export function begin(a: Actor, g: Game, id: string, w: FoeWorld = worldOf(g)): 
   go(a, 'windup');
   a.d.rep = a.d.mv === id ? D(a, 'rep') + 1 : 1;
   Object.assign(a.d, { tried: false, want: '', sprung: false });
+  if (D(a, 'rep') === 1 && a.d.mv) a.d.both = true;
   a.d.mv = id;
   a.d.tell = Math.max(LEAST_TELL, tellTime(a, m, w));
   a.d.lock = false;
@@ -211,19 +212,26 @@ function choose(a: Actor, g: Game, w: FoeWorld): boolean {
   // He stands so close that nothing it knows fits: it makes itself room (at most every three seconds).
   if (!first && D(a, 'cool') < -0.35 && g.time > D(a, 'roomAt') && a.def!.speed > 0 && a.ent !== null) {
     const to = target(a, g);
-    const want = to.dist < 24 ? tooClose(a, g, list, to.dist) : undefined;
+    // (After a long wait only if none of its moves would do from here: otherwise it steps into line.)
+    const here = D(a, 'cool') < -3 && list.some((o) => o.when?.line !== undefined && (o.when.near ?? 0) > to.dist && (o.when.far ?? 0) < to.dist);
+    const want = to.dist < 24 && !here ? tooClose(a, g, list, to.dist) : undefined;
     if (want) {
       a.d.roomAt = g.time + 3;
       return makeRoom(a, g, want);
     }
   }
-  if (!first || !mayStart(a, g, w)) return false;
+  if (!first) return false;
+  // It asks for its turn; since when, the others can see.
+  if (g.time - D(a, 'asked') > 0.5 || !a.d.asked) a.d.askedFrom = g.time;
+  a.d.asked = g.time;
+  if (!mayStart(a, g, w)) return false;
   // Two that fit: rather not the same again.
   let m = other && (first.id === a.d.mv ? g.rand() < 0.75 : g.rand() < 0.35) ? other : first;
-  // Never the same three times running (or twice, when he has just beaten it back) if it knows something else: it takes another, or makes room for another.
-  if (m.id === a.d.mv && D(a, 'rep') >= (a.d.sprung === true ? 1 : 2) && list.length > 1) {
+  // Never the same three times running if it knows something else: it takes another, or makes room for another.
+  // (Not even twice, when he has just beaten it back, or has seen only one thing of it so far.)
+  if (m.id === a.d.mv && D(a, 'rep') >= (a.d.sprung === true || a.d.both !== true ? 1 : 2) && list.length > 1) {
     if (other) m = first.id === m.id ? other : first;
-    else if (a.d.tried !== true) {
+    else if (a.d.tried !== true && D(a, 'cool') > -6) {
       a.d.tried = true;
       const to = target(a, g);
       const want = tooClose(a, g, list.filter((o) => o.id !== m.id), to.dist);
@@ -247,8 +255,8 @@ function endMove(a: Actor, g: Game, m: MoveDef): void {
 function walk(a: Actor, g: Game, dt: number, vx: number, vy: number, speed: number): boolean {
   let px = vx;
   let py = vy;
-  // (On its way round something it squeezes past them.)
-  const push = D(a, 'roundT') > 0 ? 0.2 : 0.8;
+  // (On its way round something, or after a long wait, it squeezes past them.)
+  const push = D(a, 'roundT') > 0 || (a.state === 'idle' && D(a, 'cool') < -3) ? 0.2 : 0.8;
   for (const o of g.actors) {
     if (o === a || o.type !== 'enemy' || o.dead || o.off || o.room !== a.room || o.d.hid === true || a.d.on === o.id || o.d.on === a.id) continue;
     const dx = midX(a) - midX(o);
@@ -378,12 +386,87 @@ export function stroll(a: Actor, g: Game, dt: number, speed: number, far = 40): 
     a.d.wy = -D(a, 'wy');
   }
 }
+/**
+ * They do not stand in each other: whoever waits or gets its breath back is pushed out of the others, to half of what
+ * the two are wide and a little more. (Not while it warns or strikes: its mark would no longer be true.)
+ */
+function spread(a: Actor, g: Game, dt: number): void {
+  if ((a.state !== 'idle' && a.state !== 'rest' && a.state !== 'notice') || a.def!.speed <= 0 || a.d.on || a.d.met !== true || a.d.hid === true || a.d.air === true || a.d.beached === true) return;
+  // (Who has waited long pushes through, and the others make way.)
+  if (a.state === 'idle' && D(a, 'cool') < -3) return;
+  let [px, py] = [0, 0];
+  for (const o of g.actors) {
+    if (o === a || o.type !== 'enemy' || o.dead || o.off || o.room !== a.room || o.d.hid === true || o.d.air === true || o.d.on === a.id) continue;
+    const dx = midX(a) - midX(o);
+    // (Seen from above at a slant: behind each other they need less room.)
+    const dy = (midY(a) - midY(o)) * 1.4;
+    const near = (a.w + o.w) / 2 + 6;
+    const d = Math.hypot(dx, dy);
+    if (d >= near) continue;
+    const k = 1 - d / near;
+    px += d < 0.5 ? (a.homeX < o.homeX || (a.homeX === o.homeX && a.homeY < o.homeY) ? -1 : 1) : (dx / d) * (0.35 + k);
+    py += d < 0.5 ? 0 : (dy / d) * (0.35 + k);
+  }
+  const n = Math.hypot(px, py);
+  if (n < 0.02) return;
+  const v = 46 * Math.min(1, n) * dt;
+  const [x, y] = [a.x, a.y];
+  g.move(a, (px / n) * v, (py / n) * v, mover(a), a);
+  if (a.def!.faceShield && inDoorway(a, g) && !inDoorway({ ...a, x, y }, g)) [a.x, a.y] = [x, y];
+}
+/** The way round him that is still free: where two would come at him from the same side, the one farther off goes on round. */
+function sideOf(a: Actor, g: Game, to: { x: number; y: number; dist: number }, dist: number): { x: number; y: number } {
+  const mine = Math.atan2(midY(a) - to.y, midX(a) - to.x);
+  let turn = 0;
+  let near = Infinity;
+  for (const o of g.actors) {
+    if (o === a || o.type !== 'enemy' || !o.def?.moves || o.dead || o.off || o.room !== a.room || o.d.met !== true || o.d.hid === true) continue;
+    const d = Math.hypot(midX(o) - to.x, midY(o) - to.y);
+    if (d > 60 || d > to.dist || (d === to.dist && o.id > a.id) || d >= near) continue;
+    let off = mine - Math.atan2(midY(o) - to.y, midX(o) - to.x);
+    off = Math.atan2(Math.sin(off), Math.cos(off));
+    if (Math.abs(off) > 1.2) continue;
+    near = d;
+    turn = (off < 0 ? -1 : 1) * (1.3 - Math.abs(off));
+  }
+  if (turn === 0) return to;
+  const x = to.x + Math.cos(mine + turn) * dist;
+  const y = to.y + Math.sin(mine + turn) * dist;
+  return g.blocked(x - a.w / 2, y - a.h / 2, a.w, a.h, mover(a), a) || !clearLine(g, x, y, to.x, to.y) ? to : { x, y };
+}
+/** A flyer over a wall or a hedge comes out of it first: there it could neither strike nor be struck. True: it is on its way. */
+function comeDown(a: Actor, g: Game, dt: number, to: { x: number; y: number }): boolean {
+  if (!a.def!.flying || a.d.air === true || !g.blocked(a.x, a.y, a.w, a.h, 'fly', a)) return false;
+  const [cx, cy] = [Math.floor(midX(a) / TILE), Math.floor(midY(a) / TILE)];
+  let best: { x: number; y: number } | null = null;
+  let least = Infinity;
+  for (let y = cy - 4; y <= cy + 4; y++) for (let x = cx - 4; x <= cx + 4; x++) {
+    const [px, py] = [x * TILE + TILE / 2, y * TILE + TILE / 2];
+    // (Near, and rather where nothing stands between them.)
+    const far = Math.hypot(px - midX(a), py - midY(a)) + Math.hypot(px - to.x, py - to.y) * 0.3;
+    if (far >= least || g.blocked(px - a.w / 2, py - a.h / 2, a.w, a.h, 'fly', a) || g.roomAt(px, py) !== g.roomAt(midX(a), midY(a))) continue;
+    least = far;
+    best = { x: px, y: py };
+  }
+  if (!best) return false;
+  const d = Math.hypot(best.x - midX(a), best.y - midY(a)) || 1;
+  const n = Math.min(d, Math.max(24, a.def!.speed) * dt);
+  a.x += ((best.x - midX(a)) / d) * n;
+  a.y += ((best.y - midY(a)) / d) * n;
+  a.d.gone = D(a, 'gone') + n;
+  return true;
+}
 /** Where it wants to be while it waits for its moment. */
 function takePlace(a: Actor, g: Game, dt: number, w: FoeWorld): void {
   const def = a.def!;
   const p = def.place ?? { like: 'near' as const };
   const to = target(a, g);
   const v = def.speed;
+  // He swims, and one of them has had its turn: back from him. (Not the one that has waited longest: it is next.)
+  if (D(a, 'cool') > -3 && g.p.swim && (def.swims || def.flying) && g.time - w.last < SWIM_PAUSE && to.dist < 58) {
+    walk(a, g, dt, -to.ux, -to.uy, v);
+    return;
+  }
   const dist = p.dist ?? (p.like === 'far' ? 60 : p.like === 'line' ? 44 : 20);
   // Whoever keeps away comes within reach all the same, for a while, every few seconds.
   // (So does whoever wants a line to him and is not given the room for it.)
@@ -403,6 +486,11 @@ function takePlace(a: Actor, g: Game, dt: number, w: FoeWorld): void {
     return;
   }
   if (p.like === 'line') {
+    // (One that strikes only to the left and right, right above or below him: out to the side that is free.)
+    if (def.view === 'S' && to.dist < 34 && Math.abs(midX(a) - to.x) < 16 && Math.abs(midY(a) - to.y) > 7) {
+      const free = [midX(a) < to.x ? -1 : 1, midX(a) < to.x ? 1 : -1].map((s) => to.x + s * (a.w / 2 + 14)).find((x) => !g.blocked(x - a.w / 2, to.y - a.h / 2, a.w, a.h, mover(a), a));
+      if (free !== undefined) return walkTo(a, g, dt, free, to.y, v);
+    }
     // (No line for three seconds, or something between them: straight to him, round whatever it is.)
     if (coming || D(a, 'cool') < -3 || !clearLine(g, midX(a), midY(a), to.x, to.y)) return walkTo(a, g, dt, to.x, to.y, v);
     // Into his row (or column, whichever is nearer), at a little distance.
@@ -428,7 +516,11 @@ function takePlace(a: Actor, g: Game, dt: number, w: FoeWorld): void {
   a.d.blindT = clearLine(g, midX(a), midY(a), to.x, to.y) ? 0 : D(a, 'blindT') + dt;
   if (D(a, 'blindT') > 1 || (D(a, 'cool') < -3 && to.dist > 22)) return walkTo(a, g, dt, to.x, to.y, v);
   const want = coming ? 24 : dist;
-  if (to.dist > want + 6) return walkTo(a, g, dt, to.x, to.y, v);
+  if (to.dist > want + 6) {
+    // (Who has waited long goes straight at him.)
+    const side = to.dist < want + 60 && D(a, 'cool') > -2 ? sideOf(a, g, to, want) : to;
+    return walkTo(a, g, dt, side.x, side.y, v);
+  }
   // There: round him, slowly, one way and then the other.
   if (g.time > D(a, 'next')) {
     a.d.next = g.time + 0.8 + g.rand() * 1.4;
@@ -508,12 +600,14 @@ export function foeUpdate(a: Actor, g: Game, dt: number): void {
   } else {
     a.d.cool = D(a, 'cool') - dt;
     const to = target(a, g);
-    if (!foeSeen(a, g, to.dist) && !(D(a, 'cool') <= 0 && choose(a, g, w)) && !up && code.idle?.(a, g, dt) !== true) takePlace(a, g, dt, w);
+    if (comeDown(a, g, dt, to)) a.d.lost = 0;
+    else if (!foeSeen(a, g, to.dist) && !(D(a, 'cool') <= 0 && choose(a, g, w)) && !up && code.idle?.(a, g, dt) !== true) takePlace(a, g, dt, w);
     // He is long gone: back to what it was doing.
     a.d.lost = to.dist > (def.sight ?? 80) * 1.7 || g.p.hidden ? D(a, 'lost') + dt : 0;
     if (D(a, 'lost') > 3 && a.state === 'idle') Object.assign(a.d, { lost: 0, met: false, saw: false, nearT: 0 });
   }
   if (a.dead || a.remove) return;
+  spread(a, g, dt);
   keepIn(a, g);
   a.d.tele = a.state === 'windup';
   dress(a, g, def, Math.hypot(a.x - x, a.y - y) > 0.05);
@@ -539,7 +633,7 @@ function stepNow(a: Actor, g: Game, m: MoveDef, dt: number): void {
   if (stepOf(a, m)(a, g, m, dt) && a.state === 'strike' && !a.dead) endMove(a, g, m);
 }
 /** In a dungeon it stays inside the ring of walls, also where a door stands open. (On the overworld Game.keepOnScreen does it.) */
-function keepIn(a: Actor, g: Game): void {
+export function keepIn(a: Actor, g: Game): void {
   if (g.screens || g.rooms.length === 0) return;
   const r = g.room;
   if (!r || r.id !== a.room) return;

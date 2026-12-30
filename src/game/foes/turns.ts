@@ -5,6 +5,7 @@
 import { codeOf } from './cast';
 import { PLAYER, TILE, VIEW_H, VIEW_W } from '../../core/config';
 import { TERRAIN } from '../../core/mapFormat';
+import { mark } from '../echo';
 import type { Game } from '../game';
 import type { Actor, MoveDef } from '../types';
 
@@ -23,6 +24,8 @@ export const GRACE = 0.9;
 const DOOR = 44;
 const LEFT = 24;
 const APART = 0.35;
+/** One who swims can neither strike nor roll: so long after an attack begins, nobody else begins one. */
+export const SWIM_PAUSE = 3.2;
 /** How far back his steps are kept, in frames (0.45 s). */
 export const LATE = 27;
 
@@ -123,13 +126,20 @@ export function mayStart(a: Actor, g: Game, w: FoeWorld): boolean {
     if (g.time - w.enter < GRACE) return false;
     if (!w.moved && Math.hypot(midX(a) - w.ex, midY(a) - w.ey) < DOOR) return false;
   }
+  // Who lives on land leaves a swimmer alone; who lives in the water takes its turn, and then there is a long pause.
+  if (g.p.swim && !mark(a, g).echo && ((a.def?.swims !== true && a.def?.flying !== true) || g.time - w.last < SWIM_PAUSE)) return false;
   const tier = a.def?.tier ?? 0;
   let busy = 0;
   let all = 0;
   for (const o of g.actors) {
     if (o === a || !here(o, g)) continue;
     all++;
-    if (o.d.tele === true || (o.def?.moves && o.state === 'strike')) busy++;
+    // One that has asked for its turn for long goes first.
+    if (o.state === 'idle' && g.time - Number(o.d.asked ?? -9) < 0.1 && g.time - Number(o.d.askedFrom) > 3 && Number(o.d.askedFrom) < Number(a.d.askedFrom)) return false;
+    if (o.d.tele === true || (o.def?.moves && o.state === 'strike')) {
+      busy++;
+      if (o.def?.moves?.find((m) => m.id === o.d.mv)?.solo) return false;
+    }
   }
   return busy < (tier < 1 ? 1 : tier === 1 ? (all >= 3 ? 2 : 1) : tier < 4 ? 2 : 3);
 }

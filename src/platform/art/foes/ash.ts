@@ -3,7 +3,7 @@ import { K, type Pix } from '../draw';
 import { limb, thin, tone, WHITE, type FoePainter, type ThingPainter } from './kit';
 
 // ----------------------------------------------------------- bellows newt
-const CRUST = tone('#54464e');
+const CRUST = tone('#76606a');
 const COLD = tone('#7a7078');
 const GLOW = '#f1853e';
 const GLOW2 = '#ffe08a';
@@ -111,7 +111,8 @@ function snail(p: Pix, q: string): () => void {
 }
 
 // ----------------------------------------------------------- coal juggler
-const SOOT = tone('#4a424e');
+// Soot with a sheen: its floor is as dark as it is.
+const SOOT = tone('#6a6078');
 const MITT = tone('#e0d4b4');
 const ember = (p: Pix, x: number, y: number): void => { p.rect(x - 1, y - 1, 4, 4, '#e4572e'); p.rect(x, y - 1, 2, 2, '#ffd08a'); p.px(x + 2, y + 2, '#8f2f22'); };
 function juggler(p: Pix, q: string): () => void {
@@ -121,7 +122,10 @@ function juggler(p: Pix, q: string): () => void {
   const hop = q === 'oneleg' || q === 'walk' ? 1 : 0;
   const cy = sulk ? 17 : pick ? 15 : hurt ? 15 : q === 'wind' ? 14 : 13 - hop;
   p.ball(10, cy, 6, 5.6, SOOT.b, SOOT.d, SOOT.l);
+  p.ell(7.5, cy - 3.4, 2, 1.2, SOOT.ll);
   for (const [x, y] of [[4, -3], [6, -6], [11, -7], [15, -4], [17, 1], [3, 2]] as const) p.px(x, cy + y, SOOT.b);
+  // A singed neckerchief: the one color it owns.
+  p.rect(5, cy + 3, 11, 2, '#d8a03c'); p.rect(11, cy + 4, 5, 1, '#9a6a2c');
   const hands: Record<string, [number, number, number, number]> = {
     rest: [1, 9, 16, 11], walk: [1, 11, 16, 8], juggle: [1, 7, 16, 12], wind: [1, 4, 16, 4], throw: [0, 12, 15, 6], throw2: [2, 6, 17, 12],
     empty: [5, 16, 11, 16], empty2: [6, 15, 10, 17], grab: [0, 10, 3, 15], pick: [1, 19, 15, 19], oneleg: [0, 8, 17, 9], sulk: [3, 12, 13, 12], hurt: [0, 5, 17, 5],
@@ -130,8 +134,8 @@ function juggler(p: Pix, q: string): () => void {
   return () => {
     const foot = 23;
     if (!sulk) {
-      thin(p, [[8, cy + 5], [7, foot - 1]], K); p.rect(5, foot, 3, 1, K);
-      if (q === 'oneleg') { thin(p, [[12, cy + 5], [15, cy + 6], [14, cy + 3]], K); } else { thin(p, [[12, cy + 5], [13, foot - 1 - hop]], K); p.rect(12, foot - hop, 3, 1, K); }
+      thin(p, [[8, cy + 5], [7, foot - 1]], SOOT.dd); p.rect(5, foot, 3, 1, K);
+      if (q === 'oneleg') { thin(p, [[12, cy + 5], [15, cy + 6], [14, cy + 3]], SOOT.dd); } else { thin(p, [[12, cy + 5], [13, foot - 1 - hop]], SOOT.dd); p.rect(12, foot - hop, 3, 1, K); }
     } else { p.rect(3, foot, 5, 1, K); p.rect(12, foot, 5, 1, K); }
     for (const [x, y, s] of [[lx, ly, -1], [rx, ry, 1]] as const) {
       thin(p, [[10 + s * 5, cy], [x + 1, y + 2]], K);
@@ -142,7 +146,7 @@ function juggler(p: Pix, q: string): () => void {
     if (hurt) for (const x of [6, 11]) { p.line(x, cy - 2, x + 2, cy, K); p.line(x + 2, cy - 2, x, cy, K); }
     if (sulk) { p.rect(6, cy - 2, 3, 2, SOOT.d); p.rect(11, cy - 2, 3, 2, SOOT.d); p.rect(8, cy + 3, 4, 1, K); }
     p.px(6, cy - 4, K); p.px(7, cy - 4, K); p.px(12, cy - 4, K); p.px(13, cy - 4, K);
-    if (!sulk) { if (q === 'wind' || q === 'empty' || q === 'empty2' || q === 'grab') p.rect(9, cy + 2, 2, 2, K); else p.rect(9, cy + 2, 3, 1, K); }
+    if (!sulk) { if (q === 'wind' || q === 'empty' || q === 'empty2' || q === 'grab') p.rect(9, cy + 1, 2, 2, K); else p.rect(9, cy + 2, 3, 1, K); }
     if (q === 'empty2' || q === 'grab') for (const [x, y] of [[8, 13], [13, 14], [3, 9]] as const) p.px(x, y, '#ffd08a');
   };
 }
@@ -158,7 +162,7 @@ export const FOES: FoePainter[] = [
 export const THINGS: ThingPainter[] = [
   { id: 'glow_coal', w: 8, h: 8, frames: 2, paint: (p, f) => { ember(p, 3, 3); return () => { if (f) p.px(4, 0, '#ffd08a'); else p.px(2, 1, '#ffd08a'); }; } },
   { id: 'ember_trail', w: 10, h: 9, frames: 2, rim: false, paint: (p, f) => { p.poly([1, 8, 2 + f, 4, 5 - f, 1 + f, 6, 4, 9 - f, 5, 8, 8], '#d8503c'); p.poly([3, 8, 4, 5, 5 + f, 3, 7, 8], '#f1a64e'); p.rect(4, 7, 2, 2, GLOW2); } },
-  { id: 'hot_iron', w: 26, h: 16, frames: 2, rim: false, paint: (p, f) => { p.ell(13, 8, 11, 5.6, '#8f3a22'); p.ell(12, 8, 9.4, 4.4, '#f1783a'); p.ell(11 + f, 7.4, 5.4, 2.4, GLOW2); p.ell(22, 12, 2.4, 1.6, '#f1783a'); p.px(6 + f * 8, 10, '#fff4c8'); } },
+  { id: 'hot_iron', w: 26, h: 16, frames: 2, rim: false, paint: (p, f) => { p.ell(13, 8, 11, 5.6, '#3a2a30'); p.ell(12, 7.4, 9.4, 4.4, '#6e5660'); p.ell(10, 6.4, 5, 2, '#8a707a'); p.ell(22, 12, 2.4, 1.6, '#6e5660'); for (const [x, y] of [[8, 9], [9, 9], [15, 7], [16, 8], [12, 10]] as const) p.px(x + f, y, '#a8483a'); } },
   { id: 'iron_drop', w: 14, h: 10, frames: 2, rim: false, paint: (p, f) => { p.ell(7, 5, 6, 3.6, '#8f3a22'); p.ell(7, 5, 4.8, 2.6, '#f1783a'); p.ell(6 + f, 4.6, 2.4, 1.3, GLOW2); } },
   { id: 'newt_crust', w: 22, h: 9, frames: 1, paint: (p) => { p.poly([1, 7, 4, 3, 9, 4, 10, 8], CRUST.b); p.poly([11, 7, 14, 2, 19, 5, 20, 8], CRUST.d); return () => { p.px(8, 6, GLOW); p.px(13, 6, GLOW); }; } },
   { id: 'pot', w: 17, h: 12, frames: 1, paint: (p) => { const r = tone('#7a6470'); p.ell(10, 6, 6, 5, r.b); p.rect(1, 1, 3, 10, r.l); p.rect(4, 3, 2, 6, r.d); return () => { p.rect(1, 9, 5, 2, '#f1783a'); p.px(2, 10, GLOW2); }; } },

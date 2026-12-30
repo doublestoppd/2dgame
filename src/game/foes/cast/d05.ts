@@ -55,6 +55,7 @@ const turns = (next: string): NonNullable<FoeCode['moves']>[string] => (a, g, m,
 export const CAST: Record<string, FoeCode> = {
   d05_sand_mite: {
     when: {
+      coil: (a, g) => a.ent !== null && twin(a, g) === undefined && thingsOf(g, 'twin_coil').length === 0,
       link(a, g) {
         const o = twin(a, g);
         if (!o || !free(o)) return false;
@@ -290,8 +291,10 @@ export const CAST: Record<string, FoeCode> = {
     when: {
       clap: (a, g) => beside(a, g),
       press: (a, g) => !beside(a, g) || D(a, 'cool') < -0.5,
-      brick: (_a, g) => thingsOf(g, 'brick').length === 0,
+      // (Twice from afar, then it comes nearer: across water it would be no fight.)
+      brick: (a, g) => thingsOf(g, 'brick').length === 0 && D(a, 'bricks') < 2,
     },
+    always(a, g) { if (target(a, g).dist < 44 || g.time > D(a, 'brickT') + 7) a.d.bricks = 0; },
     // While the block hangs up there, nothing holds the screw.
     soft: (a) => (a.state === 'windup' && a.d.mv === 'press') || (a.state === 'special' && a.d.sp === 'jam'),
     states: {
@@ -312,6 +315,7 @@ export const CAST: Record<string, FoeCode> = {
     moves: {
       brick(a, g, m, dt) {
         const first = a.d.st === 0;
+        if (first) Object.assign(a.d, { bricks: D(a, 'bricks') + 1, brickT: g.time });
         const over = PARTS.lob!.run(a, g, m, dt);
         // (From cold hands: ice on the brick, and nothing stops it but a wall.)
         const t = first && D(a, 'icyT') > g.time ? thingsOf(g, 'brick').pop() : undefined;
@@ -333,6 +337,7 @@ function beside(a: Actor, g: Game): boolean {
 }
 
 export const THINGS: Record<string, ThingDef> = {
+  twin_coil: { w: 11, h: 8, life: 1, dmg: 1, struck: 'kick', back: 6, own: true, sfx: 'stuck', fps: 10 },
   insulators: { w: 18, h: 8, life: 1.8, fps: 5 },
   jackal_key: { w: 12, h: 10, life: 2.2, fps: 4 },
   spark_cap: { w: 10, h: 8, life: 20, struck: 'kick', back: 3, fps: 6, sfx: 'stuck' },

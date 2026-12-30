@@ -6,7 +6,9 @@ const BONE = tone('#e0d8c0');
 const WAX = tone('#f0e6cc');
 const DUSK = tone('#4a4260');
 const RAG = tone('#5a5468');
-const LID = tone('#5a4238');
+const WING = tone('#2f4a5c');
+const LID = tone('#6e3f34');
+const SASH = tone('#4f8f84');
 const IRON = tone('#8a90a0');
 const CLOAK = tone('#8a90bc');
 const GILT = tone('#c9a45a');
@@ -94,11 +96,12 @@ function stork(p: Pix, q: string): () => void {
   thin(p, [[b - 4, 21 + y], [b + 5, 20 + y]], BONE.d, true);
   // What is left of a shroud, for a wing and a tail.
   const flap = q === 'stab' || q === 'hurt' ? -6 : q === 'wind' ? -3 : 0;
-  p.poly([b + 1, 9 + y, b + 7, 11 + y, b + 14, 18 + y + flap, b + 11, 18 + y + flap, b + 12, 22 + y + flap, b + 8, 19 + y + flap * 0.5, b + 6, 22 + y], RAG.b);
-  p.poly([b + 1, 9 + y, b + 7, 11 + y, b + 9, 13 + y, b + 3, 12 + y], RAG.l);
-  p.line(b + 7, 14 + y, b + 11, 19 + y + flap, RAG.d);
+  p.poly([b + 1, 9 + y, b + 7, 11 + y, b + 14, 18 + y + flap, b + 11, 18 + y + flap, b + 12, 22 + y + flap, b + 8, 19 + y + flap * 0.5, b + 6, 22 + y], WING.b);
+  p.poly([b + 1, 9 + y, b + 7, 11 + y, b + 9, 13 + y, b + 3, 12 + y], WING.ll);
+  p.line(b + 7, 14 + y, b + 11, 19 + y + flap, WING.d);
+  p.line(b + 4, 13 + y, b + 8, 18 + y + flap * 0.5, WING.l);
   p.px(b + 12, 20 + y + flap, '#b04a50');
-  if (q === 'sleep') { p.poly([b - 6, 12, b - 7, 8, b - 2, 6, b + 2, 10], BONE.d); beak(p, b - 4, 7, b + 6, 17); p.poly([b + 1, 10, b + 8, 12, b + 9, 20, b + 4, 21], RAG.b); return () => { p.rect(b - 5, 7, 2, 1, K); }; }
+  if (q === 'sleep') { p.poly([b - 6, 12, b - 7, 8, b - 2, 6, b + 2, 10], BONE.d); beak(p, b - 4, 7, b + 6, 17); p.poly([b + 1, 10, b + 8, 12, b + 9, 20, b + 4, 21], WING.b); return () => { p.rect(b - 5, 7, 2, 1, K); }; }
   const n = q === 'wind' ? [[b - 5, 12 + y], [b + 1, 8 + y], [b + 5, 4 + y]] : q === 'stab' ? [[b - 5, 12 + y], [b - 12, 13 + y]] : q === 'stuck' ? [[b - 5, 12 + y], [b - 9, 13 + y]] : q === 'fling' ? [[b - 5, 12 + y], [b - 9, 15 + y]] : q === 'hurt' ? [[b - 5, 12 + y], [b - 4, 5 + y]] : [[b - 5, 12 + y], [b - 9, 9 + y], [b - 6, 4 + y]];
   for (let i = 0; i + 1 < n.length; i++) { p.line(n[i]![0]!, n[i]![1]!, n[i + 1]![0]!, n[i + 1]![1]!, BONE.b); p.line(n[i]![0]! + 1, n[i]![1]!, n[i + 1]![0]! + 1, n[i + 1]![1]!, BONE.d); }
   const [hx, hy] = n[n.length - 1] as [number, number];
@@ -137,6 +140,7 @@ function lid(p: Pix, x: number, y: number, edge: boolean): void {
     p.rect(x + 6, y + 3, 1, 19, LID.dd);
     p.rect(x, y + 8, 7, 2, IRON.b);
     p.rect(x, y + 17, 7, 1, IRON.d);
+    p.rect(x + 2, y + 12, 3, 3, GILT.b); p.px(x + 2, y + 12, GILT.ll);
     return;
   }
   p.poly([x + 4, y, x + 12, y, x + 16, y + 7, x + 13, y + 24, x + 3, y + 24, x, y + 7], LID.b);
@@ -176,7 +180,9 @@ function warden(p: Pix, q: string): () => void {
   const crouch = q === 'lid' || q === 'run' || q === 'hurt' || q === 'bare_hurt' ? 3 : 0;
   const y = 2 + crouch - walk;
   if (front || back) {
-    for (const [x, s] of [[12, walk], [18, -walk]] as const) { p.rect(x, 21 + y, 2, 10 - y - Math.max(0, s), BONE.b); p.rect(x + 1, 21 + y, 1, 10 - y - Math.max(0, s), BONE.d); p.rect(x - 1, 31 - Math.max(0, s), 4, 1, BONE.d); }
+    p.poly([10, 20 + y, 22, 20 + y, 23, 27, 20, 26, 16, 28, 12, 26, 9, 27], SASH.b);
+    p.rect(10, 20 + y, 6, 1, SASH.ll);
+    for (const [x, s] of [[12, walk], [18, -walk]] as const) { p.rect(x, 26, 2, 5 - Math.max(0, s), BONE.b); p.rect(x + 1, 26, 1, 5 - Math.max(0, s), BONE.d); p.rect(x - 1, 31 - Math.max(0, s), 4, 1, BONE.d); }
     if (back && !bare) lid(p, 8, 8 + y, false);
     if (back) { p.rect(10, 9 + y, 12, 13, DUSK.dd); ribs(p, 11, 9 + y); limb(p, wind ? [[21, 11 + y], [25, 5 + y], [24, y - 1]] : [[21, 11 + y], [25, 16 + y], [25, 23 + y]], BONE.b, BONE.d); }
     if (front) { ribs(p, 11, 9 + y); const a: Pts = wind ? [[21, 11 + y], [25, 6 + y], [23, y - 2]] : hit ? [[21, 11 + y], [24, 18 + y], [21, 29]] : [[21, 11 + y], [26, 15 + y], [26, 5 + y]]; limb(p, a, BONE.ll, BONE.d); p.ell(a[2]![0] + 1, a[2]![1] + 1, 2, 1.6, WHITE); lid(p, 6, 8 + y, false); if (hit) limb(p, [[20, 10 + y], [18, 19 + y], [16, 30]], BONE.ll, BONE.d); }
@@ -189,7 +195,12 @@ function warden(p: Pix, q: string): () => void {
   limb(p, [[x + 7, 20 + y], [x + 8 + st * 0.5, 26], [x + 7 + st, 31]], BONE.d, BONE.dd);
   limb(p, [[x + 4, 20 + y], [x + 2 - st * 0.4, 26], [x + 3 - st, 31]], BONE.b, BONE.d);
   p.rect(x + st, 31, 3, 1, BONE.b);
+  // What is left of his coat of office: a skirt of green cloth and a cape behind him.
+  const sway = q === 'run' ? 3 : walk;
+  p.poly([x + 7, 9 + y, x + 11, 10 + y, x + 13 + sway, 25, x + 9 + sway, 23, x + 8, 20 + y], SASH.d);
   ribs(p, x + 1, 9 + y);
+  p.poly([x + 1, 20 + y, x + 11, 20 + y, x + 12 + sway, 27, x + 9 + sway, 25, x + 7, 28, x + 4, 25, x + 1, 27], SASH.b);
+  p.rect(x + 1, 20 + y, 5, 1, SASH.ll); p.line(x + 8, 22 + y, x + 9, 26, SASH.d);
   if (bare) limb(p, [[x + 3, 11 + y], [x - 2, 15 + y], [x - 5, 12 + y]], BONE.b, BONE.d);
   else lid(p, x - (q === 'lid' ? 8 : q === 'run' ? 11 : hit ? 5 : 7), 32 - 25 - (q === 'run' ? 1 : 0), true);
   // The other arm holds somebody's thigh bone.

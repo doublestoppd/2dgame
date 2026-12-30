@@ -129,7 +129,11 @@ export const CAST: Record<string, FoeCode> = {
   },
 
   d08_shield_sentinel: {
+    // Two cuts, then the long step: past him, with its back to him.
+    when: { cut: (a) => D(a, 'cuts') < 2 || D(a, 'cool') < -3 },
     always(a, g) {
+      if (a.state === 'strike' && a.d.counted !== true) Object.assign(a.d, { counted: true, cuts: a.d.mv === 'cut' ? D(a, 'cuts') + 1 : 0 });
+      else if (a.state === 'windup') a.d.counted = false;
       if (a.state === 'windup' && a.d.mv === 'cut' && a.d.sham !== true && a.t > D(a, 'tell') * 0.42) {
         a.d.sham = true;
         g.sfx.push('swing');
@@ -203,7 +207,7 @@ export const CAST: Record<string, FoeCode> = {
       if (drums(a) > 0) {
         a.d.lackT = 0;
         // Its own kind lies in the way: round by another place.
-        if (D(a, 'cool') > -5 || g.time % 4 > 2.4) return false;
+        if (D(a, 'cool') > -5 || target(a, g).dist < 60 || g.time % 4 > 2.4) return false;
         stroll(a, g, dt, 24, 90);
         return true;
       }

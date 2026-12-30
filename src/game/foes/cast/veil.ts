@@ -15,7 +15,7 @@ const WIDE = 48;
 const SHUT = 10;
 const ROUND = 1.15;
 const closing = (a: Actor): number => (a.state === 'strike' ? WIDE - ((WIDE - SHUT) * Math.min(1, a.t / ROUND)) : WIDE);
-const band = (a: Actor): Shape => { const r = closing(a); return ring(D(a, 'tx'), D(a, 'ty'), r - 7, r, D(a, 'gx'), D(a, 'gy'), 100); };
+const band = (a: Actor): Shape => { const r = closing(a); return ring(D(a, 'tx'), D(a, 'ty'), r - 7, r, D(a, 'gx'), D(a, 'gy'), 130); };
 /** Fly to one's place on the ring: `n` of three, never in the gap. */
 function onRing(a: Actor, g: Game, by: Actor, n: number, dt: number): void {
   const t = Math.atan2(D(by, 'gy'), D(by, 'gx')) + Math.PI * 0.55 + n * Math.PI * 0.45 + Math.sin(g.time * 5 + n) * 0.12;
@@ -167,9 +167,11 @@ export const CAST: Record<string, FoeCode> = {
   veil_warden: {
     always(a, g) {
       if (a.d.saw === true && a.d.sandT === undefined) a.d.sandT = g.time + 7;
-      a.d.dry = a.d.sandT !== undefined && g.time > D(a, 'sandT');
+      a.d.dry = a.d.sandT !== undefined && (g.time > D(a, 'sandT') || (a.d.trod === true && g.time < D(a, 'at_sand')));
       if (a.d.mv === 'turn' && a.state === 'strike') a.d.sandT = g.time + 9;
       if (a.state === 'windup' && a.d.mv !== 'foot2') a.d.second = false;
+      // (After its two feet it does something else: sand, or it turns over.)
+      if (a.state === 'strike' && a.d.mv !== 'foot') a.d.trod = a.d.mv === 'foot2';
     },
     // Turning over, its one weak place stands open for once, from all sides.
     open: (a) => a.d.mv === 'turn' && (a.state === 'strike' || a.state === 'rest'),

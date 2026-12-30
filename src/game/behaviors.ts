@@ -15,7 +15,7 @@ import { dogFits } from './dogwalk';
 import { FACE, overlap, type Game } from './game';
 import { foeAnswer, openNow, softNow, unmask, untouched } from './foes/answers';
 import { carried, foeSpell } from './foes/spells';
-import { dressDazed, dressPlain, foeInit, foeUpdate } from './foes/table';
+import { dressDazed, dressPlain, foeInit, foeUpdate, keepIn } from './foes/table';
 import { FOETHING } from './foes/things';
 import { countSheep, CRITTER } from './critters';
 import { BACK, doorSprite, flagsOf, FROZEN, obstacleSprite, SHAVINGS } from './looks';
@@ -1222,17 +1222,21 @@ BEHAVIORS.enemy = {
         if (a.hp <= 0) return g.kill(a);
       }
     }
-    if (def.moves && carried(a, g, dt)) return;
+    if (def.moves && carried(a, g, dt)) return keepIn(a, g);
     if (def.poses && !def.moves) dressPlain(a, g);
     if (a.frozen > 0) {
       a.frozen -= dt;
       a.t -= dt;
+      if (def.moves) keepIn(a, g);
       return;
     }
     if (a.stun > 0) {
       a.stun -= dt;
       a.t -= dt;
-      if (def.moves) dressDazed(a, g);
+      if (def.moves) {
+        keepIn(a, g);
+        dressDazed(a, g);
+      }
       return;
     }
     if (def.moves) return foeUpdate(a, g, dt);

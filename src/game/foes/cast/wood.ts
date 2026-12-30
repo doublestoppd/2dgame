@@ -21,6 +21,7 @@ const tongue = (a: Actor): number => {
 export const CAST: Record<string, FoeCode> = {
   dusk_bat: {
     always(a, g) {
+      if (a.d.second === true && a.state !== 'windup' && a.state !== 'strike') a.d.second = false;
       // (It never flies quite straight.)
       if (a.d.asleep !== true && free(a)) a.d.z = 4 + Math.sin(g.time * 7 + a.homeX) * 1.6;
     },

@@ -5,7 +5,8 @@
     "poses": ["rest", "walk", "look", "wind", "attack", "attack2", "stamp", "stomp", "search", "grounded", "hurt"],
     "moves": [
       {"id": "stamp", "part": "area", "when": {"near": 26}, "tell": 0.55, "pose": "stamp", "act": "stomp", "open": 1.0, "dmg": 1, "shape": "disc", "r": 23, "after": "grounded"},
-      {"id": "link", "part": "link", "when": {"friend": 96, "near": 80}, "tell": 0.7, "pose": "wind", "act": "attack,attack2", "open": 1.2, "dmg": 1, "far": 104, "w": 8, "time": 1.4, "again": 1.5, "after": "grounded"}
+      {"id": "link", "part": "link", "when": {"friend": 96, "near": 80}, "tell": 0.7, "pose": "wind", "act": "attack,attack2", "open": 1.2, "dmg": 1, "far": 104, "w": 8, "time": 1.4, "again": 1.5, "after": "grounded"},
+      {"id": "coil", "part": "lob", "when": {"far": 16, "near": 100}, "tell": 0.6, "pose": "wind", "act": "search", "open": 1.1, "dmg": 1, "after": "search", "thing": "twin_coil", "way": "back", "far": 72, "speed": 105, "w": 11, "again": 1.5}
     ]
   },
   "d05_dune_skitter": {
@@ -40,14 +41,14 @@
     "poses": ["rest", "mid", "up", "lit", "ring", "cast", "hurt"],
     "moves": [
       {"id": "ring", "part": "ring", "when": {"near": 88, "not": "dark"}, "tell": 0.6, "pose": "mid,lit", "act": "ring", "open": 1.4, "dmg": 1, "r": 12, "far": 88, "speed": 52, "gap": 90, "over": true, "after": "mid"},
-      {"id": "orb", "part": "shoot", "when": {"near": 98, "far": 60, "not": "dark"}, "tell": 0.5, "pose": "up", "act": "cast", "open": 1.2, "dmg": 1, "after": "mid"}
+      {"id": "orb", "part": "shoot", "when": {"near": 98, "far": 14, "not": "dark"}, "tell": 0.5, "pose": "up", "act": "cast", "open": 1.2, "dmg": 1, "after": "mid"}
     ]
   },
   "d05_citadel_golem": {
     "name": "Press Golem", "body": "golem", "colors": ["#c9a86a", "#8a4a34", "#6fe0d8"], "hp": 28, "dmg": 1, "slam": 2, "speed": 16, "ai": "heavy", "kbResist": true, "weak": ["lightning"], "size": [18, 14], "crowns": 9, "tier": 3, "mat": "stone", "view": "F", "voice": ["tell", "hit", "die"], "leave": {"thing": "last_brick", "life": 2.6}, "life": {"play": ["rest", "up", "press", "brick", "brick", "rest"], "beat": 0.6}, "bond": ["d05_shellback"], "place": {"like": "near", "dist": 24},
     "poses": ["rest", "walk", "brick", "up", "up2", "press", "push", "kick", "apart", "clap", "shield", "hurt"],
     "moves": [
-      {"id": "press", "part": "area", "when": {"near": 32}, "tell": 0.75, "pose": "up,up2", "act": "press", "open": 1.3, "dmg": 2, "shape": "disc", "r": 28, "time": 0.14, "after": "press"},
+      {"id": "press", "part": "area", "when": {"near": 32}, "tell": 0.85, "pose": "up,up2", "act": "press", "open": 1.3, "dmg": 2, "shape": "disc", "r": 28, "time": 0.14, "after": "press"},
       {"id": "clap", "part": "area", "when": {"near": 36}, "tell": 0.6, "pose": "apart", "act": "clap", "open": 1.0, "dmg": 1, "shape": "wedge", "arc": 120, "r": 34, "after": "rest"},
       {"id": "brick", "part": "lob", "when": {"near": 130, "far": 40}, "tell": 0.6, "pose": "push", "act": "kick", "open": 1.1, "dmg": 1, "thing": "brick", "way": "roll", "far": 120, "speed": 120, "w": 14, "again": 1.5, "after": "rest"}
     ]

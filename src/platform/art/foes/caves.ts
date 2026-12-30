@@ -209,13 +209,14 @@ function geode(p: Pix, q: string): () => void {
 }
 
 // -------------------------------------------------------------- his shadow
-const NIGHTFALL = '#1d1930';
-const RIM = '#4a4468';
+const NIGHTFALL = '#2a2448';
+const RIM = '#6a60a0';
+const BRIM = '#d8ccff';
 function shade(p: Pix, q: string): () => void {
   if (q === 'puddle' || q === 'puddle2') {
     const o = q === 'puddle2' ? 1 : 0;
     p.ell(8, 14, 7 + o * 0.6, 2.8, NIGHTFALL);
-    p.rect(3, 9 + o, 10, 1, '#b8a8e0'); p.rect(5, 7 + o, 6, 2, NIGHTFALL);
+    p.rect(3, 9 + o, 10, 1, BRIM); p.rect(5, 7 + o, 6, 2, NIGHTFALL);
     return () => { p.px(5, 13, '#b5e48c'); p.px(10, 13 + o, '#b5e48c'); };
   }
   const dir = q.startsWith('front') ? 'down' as const : q.startsWith('back') ? 'up' as const : 'side' as const;
@@ -227,8 +228,10 @@ function shade(p: Pix, q: string): () => void {
   p.map((x, y, c) => (c === null ? undefined : hash(x, y, 3) < 0.03 ? RIM : NIGHTFALL));
   // The brim of his hat is all the light it has.
   const by = 5 + oy - 2 + sit;
-  p.rect(2, by, 12, 1, '#b8a8e0');
-  p.rect(5, by - 3, 3, 1, RIM);
+  p.rect(2, by, 12, 1, BRIM);
+  p.rect(5, by - 3, 4, 1, RIM);
+  // And its left edge catches what there is.
+  for (let y = by + 1; y < p.h; y++) for (let x = 0; x < p.w; x++) if (p.get(x, y)) { p.px(x, y, RIM); break; }
   const arm = pose === 'wind' ? 1 : pose === 'attack' ? 2 : 0;
   if (arm) {
     if (dir === 'side') { if (arm === 1) { p.poly([6, 12, 1, 7, 0, 1, 2, 0, 4, 4, 7, 9], NIGHTFALL); p.px(3, 1, RIM); p.px(0, 1, RIM); p.px(1, 3, RIM); } else { p.poly([5, 10, 0, 9, 0, 13, 5, 13], NIGHTFALL); p.rect(0, 9, 3, 1, RIM); } }
@@ -237,8 +240,8 @@ function shade(p: Pix, q: string): () => void {
   return () => {
     const y = 8 + sit;
     if (q === 'hurt') { p.px(4, y, WHITE); p.px(6, y + 1, WHITE); p.px(2, 15, RIM); p.px(13, 12, RIM); return; }
-    if (dir === 'down') { p.px(6, y, '#b5e48c'); p.px(9, y, '#b5e48c'); p.px(6, y + 1, '#6f9a5a'); p.px(9, y + 1, '#6f9a5a'); }
-    else if (dir === 'side') { p.px(5, y, '#b5e48c'); p.px(5, y + 1, '#6f9a5a'); }
+    if (dir === 'down') { p.px(6, y, '#d6ff9e'); p.px(9, y, '#d6ff9e'); p.px(6, y + 1, '#8fc46a'); p.px(9, y + 1, '#8fc46a'); }
+    else if (dir === 'side') { p.rect(4, y, 2, 1, '#d6ff9e'); p.px(5, y + 1, '#8fc46a'); }
   };
 }
 

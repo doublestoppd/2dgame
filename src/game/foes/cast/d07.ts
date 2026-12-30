@@ -1,7 +1,7 @@
 // Shattered Fortress: what the wardens left on watch.
 import { FACE, type Game } from '../../game';
 import type { Actor } from '../../types';
-import { special } from '../answers';
+import { back, special } from '../answers';
 import type { FoeCode } from '../cast';
 import { D, friends, PARTS, target } from '../parts';
 import { swept } from '../spells';
@@ -102,7 +102,9 @@ export const CAST: Record<string, FoeCode> = {
     idle(a, g) {
       // Empty for a while, or it has just snapped: it pecks itself a new coal out of a crack in the floor.
       if (a.d.empty !== true || (a.d.mv !== 'snap' && g.time - D(a, 'emptyT') < 4)) return false;
-      if (target(a, g).dist < 30) return false;
+      // (Not under his nose: off first, and then down for it.)
+      const to = target(a, g);
+      if (to.dist < 30) return g.time - D(a, 'emptyT') > 5 && back(a, g, -to.ux, -to.uy, 44, 0.4);
       special(a, 'fetch', 1.1, 'fetch');
       return true;
     },

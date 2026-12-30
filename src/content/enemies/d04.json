@@ -30,7 +30,7 @@
     "name": "Grumble Cloud", "body": "wisp", "colors": ["#4f5a7a", "#2a3048", "#bfe8ff"], "hp": 14, "dmg": 1, "speed": 24, "ai": "shoot", "flying": true, "sight": 100, "weak": ["gale"], "shot": {"speed": 66, "dmg": 1, "kind": "ice"}, "crowns": 4, "tier": 2, "mat": "mist", "size": [16, 12], "view": "F", "voice": ["tell", "hit", "die"], "leave": {"thing": "small_rainbow", "life": 2}, "life": {"play": ["drink", "drink", "rest", "drift", "rest", "drift"], "beat": 0.6}, "bond": ["d04_storm_husk"], "place": {"like": "near", "dist": 12}, "on": {"gale": {"do": "stun", "time": 2.5}},
     "poses": ["rest", "drift", "drink", "full", "full2", "hail0", "hail1", "thin", "breath", "spit", "snow", "hurt"],
     "moves": [
-      {"id": "hail", "part": "area", "when": {"near": 30}, "tell": 0.7, "pose": "full,full2", "act": "hail0,hail1", "open": 1.2, "dmg": 1, "shape": "disc", "r": 22, "time": 1.3, "speed": 24, "after": "drift"},
+      {"id": "hail", "part": "area", "when": {"near": 30}, "tell": 0.7, "pose": "full,full2", "act": "hail0,hail1", "open": 1.2, "dmg": 1, "shape": "disc", "r": 22, "time": 1.3, "speed": 16, "after": "drift"},
       {"id": "stone", "part": "shoot", "when": {"near": 116, "far": 44}, "tell": 0.5, "pose": "breath", "act": "spit", "open": 0.9, "dmg": 1, "after": "rest"}
     ]
   },

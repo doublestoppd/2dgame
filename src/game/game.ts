@@ -476,6 +476,7 @@ export class Game {
     this.rooms = [];
     this.transitions = [];
     this.triggers = [];
+    for (const a of this.actors) if (a.def?.moves && !a.dead) codeOf(a).left?.(a, this);
     this.actors = [];
     this.screens = hasScreens(map);
     if (this.screens) {
@@ -888,6 +889,8 @@ export class Game {
   }
 
   hitActor(a: Actor, hit: Hit): boolean {
+    // (Creatures stand as many blows in the fortress as in the first forest: his spells grow with his sword, by a quarter for each relic.)
+    if (hit.spell && hit.dmg > 0 && a.def?.moves) hit = { ...hit, dmg: (hit.dmg * (1 + this.relics * 0.25)) / (1 + this.relics * 0.1) };
     const b = BEHAVIORS[a.type];
     const hp = a.hp;
     this.blow = hit;
@@ -976,6 +979,7 @@ export class Game {
     if (a.dead) return;
     // (Some get up again. Not after a blow of ten more than they had left.)
     if (a.def?.moves && a.hp > -10 && codeOf(a).dies?.(a, this) === true) return;
+    if (a.def?.moves && a.hp <= -10) codeOf(a).left?.(a, this);
     a.dead = true;
     a.solid = false;
     this.sfx.push('die');
@@ -1481,6 +1485,7 @@ export class Game {
     this.roomT += dt;
     if (!r || r === this.room) return;
     dropEcho(this, 'left');
+    for (const a of this.actors) if (a.def?.moves && !a.dead && a.room === (this.room?.id ?? null)) codeOf(a).left?.(a, this);
     // Enemies of the room being entered start fresh; defeated bosses stay gone.
     for (const a of this.actors) {
       if (a.room !== r.id || a.type !== 'enemy' || !a.ent) continue;

@@ -20,7 +20,7 @@
     "name": "Shield Sentinel", "body": "knight", "colors": ["#8c98b8", "#565c78", "#b48ae0"], "hp": 20, "dmg": 1, "speed": 24, "ai": "lunge", "sight": 112, "faceShield": true, "fallsIn": true, "kbResist": true, "crowns": 9, "tier": 4, "mat": "metal", "size": [14, 14], "view": "3", "voice": ["tell", "hit", "die"], "life": {"play": ["rest", "rest", "walk", "rest"], "beat": 0.6}, "place": {"like": "line", "dist": 34},
     "poses": ["rest", "walk", "wind", "pale", "attack", "apart", "attack2", "hurt", "front", "front_walk", "front_wind", "front_pale", "front_attack", "front_apart", "front_attack2", "back", "back_walk", "back_wind", "back_pale", "back_attack", "back_apart", "back_attack2"],
     "moves": [
-      {"id": "cut", "part": "area", "when": {"near": 42}, "tell": 0.9, "pose": "wind", "act": "attack", "open": 1.0, "dmg": 1, "shape": "wedge", "arc": 110, "r": 40, "after": "rest"},
+      {"id": "cut", "part": "area", "when": {"near": 42}, "tell": 0.9, "pose": "wind", "act": "attack", "open": 1.4, "dmg": 1, "shape": "wedge", "arc": 110, "r": 40, "after": "rest"},
       {"id": "stride", "part": "dash", "when": {"line": 16, "near": 116, "far": 44}, "tell": 0.45, "pose": "apart", "act": "attack2", "open": 0.8, "dmg": 1, "far": 62, "speed": 150, "w": 14, "after": "rest"}
     ]
   },

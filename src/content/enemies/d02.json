@@ -43,7 +43,7 @@
     "life": { "play": ["wave", "rest", "wave2", "rest"], "beat": 0.45, "walk": false },
     "place": { "like": "still" },
     "moves": [
-      { "id": "spines", "part": "fan", "when": { "near": 80, "far": 20 }, "tell": 0.7, "pose": "wind", "act": "bald2", "after": "bald", "n": 3, "arc": 50, "r": 80, "speed": 55, "open": 1.8, "dmg": 1, "over": true },
+      { "id": "spines", "part": "fan", "when": { "near": 80, "far": 12 }, "tell": 0.7, "pose": "wind", "act": "bald2", "after": "bald", "n": 3, "arc": 50, "r": 80, "speed": 55, "open": 1.8, "dmg": 1, "over": true },
       { "id": "bristle", "part": "area", "when": { "near": 23 }, "tell": 0.6, "pose": "bristle", "act": "spikes", "after": "rest", "shape": "disc", "r": 20, "time": 0.3, "open": 1.2, "dmg": 1, "again": 2.5 }
     ]
   },
@@ -54,7 +54,7 @@
     "life": { "play": ["rest"] },
     "place": { "like": "line", "dist": 32 },
     "moves": [
-      { "id": "spill", "part": "area", "when": { "line": 16, "near": 48, "far": 18 }, "tell": 0.7, "pose": "tilt", "act": "spill", "after": "rest", "shape": "lane", "r": 46, "w": 18, "push": 24, "time": 0.35, "open": 1.2, "dmg": 1 },
+      { "id": "spill", "part": "area", "when": { "line": 16, "near": 48, "far": 9 }, "tell": 0.7, "pose": "tilt", "act": "spill", "after": "rest", "shape": "lane", "r": 46, "w": 18, "push": 24, "time": 0.35, "open": 1.2, "dmg": 1 },
       { "id": "stamp", "part": "area", "when": { "near": 26 }, "tell": 0.7, "pose": "wind", "act": "attack", "after": "rest", "shape": "disc", "r": 24, "open": 1.3, "dmg": 1 }
     ]
   },

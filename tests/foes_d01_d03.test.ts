@@ -289,6 +289,8 @@ describe('How they answer', () => {
     begin(a, s.g, 'beam');
     s.step(10);
     cast(s, a, 'telekinesis');
+    // (It stands still: otherwise it would be on its way round him.)
+    b.stun = 5;
     b.x = a.x + 50;
     b.y = a.y;
     const [hp, was] = [s.g.save.hp, b.hp];

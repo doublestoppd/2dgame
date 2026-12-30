@@ -40,7 +40,7 @@ function shock(a: Actor, g: Game): void {
     o.stun = Math.max(o.stun, 1);
     g.damage(o, 1);
   }
-  if (g.p.swim) g.harm(1, { x: midX(a), y: midY(a) }, (b) => !b.echo && Math.hypot(b.cx - midX(a), b.cy - midY(a)) < 60);
+  g.harm(1, { x: midX(a), y: midY(a) }, (b) => Math.hypot(b.cx - midX(a), b.cy - midY(a)) < 60 && wet(g, b.cx, b.cy) && (b.echo || g.p.swim));
 }
 /** A floe with a fish in it: it carries him as long as the fish is in it. */
 function floe(a: Actor, g: Game): void {
@@ -86,8 +86,14 @@ export const CAST: Record<string, FoeCode> = {
         if (a.t % 0.12 < 0.017) g.pop(midX(a) + (g.time * 60) % 9 - 4, midY(a), '~puff', '#e8f6fa');
       },
     },
-    shapes: { leap: (a, _g, m) => { const [dx, dy] = [D(a, 'lx') - midX(a), D(a, 'ly') - midY(a)]; const d = Math.hypot(dx, dy) || 1; return [lane(midX(a), midY(a), dx / d, dy / d, d + 6, m.w ?? 14)]; } },
+    shapes: { leap: (a, _g, m) => { const [dx, dy] = [D(a, 'lx') - midX(a), D(a, 'ly') - midY(a)]; const d = Math.hypot(dx, dy) || 1; return [lane(midX(a), midY(a), dx / d, dy / d, d + 6, m.w ?? 14), disc(D(a, 'tx'), D(a, 'ty'), 9)]; } },
     moves: {
+      // Past him and up on the bank: there it lies, for longer than it likes.
+      rush(a, g, m, dt) {
+        if (!PARTS.dash!.run(a, g, m, dt)) return false;
+        if (a.d.after === 'stunned') Object.assign(a.d, { after: 'beached', open: 2.4 });
+        return true;
+      },
       leap(a, g, m) {
         if (a.d.st === 0) {
           Object.assign(a.d, { st: 1, x0: midX(a), y0: midY(a), got: false, gotEcho: false });
@@ -165,7 +171,7 @@ export const CAST: Record<string, FoeCode> = {
         if (D(a, 'netAt') < g.time) {
           Object.assign(a.d, { netless: true, form: 'empty', netAt: g.time + 3.6 });
           // Whoever hunts here knows what a net in the water means.
-          for (const o of friends(a, g, 110)) if (o.props.kind === 'snapper') { o.d.saw = true; o.d.cool = Math.max(D(o, 'cool'), NET); }
+          for (const o of friends(a, g, 110)) if (o.props.kind === 'snapper' && D(o, 'cool') > -2) { o.d.saw = true; o.d.cool = Math.max(D(o, 'cool'), NET); }
         }
         return over;
       },

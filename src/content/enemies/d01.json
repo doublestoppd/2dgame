@@ -25,7 +25,7 @@
     "answer": [{ "do": "shut", "to": "blow", "pose": "ring", "time": 0.9, "again": 3 }]
   },
   "d01_sporeling": {
-    "name": "Pod Drummer", "body": "plant", "colors": ["#7fae48", "#4a6a2e", "#f0dcb0"], "hp": 3, "dmg": 1, "speed": 14, "ai": "burst", "sight": 72, "shot": { "speed": 50, "dmg": 1, "kind": "spore" }, "weak": ["flame"], "crowns": 2,
+    "name": "Pod Drummer", "body": "plant", "colors": ["#7fae48", "#4a6a2e", "#f0dcb0"], "hp": 5, "dmg": 1, "speed": 14, "ai": "burst", "sight": 72, "shot": { "speed": 50, "dmg": 1, "kind": "spore" }, "weak": ["flame"], "crowns": 2,
     "tier": 0, "mat": "plant", "size": [12, 12], "view": "F", "voice": ["tell", "hit", "die", "call"], "leave": { "thing": "pod_cap" },
     "poses": ["rest", "walk", "wind", "attack", "flee", "flee2", "shut", "dizzy", "hurt"],
     "life": { "play": ["attack", "rest", "attack", "rest", "attack", "attack", "rest", "rest", "rest"], "beat": 0.22 }, "bond": ["d01_mossling", "d01_rift_mite", "d01_thorncrawler"],
@@ -49,7 +49,7 @@
     ]
   },
   "d01_rift_mite": {
-    "name": "Snag", "body": "mite", "colors": ["#74538e", "#443052", "#65b7bc"], "hp": 2, "dmg": 1, "speed": 40, "ai": "erratic", "crowns": 2,
+    "name": "Snag", "body": "mite", "colors": ["#74538e", "#443052", "#65b7bc"], "hp": 4, "dmg": 1, "speed": 40, "ai": "erratic", "crowns": 2,
     "tier": 0, "mat": "rift", "size": [10, 10], "view": "F", "light": true, "voice": ["tell", "hit", "die"], "sprite": "rift_mite", "leave": { "thing": "snag_point", "life": 1 },
     "poses": ["rest", "walk", "wind", "attack", "shut", "zip", "hurt"],
     "life": { "play": ["shut", "zip", "rest", "rest", "zip"], "beat": 0.5 }, "bond": ["d01_rift_mite"],

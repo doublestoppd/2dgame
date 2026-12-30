@@ -8,6 +8,7 @@ import { reach } from '../shapes';
 import { leave, type ThingDef } from '../things';
 import { midX, midY } from '../turns';
 import { free, OFF, puffs, roller } from './south';
+import { begin } from '../table';
 
 const CLAY = '#c8743e';
 function shatter(a: Actor, g: Game): void {
@@ -29,8 +30,16 @@ const out = (a: Actor): number => {
 const SPOTS: readonly (readonly [number, number])[] = [[-11, -4], [10, -6], [-7, 6], [12, 4]];
 const beads = (a: Actor): number => Math.max(1, Math.min(5, Math.ceil((a.hp / a.maxHp) * 5)));
 
+// The Hay Roller kicks its ball at him; this one is first of all a rider. It kicks once he has seen that, or if he is too near.
+const base = roller('sand_ball', '#e0c48a', 'dune_off');
+const scarab: FoeCode = {
+  ...base,
+  when: { ...base.when, kick: (a, g) => a.d.ball === true && (a.d.rode === true || target(a, g).dist < 40) },
+  moves: { ...base.moves, ride(a, g, m, dt) { a.d.rode = true; return base.moves!.ride!(a, g, m, dt); } },
+};
+
 export const CAST: Record<string, FoeCode> = {
-  sand_skitter: roller('sand_ball', '#e0c48a', 'dune_off'),
+  sand_skitter: scarab,
 
   jar_cobra: {
     init(a) { Object.assign(a.d, { naked: false, form: '', knocks: 0 }); },
@@ -148,7 +157,7 @@ export const CAST: Record<string, FoeCode> = {
         }
         const over = PARTS.force!.run(a, g, m, dt);
         // He is where it wants him: no pause between that and the jaws.
-        if (over && target(a, g).dist < 20) a.d.open = 0.12;
+        if (over && target(a, g).dist < 24 && a.ent !== null) begin(a, g, 'jaws');
         return over;
       },
     },

@@ -37,7 +37,7 @@
     "poses": ["rest", "walk", "hidden", "hidden2", "wind", "wind2", "attack", "leap", "beached", "beached2", "hurt", "minnow"],
     "moves": [
       {"id": "leap", "part": "arc", "when": {"near": 44}, "tell": 0.9, "pose": "hidden,hidden2", "act": "leap", "open": 1.4, "dmg": 1, "after": "rest", "far": 60, "w": 14, "over": true, "again": 3},
-      {"id": "rush", "part": "dash", "when": {"line": 14, "near": 70}, "tell": 0.9, "pose": "wind,wind2", "act": "attack", "open": 1.6, "dmg": 1, "after": "rest", "far": 62, "speed": 110, "w": 14}
+      {"id": "rush", "part": "dash", "when": {"line": 14, "near": 70}, "tell": 0.9, "pose": "wind,wind2", "act": "attack", "open": 1.6, "dmg": 1, "after": "rest", "far": 62, "speed": 110, "w": 14, "stick": 2.4}
     ]
   },
   "sand_skitter": {
@@ -118,7 +118,7 @@
     "name": "Runaway Turnip", "body": "plant", "colors": ["#efe6cc", "#5f9a4a", "#a65a92"], "hp": 4, "dmg": 1, "speed": 30, "ai": "ambush", "sight": 80, "crowns": 2, "tier": 0, "mat": "plant", "size": [10, 10], "view": "F", "light": true, "timid": true, "voice": ["tell", "hit", "die"], "life": {"start": "under", "wake": 26}, "place": {"like": "near", "dist": 20}, "leave": {"thing": "turnip_top", "life": 2}, "answer": [{"do": "dead", "to": "hurt", "time": 2, "again": 6, "pose": "dead"}],
     "poses": ["rest", "walk", "walk2", "hidden", "wind", "wind2", "attack", "sit", "dead", "peek", "hurt"],
     "moves": [
-      {"id": "butt", "part": "dash", "when": {"near": 34}, "tell": 0.7, "pose": "wind,wind2", "act": "attack", "open": 1.4, "dmg": 1, "after": "sit", "far": 22, "speed": 100, "w": 12}
+      {"id": "butt", "part": "dash", "when": {"near": 44}, "tell": 0.7, "pose": "wind,wind2", "act": "attack", "open": 1.4, "dmg": 1, "after": "sit", "far": 22, "speed": 100, "w": 12}
     ]
   },
   "sheaf_crow": {

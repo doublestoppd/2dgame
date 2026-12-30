@@ -110,6 +110,8 @@ export interface MoveDef {
   dmg: number;
   /** Seconds until this very move may come again. */
   again?: number;
+  /** While it lasts nobody else begins an attack. */
+  solo?: boolean;
   /** Its first use after he came in is not slower (a rhythm that a puzzle needs). */
   steady?: boolean;
   /** Backs away this many pixels while it warns. */

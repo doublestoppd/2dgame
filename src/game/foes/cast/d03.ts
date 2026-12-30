@@ -68,7 +68,7 @@ function shine(g: Game, x: number, y: number, ax: number, ay: number): number {
   for (let d = 6; d < REACH; d += 4) if (g.terrainAtPx(x + ax * d, y + ay * d) === TERRAIN.solid) return d;
   return REACH;
 }
-const SWEEP = (54 * Math.PI) / 180;
+const SWEEP = (42 * Math.PI) / 180;
 /** The beam as it stands now: `k` 0 to 1 of its way. It begins on one side of where he was and goes past him. */
 function beam(a: Actor, g: Game, k: number): Shape {
   const at = Math.atan2(D(a, 'ay'), D(a, 'ax')) + (k - 0.5) * SWEEP * (D(a, 'way') || 1) + (a.d.his === true ? Math.PI : 0);

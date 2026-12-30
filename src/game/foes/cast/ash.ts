@@ -163,7 +163,8 @@ const out = (t: Actor, g: Game, spell: string | null): boolean => {
 export const THINGS: Record<string, ThingDef> = {
   glow_coal: { w: 7, h: 7, life: 7, struck: 'kick', back: 2, fps: 6, sfx: 'ignite', hit: out },
   ember_trail: { w: 9, h: 7, life: 1.2, flat: true, fps: 7, lie: { r: 5, dmg: 1 }, hit: out },
-  hot_iron: { w: 22, h: 12, life: 1.5, flat: true, fps: 4, lie: { r: 9, dmg: 1 }, hit: out },
+  // (It has burnt once, as it was poured. After that it is only tough.)
+  hot_iron: { w: 22, h: 12, life: 1.8, flat: true, fps: 3, lie: { r: 9, slow: 0.4 }, hit: out },
   iron_drop: { w: 12, h: 8, life: 1, flat: true, fps: 5, lie: { r: 6, dmg: 1 }, sfx: 'stuck', hit: out },
   newt_crust: { w: 20, h: 6, life: 2 },
   pot: { w: 15, h: 9, life: 2.4, goes: 'rock' },

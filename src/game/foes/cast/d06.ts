@@ -4,7 +4,7 @@ import type { Actor, MoveDef } from '../../types';
 import { heLooks, special } from '../answers';
 import type { FoeCode, Piece } from '../cast';
 import { aimX, aimY, D, friends, strikeIn, target, thump } from '../parts';
-import { clearLine, disc, lane } from '../shapes';
+import { clearLine, disc, landing, lane } from '../shapes';
 import { walkTo } from '../table';
 import { lay, roll, type ThingDef } from '../things';
 import { heroX, heroY, midX, midY, shoveHero } from '../turns';
@@ -130,11 +130,16 @@ export const CAST: Record<string, FoeCode> = {
   },
 
   d06_grave_mite: {
+    // Two of them take turns.
+    when: { stab: (a, g) => !friends(a, g, 90).some((o) => o.props.kind === a.props.kind && (o.state === 'windup' || o.state === 'strike')) },
     // It strikes along a row only: beside him it is a danger, above or below him it is not.
     idle(a, g, dt) {
       if (D(a, 'cool') < -3) return false;
-      const s = midX(a) < aimX(a, g) ? -1 : 1;
-      if (Math.abs(midY(a) - aimY(a, g)) < 5 && Math.abs(midX(a) - aimX(a, g)) < 46) return false;
+      let s = midX(a) < aimX(a, g) ? -1 : 1;
+      // (One on each side of him.)
+      const o = friends(a, g, 120).find((b) => b.props.kind === a.props.kind && b.d.met === true && (midX(b) < aimX(a, g) ? -1 : 1) === s);
+      if (o && Math.abs(midX(o) - aimX(a, g)) < Math.abs(midX(a) - aimX(a, g))) s = -s;
+      if ((midX(a) - aimX(a, g)) * s > 0 && Math.abs(midY(a) - aimY(a, g)) < 5 && Math.abs(midX(a) - aimX(a, g)) < 46) return false;
       walkTo(a, g, dt, aimX(a, g) + s * 38, aimY(a, g), 40);
       return true;
     },
@@ -163,7 +168,9 @@ export const CAST: Record<string, FoeCode> = {
 
   d06_bone_warden: {
     past: ['flame', 'telekinesis', 'revelation'],
-    open: (a) => a.d.naked === true || (a.d.mv === 'skull' && (a.state === 'strike' || a.state === 'rest')) || (a.state === 'special' && (a.d.sp === 'heap' || a.d.sp === 'headless')),
+    when: { over: (a) => a.d.mv !== 'over' || D(a, 'cool') < -2 },
+    // (Its lid sticks in the floor for a moment after every blow with it: then what comes from in front counts as well.)
+    open: (a) => a.d.naked === true || (a.d.mv === 'over' && a.state === 'rest') || (a.d.mv === 'skull' && (a.state === 'strike' || a.state === 'rest')) || (a.state === 'special' && (a.d.sp === 'heap' || a.d.sp === 'headless')),
     states: {
       // Bones find each other. A skull they must be given: the nearest that lies about, whosever it was. None there, and that is that.
       heap(a, g) {
@@ -255,19 +262,25 @@ export const CAST: Record<string, FoeCode> = {
         g.pop(midX(a) + (n % 2 ? 2 : -3), a.y + a.h, '~puff', '#c8c0d8');
       }
     },
-    when: { swap: (a, g) => partner(a, g) !== undefined },
+    when: { swap: (a, g) => partner(a, g) !== undefined || (friends(a, g, 170).length === 0 && across(a, g) !== null) },
     tell: {
       swap(a, g) {
         if (a.t > 0.02) return;
         const o = partner(a, g);
-        if (!o) return;
-        a.d.mate = o.id;
+        a.d.mate = o?.id ?? '';
+        if (!o) {
+          // Nobody to change with: it takes the glass he stands before, and comes out behind him.
+          const p = across(a, g) ?? { x: midX(a), y: midY(a) };
+          Object.assign(a.d, { ox: p.x, oy: p.y });
+          return;
+        }
         special(o, 'bowing', 1.1, 'bow');
       },
     },
     shapes: {
       swap(a, g) {
         const o = g.actor(String(a.d.mate ?? ''));
+        if (a.d.mate === '') return [disc(D(a, 'ox'), D(a, 'oy'), 9)];
         if (!o || o.dead) return [];
         const d = Math.hypot(midX(o) - midX(a), midY(o) - midY(a)) || 1;
         return [lane(midX(a), midY(a), (midX(o) - midX(a)) / d, (midY(o) - midY(a)) / d, d, 3)];
@@ -281,6 +294,13 @@ export const CAST: Record<string, FoeCode> = {
           if (o && !o.dead && o.frozen <= 0) {
             [a.x, a.y, o.x, o.y] = [o.x, o.y, a.x, a.y];
             for (const b of [a, o]) for (let i = 0; i < 4; i++) g.pop(midX(b), midY(b) - i * 4, '~spark', '#e8f0ff');
+            g.sfx.push('ping');
+          } else if (a.d.mate === '') {
+            const gone = lay(g, 'hand_mirror', midX(a), midY(a), 1.4);
+            if (gone) gone.d.z = 6;
+            for (let i = 0; i < 5; i++) g.pop(midX(a), midY(a) - i * 3, '~spark', '#e8f0ff');
+            [a.x, a.y] = [D(a, 'ox') - a.w / 2, D(a, 'oy') - a.h / 2];
+            for (let i = 0; i < 5; i++) g.pop(midX(a), midY(a) - i * 3, '~spark', '#e8f0ff');
             g.sfx.push('ping');
           }
         }
@@ -339,6 +359,14 @@ const nearSkull = (a: Actor, g: Game): Actor | undefined => {
   const far = (t: Actor): number => Math.hypot(midX(t) - midX(a), midY(t) - midY(a));
   return g.actors.filter((t) => t.type === 'foething' && t.props.thing === 'loose_skull' && !t.remove && far(t) < FEEL && clearLine(g, midX(a), midY(a), midX(t), midY(t))).sort((p, q) => far(p) - far(q))[0];
 };
+/** The place on his other side, as far from him as it is on this one. */
+function across(a: Actor, g: Game): { x: number; y: number } | null {
+  const [x, y] = [aimX(a, g), aimY(a, g)];
+  const d = Math.hypot(x - midX(a), y - midY(a)) || 1;
+  const n = Math.max(26, Math.min(44, d));
+  const p = landing(a, g, x + ((x - midX(a)) / d) * n, y + ((y - midY(a)) / d) * n, 'fly');
+  return Math.hypot(p.x - x, p.y - y) < 18 || (p.x - x) * (x - midX(a)) + (p.y - y) * (y - midY(a)) <= 0 ? null : p;
+}
 const partner = (a: Actor, g: Game): Actor | undefined => friends(a, g, 130).find((o) => free(o) && o.stun <= 0 && Math.hypot(midX(o) - midX(a), midY(o) - midY(a)) > 30);
 /** All her legs at once, and the wax that comes with them. */
 function lands(a: Actor, g: Game, m: MoveDef): void {
