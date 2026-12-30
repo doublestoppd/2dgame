@@ -1,4 +1,4 @@
-// D07 miniboss: the Rift Knight. A warden's armour worn by something from
+// D07 miniboss: the Breach Knight. A warden's armor worn by something from
 // the Veil. It steps through space to the player's back, winds up a wide
 // slash, and is open to attack only while it recovers from the swing.
 // It guards the chamber where the wand learns Blink, so the fight must be
@@ -114,7 +114,7 @@ function pickTarget(a: Actor, g: Game): void {
 }
 
 registerBoss('d07_rift_knight', {
-  name: 'Rift Knight',
+  name: 'Breach Knight',
   w: W,
   h: H,
   hp: HP,

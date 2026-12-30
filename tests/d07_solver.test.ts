@@ -1015,7 +1015,7 @@ describe('Shattered Fortress (d07) bosses', () => {
     expect(isRelicAvailable(g.save.progress, 'd07')).toBe(true);
   });
 
-  it('Rift Knight: armoured except while it recovers, and beatable without Blink by a 3-heart hero', () => {
+  it('Breach Knight: armoured except while it recovers, and beatable without Blink by a 3-heart hero', () => {
     const w = sim(maps, 'd07_f2', 'down_a');
     const g = w.g;
     expect(g.save.progress.spells).not.toContain('blink');
@@ -1326,7 +1326,7 @@ describe('Shattered Fortress (d07) bosses', () => {
     expect(g.save.hp).toBe(4);
   });
 
-  it('Rift Knight never roots itself when the hero hugs a wall behind a pillar', () => {
+  it('Breach Knight never roots itself when the hero hugs a wall behind a pillar', () => {
     const w = sim(maps, 'd07_f2', 'down_a');
     const g = w.g;
     w.place(15, 15);

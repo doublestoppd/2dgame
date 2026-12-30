@@ -775,7 +775,7 @@
     ["if","boss:d08,!dungeon:d08","h4_rb"],
     ["if","dungeon:d07","h4_b"],
     ["if","near:d07","h4_near"],
-    ["say","Oswin","It's {way}, the Shattered Fortress. It's up above Emberstead, under that, oh, what's it called, the mountain with the smoke."],
+    ["say","Oswin","It's {way}, up above Emberstead, the Shattered Fortress. Under that, oh, what's it called, the mountain with the smoke."],
     ["end"],
     ["label","h4_near"],
     ["say","Oswin","The Shattered Fortress. It's {way}, right under the, oh, what's it called, the mountain with the smoke."],
