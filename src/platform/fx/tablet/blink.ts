@@ -15,7 +15,7 @@ import type { Point } from '../core';
 import { inkOf, RAMPS } from '../palette';
 import type { Spray } from '../particles';
 import { cinematic, type Stage } from './stage';
-import { foldIn, given } from './tools';
+import { foldIn, given, spent } from './tools';
 
 const [W, L, M, D, DD] = RAMPS.blink.map(inkOf) as [string, string, string, string, string];
 const LIGHT = '#8ff0ff';
@@ -29,7 +29,8 @@ const SHUT = [16, 10, 5, 2, 1] as const, OPEN = [1, 3, 8, 14, 19, 17] as const;
 /** Frame of every leap in which he opens again at the other end: the later, the quicker, so that he is still seen everywhere. */
 const THERE = [12, 11, 9, 8, 10] as const;
 
-const spot = (s: Stage, n: number): Point => (n < 0 || n >= HOME ? s.hero : { x: s.hero.x + GOES[n]!.x * WIDE, y: s.hero.y + LOW + GOES[n]!.y * DEEP });
+export const leapTo = (hero: Point, n: number): Point => (n < 0 || n >= HOME ? hero : { x: hero.x + GOES[n]!.x * WIDE, y: hero.y + LOW + GOES[n]!.y * DEEP });
+const spot = (s: Stage, n: number): Point => leapTo(s.hero, n);
 /** The leap he is in or has made last (-1: none yet), and its frame. */
 function leapOf(s: Stage): { n: number; t: number } {
   for (let n = HOME; n >= 0; n--) if (s.t >= s.at(`leap${n}`)) return { n, t: s.t - s.at(`leap${n}`) };
@@ -167,7 +168,6 @@ cinematic('blink', {
     if (s.during('fold', 'into')) foldIn(s, fx, 26);
     if (s.hit('into')) {
       given(s, fx);
-      fx.play('loz', s.tip.x, s.tip.y, { every: 3, layer: 'over' });
       fx.play('lozmark', hero.x, hero.y, { every: 4, layer: 'floor' });
     }
   },
@@ -177,7 +177,8 @@ cinematic('blink', {
   mid(ctx, s, cx, cy) {
     // Himself, while he is not where he stands.
     const l = leapOf(s);
-    if (l.n < 0 || (l.n === HOME && l.t >= THERE[HOME] + OPEN.length)) return;
+    // (To the very frame in which the game draws him again.)
+    if (l.n < 0 || s.fx.now >= s.fx.gone) return;
     const a = spot(s, l.n - 1), b = spot(s, l.n), was = l.n === 0 ? 2 : GOES[l.n - 1]!.face;
     if (l.t < SHUT.length * 2) {
       const w = SHUT[l.t >> 1]!, grow: [number, number] = [w - 16, Math.round((16 - w) * 0.8)];
@@ -193,7 +194,7 @@ cinematic('blink', {
     if (s.part('fold', 'into') < 0.5) great(ctx, s, cx, cy);
     // The stone: where the light is not, the channel is dark.
     const x0 = s.cut({ x: 0, y: 0 }).x - cx, y0 = s.cut({ x: 0, y: 0 }).y - cy;
-    if (s.t < s.at('into') + 3) {
+    if (!spent(s)) {
       const h = s.t < 1 ? -1 : s.t < s.at('out') ? holds(s) : 2;
       for (const c of s.signs.cells) {
         // (The two short dashes belong to neither, and to both.)
