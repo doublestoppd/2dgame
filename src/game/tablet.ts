@@ -189,8 +189,8 @@ function takeGift(a: Actor, g: Game): void {
   const at: [number, ScriptStep[]][] = [
     [0, [['tablet', 'open']]],
     [t.out, [['pose', 'player', 'raise', 6]]],
-    [t.fold, [['pose', 'player', 'lift', 0]]],
-    [t.into, [['tablet', 'into'], ['pose', 'player', 'lift', 6]]],
+    [t.fold, [['pose', 'player', 'hold', 0]]],
+    [t.into, [['tablet', 'into'], ['pose', 'player', 'hold', 6]]],
     [t.end, [['pose', 'player'], ['tablet', 'give']]],
     ...t.sounds.map(([s, id]) => [s, [['sfx', id]]] as [number, ScriptStep[]]),
     ...(t.room ?? []).map(([s], i) => [s, [['tablet', `room${i}`]]] as [number, ScriptStep[]]),

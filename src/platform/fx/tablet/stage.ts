@@ -12,7 +12,7 @@ import type { Actor } from '../../../game/types';
 import { SIGN, signOfSpell, type Sign } from '../../art/tabletsign';
 import { setHush } from '../ambience';
 import { on, type Fx, type Point } from '../core';
-import { RAMPS, type Ramp } from '../palette';
+import { inkOf, RAMPS, type Ramp } from '../palette';
 
 /** A thing of the room that can take part. (x, y) is its middle in map pixels; `name` the tile, or the type of the actor. */
 export interface Thing extends Point { name: string; actor: Actor | null }
@@ -157,6 +157,22 @@ on('tabletgift', (e, fx, g) => {
     c.step(s, fx);
     return undefined;
   });
+  // The wand he holds up: bare wood until the spell is in it, and from then on its tip shines in its colour.
+  fx.act(life * 3, () => (over() ? false : undefined), (ctx, cx, cy) => {
+    if (s.t < s.at('fold') || s.t >= s.at('end')) return;
+    const x = Math.round(s.tip.x - cx), y = Math.round(s.tip.y - cy), full = s.t >= s.at('into');
+    for (let i = 1; i < 6; i++) {
+      ctx.fillStyle = '#4a2f26';
+      ctx.fillRect(x + i - 1, y + i, 2, 1);
+      ctx.fillStyle = '#c08a58';
+      ctx.fillRect(x + i - 1, y + i - 1, 2, 1);
+    }
+    ctx.fillStyle = inkOf(s.ramp[full ? 2 : 3]!);
+    ctx.fillRect(x - 2, y - 1, 4, 2);
+    ctx.fillRect(x - 1, y - 2, 2, 4);
+    ctx.fillStyle = full ? '#ffffff' : inkOf(s.ramp[1]!);
+    ctx.fillRect(x - 1, y - 1, 2, 2);
+  }, 'over');
   for (const layer of ['floor', 'mid', 'over'] as const) {
     const draw = c[layer];
     if (draw) fx.act(life * 3, () => (over() ? false : undefined), (ctx, cx, cy) => draw(ctx, s, cx, cy), layer);

@@ -4,7 +4,7 @@
 // down0 down1 up0 up1 left0 left1 right0 right1, i.e. facing * 2 + beat.
 // Ids are the plain sprite's id plus ":<pose>":
 //   hum:vaelkor:kneel look strike      hum:oswin:raise run fallen reach
-//   hero:kneel back raise lift push
+//   hero:kneel back raise hold lift push
 // (Those of the dog are in dog.ts.)
 
 import { LOOKS } from '../../game/data';
@@ -230,6 +230,14 @@ export function registerPoses(reg: Record<string, SpriteDef>): void {
     shift(p, s, 7, 11, 0, 0); shift(p, s, 0, 7, 0, 1 + step);
     p.rect(3, 9, 2, 4, cl); p.rect(11, 9, 2, 4, cd); p.rect(3, 13, 2, 2, skin); p.rect(11, 13, 2, 2, skin);
     return undefined;
+  });
+  // The wand held high in one hand and leaning in, so that its tip is right over his hat (shaft and tip stand above the picture: fx/tablet/stage.ts).
+  pose(reg, 'hero:hold', 5, (p, _dir, step) => {
+    const L = hero(), s = base(L, 'down'), coat = L.coat ?? '#2f6f8f', skin = L.skin ?? '#f0c8a0';
+    shift(p, s, 0, 15, 0, 1);
+    p.rect(11, 10, 1, 4, null);
+    p.rect(13, 4 - step, 1, 6 + step, darken(coat, 0.3)); p.rect(12, 9, 1, 2, coat);
+    p.rect(12, 2 - step, 2, 2, skin); p.px(12, 1 - step, WOOD);
   });
   // Both arms up, holding something over his head (the thing itself is drawn above him).
   pose(reg, 'hero:lift', 5, (p, _dir, step) => {

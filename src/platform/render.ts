@@ -299,7 +299,7 @@ function drawPlayer(g: Game, d: WorldDraw): void {
     return;
   }
   const pose = posed(g, 'player', 'hero', p.facing);
-  if (pose) return d.sprite(pose.id, pose.frame, x, y);
+  if (pose) return d.sprite(pose.id, pose.frame, x, y, effects.hero(g));
   const eyes = p.castT > 0 || p.attackT > 0 || p.push ? p.facing : glance(g);
   const frame = DIR[p.facing] * 2 + (p.moving ? Math.floor(p.anim / PLAYER.animFrameTime) % 2 : 0);
   if (p.swim) {
