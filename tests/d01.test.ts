@@ -76,8 +76,8 @@ describe('d01 Overgrown Sanctuary', () => {
     expect(rooms.length).toBe(17);
     expect(rooms.every((r) => String(r.props.name) !== '')).toBe(true);
     expect(map.entities.filter((e) => e.type === 'rest').length).toBe(1);
-    // Three story signs. None of them explains a room.
-    expect(map.entities.filter((e) => e.type === 'sign').length).toBe(3);
+    // What is told here is told by things that stand about. (Which, and how: tests/things.test.ts.)
+    expect(map.entities.filter((e) => e.type === 'sign').map((e) => e.id).sort()).toEqual(['thing_d01_gloves', 'thing_d01_pot']);
     expect(map.entities.filter((e) => e.type === 'relic' && e.props.dungeon === 'd01').length).toBe(1);
     expect(map.properties.dungeon).toBe('d01');
     // No chest for a key item is gated by a later spell.
@@ -217,7 +217,7 @@ describe('d01 Overgrown Sanctuary', () => {
     expect(actor(w, 'chest_key_b').off).toBe(false);
     use(w, 'chest_key_b', 'left');
     expect(keys(w)).toBe(1);
-    use(w, 'chest_compass', 'right');
+    use(w, 'chest_compass', 'up');
     expect(g.flags.has('compass.d01')).toBe(true);
     use(w, 'r1_3_door_n', 'down');
     w.step(3);
