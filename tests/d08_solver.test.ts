@@ -52,7 +52,7 @@ const DY = [-1, 0, 1, 0];
 const NONE = 255;
 
 const SOLID_TYPES = new Set(['tablet', 'chest', 'sign', 'conduit', 'rest', 'bell']);
-const KNOWN_TYPES = new Set([...SOLID_TYPES, 'room', 'spawn', 'enemy', 'boss', 'relic', 'patch', 'plate', 'block', 'door', 'transition', 'mechanism', 'raft', 'stoneguard', 'lesson', 'wayring']);
+const KNOWN_TYPES = new Set([...SOLID_TYPES, 'room', 'spawn', 'enemy', 'boss', 'relic', 'patch', 'plate', 'block', 'door', 'transition', 'mechanism', 'raft', 'stoneguard', 'lesson', 'wayring', 'keepsake']);
 
 interface Way { id: string; cells: number[]; cond: string; terrain: number; /** kept.* bit, or -1 */ kept: number; door: boolean }
 interface Portal { cell: number; key: string; /** map:id of the door that belongs to this room, if one stands here */ door: string; stairs: { map: string; spawn: string } | null }
@@ -129,6 +129,8 @@ function buildRoom(map: GameMap, r: MapEntity): Room {
         if (e.props.latch === true) store(str(e, 'flag'));
         break;
       case 'bell':
+        // (The bell of the gateway hangs in the wall, alone, and opens nothing in here.)
+        if (e.id === 'gate_bell' && room.terrain[at(e)] === TERRAIN.solid) break;
         room.bells.push({ cell: at(e), set: str(e, 'set'), cover: str(e, 'cover'), hidden: e.props.hidden === true });
         store(str(e, 'set'));
         if (!room.sets.includes(str(e, 'set'))) room.sets.push(str(e, 'set'));
