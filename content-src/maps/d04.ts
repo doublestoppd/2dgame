@@ -28,6 +28,7 @@
 import { buildFloor, CELL_H, CELL_W, type Legend } from '../lib/dungeon';
 import { bossEnd } from '../lib/bossend';
 import { tablet } from '../lib/tablet';
+import { putThing, thing } from '../lib/things';
 import { dressDungeon } from '../lib/decor';
 import type { MapBuilder } from '../lib/builder';
 import type { GameMap } from '../../src/core/mapFormat';
@@ -49,11 +50,6 @@ function doorText(b: MapBuilder, id: string, text: string): void {
   const e = b.map.entities.find((o) => o.id === id && o.type === 'door');
   if (!e) throw new Error(`d04: no door ${id}`);
   e.props.text = text;
-}
-
-/** A sign entity is an invisible body: give each one its post to be read from. */
-function signPosts(b: MapBuilder): void {
-  for (const e of b.map.entities) if (e.type === 'sign' && e.props.bare !== true) b.set('objects', e.x, e.y, 'sign_post');
 }
 
 const foe = (kind: string): [string, { kind: string }] => ['enemy', { kind }];
@@ -85,23 +81,20 @@ function floor1(): GameMap {
         doors: { n: 'open', e: 'cond:d04.windlock' },
         rows: [
           '........',
-          '.S....#.',
+          '......#.',
           '........',
           '........',
           '.#....#.',
           '........',
           '........',
         ],
-        legend: {
-          S: ['sign', { id: 'd04_sign_door', text: "Day 12. We've piped the wind from the other world all the way down through the tower. It smells of rain and cut grass!" }],
-        },
       },
       {
         at: F1.gauge,
         name: 'Gauge Room',
         doors: { e: 'shutter' },
         rows: [
-          'K.......',
+          'K......f',
           '..##....',
           '.m......',
           '....o...',
@@ -109,7 +102,7 @@ function floor1(): GameMap {
           '.m..##..',
           '........',
         ],
-        legend: { ...FOES, K: ['chest', { id: 'd04_key1', item: 'key' }] },
+        legend: { ...FOES, K: ['chest', { id: 'd04_key1', item: 'key' }], f: ['keepsake', { id: 'keep_22', kind: 'spectacles' }] },
       },
       {
         at: F1.vane,
@@ -186,7 +179,7 @@ function floor1(): GameMap {
   b.ent('chest', cx, cy, { item: 'fragment' }, 'd04_fragment');
   patch(b, F1.dock, 2, 6, 4, 1, 'd04.dock_bridge', 'bridge', 'd04_dock_bridge');
   doorText(b, 'r1_1_door_e', "It won't open.");
-  signPosts(b);
+  putThing(b, ...at(F1.storm, 2, -1), thing('thing_d04_pipe', 'dustpipe', 'It smells like dust in there.'));
   return dressDungeon(b.done(), 'd04');
 }
 
@@ -208,7 +201,7 @@ function floor2(): GameMap {
         doors: { w: 'open', n: 'key', e: 'cond:d04.windlock' },
         rows: [
           '........',
-          '.D....S.',
+          '.D......',
           '........',
           '........',
           '..#..#..',
@@ -221,7 +214,6 @@ function floor2(): GameMap {
           b: ['bell', { set: 'd04.bells' }],
           C: ['chest', { id: 'd04_bell_chest', item: 'crowns:200', cond: 'd04.bells' }],
           D: ['link', { id: 'f2_down', map: 'd04_f1', spawn: 'f1_up', tile: 'stairs_down', out: 'e' }],
-          S: ['sign', { id: 'd04_sign_log2', text: "Day 90. The wind doesn't smell of anything now. We have to run the engines all night just to get a breeze." }],
         },
       },
       {
@@ -229,7 +221,7 @@ function floor2(): GameMap {
         name: 'Bellows Hall',
         doors: { n: 'key' },
         rows: [
-          'C.oof...',
+          'C.oof.H.',
           's,oo....',
           '##oo..b.',
           '##oo....',
@@ -240,6 +232,8 @@ function floor2(): GameMap {
         legend: {
           ...FOES,
           f: FOG,
+          // It fell out of the pipe, not long ago. (He knows now, if he thinks about it, that somebody lives over there.)
+          H: ['thing', thing('thing_d04_hat', 'dusthat', "This hat isn't even dusty.")],
           C: ['chest', { id: 'd04_compass', item: 'compass' }],
           K: ['chest', { id: 'd04_key2', item: 'key' }],
           s: ['switch', { id: 'd04_bellows_switch', flag: 't.bellows' }],
@@ -350,7 +344,8 @@ function floor2(): GameMap {
   // rests on the south wall, with the eye beside it, and a plain wand shot
   // (about 5.5 tiles) falls short. (One row less and it does not.)
   patch(b, F2.echo, 2, 9, 1, 5, 'd04.echo_bridge', 'bridge_v', 'd04_echo_bridge');
-  signPosts(b);
+  // Bellows Hall: the mouth of the pipe over the hat.
+  b.set('objects', ...at(F2.bellows, 6, -1), 'wall_pipe');
   tablet(b, { spell: 'gale', boss: 'd04_miniboss', flag: 'd04.sentinel', room: F2.sentinel, at: [6, 1] });
   return dressDungeon(b.done(), 'd04');
 }
@@ -373,7 +368,7 @@ function floor3(): GameMap {
         doors: { e: 'open', w: 'open' },
         rows: [
           '......m.',
-          '.D....S.',
+          '.D......',
           '........',
           '........',
           '..#..#..',
@@ -383,7 +378,6 @@ function floor3(): GameMap {
         legend: {
           ...FOES,
           D: ['link', { id: 'f3_down', map: 'd04_f2', spawn: 'f2_up', tile: 'stairs_down', out: 'e' }],
-          S: ['sign', { id: 'd04_sign_log4', text: 'Day 201. I looked through the gateway today. The grass has gone. A woman was sweeping dust out of her house, and it kept blowing back in.' }],
         },
       },
       {
@@ -429,8 +423,8 @@ function floor3(): GameMap {
         name: 'Eye of the Storm',
         doors: { w: 'boss' },
         rows: [
-          '........',
-          '.S....R.',
+          '.S......',
+          '......R.',
           '........',
           '........',
           '.#....#.',
@@ -439,7 +433,8 @@ function floor3(): GameMap {
         ],
         legend: {
           R: ['rest', { id: 'd04_rest' }],
-          S: ['sign', { id: 'd04_sign_log5', text: "Last day. Their weather has gone bad, and a storm came and took the roof off. We've closed the gateway, but the storm's still in here." }],
+          // Bolted down, and set on the ring. What he sees in it is a picture, without a word.
+          S: ['thing', thing('thing_d04_spyglass', 'bigglass', '', { script: 'look_spyglass' })],
         },
       },
       {
@@ -470,7 +465,7 @@ function floor3(): GameMap {
       },
       {
         at: F3.nook,
-        name: 'Weathercock Nook',
+        name: 'Weathervane Nook',
         rows: [
           'ooooo#..',
           'ooo#oo..',
@@ -499,13 +494,14 @@ function floor3(): GameMap {
   patch(b, F3.rime, 1, 2, 2, 1, '!t.rime_still,!d04.rime_gate', '', 'd04_rime_shutter', 1);
   // (Bars that the saw keeps up, not a wall: the floor behind them is seen, and they jump with every turn of it.)
   b.map.entities[b.map.entities.length - 1]!.props.look = 'grate';
-  // Weathercock Nook: raft and the ring islet (patch cells).
+  // Weathervane Nook: raft and the ring islet (patch cells).
   const [rx, ry] = at(F3.nook, 5, 3);
   b.ent('raft', rx, ry, {}, 'd04_nook_raft');
   patch(b, F3.nook, 0, 0, 2, 1, ALWAYS, 'd04_floor2', 'd04_nook_islet');
   const [cx, cy] = at(F3.nook, 0, 0);
   b.ent('chest', cx, cy, { item: 'ring:haste' }, 'd04_ring');
-  signPosts(b);
+  // High Landing: what the keeper of the tower pinned up over his desk, in the order it came down the pipe.
+  putThing(b, ...at(F3.landing, 3, -1), thing('thing_d04_pins', 'pindesk', 'These last three just have dust in them.'));
   // The stone hangs at the east wall, two steps from the boss door and far from the wyrm; clear of the broken corner:
   // its seal must not throw anybody into the pit.
   bossEnd(b, { dungeon: 'd04', room: F3.crown, stone: [18, 6], wall: 'e', ring: [13, 5], id: 'd04_relic' });

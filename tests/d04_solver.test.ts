@@ -767,7 +767,7 @@ describe('d04 rooms, read one by one', () => {
   it('every line of text fits the pixel font: allowed characters, 36 to a line, at most 2 pages a sign', () => {
     const texts: [string, string][] = [];
     for (const [f, list] of ENTS.entries()) for (const e of list) if (e.type === 'sign') texts.push([`${FLOORS[f]!}/${e.id}`, String(e.props.text ?? '')]);
-    expect(texts.length, 'lore signs').toBe(4);
+    expect(texts.length, 'things with words').toBe(3);
     for (const [id, steps] of Object.entries(scripts as Record<string, unknown>)) {
       if (id.startsWith('_') || !Array.isArray(steps)) continue;
       for (const st of steps as unknown[][]) if (st[0] === 'say') texts.push([id, String(st[2])]);
@@ -788,11 +788,11 @@ describe('d04 rooms, read one by one', () => {
     for (const n of names) expect(n.length, n).toBeLessThanOrEqual(20);
   });
 
-  it('every sign has a visible post (a sign entity alone draws nothing)', () => {
+  it('every thing with words has a picture of its own (a sign entity alone draws nothing)', () => {
     for (const [f, list] of ENTS.entries()) {
       const map = floorMap(f);
       // Layer cells hold palette references: 0 = empty, n = palette[n - 1].
-      for (const e of list) if (e.type === 'sign') expect(map.palette[map.layers.objects[e.y * map.width + e.x]! - 1], `${FLOORS[f]!}/${e.id}`).toBe('sign_post');
+      for (const e of list) if (e.type === 'sign') expect(map.palette[map.layers.objects[e.y * map.width + e.x]! - 1], `${FLOORS[f]!}/${e.id}`).toMatch(/^(dustpipe|pindesk|dusthat)_\d\d$/);
     }
   });
 
@@ -801,7 +801,7 @@ describe('d04 rooms, read one by one', () => {
     for (const [f, rooms] of ROOMS.entries()) {
       const map = floorMap(f);
       for (const r of rooms) {
-        const inside = ENTS[f]!.filter((e) => covers(r, e.x, e.y) && e.x > r.x && e.y > r.y && e.x < r.x + r.w - 1 && e.y < r.y + r.h - 1);
+        const inside = ENTS[f]!.filter((e) => covers(r, e.x, e.y) && e.x > r.x && e.y + e.h - 1 > r.y && e.x < r.x + r.w - 1 && e.y < r.y + r.h - 1);
         const kinds = new Set(inside.filter((e) => PURPOSE.has(e.type)).map((e) => e.type));
         expect(kinds.size, `${FLOORS[f]!} ${String(r.props.name)}: ${[...kinds].join(' ')}`).toBeGreaterThanOrEqual(1);
         // Shape: more than bare floor (pillars, pits or furniture).

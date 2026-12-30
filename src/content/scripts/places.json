@@ -1,0 +1,30 @@
+{
+  "_comment": "What happens when he puts his hand to a thing in a dungeon, a cave or the other world (content-src/maps: things with a script), and the door of the laboratory, which sends him back to the chair.",
+  "look_spyglass": [
+    ["shot","spyglass"],
+    ["wait",3],
+    ["shot"]
+  ],
+  "lab_door": [
+    ["face","player","up"],
+    ["wait",0.4],
+    ["move","player","@lab_desk:0:1",0,60],
+    ["face","player","up"],
+    ["run","lab_notebook"]
+  ],
+  "ring_rope_bell": [
+    ["sfx","bell_a"],
+    ["wait",1],
+    ["if","!veil.stabilised","done"],
+    ["say","Nim","That's my job!"],
+    ["label","done"]
+  ],
+  "take_silk": [
+    ["say","","Eleven bolts of silk. One of them is torn."],
+    ["set","got.silk"]
+  ],
+  "take_guard_coat": [
+    ["say","","Somebody cut a big square out of the back."],
+    ["give","item:guard_coat","got.guard_coat"]
+  ]
+}
