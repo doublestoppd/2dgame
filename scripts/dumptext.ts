@@ -7,24 +7,59 @@
 //   2. scripts (src/content/scripts): every say / choice line with its
 //      speaker, plus one-line notes for the steps that change facts
 //      (give, take, quest, shop, decide) so wording can be checked against them
-//   3. maps (public/maps): map names, signs, NPC names and one-line texts,
+//   3. maps (public/maps): map names, signs and things, NPC names and one-line texts,
 //      locked-door and locked-way texts, waystone and marker names
-//   4. source literals (src/game, src/game/bosses, src/platform, index.html):
-//      boss names and every string literal that looks like wording
+//   4. and on: hints, keepsakes, letters, regions, speech in filmed scenes and
+//      fights, interface, test menu, editor, page titles, README
+//      (found by scripts/playertext.ts, which the wording tests use as well)
 //
 // Nothing here is typed by hand: it reads the shipped data. The maps are the
 // GENERATED ones, so run "npm run build:maps" first if content-src changed.
-// Section 4 is a best-effort scan: it lists any literal with two words or a
-// capitalised word, which also catches a few strings no player sees.
+//
+// For somebody who is to say whether a line sounds like a person, and who must
+// not know whose it is:
+//   npx tsx scripts/dumptext.ts bare <folder>
+// writes bare.txt (all speech, one line each, shuffled, a number and the words
+// and nothing else), bare_other.txt (things, notes, keepsakes, the log, the
+// same way) and bare_key.tsv (number, speaker, file, place, words). A line
+// keeps its number until its words change.
 
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { playerText, type Kind, type Line } from './playertext';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const read = (path: string): string => readFileSync(resolve(root, path), 'utf8');
 const readJson = <T>(path: string): T => JSON.parse(read(path)) as T;
 const jsonFiles = (folder: string): string[] => readdirSync(resolve(root, folder)).filter((f) => f.endsWith('.json')).sort();
+
+if (process.argv[2] === 'bare') {
+  bare(resolve(process.argv[3] ?? '.'));
+  process.exit(0);
+}
+
+/** Lines without names, in an order that says nothing. */
+function bare(folder: string): void {
+  const SPOKEN: readonly Kind[] = ['say', 'choice', 'npc'];
+  const OTHER: readonly Kind[] = ['thing', 'letter', 'caption', 'door', 'keepsake', 'item', 'ring', 'spell', 'quest', 'ending'];
+  const used = new Set<string>();
+  const list = playerText(root).filter((l) => [...SPOKEN, ...OTHER].includes(l.kind) && !l.key.endsWith('.name')).map((l) => {
+    // (The number comes from the place without its step, so that a new line above does not renumber the scene.)
+    let id = '';
+    for (let n = 0; id === '' || used.has(id); n++) id = createHash('sha1').update(`${l.key.replace(/#\d+$|^L\d+$/, '')}|${l.text}|${n}`).digest('hex').slice(0, 5);
+    used.add(id);
+    // Unspoken lines of a talk (things, narration) go with the things.
+    return { id, spoken: SPOKEN.includes(l.kind) && (l.kind !== 'say' || (l.speaker ?? '') !== ''), l };
+  }).sort((a, b) => (a.id < b.id ? -1 : 1));
+  const words = (l: Line): string => l.text.replace(/\n/g, ' / ');
+  mkdirSync(folder, { recursive: true });
+  writeFileSync(resolve(folder, 'bare.txt'), list.filter((x) => x.spoken).map((x) => `${x.id} ${words(x.l)}\n`).join(''));
+  writeFileSync(resolve(folder, 'bare_other.txt'), list.filter((x) => !x.spoken).map((x) => `${x.id} ${words(x.l)}\n`).join(''));
+  writeFileSync(resolve(folder, 'bare_key.tsv'), list.map((x) => `${[x.id, x.l.speaker || x.l.kind, x.l.file, x.l.key, words(x.l)].join('\t')}\n`).join(''));
+  process.stdout.write(`${list.filter((x) => x.spoken).length} spoken lines, ${list.filter((x) => !x.spoken).length} others, in ${folder}\n`);
+}
 
 const out: string[] = [];
 let count = 0;
@@ -45,7 +80,7 @@ function rows(path: string): [string, unknown][] {
 head('1. CONTENT TABLES (src/content)');
 
 sub('src/content/dungeons.json');
-for (const d of readJson<{ dungeons: Row[] }>('src/content/dungeons.json').dungeons) line(`${str(d.id)}.name`, `${str(d.name)}   (tier ${str(d.tier)}, spell ${str(d.spell)})`);
+for (const d of readJson<{ dungeons: Row[] }>('src/content/dungeons.json').dungeons) line(`${str(d.id)}.name`, `${str(d.name)}   (pair ${str(d.tier)}, spell ${str(d.spell)})`);
 
 for (const f of jsonFiles('src/content/spells')) {
   sub(`src/content/spells/${f}`);
@@ -147,106 +182,30 @@ for (const id of mapIds) {
     else if (e.type === 'waystone') line(`waystone ${at(e)}`, str(e.props.name));
     else if (e.type === 'poi') line(`marker ${at(e)}`, `${str(e.props.name)}   (${str(e.props.icon)})`);
     else if (e.type === 'room' && str(e.props.name) !== '') line(`room ${at(e)}`, str(e.props.name));
+    else if (str(e.props.text) !== '') line(`${e.type} ${at(e)}`, str(e.props.text) + x);
   }
 }
 
-// ------------------------------------------------------------ 4. source literals
-head('4. SOURCE LITERALS (best effort; ${...} is shown as {..})');
-
-/** Every string literal of a TypeScript source with its line number; comments are skipped. */
-function literals(src: string): { line: number; text: string; code: string }[] {
-  const found: { line: number; text: string; code: string }[] = [];
-  const lines = src.split('\n');
-  let i = 0;
-  let ln = 1;
-  const n = src.length;
-  while (i < n) {
-    const c = src[i];
-    if (c === '\n') { ln++; i++; continue; }
-    if (c === '/' && src[i + 1] === '/') { while (i < n && src[i] !== '\n') i++; continue; }
-    if (c === '/' && src[i + 1] === '*') { while (i < n && !(src[i] === '*' && src[i + 1] === '/')) { if (src[i] === '\n') ln++; i++; } i += 2; continue; }
-    if (c === '/') {
-      // A regular expression (after an operator or opening bracket), not a division: skip it whole.
-      let k = i - 1;
-      while (k >= 0 && (src[k] === ' ' || src[k] === '\t')) k--;
-      if (k < 0 || '(,=:[!&|?{};\n'.includes(src[k])) {
-        let j = i + 1;
-        let cls = false;
-        while (j < n && src[j] !== '\n' && (cls || src[j] !== '/')) { if (src[j] === '\\') j++; else if (src[j] === '[') cls = true; else if (src[j] === ']') cls = false; j++; }
-        if (src[j] === '/') { i = j + 1; continue; }
-      }
-      i++;
-      continue;
-    }
-    if (c === "'" || c === '"' || c === '`') {
-      const start = ln;
-      let text = '';
-      i++;
-      while (i < n && src[i] !== c) {
-        if (src[i] === '\\') {
-          const e = src[i + 1];
-          text += e === 'n' ? '\n' : e;
-          i += 2;
-          continue;
-        }
-        if (c === '`' && src[i] === '$' && src[i + 1] === '{') {
-          let depth = 1;
-          i += 2;
-          while (i < n && depth > 0) { if (src[i] === '{') depth++; else if (src[i] === '}') depth--; if (src[i] === '\n') ln++; i++; }
-          text += '{..}';
-          continue;
-        }
-        if (src[i] === '\n') ln++;
-        text += src[i];
-        i++;
-      }
-      i++;
-      found.push({ line: start, text, code: (lines[start - 1] ?? '').trim() });
-      continue;
-    }
-    i++;
+// ------------------------------------------------------------ 4. everything else, from scripts/playertext.ts
+const ALL = playerText(root);
+/** All texts of some kinds, under the file they are written in. */
+function rest(title: string, kinds: readonly Kind[], only: (l: Line) => boolean = () => true): void {
+  head(title);
+  let file = '';
+  for (const l of ALL.filter((x) => kinds.includes(x.kind) && only(x))) {
+    if (l.file !== file) { file = l.file; sub(file); }
+    line(`  ${l.key}${l.speaker ? ` ${l.speaker}` : ''}`, l.text);
   }
-  return found;
 }
-
-/** True when a literal reads like wording rather than an id, a colour, a path or a condition. */
-function looksLikeText(text: string, code: string): boolean {
-  const t = text.trim();
-  if (t.length < 2) return false;
-  if (/^(import|export \* from|export \{)/.test(code) || /console\.|new Error\(|defineSprite\(/.test(code)) return false;
-  if (/^[#./@]/.test(t) || /^\d/.test(t) && !/[a-z]{3}/.test(t)) return false;
-  if (/^(bold |italic )?\d+px /.test(t) || /^rgba?\(/.test(t)) return false;
-  if (/^[a-z0-9_.:<>=!|,-]+$/.test(t)) return false; // ids, flags, conditions
-  if (/^[a-z][A-Za-z0-9]*$/.test(t)) return false; // camelCase identifiers
-  if (/[A-Za-z]{2,}[.,!?:]? [A-Za-z{]/.test(t)) return true; // two words
-  if (/^[A-Z][a-z]+[.!?:]*$/.test(t)) return true; // one capitalised word
-  if (/^[A-Z][A-Z +/-]{1,}[.!?:]*$/.test(t)) return true; // a caption in capitals
-  return false;
-}
-
-const sourceFiles = [
-  ...readdirSync(resolve(root, 'src/game')).filter((f) => f.endsWith('.ts')).sort().map((f) => `src/game/${f}`),
-  ...readdirSync(resolve(root, 'src/game/bosses')).filter((f) => f.endsWith('.ts')).sort().map((f) => `src/game/bosses/${f}`),
-  ...['hud.ts', 'touch.ts', 'touchLayout.ts', 'saves.ts', 'gamepad.ts', 'keyboard.ts'].map((f) => `src/platform/${f}`),
-  'src/core/progression.ts',
-];
-for (const f of sourceFiles) {
-  if (!existsSync(resolve(root, f))) continue;
-  const src = read(f);
-  const hits = literals(src).filter((l) => looksLikeText(l.text, l.code));
-  // Sprite art is rows of symbols: keep only literals with two real words, or one plain word.
-  const shown = hits.filter((l) => /[A-Za-z]{2,} [A-Za-z]{2,}/.test(l.text) || /^[A-Za-z]+[.!?:]*$/.test(l.text.trim()));
-  if (shown.length === 0) continue;
-  sub(f);
-  for (const l of shown) line(`  L${l.line}`, l.text);
-}
-
-if (existsSync(resolve(root, 'index.html'))) {
-  sub('index.html');
-  const html = read('index.html').replace(/<script[\s\S]*?<\/script>/g, '').replace(/<style[\s\S]*?<\/style>/g, '');
-  for (const m of html.matchAll(/>([^<>]*[A-Za-z]{2}[^<>]*)</g)) line('  text', m[1].trim().replace(/\s+/g, ' '));
-  for (const m of html.matchAll(/(?:title|alt|aria-label|placeholder|content)="([^"]*[A-Za-z]{2} [^"]*)"/g)) line('  attr', m[1]);
-}
+rest('4. HINTS (only for who asks): a nudge, then the answer', ['hint']);
+rest('5. KEEPSAKES AND LETTERS', ['keepsake', 'letter'], (l) => l.kind === 'keepsake' || !l.key.includes('#'));
+rest('6. REGIONS', ['place'], (l) => l.file.endsWith('regions.json'));
+rest('7. SPEECH AND CAPTIONS IN FILMED SCENES AND IN FIGHTS', ['say', 'caption'], (l) => l.file.endsWith('.ts') && l.file.startsWith('src/'));
+rest('8. INTERFACE (found by a scan of the code, {..} is filled in by the game; it also catches a few texts nobody sees)', ['ui']);
+rest('9. TEST MENU', ['debug']);
+rest('10. EDITOR', ['editor']);
+rest('11. PAGE TITLES, WEB MANIFEST, PACKAGE', ['page']);
+rest('12. README', ['readme']);
 
 out.push('', `Total: ${count} strings.`);
 process.stdout.write(out.join('\n').replace(/^\n/, '') + '\n');

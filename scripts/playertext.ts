@@ -189,7 +189,7 @@ export function playerText(root: string): Line[] {
       } else if (e.type === 'room') add('room', map, key, p.name);
       else if (e.type === 'poi' || e.type === 'waystone') add('place', map, key, p.name);
       else {
-        for (const k of ['text', 'message', 'lockedText']) add(e.type === 'sign' ? 'thing' : 'door', map, key, p[k]);
+        for (const k of ['text', 'message', 'lockedText']) add(e.type === 'door' || e.type === 'transition' ? 'door' : 'thing', map, key, p[k]);
         add('place', map, key, p.name);
       }
     }
@@ -205,7 +205,9 @@ export function playerText(root: string): Line[] {
     for (const l of literals(src)) {
       if (!looksLikeText(l.text, l.code)) continue;
       const said = /^(Oswin|Vaelkor): (.+)$/s.exec(l.text);
-      if (said) add('say', file, `L${l.line}`, said[2], said[1]);
+      const by = new RegExp(String.raw`\bsay\(${Q}, ${Q}`).exec(l.code);
+      if (by && unquote(by[3] ?? by[4] ?? '') === l.text && (by[1] ?? by[2] ?? '') !== '') add('say', file, `L${l.line}`, l.text, by[1] ?? by[2]);
+      else if (said) add('say', file, `L${l.line}`, said[2], said[1]);
       else add(file === 'src/game/debug.ts' || (l.line > a && l.line < b) ? 'debug' : 'ui', file, `L${l.line}`, l.text);
     }
   }
