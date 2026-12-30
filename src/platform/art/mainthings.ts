@@ -84,18 +84,17 @@ const postBell: Paint = (p, f) => {
   p.rect(x, 13, 1, 8, '#fff0cc'); p.rect(x + 1, 13, 1, 8, '#a07c4c'); p.px(x + 1, 16, null); p.px(x + 1, 18, null); p.px(x, 21, '#a07c4c'); p.px(x + 1, 22, '#fff0cc'); p.px(x - 1, 22, '#a07c4c');
   shade(p, 5, 4);
 };
+const GATE = ['....kk....', '...kBck...', '..kHBbck..', '..kBbbck..', '..kHbbck..', '.kHBbrbck.', 'kHBbbbbcck', 'kBbbbbbbck', 'kkkkkkkkkk', '....oo....'];
 const gateBell: Paint = (p, f) => {
-  // on a bracket in the wall, green all over, and green has run down the stones under it
-  for (const [x, y, n] of [[5, 13, 3], [8, 13, 2], [11, 12, 3]] as const) for (let i = 0; i < n; i++) p.px(x, y + i, i ? '#5aa08c80' : '#5aa08cc0');
-  p.stamp(['kkkkkkkkkk', 'kGGGggggik', 'kkkkkkkkkk'], GREEN, 3, 0);
-  p.stamp(['....kk....', '...kBck...', '..kHBbck..', '..kBbbck..', '..kBbbck..', '..kHbbck..', '.kHBbrbck.', 'kHBbbbbcck', 'kBbbbbbbck', 'kkkkkkkkkk', '....oo....'].map((r) => r), GREEN, 3, 2);
-  if (f) { p.rect(2, 3, 13, 11, null); swung(p, ['....kk....', '...kBck...', '..kHBbck..', '..kBbbck..', '..kBbbck..', '..kHbbck..', '.kHBbrbck.', 'kHBbbbbcck', 'kBbbbbbbck', 'kkkkkkkkkk', '....oo....'], GREEN, 3, 2, LEAN[f]!); }
+  // On a bracket, green all over. (The top four rows of a wall tile are the dark above the wall: the bell stays below them.)
+  swung(p, GATE, GREEN, 3, 6, LEAN[f]!);
+  p.stamp(['kkkkkkkkkkkk', 'kGGGGggggiik', 'kkkkkkkkkkkk'], GREEN, 2, 4);
 };
 const cowbell: Paint = (p, f) => {
   // a crooked branch stuck in the ground, and the bell of a cow on a strap
   piece(p, (q) => { limb(q, [5, 31, 6, 18, 5, 8, 6, 2], 1.8, 1.3, OAK); limb(q, [6, 9, 10, 5, 13, 5], 1.3, 1, OAK); }, INK);
   p.rect(11, 6, 1, 3, '#a8453c'); p.rect(12, 6, 1, 3, '#7a2f2c');
-  swung(p, ['..krk..', '.kkkkk.', 'kHBbbck', 'kBbbbck', 'kBbbbck', 'kHBbbck', 'kBbbbck', 'kBbbbck', 'kkkkkkk', '..kGk..', '..kkk..'], { ...BRONZE, r: '#a8453c', b: '#9a7a52', B: '#d8bc8c', H: '#fff0cc', c: '#5f4a34', G: '#dde5ee' }, 9, 8, LEAN[f]!);
+  swung(p, ['..krk..', '.kkkkk.', '.kHBck.', '.kHbck.', '.kBbck.', 'kHBbbck', 'kBbbbck', 'kBbbbck', 'kkkkkkk', '..kGk..', '..kkk..'], { ...BRONZE, r: '#a8453c', b: '#9a7a52', B: '#d8bc8c', H: '#fff0cc', c: '#5f4a34', G: '#dde5ee' }, 9, 8, LEAN[f]!);
   p.rect(1, 29, 9, 2, null); piece(p, (q) => { q.ell(5, 29.5, 3.6, 1.8, STONE.base); q.rect(3, 28, 3, 1, STONE.hi); }, STONE.deep);
   shade(p, 6, 4);
 };
@@ -160,10 +159,10 @@ const beam: Paint = (p) => {
 const pails: Paint = (p) => {
   // nine in a row, every lid up, every one empty
   for (let i = 0; i < 9; i++) {
-    const x = i * 7, y = 2 + (i * 5) % 3, tin = [{ a: '#8d97a6', A: '#e6edf4', c: '#59636f' }, { a: '#6fa39a', A: '#c8ece2', c: '#3f6c66' }, { a: '#c08a5a', A: '#f2cfa0', c: '#7f5232' }][(i * 2) % 3]!;
-    p.stamp(['.kkkkk..', 'kAAaack.', 'kAaaack.', 'kaaaack.', 'kkkkkkk.', 'koooook.', 'kkkkkkk.', 'kAAaack.', 'kAkkkck.', 'kAaaack.', 'kaaccck.', '.kkkkk..'], { k: K, o: '#3a2a2c', ...tin }, x, y);
+    const x = 1 + Math.round(i * 10.5), y = 1 + (i * 5) % 2, tin = [{ a: '#8d97a6', A: '#e6edf4', c: '#59636f' }, { a: '#6fa39a', A: '#c8ece2', c: '#3f6c66' }, { a: '#a08c78', A: '#e6d6c0', c: '#6b5a4c' }][(i * 2) % 3]!;
+p.stamp(['..kkkkkk..', '.kaaaaack.', '.kaiiiick.', '.kaiiiick.', '.kaiiiick.', 'kkkkkkkkkk', 'kAooooooAk', 'kAAAAAAAAk', 'kaagkkgack', 'kaaagGaack', 'kaaaaaacck', 'kcccccccck', '.kkkkkkkk.'], { k: K, o: '#2e2024', i: '#4a4652', g: '#4a4652', G: '#e0b04c', ...tin }, x, y);
   }
-  shade(p, 32, 31);
+  shade(p, 48, 46);
 };
 
 // ------------------------------------------------------------ rooms where two lived
@@ -284,7 +283,7 @@ const chalkMap: Paint = (p) => {
     if (!crossed) return;
     const q = crossed === 2 ? '#ff8f7a' : OLD, w = rx * 0.95, h = ry * 1.05;
     p.line(cx - w, cy - h, cx + w, cy + h, q); p.line(cx + w, cy - h, cx - w, cy + h, q);
-    if (crossed === 2) { p.line(cx - w + 1, cy - h, cx + w + 1, cy + h, q); }
+    if (crossed === 2) { }
   };
   // round the big light the eight that went last, crossed out fresh; further out what was lost before; one is left
   p.ell(24, 23, 2.4, 2.4, NEW); for (const [x, y] of [[23, 18], [23, 27], [18, 22], [28, 22], [20, 19], [27, 19], [20, 26], [27, 26]] as const) p.px(x, y, NEW);
