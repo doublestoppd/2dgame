@@ -26,7 +26,7 @@ on EVERYTHING it works on, everywhere in the game. Things no spell works on neve
 - Armoured enemies wear the matching weakness: bark that is dry and straw-coloured, a wet shell, a copper coat.
 
 ## Learning a spell without a sentence
-The hero lifts the spell from its pedestal; the wand flares and casts it once BY ITSELF at an example standing in front of it, slowly, while the player watches.
+The hero touches the glowing tablet and the spell goes into his wand (a short scene in the room that shows what it is: `src/platform/fx/tablet/README.md`); then the wand flares and casts it once BY ITSELF at an example standing in front of it, slowly, while the player watches.
 Then the way out of that room is blocked by the same kind of thing. The card shows only the icon, the name and the button.
 
 ## Story
