@@ -343,9 +343,10 @@ function barrel(p: Pix, sound: boolean): void {
   p.rect(3, 5, 10, 1, '#8a4a34'); for (const [x, y, h] of [[5, 4, 5], [10, 6, 6]] as const) p.rect(x, y, 1, h, INK);
   for (let a = 0; a < 26; a++) { const t = (a / 26) * 6.283; p.px(8 + Math.cos(t) * 7.4, 13 + Math.sin(t) * 2, Math.sin(t) > 0 ? '#c4683c' : '#6a3428'); }
 }
+/** The jars the soup came in, empty and washed. */
 function soupShelf(p: Pix, n: number): void {
   p.rect(1, 13, 14, 2, OAK.base); p.rect(1, 13, 14, 1, OAK.hi); p.rect(1, 15, 14, 1, INK);
-  for (let i = 0; i < n; i++) piece(p, (q) => { const x = n === 1 ? 5 : 2 + i * 7; q.rect(x, 7, 5, 6, '#c4d8d8'); q.rect(x, 7, 1, 6, '#ffffff'); q.rect(x + 4, 7, 1, 6, '#7a98a0'); q.rect(x, 11, 5, 2, '#d8904a'); q.rect(x, 5, 5, 2, '#d0483c'); q.rect(x, 5, 5, 1, '#ff9a80'); });
+  for (let i = 0; i < n; i++) piece(p, (q) => { const x = n === 1 ? 5 : 2 + i * 7; q.rect(x, 7, 5, 6, '#c4d8d8'); q.rect(x, 7, 1, 6, '#ffffff'); q.rect(x + 4, 7, 1, 6, '#7a98a0'); q.rect(x, 12, 5, 1, '#8aa8ae'); q.rect(x + 1, 8, 3, 3, '#e4f0ee'); q.px(x + 3, 11, '#d8904a'); q.rect(x, 5, 5, 2, '#d0483c'); q.rect(x, 5, 5, 1, '#ff9a80'); });
 }
 /** A lantern of oiled cloth with a name on it: gray with nine years of dust, then washed and lit. */
 function nameLantern(p: Pix, lit: boolean, f: number): void {

@@ -1,5 +1,5 @@
-// What is left in the dungeons and beyond the gateway of the people who lived there. (Where each stands and what it
-// has to say without a word: docs/ASSETS.md; the cells: src/core/placepics.ts.)
+// What is left in the dungeons and beyond the gateway of the people who lived there. (The cells of each:
+// src/core/placepics.ts.)
 
 import { box, COPPER, dust, hash, INK, IRON, leaf, LEATHER, lines, mix, PAPER, piece, Pix, post, shade, type Paint, type Tone } from './placeskit';
 import { FRESH, LEAF, limb, lump, OAK, STONE, TIMBER } from './south';
