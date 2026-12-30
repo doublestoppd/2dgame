@@ -13,7 +13,7 @@ const PAPER = { sheet: '#efe3c4', shade: '#d6c49a', edge: '#6a5638', fold: '#dcc
 
 export const letterLines = (text: string): string[] => wrapUiText(text, W - PAD * 2);
 
-/** The box a letter is read in. (Cut off at the foot when it is too long: tests/script_ops.test.ts looks at every letter there is.) */
+/** The box a letter is read in. (Cut off at the foot when it is too long: tests/story_engine.test.ts looks at every letter there is.) */
 export function letterDialog(text: string): Dialog {
   return { speaker: '', pages: [letterLines(text).slice(0, LETTER_LINES)], page: 0, options: null, targets: [], index: 0, shown: 9999, letter: true };
 }

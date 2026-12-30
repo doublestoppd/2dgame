@@ -819,7 +819,7 @@ function drawGlow(ctx: CanvasRenderingContext2D, g: Game): void {
 /** What moves the washing, the flags and the machines. */
 const drive: Drive & { of: Game | null } = { of: null, wind: (x, y) => (effects.on ? windAt(x, y) : 0), done: (flag) => drive.of?.flags.has(flag) === true };
 /** One filled rectangle over the picture of the world: what is white takes on this color, what is dark stays dark. */
-const EVENING = '#eaa98f';
+const EVENING = '#f6c3a6';
 function tint(worldCanvas: HTMLCanvasElement, color: string): void {
   const ctx = worldCanvas.getContext('2d')!;
   ctx.globalCompositeOperation = 'multiply';
