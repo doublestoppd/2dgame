@@ -73,11 +73,11 @@ A teacher for forty years who can't answer shortly. He goes back to the beginnin
 **The clue: when he lies or dodges, he's brief.** A clean short answer from Oswin is a false one: "It'd kill him, too." "Probably all eight." "That was just an echo." "They all opened the same night." "I said probably." "The crypt. By Reedbank." When he finally tells the truth it comes out long and in the wrong order. ("All right." and "Thank you." are brief, too: then he's ashamed.) Two plain exceptions, because there's nothing left to hide behind: "I was reaching for you" and "I don't want to die."
 **As he fades** he loses the noun, then the end of the sentence, then who the memory belongs to. He gets distracted by smells and ducks. He never gets poetic.
 **Never:** a wise saying, a summary, a dry one-word comeback, a neat confession.
-- "Twice around, and then under, and hold it with your foot. I read about that once! Do you want to see it again?"
-- "I always taught that they dug those up. There's a whole chapter, with a drawing of the shovel."
-- "Can you row? There's one at Stillwater, a whole sunken palace, and what's odd is that the roof's still on."
-- "I have a nice big desk, by the window, and the inkwell goes here, and the blue ball goes there."
-- "It's {way}, up above Emberstead, under that, oh, what's it called, the mountain with the smoke."
+- "Twice around, and then under, and hold it with your foot! I read how to do that once!"
+- "I always taught that the builders dug those stones up out of the ground. It's in all the books."
+- "Can you row? The next one's in the lake at Stillwater. There's a whole palace down there, under the water."
+- "I've been trying to think where I left that blue ball. I think it's on my desk."
+- "The Shattered Fortress. That's {way}, up above Emberstead, under the big mountain with the smoke."
 
 #### Vaelkor
 He learned this language from old books that guests left behind, and he's careful with it. Whole sentences, exact words, numbers. **No contractions, ever.** He asks for what he needs to know and says what he'll do. He's polite because he has no time for trouble. Once is enough: he doesn't repeat himself and doesn't raise his voice except to give an order that saves somebody.
@@ -94,7 +94,7 @@ He learned this language from old books that guests left behind, and he's carefu
 Old, warm, starts in the wrong place. Everything is a story with "I said" and "he says" in it, and a month, and whose chair. He forgets he was mad. He talks about people and furniture; Oswin talks about how things work. That's the difference between the two.
 **Never:** a clean fact by itself, an explanation of anything, a deep silence.
 - "I asked him could I hold it one time, this was in January, and he says no."
-- "I'm telling him about my knee, and he says, is it still the left one?"
+- "I'm telling him about my knee, and he asks me if it's still the left one."
 - "I went around for weeks thinking it was something I said."
 - "Tell him the chair's free."
 - "My sister had a dog. She talked to it, too."
@@ -164,7 +164,7 @@ Has argued with Vaelkor all her life and is still arguing when he's not there. "
 
 #### The dog after Union
 One person who likes what is in front of him and loses the thread because something moved. Books and sticks get the same weight. No wisdom, no remembering out loud.
-- "I read the whole thing! It was about taxes. Can we go outside?"
+- "I read for a while. Can we go outside now?"
 - "Throw it again. I know I said that was the last one. Throw it again."
 
 (Before the crypt is behind them, and after Release, {dog} says only "Woof!".)
@@ -237,7 +237,7 @@ The samples are packed tighter than real talk should be, because one line has to
 | Bryn | wants a sword | "I made a sword but it's a spoon." |
 | **The other side** | They talk like anybody. Poor, tired, not enemies | |
 | Keeper Arlen | a night watchman | "Stay in the middle. The left side's loose, I haven't gotten to it yet." |
-| Senna | a farmer, dirt and nothing else | "It came up about this much. That's good, for here." |
+| Senna | a farmer, dirt and nothing else | "My big field was on one of the pieces that fell. This is what I've got left." |
 
 What each of them wants and how it changes with the story is in their file, `content-src/towns/people/<town>.ts`.
 

@@ -87,7 +87,7 @@ function openingGoal(g: Game): Goal | null {
   switch (openingStage(g)) {
     case null: return null;
     case 'fight': return { id: 'op.fight', title: 'Stay alive', text: "Something came out of the light at your fishing spot. You've got the old man's wand.", target: 'poi_breach' };
-    case 'after': return { id: 'op.after', title: 'Talk to {dog}', text: "He isn't quite himself.", target: 'poi_breach' };
+    case 'after': return { id: 'op.after', title: 'Talk to {dog}', text: "Something happened to him.", target: 'poi_breach' };
     default: return { id: 'op.fish', title: 'Go fishing with {dog}', text: 'Your fishing spot is by the lake, just east of Willowbrook. {dog} knows the way.', target: 'fishing_breach' };
   }
 }

@@ -17,7 +17,7 @@ As few as possible. If a word isn't here, it isn't in the game. (tests/banned_wo
 |---|---|---|---|
 | gateway | the light at the lake | after the first fight: "A gateway, it's called." | Oswin |
 | the stone, the stones | the first ruin | after the first fight: "You take the stone out of it, and it shuts." What they are: memory 2. Whose: four stones | Oswin, Finn |
-| the wand | the shore | by using it; "It lit up, that was all." | Oswin |
+| the wand | the shore | by using it; "It only ever lit up a little!" | Oswin |
 | tablet | the first ruin | never named on screen but in goals ("the glowing tablet") | Halvenne |
 | Vaelkor | the shore (label "Stranger") | after the first fight | Oswin |
 | the builders | the ruins | two stones: "the people who built the gateways" | Oswin |
