@@ -219,6 +219,23 @@ describe('the scenes that belong to them', () => {
   it('whoever has no letter yet is asked about the wand', () => {
     expect(play('su_sage', 'town_su_sage_halvenne').said.join(' ')).toMatch(/where'd you get that wand/);
   });
+  it('after the ending Zafira gets her silk from him alone: Ilse has walked home, and he is paid once', () => {
+    const late = (x: Sim): void => { x.g.setFlag('ending_seen'); x.g.setFlag('cave_09.boss'); x.g.save.quests.q_su_scarab = 'hunt'; };
+    const { s, said } = play('su_market', 'quest_su_scarab_where', late);
+    expect(said.join(' ')).not.toMatch(/ilse/i);
+    expect(said.join(' ')).toMatch(/here's your silk/);
+    expect(s.g.save.quests.q_su_scarab).toBe('done');
+    const paid = s.g.save.crowns;
+    s.g.run('quest_su_scarab_turnin');
+    readScene(s);
+    expect(s.g.save.crowns).toBe(paid);
+  });
+  it('Dagny is shown the coat, and it is gone from the picture when she has it', () => {
+    const { s, said } = play('em_forge', 'quest_em_quench_turnin', (x) => { x.g.save.items.guard_coat = 1; });
+    expect(said.join(' ')).toMatch(/where'd you get that/);
+    expect(s.g.actor('coat')).toBeUndefined();
+    expect(s.g.save.items.guard_coat ?? 0).toBe(0);
+  });
   it('Arn gives the hammer back one stone after he got it, not before', () => {
     const s = sim(maps, 'sh_forge', 'door');
     const { g } = s;
