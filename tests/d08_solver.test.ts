@@ -113,7 +113,8 @@ function buildRoom(map: GameMap, r: MapEntity): Room {
     if (!KNOWN_TYPES.has(e.type)) throw new Error(`${map.id}: the solver does not model entity type "${e.type}" (${e.id})`);
     // (The next wave of a fight waits for one of the first, in the same room, that waits for nothing: beating them all is still one thing.)
     const wave = e.type === 'enemy' && mine.some((o) => o.type === 'enemy' && str(o, 'flag') !== '' && str(o, 'flag') === str(e, 'cond') && str(o, 'cond') === '');
-    if (!wave && !['patch', 'door'].includes(e.type) && str(e, 'cond') !== '') throw new Error(`${map.id}: cond on ${e.type} ${e.id} is not modelled`);
+    // (A keepsake blocks nothing and opens nothing, whenever it lies there.)
+    if (!wave && !['patch', 'door', 'keepsake'].includes(e.type) && str(e, 'cond') !== '') throw new Error(`${map.id}: cond on ${e.type} ${e.id} is not modelled`);
     if (e.props.hidden === true && !['bell', 'chest'].includes(e.type)) throw new Error(`${map.id}: hidden ${e.type} ${e.id} is not modelled`);
     if (e.props.stays === true || Number(e.props.timer ?? 0) > 0) throw new Error(`${map.id}: ${e.id} is not modelled`);
     if (SOLID_TYPES.has(e.type) && e.props.hidden !== true) room.solid.add(at(e));

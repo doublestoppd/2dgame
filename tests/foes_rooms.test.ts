@@ -100,7 +100,7 @@ describe('The creatures of the Fractured Temple', () => {
 describe('The creatures of the Veil', () => {
   it('stand where they are planned', () => {
     const foes = maps.get('veil')!.entities.filter((e) => e.type === 'enemy').map((e) => `${String(e.props.kind).slice(5)} ${e.x},${e.y}`).sort();
-    expect(foes).toEqual(['husk 31,12', 'mote 23,19', 'mote 31,22', 'mote 33,21', 'mote 34,19', 'shade 30,18', 'shardling 32,14', 'stalker 33,25', 'stalker 34,11', 'wisp 30,10', 'wisp 35,17']);
+    expect(foes).toEqual(['husk 31,12', 'mote 23,19', 'mote 31,22', 'mote 34,19', 'mote 34,22', 'shade 30,18', 'shardling 32,14', 'stalker 33,25', 'stalker 34,11', 'wisp 30,10', 'wisp 35,17']);
     const c = maps.get('veil_citadel')!.entities.filter((e) => e.type === 'enemy' && e.props.flag).map((e) => `${String(e.props.flag)} ${String(e.props.kind)}`).sort();
     expect(c).toEqual(expect.arrayContaining(['veil.c3_lurker veil_lurker', 'veil.c5_a veil_lurker', 'veil.c5_b veil_warden', 'veil.c5_c veil_stalker']));
     for (const e of maps.get('veil')!.entities.filter((o) => o.type === 'enemy')) expect(maps.get('veil')!.collision[e.y * maps.get('veil')!.width + e.x], `${String(e.props.kind)} ${e.x},${e.y}`).toBe(TERRAIN.floor);

@@ -228,7 +228,8 @@ function f1(): GameMap {
         px: { y: bridge('t.f1_storm') },
       },
       {
-        // The Choirmaster. It shows what the spell of the tablet is.
+        // The Choirmaster. It shows what the spell of the tablet is. (The song sheet lies there once it is down: no words in
+        // the middle of a fight.)
         at: [2, 0], span: [2, 1], name: 'Choir Hall',
         rows: [
           '..................',
@@ -239,7 +240,7 @@ function f1(): GameMap {
           '..#............#..',
           '.................f',
         ],
-        legend: { X: ['boss', { boss: 'd08_choirmaster', flag: 'd08.miniboss', id: 'miniboss' }], f: ['keepsake', { id: 'keep_24', kind: 'song_sheet' }] },
+        legend: { X: ['boss', { boss: 'd08_choirmaster', flag: 'd08.miniboss', id: 'miniboss' }], f: ['keepsake', { id: 'keep_24', kind: 'song_sheet', cond: 'd08.miniboss' }] },
         wide: [['lesson', 7, 3, 1, 1, { spell: 'echo', facing: 'right', id: 'f1_lesson' }]],
       },
       {
