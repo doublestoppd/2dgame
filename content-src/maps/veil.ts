@@ -8,8 +8,11 @@ import { hash, MapBuilder } from '../lib/builder';
 import { buildFloor } from '../lib/dungeon';
 import { dressCells, dressDungeon, dressFaces } from '../lib/decor';
 import { VEIL } from '../lib/places';
+import { putThing, thing } from '../lib/things';
 
 const PEACE = '!veil.stabilised';
+/** The light holds everything again, and the people of the settlement have gone home. */
+const MENDED = 'veil.stabilised';
 
 function veil(): GameMap {
   const W = 40;
@@ -40,18 +43,27 @@ function veil(): GameMap {
     for (const [x, y] of cells) b.set('objects', x, y, tile);
   };
 
-  // ---- Dimensional Crossing (south): where the breach lets out.
+  // ---- The landing (south): where the hole lets him out. Somebody has hung up the wash here.
   island(15, 28, 25, 34, 1);
   path(18, 29, 22, 34);
   b.set('objects', 20, 34, 'rift_crack');
   b.ent('transition', 20, 34, { targetMap: 'overworld', targetSpawn: 'from_veil' }, 'to_overworld');
   b.ent('spawn', 20, 32, { facing: 'up' }, VEIL.spawn);
   b.ent('trigger', 18, 30, { script: 'veil_arrival', once: 'veil.arrived' }, 'arrival', 5, 3);
-  put('rift_crack', [[17, 33], [23, 33], [16, 30], [24, 31]]);
+  put('rift_crack', [[17, 33], [23, 33], [24, 31]]);
   put('crystal', [[16, 29], [24, 29]]);
-  tree(16, 32);
+  tree(15, 33);
   tree(24, 33);
-  b.ent('sign', 22, 30, { text: 'The crossing. South: the way back to Aldermere.' }, 'sign_crossing');
+  // One small red hat on the line, and no other small clothes. (Its twin lies under the pipe in the Whispering Tower.)
+  b.fill('ground', 15, 30, 18, 31, 'veil_ground');
+  putThing(b, 15, 30, thing('thing_v_wash', 'veil_wash', '', { cond: PEACE }));
+  putThing(b, 15, 30, thing('thing_v_wash_still', 'veil_wash_still', '', { cond: MENDED }));
+  // They heard somebody ring back, and came to see who it was. Later on they are at home (below).
+  b.fill('ground', 17, 28, 23, 28, 'veil_ground');
+  b.ent('npc', 18, 28, { name: 'Elder Ysmere', look: 'veil_elder', script: 'veil_elder', cond: PEACE }, 'elder');
+  b.ent('npc', 22, 28, { name: 'Nim', look: 'veil_child_bucket', script: 'veil_child', facing: 'down', cond: PEACE }, 'child');
+  b.ent('trigger', 16, 28, { script: 'veil_landing', once: 'seen.veil_landing', cond: `veil.arrived,${PEACE}` }, 'landing', 9, 2);
+  b.ent('sign', 22, 30, { text: 'South: Aldermere.' }, 'sign_crossing');
 
   // ---- The Hub: bridges west, east and (fallen) north.
   path(19, 24, 21, 27);
@@ -61,14 +73,18 @@ function veil(): GameMap {
   put('crystal', [[15, 18], [25, 18], [15, 23]]);
   tree(17, 19);
   tree(24, 23);
-  b.ent('sign', 22, 19, { text: 'North: the Nexus. East: the Fields of Ruin. West: the Broken Settlement.' }, 'sign_hub');
+  b.ent('sign', 22, 19, { text: 'North: the citadel. West: the settlement. East: the old fields.' }, 'sign_hub');
   b.ent('npc', 17, 22, { name: 'Keeper Arlen', look: 'veil_keeper', script: 'veil_keeper' }, 'keeper');
+  // Three bridges that go nowhere any more: a lamp, two planks, nothing. He still lights the lamps.
+  putThing(b, 12, 17, thing('thing_v_bridge_nw', 'bridgelamp'));
+  putThing(b, 12, 22, thing('thing_v_bridge_sw', 'bridgelamp'));
+  putThing(b, 29, 17, thing('thing_v_bridge_e', 'bridgelamp'));
   // The fallen bridge: two tiles of nothing. Blink crosses it.
   path(19, 17, 21, 17);
   path(19, 13, 21, 14);
   b.gaps([[20, 17, 20, 14]]);
 
-  // ---- Broken Settlement (west): people who did not march.
+  // ---- The settlement (west): people who did not march.
   path(12, 20, 14, 21);
   island(2, 14, 12, 26, 3);
   b.fill('ground', 4, 17, 10, 23, 'ruin_floor');
@@ -82,19 +98,23 @@ function veil(): GameMap {
   b.fill('ground', 6, 14, 9, 15, 'farm');
   put('mushroom', [[6, 14], [8, 14], [7, 15], [9, 15], [5, 25], [7, 25]]);
   b.ent('rest', 7, 20, {}, 'settlement_fire');
-  b.ent('npc', 5, 18, { name: 'Elder Ysmere', look: 'veil_elder', script: 'veil_elder' }, 'elder');
-  b.ent('npc', 9, 21, { name: 'Nim', look: 'veil_child', script: 'veil_child', wander: true }, 'child');
+  b.ent('npc', 5, 18, { name: 'Elder Ysmere', look: 'veil_elder', script: 'veil_elder', cond: MENDED }, 'elder_home');
+  b.ent('npc', 9, 21, { name: 'Nim', look: 'veil_child_bucket', script: 'veil_child', wander: true, cond: MENDED }, 'child_home');
   b.ent('npc', 8, 24, { name: 'Senna', look: 'veil_farmer', script: 'veil_farmer', facing: 'down' }, 'farmer');
   b.ent('npc', 9, 18, { name: 'Vaelkor', look: 'vaelkor', script: 'veil_vaelkor_after', cond: 'ending_seen' }, 'vaelkor_builder');
   b.ent('chest', 4, 23, { item: 'crowns:60', hidden: true }, 'settlement_cache');
-  b.ent('sign', 11, 19, { text: "The Broken Settlement. We didn't go to war. Come in and sit by the fire." }, 'sign_settlement');
+  // The bell she rings every night, with a loop in the rope for somebody her size. And her chalk line along the edge.
+  putThing(b, 6, 17, thing('thing_v_bell', 'ropebell', '', { script: 'ring_rope_bell' }));
+  putThing(b, 11, 24, thing('thing_v_line', 'chalkedge', "Somebody's been marking the edge."));
+  putThing(b, 11, 23, thing('thing_v_line_n', 'chalkedge'));
+  b.ent('keepsake', 6, 25, { kind: 'door_bell' }, 'keep_28');
 
-  // ---- Fields of Ruin (east): what the war left behind.
+  // ---- The old fields (east): furrows, and what lives in the cracks.
   path(26, 20, 28, 21);
   island(28, 8, 37, 27, 4);
   put('ruin_wall', [[30, 24], [31, 24], [35, 22], [35, 21], [30, 16], [31, 16], [34, 13], [35, 13]]);
   put('bones', [[32, 23], [36, 18], [29, 14], [33, 11]]);
-  put('rift_crack', [[33, 20], [30, 19], [35, 15], [31, 11], [36, 25]]);
+  put('rift_crack', [[30, 19], [35, 15], [31, 11], [36, 25]]);
   put('corruption', [[34, 24], [29, 17], [36, 12]]);
   put('crystal', [[37, 10], [29, 26], [37, 20]]);
   tree(36, 26);
@@ -102,7 +122,7 @@ function veil(): GameMap {
   tree(33, 17);
   const foes: [string, number, number][] = [
     ['veil_mote', 31, 22], ['veil_mote', 34, 19], ['veil_stalker', 33, 25], ['veil_shade', 30, 18], ['veil_wisp', 35, 17],
-    ['veil_shardling', 32, 14], ['veil_stalker', 34, 11], ['veil_husk', 31, 12], ['veil_mote', 33, 21], ['veil_wisp', 30, 10],
+    ['veil_shardling', 32, 14], ['veil_stalker', 34, 11], ['veil_husk', 31, 12], ['veil_mote', 34, 22], ['veil_wisp', 30, 10],
   ];
   for (const [kind, x, y] of foes) b.ent('enemy', x, y, { kind, cond: PEACE });
   b.ent('enemy', 23, 19, { kind: 'veil_mote', cond: PEACE });
@@ -111,9 +131,12 @@ function veil(): GameMap {
   b.fill('ground', 39, 21, 39, 23, 'veil_ground');
   b.ent('chest', 39, 21, { item: 'crowns:100' }, 'splinter_cache');
   b.gaps([[37, 22, 39, 22]]);
-  b.ent('sign', 32, 20, { text: "The Fields of Ruin. My grandmother grew wheat here." }, 'sign_fields');
+  // Gray furrows. Somebody waters one of them; when the ground holds, all of it comes up.
+  putThing(b, 32, 20, thing('thing_v_rows', 'deadrows'));
+  putThing(b, 32, 20, thing('thing_v_rows_wet', 'deadrows_wet', '', { cond: MENDED }));
+  b.ent('keepsake', 31, 18, { kind: 'height_stick' }, 'keep_30');
 
-  // ---- Dimensional Nexus (north) and the citadel gate.
+  // ---- The big light (north) and the citadel gate.
   path(26, 9, 28, 10);
   island(12, 4, 26, 12, 6);
   path(19, 4, 21, 12);
@@ -124,7 +147,6 @@ function veil(): GameMap {
   tree(13, 9);
   tree(25, 5);
   b.ent('trigger', 18, 9, { script: 'veil_nexus', once: 'veil.nexus_seen' }, 'nexus_seen', 5, 3);
-  b.ent('sign', 22, 11, { text: "The Nexus. It holds our islands together. Every year it holds fewer." }, 'sign_nexus');
   // The citadel facade along the north edge.
   b.fill('ground', 15, 1, 25, 3, 'veil_floor');
   b.fill('objects', 15, 1, 25, 2, 'veil_wall');
@@ -134,16 +156,21 @@ function veil(): GameMap {
   b.ent('trigger', 19, 3, { script: 'veil_gate_hint', once: 'veil.gate_seen', cond: '!veil.vaelkor' }, 'gate_hint', 3, 1);
   put('statue', [[18, 3], [22, 3]]);
 
+  // The planks reach out over nothing: the land ends one step before them.
+  for (const [x, y, side] of [[13, 18, 'e'], [13, 23, 'e'], [28, 18, 'w']] as const) {
+    b.set('ground', x, y, 'void');
+    putThing(b, x, y, thing(`thing_v_stub_${x}_${y}`, `bridgestub_${side}`));
+  }
   return dressVeil(b.done());
 }
 
-/** Decoration for the open islands: blooms by crystals and trees, rubble by the ruins, a ring of sigils at the Nexus. */
+/** Decoration for the open islands: blooms by crystals and trees, rubble by the ruins, a ring of sigils at the big light. */
 function dressVeil(m: GameMap): GameMap {
   const cells: [string, number, number][] = [];
   const obj = (x: number, y: number): string | null => getTileId(m, 'objects', x, y);
-  // the Nexus: four sigils around the knot of light
+  // the big light: four sigils around the knot of light
   cells.push(['floor_rune', 20, 6], ['floor_rune', 20, 10], ['floor_rune', 19, 8], ['floor_rune', 21, 8]);
-  // the Crossing: a sigil either side of the seam home
+  // the landing: a sigil either side of the seam home
   cells.push(['floor_rune', 18, 32], ['floor_rune', 22, 32]);
   // the settlement: candles by the fire, a swept floor that is cracking
   cells.push(['candle_cluster', 5, 20], ['candle_cluster', 9, 20], ['floor_crack', 5, 22], ['floor_crack2', 9, 17], ['floor_rubble', 10, 23], ['floor_rubble', 4, 17]);
@@ -160,12 +187,12 @@ function dressVeil(m: GameMap): GameMap {
       } else if (o === 'rift_crack' || o === 'corruption') {
         if (hash(x, y, 905) < 0.6) cells.push(['cracked_earth', x + (hash(x, y, 906) < 0.5 ? -1 : 1), y]);
       } else if (o === null && x >= 28 && hash(x, y, 907) < 0.035) {
-        // the Fields of Ruin: what the war left lying
+        // the old fields: what lies about there
         cells.push([['bone_pile_small', 'floor_scorch', 'floor_rubble', 'cracked_earth'][Math.floor(hash(x, y, 908) * 4)]!, x, y]);
       }
     }
   }
-  // the crystals of the Fields of Ruin have split into rift shards (solid before, solid after)
+  // the crystals of the old fields have split into rift shards (solid before, solid after)
   for (let y = 0; y < m.height; y++) for (let x = 28; x < m.width; x++) if (obj(x, y) === 'crystal') setTile(m, 'objects', x, y, 'rift_shard');
   dressCells(m, cells, ['veil_ground', 'veil_grass', 'ruin_floor']);
   // the citadel facade: lights at the door, banners at the ends
@@ -287,6 +314,8 @@ function citadel(): GameMap {
       },
     ],
   });
+  // The islands, drawn on the floor with chalk. Most are crossed out, eight of them today.
+  putThing(b, 21, 3, thing('thing_v_map', 'chalk_map'));
   // Words before the fight, and the finale if it was ever interrupted.
   b.ent('trigger', 11, 13, { script: 'veil_throne', once: 'veil.throne_seen', cond: '!veil.vaelkor' }, 'throne_words', 18, 4);
   b.ent('trigger', 11, 1, { script: 'veil_finale', cond: 'veil.vaelkor,!ending_seen' }, 'throne_finale', 18, 16);
