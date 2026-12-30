@@ -43,6 +43,10 @@ function steer(s: Sim, goal: { x: number; y: number }, zones: Zone[], bodies: Ac
   const p = g.p;
   let best = { x: 0, y: 0, hitIn: 0 };
   let bestCost = Infinity;
+  // Right beside a creature every way looks blocked by it, and he would stand
+  // there for ever: then a way that leads off it is free.
+  const off = (b: Actor, x: number, y: number): number => Math.hypot(x + PLAYER.hitboxW / 2 - b.x - b.w / 2, y + PLAYER.hitboxH / 2 - b.y - b.h / 2);
+  const close = bodies.filter((b) => hits(p.x, p.y, PLAYER.hitboxW, PLAYER.hitboxH, b.x - 4, b.y - 4, b.w + 8, b.h + 8));
   for (const [mx, my] of MOVES) {
     let x = p.x;
     let y = p.y;
@@ -61,7 +65,7 @@ function steer(s: Sim, goal: { x: number; y: number }, zones: Zone[], bodies: Ac
         if (hits(x - 2, y - 2, PLAYER.hitboxW + 4, PLAYER.hitboxH + 4, sh.x + sh.vx * t - sh.r, sh.y + sh.vy * t - sh.r, sh.r * 2, sh.r * 2)) firstHit = f;
       }
       for (const z of zones) if (t >= z.from - 0.05 && t <= z.until && hits(x, y, PLAYER.hitboxW, PLAYER.hitboxH, z.x - 2, z.y - 2, z.w + 4, z.h + 4)) firstHit = firstHit || f;
-      for (const b of bodies) if (hits(x, y, PLAYER.hitboxW, PLAYER.hitboxH, b.x - 4, b.y - 4, b.w + 8, b.h + 8)) firstHit = firstHit || f;
+      for (const b of bodies) if (hits(x, y, PLAYER.hitboxW, PLAYER.hitboxH, b.x - 4, b.y - 4, b.w + 8, b.h + 8) && !(close.includes(b) && off(b, x, y) > off(b, p.x, p.y))) firstHit = firstHit || f;
     }
     const cost = (firstHit > 0 ? 5000 - firstHit * 100 : 0) + dist + (mx === 0 && my === 0 ? 0 : 0.5);
     if (cost < bestCost) {
