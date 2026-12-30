@@ -194,9 +194,9 @@ describe('menus', () => {
     s.g.save.spell = 'flame';
     s.g.ui.open('wheel');
     s.step(2);
-    expect(drawn(s)).toContain('E: ready it');
+    expect(drawn(s)).toContain('E: pick it');
     s.g.ui.touch = true;
-    expect(drawn(s)).not.toContain('E: ready it');
+    expect(drawn(s)).not.toContain('E: pick it');
     expect(drawn(s)).toContain('let go');
   });
 

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { isDungeonComplete, isFinaleUnlocked } from '../src/core/progression';
 import { DUNGEONS } from '../src/game/data';
 import { bossSpots, completeDungeon, gotoBoss, gotoDungeon, places, gotoPlace, storyUpTo } from '../src/game/debug';
@@ -6,6 +6,8 @@ import { shippedMaps, sim } from './helpers';
 
 const maps = shippedMaps();
 const fresh = () => sim(maps, 'overworld', 'start');
+
+afterEach(() => { vi.unstubAllGlobals(); });
 
 describe('debug tools', () => {
   it('lists every boss: 8 dungeon bosses, 8 minibosses, the final boss and the optional ones', () => {
@@ -111,6 +113,22 @@ describe('debug tools', () => {
     expect(gotoBoss(w.g, bossSpots(w.g).find((s) => s.kind === 'boss' && s.dungeon === 'd08')!)).toBe(true);
     expect(w.g.relics).toBe(7);
     expect(told()).toEqual(['seen.lab', 'seen.next_door', 'seen.quarrel', 'seen.story_seven']);
+  });
+
+  it('the Debug screen is only there for testers: with ?debug in the address, or in the editor\'s playtest', () => {
+    const there = (playtest: boolean, search: string): boolean => {
+      vi.stubGlobal('location', { search });
+      const w = fresh();
+      (w.g.opts as { playtest?: boolean }).playtest = playtest;
+      w.press('pause');
+      w.step(2);
+      expect(w.g.ui.screen).toBe('pause');
+      return w.g.ui.rows.some((r) => r.label === 'DEBUG');
+    };
+    expect(there(false, '')).toBe(false);
+    expect(there(false, '?touch=1')).toBe(false);
+    expect(there(false, '?debug')).toBe(true);
+    expect(there(true, '')).toBe(true);
   });
 
   it('the Debug screen opens from the pause menu and its rows work', () => {

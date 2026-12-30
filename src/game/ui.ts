@@ -72,6 +72,12 @@ export function nice(s: string): string {
   return s.toLowerCase().replace(/(^|[.!?]\s+)([a-z])/g, (_m, a: string, b: string) => a + b.toUpperCase());
 }
 
+/** What is written on an item that can be opened and read (items.json, `letter`). */
+export const letterIn = (id: string): string => (ITEMS[id] as { letter?: string } | undefined)?.letter ?? '';
+
+/** The test menu is for testers: in the editor's playtest, or with ?debug in the address. */
+const debugWanted = (g: Game): boolean => g.opts.playtest === true || (typeof location !== 'undefined' && new URLSearchParams(location.search).has('debug'));
+
 /** The tabs along the top of the pause-menu family of screens. */
 const TABS: { id: string; icon: string; name: string }[] = [
   { id: 'pause', icon: 'menu', name: 'Menu' },
@@ -142,7 +148,7 @@ export const HELP_PAGES: { title: string; rows: [string, string][]; note: string
 const FIRST_BITE = 1.6;
 const FIRST_WINDOW = 2.5;
 /** What he sees when one gets away that morning. */
-const MISSED = ['It got away. Here comes another.', 'That one looked back at you.', "They're queueing up down there.", 'This one is nearly asleep.'];
+const MISSED = ['It got away. Here comes another.', 'Missed it. There are plenty more.', "They're lining up down there.", 'This one is slower.'];
 
 const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 const MAX_PINS = 24;
@@ -362,7 +368,7 @@ export class UI {
       case 'confirm':
         if (this.arg === 'opening') {
           this.title = 'SKIP THE OPENING?';
-          const info = "You'll start by the lake, where the adventure begins.";
+          const info = "You'll start by the lake.";
           items.push({ label: 'NO, KEEP PLAYING', icon: 'back', info, act: () => this.close(g) });
           items.push({ label: 'YES, SKIP IT', icon: 'play', info, act: () => { this.close(g); skipOpening(g); } });
           break;
@@ -388,7 +394,7 @@ export class UI {
         if (hintFor(g)) {
           const [nudge = '', plain = ''] = hintFor(g)!;
           items.push({
-            label: this.hintStage === 1 ? 'SHOW THE ANSWER' : 'HINT', info: ['A nudge for the room you are in.', nudge, plain][this.hintStage]!,
+            label: this.hintStage === 1 ? 'SHOW THE ANSWER' : 'HINT', info: ['A small hint for this room.', nudge, plain][this.hintStage]!,
             act: () => {
               this.hintStage = Math.min(2, this.hintStage + 1);
               this.build(g);
@@ -397,8 +403,8 @@ export class UI {
         }
         items.push({ label: 'SETTINGS', act: go('settings') });
         items.push({ label: 'CONTROLS', act: go('help') });
-        if (openingActive(g)) items.push({ label: 'SKIP THE OPENING', info: 'GO STRAIGHT TO WHERE THE ADVENTURE BEGINS', act: go('confirm', 'opening') });
-        items.push({ label: 'DEBUG', info: 'TESTING TOOLS: TELEPORT, BOSSES, CHEATS', act: go('debug') });
+        if (openingActive(g)) items.push({ label: 'SKIP THE OPENING', info: 'Go straight to the lake.', act: go('confirm', 'opening') });
+        if (debugWanted(g)) items.push({ label: 'DEBUG', info: 'TESTING TOOLS: TELEPORT, BOSSES, CHEATS', act: go('debug') });
         // An editor playtest has no title screen worth going to: it starts over instead.
         if (this.host?.restartPlaytest) items.push({ label: 'RESTART PLAYTEST', act: () => this.host?.restartPlaytest?.() });
         else items.push({
@@ -420,6 +426,12 @@ export class UI {
           items.push({
             label: def.name, right: `X${n}`, info: def.desc, icon: itemIcon(id, !!def.heal),
             act: () => {
+              const letter = letterIn(id);
+              if (letter) {
+                this.close(g);
+                g.run([['letter', letter]]);
+                return;
+              }
               if (def.heal && s.hp < maxHp(s)) {
                 s.items[id] = n - 1;
                 g.grant(`heal:${def.heal}`);
@@ -550,7 +562,7 @@ export class UI {
         };
         // Teleports leave the menu; the screen is cleared without re-entering play twice.
         const jump = (ok: boolean): void => {
-          if (!ok) return this.say('THAT PLACE IS MISSING.');
+          if (!ok) return this.say('That place is missing. Go back to the title screen.');
           this.screen = 'none';
           this.items = [];
           g.requestSave();
@@ -604,7 +616,7 @@ export class UI {
         break;
       }
       case 'gameover':
-        this.title = 'GAME OVER';
+        this.title = 'YOU WENT DOWN.';
         items.push({ label: 'CONTINUE', icon: 'play', info: 'You keep everything you found.', act: () => { this.screen = 'none'; g.respawn(); } });
         items.push({ label: 'QUIT TO TITLE', icon: 'exit', act: () => this.enter(g, 'title', '') });
         break;
@@ -948,8 +960,7 @@ export class UI {
   }
 
   private creditLines(g: Game): string[] {
-    const raw = `${TEXT[`ending_${this.arg}`] ?? ''}\n \n${TEXT.credits ?? 'ECHOES OF ALDERMERE'}`;
-    return raw.replace(/\{hero\}/g, g.save.hero).replace(/\{dog\}/g, g.save.dog).split('\n').flatMap((l) => (l.trim() === '' ? [''] : wrapUiText(l, VIEW_W - 16)));
+    return (TEXT.credits ?? 'ECHOES OF ALDERMERE').replace(/\{hero\}/g, g.save.hero).replace(/\{dog\}/g, g.save.dog).split('\n').flatMap((l) => (l.trim() === '' ? [''] : wrapUiText(l, VIEW_W - 16)));
   }
 
   /** Go back from any screen (tap on a BACK area). */
@@ -1570,7 +1581,7 @@ export class UI {
     centerText(d, !has ? 'Locked' : id === g.save.spell ? 'Selected' : 'Select', cx, cy + 3, !has ? T.faint : id === g.save.spell ? T.ok : T.teal);
     const lines = wrapUiText(has ? SPELLS[id]!.desc : "You haven't found this spell yet.", VIEW_W - 20).slice(0, 3);
     // The hint sits on its own dark strip: the dimmed ground behind the wheel can still be bright.
-    const hint = this.touch ? 'Slide to a spell and let go, or tap it' : `${keyName('wheel', this.device)}: choose next   ${keyName('talk', this.device)}: ready it`;
+    const hint = this.touch ? 'Slide to a spell and let go, or tap it' : `${keyName('wheel', this.device)}: choose next   ${keyName('talk', this.device)}: pick it`;
     const hw = measureText(hint) + 8;
     plate(d, cx - hw / 2, 112.5, hw, 8, T.ink, 0.85);
     centerText(d, hint, cx, 114.5, T.dim);
@@ -1911,7 +1922,7 @@ export class UI {
     // What you carry here, as lit or unlit tokens, and how the rift stands.
     const pr = g.save.progress;
     const ty = ay + ah + 3;
-    centerText(d, isDungeonComplete(pr, dn) ? 'The gateway is closed.' : isRelicAvailable(pr, dn) ? 'The guardian is gone. Take the Aetherstone.' : tabletOf(g, dn)?.state === 'waiting' ? 'The tablet is glowing.' : 'The gateway is still open.', VIEW_W / 2, ty, T.blue);
+    centerText(d, isDungeonComplete(pr, dn) ? 'The gateway is closed.' : isRelicAvailable(pr, dn) ? 'The stone is free. Take it.' : tabletOf(g, dn)?.state === 'waiting' ? 'The tablet is glowing.' : 'The gateway is still open.', VIEW_W / 2, ty, T.blue);
     const tokens: [string, string, boolean][] = [['icon:key', `Keys ${g.save.keys[dn] ?? 0}`, (g.save.keys[dn] ?? 0) > 0], ['icon:bosskey', 'Gateway key', g.flags.has(`bosskey.${dn}`)], ['icon:map', 'Map', hasMap], ['icon:compass', 'Compass', compass]];
     // A token is named only once it is held, so the row reads as a checklist.
     const widths = tokens.map(([, name, on]) => (on ? 10 + measureText(name) : 14));
