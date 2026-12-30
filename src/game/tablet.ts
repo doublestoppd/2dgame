@@ -189,6 +189,8 @@ function takeGift(a: Actor, g: Game): void {
   const at: [number, ScriptStep[]][] = [
     [0, [['tablet', 'open']]],
     [t.out, [['pose', 'player', 'raise', 6]]],
+    // (A gift in which everything stops: his wand too.)
+    ...(t.marks?.still === undefined ? [] : [[t.marks.still, [['pose', 'player', 'raise', 0]]] as [number, ScriptStep[]]]),
     [t.fold, [['pose', 'player', 'hold', 0]]],
     [t.into, [['tablet', 'into'], ['pose', 'player', 'hold', 6]]],
     [t.end, [['pose', 'player'], ['tablet', 'give']]],

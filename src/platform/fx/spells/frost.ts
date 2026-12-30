@@ -31,7 +31,7 @@ type Glass = readonly [string, string, string, string, string];
 const CLEAR: Glass = [W, L, M, D, E];
 const BLUE: Glass = ['#e3ffff', '#8fc4e8', '#5f9fd8', '#3f78b4', '#1f3f6e'];
 /** A crystal standing on (x, base): a light face, a dark face, a dark edge. `lean` = how far its tip is off. */
-function crystal(p: Pix, x: number, base: number, h: number, w: number, lean: number, flash = false, q: Glass = CLEAR): void {
+export function crystal(p: Pix, x: number, base: number, h: number, w: number, lean: number, flash = false, q: Glass = CLEAR): void {
   for (let i = 0; i < h; i++) {
     const u = i / h;
     const half = u < 0.65 ? w / 2 : (w / 2) * (1 - (u - 0.65) / 0.35);
