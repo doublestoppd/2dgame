@@ -149,13 +149,13 @@ describe('Corwin', () => {
   });
 });
 
-describe('directions said once per room', () => {
-  it('Idris leaves the way to the Buried Citadel to Zafira beside him', () => {
+describe('nobody in the market hall is a signpost', () => {
+  it('neither Idris nor Zafira explains the way to the Buried Citadel: the log has it', () => {
     const idris = says(steps(sunwell, 'town_su_market_idris')).join(' ');
-    expect(idris).not.toMatch(/north-east/);
-    expect(idris).toMatch(/half of it spills/);
+    expect(idris).not.toMatch(/north-?east|citadel/i);
+    expect(idris).toMatch(/full when I left the well/);
     const s = sim(maps, 'su_market', 'door');
     s.g.save.quests.q_su_scarab = 'done';
-    expect(talk(s, 'town_su_market_zafira')).toMatch(/buried citadel/);
+    expect(talk(s, 'town_su_market_zafira')).not.toMatch(/north-?east|citadel/i);
   });
 });

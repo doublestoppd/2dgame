@@ -26,7 +26,7 @@ describe('name plate on a choice', () => {
   it('every shop choice draws the shopkeeper, clear of the options, and a tap still picks the row it shows', () => {
     let shops = 0;
     for (const [id, steps] of Object.entries(SCRIPTS)) {
-      const choice = steps.find((st) => st[0] === 'choice' && String(st[1]).includes('What will it be?'));
+      const choice = steps.find((st) => st[0] === 'choice' && JSON.stringify(st[2]) === '[["Buy","buy"],["Talk","talk"]]');
       if (!choice) continue;
       shops++;
       const s = sim(openMap());

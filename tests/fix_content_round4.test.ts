@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import fish from '../src/content/fish/fish.json';
 import { TERRAIN } from '../src/core/mapFormat';
 import { acquireSpell, collectRelic, defeatBoss } from '../src/core/progression';
-import { DUNGEONS } from '../src/game/data';
+import { DUNGEONS, SCRIPTS } from '../src/game/data';
 import { SHUT } from '../src/game/behaviors';
 import { doorSprite } from '../src/game/looks';
 import type { Game } from '../src/game/game';
@@ -34,7 +34,8 @@ function relics(g: Game, count: number): void {
 describe('outdoor villagers', () => {
   it('Old Rill and Garnet do not repeat the elder, and what they say is true', () => {
     const rill = String(outdoor('Old Rill').props.text);
-    const garnet = String(outdoor('Garnet').props.text);
+    // (What Garnet tells of the night it started.)
+    const garnet = String((SCRIPTS.town_emberstead_garnet ?? []).find((s) => s[0] === 'say' && /west road/.test(String(s[2])))?.[2]);
     expect(rill).not.toMatch(/Hollow Crypt/);
     expect(garnet).not.toMatch(/Shattered Fortress/);
     for (const t of [rill, garnet]) expect(dialogPages(t, true).length, t).toBe(1);
@@ -62,10 +63,10 @@ describe('outdoor villagers', () => {
     const s = sim(maps, 'fw_house1', 'door');
     expect(talk(s, 'town_fw_house1_mika')).toMatch(/^Eskil: /);
     s.g.save.quests.q_fw_ice = 'done';
-    expect(talk(s, 'town_fw_house1_sunniva')).toMatch(/eskil, please fetch a cup/);
+    expect(talk(s, 'town_fw_house1_mika')).toMatch(/i told torsten that mama caught it/);
     s.g.save.quests.q_fw_ice = 'fish';
     s.g.setFlag('fish.frost_pike');
-    expect(talk(s, 'town_fw_house1_sunniva')).toMatch(/eskil, run and tell torsten and bjarn/);
+    expect(talk(s, 'town_fw_house1_sunniva')).toMatch(/eskil! go tell torsten!/);
   });
 });
 
@@ -113,7 +114,8 @@ describe('doors', () => {
 });
 
 describe('the order of the reveals', () => {
-  const broke = /broke (another|vaelkor's) world/;
+  /** What the builders did over there, and what he did himself: whoever says it before he has seen it gives it away. */
+  const broke = /everything over there (dried up|died)|took eight stones|took their ground/;
 
   it('Olm and Halvenne say nothing of the broken world until Oswin has read it in the stones', () => {
     for (const count of [0, 2, 3]) {
@@ -124,8 +126,10 @@ describe('the order of the reveals', () => {
         s.g.save.quests.q_fw_apprentice = 'done';
         s.g.setFlag('restored.d03', count === 3);
       }
-      expect(talk(olm, 'town_sh_hall_olm'), `${count} relics`).not.toMatch(broke);
-      expect(talk(sage, 'town_su_sage_halvenne'), `${count} relics`).not.toMatch(broke);
+      for (let i = 0; i < 4; i++) {
+        expect(talk(olm, 'town_sh_hall_olm'), `${count} relics`).not.toMatch(broke);
+        expect(talk(sage, 'town_su_sage_halvenne'), `${count} relics`).not.toMatch(broke);
+      }
     }
     // Four relics: the way out of the dungeon leads outdoors, and there Oswin tells it first.
     const s = sim(maps, 'd04_f1', 'entrance');
@@ -147,14 +151,22 @@ describe('the order of the reveals', () => {
     s.g.save.quests.q_fw_apprentice = 'done';
     s.g.enterMap('su_sage', 'door');
     s.step(5);
-    expect(talk(s, 'town_su_sage_halvenne'), 'first she says who she is').not.toMatch(broke);
-    expect(talk(s, 'town_su_sage_halvenne')).toMatch(broke);
-    relics(s.g, 6);
+    s.g.setFlag('seen.halvenne_letter');
+    s.g.setFlag('seen.halvenne_camp');
+    let said = '';
+    for (let i = 0; i < 4; i++) said += talk(s, 'town_su_sage_halvenne');
+    expect(said).toMatch(broke);
+    relics(s.g, 7);
     s.g.enterMap('sh_hall', 'door');
     s.step(5);
-    const olm = talk(s, 'town_sh_hall_olm');
-    expect(olm).toMatch(broke);
-    expect(olm).toMatch(/told no one/); // as the last log in the mines does
+    // Slate has told him who cut the marks in the mine. The rest he hears from the hero, who has to have seen it.
+    s.g.setFlag('restored.d03');
+    let olm = '';
+    for (let i = 0; i < 3; i++) olm += talk(s, 'town_sh_hall_olm');
+    expect(olm).toMatch(/hessa/);
+    expect(olm).not.toMatch(broke);
+    s.g.setFlag('seen.story_seven');
+    expect(talk(s, 'town_sh_hall_olm')).toMatch(broke);
   });
 });
 

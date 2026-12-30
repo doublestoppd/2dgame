@@ -87,14 +87,15 @@ describe('gifts and shop prompts', () => {
     expect(d.item).toBe('ring:angler');
   });
 
-  it('a shopkeeper asks "What will it be?" under a name plate, not with the name in the text', () => {
+  it('a shopkeeper asks under a name plate, not with the name in the text', () => {
     let shops = 0;
     for (const [id, steps] of Object.entries(SCRIPTS)) {
-      const choice = steps.find((st) => st[0] === 'choice' && String(st[1]).includes('What will it be?'));
+      const choice = steps.find((st) => st[0] === 'choice' && JSON.stringify(st[2]) === '[["Buy","buy"],["Talk","talk"]]');
       if (!choice) continue;
       shops++;
-      expect(choice[1], id).toBe('What will it be?');
       expect(typeof choice[3] === 'string' && choice[3] !== '', id).toBe(true);
+      expect(String(choice[1]), id).toMatch(/^[A-Z].*[.?!]$/);
+      expect(String(choice[1]), id).not.toContain(String(choice[3]));
       const s = sim(openMap());
       s.g.script.start(s.g, [choice, ['label', 'buy'], ['label', 'talk']]);
       s.step(2);
