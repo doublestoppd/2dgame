@@ -133,7 +133,7 @@ describe('a chest that waits', () => {
     const seen = [Number(b.d.down)];
     expect([b.off, chest.off]).toEqual([false, true]);
     for (;;) {
-      const foe = s.g.actors.find((a) => a.type === 'enemy' && a.room === 'r1_3' && !a.off && !a.dead);
+      const foe = s.g.actors.find((a) => a.type === 'enemy' && a.room === 'r1_3' && a.props.flag && !a.off && !a.dead);
       if (!foe) break;
       s.g.kill(foe);
       s.step(20);

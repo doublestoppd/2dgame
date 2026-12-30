@@ -899,6 +899,10 @@ export const SFX: Record<string, SfxLayer[]> = {
   rattle_big: [n('lowpass', 420, 140, 0.14, 0.45), o('triangle', 120, 80, 0.14, 0.3), n('bandpass', 1500, 1200, 0.05, 0.24, 0.05, { q: 2 }), n('bandpass', 1700, 1300, 0.05, 0.2, 0.14, { q: 2 })],
   barred: [n('lowpass', 620, 220, 0.09, 0.4), o('triangle', 150, 100, 0.1, 0.3), n('bandpass', 1200, 900, 0.03, 0.18, 0.06, { q: 2 })],
   chime: [o('sine', 1319, 1319, 0.4, 0.12), o('sine', 1976, 1970, 0.3, 0.06, 0.01), o('triangle', 2637, 2637, 0.12, 0.04)],
+  // A pile of stones comes down, stone after stone.
+  crumble: [n('lowpass', 1100, 180, 0.4, 0.32), o('sine', 120, 60, 0.16, 0.34), o('triangle', 260, 170, 0.06, 0.14, 0.1), o('triangle', 220, 140, 0.06, 0.12, 0.19), o('triangle', 180, 110, 0.07, 0.1, 0.29)],
+  // The rim of a glass, touched once.
+  ping: [o('sine', 1320, 1318, 0.42, 0.13), o('sine', 2640, 2636, 0.2, 0.04)],
   tink: [o('triangle', 620, 590, 0.12, 0.2), o('square', 1480, 1460, 0.05, 0.04), n('lowpass', 900, 400, 0.05, 0.2)],
   whir: [n('bandpass', 700, 1100, 0.12, 0.2, 0, { q: 2, a: 0.03 }), n('bandpass', 1000, 600, 0.2, 0.16, 0.12, { q: 2 }), o('triangle', 240, 190, 0.09, 0.1)],
   crackle: [n('highpass', 4200, 5200, 0.025, 0.24), n('highpass', 3600, 4800, 0.02, 0.2, 0.06), n('highpass', 4600, 5400, 0.02, 0.16, 0.13), o('square', 118, 120, 0.12, 0.04)],

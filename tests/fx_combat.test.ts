@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import '../src/game/bosses';
 import { BOSSES } from '../src/game/bossapi';
 import { ENEMIES } from '../src/game/data';
-import { materialOf } from '../src/game/fx/materials';
+import { type Material, materialOf } from '../src/game/fx/materials';
 import type { Actor } from '../src/game/types';
 import { hasEnd } from '../src/platform/fx/combat/deaths';
 import { hasEntrance } from '../src/platform/fx/combat/entrances';
@@ -21,7 +21,9 @@ describe('every creature', () => {
   it('has an ending of its own kind', () => {
     for (const [kind, def] of Object.entries(ENEMIES)) {
       const a = { type: 'enemy', props: { kind }, def, sprite: '', d: {} } as unknown as Actor;
-      expect(hasEnding(materialOf(a)), `${kind}: ${materialOf(a)}`).toBe(true);
+      // (A row may name its ending itself: a cloud of gnats is of no stuff, and goes like mist.)
+      const end = (def.die as Material | undefined) ?? materialOf(a);
+      expect(hasEnding(end), `${kind}: ${end}`).toBe(true);
     }
   });
 });

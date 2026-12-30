@@ -9,12 +9,12 @@ import { openMap, sim, type Sim } from './helpers';
 
 // (And a little: the world stands still for a moment when a blow lands.)
 const FULL = Math.ceil(SPIN.full / SIM_DT) + 14;
-/** Four beetles that stand still, one on each side of him, and one far off. */
+/** Four beetles without their hay balls (those take the first blow) that stand still, one on each side of him, and one far off. */
 function ring(): Sim {
   const m = openMap(20, 20, 10, 10);
   [[10, 9], [10, 11], [9, 10], [11, 10], [15, 10]].forEach(([x, y], i) => m.entities.push({ id: `e${i}`, type: 'enemy', x: x!, y: y!, w: 1, h: 1, props: { kind: 'field_beetle' } }));
   const s = sim(m);
-  for (const a of s.g.actors) if (a.type === 'enemy') { a.hp = a.maxHp = 50; a.frozen = 99; }
+  for (const a of s.g.actors) if (a.type === 'enemy') { a.hp = a.maxHp = 50; a.frozen = 99; a.d.ball = false; }
   s.g.p.inv = 99;
   return s;
 }

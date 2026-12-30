@@ -1,6 +1,7 @@
 // Echo, the eighth spell: where it can stand, what takes it away, what it
 // presses, how it strikes with him, and the ways that stay open behind him.
 
+import type { Actor } from '../src/game/types';
 import { describe, expect, it } from 'vitest';
 import { TILE } from '../src/core/config';
 import { TERRAIN } from '../src/core/mapFormat';
@@ -284,12 +285,14 @@ describe('the raft', () => {
 });
 
 describe('its strike', () => {
+  /** The cairn has long been found out: it is no pile of stones any more, and past its first moment. */
+  const up = (a: Actor): void => { Object.assign(a.d, { mask: false, risen: true, woke: true, saw: true, soft: 0 }); };
   const duel = (): { s: Sim; a: string; b: string } => {
     const m = openMap();
     const a = put(m, 'enemy', 10, 12, { kind: 'stone_golem' });
     const b = put(m, 'enemy', 5, 12, { kind: 'stone_golem' });
     const s = start(m, 10, 11);
-    for (const id of [a, b]) { act(s, id).hp = 99; act(s, id).stun = 99; }
+    for (const id of [a, b]) { act(s, id).hp = 99; act(s, id).stun = 99; up(act(s, id)); }
     cast(s);
     s.place(5, 11);
     s.g.p.facing = 'down';
@@ -335,6 +338,7 @@ describe('its strike', () => {
     const s = start(m, 10, 10);
     act(s, id).hp = 99;
     act(s, id).stun = 99;
+    up(act(s, id));
     cast(s);
     s.step(20);
     const alone = (): number => { const h = act(s, id).hp; s.step(1, stop, ['melee']); const d = h - act(s, id).hp; s.step(40); return d; };
