@@ -11,7 +11,7 @@
 import { TILE_BY_ID } from '../../../src/core/tileset';
 import { thing } from '../../lib/things';
 import { defineRegion } from '../compose';
-import { person } from '../people';
+import { notThatNight, person } from '../people';
 import { cave, gateway, houses, spread, type Stamp } from '../stamps';
 
 const house = houses('frostwick');
@@ -303,7 +303,8 @@ export default defineRegion({
       // One pike was in there, so now they have all got their nets out. The rack stays empty.
       things: [[3, 3, thing('f2_nets', 'netpoles', '', { cond: NETS })], [5, 6, thing('f2_rack', 'fishrack_empty', '', { cond: NETS })]],
       add: [
-        ['npc', 'torsten', 3, 6, person('npc_21', { cond: NETS, facing: 'up' })],
+        ['npc', 'torsten', 3, 6, person('npc_21', { cond: notThatNight(NETS), facing: 'up' })],
+        ['trigger', 'home', 0, 0, { script: 'lanterns_out', once: 'seen.lanterns_out', cond: 'seen.lantern_night' }, 10, 9],
         ['npc', 'sunniva', 3, 5, person('fw_house1.sunniva', { cond: NETS, facing: 'left' })],
         ['mark', 'soup', 6, 5, { tile: 'pot', cond: `${NETS},ending_seen` }],
       ],

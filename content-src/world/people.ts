@@ -13,6 +13,11 @@ export const butNotThen = (cond = ''): string => {
   const c = cond === '' ? '' : `${cond},`;
   return `${c}!seen.evening|${c}veil.stabilised`;
 };
+/** The same for the night of the lanterns at Stillwater: from the first light until the hero leaves the town (or comes by where they live). */
+export const notThatNight = (cond = ''): string => {
+  const c = cond === '' ? '' : `${cond},`;
+  return `${c}!seen.lantern_night|${c}seen.lanterns_out`;
+};
 
 /** `who`: a person of the catalog ("npc_10") or of a house ("wb_elder.maren"). `pose`: sits, or holds something (src/platform/art/carried.ts). */
 export function person(who: string, more: Props = {}): Props {

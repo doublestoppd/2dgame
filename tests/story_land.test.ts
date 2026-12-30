@@ -92,10 +92,11 @@ describe('people who are not where they were', () => {
     for (const s of ['H2', 'P7']) expect(on(s).filter((e) => e.type === 'enemy'), s).toEqual([]);
   });
   it('one Bram, one Torsten, one Jo, one Arn, one Ilse, one Nan, whatever has been done', () => {
-    for (let n = 0; n <= 8; n++) for (const done of [[], ['q_fw_ice', 'q_su_scarab', 'q_sh_ore'], ['q_fw_ice', 'q_su_scarab', 'q_sh_ore', 'q_sw_festival']]) for (const flags of [[], ['seen.evening'], ['seen.evening', 'veil.stabilised'], ['seen.evening', 'veil.stabilised', 'ending_seen', 'seen.lantern_night', 'seen.lanterns_out']]) {
+    for (let n = 0; n <= 8; n++) for (const done of [[], ['q_fw_ice', 'q_su_scarab', 'q_sh_ore'], ['q_fw_ice', 'q_su_scarab', 'q_sh_ore', 'q_sw_festival'], ['q_fw_ice', 'q_sh_warden', 'q_sw_festival']]) for (const flags of [[], ['seen.evening'], ['seen.evening', 'veil.stabilised'], ['seen.evening', 'veil.stabilised', 'ending_seen', 'seen.lantern_night'], ['seen.evening', 'veil.stabilised', 'ending_seen', 'seen.lantern_night', 'seen.lanterns_out']]) {
       if (flags.length > 0 && n < 8) continue; // the last evening and the days after it only come with all eight
+      if (flags.includes('seen.lantern_night') && !done.some((q) => q === 'q_sw_festival')) continue; // no lanterns without the errand
       const g = day(n, done, flags);
-      for (const name of ['Bram', 'Torsten', 'Jo', 'Arn', 'Ilse', 'Nan', 'Burner']) expect(where(g, name).length, `${name}, ${n} stones, ${done.join()} ${flags.join()}`).toBe(1);
+      for (const name of ['Bram', 'Torsten', 'Granit', 'Jo', 'Arn', 'Ilse', 'Nan', 'Burner']) expect(where(g, name).length, `${name}, ${n} stones, ${done.join()} ${flags.join()}`).toBe(1);
     }
     expect([2, 3, 4, 7].map((n) => where(day(n), 'Bram').join())).toEqual(['H11', 'J10', 'H11', 'J10']);
   });

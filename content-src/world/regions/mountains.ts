@@ -5,7 +5,7 @@
 
 import { thing } from '../../lib/things';
 import { defineRegion } from '../compose';
-import { butNotThen, person, speaks } from '../people';
+import { butNotThen, notThatNight, person, speaks } from '../people';
 import { cave, fill, front, gateway, houses, spread, landmark } from '../stamps';
 
 const house = houses('stonehaven');
@@ -325,7 +325,8 @@ export default defineRegion({
         front('hall', 0, 0), fill('stone_floor', 3, 4, 1, 4),
         spread('setts', [8, 3]), spread('bench', [7, 6]), spread('cart', [9, 3]),
       ],
-      put: [['to_sh_hall', 3, 3], ['out_sh_hall', 3, 4], ['sign_stonehaven', 6, 4], ['poi_stonehaven', 3, 3], ['npc_14', 4, 4]],
+      put: [['to_sh_hall', 3, 3], ['out_sh_hall', 3, 4], ['sign_stonehaven', 6, 4], ['poi_stonehaven', 3, 3], ['npc_14', 4, 4, { props: { cond: `!quest:q_sh_warden=done|${notThatNight()}` } }]],
+      add: [['trigger', 'home', 0, 0, { script: 'lanterns_out', once: 'seen.lanterns_out', cond: 'seen.lantern_night' }, 10, 9]],
       terrain: [[3, 3, 0]],
     },
 
