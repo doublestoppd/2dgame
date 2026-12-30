@@ -83,7 +83,7 @@ export const CAST: Record<string, FoeCode> = {
     init(a) { Object.assign(a.d, { x1: midX(a), y1: a.y + a.h, x2: midX(a), y2: a.y + a.h, go1: 0, go2: 0 }); },
     always(a, g, dt) {
       a.d.mad = a.d.naked !== true && D(a, 'madT') > g.time;
-      if (a.stun <= 0) a.d.tossed = false;
+      if (a.stun <= 0) a.d.spin = '';
       // Her two walk behind her; when she curls up they wait, and then they run.
       if (a.d.mv === 'ball' && (a.state === 'windup' || a.state === 'strike')) return;
       for (const i of [1, 2]) {
@@ -143,12 +143,12 @@ export const CAST: Record<string, FoeCode> = {
       // A ball of thorns, ready to be thrown.
       telekinesis(a) {
         if (a.d.naked === true) return false;
-        a.d.tossed = true;
+        a.d.spin = 'curl';
         a.frame = frameOf(a.def!, 'curl1', a.facing);
         return false;
       },
     },
-    pose: (a) => (a.d.tossed === true && a.stun > 0 ? `curl${Math.floor(a.stun * 14) % 4}` : a.state === 'special' && a.d.sp === 'shut' ? 'curl0' : a.state === 'rest' && a.d.after === 'stunned' ? 'dizzy' : undefined),
+    pose: (a) => (a.d.spin === 'curl' && a.stun > 0 ? `curl${Math.floor(a.stun * 14) % 4}` : a.state === 'special' && a.d.sp === 'shut' ? 'curl0' : a.state === 'rest' && a.d.after === 'stunned' ? 'dizzy' : undefined),
   },
 
   stump_toad: {

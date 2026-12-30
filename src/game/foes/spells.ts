@@ -8,6 +8,7 @@ import { codeOf } from './cast';
 import { flee, overEdge, special } from './answers';
 import { D } from './parts';
 import { noise, rise } from './life';
+import { frameOf } from './table';
 import { midX, midY } from './turns';
 
 /** A spell has touched it. True: the general effect (ice, fire) is left out. */
@@ -66,6 +67,8 @@ export function pushIce(a: Actor, hit: Hit): void {
 export function carried(a: Actor, g: Game, dt: number): boolean {
   if (D(a, 'slT') <= 0) return false;
   a.d.slT = D(a, 'slT') - dt;
+  // (Some turn over and over.)
+  if (a.d.spin) a.frame = frameOf(a.def!, `${String(a.d.spin)}${Math.floor(D(a, 'slT') * 20 + 40) % 4}`, a.facing);
   const ux = D(a, 'slx');
   const uy = D(a, 'sly');
   const r = g.move(a, ux * 140 * dt, uy * 140 * dt, a.def?.flying ? 'fly' : 'ground', a);

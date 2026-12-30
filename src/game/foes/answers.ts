@@ -216,7 +216,7 @@ function daunt(a: Actor, g: Game, fell: number): void {
   if (fell < 2 || a.ent === null) return;
   const left = g.actors.filter((o) => o !== a && o.type === 'enemy' && !o.dead && !o.off && !o.remove && o.room === a.room && (g.rooms.length > 0 || Math.hypot(midX(o) - midX(a), midY(o) - midY(a)) < 160));
   const o = left[0];
-  if (left.length !== 1 || !o?.def?.moves || !o.def.light || o.def.armor || o.def.speed <= 0 || o.ent === null || o.d.met !== true || !free(o) || o.d.hid === true || o.d.on || o.d.daunted === true) return;
+  if (left.length !== 1 || !o?.def?.moves || !o.def.light || o.def.armor || o.def.speed <= 0 || o.ent === null || o.d.met !== true || !(free(o) || (o.state === 'special' && o.d.sp === 'duck')) || o.d.hid === true || o.d.on || o.d.daunted === true) return;
   o.d.daunted = true;
   special(o, 'daunt', 1.5, 'rest');
   g.pop(midX(o) + 4, o.y - 6, '~spark', '#bfe0ea');

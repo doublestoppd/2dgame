@@ -177,7 +177,7 @@ export const CAST: Record<string, FoeCode> = {
         special(a, 'bellow', 0.7, 'wind2');
         g.sfx.push('foe_floe_tusker_call');
         g.shake = Math.max(g.shake, 0.12);
-        for (const o of friends(a, g, 170)) if (free(o)) { special(o, 'duck', 1.1, D(o, 'wall') > 0 ? 'hidden' : 'duck'); }
+        for (const o of friends(a, g, 170)) if (free(o) || (o.state === 'special' && o.d.sp === 'build')) { special(o, 'duck', 1.1, D(o, 'wall') > 0 ? 'hidden' : 'duck'); }
       }
       if (D(a, 'soft') > 0 && D(a, 'soft') < g.time) Object.assign(a.d, { soft: 0, swift: 1 });
     },
