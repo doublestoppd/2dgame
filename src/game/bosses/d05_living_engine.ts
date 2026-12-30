@@ -11,7 +11,7 @@
 // Attacks, all with a wind-up of 0.6 s or more:
 //   aim   - a fan of bolts at the player
 //   surge - the floor under the player's feet is marked, then erupts
-//   ring  - (last phase) a ring of bolts, and static mites crawl out
+//   ring  - (last phase) a ring of bolts, and a relay crawls out
 
 import { aim, go, registerBoss, ringShots, touch } from '../bossapi';
 import { mark } from '../echo';
@@ -162,7 +162,7 @@ registerBoss('d05_living_engine', {
         }
         break;
       case 'ring':
-        if (a.t > 0.7) {
+        if (a.t > 0.9) {
           ringShots(g, cx, cy + 6, 10, 56, { dmg: 1, kind: 'bolt', life: 2.6, offset: Number(a.d.cycle) * 0.3 });
           // (One at a time: he has bolts to read and coils to wake as well.)
           if (relays(a, g) < 1) {
