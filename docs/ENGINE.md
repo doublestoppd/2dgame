@@ -236,7 +236,8 @@ also ask `near:<place>` (within two screens of `poi_<place>`) and `in:veil`.
 `["calm"]` clears enemies near the hero before a scene out in the
 world. Figures in a scene act with
 `["pose", id, name, beats?]` (`src/platform/art/poses.ts`), `go` / `arrive`,
-`pan`, `prop`, `fly` and `caption`; all are listed at the top of `script.ts`.
+`pan`, `prop`, `fly` and `caption`; `["box", "top"]` keeps the text at the top
+while what matters happens low in the picture. All are listed at the top of `script.ts`.
 **The main goal** (`src/game/goals.ts`) is worked out from the state of the
 game and never stored: it is the first row of the quest log, the Goal arrow
 on the world map and the notice when it changes. **Control prompts**

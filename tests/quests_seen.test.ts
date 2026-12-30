@@ -6,14 +6,10 @@ import type { MapEntity } from '../src/core/mapFormat';
 import { acquireSpell, collectRelic, defeatBoss } from '../src/core/progression';
 import { DUNGEONS, QUESTS, SCRIPTS } from '../src/game/data';
 import { shippedMaps, sim } from './helpers';
-import { UNPLACED } from './unwritten';
 
 const maps = shippedMaps();
 /** What stands or walks around. (A chest that waits for a quest is not what the quest leaves behind.) */
 const SEEN = new Set(['mark', 'patch', 'npc', 'critter', 'sign']);
-/** Shown out of doors only: they come with the rest of the land. */
-const LAND = ['q_wb_boat', 'q_lh_seed', 'q_sh_ore', 'q_sh_warden', 'q_fw_ice', 'q_su_scarab', 'q_su_well', 'q_em_eel'];
-const landOwed = UNPLACED.some((u) => u.part === 'part 5');
 
 /** Flags that nothing but the scripts of this quest sets: "fen.3" is Marsh Fever as much as quest:q_rb_remedy is. */
 const setters = new Map<string, Set<string>>();
@@ -34,7 +30,6 @@ describe('what a quest leaves behind', () => {
       const found = [...maps.values()].flatMap((m) => m.entities.filter((e) => SEEN.has(e.type) && asks(e, quest, flags)).map((e) => `${m.id}: ${e.id}`));
       // The letter of the main story changes who is where, not a thing in a room.
       if (quest === 'q_fw_apprentice') return void expect(Object.keys(SCRIPTS)).toContain('halvenne_letter');
-      if (landOwed && LAND.includes(quest)) return;
       expect(found.length, quest).toBeGreaterThan(0);
     });
   }

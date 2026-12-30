@@ -8,12 +8,8 @@ import { acquireSpell, collectRelic, defeatBoss } from '../src/core/progression'
 import { DUNGEONS, QUESTS, SCRIPTS } from '../src/game/data';
 import { dialogPages } from '../src/game/script';
 import { readScene, shippedMaps, sim } from './helpers';
-import { UNWRITTEN } from './unwritten';
 
 const maps = shippedMaps();
-/** The four towns in the east are written by somebody else: until their scenes are there, only the west is looked at. */
-const EAST = ['stonehaven', 'frostwick', 'sunwell', 'emberstead'];
-const eastOwed = 'brakka_board' in UNWRITTEN || 'slate_tag' in UNWRITTEN;
 /** How many stones he has when the ruin by this town is done. (Willowbrook has none: the nights there change by the third.) */
 const DONE: Readonly<Record<string, number>> = { willowbrook: 3, leafhollow: 1, stillwater: 2, stonehaven: 3, frostwick: 4, sunwell: 5, reedbank: 6, emberstead: 7 };
 const PREFIX: Readonly<Record<string, string>> = { wb: 'willowbrook', lh: 'leafhollow', sw: 'stillwater', sh: 'stonehaven', fw: 'frostwick', su: 'sunwell', rb: 'reedbank', em: 'emberstead' };
@@ -22,7 +18,7 @@ interface Who { town: string; name: string; script: string; map: string }
 const everybody: Who[] = [
   ...Object.entries(ROSTER).flatMap(([map, people]) => Object.values(people).map((p) => ({ town: PREFIX[map.slice(0, 2)]!, name: p.name, script: p.script, map }))),
   ...TOWNS.flatMap((t) => t.npcs.map(([name, , , , , , script]) => ({ town: t.id, name, script: script ?? '', map: 'overworld' }))),
-].filter((w) => !(eastOwed && EAST.includes(w.town)));
+];
 
 /** All that this person says in a few visits, one after the other. (Quests begin on the way, as they do in the game; `done`: he has been through with all of them.) */
 function hear(w: Who, stones: number, flags: string[], done = false): string[] {
@@ -46,7 +42,7 @@ function hear(w: Who, stones: number, flags: string[], done = false): string[] {
 describe('everybody in the towns', () => {
   it('has a script', () => {
     expect(everybody.filter((w) => !SCRIPTS[w.script]).map((w) => w.name)).toEqual([]);
-    expect(everybody.length).toBeGreaterThanOrEqual(eastOwed ? 36 : 74);
+    expect(everybody.length).toBeGreaterThanOrEqual(74);
   });
   for (const w of everybody) {
     it(`${w.name} (${w.town}) has a word before, another one after, and a last one`, () => {
@@ -70,18 +66,17 @@ describe('everybody in the towns', () => {
       expect(release.some((l) => !union.includes(l)), `${w.name}: release`).toBe(true);
       expect(union.some((l) => !release.includes(l)), `${w.name}: union`).toBe(true);
     }
-    expect(everybody.filter((o) => TWO.includes(o.name)).length).toBe(eastOwed ? 3 : 5);
+    expect(everybody.filter((o) => TWO.includes(o.name)).length).toBe(5);
   });
 });
 
 describe('what they say', () => {
-  const quest = (id: string): string => ({ wb: 'willowbrook', lh: 'leafhollow', sw: 'stillwater', sh: 'stonehaven', fw: 'frostwick', su: 'sunwell', rb: 'reedbank', em: 'emberstead' })[/^quest_(\w\w)_/.exec(id)?.[1] ?? ''] ?? '';
-  const scripts = Object.entries(SCRIPTS).filter(([id]) => /^(town|quest)_/.test(id) && !(eastOwed && (everybody.every((w) => w.script !== id) && id.startsWith('town_') || EAST.includes(quest(id)))));
+  const scripts = Object.entries(SCRIPTS).filter(([id]) => /^(town|quest)_/.test(id));
   const lines = scripts.flatMap(([id, steps]) => steps.filter((s) => s[0] === 'say').map((s) => ({ id, who: String(s[1]), text: String(s[2]) })));
 
   it('no two shopkeepers greet alike, and each has at least three greetings', () => {
     const asks = scripts.map(([id, steps]) => ({ id, texts: steps.filter((s) => s[0] === 'choice' && JSON.stringify(s[2]).startsWith('[["Buy"')).map((s) => String(s[1])) })).filter((a) => a.texts.length > 0);
-    expect(asks.length).toBe(eastOwed ? 6 : 10);
+    expect(asks.length).toBe(10);
     for (const a of asks) expect(new Set(a.texts).size, a.id).toBeGreaterThanOrEqual(3);
     const all = asks.flatMap((a) => a.texts);
     expect(all.filter((t, i) => all.indexOf(t) !== i)).toEqual([]);
