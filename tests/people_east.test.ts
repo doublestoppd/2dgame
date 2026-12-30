@@ -143,7 +143,7 @@ describe('the scenes that belong to them', () => {
   };
   it('the board: she sends him away when the mine is shut, and does not send him in when it is open', () => {
     const shut = play('overworld', 'brakka_board').said.join(' ');
-    expect(shut).toMatch(/thirty-one here/);
+    expect(shut).toMatch(/thirty-two people went down, and thirty-one came up/);
     expect(shut).toMatch(/come back when it is/);
     expect(shut).not.toMatch(/slate/i);
     const open = play('overworld', 'brakka_board', (s) => {
@@ -163,7 +163,7 @@ describe('the scenes that belong to them', () => {
   });
   it('the tag is the last thing that changes, and it hangs there only once', () => {
     const { s, said } = play('overworld', 'slate_tag');
-    expect(said).toEqual(["Slate: hi, brakka. i ate everybody's lunch.", 'Warden Brakka: thirty-two. okay. go home and lie down.']);
+    expect(said).toEqual(["Slate: hi, brakka. sorry it took so long.", "Warden Brakka: that's all thirty-two. go home and lie down, slate."]);
     expect(s.g.flag('seen.slate_tag')).toBe(true);
     s.g.run('slate_tag');
     expect(readScene(s)).toEqual([]);
@@ -203,7 +203,7 @@ describe('the scenes that belong to them', () => {
   it('Brannoch knows the wand wherever he is met first, and only then', () => {
     const { s, said } = play('fw_inn', 'town_fw_inn_brannoch');
     expect(said.join(' ')).toMatch(/that's oswin's wand/);
-    expect(said.at(-1)).toMatch(/tell him the chair's free/);
+    expect(said.at(-1)).toMatch(/tell him his chair's free/);
     expect(s.g.flag('seen.brannoch_wand')).toBe(true);
     s.g.run('town_fw_inn_brannoch');
     expect(readScene(s).join(' ')).not.toMatch(/oswin's wand/);
@@ -233,7 +233,7 @@ describe('the scenes that belong to them', () => {
     readScene(s);
     expect(g.save.quests.q_sh_ore).toBe('done');
     g.run('town_stonehaven_arn');
-    expect(readScene(s).join(' ')).toMatch(/i keep hitting next to it/);
+    expect(readScene(s).join(' ')).toMatch(/i keep missing with this hand/);
     stones(4);
     g.run('town_stonehaven_arn');
     expect(readScene(s).join(' ')).toMatch(/hold the tongs[\s\S]*all day/);

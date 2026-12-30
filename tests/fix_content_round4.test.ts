@@ -41,7 +41,7 @@ describe('outdoor villagers', () => {
     expect(garnet).not.toMatch(/Shattered Fortress/);
     for (const t of [String(outdoor('Old Rill').props.text), garnet]) expect(dialogPages(t, true).length, t).toBe(1);
     // A marsh fishing spot in the southwest corner of Reedbank, with those fish in it.
-    expect(rill).toMatch(/Loach/);
+    expect(rill).toMatch(/\bloach\b/);
     expect(rill).toMatch(/Lantern Gar/);
     const town = byId('overworld', 'poi_reedbank');
     const spot = world.entities.find((e) => e.type === 'fishing' && e.props.table === 'marsh' && Math.abs(e.x - town.x) <= 11 && Math.abs(e.y - town.y) <= 8)!;

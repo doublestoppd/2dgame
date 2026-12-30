@@ -86,7 +86,7 @@ describe('lines that quote the tuning', () => {
     s.g.setFlag('met.wb_store_hobb'); // (first he wants to hear about the light)
     expect(talk(s, 'town_wb_store_hobb')).toContain(`${fragment} crowns`);
     s.g.setFlag('bought.wb_store.2');
-    expect(talk(s, 'town_wb_store_hobb')).toMatch(/bite sooner on the bait, and you catch better ones/);
+    expect(talk(s, 'town_wb_store_hobb')).toMatch(/bite sooner with it, and you catch better ones/);
   });
 
   it('Marta sends him after a fish that lives in the lake, and does not promise more money for lake fish', () => {
@@ -114,7 +114,7 @@ describe('lines that quote the tuning', () => {
     s.g.save.quests.q_wb_lure = 'done';
     s.g.setFlag('restored.d02');
     const said = talk(s, 'town_wb_tackle_marta');
-    expect(said).toMatch(/catfish in that lake/);
+    expect(said).toMatch(/got their lake back.*go up there for catfish/);
     expect(lake.map((f) => f.name)).toContain('Whiskered Catfish');
     expect(said).not.toMatch(/sells? for more|mirror carp/); // (the carp is Old Garrow's)
   });
@@ -140,7 +140,7 @@ describe('Corwin', () => {
     const all = says(steps(willowbrookTown, 'town_wb_boatshop_corwin')).join(' ');
     expect(all).not.toMatch(/I build boats here|good weather for launching/);
     // Finished quest: the plank is in, the next time the last nail, then the paint dries, and then his brother is out in her.
-    for (const [flags, set, words] of [[[], ['t.wb_boat_wet'], /the plank's in/], [[], [], /one more nail, and she's done/], [[], ['q.wb_boat.nail'], /paint's still wet/], [['d01', 'd02', 'd03', 'd04'], ['q.wb_boat.nail'], /he was out there at six/]] as const) {
+    for (const [flags, set, words] of [[[], ['t.wb_boat_wet'], /the plank's in/], [[], [], /one more nail, and she's done/], [[], ['q.wb_boat.nail'], /the paint has to dry/], [['d01', 'd02', 'd03', 'd04'], ['q.wb_boat.nail'], /ned was out in her at six/]] as const) {
       const s = sim(maps, 'wb_boatshop', 'door');
       s.g.save.quests.q_wb_boat = 'done';
       let pr = s.g.save.progress;

@@ -298,7 +298,7 @@ const ROOMS: Record<string, Room> = {
       '..........',
     ],
     npcs: ['burrlin'],
-    things: over(1, 0, ['jars', 'winterjars', '!quest:q_lh_burrow=done', 'Thirty-one jars. There are rings in the dust where the others were.'], ['jars_all', 'winterjars_full', 'quest:q_lh_burrow=done']),
+    things: over(1, 0, ['jars', 'winterjars', '!quest:q_lh_burrow=done', 'Jars of food for the winter. Some of them are missing.'], ['jars_all', 'winterjars_full', 'quest:q_lh_burrow=done']),
   },
   lh_house1: {
     name: 'Mosswick Burrow',

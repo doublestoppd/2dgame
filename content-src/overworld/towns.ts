@@ -75,11 +75,11 @@ export const TOWNS: readonly TownPlan[] = [
     fields: [[-6, 13, 5, 3], [4, 20, 6, 2], [16, 31, 5, 3]],
     exits: { w: [0, 9], n: [12, 0], s: [12, 19], e: [29, 12] },
     npcs: [
-      ['Old Bram', 'fisher', 28, 11, "You're standing in my light. No, over there. That's better.", false, 'town_willowbrook_bram'],
+      ['Old Bram', 'fisher', 28, 11, "They're biting today. You can sit down here, if you want.", false, 'town_willowbrook_bram'],
       ['Tilly', 'child', 12, 12, "Can I pet him? He's got a wet nose.", true, 'town_willowbrook_tilly'],
       ['Farmer Hazel', 'villager2', 5, 11, "Don't let him dig in there! Those are pumpkins!", true, 'town_willowbrook_hazel'],
-      ['Robin', 'villager', 22, 11, "Have you ever been past the crossroads? What's out there?", false, 'town_willowbrook_robin'],
-      ['Greta', 'villager3', 11, 16, "Get out of there! Not you. They're in my beans again.", true, 'town_willowbrook_greta'],
+      ['Robin', 'villager', 22, 11, 'Have you ever been past the crossroads?', false, 'town_willowbrook_robin'],
+      ['Greta', 'villager3', 11, 16, "They're in my beans again. Can you close that gate behind you?", true, 'town_willowbrook_greta'],
     ],
   },
   {
@@ -134,10 +134,10 @@ export const TOWNS: readonly TownPlan[] = [
     waystone: [5, 10], sign: [13, 7],
     exits: { w: [0, 5], e: [21, 5], s: [11, 13] },
     npcs: [
-      ['Granit', 'cairn', 9, 7, "I went to work this morning. I got all the way to the gate, and then I remembered.", false, 'town_stonehaven_granit'],
-      ['Slate', 'cairn_smith', 7, 5 + 2, "She gave me the week off. I went home and lay down, and then I was done lying down.", false, 'town_stonehaven_slate'],
-      ['Pebble', 'cairn', 15, 11, "Can your dog do any tricks? I can do one, but I need a chair.", true, 'town_stonehaven_pebble'],
-      ['Tessa', 'villager2', 19, 7, "You don't want to buy a mule, do you? No. I wouldn't, either.", true, 'town_stonehaven_tessa'],
+      ['Granit', 'cairn', 9, 7, "It's quiet up here when everybody's at work.", false, 'town_stonehaven_granit'],
+      ['Slate', 'cairn_smith', 7, 5 + 2, "I'm just sitting out here. It's nice to see the sky.", false, 'town_stonehaven_slate'],
+      ['Pebble', 'cairn', 15, 11, 'Can your dog do any tricks? Can he shake hands?', true, 'town_stonehaven_pebble'],
+      ['Tessa', 'villager2', 19, 7, "It's three days from here down to Stillwater, with a mule.", true, 'town_stonehaven_tessa'],
     ],
   },
   {
@@ -153,9 +153,9 @@ export const TOWNS: readonly TownPlan[] = [
     exits: { w: [0, 5], e: [21, 5], s: [10, 13] },
     rest: [6, 9],
     npcs: [
-      ['Inga', 'villager3', 12, 8 + 1, "What day is it? No, really.", false, 'town_frostwick_inga'],
-      ['Bjarn', 'villager', 3, 7, "What? I can't, come over here, out of the wind. No, that's worse. What?", true, 'town_frostwick_bjarn'],
-      ['Little Odda', 'child', 18, 8, "I made a snow dog! He needs a friend, but I only had one carrot.", true, 'town_frostwick_odda'],
+      ['Inga', 'villager3', 12, 8 + 1, "What day is it? I've lost track.", false, 'town_frostwick_inga'],
+      ['Bjarn', 'villager', 3, 7, "The inn's right over there, if you're cold.", true, 'town_frostwick_bjarn'],
+      ['Little Odda', 'child', 18, 8, 'I made a snow dog! Do you want to see him?', true, 'town_frostwick_odda'],
       ['Torsten', 'fisher', 8, 9, "Morning. Is it morning?", false, 'town_frostwick_halvar'],
     ],
   },
@@ -172,10 +172,10 @@ export const TOWNS: readonly TownPlan[] = [
     extras: [['floor', 'rug_round', 6, 10], ['floor', 'rug_round', 13, 5]],
     exits: { w: [0, 6], e: [21, 6], s: [10, 14] },
     npcs: [
-      ['Azim', 'shopkeeper', 4, 10, "I don't have a shop, I just have the table. It's figs. That's all it is.", false, 'town_sunwell_azim'],
-      ['Nerith', 'elder', 3, 8, "Don't step there. Or there. Actually, could you just stand still?", false, 'town_sunwell_nerith'],
-      ['Dalia', 'villager3', 12, 13, "It goes all day, and it goes all night. Thump, thump, thump.", true, 'town_sunwell_dalia'],
-      ['Kesh', 'villager2', 17, 13, "There's a bridge on the road to Emberstead, if you know where to put your feet. I don't.", true, 'town_sunwell_kesh'],
+      ['Azim', 'shopkeeper', 4, 10, "I don't have a shop, I just have the table. I've got figs today.", false, 'town_sunwell_azim'],
+      ['Nerith', 'elder', 3, 8, "Please don't step there. There's an old wall under the sand.", false, 'town_sunwell_nerith'],
+      ['Dalia', 'villager3', 12, 13, "There's shade over by the pool, if you're hot.", true, 'town_sunwell_dalia'],
+      ['Kesh', 'villager2', 17, 13, "There's a bridge on the road to Emberstead, but you can't see it.", true, 'town_sunwell_kesh'],
     ],
   },
   {
@@ -194,8 +194,8 @@ export const TOWNS: readonly TownPlan[] = [
     npcs: [
       ['Wick', 'fisher', 4, 11, "Watch the edge. And stay out of the green water, it stings.", false, 'town_reedbank_wick'],
       ['Old Rill', 'elder', 15, 12, "It's mostly loach here. I had a Lantern Gar on once. I had it right here.", false, 'town_reedbank_rill'],
-      ['Fen', 'reedbank_fen', 8, 7 - 1, "Get down low. No, lower. He's right there, under the board.", true, 'town_reedbank_fen'],
-      ['Orla', 'villager2', 17, 7, "That one's new. Can you jump on it for me?", true, 'town_reedbank_orla'],
+      ['Fen', 'reedbank_fen', 8, 7 - 1, "There's a frog right there, under the board.", true, 'town_reedbank_fen'],
+      ['Orla', 'villager2', 17, 7, "That board's new. You can step on it.", true, 'town_reedbank_orla'],
     ],
   },
   {
@@ -215,9 +215,9 @@ export const TOWNS: readonly TownPlan[] = [
     exits: { w: [0, 5], e: [21, 5], s: [10, 13] },
     npcs: [
       ['Smith Ulla', 'cairn_smith', 9, 7, "Say again? Other ear.", false, 'town_emberstead_ulla'],
-      ['Garnet', 'villager', 4, 7, "Don't stand still on the black part. That's how I lost the bottom of this one.", true, 'town_emberstead_garnet'],
+      ['Garnet', 'villager', 4, 7, "Don't stand still on the black part. It'll burn right through your boots.", true, 'town_emberstead_garnet'],
       ['Ashby', 'villager2', 19, 8 - 1, "That's good plate, that'll stop an ax. It's heavy, though.", true, 'town_emberstead_ashby'],
-      ['Bryn', 'child', 13, 10, "I made a sword! It came out as a spoon.", true, 'town_emberstead_bryn'],
+      ['Bryn', 'child', 13, 10, "I made a sword! It's kind of crooked.", true, 'town_emberstead_bryn'],
     ],
   },
 ];

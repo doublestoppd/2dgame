@@ -48,13 +48,13 @@ describe('quest wording', () => {
     }
     const offer = says((leafhollow as Record<string, unknown>).quest_lh_seed_offer).join(' ');
     expect(offer).toMatch(/Mossy Hollow/);
-    expect(offer, 'Yarrow is the one to ask').toMatch(/Yarrow's the only one who knows the way/);
+    expect(offer, 'Yarrow is the one to ask').toMatch(/Yarrow's the one who carried it there, so he knows the way/);
     expect(offer).not.toMatch(/swim|a cave west of (here|Leafhollow)\./);
     // The reminder does not read the log aloud, but it still names the cave and the swim.
     const remind = says((leafhollow as Record<string, unknown>).quest_lh_seed_remind).join(' ');
     expect((leafhollow as unknown as Record<string, unknown[][]>).quest_lh_seed_remind![0]).toEqual(['if', 'has_vest', 'wet']);
     expect(remind).toMatch(/Mossy Hollow/);
-    expect(remind).toMatch(/swim that river/);
+    expect(remind).toMatch(/It's across the river\. I used to swim that/);
     // The quest log footer shows five lines at most.
     expect(wrapUiText(texts[0]!, 136).length).toBeLessThanOrEqual(5);
 

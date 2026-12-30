@@ -65,7 +65,7 @@
     {"id":"jars_11","type":"mark","x":2,"y":1,"w":1,"h":1,"props":{"cond":"!quest:q_lh_burrow=done","tile":"winterjars_11"}},
     {"id":"jars_body_00","type":"patch","x":1,"y":0,"w":2,"h":1,"props":{"cond":"!quest:q_lh_burrow=done","terrain":1,"tile":""}},
     {"id":"jars_body_01","type":"patch","x":1,"y":1,"w":2,"h":1,"props":{"cond":"!quest:q_lh_burrow=done","terrain":1,"tile":""}},
-    {"id":"jars","type":"sign","x":1,"y":0,"w":2,"h":2,"props":{"bare":true,"cond":"!quest:q_lh_burrow=done","text":"Thirty-one jars. There are rings in the dust where the others were."}},
+    {"id":"jars","type":"sign","x":1,"y":0,"w":2,"h":2,"props":{"bare":true,"cond":"!quest:q_lh_burrow=done","text":"Jars of food for the winter. Some of them are missing."}},
     {"id":"jars_all_00","type":"mark","x":1,"y":0,"w":1,"h":1,"props":{"cond":"quest:q_lh_burrow=done","tile":"winterjars_full_00"}},
     {"id":"jars_all_10","type":"mark","x":2,"y":0,"w":1,"h":1,"props":{"cond":"quest:q_lh_burrow=done","tile":"winterjars_full_10"}},
     {"id":"jars_all_01","type":"mark","x":1,"y":1,"w":1,"h":1,"props":{"cond":"quest:q_lh_burrow=done","tile":"winterjars_full_01"}},

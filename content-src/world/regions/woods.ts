@@ -487,8 +487,8 @@ export default defineRegion({
       put: [['rest_2', 3, 5], ['frag_12', 8, 5], ['npc_burner', 4, 4, { props: { cond: '!relics>=3,!ending_seen' } }]],
       // His dog ran off the night the lights came, and one day it walks in again.
       add: [
-        ['npc', 'burner_glad', 4, 4, speaks('Charcoal Burner', 'villager2', 'He walked in last night like nothing happened! His feet are a mess, though. Do you know anything about feet?', 'relics>=3,!ending_seen')],
-        ['npc', 'burner_last', 4, 4, speaks('Charcoal Burner', 'villager2', "He won't go in the woods without me now. Watch the smoke, it's coming around to your side.", 'ending_seen')],
+        ['npc', 'burner_glad', 4, 4, speaks('Charcoal Burner', 'villager2', "He came back last night! His feet are all cut up, but he's eating.", 'relics>=3,!ending_seen')],
+        ['npc', 'burner_last', 4, 4, speaks('Charcoal Burner', 'villager2', "He won't go in the woods without me now. He's asleep in the hut.", 'ending_seen')],
       ],
     },
 

@@ -278,7 +278,7 @@ describe('small things on the way', () => {
     s.g.save.items.oswin_letter = 1;
     s.g.run('town_su_sage_halvenne');
     const all = readScene(s).join(' ');
-    expect(all).toMatch(/watch the string[\s\S]*that's his writing[\s\S]*why is he a dog/i);
+    expect(all).toMatch(/watch the string[\s\S]*that's his writing[\s\S]*oswin\? is that you\? in the dog/i);
     expect(s.g.save.quests.q_fw_apprentice).toBe('done');
   });
 });

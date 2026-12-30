@@ -7,11 +7,11 @@
     ["say","{hero}","Can't you make him a lighter one?"],
     ["say","Dorrum","Out of what? I had a lump of starmetal, that would've done it, that stuff weighs nothing. It went into the Windy Pit last fall, with the whole cart."],
     ["say","{hero}","I could go look."],
-    ["say","Dorrum","It's up behind the forge here, north and a little west. It's about this big. Take a bag, it's got edges."],
+    ["say","Dorrum","It's up behind the forge here, north and a little west. Take a bag for it, it's got sharp edges."],
     ["quest","q_sh_ore","find"]
   ],
   "quest_sh_ore_remind": [
-    ["say","Dorrum","It'll be all the way at the bottom, I think. The cart went in front first. Watch out for the wind in there, that's what got the cart."]
+    ["say","Dorrum","It'll be at the bottom, I think, with what's left of the cart. Watch out for the wind in there."]
   ],
   "quest_sh_ore_turnin": [
     ["say","{hero}","Is this it?"],
@@ -20,7 +20,7 @@
     ["say","Dorrum","I'd have paid the carter 120 to bring it up, so that's what you're getting."],
     ["give","crowns:120","q.sh_ore.reward","Dorrum"],
     ["say","{hero}","Should I go tell him?"],
-    ["say","Dorrum","No, no. Let me get it made first, so there's something to show him. Can you get the door?"],
+    ["say","Dorrum","No. Let me get it made first, so there's something to show him."],
     ["if","!relics=0","not0"],
     ["set","arn.0"],
     ["label","not0"],
@@ -48,18 +48,18 @@
     ["quest","q_sh_ore","done"]
   ],
   "quest_sh_warden_offer": [
-    ["say","Granit","Is Brakka behind you? If she asks, I'm not out here. I'm in bed."],
-    ["say","{hero}","There's nobody behind me. What happened to your arm?"],
-    ["say","Granit","The roof at the gate. I can't dig with it, and I can't just lie there, so I went up the high path to see if it needed clearing. And something came out of the cave and ran at me."],
+    ["say","Granit","Is Brakka around? I'm not supposed to be out here. I'm supposed to be in bed."],
+    ["say","{hero}","I didn't see her. What happened to your arm?"],
+    ["say","Granit","The roof came down at the gate. I got tired of lying there, so I went up the high path to see if it needed clearing. And something came out of the cave and ran at me."],
     ["say","{hero}","What was it?"],
-    ["say","Granit","I don't know! It had rocks on it. I put a rope across, so nobody goes up. Don't tell Brakka. She'd go up there by herself, and then we'd be short a warden, too."],
+    ["say","Granit","I don't know! It had rocks on it. I put a rope across, so nobody goes up. Don't tell Brakka, okay? She'd go up there by herself."],
     ["quest","q_sh_warden","hunt"]
   ],
   "quest_sh_warden_early": [
     ["say","Granit","I'm not supposed to be out here. I'm supposed to be in bed, with this arm. But somebody has to watch the high path. There's a thing up there in the cave, with rocks on it."],
     ["say","{hero}","That's dead. I was just up there."],
-    ["say","Granit","Dead? You mean it's lying down, or it's dead?"],
-    ["say","{hero}","It's dead."],
+    ["say","Granit","It's dead? Did you kill it?"],
+    ["say","{hero}","Yeah."],
     ["run","quest_sh_warden_tell"]
   ],
   "quest_sh_warden_beaten": [
@@ -69,7 +69,7 @@
     ["run","quest_sh_warden_tell"]
   ],
   "quest_sh_warden_tell": [
-    ["say","Granit","Then I have to go tell her. She's going to ask me what I was doing up there, and I don't know what I was doing up there, I was walking."],
+    ["say","Granit","Then I have to go tell her I was up there. She won't like it."],
     ["say","Granit","Can you come by, too, in a little while? It's easier if somebody else is standing there."],
     ["quest","q_sh_warden","tell"]
   ],
@@ -79,7 +79,7 @@
     ["say","Warden Brakka","I would have. You didn't have to go. I'm writing down that you did. That's 150 crowns."],
     ["give","crowns:150","q.sh_warden.reward","Warden Brakka"],
     ["quest","q_sh_warden","done"],
-    ["say","Warden Brakka","If you see him, tell him he can take the rope down. And then tell him to go to bed."]
+    ["say","Warden Brakka","If you see him, tell him he can take the rope down."]
   ],
   "quest_sh_stove_offer": [
     ["say","Dorrum","Do you ever get over to Frostwick? The inn there has a crack in the stove, right across, and it smokes."],
@@ -90,17 +90,17 @@
     ["quest","q_sh_stove","deliver"]
   ],
   "quest_sh_stove_remind": [
-    ["say","Dorrum","Is it in yet? She has to let the stove go cold first, all the way, or it'll warp. You could tell her that. If you're going."]
+    ["say","Dorrum","Is the plate in yet? She has to let the stove go cold first, all the way, or it'll warp. You could tell her that."]
   ],
   "quest_sh_stove_turnin": [
-    ["say","Hilde","Is that a stove plate? Is that for my stove? Who, wait, that's from Dorrum."],
+    ["say","Hilde","Is that a stove plate? Did Dorrum make that?"],
     ["take","stove_plate",1],
     ["say","{hero}","He said he had the metal lying around."],
-    ["say","Hilde","He did not! He walked over here himself in March to measure it, in all that snow, and he wouldn't even take his coat off. Did he say anything?"],
+    ["say","Hilde","He walked all the way over here in March to measure it, in the snow! Did he say anything?"],
     ["say","{hero}","He said it goes in with four bolts."],
-    ["say","Hilde","Four bolts. Okay. Well, you're not going back there with nothing. Here, that's leek. Keep it upright, the lid's no good."],
+    ["say","Hilde","Four bolts. Okay. Well, take him some soup from me. It's leek. Keep it upright, the lid's loose."],
     ["give","item:soup_jar","got.soup_jar","Hilde"],
-    ["say","Hilde","And take this. A guy left it as his tab. He owed me for eleven bowls, and I can't get it over my knuckle."],
+    ["say","Hilde","And this is for you. Somebody left it here when he couldn't pay. If you wear it, you heal up faster."],
     ["give","ring:recovery","q.sh_stove.reward","Hilde"],
     ["quest","q_sh_stove","soup"]
   ],
@@ -113,7 +113,7 @@
     ["wait",1.5],
     ["say","Dorrum","It's smoky in here. Does it sit flat? The plate?"],
     ["say","{hero}","I think so. She said you walked over there in March to measure it."],
-    ["say","Dorrum","I was over that way for something else. Just put it down by the, no, not there, that's hot."],
+    ["say","Dorrum","I was over there anyway. You can put it down on the bench."],
     ["face","dorrum","down"],
     ["quest","q_sh_stove","done"]
   ]

@@ -25,32 +25,32 @@ npc('reedbank', 'rb_elder', 'wenna', {
     'Good. Shut the door behind you, too, it bangs.',
   ] }],
   lines: [
-    ['ending_seen', "Don't get up, because I'm not getting up. There's tea in that pot. Pour me one, too, honey. No, more than that."],
-    ['is:finale', "I slept four nights in a row. I don't know what to do with myself after supper. Did I always have that chair?"],
-    ['restored.d06', "I had the window open last night. It was only frogs. I lay there listening to them for an hour, like a crazy person."],
+    ['ending_seen', "I'm not getting up. There's tea in that pot, honey. Pour me one, too."],
+    ['is:finale', 'I slept four nights in a row. I feel like a new person.'],
+    ['restored.d06', 'I had the window open last night, and all I heard was frogs.'],
     [null, 'He ate! Half a bowl, and then he wanted to know if frogs eat soup. Now if those lights would quit.'],
   ],
 });
 before('reedbank', 'town_rb_elder_wenna', 'quest:q_rb_remedy=done,relics>=4,!ending_seen', [
-  say('Elder Wenna', "Did you come by the steeple, the one out in the water? My grandmother got married in there. They all had to go in by boat, and somebody lost a shoe."),
+  say('Elder Wenna', 'Did you come by the steeple, the one out in the water? My grandmother got married in there. They all had to go in by boat.'),
 ], 'met.sunk_church');
 
 npc('reedbank', 'rb_shop', 'sedge', {
   name: 'Sedge', look: look('human', '#6a7a4a', '#3b2a20', 'straw', '#a7bd72'), shop: 'rb_shop',
   hooks: [{ when: 'quest:q_su_well=fetch,!q.su_well.item', run: R('q_su_well', 'sedge') }],
   lines: [
-    ['ending_seen', "I charged somebody. Full price! He just paid it and left. I felt so bad, I ran after him with a hat."],
-    ['restored.d06', "I walked home along the water last night. I've been paying Orla to take me the long way around. In eggs. I'm all out of eggs."],
-    [null, "Wick owed me for a rope, and he's got all that going on, so I said forget it. And then I needed a rope."],
+    ['ending_seen', "I finally put prices on everything. It's a lot easier than I thought."],
+    ['restored.d06', "I walked home along the water last night. I haven't done that since those lights came."],
+    [null, "Wick still owes me for a rope. I don't want to ask him for it now, with the boy so sick."],
   ],
 });
 greet('reedbank', 'town_rb_shop_sedge', [
-  ['ending_seen', "It says four on the tag. So, four, I guess. What do you need?"],
-  ['restored.d06', "You're soaked. Take a towel, they're, just take it. What do you need?"],
+  ['ending_seen', "It's all on the tags now. What do you need?"],
+  ['restored.d06', "You're soaked. Take a towel. What do you need?"],
   [null, "Just tell me what's fair."],
 ]);
 ring('reedbank', 'town_rb_shop_sedge', 'bought.rb_shop.3', [
-  say('Sedge', "That ring in the case was my aunt's. She wore it when she came home late, and my uncle never once heard her. I don't like saying what it costs."),
+  say('Sedge', "That ring in the case was my aunt's. She said nobody ever noticed her with it on. I feel bad charging that much for it."),
 ]);
 
 npc('reedbank', 'rb_house1', 'odalie', {
@@ -61,23 +61,23 @@ npc('reedbank', 'rb_house1', 'odalie', {
     { when: 'is:wand,!quest:q_rb_shadows', run: R('q_rb_shadows', 'offer') },
   ],
   lines: [
-    ['ending.release', "One. It's the right one."],
+    ['ending.release', "There's just one now, and it's the dog's."],
     ['ending.union', "One. I don't know who that is. He seems nice."],
-    ['is:finale', "I had to move the lamp. I kept looking over there while I was eating. Rush, that's not a toy, put that back."],
-    ['restored.d06', "Everything in that crypt got up and walked around, and now I've got to go put it all back. There's no list of who goes where, so I've been going by the shoes."],
-    [null, "People come out here to cry, mostly. You're the first one to ask me a question."],
+    ['is:finale', "I have to get supper on. Rush, that's not a toy, put that back."],
+    ['restored.d06', "Everything in that crypt got up and walked around, and now I've got to put it all back. That's going to take me all winter."],
+    [null, "I take care of the graves. It's mostly weeding, this time of year."],
   ],
 });
 
 npc('reedbank', 'rb_house1', 'rush', {
   name: 'Little Rush', look: look('human', '#7a8a5a', '#6b4226'),
   lines: [
-    ['ending_seen,quest:q_rb_remedy=done', "Fen's up, and we're making a house. It's for frogs. You can't come in, you're too big."],
+    ['ending_seen,quest:q_rb_remedy=done', "Fen's up, and we're building a house for the frogs."],
     ['ending_seen', "They've got frogs over there, too, gray ones. I'm saving Fen one. He's still in bed."],
     [FEN_OUT, "Fen's out! He ran right by me! I said, wait, and he didn't, and I had to go get my boots."],
-    ['quest:q_rb_remedy=done', "He's sitting up! I told him everything he missed. There wasn't very much. A board broke."],
-    ['restored.d06', "I check on the frogs every morning. One of them's getting fat, and I only give them the same."],
-    [null, "Fen can't come out. I'm in charge of his frogs. I have to go over there and count them, and there's three."],
+    ['quest:q_rb_remedy=done', "He's sitting up! I told him everything he missed."],
+    ['restored.d06', "I check on the frogs every morning. One of them's getting fat."],
+    [null, "Fen can't come out, so I'm taking care of his frogs. He's got three of them."],
   ],
 });
 
@@ -96,26 +96,26 @@ scene('reedbank', 'fen_in_bed', [
 ]);
 
 outside('reedbank', 'wick', 'Wick', [
-  ['ending_seen', "I walked right off the end of Orla's new one. She says it goes someplace. It doesn't yet."],
+  ['ending_seen', "I've been helping Orla over there. I held the boards, and she did the nails."],
   ['restored.d06', "It's dark out there again. I took Fen out to look at them, you know. The lights. I thought he'd get a kick out of it. Don't tell Wenna, okay?"],
-  [null, "Watch the edge. Have you been to see Wenna? She's got Fen in bed, and I'm not supposed to, um. How's he look?"],
+  [null, "Watch the edge. Have you been to see Wenna? She's got Fen in bed, and she won't let me in. How does he look?"],
 ]);
 outside('reedbank', 'rill', 'Old Rill', [
-  ['ending_seen', 'I had one on again! Lit up like a window! I had it right up to the boards, and I went to get the net, and I was standing on the net.'],
-  ['restored.d06', "Loach. Loach. That's a stick. You had anything? Don't tell me if you did."],
+  ['ending_seen', 'I had another Lantern Gar on this morning! I got him all the way up to the boards, and then he let go.'],
+  ['restored.d06', "It's all loach today. Are you catching anything?"],
   [null, 'I had one on. A Lantern Gar. I had it right here. And then everything went purple and I let go.'],
 ]);
 outside('reedbank', 'fen', 'Fen', [
-  ['ending_seen', "One came back! That's him! He's got a thing on his leg, see? No, you have to get down low."],
-  [null, "I let them go, all three of them! It took forever! That one just sat there, and I had to push him."],
+  ['ending_seen', "One of my frogs came back! He's got a spot on his leg, so I know it's him."],
+  [null, 'I let them go, all three of them! They went right in the water.'],
 ]);
 before('reedbank', 'town_reedbank_fen', 'item:glow_jar', [
-  say('Fen', "Are those glowworms? In a jar? Do they fight? What do you feed them? Can I hold it?"),
+  say('Fen', 'Are those glowworms? In a jar? What do you feed them? Can I hold it?'),
 ], 'met.glowworms');
 outside('reedbank', 'orla', 'Orla', [
-  ['ending_seen', "I'm building one over there now. For Arlen. It starts at his door, and it goes out about this far, and it stops. That's how he wants it."],
-  ['restored.d06', "I took the ropes down. That's sixty-two boards since the spring. Jump on that one for me. No, harder, you're heavier than that."],
-  [null, "I put in four yesterday, and three of them are gone. Something's walking around on here at night. So I put up ropes. Well, one of them's my wash line."],
+  ['ending_seen', "I'm building a boardwalk over there now, for Arlen. He has to get out to all those lamps, and the ground's bad."],
+  ['restored.d06', "I took the ropes down, so you can go anywhere you want now. I've only got a couple of boards left to do."],
+  [null, "I put in four boards yesterday, and three of them are gone. Something's walking around on here at night. So I put up ropes."],
 ]);
 
 // ---------------------------------------------------------------- quests
@@ -131,7 +131,7 @@ quest('reedbank', 'q_rb_remedy', 'Marsh Fever', 'Elder Wenna', {
     ['label', 'known'],
     say('{hero}', "What's wrong with Fen?"),
     ['label', 'what'],
-    say('Elder Wenna', "It's marsh fever. It's not the kind you die of. I've been saying that all week. I had it when I was, hold on."),
+    say('Elder Wenna', "It's marsh fever. It's not the kind you die of. I've been saying that all week. I had it when I was little. Hold on a second."),
     ['wait', 0.8],
     say('{hero}', 'Are you sick, too?'),
     say('Elder Wenna', "I stood up too fast. He needs Frostcap. It's a mushroom, a white one, and it only grows on ice. There's a cave of it west of Frostwick, the Frostcap Grotto. That's a week, there and back."),
@@ -140,14 +140,14 @@ quest('reedbank', 'q_rb_remedy', 'Marsh Fever', 'Elder Wenna', {
     ['quest', 'q_rb_remedy', 'find'],
   ],
   remind: [
-    say('Elder Wenna', "Is that it? No. It's white, the Frostcap, about like this. It's west of Frostwick, in the ice cave. Keep your voice down, he was up all night."),
+    say('Elder Wenna', "Did you find the Frostcap? It's a white mushroom, about like this. It's in the ice cave west of Frostwick. Keep your voice down, he was up all night."),
   ],
   turnin: [
-    say('Elder Wenna', "Give it here. It's cold! It's so cold I can't, good. Where's the little pot? I had it in my hand."),
+    say('Elder Wenna', "Give it here. It's still cold, good. Now where's my little pot?"),
     ['take', 'frostcap', 1],
     say('Elder Wenna', "Fen. Fen, honey, sit up. You don't have to like it. Hold your nose."),
     ['wait', 0.6],
-    say('Elder Wenna', "Here, this was my mother's. It keeps your feet from stinging out there. I've got boots. Fen, all of it!"),
+    say('Elder Wenna', "Here, take this, it was my mother's. The water out there won't burn your feet with that on. Fen, all of it!"),
     ...markStones('fen'),
     ['give', 'ring:antidote', 'q.rb_remedy.reward', 'Elder Wenna'],
     ['quest', 'q_rb_remedy', 'done'],
@@ -163,20 +163,20 @@ quest('reedbank', 'q_rb_shadows', 'Two Shadows', 'Odalie', {
     ['if', 'ending.release', 'gone'],
     ['if', 'ending.union', 'gone'],
     say('', 'There are two shadows on the wall behind {dog}.'),
-    say('Odalie', "Yeah, there's two. I don't know what to tell you. There's two."),
+    say('Odalie', "There's two. One of them's your dog, and I don't know who the other one is."),
     say('{hero}', "You can see that?"),
-    say('Odalie', "My sister had it, with our cat. She was four. Nobody believed me then, either, so now I check everybody's shadow."),
+    say('Odalie', 'My sister had it, with our cat, when she was four. Nobody believed me then, either.'),
     say('Odalie', "I can't make out who it is, with this lamp. They used to have a better one down in the Whisper Vault, a Soul Lantern. It's the cave south of here. If you bring me that, I can tell you."),
     ['goto', 'go'],
     ['label', 'gone'],
-    say('Odalie', "Did he have somebody in there with him? Because that's not all dog, around the edge. It's like when you wear somebody's coat for a while."),
-    say('Odalie', "I'd need a better lamp. There's one in the Whisper Vault, the Soul Lantern. It's the cave south of here. I'd go, but I've got two to dig before supper."),
+    say('Odalie', "Did he have somebody in there with him? There's something around the edge that isn't dog."),
+    say('Odalie', "I'd need a better lamp to be sure. There's one in the Whisper Vault, the Soul Lantern. It's the cave south of here. I'd go, but I've got two graves to dig before supper."),
     ['label', 'go'],
     ['quest', 'q_rb_shadows', 'find'],
   ],
-  remind: [say('Odalie', "I've still only got this lamp. The good one's in the Whisper Vault, just south of here. Watch the, well, you'll see.")],
+  remind: [say('Odalie', "I still can't tell with this lamp. The good one's in the Whisper Vault, just south of here.")],
   turnin: [
-    say('Odalie', "Put it on the table. Not there, that's my supper. Now get him over by the wall."),
+    say('Odalie', 'Good, put it on the table. Now get him over by the wall.'),
     ['take', 'soul_lantern', 1],
     ['fx', 'flash'],
     ['wait', 0.6],
@@ -184,21 +184,21 @@ quest('reedbank', 'q_rb_shadows', 'Two Shadows', 'Odalie', {
     ['if', 'ending.union', 'union'],
     ['if', 'restored.d06', 'late'],
     say('Odalie', "There's an old man, and he's holding on pretty tight. And there's a dog, asleep, up against his back."),
-    say('Oswin', "Against my back? I thought he was hiding from me! All this time! Is he comfortable? I can move over, if he, good boy. Good boy!"),
+    say('Oswin', 'Against my back? I thought he was hiding from me! All this time! Is he comfortable? I can move over! Good boy! Good boy!'),
     say('Odalie', "Quit wagging, I can't see."),
     ['goto', 'pay'],
     ['label', 'late'],
     say('Odalie', "They've run together here. And here. I can't get a line between them anymore."),
-    say('Oswin', "That's my sleeve, isn't it? On the left? Or is that, no, sleeves don't have, what are those called? He's got two of them."),
-    say('{hero}', 'Ears.'),
+    say('Oswin', "That's my sleeve, isn't it? There, on the left?"),
+    say('{hero}', "That's his ear."),
     ['goto', 'pay'],
     ['label', 'union'],
-    say('Odalie', "Only one. I'm looking for the place where they're joined, and there isn't a place. Turn him around? No. Same thing."),
+    say('Odalie', "There's only one. There were two people in there, I think, but I can't find where one stops and the other one starts."),
     ['goto', 'pay'],
     ['label', 'gone'],
-    say('Odalie', "That's all dog now. There was an old man, you can still see where he sat. He didn't get pulled out. He got up."),
+    say('Odalie', "That's all dog now. There was an old man in there with him. He's gone."),
     ['label', 'pay'],
-    say('Odalie', "Here, that's what I'd have spent on oil. And take this bottle. A family gave it to me, he didn't need it anymore, and it only sits there."),
+    say('Odalie', "Here, that's what I'd have spent on oil. And take this tonic. A family gave it to me, and I don't need it."),
     ['give', 'crowns:40', 'q.rb_shadows.reward', 'Odalie'],
     ['give', 'item:tonic_gold', 'q.rb_shadows.reward2', 'Odalie'],
     ['quest', 'q_rb_shadows', 'done'],

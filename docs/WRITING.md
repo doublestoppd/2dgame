@@ -112,7 +112,7 @@ Fast, exact, angry for eleven years. Interrupts herself in the middle, gives ord
 Runs a mine. Says what is, how many, and what you do now. She owes people and hates it. Contractions yes, feelings no.
 **Never:** wit, a question that isn't about the job, thanks without a number.
 - "Don't lean on that."
-- "Thirty-two people went down. There's thirty-one here."
+- "Thirty-two people went down, and thirty-one came up. There's one man still in there."
 - "He knocks on the pipe, and I send somebody over every hour to knock back."
 - "If you call him, wait. It takes him a while to answer."
 - "Go home and lie down."
@@ -179,8 +179,8 @@ The samples are packed tighter than real talk should be, because one line has to
 | Elder Maren | bad knees, sits and arranges people, writes to all the other elders and has never met one | "Come in or stay out, but I'm not getting up." |
 | Hobb | has the story before it happened and gets the numbers wrong | "You didn't hear this from me. Actually you did, everybody did, I've told everybody." |
 | Dell | complains, finishes nothing | "I'd be fishing if I had the hook." |
-| Marta | taught him to fish, no compliments, can't walk to the water anymore | "Forty steps. That's what I've got in me now, and the river's sixty." |
-| Corwin | talks to the boat more than to you | "He won't ask. So I'm building it, and then he'll have to be polite about it." |
+| Marta | taught him to fish, no compliments, can't walk to the water anymore | "I can't walk to the river anymore. It's my knees." |
+| Corwin | talks to the boat more than to you | "No. He wouldn't ask. But all he does now is sit in the house, so I'm building it anyway." |
 | Pip | nine, one long sentence, wants a tool | |
 | Odette | bakes because she's scared, half of it is said to Tam | "Tam, not that one, that one's for the, never mind." |
 | Tam, Tilly | five and four, facts about the dog | "He did a sneeze! On me!" |
@@ -215,14 +215,14 @@ The samples are packed tighter than real talk should be, because one line has to
 | Yorick | jolly from being alone in a shop | "A customer! Stay a minute. You don't even have to buy something." |
 | Sunniva | stiff hands, no fuss | "I can't close this hand past here. See?" |
 | Eskil | scared, pretending | "I'm not under the bed because of the noise." |
-| Inga, Bjarn, Torsten | too tired for whole sentences | "What day is it? No, really." |
+| Inga, Bjarn, Torsten | too tired for whole sentences | "What day is it? I've lost track." |
 | **Sunwell** | Its water costs somebody else | |
 | Zafira | greedy, and she'd tell you so | "Three carts. You know what a cart costs?" |
 | Nadim | goats first, people after | "She drinks out of puddles, and she won't drink that." |
 | Idris, Azim | water going everywhere; sells through anything | "Figs! They're rolling, but they're figs!" |
 | Nerith | can't stop digging | "Actually, could you just stand still?" |
 | Dalia, Kesh | fed up with sand and roads | |
-| Auntie Sefa | doesn't take no | "You're not leaving. You haven't touched your tea." |
+| Auntie Sefa | doesn't take no | "Sit down, sit down, you just got here. I'll make some tea." |
 | **Reedbank** | Boards up its walkways, children are sick | |
 | Elder Wenna | hasn't sat down, whispers because people sleep | "Shh. I just got him down. What do you need?" |
 | Sedge | gives stuff away, bad at business | "Just take it. Bring the basket back if you think of it." |
