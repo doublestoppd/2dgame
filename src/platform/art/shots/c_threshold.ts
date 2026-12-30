@@ -5,7 +5,7 @@
 // second half of that, after he has run.
 
 import type { Look } from '../../../game/cinema/types';
-import { along, hash, INK, mix, noise, RAMPS, Sheet, type Ramp } from './kit';
+import { along, dots, hash, INK, mix, noise, RAMPS, Sheet, type Ramp } from './kit';
 import { between, circle, type Env, type Layer, type Shot } from './shot';
 import { crag, cut, ring, wand } from './c_props';
 import { child, grown, headSide, lord, type Dress, type Grown, type Lord } from './c_people';
@@ -214,10 +214,41 @@ function visitor(p: Sheet, f: number): void {
 }
 
 // Mending: a foot goes out over the sill; somebody comes up behind him, and it is taken back.
-const M = { lift: 1.9, hand: 3.2, back: 3.8, go: 4.7, shut: 5.6, closed: 6.8 };
+// (In between a look at what he has in his belt, from close up: `belt` to `led`.)
+const M = { lift: 1.9, hand: 3.2, back: 3.8, belt: 4.5, led: 7.1, go: 7.2, shut: 8.1, closed: 9.3 };
 const CLOAK: Dress = { cloth: ['#4a3a40', '#8d6f5c', '#c9a27c'], skin: ['#5e4a4c', '#8f6e60', '#c99a78', '#f0c9a0'], hair: '#5b4a44', human: true, belt: '#3a2a26', cap: ['#5b3a34', '#8f5a48', '#c98a68'] };
 /** Tools of a man who cuts letters: a chisel stuck through the belt. */
 const chisel = (p: Sheet, x: number, y: number): void => { p.stroke([x, y - 6, x + 1, y - 1], [3.4, 3.4], INK); p.stroke([x, y - 6, x + 1, y - 1], [1.8, 1.8], '#bd9a68'); p.stroke([x + 1, y, x + 3, y + 7], [3.4, 3], INK); p.stroke([x + 1, y, x + 3, y + 7], [1.6, 1.4], '#c8d0d8'); };
+/** The same from close up: the front of his coat, the broad belt, and the chisel through it, white dust on all three. */
+function belted(p: Sheet): void {
+  const C = CLOAK.cloth as [string, string, string], w = p.w, h = p.h;
+  p.rect(0, 0, w, h, C[1]);
+  // Folds hang from the shoulder to the belt, and spread again under it.
+  for (const [x, wd, tone] of [[-4, 26, '#6b5450'], [30, 9, '#a88468'], [48, 12, '#6b5450'], [96, 8, '#6b5450'], [124, 12, C[2]], [146, 9, '#6b5450'], [168, 14, C[0]]] as const) {
+    p.stroke([x, -4, x + (88 - x) * 0.12, 34, x + (88 - x) * 0.2, 66], [wd, wd * 0.8, wd * 0.4], tone);
+    p.stroke([x + (88 - x) * 0.2, 84, x + (88 - x) * 0.06, 120, x - (88 - x) * 0.1, h + 6], [wd * 0.4, wd * 0.9, wd * 1.2], tone);
+  }
+  p.poly([0, 0, 13, 0, 24, 70, 12, h, 0, h], C[0]);
+  // The belt.
+  p.poly([0, 66, w, 60, w, 82, 0, 88], INK); p.poly([0, 68, w, 62, w, 80, 0, 86], '#5b4034'); p.poly([0, 68, w, 62, w, 65, 0, 71], '#8a6450'); p.poly([0, 82, w, 76, w, 80, 0, 86], CLOAK.belt!);
+  for (let x = 6; x < w; x += 9) { const y = Math.round(72 - (x / w) * 6); p.rect(x, y, 4, 1, '#c9a27c'); }
+  // The chisel: a beech handle, its end beaten flat and split, an iron ring, a long blade with a bright edge.
+  const at = (u: number, v: number): [number, number] => [62 + u * 0.88 - v * 0.47, 14 + u * 0.47 * 2 + v * 0.44];
+  const bar = (u0: number, u1: number, a: number, b: number, c: string, grow = 0): void => { p.poly([...at(u0, -a), ...at(u1, -a - grow), ...at(u1, b + grow), ...at(u0, b)], c); };
+  bar(-2, 38, 11, 11, INK); bar(36, 99, 8, 8, INK, 2.5);
+  bar(0, 34, 8.4, 8.4, '#bd9a68'); bar(0, 34, 8.4, -3, '#e8cc98'); bar(0, 34, -4, 8.4, '#8f6a42');
+  bar(-1, 4, 10, 10, '#d8bc8c'); bar(-1, 1, 10, 10, '#f4e2bc'); bar(8, 20, 0.6, 0.8, '#6f5030'); bar(14, 30, -3, 4, '#6f5030');
+  bar(33, 38, 9.6, 9.6, '#565463'); bar(33, 38, 9.6, -5, '#a5a5b6');
+  bar(39, 90, 5.4, 5.4, '#8fa0b0', 2.4); bar(39, 90, 5.4, -1.5, '#dfe9f2', 2.4); bar(39, 90, -3, 5.4, '#5c6c80', 2.4);
+  bar(88, 97, 7.6, 7.6, '#f4fbff', 0.4); bar(88, 90, 7.6, 7.6, '#7a8a9c', 0);
+  // The belt goes over the middle of it.
+  p.poly([72, 61, 116, 58, 118, 82, 74, 85], INK); p.poly([73, 63, 115, 60, 117, 80, 75, 83], '#6b4c3c'); p.poly([73, 63, 115, 60, 115.5, 63, 73.5, 66], '#9c745c'); p.poly([75, 79, 117, 76, 117, 80, 75, 83], CLOAK.belt!);
+  for (let x = 78; x < 114; x += 9) p.rect(x, Math.round(68 - (x - 78) * 0.07), 4, 1, '#e0bc94');
+  // Dust of the stone he cuts.
+  for (let i = 0; i < 90; i++) { const x = hash(i, 1, 57) * w, y = 40 + hash(i, 2, 57) * 110; if (hash(i, 3, 57) < 0.4 + (y - 40) / 220) p.rect(x, y, hash(i, 4, 57) < 0.3 ? 2 : 1, 1, i % 3 ? '#d8ccb8' : '#f4efe0'); }
+  // The night at one side, the lamps behind the ring at the other.
+  p.map((x, y, c) => (x < 34 && dots(x, y, (34 - x) / 40) ? mix(c, '#1d2b4a', 0.62) : x > 140 && dots(x, y, (x - 140) / 60) ? mix(c, '#ffd8a0', 0.5) : undefined));
+}
 const warmRim = (p: Sheet, left = false): void => p.map((x, y, c) => (c !== INK && p.get(x + (left ? -1 : 1), y) === INK && p.get(x + (left ? -2 : 2), y) == null ? mix(c, '#ffd8a0', 0.6) : undefined));
 function mender(p: Sheet, f: number): void {
   // f 0: standing; 1: a foot out over the sill; 2: held, looking round; 3, 4: led away.
@@ -342,6 +373,7 @@ export const THRESHOLD: Shot = {
     } },
     { name: 'front', frames: 2, fps: 1.2, paint: (p, f, look) => { const s = stateOf(look), d = DAY[s]; for (let i = 0; i < 38; i++) { const u = hash(i, 1, 51), x = u < 0.5 ? u * 66 - 6 : W + 6 - (u - 0.5) * 100, tall = (old(s) ? 24 : 15) * (0.5 + 0.5 * hash(i, 2, 51)); p.stroke([x, H, x + 1, H - tall * 0.6, x + 3 + f + hash(i, 3, 51) * 3, H - tall], [2.6, 2, 0.5], i % 3 ? mix(d.field[0]!, INK, 0.35) : d.field[0]!); } } },
     { name: 'motes', show: only('meeting', 'shut'), live: (b, e) => { const m = stateOf(e.look) === 'meeting'; b.motes(m ? 4 : 3, 53, 7, (k, d) => ({ x: d(1) * 160 + k * 14, y: 8 + d(2) * 30 - Math.sin(k * 6) * 5, color: m ? '#fff8e0' : '#a3a398' })); } },
+    { name: 'belt', paint: belted, by: [], show: (e) => stateOf(e.look) === 'mending' && e.t >= M.belt && e.t < M.led, push: [-3, 1] },
   ],
   states: { meeting: { state: 'meeting' }, shut: { state: 'shut' }, mending: { state: 'mending' }, candle: { state: 'candle' }, hand: { state: 'hand' } },
 };

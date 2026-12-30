@@ -71,14 +71,14 @@ const scenes: SceneDef[] = [
     ],
   })),
   {
-    // Two hundred years ago somebody with a chisel in his belt is fetched back from the threshold. Then the same doors,
+    // Two hundred years ago somebody with a chisel in his belt (a look at it from close up) is fetched back from the threshold. Then the same doors,
     // this summer, and an old man with a blue candle.
     id: 'memory_4',
     beats: [
       raise,
       {
-        shot: 'c4_threshold', for: 7.6, in: 'white', look: { state: 'mending' },
-        cues: [[0.4, 'music', 'cue_memory_open'], [2.5, 'sfx', 'step'], [2.8, 'sfx', 'step'], [3.2, 'sfx', 'grip'], [3.8, 'sfx', 'cloth'], [4.6, 'say', 'Oswin', "This part's old. Look, the chisel! That's who carved those tablets!"], [4.9, 'sfx', 'step'], [5.3, 'sfx', 'step'], [5.6, 'sfx', 'stone_go'], [6.8, 'sfx', 'shut'], [7, 'bed', 'amb_hush'], [7, 'music', 'none']],
+        shot: 'c4_threshold', for: 10.1, in: 'white', look: { state: 'mending' },
+        cues: [[0.4, 'music', 'cue_memory_open'], [2.5, 'sfx', 'step'], [2.8, 'sfx', 'step'], [3.2, 'sfx', 'grip'], [3.8, 'sfx', 'cloth'], [4.6, 'say', 'Oswin', "This part's old. Look, the chisel! That's who carved those tablets!"], [7.4, 'sfx', 'step'], [7.8, 'sfx', 'step'], [8.1, 'sfx', 'stone_go'], [9.3, 'sfx', 'shut'], [9.5, 'bed', 'amb_hush'], [9.5, 'music', 'none']],
       },
       {
         shot: 'c4_threshold', for: 11.6, in: 'dissolve', inFor: 0.9, look: { state: 'candle' },

@@ -87,16 +87,31 @@ const LINE: readonly Waiting[] = [
   // The last but one looks back over what they have left.
   { x: 181, x2: 151, near: { nod: -3 }, g: { dress: dress(PLUM, { hair: '#6a6478', gray: '#8f8aa0', face: 2 }), k: 1.02, bent: 2, nod: 2, eye: 'down', arms: [[7, -22, 4, -28], [6, -23, 3, -29]], behind: bundle(8, MOSS, 28, 7) } },
 ];
+/** The bucket goes down the line from hand to hand: [when, whose hands], the last one sets it down before his feet. In between, a moment of reaching. */
+const PASSED: readonly (readonly [number, number])[] = [[0.2, 0], [1, 1], [1.75, 2], [2.6, 3], [3.4, 4], [4.2, 5], [5, 6]];
+const DOWN = 5.9, REACH = 0.3, SCALE = 0.34;
+/** Where it hangs in front of whoever has it, and where it stands afterwards. */
+const HELD = 13, STANDS = 176;
+/** 0: it is not his; 1: he reaches for it; 2: he has it. */
+const has = (i: number, e: Env): number => {
+  if (after(e) || e.t > DOWN) return 0;
+  const n = PASSED.findIndex((q) => q[1] === i), t = PASSED[n]?.[0] ?? 99, next = PASSED[n + 1]?.[0] ?? DOWN + REACH;
+  return e.t < t - REACH || e.t >= next - REACH ? 0 : e.t < t ? 1 : 2;
+};
+const bucket = (s: Sheet, x: number, y: number, inside: string): void => pailBody(s, (q) => pen(q, x, y, SCALE), inside);
 const waiting = (q: Waiting, i: number): Layer => ({
-  name: `waiting${i}`, size: [68, 74], at: [q.x - 34, 0], by: [], frames: 3,
+  name: `waiting${i}`, size: [76, 74], at: [q.x - 38, 0], by: [], frames: 5,
   // They shift their weight in turn, and lean away while he goes by.
-  frame: (e) => (q.near && !after(e) && Math.abs(lordAt(e).x - q.x + 4) < 24 ? 2 : Math.floor(e.loop * 0.9 + i * 0.5) % 2),
+  frame: (e) => (has(i, e) ? 2 + has(i, e) : q.near && !after(e) && Math.abs(lordAt(e).x - q.x + 4) < 24 ? 2 : Math.floor(e.loop * 0.9 + i * 0.5) % 2),
   move: (e) => [-cam(e) + (after(e) ? (q.x2 ?? q.x - 18) - q.x : 0), Math.round(ground(q.x)) - 65],
   paint: (p, f) => {
-    const g: Grown = f === 2 ? { ...q.g, ...q.near } : f ? { ...q.g, nod: (q.g.nod ?? 0) + 1 } : q.g;
+    // (With somebody on her arm she has only the other one free.)
+    const free: Grown['arms'] = [q.g.before ? q.g.arms![0] : [8, -23, HELD - 2, -26], [8, -22, HELD - 1, -26]], own = q.g.before, k = q.g.k ?? 1;
+    const g: Grown = f > 2 ? { ...q.g, nod: 3, eye: 'down', arms: free, ...(f === 4 ? { before: (s, x, y) => { own?.(s, x, y); bucket(s, x + HELD * k, y - 15 * k, B.water); } } : {}) }
+      : f === 2 ? { ...q.g, ...q.near } : f ? { ...q.g, nod: (q.g.nod ?? 0) + 1 } : q.g;
     // They face left, to the bridge.
-    p.rect(25, 66, 18, 1, '#3a2848');
-    cut(p, (s) => grown(s, 34, 66, g), INK, true, 34);
+    p.rect(29, 66, 18, 1, '#3a2848');
+    cut(p, (s) => grown(s, 38, 66, g), INK, true, 38);
   },
 });
 
@@ -120,15 +135,6 @@ const KIDS: readonly Pose[] = [
   { hip: [-1, -13], neck: [0, -23], legs: [[-3, -7, -5, -1], [2, -7, 1, 1]], arms: [[5, -20, 9, -24], [5, -18, 10, -21]], nod: -3, eye: 'wide' },
 ];
 
-/** The bucket on its way down the line: when it is in whose hands; then it is set down by the edge. */
-const PASSED: readonly (readonly [number, number, number])[] = [[0.2, 16, 16], [1, 47, 16], [1.75, 76, 15], [2.6, 103, 16], [3.4, 128, 16], [4.2, 149, 13], [5, 172, 14], [5.9, 188, -5]];
-function pailAt(e: Env): readonly [number, number] {
-  const last = PASSED[PASSED.length - 1]!;
-  if (after(e)) return [last[1], ground(last[1]) - last[2]];
-  let i = 0; while (i < PASSED.length - 1 && e.t > PASSED[i + 1]![0]) i++;
-  const [, x0, h0] = PASSED[i]!, next = PASSED[Math.min(i + 1, PASSED.length - 1)]!, k = between(e.t, next[0] - 0.32, next[0]);
-  const x = x0 + (next[1] - x0) * k; return [x, ground(x) - (h0 + (next[2] - h0) * k) - Math.sin(k * Math.PI) * 2];
-}
 /** Two more small ones, each with a cup; they drink when the bucket has been by. */
 const SMALL: readonly (readonly [number, number, Dress])[] = [
   [69, 1.5, { cloth: ['#3d4a72', '#5f719c', '#8fa2c4'], belt: '#2a2028', hair: '#2b2040', patch: '#8d7a76' }], [123, 3.2, { cloth: ['#5a3a54', '#86587a', '#b484a0'], belt: '#2a2028', hair: '#4a3650' }],
@@ -141,12 +147,20 @@ const sipper = (q: (typeof SMALL)[number], i: number): Layer => ({
     const [x, y] = f === 1 ? [28, 21] : [29, 31]; s.rect(x - 1, y - 1, 6, 6, INK); s.rect(x, y, 4, 4, '#b9a694'); s.rect(x, y, 4, 1, f === 0 ? '#5e4f58' : '#58b4dc');
   }, INK, true, 20),
 });
+/** Where it is when nobody has hold of it: from the one to the next, and at last on the ground. */
+function pailAt(e: Env): readonly [number, number] {
+  const end = [STANDS, ground(STANDS) - 8] as const, at = (n: number): readonly [number, number] => { const q = LINE[PASSED[n]?.[1] ?? -1]; return q ? [q.x - HELD * (q.g.k ?? 1), ground(q.x) - 15 * (q.g.k ?? 1)] : end; };
+  if (after(e) || e.t >= DOWN) return end;
+  const n = PASSED.findIndex((q) => e.t < q[0]), to = n < 0 ? DOWN : PASSED[n]![0], [x0, y0] = at(n < 0 ? PASSED.length - 1 : n - 1), [x1, y1] = at(n < 0 ? 99 : n), k = between(e.t, to - REACH, to);
+  return [x0 + (x1 - x0) * k, y0 + (y1 - y0) * k];
+}
+const loose = (e: Env): boolean => LINE.every((_q, i) => has(i, e) !== 2);
 const PAIL: Layer = {
-  name: 'pail', size: [30, 34], at: [-15, -12], by: ['state'], frames: 4, frame: (e) => (after(e) && !e.calm ? Math.floor(e.loop * 2.4) % 4 : 0), move: (e) => { const [x, y] = pailAt(e); return [Math.round(x) - cam(e), Math.round(y) - 14]; },
+  name: 'pail', size: [30, 34], at: [-15, -14], by: ['state'], frames: 4, frame: (e) => (after(e) && !e.calm ? Math.floor(e.loop * 2.4) % 4 : 0), move: (e) => { const [x, y] = pailAt(e); return [Math.round(x) - cam(e), Math.round(y)]; },
   paint: (p, f, look) => {
-    pailBody(p, (s) => pen(s, 15, 14, 0.46), B.water);
+    bucket(p, 15, 14, B.water);
     // The fish has just room to turn: his back, and the red of his tail.
-    if (look.state === 'after') { const [x, t] = [[11, 17], [13, 19], [16, 10], [13, 9]][f]!; p.rect(x!, 14, 6, 2, B.fish); p.rect(x! + 1, 14, 3, 1, B.fishHi); p.rect(t!, 15, 2, 1, B.fishLo); }
+    if (look.state === 'after') { const [x, t] = [[12, 16], [13, 18], [15, 10], [13, 10]][f]!; p.rect(x!, 14, 5, 2, B.fish); p.rect(x! + 1, 14, 2, 1, B.fishHi); p.rect(t!, 15, 2, 1, B.fishLo); }
   },
 };
 
@@ -205,9 +219,10 @@ export const QUEUE: Shot = {
         p.rect(40, 14, 4, 34, INK); p.rect(41, 15, 1, 32, '#74538e'); p.rect(39, 5, 8, 11, INK); p.rect(40, 7, 6, 7, '#ffd68a'); p.rect(41, 8, 3, 4, '#fff2c8'); p.poly([38, 6, 43, 1, 48, 6], INK);
       },
     },
+    // (Passed on behind their backs, so to speak: whoever has it holds it before him.)
+    { ...PAIL, show: (e) => !after(e) && e.t > 0.2 && e.t < DOWN && loose(e) },
     ...LINE.map(waiting),
     ...SMALL.map(sipper),
-    { ...PAIL, show: (e) => !after(e) },
     {
       name: 'cage', size: [30, 26], at: [BREAK - 10, 0], by: [], show: (e) => !after(e), frames: 2, frame: (e) => (e.t < FALLS ? 0 : 1),
       paint: (p, f) => cut(p, (s) => cage(s, 13, 21, f === 1)),
@@ -229,7 +244,7 @@ export const QUEUE: Shot = {
       paint: (p, f) => cut(p, (s) => lord(s, 40, 92, 1, LORDS[f]!), INK, LORDS[f]!.back === true, 40),
       move: (e) => { const q = lordAt(e); return [Math.round(q.x) - cam(e), Math.round(ground(q.x)) + 4]; },
     },
-    { ...PAIL, name: 'pail_left', show: after },
+    { ...PAIL, name: 'pail_left', show: (e) => after(e) || e.t >= DOWN },
     { name: 'dust', live: (b, e) => {
       if (!after(e) && e.t > FALLS - 0.9) b.motes(9, 5, 1.1, (k, d) => ({ x: BREAK - 112 - 2 + d(1) * 44, y: 96 + k * k * 60 + d(2) * 8, color: d(3) < 0.5 ? '#53406b' : '#8b76b0', size: d(4) < 0.4 ? 2 : 1 }));
       b.motes(5, 9, 6, (k, d) => ({ x: d(1) * 180 - k * 22, y: d(2) * 26 + k * 8, color: '#74538e' }));
