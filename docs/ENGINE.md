@@ -337,9 +337,14 @@ the canvas so one game pixel is a multiple of `UI_SCALE` device pixels.
 Render cost (`src/platform/render.ts`, `plates.ts`, `ahead.ts`, `redraw.ts`,
 `hud.ts`, `pixelFont.ts`): the tile layers are kept as plates, one 160x144
 picture for each screen and layer (14 screens at most); a step of the water
-lays anew only the cells that move; the screens round the hero and the one
-behind the nearest door are painted ahead in the time a frame leaves over
-(output is pixel-identical to `drawLayer`). The world buffer is not repainted
+lays anew only the cells that move (output is pixel-identical to `drawLayer`).
+`prepareAll` in `ahead.ts` makes ready what he will see next, in the time a
+frame leaves over: first the corruption of the screens round him (the picture
+waits for it at an edge), then their tiles and those behind the nearest door;
+what is not ready is painted cell by cell as it slides into view. Whoever keeps
+large pictures registers with `onLost` (`lost.ts`): a phone may throw them away
+in the background, and then they are painted again, or the page is loaded anew
+if the tiles are gone too. The world buffer is not repainted
 while the simulation stands still behind a menu, and a menu page only when one
 of its strokes changes (`Notes`); nothing is stepped or drawn while the page
 is hidden. `node scripts/speed.mjs` (after a build) measures all this on a
@@ -420,7 +425,7 @@ How to write one: `src/platform/fx/README.md`. What the rest of the engine has t
 - **Danger has one look**: the red rim of `fx/danger.ts`, on whoever has `a.d.tele === true`, on a guardian that is gathering (`gathering()` in `combat/guards.ts`), and on every enemy shot, drawn over light and effects. Nothing else may be outlined in red.
 - **A mote kind or sprite that starts with `~`** is the old picture of something an effect has replaced. It is still made (the dice fall the same) and drawn only with effects off.
 - **Light** of a region, a lamp tile or an hour is in `ambience.ts`: `AIR`, `TILE_LIGHT`, `MOODS`, `setMood()`.
-- **Quality** steps down by itself when effects take over 1.6 ms a frame, and up after a long calm; a step that proves too dear twice is not tried again. `node scripts/fxstress.mjs` measures, `node scripts/fxstrip.mjs <dir> <scenes>` makes filmstrips, `/fxcheck.html` plays the scenes.
+- **Quality** steps down by itself when effects take over 1.6 ms a frame, and up after a long calm; a step that proves too dear twice is tried again only after six calm minutes, then twelve, and so on. `node scripts/fxstress.mjs` measures, `node scripts/fxstrip.mjs <dir> <scenes>` makes filmstrips, `/fxcheck.html` plays the scenes.
 - **After a guardian** the story waits (`FEEL.bossDown.hush`), then `boss_down_<dungeon>` runs. For a dungeon that is the breaking of the seal (`bossend.ts`); the gateway shuts later, with the stone in the wand. Limbs of a guardian (actors without an entity) get `a.d.fell`, the time of its fall, and may draw their own end from it (the Maw's tentacles sink).
 - **Sound** for a moment only the picture knows (a guardian breaking after its silence): `fx.sound(id)`.
 
