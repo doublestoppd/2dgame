@@ -192,7 +192,7 @@
     {"id":"r2_2_door_w","type":"door","x":20,"y":22,"w":1,"h":1,"props":{"cond":"t.f3_beacons","lock":"cond"}},
     {"id":"r1_2_door_n","type":"door","x":15,"y":18,"w":1,"h":1,"props":{"lock":"boss"}},
     {"id":"r0_2_door_n","type":"door","x":5,"y":18,"w":1,"h":1,"props":{"lock":"key"}},
-    {"id":"thing_d07_letters","type":"sign","x":16,"y":29,"w":2,"h":1,"props":{"bare":true,"text":"These letters are all to the council. Not one of them was ever opened."}},
+    {"id":"thing_d07_letters","type":"sign","x":16,"y":29,"w":2,"h":1,"props":{"bare":true,"text":"These letters are all to the council, and nobody opened them."}},
     {"id":"f3_lift","type":"patch","x":25,"y":31,"w":2,"h":1,"props":{"cond":"t.f3_ta|t.f3_tb","terrain":0,"tile":"bridge"}},
     {"id":"f3_blade","type":"mechanism","x":2,"y":19,"w":1,"h":2,"props":{"damage":2,"kind":"blade"}},
     {"id":"f3_blade_jets","type":"mechanism","x":6,"y":21,"w":2,"h":1,"props":{"damage":2,"kind":"jet"}},

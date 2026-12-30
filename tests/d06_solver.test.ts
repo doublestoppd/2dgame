@@ -22,6 +22,7 @@ const maps = shippedMaps();
 const FLOORS = ['d06_f1', 'd06_f2'];
 const ENEMIES = JSON.parse(readFileSync(resolve(import.meta.dirname, '../src/content/enemies/d06.json'), 'utf8')) as Record<string, { ghost?: boolean; armor?: string; hp?: number; dmg?: number } | string>;
 const SCRIPTS = JSON.parse(readFileSync(resolve(import.meta.dirname, '../src/content/scripts/d06.json'), 'utf8')) as Record<string, unknown>;
+const STORY = JSON.parse(readFileSync(resolve(import.meta.dirname, '../src/content/scripts/story.json'), 'utf8')) as Record<string, unknown>;
 const SPELLS = JSON.parse(readFileSync(resolve(import.meta.dirname, '../src/content/spells/spells.json'), 'utf8')) as Record<string, { duration?: number; range?: number }>;
 
 const BASE = ['flame', 'frost', 'telekinesis', 'gale'];
@@ -549,6 +550,8 @@ describe('Hollow Crypt (d06) static solver', () => {
       if (k.startsWith('_') || !Array.isArray(v)) continue;
       for (const op of v as unknown[][]) if (op[0] === 'say') texts.push(String(op[1]), String(op[2]));
     }
+    // The notebook in the laboratory is part of the crypt, line by line.
+    for (const op of STORY.lab_notebook as unknown[][]) if (op[0] === 'letter') texts.push(...String(op[1]).split('\n').filter((l) => l !== ''));
     // The question of the ring in the floor (one for all dungeons) is asked here as well.
     for (const op of wayOut.way_out as unknown[][]) if (op[0] === 'choice') texts.push(String(op[1]), ...(op[2] as [string, string][]).map((o) => o[0]));
     // Few signs, so the room names (shown on the map) are checked with them.

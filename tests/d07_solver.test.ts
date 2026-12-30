@@ -666,7 +666,7 @@ describe('Shattered Fortress (d07) static solver', () => {
     // holes, the wand), is a picture on two walls of the Fractured Temple and not given away here.
     const lore = ents.filter(({ e }) => e.type === 'sign').map(({ e }) => str(e, 'text')).join(' ');
     expect(lore).toMatch(/to the council.*nobody opened/i);
-    expect(lore).toMatch(/crossed out all eight/i);
+    expect(lore).toMatch(/eight names.*all crossed out/i);
     expect(lore).not.toMatch(/stones|nexus|wand|light/i);
     const temple = [...shippedMaps().values()].filter((m) => m.id.startsWith('d08_'));
     for (const mural of ['choirmural_00', 'walkermural_00']) expect(temple.some((m) => m.palette.includes(mural)), mural).toBe(true);

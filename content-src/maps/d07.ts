@@ -405,7 +405,7 @@ function floor3(): GameMap {
         ],
         legend: lg({
           W: ['link', { id: 'down_b', map: 'd07_f2', spawn: 'up_b', tile: 'stairs_down', out: 's' }],
-          G: ['thing', thing('thing_d07_letters', 'sealedletters', "These letters are all to the council. Not one of them was ever opened.")],
+          G: ['thing', thing('thing_d07_letters', 'sealedletters', "These letters are all to the council, and nobody opened them.")],
         }),
       },
       {
