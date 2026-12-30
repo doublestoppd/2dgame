@@ -19,10 +19,10 @@ export const lightning: Gift = {
   voices: {
     // Everything draws breath: a hum that climbs, and hairs that spit.
     gift_lightning_dread: [tone(55, 110, 0.86, 0.13, 0, { w: 'sawtooth', a: 0.7 }), tone(110, 466, 0.86, 0.06, 0, { a: 0.75 }), air(2200, 6800, 0.86, 0.07, 0, { a: 0.75 }), ...crackle(9, 0.15, 0.65, 0.13, 4)],
-    gift_lightning_1: [...crack(1, 0.6), ...hum(110, 0.42)],
-    gift_lightning_2: [...crack(0.7, 0.4), ...hum(138.6, 0.32)],
-    gift_lightning_3: [...crack(0.6, 0.35), ...hum(164.8, 0.36), ...crackle(5, 0.12, 0.3, 0.09, 2)],
+    gift_lightning_1: [...crack(0.8, 0.6), ...hum(110, 0.42)],
+    gift_lightning_2: [...crack(0.6, 0.4), ...hum(138.6, 0.32)],
+    gift_lightning_3: [...crack(0.5, 0.35), ...hum(164.8, 0.36), ...crackle(5, 0.12, 0.3, 0.09, 2)],
     // After the silence.
-    gift_lightning_all: [...crack(1.15, 1.3), air(2400, 200, 0.4, 0.2, 0.12, { a: 0.03 }), tone(55, 41, 1.2, 0.2, 0.05, { w: 'triangle' }), tone(220, 1760, 0.55, 0.06, 0.1, { w: 'sawtooth', a: 0.45 }), ...crackle(12, 0.18, 0.5, 0.13, 1)],
+    gift_lightning_all: [...crack(0.95, 1.3), air(2400, 200, 0.4, 0.2, 0.12, { a: 0.03 }), tone(55, 41, 1.2, 0.2, 0.05, { w: 'triangle' }), tone(220, 1760, 0.55, 0.06, 0.1, { w: 'sawtooth', a: 0.45 }), ...crackle(12, 0.18, 0.5, 0.13, 1)],
   },
 };

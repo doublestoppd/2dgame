@@ -18,7 +18,7 @@ import { paint, type Point } from '../core';
 import { buffer } from '../light';
 import { RAMPS, ramp } from '../palette';
 import type { Spray } from '../particles';
-import { defineFx, fxImage } from '../sprites';
+import { BAYER, defineFx, fxImage } from '../sprites';
 import { cinematic, type Stage } from './stage';
 import { foldIn, given } from './tools';
 
@@ -26,8 +26,13 @@ const W = '#ffffff', L = '#ffd4e8', M = '#ff9cc8', D = '#b04a80', E = '#42183a';
 const INK: Record<string, string> = { W, L, M, D, E, G: '#fff2b8' };
 const PINK = ramp('#ffe3f0', '#ffb8d8', '#e88fba', '#c2648f');
 const LIGHT = '#ffd0e6';
-/** The world as the eye sees it: one grey for everything, and how dark it lies. */
-const GREY = '#69637e', DIM = '#6e6a76';
+/**
+ * The world as the eye sees it: one grey for everything, and how dark it lies. (The dark is one picture here, painted
+ * at the touch, with a paler place round him and round the stone; the air of the room stays light. A dark air and its
+ * lamps would cost a phone three pictures of the whole view in every frame.)
+ */
+const GREY = '#69637e', DIM = ['#7f798e', '#a29cb2', '#c6c0d6', '#ece8f8'] as const, AIR = '#dcd8e4';
+let dark: CanvasRenderingContext2D | null = null;
 
 // ------------------------------------------------------------- pictures
 const rows = (p: Pix, r: readonly string[], x = 0, y = 0): void => { for (let j = 0; j < r.length; j++) for (let i = 0; i < r[j]!.length; i++) { const c = INK[r[j]![i]!]; if (c) p.px(x + i, y + j, c); } };
@@ -155,8 +160,26 @@ paint('over', (ctx, _cx, _cy, fx) => {
   ctx.globalCompositeOperation = 'color';
   ctx.fillStyle = GREY;
   ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+  ctx.globalCompositeOperation = 'multiply';
+  if (dark) ctx.drawImage(dark.canvas, 0, 0);
   ctx.globalCompositeOperation = 'source-over';
 });
+/** The dark of this room: in flat steps with a broken rim, like every light of the game. */
+function paintDark(s: Stage): void {
+  const c = (dark ??= buffer()), { cam } = s.g, spots = [{ x: s.hero.x - cam.x, y: s.hero.y - 6 - cam.y, r: 34 }, { x: s.sign.x - cam.x, y: s.sign.y + 4 - cam.y, r: 42 }];
+  c.fillStyle = DIM[0];
+  c.fillRect(0, 0, VIEW_W, VIEW_H);
+  for (let n = 1; n < DIM.length; n++) {
+    c.fillStyle = DIM[n]!;
+    for (const o of spots) {
+      const r = o.r * (1 - (n - 1) * 0.3), x0 = Math.round(o.x), y0 = Math.round(o.y);
+      for (let j = -Math.ceil(r); j <= r; j++) for (let i = -Math.ceil(r); i <= r; i++) {
+        const k = (r - Math.hypot(i, j)) / 4;
+        if (k > 1 || (k > 0 && BAYER[((y0 + j) & 3) * 4 + ((x0 + i) & 3)]! / 16 < k)) c.fillRect(x0 + i, y0 + j, 1, 1);
+      }
+    }
+  }
+}
 const ease = (k: number): number => k * k * (3 - 2 * k);
 /** How far the great lids are open, 0 to 1. */
 function lids(s: Stage): number {
@@ -172,18 +195,26 @@ const LID = '#120c1a';
 function drawLids(ctx: CanvasRenderingContext2D, s: Stage, open: number, cy: number): void {
   if (open >= 1) return;
   const mx = VIEW_W / 2, my = Math.max(56, Math.min(88, s.hero.y - 16 - cy)), tall = open * 176;
-  // Two columns at a time; the upper lid comes down farther than the lower comes up.
+  // The upper lid comes down farther than the lower comes up. (Columns of the same height are drawn as one.)
+  const edge = (x: number): readonly [number, number] => { const h = tall * Math.pow(1 - ((x + 1 - mx) / 96) ** 2, 0.75); return [Math.round(my - h + (1 - open) * 10), Math.round(my + h * 0.86 + (1 - open) * 10)]; };
+  const runs: [number, number, number, number][] = [];
   for (let x = 0; x < VIEW_W; x += 2) {
-    const h = tall * Math.pow(1 - ((x + 1 - mx) / 96) ** 2, 0.75), a = Math.round(my - h + (1 - open) * 10), b = Math.round(my + h * 0.86 + (1 - open) * 10);
-    ctx.fillStyle = LID;
-    if (a > 0) ctx.fillRect(x, 0, 2, a);
-    if (b < VIEW_H) ctx.fillRect(x, b, 2, VIEW_H - b);
-    ctx.fillStyle = D;
-    if (a > 1) ctx.fillRect(x, a - 2, 2, 2);
-    if (b < VIEW_H) ctx.fillRect(x, b, 2, 1);
-    ctx.fillStyle = L;
-    if (a > 0) ctx.fillRect(x, a, 2, 1);
+    const [a, b] = edge(x), last = runs.at(-1);
+    if (last && last[2] === a && last[3] === b) last[1] += 2;
+    else runs.push([x, 2, a, b]);
   }
+  ctx.fillStyle = LID;
+  for (const [x, w, a, b] of runs) {
+    if (a > 0) ctx.fillRect(x, 0, w, a);
+    if (b < VIEW_H) ctx.fillRect(x, b, w, VIEW_H - b);
+  }
+  ctx.fillStyle = D;
+  for (const [x, w, a, b] of runs) {
+    if (a > 1) ctx.fillRect(x, a - 2, w, 2);
+    if (b < VIEW_H) ctx.fillRect(x, b, w, 1);
+  }
+  ctx.fillStyle = L;
+  for (const [x, w, a] of runs) if (a > 0) ctx.fillRect(x, a, w, 1);
   // Lashes.
   ctx.fillStyle = D;
   for (let i = -6; i <= 6; i++) {
@@ -195,6 +226,8 @@ function drawLids(ctx: CanvasRenderingContext2D, s: Stage, open: number, cy: num
   }
 }
 
+/** A light that lasts no longer than the scene, also when that is cut off. */
+const held = (s: Stage, x: number, y: number): { at: () => Point | null } => ({ at: () => (s.tablet.state === 'gift' ? { x, y } : null) });
 const RISE: Spray = { ramp: RAMPS.revelation, shape: 'cross', speed: [2, 10], up: [8, 20], grav: -6, drag: 0.3, life: [18, 34], size: [3, 1], jitter: 6, layer: 'over' };
 /** Which of its pictures a figure shows. */
 function doing(s: Stage, kind: 'high' | 'low' | 'light'): number {
@@ -209,6 +242,7 @@ cinematic('revelation', {
   dusk: '#9a90ac',
   begin(s) {
     find(s);
+    paintDark(s);
     sheet ??= buffer();
     sheet.clearRect(0, 0, VIEW_W, VIEW_H);
     laid = 0;
@@ -220,18 +254,17 @@ cinematic('revelation', {
       fx.ring(sign.x, sign.y, 8, 60, 22, PINK, { thick: 3, flat: 0.92, layer: 'over' });
       fx.light(sign.x, sign.y + 8, 72, 72, LIGHT, s.at('show') - s.at('out'));
     }
-    if (s.hit('show')) setHush(DIM, 0.5, true);
+    if (s.hit('show')) setHush(AIR, 0.5, true);
     // ---- and everything answers
     if (s.hit('sweep')) {
       fx.ring(sign.x, sign.y, 6, FAR, LIFE, PINK, { thick: 5, flat: 0.92, layer: 'over' });
       fx.ring(sign.x, sign.y, 6, FAR, LIFE, RAMPS.revelation, { thick: 2, flat: 0.92, layer: 'over' });
-      fx.light(hero.x, hero.y - 6, 32, 32, LIGHT, s.at('fold') - s.at('sweep') + 6);
     }
     if (inside(s) && s.t < s.at('fold')) {
       for (const o of [...sleepers, ...figures]) if (s.was < o.at && s.t >= o.at) {
         fx.play('glint', o.p.x + 5, o.p.y - 9, { every: 2, layer: 'over' });
         fx.spray(RISE, 3, o.p.x, o.p.y);
-        fx.light(o.p.x, o.p.y, 26, 26, LIGHT, s.at('fold') - s.t);
+        fx.light(o.p.x, o.p.y, 26, 26, LIGHT, 20);
       }
       for (const o of figures) if (strikes(s, o.kind) && s.t > o.at + 8) {
         const x = o.p.x + (o.kind === 'high' ? 9 : -9);
@@ -241,7 +274,7 @@ cinematic('revelation', {
       if (s.every(9) && letters.length > 0) { const o = letters[Math.floor(fx.rr(0, letters.length))]!; if (s.t > o.at) fx.play('gleam', o.p.x, o.p.y, { every: 3, layer: 'over' }); }
     }
     // ---- it all goes into the wand
-    if (s.hit('fold')) fx.light(tip.x, tip.y, 44, 44, LIGHT, s.at('into') - s.at('fold'));
+    if (s.hit('fold')) fx.light(tip.x, tip.y, 44, 44, LIGHT, s.at('into') - s.at('fold'), held(s, tip.x, tip.y));
     if (s.during('fold', 'into')) foldIn(s, fx, 40);
     // The lids are shut: here the old colours come back.
     if (s.hit('shut')) setHush(null, 1, true);

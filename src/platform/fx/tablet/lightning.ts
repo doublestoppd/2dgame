@@ -176,7 +176,7 @@ cinematic('lightning', {
       fx.play('impact:bolt', to.p.x, to.p.y, { every: 2, layer: 'over' });
       fx.spray(SPARK, size, to.p.x, to.p.y);
       fx.light(to.p.x, to.p.y + 6, 40, 40, LIGHT, 22);
-      fx.light(to.p.x, to.p.y + 6, 24, 24, '#ffd25a', s.at('hush') - s.at(name));
+      fx.light(to.p.x, to.p.y + 6, 24, 24, '#ffd25a', s.at('hush') - s.at(name), { at: () => (s.tablet.state === 'gift' ? { x: to.p.x, y: to.p.y + 6 } : null) });
       if (to.tall) fx.decal('scorch', to.foot.x + 2, to.foot.y + 3, 420);
       if (i === 0) {
         fx.light(sign.x, sign.y + 8, 56, 56, LIGHT, 14);
