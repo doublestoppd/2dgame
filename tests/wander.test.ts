@@ -172,10 +172,16 @@ describe('early, and in the wrong order', () => {
     const early = sim(MAPS, 'fw_inn', 'door');
     expect(talk(early, 'town_fw_inn_hilde')).not.toContain('going up there');
     const lake = sim(MAPS, 'sw_inn', 'door');
-    expect(talk(lake, 'town_sw_inn_tobin')).not.toContain('going out there');
-    const right = sim(MAPS, 'sw_inn', 'door');
+    // Jasper sends nobody anywhere: he saw the light over the palace, and he talks about his eels.
+    const eels = talk(lake, 'town_sw_inn_tobin');
+    expect(eels).toContain('Sunken Palace');
+    expect(eels).not.toMatch(/\b(go|going) (out|down|over) there|you should|you ought/i);
+    // Hilde hears of the tower from the hero himself, and only when it is next.
+    const right = sim(MAPS, 'fw_inn', 'door');
     completeDungeon(right.g, 'd01');
-    expect(talk(right, 'town_sw_inn_tobin')).toContain('going out there');
+    expect(talk(right, 'town_fw_inn_hilde')).not.toContain('going up there');
+    completeDungeon(right.g, 'd02');
+    expect(talk(right, 'town_fw_inn_hilde')).toContain('going up there');
   });
 
   it('the Sunken Palace stays shut while the first stone lies in the woods', () => {
@@ -203,7 +209,7 @@ describe('early, and in the wrong order', () => {
     expect(g.actor('npc_13')!.off).toBe(false);
     expect(g.actor('rook_boat')!.off).toBe(true);
     expect(talk(s, 'town_stillwater_rook')).toContain('on my own');
-    expect(talk(s, 'town_stillwater_jo')).toContain('hidden the oars');
+    expect(talk(s, 'town_stillwater_jo')).toContain('I put the oars up on the roof');
   });
 });
 
