@@ -27,3 +27,6 @@ export const SOLUTION_LEFT: Readonly<Record<string, string>> = {};
 
 /** Keepsakes that lie nowhere yet. */
 export const KEEPSAKES_LEFT: Readonly<Record<string, string>> = Object.fromEntries(['21', '22', '23', '24', '25', '26', '27', '28', '29', '30', '31', '32'].map((n) => [`keep_${n}`, 'part 3']));
+
+/** Items that nobody gives yet. (glacier_shard and reed_filter go out of the table when part 4 stops giving them.) */
+export const ITEMS_LEFT: Readonly<Record<string, string>> = { guard_coat: 'part 3', iron_hoops: 'part 4', soup_jar: 'part 4', oilskin_lantern: 'part 4', winter_jar: 'part 4', reeds: 'part 4' };
