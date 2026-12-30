@@ -329,7 +329,7 @@ No main dungeon boss gives a heart or a fragment (checked above: fragments from 
 ## Characters, scripts and enemies
 
 - Characters placed on maps: 83 (83 different names). 37 stand outdoors on the overworld, 41 indoors, 5 in the Shattered Veil. Cutscenes add more at run time.
-- Scripts (dialogue and cutscenes): 209 in 27 files under `src/content/scripts/`.
+- Scripts (dialogue and cutscenes): 225 in 27 files under `src/content/scripts/`.
 - Character looks: 63. Carryable items: 27. Ending and credit texts: 3.
 - Enemy kinds defined: 95 (in 12 files under `src/content/enemies/`); 91 of them are placed on maps; 442 enemies placed in all.
 
@@ -353,5 +353,5 @@ Defined but not placed on any map (bosses may still summon them): breach_drifter
 ## Music and sound
 
 - Music tracks: 17 (title, field, town, cave, dungeon, d01, d02, d03, d04, d05, d06, d07, d08, boss, finalboss, veil, ending). 11 alternative names point at these. Maps ask for: cave, d01, d02, d03, d04, d05, d06, d07, d08, field, town, veil.
-- Sound effects: 105 (blip, charge, menu, move, tick, select, deny, error, swing, spin_1, spin_2, spin_3, spin_full, spin_lost, spin, hit, hurt, die, death, bite, shoot, enemy_shot, dodge, clang, slam, burst, burn, ignite, freeze, fall, emerge, splash, thunder, rumble, wind, step, push, lean, scrape, settle, stuck, stuck_heavy, sink, plate_down, plate_up, plate_light, rattle, rattle_big, barred, chime, crumble, ping, tink, whir, crackle, creak, hush, hum, door, open, shut, switch, unlock, bark, baa, honk, cluck, quack, mew, whine, ribbit, chirp, portal, item, chest, coin, heal, power, quest, relic, fanfare, magic, cast_flame, cast_frost, cast_telekinesis, cast_gale, cast_lightning, cast_revelation, cast_blink, cast_echo, echo_strike, echo_gone, echo_hurt, echo_broken, echo_lost, echo_streak, bell_a, bell_b, bell_chord, bell_hood, bell_tick, guard_slide, guard_turn, way_kept, shield_clang).
+- Sound effects: 110 (blip, charge, menu, move, tick, select, deny, error, swing, spin_1, spin_2, spin_3, spin_full, spin_lost, spin, hit, hurt, die, death, bite, shoot, enemy_shot, dodge, clang, slam, burst, burn, ignite, freeze, fall, emerge, splash, thunder, rumble, wind, step, push, lean, scrape, settle, stuck, stuck_heavy, sink, plate_down, plate_up, plate_light, rattle, rattle_big, barred, chime, crumble, ping, tink, whir, crackle, creak, hush, hum, door, open, shut, switch, unlock, bark, baa, honk, cluck, quack, mew, whine, ribbit, chirp, portal, item, chest, coin, heal, power, quest, relic, fanfare, magic, cast_flame, cast_frost, cast_telekinesis, cast_gale, cast_lightning, cast_revelation, cast_blink, cast_echo, echo_strike, echo_gone, echo_hurt, echo_broken, echo_lost, echo_streak, bell_a, bell_b, bell_chord, bell_far, bell_gate, knock, tag_click, hammer_stop, bell_hood, bell_tick, guard_slide, guard_turn, way_kept, shield_clang).
 - All of it is synthesised by the code in `src/platform/audio.ts` from the note data in `src/platform/audio/songs.ts`; there are no audio files.
