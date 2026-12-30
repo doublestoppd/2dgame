@@ -2,6 +2,7 @@
 // Pure data (the pixels are drawn in src/platform/art/). Ids are stored in
 // map files - never rename one that maps already use.
 
+import { PLACE_PICS, placePic } from './placepics';
 import { TERRAIN } from './terrain';
 
 export type TileCategory = 'ground' | 'objects' | 'foreground';
@@ -255,6 +256,9 @@ export const NORTH: readonly (readonly [id: string, w: number, h: number, lie: '
 for (const [id, w, h, lie, frames] of NORTH) add('north', lie === 'below' ? 'ground' : 'objects', lie === 'solid' ? S : lie === 'below' ? TERRAIN.pit : F, cut(id, w, h), frames);
 // upper halves of the tall trees (the renderer adds them by itself where a map has none)
 add('foreground', 'foreground', F, 'swamp_canopy palm_canopy dead_canopy');
+
+// the things a place tells its story by (sizes and cells in src/core/placepics.ts)
+for (const [id] of PLACE_PICS) for (const c of placePic(id).cells) add('places', c.layer, c.solid ? S : F, c.tile, placePic(id).frames === 1 ? undefined : placePic(id).frames);
 
 export const TILES: readonly TileDef[] = defs;
 export const TILE_BY_ID: ReadonlyMap<string, TileDef> = new Map(TILES.map((t) => [t.id, t]));

@@ -1326,6 +1326,18 @@ export function registerDungeonTiles(T: Record<string, TP>): void {
   }
 }
 
+/** A picture that belongs into a wall (src/core/placepics.ts): the wall of the room is drawn behind it, whatever dungeon or house that is. */
+export function wallPicture(id: string, frames: number, paint: TP): void {
+  REG[id] = (p, f) => { paintWall(p, NEUTRAL, WALL_ALONE, 0, f); paint(p, f); };
+  HANDLERS.set(id, (_id, map, x, y) => {
+    let t = themeOf(tileAt(map, 'ground', x, y));
+    for (let d = 1; d < 8 && !t; d++) t = themeOf(tileAt(map, 'objects', x - d, y)) ?? themeOf(tileAt(map, 'objects', x + d, y));
+    const th = t ?? NEUTRAL, key = wallKey(map, x, y);
+    return variant(id, (t ? THEME_IDS.indexOf(th.id) + 1 : 0) * 144 + key, Math.max(frames, th.frames ?? 1), () => (p, f) => { paintWall(p, th, key, 0, f); paint(p, f % frames); });
+  });
+  WALLISH.add(id);
+}
+
 /** Which cell is being drawn; the hook reads the neighbouring cells of the same map. */
 export interface Neighbours {
   map: GameMap;
