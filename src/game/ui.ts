@@ -577,14 +577,14 @@ export class UI {
         if (this.arg === 'dungeons') {
           this.title = 'DEBUG: DUNGEONS';
           for (const d of DUNGEONS) {
-            items.push({ label: d.name, right: `T${d.tier}`, kind: 'tag', icon: 'skull', info: 'GO TO THE ENTRANCE WITH ALL EARLIER TIERS FINISHED', act: () => jump(gotoDungeon(g, d.id)) });
+            items.push({ label: d.name, right: `T${d.tier}`, kind: 'tag', icon: 'skull', info: 'GO TO THE ENTRANCE WITH ALL EARLIER PAIRS FINISHED', act: () => jump(gotoDungeon(g, d.id)) });
           }
           items.push({ label: 'BACK', icon: 'back', act: go('debug') });
         } else if (this.arg === 'bosses') {
           this.title = 'DEBUG: BOSSES';
           const tag = { boss: 'BOSS', miniboss: 'MINI', final: 'FINAL', optional: 'OPT' } as const;
           for (const b of bossSpots(g)) {
-            const info = b.kind === 'boss' ? 'EARLIER TIERS FINISHED, THIS DUNGEON\'S SPELL GRANTED' : b.kind === 'miniboss' ? 'EARLIER TIERS FINISHED, THE SPELL BACK IN ITS TABLET' : b.kind === 'final' ? 'ALL EIGHT DUNGEONS FINISHED' : 'OPTIONAL BOSS: NOTHING ELSE IS GRANTED';
+            const info = b.kind === 'boss' ? 'EARLIER PAIRS FINISHED, THIS DUNGEON\'S SPELL GRANTED' : b.kind === 'miniboss' ? 'EARLIER PAIRS FINISHED, THE SPELL BACK IN ITS TABLET' : b.kind === 'final' ? 'ALL EIGHT DUNGEONS FINISHED' : 'OPTIONAL BOSS: NOTHING ELSE IS GRANTED';
             items.push({ label: b.name, right: tag[b.kind], kind: 'tag', icon: 'skull', info, act: () => jump(gotoBoss(g, b)) });
           }
           items.push({ label: 'BACK', icon: 'back', act: go('debug') });
