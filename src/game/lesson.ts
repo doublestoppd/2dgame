@@ -10,6 +10,7 @@
 import { PLAYER, TILE } from '../core/config';
 import { cellIndex, TERRAIN, type MapEntity } from '../core/mapFormat';
 import type { Facing } from '../core/movement';
+import { SPELLS } from './data';
 import { dropEcho } from './echo';
 import { FACE, type Game } from './game';
 import { plainStrike } from './player';
@@ -116,6 +117,7 @@ export function beginLesson(g: Game, spell: string): Lesson | null {
     l.dir = f === 'up' || f === 'left' || f === 'right' ? f : 'down';
     return l;
   }
+  if (!SPELLS[spell]) return null;
   // The nearest spot with three free steps ahead of it. (Sideways reads best: up and down, the hero covers part of it.)
   const spots: [number, number][] = [];
   for (let y = -5; y <= 5; y++) for (let x = -5; x <= 5; x++) spots.push([tx + x, ty + y]);

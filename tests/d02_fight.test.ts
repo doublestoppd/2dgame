@@ -15,7 +15,7 @@ import { acquireSpell, hasSpell } from '../src/core/progression';
 import { BOSSES } from '../src/game/bossapi';
 import { ASCII_SPRITES } from '../src/game/sprites';
 import type { Actor, Hit } from '../src/game/types';
-import { shippedMaps, sim, type Sim } from './helpers';
+import { shippedMaps, sim, takeTablet, type Sim } from './helpers';
 
 const maps = shippedMaps();
 const MAP = 'd02_f1';
@@ -226,7 +226,8 @@ function fightSentinel(delayFrames: number): FightLog {
   expect(boss.dead, `Drowned Sentinel beaten (hp ${boss.hp}, ${log.seconds.toFixed(0)} s)`).toBe(true);
   expect(g.flag('d02.sentinel')).toBe(true);
   s.skipText();
-  expect(hasSpell(g.save.progress, 'frost'), 'Frost is handed over').toBe(true);
+  expect(hasSpell(g.save.progress, 'frost'), 'the Sentinel gives nothing: the tablet does').toBe(false);
+  takeTablet(s, 'frost');
   return log;
 }
 

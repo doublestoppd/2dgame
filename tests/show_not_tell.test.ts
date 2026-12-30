@@ -12,7 +12,7 @@ import { doorSprite, flagsOf, lookOf, patchWarns } from '../src/game/looks';
 import type { Actor } from '../src/game/types';
 import { drawBarrier } from '../src/platform/gates';
 import { signOf } from '../src/platform/render';
-import { shippedMaps, sim, type Sim } from './helpers';
+import { shippedMaps, sim, tabletSpot, type Sim } from './helpers';
 
 const drawnText = (g: Game): string[] => {
   const out: string[] = [];
@@ -259,18 +259,17 @@ describe('things answer', () => {
 describe('the wand shows each new spell once', () => {
   const where: [string, string, string][] = [];
   for (const m of maps.values()) for (const e of m.entities) {
-    const item = String(e.props.item ?? e.props.drop ?? '');
-    if (!/^d0/.test(m.id) || !item.startsWith('spell:')) continue;
+    if (!/^d0/.test(m.id) || e.type !== 'tablet') continue;
     const r = m.entities.find((q) => q.type === 'room' && e.x >= q.x && e.x < q.x + q.w && e.y >= q.y && e.y < q.y + q.h)!;
-    where.push([m.id, r.id, item.slice(6)]);
+    where.push([m.id, r.id, String(e.props.spell)]);
   }
   it('there is one place for each of the eight', () => expect(where.map((w) => w[2]).sort()).toEqual(Object.keys(SPELLS).sort()));
 
   const lesson = (map: string, room: string, spell: string): Sim => {
     const s = inRoom(map, room);
-    // (Where he stands when he opens the chest.)
-    const chest = s.g.actors.find((a) => a.type === 'chest' && a.props.item === `spell:${spell}`);
-    if (chest) s.place(chest.x / TILE, chest.y / TILE + 1);
+    // (Where he stands when he touches the tablet.)
+    const [x, y] = tabletSpot(s.g);
+    s.place(x, y);
     s.g.grant(`spell:${spell}`);
     s.g.run([['lesson', spell]]);
     s.step(1);

@@ -646,6 +646,7 @@ describe('other screens', () => {
     const map = g.map;
     let n = 0;
     for (const [id, rooms] of Object.entries(HINTS)) {
+      if (!MAPS.has(id)) continue; // (The lines for the tablets belong to no map; tests/tablet.test.ts opens those.)
       for (const [room, [nudge, plain]] of Object.entries(rooms)) {
         g.map = MAPS.get(id)!;
         g.room = room === '0' ? null : { ...(g.room ?? { x: 0, y: 0, w: 160, h: 144, name: '' }), id: room } as typeof g.room;

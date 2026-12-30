@@ -105,6 +105,29 @@ function keepInRoom(a: Actor, g: Game): boolean {
   return moved;
 }
 
+/**
+ * The wall behind the tablet juts into the court from the east. With it between them the Warden goes round the open end
+ * and starts nothing until it is through (`parted`); walking straight at him it stuck there, and whoever stood behind
+ * was safe. Close to it, it makes for the nearest place its body fits. Null: nothing in the way.
+ */
+function way(a: Actor, g: Game): { x: number; y: number; parted: boolean } | null {
+  const stone = g.actors.find((o) => o.type === 'tablet' && o.room === a.room);
+  const heroX = g.p.x + 5;
+  const heroY = g.p.y + 4;
+  if (!stone || heroX < stone.x - TILE) return null;
+  const top = stone.y - TILE;
+  const foot = stone.y + stone.h + a.h / 2 + 1;
+  const west = stone.x - a.w / 2 - 1;
+  const down = heroY > top + TILE / 2;
+  const goal = down ? Math.min(heroY, foot) : top - a.h / 2 - 1;
+  if (down ? cy(a) < goal - 1 : cy(a) > goal + 1) return cx(a) > west ? { x: -1, y: 0, parted: true } : { x: 0, y: down ? 1 : -1, parted: true };
+  if (down && heroY >= foot) return null;
+  const dx = (down ? Math.min(heroX, west) : heroX) - cx(a);
+  const dy = (down ? heroY : Math.min(heroY, goal)) - cy(a);
+  const n = Math.max(1, Math.hypot(dx, dy));
+  return { x: dx / n, y: dy / n, parted: false };
+}
+
 function slam(a: Actor, g: Game): void {
   g.shake = Math.max(g.shake, 0.3);
   g.sfx.push('slam');
@@ -135,10 +158,11 @@ registerBoss(ID, {
         // and never sooner than 0.4 s after it has come back on screen.
         const unseen = Math.abs(cy(a) - (g.p.y + 4)) > SEEN_DY;
         const pace = unseen ? STALK_SPEED : WALK_SPEED;
-        g.move(a, to.x * pace * dt, to.y * pace * dt, 'ground', a);
+        const by = way(a, g);
+        g.move(a, (by ?? to).x * pace * dt, (by ?? to).y * pace * dt, 'ground', a);
         a.frame = Math.floor(g.time * (unseen ? 8 : 4)) % 2;
         const wait = fast ? 0.9 : 1.4;
-        if (unseen) a.t = Math.min(a.t, wait - 0.4);
+        if (unseen || by?.parted) a.t = Math.min(a.t, wait - 0.4);
         if (a.t < wait) break;
         const wantSlam = to.dist < 44 || (a.d.last === 'charge' && to.dist < 64);
         if (wantSlam) {

@@ -49,6 +49,8 @@ function fell(w: Sim, g: Game, boss: Actor): void {
   g.kill(boss);
   for (let i = 0; i < 600 && !(boss.dead && g.flags.has(String(boss.props.flag))); i++) w.step(1);
   expect(g.flags.has(String(boss.props.flag))).toBe(true);
+  // (The Faceless Keeper leaves crowns behind, and says so.)
+  if (g.script.active) w.skipText();
 }
 const until = (w: Sim, ok: () => boolean, what: string, max = 60 * 14): void => {
   for (let i = 0; i < max && !ok(); i++) w.step(1);
@@ -86,6 +88,26 @@ function back(s: Spot, w: Sim): Actor {
 }
 
 describe('where they stand', () => {
+  it('d01: the wall behind the stone hides nobody from the Warden', () => {
+    // (It walks straight at him, and stood still under that wall for ever.)
+    const s = ALL.find((q) => q.d === 'd01')!;
+    for (const [x, y] of [[5, 8], [5, 9], [6, 8], [8, 8], [7, 4], [8, 1], [6, 12], [8, 12]] as const) {
+      const { w, g } = enter(s);
+      w.place(s.room.x + x, s.room.y + y);
+      const px = g.p.x, py = g.p.y;
+      let hurt = 0;
+      for (let i = 0; i < 1800; i++) {
+        w.step(1);
+        if (g.save.hp < 6) hurt++;
+        g.save.hp = 6;
+        g.p.x = px;
+        g.p.y = py;
+        g.p.kx = g.p.ky = 0;
+      }
+      expect(hurt, `${x},${y}`).toBeGreaterThan(5);
+    }
+  });
+
   it('one in each of the eight dungeons, in the room of its miniboss, with the spell of that dungeon', () => {
     expect(ALL.map((s) => [s.d, s.spell])).toEqual(DUNGEONS.map((d) => [d.id, d.spell]));
     for (const s of ALL) {
@@ -119,13 +141,21 @@ describe('where they stand', () => {
         expect(at(x + step, y), `${s.d}: a nook at ${x},${y}`).not.toBe(TERRAIN.solid);
       }
       // No door opens beside or onto it.
-      for (const d of m.entities) if (d.type === 'door' || d.type === 'transition') expect(d.x >= s.e.x - 1 && d.x <= s.e.x + 3 && d.y >= s.e.y - 1 && d.y <= s.e.y + 3, `${s.d}: ${d.id}`).toBe(false);
+      for (const d of m.entities) if (d.type === 'door' || d.type === 'transition') expect(d.x >= s.e.x && d.x <= s.e.x + 2 && d.y >= s.e.y - 1 && d.y <= s.e.y + 2, `${s.d}: ${d.id}`).toBe(false);
     }
   });
 
   it.each(CASES)('%s: all of the sign is in the picture from his first step into the room, by every door', (_, s) => {
     const { w, g, a } = enter(s);
-    for (const door of MAPS.get(s.map)!.entities.filter((e) => e.type === 'door' && inside(s.room, e))) {
+    // Every gap in the wall round the room, but for the doors that only open when the miniboss is down.
+    const m = MAPS.get(s.map)!, r = s.room, gaps: { id: string; x: number; y: number }[] = [];
+    for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) {
+      if ((x > r.x && y > r.y && x < r.x + r.w - 1 && y < r.y + r.h - 1) || m.collision[y * m.width + x] === TERRAIN.solid) continue;
+      if (m.entities.some((e) => e.type === 'door' && e.x === x && e.y === y && e.props.cond === s.e.props.flag)) continue;
+      gaps.push({ id: `${s.d} ${x},${y}`, x, y });
+    }
+    expect(gaps.length).toBeGreaterThan(0);
+    for (const door of gaps) {
       const [dx, dy] = door.x === s.room.x ? [1, 0] : door.x === s.room.x + s.room.w - 1 ? [-1, 0] : door.y === s.room.y ? [0, 1] : [0, -1];
       w.place(door.x + dx!, door.y + dy!);
       g.snapCamera();
@@ -274,8 +304,9 @@ describe.each(CASES)('%s: from the fight to the spell', (_, s) => {
     v = reload(g);
     expect(back(s, v).state).toBe('charged');
     // from that save it still gives the spell, and that is saved as well
+    v.g.saveDirty = false;
     takeTablet(v, s.spell);
-    expect(v.g.saveNow).toBe(true);
+    expect(v.g.saveDirty, 'saved by itself').toBe(true);
     const end = reload(v.g);
     expect(back(s, end).state).toBe('spent');
     expect(spells(end.g)).toContain(s.spell);

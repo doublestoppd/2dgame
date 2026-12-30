@@ -204,12 +204,12 @@ cinematic('flame', {
       for (let i = 0; i < 5; i++) fx.later(4 + i * 5, () => fx.spray(EMBER, 1, hero.x + fx.rr(-24, 24), hero.y + fx.rr(-12, 12)));
     }
   },
-  // (Fire shines by itself, so it is drawn above the dusk. Only while it winds round him does the far half go behind him.)
+  // (Fire shines by itself, so it is drawn above the dusk. Only at the last, close about him, does the far half go behind him.)
   floor(ctx, s, cx, cy) {
-    if (s.t >= s.at('fold')) drawRing(ctx, s, cx, cy, false);
+    if (s.part('fold', 'into') > 0.5) drawRing(ctx, s, cx, cy, false);
   },
   over(ctx, s, cx, cy) {
-    if (s.t < s.at('fold')) drawRing(ctx, s, cx, cy, false);
+    if (s.part('fold', 'into') <= 0.5) drawRing(ctx, s, cx, cy, false);
     drawRing(ctx, s, cx, cy, true);
     // The brackets on the walls burn as long as he does. (A brazier burns on by itself.)
     lamps.forEach((o, i) => { if (!o.actor && s.t >= s.at('lamps') + i * 5 && s.t < s.at('end') - i * 2) s.fx.cell(ctx, 'gift:fire0', ((s.t >> 2) + i) & 3, o.x, o.y - 8, 0, 0, cx, cy); });

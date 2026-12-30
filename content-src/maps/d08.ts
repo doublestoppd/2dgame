@@ -98,7 +98,7 @@ function floor(spec: Omit<FloorSpec, 'rooms' | 'dungeon' | 'theme' | 'music'> & 
   for (const job of jobs) job(b);
   // The stone hangs at the east wall of the Hall of Voices, straight across from the boss door.
   if (spec.id === 'd08_f3') bossEnd(b, { dungeon: 'd08', room: [3, 1], stone: [8, 13], wall: 'e', ring: [4, 14] });
-  if (spec.id === 'd08_f1') tablet(b, { spell: 'echo', boss: 'miniboss', flag: 'd08.miniboss', room: [2, 0], at: [5, 1] });
+  if (spec.id === 'd08_f1') tablet(b, { spell: 'echo', boss: 'miniboss', flag: 'd08.miniboss', room: [2, 0], at: [6, 1] });
   return dressDungeon(b.done(), 'd08');
 }
 

@@ -40,7 +40,7 @@
       1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1
     ],
     "objects": [
-      2,2,2,2,2,2,2,2,2,2,2,2,9,2,2,14,2,9,2,2,2,2,9,2,16,2,2,2,10,2,10,2,9,2,2,14,2,9,2,2,
+      2,2,2,2,2,2,2,2,2,2,2,2,9,2,2,14,2,9,2,2,2,2,9,2,2,14,2,2,2,2,10,2,9,2,2,14,2,9,2,2,
       2,2,2,2,2,2,2,2,2,2,2,0,0,0,0,0,0,0,11,2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,
       2,2,2,2,2,2,2,2,2,2,2,0,0,13,0,0,13,0,0,2,2,0,19,13,0,0,0,0,0,0,0,0,0,0,0,19,13,0,0,2,
       2,2,2,2,2,2,2,2,2,2,2,0,0,0,7,0,0,0,0,2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,
@@ -165,6 +165,6 @@
     {"id":"r3_1_patch_3","type":"patch","x":36,"y":13,"w":1,"h":1,"props":{"cond":"t.f1_storm","terrain":0,"tile":"bridge"}},
     {"id":"f1_lesson","type":"lesson","x":28,"y":4,"w":1,"h":1,"props":{"facing":"right","spell":"echo"}},
     {"id":"lore_2","type":"sign","x":17,"y":6,"w":1,"h":1,"props":{"text":"The last page of a song book. The other side stopped answering in spring. I think it was the engines. We still wait after every line."}},
-    {"id":"tablet","type":"tablet","x":25,"y":1,"w":3,"h":2,"props":{"boss":"miniboss","flag":"d08.miniboss","spell":"echo"}}
+    {"id":"tablet","type":"tablet","x":26,"y":1,"w":3,"h":2,"props":{"boss":"miniboss","flag":"d08.miniboss","spell":"echo"}}
   ]
 }

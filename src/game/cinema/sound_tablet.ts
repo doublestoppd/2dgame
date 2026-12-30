@@ -30,7 +30,7 @@ export const TABLET_SFX: Record<string, SfxLayer[]> = {
   // The light pulls itself out of the body and is off over the floor.
   tablet_leave: [tone(98, 294, 0.55, 0.13, 0, { a: 0.2, vib: [9, 12] }), air(500, 3200, 0.6, 0.12, 0, { a: 0.35, q: 1.2 }), tone(294, 392, 0.9, 0.06, 0.5, { a: 0.1, vib: [12, 16] }), air(1800, 1200, 0.8, 0.05, 0.5, { a: 0.1 })],
   // Line by line: a scale that climbs with it.
-  tablet_climb: [...['d4', 'e4', 'g4', 'a4', 'b4', 'd5', 'e5', 'g5', 'a5'].flatMap((n, i) => [tone(noteFreq(n), noteFreq(n), 0.3, 0.05 + i * 0.004, i * 0.17, { w: 'triangle', a: 0.006 }), air(900 + i * 240, 500, 0.03, 0.06, i * 0.17)]), tone(73, 147, 1.6, 0.14, 0, { a: 1.1 }), air(300, 2600, 1.6, 0.07, 0, { a: 1.3, q: 1.3 })],
+  tablet_climb: [...['d4', 'e4', 'g4', 'a4', 'b4', 'd5', 'e5', 'g5', 'a5'].flatMap((n, i) => [tone(noteFreq(n), noteFreq(n), 0.3, 0.05 + i * 0.004, i * 0.16, { w: 'triangle', a: 0.006 }), air(900 + i * 240, 500, 0.03, 0.06, i * 0.16)]), tone(73, 147, 1.6, 0.14, 0, { a: 1.1 }), air(300, 2600, 1.6, 0.07, 0, { a: 1.3, q: 1.3 })],
   tablet_hum: [tone(110, 110, 1.9, 0.055, 0, { a: 0.7, vib: [2.5, 2] }), tone(165, 165, 1.9, 0.035, 0, { a: 0.8 }), tone(440, 440, 1.5, 0.01, 0.3, { a: 0.8, vib: [4, 3] })],
   ...Object.fromEntries(Object.entries(VOICE).flatMap(([id, v]) => [[`tablet_wake_${id}`, wake(v)], [`gift_into_${id}`, into(v)]])),
   // ---- the gift

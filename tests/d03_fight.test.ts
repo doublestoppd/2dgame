@@ -13,7 +13,7 @@ import { acquireSpell } from '../src/core/progression';
 import { BOSSES } from '../src/game/bossapi';
 import { ASCII_SPRITES } from '../src/game/sprites';
 import type { Actor, Hit } from '../src/game/types';
-import { shippedMaps, sim, type Sim } from './helpers';
+import { shippedMaps, sim, takeTablet, type Sim } from './helpers';
 
 const maps = shippedMaps();
 type Dir = 'up' | 'down' | 'left' | 'right';
@@ -253,7 +253,8 @@ function fightBurrower(delayFrames: number): FightLog {
   expect(g.mode, 'the player is still standing').toBe('play');
   expect(boss.dead, `Burrowing Horror beaten (hp ${boss.hp}, ${log.seconds.toFixed(0)} s)`).toBe(true);
   expect(g.flag('d03.burrower')).toBe(true);
-  expect(g.save.progress.spells, 'it drops Telekinesis').toContain('telekinesis');
+  expect(g.save.progress.spells, 'it gives nothing: the tablet does').not.toContain('telekinesis');
+  takeTablet(s, 'telekinesis');
   return log;
 }
 

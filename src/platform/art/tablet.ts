@@ -124,7 +124,7 @@ const DRESS: Record<SpellId, (p: Pix, f: number, s: Stone) => void> = {
   // The Desert: the wind has drifted sand against it and worn the edges round.
   lightning: (p, f) => {
     const m = dim('#d9b470', f), l = dim('#f2d79a', f), d = dim('#a87e48', f);
-    for (let x = 0; x < 48; x++) { const h = Math.max(0, 13 - x * 0.62) + Math.max(0, (x - 35) * 0.45) + 1.6 + Math.sin(x * 0.7) * 0.7, y0 = Math.round(43 - h); for (let y = y0; y < 43; y++) p.px(x, y, y === y0 ? l : (x + y * 2) % 9 === 0 ? d : m); }
+    for (let x = 0; x < 48; x++) { const h = Math.max(0, 13 - x * 0.62) + Math.max(0, (x - 35) * 0.45) + 1.6 + Math.sin(x * 0.7) * 0.7, y0 = Math.round(43 - h); for (let y = y0; y < 44; y++) p.px(x, y, y === y0 ? l : (x + y * 2) % 9 === 0 ? d : m); }
     for (let y = 9; y < 32; y += 3) for (let x = 4; x < 9; x++) if (hash(x, y, 9) < 0.5 && p.get(x, y)) p.px(x, y, d);
     // A band of copper let into the foot: they led it away from here.
     for (let x = 14; x < 44; x++) if (p.get(x, 37)) p.px(x, 37, dim(x % 5 ? '#c4743a' : '#f0b078', f));
