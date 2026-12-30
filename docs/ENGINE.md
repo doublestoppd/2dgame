@@ -326,7 +326,7 @@ The canvas backing store is `VIEW_W * UI_SCALE` x `VIEW_H * UI_SCALE`
 drawn at 160x144 off screen and enlarged by that whole factor; HUD, dialogue,
 banners and menus are drawn over it on the finer grid. All UI code still
 works in 160x144 GAME pixels (halves are allowed) through `Draw`:
-`d.text(str, x, y, colour, { bold, size, align, outline, font: 'tiny' })`
+`d.text(str, x, y, color, { bold, size, align, outline, font: 'tiny' })`
 draws the hi-res face (`font: 'tiny'` = the old 3x5 capitals); measure with
 `measureText` / wrap with `wrapUiText` (`src/platform/pixelFont.ts`). Colors,
 metrics, the framed `panel`, `plate`, `well` and the 16x16 hi-res `icon`s
