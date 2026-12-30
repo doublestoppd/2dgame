@@ -189,6 +189,10 @@ export function poseBeat(p: Pose, time: number): number {
   return p.rate === 0 ? 0 : p.rate < 0 ? 1 : Math.floor((time - p.at) * p.rate) % 2;
 }
 
+/** What makes a scene of a talk. */
+const STAGING = new Set(['move', 'go', 'fly', 'place', 'spawn', 'scene', 'shot', 'cam', 'pan']);
+const isStaged = (steps: readonly ScriptStep[]): boolean => steps.some((s) => STAGING.has(String(s[0])));
+
 interface Walk { id: string; x: number; y: number; speed: number; air: boolean }
 
 export class ScriptRunner {
@@ -215,6 +219,8 @@ export class ScriptRunner {
   private missed: ScriptStep[] = [];
   /** Where the box of this conversation is: chosen with its first words, so that it does not jump about (null = not yet). */
   private onTop: boolean | null = null;
+  /** People walk about in what runs now, or the picture itself goes somewhere: a scene, not only somebody saying something. The hearts and the counters keep out of it (render.ts). */
+  staged = false;
   /** Seconds left in which a second Pause skips the scene (the HUD shows the prompt while above 0). */
   skipAsk = 0;
   private stack: { steps: ScriptStep[]; pc: number }[] = [];
@@ -256,6 +262,7 @@ export class ScriptRunner {
     else g.shots = g.shots.filter((s) => s.spell !== null && s.team === 'player');
     this.steps = steps;
     this.pc = 0;
+    this.staged = isStaged(steps) || (this.active && this.staged);
     this.active = true;
     this.skipping = false;
     this.skipAsk = 0;
@@ -275,7 +282,7 @@ export class ScriptRunner {
       this.advance(g);
       return;
     }
-    this.active = false;
+    this.active = this.staged = false;
     this.dialog = null;
     this.onTop = null;
     this.camTarget = null;
@@ -607,6 +614,7 @@ export class ScriptRunner {
             this.stack.push({ steps: this.steps, pc: this.pc });
             this.steps = SCRIPTS[String(a)]!;
             this.pc = 0;
+            this.staged ||= isStaged(this.steps);
           }
           break;
         // Two steps, so that a game closed between them is not asked again (beats.ts, `unfinished`).

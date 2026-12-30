@@ -162,6 +162,17 @@ function drawStatus(g: Game, a: Actor, d: Draw, cx: number, top: number): void {
   }
 }
 
+/**
+ * Do the hearts and the counters show? In a talk they do. A scene has the picture to itself, or they would blink in and out
+ * with every line, over whatever it is about; only where he gets something, or is asked for something, does it matter what he has.
+ */
+export function hudShown(g: Game): boolean {
+  const { active, dialog: d, staged } = g.script;
+  if (g.cinema.bare) return false;
+  if (!active) return true;
+  return d !== null && !d.top && !openingActive(g) && (!staged || d.speaker === '' || d.options !== null);
+}
+
 function drawActor(g: Game, a: Actor, d: WorldDraw, behind?: string | null): void {
   if (effects.hides(g, a)) return;
   const b = BEHAVIORS[a.type];
@@ -662,8 +673,7 @@ export function renderGame(out: CanvasRenderingContext2D, g: Game, wallTime: num
   if (named && g.mode === 'play' && !g.script.active) drawBanner(out, g, ui);
   else clearBanner();
   // The HUD goes over the banner, so a long call-out never hides hearts or timers.
-  // (The scenes of the opening have the picture to themselves, or the hearts would blink in and out with every line.)
-  if (!g.cinema.bare && (!g.script.active || (g.script.dialog && !g.script.dialog.top && !openingActive(g)))) drawHud(g, ui, out);
+  if (hudShown(g)) drawHud(g, ui, out);
   if (!g.cinema.bare) effects.overlay(out, g, wallTime);
   if (g.mode === 'play' && !g.script.active) {
     drawToast(out, g, ui);
