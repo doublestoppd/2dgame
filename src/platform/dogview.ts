@@ -55,6 +55,7 @@ function pose(g: Game, d: DogState): { pic: string; beat: number } {
     case 'sniff': return a?.name === 'dig' ? { pic: 'dig', beat: beat(11) } : { pic: p, beat: beat(5) };
     case 'shake': return { pic: p, beat: beat(18) };
     case 'lie': return { pic: p, beat: beat(0.7) };
+    case 'wait': return { pic: p, beat: beat(0.4) };
     case 'paw': return { pic: p, beat: beat(9) };
   }
   if (a?.name === 'wag') return { pic: 'wag', beat: beat(7) };

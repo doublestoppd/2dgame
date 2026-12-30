@@ -2,6 +2,7 @@
 // motion and freeze. Used by the scenes' field beats and, as ordinary steps, by any script.
 
 import { cameraFor } from '../../core/camera';
+import { propLayer } from '../../core/tileset';
 import { PLAYER, TILE, VIEW_H, VIEW_W } from '../../core/config';
 import type { Facing } from '../../core/movement';
 import { dogGlide, dogStands, putDog, type DogState } from '../dog';
@@ -248,7 +249,7 @@ export class Stage {
       case 'prop': {
         const at = this.tile(g, c, d);
         const act = g.newActor('prop', id, at.x * TILE, at.y * TILE, TILE, TILE);
-        Object.assign(act, { sprite: String(b), layer: e === 'floor' ? 'floor' : 'over' });
+        Object.assign(act, { sprite: String(b), layer: propLayer(String(b), e) });
         act.d.scripted = true;
         g.actors.push(act);
         return true;

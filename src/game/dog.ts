@@ -20,7 +20,7 @@ import { breachSize, dogWay, openingActive, openingStage } from './opening';
 import type { Actor } from './types';
 
 /** What he does while he stands (drawn as "dog:<act>", see src/platform/art/dog.ts). */
-export type DogAct = 'wag' | 'bark' | 'sniff' | 'shake' | 'lie' | 'dig' | 'paw' | 'growl';
+export type DogAct = 'wag' | 'bark' | 'sniff' | 'shake' | 'lie' | 'wait' | 'dig' | 'paw' | 'growl';
 
 interface Ahead {
   way: unknown;
@@ -294,14 +294,14 @@ function abed(g: Game, d: DogState, dt: number): boolean {
     return false;
   }
   if (Math.hypot(b.x - d.x, b.y - d.y) > 3 || d.moving) {
-    if (d.act?.name === 'lie') d.act = null;
+    if (d.act?.name === 'wait') d.act = null;
     walk(g, d, b, FOLLOW.heelSpeed, dt, { round: true, soon: true });
     if (d.cut && !d.moving) d.bed = null;
     return true;
   }
   turnTo(d, b.face);
   d.sit = true;
-  if (d.act?.name !== 'lie') act(d, 'lie', Infinity);
+  if (d.act?.name !== 'wait') act(d, 'wait', Infinity);
   return true;
 }
 
@@ -985,7 +985,7 @@ function nose(g: Game, d: DogState, dt: number): boolean {
   turnTo(d, to.x + 6 < spot.x + 8 ? 'right' : 'left');
   d.sit = false;
   d.sniff -= dt;
-  if (!d.act || d.act.name === 'growl' || d.act.name === 'lie') act(d, 'sniff', Infinity);
+  if (!d.act || d.act.name === 'growl' || d.act.name === 'lie' || d.act.name === 'wait') act(d, 'sniff', Infinity);
   if (d.sniff <= 0) {
     d.sniff = 2.6;
     bark(g, d);

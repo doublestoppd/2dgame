@@ -284,15 +284,14 @@ export const DUNGEON_PLACES: Record<string, Paint> = {
   /** Shelf over shelf of little lamps, and none of them burns. */
   darklamps(p) {
     p.rect(0, 1, 64, 30, INK); p.rect(1, 2, 62, 28, '#2c2430');
-    for (let r = 0; r < 3; r++) {
-      const y = 2 + r * 9;
-      for (let i = 0; i < 10; i++) {
-        const x = 3 + i * 6;
-        if (hash(i, r, 12) < 0.07) continue;
-        // a ring to carry it by, a round glass with nothing in it, a brass foot
-        p.rect(x + 1, y, 3, 1, '#c89a50'); p.rect(x, y + 1, 5, 4, '#6f8a98'); p.px(x, y + 1, '#d0e4e8'); p.px(x + 1, y + 1, '#a8c4cc'); p.px(x, y + 2, '#a8c4cc'); p.rect(x + 2, y + 2, 2, 3, '#1c1820'); p.rect(x + 4, y + 1, 1, 4, '#3f5462'); p.rect(x, y + 5, 5, 2, '#a87c3c'); p.rect(x, y + 5, 5, 1, '#e8c074');
+    for (let r = 0; r < 2; r++) {
+      const y = 2 + r * 14;
+      for (let i = 0; i < 7; i++) {
+        if (r === 1 && i === 4) continue;
+        // a ring to carry it by, a roof, four bars with nothing behind them, a brass foot
+        p.stamp(['..bb..', '.b..b.', '.BBbb.', 'BBbbbd', '.gkkh.', '.gkkh.', '.gkkh.', '.gkkh.', 'BBbbbd', 'dddddd'], { b: '#a87c3c', B: '#f0d088', d: '#6a4a24', g: '#c8e0e8', h: '#4f6674', k: '#141018' }, 4 + i * 8 + (i > 3 ? 1 : 0), y + 1);
       }
-      p.rect(0, y + 7, 64, 2, OAK.base); p.rect(0, y + 7, 64, 1, OAK.hi); p.rect(0, y + 8, 64, 1, OAK.dark);
+      p.rect(0, y + 11, 64, 3, OAK.base); p.rect(0, y + 11, 64, 1, OAK.hi); p.rect(0, y + 13, 64, 1, OAK.dark);
     }
     for (const x of [0, 62]) { p.rect(x, 1, 2, 30, OAK.base); p.rect(x, 1, 1, 30, OAK.light); } p.rect(0, 0, 64, 2, OAK.light); p.rect(0, 0, 64, 1, OAK.hi); p.rect(0, 30, 64, 1, OAK.deep); p.rect(0, 31, 64, 1, INK);
   },

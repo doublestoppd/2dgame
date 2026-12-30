@@ -50,7 +50,7 @@ const hat: Paint = (p) => {
   ].map((r) => r.padEnd(12, '.')), { k: K, H: lighten(c, 0.4), h: c, d: darken(c, 0.35), g: '#e0c070', G: '#f8e6a0', r: '#c4493e' }, 2, 4);
   shade(p, 8, 6);
 };
-const WETD = 'rgba(38,40,66,0.62)', GLINT = 'rgba(226,246,255,0.85)';
+const WETD = 'rgba(32,34,58,0.8)', GLINT = 'rgba(226,246,255,0.85)';
 /** Bare feet, half as wide and twice as long as Finn's: three toes, the ball, a thin sole, the heel. */
 const foot = (p: Pix, x: number, y: number, side = false, flip = false): void => {
   const rows = ['w..', '.w.', 'w.w', 'www', 'www', '.ww', '.w.', '.w.', '.ww', '.ww'];
@@ -152,9 +152,9 @@ const beam: Paint = (p) => {
   }, INK);
   const cut = (x: number, y: number, h = 2): void => { p.rect(x, y, 1, h, '#4a2c1c'); p.px(x + 1, y, '#f0cf98'); };
   // each row is longer than the one before; every fifth cut lies across the four before it
-  [6, 10, 15].forEach((n, r) => { for (let i = 0; i < n; i++) cut(2 + i * 2, 3 + r * 3); });
+  [6, 9, 13].forEach((n, r) => { for (let i = 0; i < n; i++) cut(2 + i * 2, 3 + r * 3); });
   // the sky, five times: an arch, and the crack in it that grows
-  for (let k = 0; k < 3; k++) { const x = 33 + k * 5, y = 4; p.rect(x, y, 3, 1, '#4a2c1c'); p.px(x - 1, y + 1, '#4a2c1c'); p.px(x + 3, y + 1, '#4a2c1c'); p.px(x + 1, y, '#ffffff'); for (let j = 0; j <= 1 + k * 2; j++) p.px(x + 1 + (j % 2), y + 1 + j, '#8f3d2c'); }
+  for (let k = 0; k < 5; k++) { const x = 29 + k * 4, y = 3; p.rect(x, y, 2, 1, '#4a2c1c'); p.px(x - 1, y + 1, '#4a2c1c'); p.px(x + 2, y + 1, '#4a2c1c'); for (let j = 0; j <= k + (k > 1 ? 1 : 0); j++) p.px(x + (j % 2), y + 1 + j, '#c02c1c'); }
 };
 const pails: Paint = (p) => {
   // nine in a row, every lid up, every one empty
@@ -279,15 +279,15 @@ const chalkMap: Paint = (p) => {
   // drawn by one hand over many nights: old lines are worn, the last ones are fresh
   const OLD = '#a79bc4', NEW = '#ffffff', isle = (cx: number, cy: number, rx: number, ry: number, s: number, crossed: number, c: string): void => {
     let lx = -1, ly = -1;
-    for (let i = 0; i <= 22; i++) { const a = (i / 22) * Math.PI * 2, k = 0.84 + 0.3 * hash(i % 22 >> 1, s, 61), x = Math.round(cx + Math.cos(a) * rx * k), y = Math.round(cy + Math.sin(a) * ry * k); if (lx >= 0 && (c === NEW || hash(i, s, 62) > 0.12)) p.line(lx, ly, x, y, c); lx = x; ly = y; }
-    if (!crossed) return;
-    const q = crossed === 2 ? '#ff8f7a' : OLD, w = rx * 0.95, h = ry * 1.05;
-    p.line(cx - w, cy - h, cx + w, cy + h, q); p.line(cx + w, cy - h, cx - w, cy + h, q);
-    if (crossed === 2) { }
+    for (let i = 0; i <= 22; i++) { const a = (i / 22) * Math.PI * 2, k = 0.68 + 0.6 * hash((i % 22) >> 1, s, 61), x = Math.round(cx + Math.cos(a) * rx * k), y = Math.round(cy + Math.sin(a) * ry * k); if (lx >= 0 && (c === NEW || hash(i, s, 62) > 0.12)) p.line(lx, ly, x, y, c); lx = x; ly = y; }
+    // (land: chalk rubbed on inside the shore, and a hut on it)
+    if (c === NEW) { for (let y = -ry; y <= ry; y++) for (let x = -rx; x <= rx; x++) if ((x / rx) ** 2 + (y / ry) ** 2 < 0.55 && p.get(Math.round(cx + x), Math.round(cy + y)) == null) p.px(Math.round(cx + x), Math.round(cy + y), 'rgba(196,184,224,0.5)'); if (!crossed) { p.rect(cx - 1, cy - 1, 3, 2, NEW); p.px(cx, cy - 2, NEW); } }
+    // one stroke through each that went
+    if (crossed) { p.line(cx - rx, cy + ry, cx + rx, cy - ry, '#ff6a54'); p.line(cx - rx, cy + ry + 1, cx + rx, cy - ry + 1, '#c8392c'); }
   };
   // round the big light the eight that went last, crossed out fresh; further out what was lost before; one is left
   p.ell(24, 23, 2.4, 2.4, NEW); for (const [x, y] of [[23, 18], [23, 27], [18, 22], [28, 22], [20, 19], [27, 19], [20, 26], [27, 26]] as const) p.px(x, y, NEW);
-  [[23, 10], [35, 13], [39, 24], [34, 35], [23, 38], [11, 34], [7, 23], [12, 12]].forEach(([x, y], i) => isle(x!, y!, 4.6, 3.6, i + 1, 2, NEW));
+  [[23, 10], [35, 13], [39, 24], [34, 35], [23, 38], [11, 34], [7, 23], [12, 12]].forEach(([x, y], i) => isle(x!, y!, 5.4, 3.8, i + 1, 2, NEW));
   for (const [x, y, k] of [[5, 5, 21], [42, 4, 22], [44, 33, 23], [3, 33, 24], [31, 3, 26]] as const) { isle(x, y, 3.6, 2.8, k, 0, OLD); p.line(x - 4, y - 3, x + 4, y + 3, OLD); }
   isle(7, 43, 5, 3, 27, 0, NEW);
   // the stub of chalk where he put it down
@@ -390,6 +390,15 @@ for (const [id, w, h, , frames = 1] of MAIN_THINGS) {
   OBJECTS[`prop:${id}`] ??= { w: w * 16, h: h * 16, frames, paint };
 }
 for (const [id, w, h, frames, paint] of MORE) OBJECTS[`prop:${id}`] = { w, h, frames, paint };
+// The bells as things of the game (game/bells.ts): 0 at rest, 1 and 2 swinging, 5 under a hood, 6 a glint on it. (3 and 4, humming along, are for bells of a set.)
+for (const [id, h, at, paint] of [['post_bell', 32, [8, 6], postBell], ['gate_bell', 16, [5, 8], gateBell]] as const) OBJECTS[id] = { w: 16, h, frames: 7, paint: (p, f) => {
+  paint(p, f < 3 ? f : 0);
+  const [x, y] = at;
+  if (f === 5) { p.rect(x - 2, y - 2, 10, 10, K); p.rect(x - 1, y - 1, 8, 8, '#565463'); p.rect(x - 1, y - 1, 8, 1, '#a5a5b6'); p.rect(x - 1, y, 1, 7, '#a5a5b6'); p.rect(x + 2, y + 1, 2, 5, '#383642'); }
+  if (f === 6) { p.rect(x, y + 1, 3, 1, '#ffffff'); p.rect(x + 1, y, 1, 3, '#ffffff'); }
+} };
+// The door the chain goes to: 0 barred, 1 the open doorway, 2 to 4 the bar going up.
+OBJECTS['door:cond:bar'] = { w: 16, h: 16, frames: 5, paint: (p, f) => barDoor(p, [0, 4, 1, 2, 3][f]!) };
 // A thing a scene puts on the stage shows its first picture. So every state has an id of its own as well, `prop:<id>:<n>` ...
 for (const id of [...MORE.map((m) => m[0]), 'bucket', 'jo_lantern']) {
   const s = OBJECTS[`prop:${id}`]!;

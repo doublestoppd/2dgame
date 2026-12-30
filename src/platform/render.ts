@@ -12,7 +12,7 @@ import { ECHO_HURT, echoWear } from '../game/echo';
 import { spinning } from '../game/spin';
 import { BEHAVIORS, sawAt, WITHER } from '../game/behaviors';
 import { FACE, type Game } from '../game/game';
-import { DOOR_LIT, doorLamps, flagLeft, fromBehind, lookOf, LIGHT, patchWarns, shiver, WARN, WOBBLE } from '../game/looks';
+import { DOOR_LIT, doorLamps, flagLeft, fromBehind, hauling, lookOf, LIGHT, patchWarns, shiver, WARN, WOBBLE } from '../game/looks';
 import { breachSize, openingActive } from '../game/opening';
 import { poseBeat } from '../game/script';
 import { defineSprite } from '../game/sprites';
@@ -36,7 +36,8 @@ import { dogView } from './dogview';
 import { digOn, drawBarrier, drawRemains } from './gates';
 import { filmBackdrop, filmFrame, filmWords } from './art/shots/view';
 import { sceneOrder, type Standing } from './order';
-import { drawKept, patchTile, surveyPatches } from './patches';
+import { isWallPicture } from './art/tiles_dungeon';
+import { drawKept, patchTile, surveyPatches, wallTile } from './patches';
 import { keepBehind, showBehind } from './peek';
 import { newGate, stepGate } from './place';
 import { drawText, drawTextOutlined, textWidth } from './pixelFont';
@@ -185,7 +186,12 @@ function drawActor(g: Game, a: Actor, d: WorldDraw, behind?: string | null): voi
   const stone = a.type === 'critter' ? stoneOf(a) : null;
   if (stone) d.rect(stone.x - 1, stone.y - 1, 3, 2, '#5e5a58');
   if (a.sprite === '' || (a.d.hid && a.d.show !== true)) return;
-  if (a.sprite === 'tile') return d.tile(String(a.props.tile), a.x, a.y);
+  if (a.sprite === 'tile') {
+    const id = String(a.props.tile);
+    // (The chain of a barred door runs while the bar goes up; what hangs in a wall brings the wall of this room with it.)
+    if (id.startsWith('pull_')) return d.sprite(`prop:${id}`, hauling(g) ? Math.floor(g.time * 12) % 2 : 0, a.x, a.y);
+    return d.tile(isWallPicture(id) ? wallTile(g, id, a.x / TILE, a.y / TILE) : id, a.x, a.y);
+  }
   if (a.sprite.startsWith('orb:')) return drawOrb(d, a.x + a.w / 2, a.y + a.h / 2, a.sprite.slice(4), g.time);
   const pose = a.type === 'npc' ? posed(g, a.id, a.sprite, a.facing) : null;
   if (pose) { const n = spriteSize(pose.id); return d.sprite(pose.id, pose.frame, a.x + a.w / 2 - n.w / 2, a.y + a.h - n.h); }

@@ -69,6 +69,9 @@ export function patchTile(g: Game, tile: string, x: number, y: number): string {
   return tile;
 }
 
+/** A picture that hangs in the wall of cell (x, y), with the wall of this room behind it. */
+export const wallTile = (g: Game, tile: string, x: number, y: number): string => buildingVariantAt(dungeonVariant(tile, { map: g.map, layer: 'objects', x, y }), g.map, 'objects', x, y);
+
 /** Ways that stay for good (`stays`): pegs hold the planks at both ends. */
 export function drawKept(g: Game, d: Draw): void {
   for (const a of g.actors) {

@@ -55,6 +55,7 @@ import { ringBell } from './bells';
 import { bossEndStep } from './bossend';
 import { tabletStep } from './tablet';
 import { wayWords } from './goals';
+import { propLayer } from '../core/tileset';
 import { PLAYER, TILE, VIEW_H, VIEW_W } from '../core/config';
 import type { Facing } from '../core/movement';
 import { letterDialog } from '../platform/letter';
@@ -523,7 +524,7 @@ export class ScriptRunner {
           const at = this.tile(g, c, d);
           const act = g.newActor('prop', String(a), at.x * TILE, at.y * TILE, TILE, TILE);
           act.sprite = String(b);
-          act.layer = 'over';
+          act.layer = propLayer(act.sprite, e);
           act.d.scripted = true;
           g.actors.push(act);
           break;

@@ -638,8 +638,6 @@ export function registerSpellArt(reg: Record<string, SpriteDef>): void {
   });
   condDoor(':mechanism', 3, (p, f) => { const pts: number[] = []; for (let i = 0; i < 16; i++) { const a = (i * Math.PI) / 8, r = i % 2 ? 3.4 : 4.9; pts.push(8 + Math.cos(a) * r, 7 + Math.sin(a) * r); } p.poly(pts, f === 2 ? '#eaf8fb' : S); p.ell(8, 7, 1.8, 1.8, '#2f2c36'); if (f === 2) { p.px(5, 5, '#ffffff'); p.rect(6, 12, 1, 2, '#eaf8fb'); p.rect(10, 12, 1, 3, '#eaf8fb'); } });
 
-  // a bar of iron across the planks, on a chain that goes up into the lintel
-  condDoor(':bar', 3, (p) => { p.rect(1, 6, 14, 4, '#565463'); p.rect(1, 6, 14, 1, '#a5a5b6'); p.rect(1, 9, 14, 1, '#383642'); for (const x of [3, 12]) p.px(x, 7, '#dcdce6'); for (let y = 0; y < 6; y++) p.rect(7, y, 2, 1, y % 2 ? '#383642' : '#a5a5b6'); });
   // two bells that want to be struck as one
   condDoor(':bell', 3, bellEmblem);
 

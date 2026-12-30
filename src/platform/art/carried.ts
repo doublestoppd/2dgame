@@ -125,15 +125,14 @@ const before = (iw: number, ih: number, draw: (p: Pix, x: number, y: number) => 
   if (dir === 'up') { // seen past his side: he carries it a little to the right
     draw(p, cx + 1, y); who(); p.rect(cx + 3, y + grip - 3, 2, 3, darken(arm, 0.2)); p.px(cx + 4, y + grip, skin); return;
   }
-  if (dir === 'down' && L.species !== 'vaelkor') { // (nearly as big as they are: under one arm, so that the face stays free)
-    const x = cx - iw - (L.species === 'veil' ? 0 : 2); draw(p, x, y); who(); p.rect(cx - 6, y + grip - 2, 3, 2, arm); p.rect(cx - 6, y + grip - 2, 3, 1, armHi); p.rect(cx - 8, y + grip - 1, 2, 2, skin); return;
+  if (dir === 'down') { // (nearly as big as they are: at one side, so that the face stays free. The tall one has both hands on it.)
+    const tall = L.species === 'vaelkor', x = cx - iw - (L.species === 'veil' ? 0 : tall ? 3 : 2);
+    if (!tall) draw(p, x, y);
+    who();
+    if (tall) { draw(p, x, y); p.rect(cx - 5, y + grip + 2, 7, 2, arm); p.rect(cx - 5, y + grip + 2, 7, 1, armHi); p.rect(cx - 6, y + grip + 2, 2, 2, skin); }
+    p.rect(cx - 6, y + grip - 2, 3, 2, arm); p.rect(cx - 6, y + grip - 2, 3, 1, armHi); p.rect(cx - 8 + (tall ? 1 : 0), y + grip - 1, 2, 2, skin); return;
   }
   who();
-  if (dir === 'down') {
-    const x = Math.round(cx - iw / 2), r = x + iw - 1; draw(p, x, y);
-    p.rect(x - 1, y + grip - 3, 2, 3, arm); p.px(x - 1, y + grip - 3, armHi); p.rect(r, y + grip - 3, 2, 3, darken(arm, 0.25));
-    p.rect(x, y + grip, 2, 2, skin); p.rect(r - 1, y + grip, 2, 2, skin); return;
-  }
   draw(p, cx - iw - 1, y);
   p.rect(cx - 4, y + grip - 2, 4, 2, arm); p.rect(cx - 4, y + grip - 2, 4, 1, armHi); p.rect(cx - 6, y + grip - 1, 2, 2, skin); p.rect(cx - 6, y + grip + 1, 2, 1, K);
 };
@@ -208,10 +207,10 @@ const HOLDS: Record<string, { w: number; hold: Hold }> = {
 };
 /** Who holds what in a scene: `["pose", <who>, <what>]` puts it in his hands, `["pose", <who>, ""]` takes it away. */
 export const CARRIERS: Record<string, readonly string[]> = {
-  vaelkor: ['bucket', 'buckets'], veil_child: ['fishbucket', 'bucket'], fisher: ['lantern'], villager: ['ladder'], wb_home_nell: ['basket'], cairn: ['crate'], veil_guard: ['spear', 'basket'],
+  vaelkor: ['bucket', 'buckets'], veil_child: ['fishbucket', 'bucket'], fisher: ['lantern'], villager: ['ladder'], wb_home_nell: ['basket'], cairn: ['crate'], cairn_smith: ['crate'], veil_guard: ['spear', 'basket'],
 };
 /** Who sits (on a chair, a stool or a crate that stands in his own cell). */
-export const SITTERS = ['sh_hall_brakka', 'cairn', 'fw_inn_brannoch', 'wb_elder_maren', 'elder', 'su_sage_halvenne', 'wb_home_nell', 'fisher', 'em_forge_valka', 'hero'] as const;
+export const SITTERS = ['sh_hall_brakka', 'cairn', 'cairn_smith', 'fw_inn_brannoch', 'wb_elder_maren', 'elder', 'su_sage_halvenne', 'wb_home_nell', 'fisher', 'em_forge_valka', 'hero'] as const;
 const SEAT = 3;
 function sitting(p: Pix, L: Look, f: number): void {
   const d = Math.floor(f / 2) % 4, dir: Dir = d === 0 ? 'down' : d === 1 ? 'up' : 'side', s = new Pix(16, 16), cairn = L.species === 'cairn';

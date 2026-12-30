@@ -28,7 +28,7 @@ export const bellsOf = (g: Game, set: string): Actor[] => g.actors.filter((o) =>
 export const alone = (a: Actor, g: Game): boolean => !isHand(a) && (setOf(a) === '' || bellsOf(g, setOf(a)).length === 1);
 /** Is the answer to this bell still to come, or being given? */
 export const answering = (a: Actor): boolean => a.d.answerAt !== undefined;
-const LOOKS: Readonly<Record<string, string>> = { hand: 'hand', post: 'd02_bell', wall: 'gate_bell' };
+const LOOKS: Readonly<Record<string, string>> = { hand: 'hand', post: 'post_bell', wall: 'gate_bell' };
 /** Is there a hood over it right now? */
 export function hooded(a: Actor, g: Game): boolean {
   const cover = String(a.props.cover ?? '');

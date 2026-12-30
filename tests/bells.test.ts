@@ -166,7 +166,7 @@ describe('a bell by itself', () => {
   it('opens at one ring, and a hand on it does as well as the wand', () => {
     for (const how of ['melee', 'interact'] as const) {
       const { s, id } = one({ look: 'post', flag: 'open' });
-      expect(act(s, id).sprite).toBe('d02_bell');
+      expect(act(s, id).sprite).toBe('post_bell');
       if (how === 'melee') strike(s);
       else s.press('interact');
       expect(s.g.flag('open'), how).toBe(true);

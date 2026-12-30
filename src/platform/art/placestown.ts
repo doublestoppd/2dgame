@@ -199,10 +199,12 @@ function cart(p: Pix, over: boolean): void {
     piece(p, (q) => { limb(q, [34, 20, 47, 16], 1.2, 1, OAK); q.rect(2, 10, 34, 11, OAK.base); for (const y of [10, 14, 18]) { q.rect(2, y, 34, 1, OAK.hi); q.rect(2, y + 3, 34, 1, OAK.dark); } for (const x of [2, 13, 24, 34]) { q.rect(x, 7, 2, 15, TIMBER.base); q.rect(x, 7, 1, 15, TIMBER.hi); } q.rect(14, 15, 10, 3, FRESH.light); q.rect(14, 15, 10, 1, FRESH.hi); q.px(15, 16, INK); q.px(22, 16, INK); });
     for (const x of [9, 29]) piece(p, (q) => wheel(q, x, 24, 6)); return;
   }
-  // on its side: the floor of it stands up toward us, one wheel in the air, one off
-  piece(p, (q) => { q.poly([4, 9, 38, 5, 42, 24, 8, 29], OAK.dark); q.poly([6, 11, 37, 7, 40, 22, 9, 27], '#5a3a26'); for (let k = 0; k < 4; k++) q.line(6 + k, 14 + k * 4, 37 + k, 10 + k * 4, OAK.base); q.line(4, 9, 38, 5, OAK.hi); q.line(4, 10, 38, 6, OAK.light); limb(q, [40, 20, 47, 29], 1.2, 1, OAK); });
-  piece(p, (q) => wheel(q, 11, 9, 7, 0.75)); piece(p, (q) => { q.rect(10, 8, 3, 2, IRON.light); });
-  piece(p, (q) => { for (let j = -3; j <= 3; j++) for (let i = -7; i <= 7; i++) { const d = Math.hypot(i / 7, j / 3); if (d <= 1 && (d > 0.66 || Math.abs(i) < 2 || j === 0)) q.px(29 + i, 27 + j, j < 0 ? OAK.light : OAK.base); } });
+  // upside down in the sand: its wheels are up in the air, the planks of its floor toward us, one shaft broken off
+  piece(p, (q) => { q.poly([3, 15, 39, 12, 41, 25, 5, 29], OAK.dark); for (let k = 0; k < 3; k++) { q.line(4 + k, 18 + k * 4, 40, 15 + k * 4, OAK.deep); q.line(4 + k, 16 + k * 4, 40, 13 + k * 4, OAK.base); } q.line(3, 15, 39, 12, OAK.hi); limb(q, [40, 23, 45, 29], 1.2, 1, OAK); });
+  piece(p, (q) => { q.line(8, 13, 34, 11, IRON.dark); q.line(8, 12, 34, 10, IRON.light); });
+  for (const [x, y] of [[9, 8], [32, 6]] as const) piece(p, (q) => wheel(q, x, y, 6));
+  // what was on it
+  piece(p, (q) => { q.poly([12, 25, 20, 24, 27, 27, 25, 31, 10, 31], TEAL.base); q.line(12, 26, 20, 25, TEAL.hi); q.line(14, 29, 23, 28, TEAL.dark); });
 }
 /** Four bolts of silk on a trestle, and a board with the price on it. */
 function silk(p: Pix): void {
@@ -253,9 +255,10 @@ function shadows(p: Pix, n: number): void {
   const dog = (x: number): void => { p.ell(x + 6, 13.5, 7, 3.4, s); p.ell(x, 12.5, 3.2, 2.8, s); p.rect(x - 4, 13, 3, 2, s); p.poly([x - 1, 7, x + 1, 11, x - 2, 11], s); p.poly([x + 3, 8, x + 3, 12, x, 11], s); p.line(x + 12, 12, x + 15, 10, s); p.line(x + 12, 13, x + 15, 11, s); };
   if (n === 0) { man(9); dog(25); }
   else if (n === 1) {
-    man(16); p.ell(29, 13, 9, 3.6, s); p.line(37, 11, 40, 8, s); p.line(37, 12, 40, 9, s);
-    // two ears of his, two of the dog's, all out of one head
-    p.poly([15, 5, 18, 10, 14, 10], s); p.poly([26, 5, 27, 10, 23, 10], s); p.rect(15, 9, 2, 3, s); p.rect(25, 9, 2, 3, s); p.poly([12, 10, 16, 11, 14, 13], s); p.poly([29, 9, 25, 11, 27, 13], s);
+    // the man sits up out of the dog: his coat and shoulders, the dog's back and tail, and on one head four ears
+    p.poly([18, 11, 27, 11, 31, 16, 15, 16], s); p.ell(31, 14, 7, 3, s); p.line(37, 12, 40, 7, s); p.line(38, 12, 41, 7, s);
+    p.ell(22.5, 9, 5, 3.4, s);
+    for (const [x, tip, y] of [[18, 16, 3], [21, 20, 2], [24, 26, 2], [27, 30, 3]] as const) { p.line(x, 8, tip, y, s); p.line(x + 1, 8, tip, y, s); p.line(x, 9, tip, y + 1, s); }
   } else { p.rect(20, 7, 9, 4, s); p.rect(21, 6, 7, 6, s); p.poly([20, 4, 23, 7, 20, 9], s); p.poly([28, 4, 25, 7, 28, 9], s); p.rect(17, 9, 4, 2, s); p.rect(23, 11, 5, 1, s); p.poly([22, 12, 28, 12, 32, 16, 19, 16], s); p.line(31, 15, 35, 10, s); p.line(32, 15, 36, 10, s); }
 }
 // ---------------------------------------------------------------- Emberstead

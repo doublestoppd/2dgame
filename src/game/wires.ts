@@ -76,6 +76,8 @@ export function buildWires(g: Game, source: Source = 'conduit'): Wire[] {
     const flag = flagSet(coil);
     const ends = new Set<number>();
     const goals: { id: string; at: Set<number> }[] = [];
+    // (A bar goes up on a chain that hangs there to be seen: nothing is painted on the floor for it as well.)
+    let chained = false;
     // The line of a crystal, a torch or a wheel stays in its room: it is there to be seen as a whole.
     const home = source === 'switch' || source === 'torch' || source === 'turbine' ? g.rooms.find((o) => o.id === coil.room) : undefined;
     const here = (x: number, y: number): boolean => !home || (x * TILE >= home.x - TILE && x * TILE <= home.x + home.w && y * TILE >= home.y - TILE && y * TILE <= home.y + home.h);
@@ -86,6 +88,7 @@ export function buildWires(g: Game, source: Source = 'conduit'): Wire[] {
       const cells = new Set<number>();
       for (let y = e.y; y < e.y + e.h; y++) for (let x = e.x; x < e.x + e.w; x++) cells.add(cellIndex(map, x, y));
       goals.push({ id: e.id, at: cells });
+      if (e.type === 'door' && e.props.look === 'bar') chained = true;
       for (const c of cells) ends.add(c);
     }
     if (goals.length === 0) continue;
@@ -138,7 +141,7 @@ export function buildWires(g: Game, source: Source = 'conduit'): Wire[] {
         const [, , here, there] = DIRS.find(([dx, dy]) => i + dx + dy * map.width === j)!;
         for (const [c, bit, at] of [[i, here, n - 1], [j, there, n]] as const) {
           if (c === start || c === best) continue;
-          const cell = cells.get(c) ?? { x: c % map.width, y: Math.floor(c / map.width), mask: 0, n: at, over: GAPS.has(map.collision[c] ?? 0) };
+          const cell = cells.get(c) ?? { x: c % map.width, y: Math.floor(c / map.width), mask: 0, n: at, over: chained || GAPS.has(map.collision[c] ?? 0) };
           cell.mask |= bit;
           cells.set(c, cell);
         }

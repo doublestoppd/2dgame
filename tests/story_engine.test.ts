@@ -256,7 +256,7 @@ describe('while the hero sits by a fire', () => {
     expect(s.g.dog!.bed).toBeNull();
     rested(s, true);
     const d = s.g.dog!, door = s.g.transitions[0]!;
-    expect(d.act?.name).toBe('lie');
+    expect(d.act?.name).toBe('wait');
     expect(Math.hypot(d.x + 6 - door.x * TILE - 8, d.y + 4 - door.y * TILE - 8)).toBeLessThan(35);
     const at = [d.x, d.y];
     s.step(120);
@@ -264,7 +264,7 @@ describe('while the hero sits by a fire', () => {
     s.step(60, { x: 1, y: 0 });
     s.step(30, { x: 0, y: 1 });
     expect(d.bed).toBeNull();
-    expect(d.act?.name).not.toBe('lie');
+    expect(d.act?.name).not.toBe('wait');
   });
   it('out in the open he lies a little way off, with his face to where the road goes on', () => {
     const s = sim(plain(), 'overworld', 's');
@@ -272,7 +272,7 @@ describe('while the hero sits by a fire', () => {
     s.place(5, 5);
     rested(s, true);
     const d = s.g.dog!;
-    expect(d.act?.name).toBe('lie');
+    expect(d.act?.name).toBe('wait');
     expect(Math.hypot(d.x - s.g.p.x, d.y - s.g.p.y)).toBeGreaterThan(24);
     expect(d.facing).toBe('down');
   });

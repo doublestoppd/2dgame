@@ -275,6 +275,11 @@ for (const [id, w, h, stands, frames] of MAIN_THINGS) for (let y = 0; y < h; y++
   add('story', above ? 'foreground' : 'objects', above || stands === 'flat' ? F : S, w * h === 1 ? id : `${id}_${x}${y}`, frames);
 }
 
+/** What lies on the ground: a scene lays it under everybody's feet unless it says otherwise. */
+export const LIES: ReadonlySet<string> = new Set(MAIN_THINGS.filter(([, , , stands]) => stands === 'flat').map(([id]) => id));
+/** The layer of a prop ("prop:<id>" or "prop:<id>:<state>") a scene puts on the stage. */
+export const propLayer = (sprite: string, how: unknown): 'floor' | 'over' => (how === 'floor' || (how !== 'over' && LIES.has(sprite.split(':')[1] ?? '')) ? 'floor' : 'over');
+
 // the things a place tells its story by (sizes and cells in src/core/placepics.ts)
 for (const [id] of PLACE_PICS) for (const c of placePic(id).cells) add('places', c.layer, c.solid ? S : F, c.tile, placePic(id).frames === 1 ? undefined : placePic(id).frames);
 
